@@ -136,15 +136,11 @@ struct IntakeView: View {
     // (Req 4.2). Sizing/contentShape stay INSIDE the label (Button gotcha).
     // The tile is disabled and dimmed while its write is in flight so a
     // double-tap cannot write two rows.
-    private func presetSubject(_ preset: QuickPreset) -> DoseSubject {
-        DoseSubject(carbsG: preset.carbsG, instant: Date(), sourceEventID: nil)
-    }
-
     private func presetButton(_ preset: QuickPreset) -> some View {
         let isSaving = model.savingPresetID == preset.id
         return Button {
             Task {
-                await model.tapPreset(preset)
+                guard let entry = await model.tapPreset(preset) else { return }
                 // A preset tap shows NOTHING (specs/data/insulin-dosing
                 // Req 6.6): a second number on a tile whose whole label is a
                 // carbohydrate figure would rewrite the control and blunt its
@@ -152,8 +148,9 @@ struct IntakeView: View {
                 // later, as the dose sheet's opening value, and on the intake's
                 // history detail. A `0 U` result arms nothing (Req 3.4, 6.4).
                 let readout = await DoseComputation.readout(
-                    for: presetSubject(preset), store: store)
-                if let seed = readout?.seed { doseSeeds?.arm(seed) }
+                    for: DoseSubject(carbsG: entry.carbsG, instant: entry.timestamp, sourceEventID: entry.id),
+                    store: store, referenceInstant: Date())
+                doseSeeds?.arm(readout?.seed)
             }
         } label: {
             VStack(spacing: 2) {
@@ -244,4 +241,3 @@ struct IntakeView: View {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
-

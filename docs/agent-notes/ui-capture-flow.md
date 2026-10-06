@@ -1,5 +1,17 @@
 # UI capture flow (App/)
 
+## Fast review handoff (2026-10-06)
+
+After `Pipeline.estimate` returns, `CaptureFlowModel` now pushes review without
+awaiting PhotoKit. It converts the captured nadir `RawFrame` to an in-memory
+`UIImage` and passes that to `MealReviewView` for the immediate photo and
+contour display. A detached task saves the same frame to Photos and updates
+the persisted meal's `photoAssetID` for later history views. The in-memory
+photo is cleared when review or Capture closes. PhotoKit denial still leaves
+the recorded meal and its review photo available for this session; history
+uses its existing placeholder if no library asset is saved. The Record action
+still refreshes the dose from the displayed carb total before arming its seed.
+
 > **Post-capture flow re-merged by `specs/ui/meal-review/` (2026-08-09, superseding
 > design-handoff-00 §5 and the capture-step Result; implemented on the App side in the
 > same cycle).** The two-screen split — `SegmentationReviewView` then

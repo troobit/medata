@@ -76,6 +76,7 @@ struct InsulinSettingsView: View {
                 }
             }
 
+            ContextualDosingSettings()
             doseScheduleSection
         }
         .navigationTitle("Insulin")

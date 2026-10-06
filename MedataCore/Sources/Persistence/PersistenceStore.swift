@@ -82,6 +82,7 @@ public struct InsulinDose: Sendable, Equatable {
     public let kind: InsulinKind
     public let insulinType: String
     public let note: String?
+    public let calculation: DoseCalculationSnapshot?
 
     public init(
         id: UUID = UUID(),
@@ -89,7 +90,8 @@ public struct InsulinDose: Sendable, Equatable {
         units: Double,
         kind: InsulinKind,
         insulinType: String,
-        note: String? = nil
+        note: String? = nil,
+        calculation: DoseCalculationSnapshot? = nil
     ) {
         self.id = id
         self.timestamp = timestamp
@@ -97,6 +99,7 @@ public struct InsulinDose: Sendable, Equatable {
         self.kind = kind
         self.insulinType = insulinType
         self.note = note
+        self.calculation = calculation
     }
 }
 

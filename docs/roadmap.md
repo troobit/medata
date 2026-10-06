@@ -1,5 +1,12 @@
 # MeData roadmap — MVP close-out and the accuracy feedback loop
 
+> **Current direction (2026-10-06):** `specs/estimation/model-production/decision_log.md`
+> Decision 15 supersedes the ANE-first MVP gate described below. Ship the
+> single-view photo → carb estimate → Record → dose estimate loop on the paired
+> iPhone 16 Pro with bundled R16 (`coreml_88d34e27e8bf`). Training continues in the background;
+> model promotion, ANE reporting, calibration, and two-view work follow the
+> live pass. The dated sections below preserve the earlier plan.
+
 > **Audience:** the developer sequencing the remaining MVP work.
 > **Date:** 2026-08-04. **Branch:** `research`.
 > **Scope:** what is left before MVP, ordered quickest-win-first, plus the standardised

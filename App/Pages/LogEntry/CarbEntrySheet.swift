@@ -64,6 +64,9 @@ struct CarbEntryContent: View {
         // Recomputed as the amount and the time change, so the figure on
         // screen is always the one this save would produce.
         .task(id: suggestionKey) { await refreshSuggestion() }
+        .task {
+            for await _ in model.store.eventsDidChange { await refreshSuggestion() }
+        }
         .sheet(isPresented: $showingPresetSheet, onDismiss: { onFinished() }) {
             QuickPresetEditSheet(
                 store: model.store,
@@ -178,7 +181,7 @@ struct CarbEntryContent: View {
         return DoseSubject(
             carbsG: Double(carbs),
             instant: model.timestamp,
-            sourceEventID: model.editing?.id
+            sourceEventID: model.savedEntryID ?? model.editing?.id
         )
     }
 
@@ -187,7 +190,10 @@ struct CarbEntryContent: View {
             doseReadout = nil
             return
         }
-        doseReadout = await DoseComputation.readout(for: subject, store: model.store)
+        let readout = await DoseComputation.readout(
+            for: subject, store: model.store, referenceInstant: model.editing == nil ? Date() : subject.instant)
+        guard !Task.isCancelled, subject == self.subject else { return }
+        doseReadout = readout
     }
 
     // The seed is armed from the readout already on screen, which the
@@ -195,7 +201,7 @@ struct CarbEntryContent: View {
     // result arms nothing (Req 3.4, 6.4).
     private func armSuggestion() async {
         await refreshSuggestion()
-        if let seed = doseReadout?.seed { doseSeeds?.arm(seed) }
+        doseSeeds?.arm(doseReadout?.seed)
     }
 }
 

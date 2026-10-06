@@ -10,7 +10,9 @@ metadata:
         NOT mean the human/data-gated stages ran. Per design §2.1 the gated stages are
         0 (FoodSeg103 acquisition), 3 (GPU training), 7 (ANE residency + on-device
         capture), 9 (gravimetric fixtures), and the execution of 10 (β_c calibrate +
-        bake) — all of which live in `prerequisites.md`, not here.
+        bake) — all of which live in `prerequisites.md`, not here. Decision 15
+        supersedes ANE residency as an MVP prerequisite; task 14 tracks the
+        single-developer photo-to-dose field pass.
         Per Decision 3 / Decision 5 completion is milestone-scoped: the stage 1–8 code
         deltas in this file can all be `[x]` while β_c calibration execution remains
         deferred past the MVP gate. The IoU reporting (Req 3.2) and per-class subset
@@ -129,3 +131,9 @@ metadata:
   - Req 1.4: the runbook and the tracked process must not diverge — change them in the same commit as the code.
   - Blocked-by: qkb6bei (Switch loader to Bundle.module and declare the bundled package resource), qkb6ben (Implement the export.py equivalence, parity, channel, budget and metadata gates)
   - Requirements: [1.4](requirements.md#1.4)
+
+## Single-developer MVP field pass
+
+- [ ] 14. Capture one plate in Single mode, record the carb estimate, and open its dose estimate on iPhone 16 Pro
+  - Use the bundled model in make dev and Single mode. Observe finite carbs then tap Record. Reopen the recorded meal and verify the dose estimate and its carb basis. Note build stamp model lineage and prediction time. A human must aim the phone at a plate and tap the controls; keep this task open until that observation exists.
+  - 2026-10-06: Release build succeeded and installed with model `88d34e27e8bf`, stamp `8c3483b-dirty-20261006-195642`. Review no longer awaits PhotoKit. Launch was denied by SpringBoard because the phone was locked. The live capture and dose observation remain open.

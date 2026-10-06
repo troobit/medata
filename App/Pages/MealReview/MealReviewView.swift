@@ -99,12 +99,14 @@ struct MealReviewView: View {
     init(
         record: MealRecord,
         store: any PersistenceStore,
+        initialPhoto: UIImage? = nil,
         onRecord: @escaping () -> Void = {},
         onRetake: @escaping () -> Void = {},
         onDelete: @escaping () -> Void = {}
     ) {
         self.record = record
         self.store = store
+        _photo = State(initialValue: initialPhoto)
         self.onRecord = onRecord
         self.onRetake = onRetake
         self.onDelete = onDelete
@@ -148,8 +150,9 @@ struct MealReviewView: View {
     // a slower computation for an earlier total cannot land last and leave the
     // pill disagreeing with the figure beside it.
     private func refreshDose() async {
-        let readout = await DoseComputation.readout(for: doseSubject, store: store)
-        guard !Task.isCancelled else { return }
+        let subject = doseSubject
+        let readout = await DoseComputation.readout(for: subject, store: store, referenceInstant: Date())
+        guard !Task.isCancelled, subject == doseSubject else { return }
         doseReadout = readout
     }
 
@@ -238,6 +241,9 @@ struct MealReviewView: View {
         // On appearance and on every correction — see `refreshDose()`. The
         // same `.task(id:)` shape ResultView uses for its own readout.
         .task(id: model.pendingTotalCarbsG) { await refreshDose() }
+        .task {
+            for await _ in store.eventsDidChange { await refreshDose() }
+        }
         .quickAddNamePrompt(
             draft: $presetDraft,
             name: $presetName,
@@ -304,7 +310,12 @@ struct MealReviewView: View {
             }
         }
         .task { await model.start() }
-        .task { photo = await MealPhotoLoader.loadImage(assetID: record.photoAssetID) }
+        .task {
+            guard !record.photoAssetID.isEmpty else { return }
+            if let savedPhoto = await MealPhotoLoader.loadImage(assetID: record.photoAssetID) {
+                photo = savedPhoto
+            }
+        }
         .task { await loadContours() }
     }
 
@@ -671,7 +682,7 @@ struct MealReviewView: View {
                 // capture path is still shutter -> Record. A `0 U` result arms
                 // nothing — `DoseReadout.seed` is nil below 1 U (Req 3.4).
                 await refreshDose()
-                if let seed = doseReadout?.seed { doseSeeds?.arm(seed) }
+                doseSeeds?.arm(doseReadout?.seed)
                 onRecord()
             }
         } label: {

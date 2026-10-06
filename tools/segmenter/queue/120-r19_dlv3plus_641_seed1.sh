@@ -11,4 +11,9 @@ for entry in 100-r17_size641_seed2 110-r18_size769_seed1 115-r17_resume_after_r1
     fi
 done
 MEDATA_STALL_SECS=10800
-run_variant r19_dlv3plus_641_seed1 -- --loss combined --class-weighting none --photometric-augment --target-size 641 --seed 1 --arch deeplabv3plus_mnv3
+resume_flags=()
+sidecar="$B/checkpoint_r19_dlv3plus_641_seed1.pt.resume.pt"
+if [ -f "$sidecar" ]; then
+    resume_flags=(--resume "$sidecar")
+fi
+run_variant r19_dlv3plus_641_seed1 -- --loss combined --class-weighting none --photometric-augment --target-size 641 --seed 1 --arch deeplabv3plus_mnv3 "${resume_flags[@]}"

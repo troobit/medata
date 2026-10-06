@@ -539,3 +539,32 @@ the app depends on.
 
 ---
 
+## Decision 15: Accept the single-developer MVP through the live meal path
+
+**ID:** 15
+**Date:** 2026-10-06
+**Status:** accepted
+
+### Context
+
+The bundled R16 model, `coreml_88d34e27e8bf` at 641 pixels, already runs on the iPhone 16 Pro, and the app has capture, review, persistence, and dose-suggestion code. The prior Req 6.3 made an Xcode ANE performance report a prerequisite even though field captures already record prediction time (61 ms median across three R16 captures). The preceding `ab812dc3aa9d` model measured 52.5 ms across two captures. R18's 769-pixel run improves mask boundaries at higher compute cost. The immediate goal is a working photo-to-dose loop for one technical user, with model learning driven by actual captures.
+
+### Decision
+
+MVP acceptance is one successful single-view plate capture on the iPhone 16 Pro that displays a finite carb estimate, records the meal, and presents a dose estimate from the recorded carbs. Keep bundled R16 for this pass. Continue R19 as an experiment; do not promote R18 or R19 to the MVP build without a field reason. Record prediction time during the capture. ANE residency reporting, calibration targets, numeric-accuracy bars, and two-view capture do not block this MVP pass. This supersedes the earlier ANE prerequisite in Decision 3 and Req 6.3; export checks still apply when building a model.
+
+### Rationale
+
+The four-step live path is the shortest way to expose errors in delivery, persistence, dosing, and food estimation together. A model with known error can produce the evidence needed to improve it. Offline mask improvements alone do not establish faster or better carb delivery on a plate.
+
+### Alternatives Considered
+
+- **Wait for ANE report and a promoted retrain:** rejected because neither is needed to run the existing model and observe the complete flow; a larger input also increases prediction cost.
+- **Make two-view capture the MVP path:** rejected because single-view LiDAR has produced real weighed estimates, while two-view has more capture steps and unresolved geometry cases.
+- **Wait for per-class calibration and an accuracy threshold:** rejected because the available weighed corpus is too small for that threshold, and waiting would delay the field observations needed to improve it.
+
+### Consequences
+
+**Positive:** The developer can exercise and record the complete meal-to-dose loop immediately; each capture supplies lineage and timing data for the next model decision.
+
+**Negative:** The first MVP estimate may be inaccurate and remains uncalibrated; ANE residency remains unconfirmed until measured. A single successful plate does not establish broad food coverage.

@@ -1,5 +1,12 @@
 # Dosing — the pure calculator
 
+**Current context extension (2026-10-07):** the calculator now accepts optional
+configured glucose correction and activity reduction. Usual-breakfast assumptions
+can explain an unrecorded prior food bolus. Calculation snapshots travel with
+actual bolus events. See `contextual-dosing.md` for the current arithmetic, clocks
+and data flow; the iteration-1 scope restriction at the foot of this note is
+historical, superseded by the user's MVP delivery direction.
+
 `MedataCore/Sources/Dosing` is the zero-dependency SwiftPM target holding the
 carbohydrate-ratio type, the band classifier, the insulin-on-board curve and the
 suggester. Spec: `specs/data/insulin-dosing` (Phase 1 of `tasks.md`).
@@ -146,7 +153,7 @@ rather than defensive: it is what makes `base − reduction == exact` true at
 every input, so the tap-through working's lines sum exactly at each step
 (Req 6.12) instead of showing `2.0 − 9.0` rendered as `0`.
 
-## What this target must never grow
+## Iteration-1 scope (historical)
 
 No fat, protein, glucose-correction, confidence or activity term enters the
 arithmetic in iteration 1 (Req 3.8, Decision 6). This is the experimental

@@ -110,6 +110,35 @@ final class InsulinEventTests: XCTestCase {
 
     // MARK: - events(in:type:) filter includes insulin
 
+    func testCalculationSnapshotPreservesSuggestedAndActualUnits() async throws {
+        let subjectID = UUID()
+        var snapshot = DoseCalculationSnapshot(
+            computedAtMs: 1_751_000_000_250, subjectTimestampMs: 1_751_000_000_000,
+            sourceEventID: subjectID, carbsG: 60, gramsPerUnit: 10, band: "lunch",
+            baseUnits: 6, exactUnits: 5.3, suggestedUnits: 5)
+        snapshot.glucoseMmolL = 10
+        snapshot.targetMmolL = 6
+        snapshot.sensitivityMmolLPerUnit = 2
+        snapshot.correctionUnits = 2
+        snapshot.glucoseCorrectionApplied = true
+        snapshot.assumedMeals = [AssumedMealSnapshot(
+            label: "Usual breakfast", timestampMs: 1_750_985_600_000, carbsG: 40)]
+        let dose = InsulinDose(timestamp: Date(), units: 4, kind: .bolus,
+                               insulinType: "NovoRapid", calculation: snapshot)
+        try await store.saveInsulinDose(dose)
+        let metadata = try await fetchMetadata(id: dose.id)
+        let object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(metadata.utf8)) as? [String: Any])
+        let nested = try XCTUnwrap(object["calculation"] as? [String: Any])
+        let saved = try JSONDecoder().decode(DoseCalculationSnapshot.self,
+                                             from: JSONSerialization.data(withJSONObject: nested))
+        XCTAssertEqual(saved, snapshot)
+        let range = dose.timestamp.addingTimeInterval(-1)...dose.timestamp.addingTimeInterval(1)
+        let rows = try await store.events(in: range, type: EventType.insulin)
+        XCTAssertEqual(rows.first?.value, 4, "actual units remain separate from the suggestion")
+        XCTAssertEqual(saved.sourceEventID, subjectID)
+    }
+
     func testEventsInRangeFiltersByInsulinType() async throws {
         let t = Date(timeIntervalSince1970: 1_751_000_000)
         let dose = makeDose(timestamp: t)

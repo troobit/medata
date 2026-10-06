@@ -5,6 +5,45 @@ Recipe history and verdicts live in
 `specs/estimation/estimation-quality/tasks-segmenter-training-pipeline.md`;
 this note is the mechanics and the reading rules.
 
+## Live handoff 2026-10-07
+
+Two orphaned R19 trainers (26250 and 27324, both parent PID 1) were writing the
+same checkpoint and train log after runner exits. Both resumed epoch 5 and logged
+epoch 6; the sidecar advanced at 23:59:59 on 2026-10-06. Before stopping the older
+PID 26250, the sidecar was cloned to
+`checkpoint_r19_dlv3plus_641_seed1.pt.resume.duplicate-backup.pt`. PID 27324 is
+the remaining trainer. Do not launch another copy or edit its trainer modules.
+The queue's `done/120-r19_dlv3plus_641_seed1` still says **exit 124** from a
+watchdog run; the runner is no longer supervising the surviving trainer and
+`queue empty` does not mean R19 finished.
+
+When the surviving trainer exits successfully and its final checkpoint exists,
+preserve its lineage and validate from the repo root:
+
+```sh
+cp tools/segmenter/build/lineage.json tools/segmenter/build/lineage-r19_dlv3plus_641_seed1.json
+tools/segmenter/.venv/bin/python tools/segmenter/run_validation.py \
+  --checkpoint tools/segmenter/build/checkpoint_r19_dlv3plus_641_seed1.pt \
+  --data data/merged_foodseg_foodrec2022 --split heldout_leakfree_v3 \
+  --lineage tools/segmenter/build/lineage-r19_dlv3plus_641_seed1.json
+```
+
+Compare the v3 mask metrics with R16/R17 before any export. If the trainer fails,
+resume from the latest sidecar with identical flags only after confirming there
+are no remaining R19 processes. The failed done marker must be archived/removed
+before the runner will retry; never replace it with success before validation.
+
+### Earlier restart context
+
+R18 and the R17 recovery completed with exit-0 markers and v3 validation. R19
+was terminated on 2026-10-04 after epoch 5, leaving
+`checkpoint_r19_dlv3plus_641_seed1.pt.resume.pt`. The queue entry now detects
+that sidecar and resumes with the identical recipe. The serial runner restarted
+on 2026-10-06 and logged `resuming ... (epoch 5 completed)`. Check the process,
+`build/queue/runner.log`, R19's train log, and its final checkpoint before any
+restart. Its validation and comparison with R16/R17 are pending. The MVP device
+pass uses the existing bundled model and does not wait for R19.
+
 ## Research handoff after the decoder merge (2026-10-04)
 
 `research` and `origin/research` both contain decoder merge `7c56f0d`; the

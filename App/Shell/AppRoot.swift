@@ -56,6 +56,7 @@ struct AppRoot: View {
     // HomeView is rebuilt on each of those, and a @State inside it would
     // re-subscribe every time.
     @State private var homeGlucose: HomeGlucoseModel
+    @State private var healthActivity: HealthActivityImporter
     // The dose schedule (specs/data/dose-schedule). Owned here for the same
     // reason `homeGlucose` is: HomeView is rebuilt on every cover
     // present/dismiss, and the outstanding set must survive that.
@@ -110,6 +111,7 @@ struct AppRoot: View {
         self.adjustRouter = adjustRouter
         self.glucoseWidget = glucoseWidget
         _homeGlucose = State(initialValue: HomeGlucoseModel(store: store))
+        _healthActivity = State(initialValue: HealthActivityImporter(store: store))
         _doseSchedule = State(initialValue: DoseScheduleModel(store: store))
     }
 
@@ -370,9 +372,11 @@ struct AppRoot: View {
         // something LOOKS — never on a timer and never on a background task,
         // because the CGM `BGAppRefreshTask` already spends that budget.
         .task { await doseSchedule.refresh() }
+        .task { await healthActivity.catchUp() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 Task { await doseSchedule.refresh() }
+                Task { await healthActivity.catchUp() }
             }
         }
         .onChange(of: adjustRouter.pending) { _, pending in
@@ -388,6 +392,7 @@ struct AppRoot: View {
         // seed is armed — so every `doseSeeds?.arm(_:)` was a silent no-op and
         // the dose sheet never opened at a meal's suggestion (Req 6.4).
         .environment(doseSeeds)
+        .environment(healthActivity)
     }
 
     // The ADJUST action arrives with the app coming to the front. Route it

@@ -1,6 +1,28 @@
 # MVP gap analysis — current state
 
-**As of 2026-10-03** (branch `research`). Replaces the June note, whose single
+**2026-10-07 delivery:** contextual dosing, explicit breakfast assumptions, saved
+calculation snapshots and Apple Health workout import are implemented. Core tests
+and Release build pass. `make dev` currently cannot install because the phone is
+locked. The current executable next steps and export commands are in
+[`../mvp-delivery.md`](../mvp-delivery.md); calculator details are in
+[`contextual-dosing.md`](contextual-dosing.md). The live photo → record → dose
+observation remains open, with personal target/sensitivity still to configure.
+
+**2026-10-06 execution decision:** use bundled R16 (`coreml_88d34e27e8bf`) and Single
+capture on the paired iPhone 16 Pro. The next acceptance observation is one
+plate photo → finite carb estimate → Record → dose estimate from that recorded
+meal. `model-production` Decision 15 moves ANE reporting, calibration targets,
+two-view, and model promotion off this single-developer MVP path. Capture's
+recorded prediction time remains the speed measurement. `make dev` built and
+installed Release stamp `8c3483b-dirty-20261006-195642` on the paired phone;
+launch was denied because the phone was locked, so the live pass is still open.
+This build shows review from the captured frame while PhotoKit saves the
+history asset in the background. The LiDAR phone defaults to Single when no capture-mode preference is stored;
+check the visible `1-VIEW · LiDAR` label because a prior choice persists.
+The detailed backlog
+below is historical context for improving the app after that pass.
+
+**Historical snapshot as of 2026-10-03** (branch `research`). Replaces the June note, whose single
 blocker — no trained segmenter — closed in July: the bundled model is
 `coreml_ab812dc3aa9d` (`model-production.md`). The MVP is: 1–2 photos of a
 plate → a recorded carbohydrate estimate → a suggested insulin dose from it.

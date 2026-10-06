@@ -1,12 +1,16 @@
 # Prerequisites for Model Production
 
-These are the human/data-gated stages a coding agent cannot perform — they need a dataset download, a GPU, a Mac with Xcode, a physical iPhone, or weighed meals. The code-actionable work lives in `tasks.md`; these stages produce the artefacts and verifications those tasks (and the MVP gate, Req 6.3) depend on. Stage numbers refer to the design §2.1 process table.
+These are the human/data-gated stages that need a dataset, compute, Xcode, a physical iPhone, or weighed meals. The code-actionable work lives in `tasks.md`. Stage numbers refer to the design §2.1 process table. Decision 15 and revised Req 6.3 set the current single-developer MVP path; the original staged gate below records how the model was produced.
 
 > **Operational runbook:** [`docs/mvp-unblock-runbook.md`](../../../docs/mvp-unblock-runbook.md) turns this checklist into ordered, time-boxed steps with go/no-go gates. Use it to actually run the work; use this file as the authoritative stage-by-stage checklist behind it.
 
-## The only thing left for a real MVP estimate
+## Current MVP path
 
-Every surrounding subsystem is code-complete: the capture → segment → volume → macros pipeline runs end-to-end against a dev-stub segmenter, and the model-production tasks (loader on `Bundle.module`, build lineage, `modelVersion` derivation, the `export.py` equivalence/parity/channel/budget/metadata gates, validation IoU reporting, and the palette↔DB edition bake lock) implement everything an agent can do. What no agent can produce is the trained model itself and the on-device proof that it runs. The MVP — the app showing a **real** carbohydrate number instead of the dev-stub — is blocked on exactly the human-gated chain below.
+The trained R16 model (`coreml_88d34e27e8bf`) is bundled. A Release build was installed on the paired iPhone 16 Pro on 2026-10-06; launch was denied because the phone was locked. The next observation is one Single capture → finite carb estimate → Record → dose estimate from that meal. `tasks.md` task 14 tracks it. Prediction time is captured by the app. ANE reporting and model accuracy work follow the live pass.
+
+## Original production sequence (historical)
+
+The sequence below was written before the trained model existed. It is retained as production history; Decision 15 replaces its MVP acceptance gate.
 
 **Ordered path to the MVP gate (each step gates the next):**
 
@@ -28,9 +32,9 @@ The detailed runbook for each stage (commands, flags, acceptance bars) is in [`d
 - [x] **Palette class-list lock — blocks the training run.** Before starting the GPU job, confirm the palette is locked at the final v1: `ClassPalette.v1Standard` redefined in place with the eight coarse liquid classes (water, coffee, tea, milk, fruit_juice, soup, beer, wine), giving 24 solid + 8 liquid + 3 special = 35 channels — the enumerated ordered list in `MedataCore/Sources/Segmentation/ClassPalette.swift` / `tools/food_db/generate.py` FOOD_DATA — and that the FoodSeg103 remap (`class_mapping_foodseg103.json`) targets it. The trained checkpoint's output-channel count must match the shipped palette; training on the pre-liquid layout forces a full retrain. Recorded per `specs/estimation/nutrition5k-calibration/` Req 9.4 (Decisions 22–23 of that spec). *Verified 2026-07-04:* all three legs agree at v1/35 — `ClassPalette.v1Standard`, `generate.py` `verify_palette_lock` passes, and `class_mapping_foodseg103.json` regenerated from the real `data/foodseg103/category_id.txt` (diff vs the committed artifact: one cosmetic source-name capitalisation, "French beans"; routing identical). `pytest tools/segmenter/tests` 44 passed / 1 torch-skipped; `make test` XCTest 364 (3 skipped, 0 failures) + swift-testing 114 passed.
 - [x] **Run the GPU transfer-learning job** (`tools/segmenter/train.py`): DeepLabV3 + MobileNetV3-Large @ 513×513 → `build/checkpoint.pt`. Needs: the remapped dataset and a CUDA GPU. Satisfies **Req 3.1**; produces the per-class report (Req 3.3). *Done 2026-07-06:* two full runs completed on local MPS (not CUDA). Shipped checkpoint is `tools/segmenter/build/checkpoint_letterbox.pt` (model_version `24e0b022241a`) from the letterbox training recipe — closes the Decision 9 train↔runtime square-resize skew — 60 epochs with augmentation incl. the new independent vertical flip (commit 0e5f46a). Held-out validation (stage 4, `run_validation.py`): mean food-class IoU 0.4054 (previous model 0.4259); staples white_rice 0.6022 / chips_fries 0.5671 / pasta 0.5538 / potato_boiled 0.4648 / bread_white 0.4315, with brown_rice / bread_wholemeal / potato_mashed absent from the held-out split.
 
-## On-Device Verification (Stage 7 — the MVP gate)
+## On-Device Verification (Stage 7 — the MVP path)
 
-- [ ] **Verify Apple Neural Engine residency** for the exported `segmenter.mlpackage` in Xcode's Core ML performance report. Needs: a Mac + Xcode and the bundled artefact. Satisfies **Req 6.1**; required before the MVP gate is met.
+- [ ] **Verify Apple Neural Engine residency** for the exported `segmenter.mlpackage` in Xcode's Core ML performance report. Needs: a Mac + Xcode and the bundled artefact. This is a post-MVP performance measurement under revised Req 6.1; device prediction time is already recorded per capture.
 - [ ] **Run a device capture** with the bundled Core ML segmenter on the v1 hardware floor (**iPhone 13 Pro Max**). Assert: `estimate.end success=true` (DEBUG-only signpost, `Pipeline.swift:468-473`), `segmenterSource = coreml_<…>` (not the dev-stub tag), a finite carbohydrate value **> 0**, and a non-degenerate food mask whose coverage is plausible for the captured plate (a deployment-distribution sanity check, distinct from the FoodSeg103 mIoU bar). Satisfies **Req 6.2**. This is also where the UI honesty surface (task 10) is verified by build + on-device per the testing-minimal posture. *Status 2026-07-06:* model `24e0b022241a` exported and bundled (`segmenter.mlpackage` carries `medata.modelVersion=24e0b022241a`), deployed to the iPhone 16 Pro (`you`) via `make deploy-release`, build stamp `0e5f46a-20260706-120508`; install OK, launch/capture verification still pending (device locked) — not ticked.
 
 ## β_c Calibration Execution (Stages 9–10 — deferred past the MVP gate)
@@ -40,5 +44,5 @@ The detailed runbook for each stage (commands, flags, acceptance bars) is in [`d
 
 ## Notes
 
-- The MVP gate (**Req 6.3**) is a composite: it is met only when the structural export gates (Req 4.2, 4.3), bundling (Req 5.2), ANE residency (Req 6.1), and the on-device run (Req 6.2) all hold. It does **not** require β_c calibration or the v1 numeric-accuracy bar.
+- The single-developer MVP acceptance (**revised Req 6.3**) is a real single-view plate photo → carb estimate → recorded meal → dose estimate on the iPhone 16 Pro. Structural export checks and bundled lineage remain the model-build contract. ANE reporting, β_c calibration, numeric-accuracy bars, and two-view capture are follow-up work.
 - Dataset-prep stages 1–2 (class mapping, fixed-seed splits) are automated and already scripted — they are not listed here, but they cannot run until Stage 0 provides the dataset.

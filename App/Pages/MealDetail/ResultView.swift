@@ -1097,6 +1097,7 @@ struct ResultView: View {
         await refreshCorrected()
         for await _ in store.eventsDidChange {
             await refreshCorrected()
+            await refreshDose()
         }
     }
 

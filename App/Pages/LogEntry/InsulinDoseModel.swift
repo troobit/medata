@@ -88,7 +88,7 @@ final class InsulinDoseModel {
     }
 
     private func loadOpeningValue() {
-        if let armedSeed {
+        if kind == .bolus, let armedSeed {
             entry.set(value: Double(min(max(armedSeed.units, Self.minUnits), Self.maxUnits)))
             seedCaption = armedSeed.provenance
         } else if let last = Self.remembered(kind) {
@@ -128,7 +128,7 @@ final class InsulinDoseModel {
     /// kind's remembered value where it differs from what is showing.
     var chips: [(title: String, units: Int)] {
         var out: [(String, Int)] = []
-        if let armedSeed, armedSeed.units != units {
+        if kind == .bolus, let armedSeed, armedSeed.units != units {
             out.append(("suggested \(armedSeed.units) U", armedSeed.units))
         }
         if let last = Self.remembered(kind), last != units {
@@ -160,7 +160,8 @@ final class InsulinDoseModel {
             timestamp: timestamp,
             units: Double(units),
             kind: kind,
-            insulinType: InsulinProduct.name(for: kind)
+            insulinType: InsulinProduct.name(for: kind),
+            calculation: kind == .bolus ? armedSeed?.calculation : nil
         )
         do {
             try await store.saveInsulinDose(dose)

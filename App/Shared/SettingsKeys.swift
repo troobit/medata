@@ -71,6 +71,18 @@ nonisolated enum SettingsKeys {
     // date or run label. Recorded verbatim, never parsed (Req 9.4).
     static let ratioFitRef = "medata.insulin.ratioFitRef"
 
+    // Optional personal context; no generic correction or activity coefficient
+    // is seeded. Zero/absence means that input has not been configured.
+    static let targetGlucoseMmolL = "medata.insulin.targetGlucoseMmolL"
+    static let sensitivityMmolLPerUnit = "medata.insulin.sensitivityMmolLPerUnit"
+    static let activityDoseLookbackHours = "medata.insulin.activityLookbackHours"
+    static func activityReductionKey(for kind: ActivityKind) -> String {
+        "medata.insulin.activityReduction.\(kind.rawValue)"
+    }
+    static let usualBreakfastEnabled = "medata.insulin.usualBreakfast.enabled"
+    static let usualBreakfastHour = "medata.insulin.usualBreakfast.hour"
+    static let usualBreakfastCarbsG = "medata.insulin.usualBreakfast.carbsG"
+
     static func ratioKey(for band: DoseBand) -> String {
         switch band {
         case .overnight: ratioOvernightGPerU

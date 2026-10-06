@@ -903,6 +903,10 @@ public final class GRDBPersistenceStore: PersistenceStore, @unchecked Sendable {
         if let note = dose.note {
             payload["note"] = note
         }
+        if let calculation = dose.calculation {
+            payload["calculation"] = try JSONSerialization.jsonObject(
+                with: JSONEncoder().encode(calculation))
+        }
         let data = try JSONSerialization.data(withJSONObject: payload, options: [])
         return String(decoding: data, as: UTF8.self)
     }

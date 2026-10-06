@@ -99,6 +99,7 @@ struct CaptureFlowView: View {
             MealReviewView(
                 record: record,
                 store: store,
+                initialPhoto: model.reviewPhoto,
                 onRecord: { model.dismissResult() },
                 // Retake and Delete both discard the just-captured meal (it is
                 // already persisted) and return to Capture (Decision 17). The

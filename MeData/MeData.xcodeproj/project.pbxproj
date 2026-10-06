@@ -461,7 +461,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.medical";
 				INFOPLIST_KEY_NSCameraUsageDescription = "MeData uses the camera to capture a photo of your meal so it can estimate the carbohydrates on your plate.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "MeData reads blood glucose from Health so readings appear in the graph and records.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "MeData reads blood glucose and workouts from Health to show your records and calculate meal dose estimates.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "MeData records a spoken field note about what is wrong with an estimate or a screen.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "MeData uses motion data to show how level the camera is while you capture your meal.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "MeData transcribes a spoken field note on this device; the audio is discarded and never leaves the phone.";
@@ -504,7 +504,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.medical";
 				INFOPLIST_KEY_NSCameraUsageDescription = "MeData uses the camera to capture a photo of your meal so it can estimate the carbohydrates on your plate.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "MeData reads blood glucose from Health so readings appear in the graph and records.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "MeData reads blood glucose and workouts from Health to show your records and calculate meal dose estimates.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "MeData records a spoken field note about what is wrong with an estimate or a screen.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "MeData uses motion data to show how level the camera is while you capture your meal.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "MeData transcribes a spoken field note on this device; the audio is discarded and never leaves the phone.";
@@ -547,7 +547,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.medical";
 				INFOPLIST_KEY_NSCameraUsageDescription = "MeData uses the camera to capture a photo of your meal so it can estimate the carbohydrates on your plate.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "MeData reads blood glucose from Health so readings appear in the graph and records.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "MeData reads blood glucose and workouts from Health to show your records and calculate meal dose estimates.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "MeData uses motion data to show how level the camera is while you capture your meal.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "MeData saves a copy of your meal photo to your Photos library, so the picture stays under your control alongside the carbohydrate estimate.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "MeData reads thumbnails of your captured meal photos to show them in your meal history.";

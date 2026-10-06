@@ -70,8 +70,8 @@ final class IntakeModel {
     // One-tap quick-add (Req 3.2): writes straight to the ledger with the
     // preset's stored values, timestamped now — no sheet, no confirmation.
     // The entries list refreshes via the `eventsDidChange` tick the save emits.
-    func tapPreset(_ preset: QuickPreset) async {
-        guard savingPresetID == nil else { return }
+    func tapPreset(_ preset: QuickPreset) async -> IntakeEntry? {
+        guard savingPresetID == nil else { return nil }
         savingPresetID = preset.id
         defer { savingPresetID = nil }
         let entry = IntakeEntry(
@@ -84,9 +84,11 @@ final class IntakeModel {
         do {
             try await store.saveIntakeEntry(entry)
             quickAddSuccessCount += 1
+            return entry
         } catch {
             // Silent on failure (Req 3.2 minimalism) — the success haptic
             // simply does not fire and no row appears in Recent.
+            return nil
         }
     }
 

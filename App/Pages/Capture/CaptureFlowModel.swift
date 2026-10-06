@@ -6,6 +6,7 @@ import Observation
 import os
 import Pipeline
 import SwiftUI
+import UIKit
 
 // Resolves the persistent CaptureMode from UserDefaults. When the key is unset
 // (fresh install) the default forks on device capability: 1-view on LiDAR
@@ -37,6 +38,9 @@ func defaultCaptureModeReader(hasLiDAR: Bool) -> CaptureMode {
 final class CaptureFlowModel: CaptureFlowDelegate {
     var state: CaptureState = .initialising
     var lastMeal: MealRecord?
+    // The capture is already in memory when estimation ends. Review shows it
+    // immediately while PhotoKit saves the history asset in the background.
+    var reviewPhoto: UIImage?
     var navigationPath = NavigationPath()
 
     #if FIELD_LOOP
@@ -472,6 +476,7 @@ final class CaptureFlowModel: CaptureFlowDelegate {
     func dismissResult() {
         guard isShowingResult || !navigationPath.isEmpty else { return }
         navigationPath = NavigationPath()
+        reviewPhoto = nil
         firstFrame = nil; firstFrameTiltDeg = nil; firstFrameMaskBox = nil; firstFrameMaskAgeMs = nil
         inFlightMode = nil
         if isShowingResult { state = .ready(freshSnapshot()) }
@@ -618,6 +623,7 @@ final class CaptureFlowModel: CaptureFlowDelegate {
             // left on the stack it reappeared on the next Capture over a fresh
             // session, where `.initialising` used to leave its Record dead.
             navigationPath = NavigationPath()
+            reviewPhoto = nil
             // This arm never matches `.estimating` (handled above), so the reset
             // to `.initialising` is unconditional.
             state = .initialising
@@ -991,21 +997,21 @@ final class CaptureFlowModel: CaptureFlowDelegate {
             guard !Task.isCancelled else { return }
             guard case .estimating = state else { return }
 
-            // Decision 37 / Req §17.3: save the captured nadir frame to Photos
-            // and stamp the returned PHAsset.localIdentifier on the persisted
-            // meal. A denied Photos prompt is NOT an error — the meal still
-            // surfaces; the result view falls back to a placeholder.
-            let stamped = await saveNadirPhoto(record: record, frame: captureResult.nadirFrame)
+            // PhotoKit permission and the library write are outside the path
+            // from a finished estimate to its review.
+            reviewPhoto = RawFrameImage.cgImage(captureResult.nadirFrame)
+                .map(UIImage.init(cgImage:))
+            saveNadirPhoto(record: record, frame: captureResult.nadirFrame)
             firstFrame = nil; firstFrameTiltDeg = nil; firstFrameMaskBox = nil; firstFrameMaskAgeMs = nil
             inFlightMode = nil
-            lastMeal = stamped
-            log.info("event=estimate.end success=true mealId=\(stamped.id.uuidString, privacy: .public) capturePath=\(captureResult.capturePath.rawValue, privacy: .public)")
-            state = .showingResult(stamped)
+            lastMeal = record
+            log.info("event=estimate.end success=true mealId=\(record.id.uuidString, privacy: .public) capturePath=\(captureResult.capturePath.rawValue, privacy: .public)")
+            state = .showingResult(record)
             // The review surface is pushed directly — no interaction sits
             // between estimation completing and it appearing (meal-review
             // Req 1.2). `.showingResult` holds while the surface is up, so
             // dismissResult/deleteAndDismiss guards still fire.
-            navigationPath.append(CaptureRoute.result(stamped))
+            navigationPath.append(CaptureRoute.result(record))
         } catch is CancellationError {
             return
         } catch let failure as EstimationFailure {
@@ -1020,24 +1026,17 @@ final class CaptureFlowModel: CaptureFlowDelegate {
         }
     }
 
-    // Saves the captured nadir frame to the user's Photos library (if a saver
-    // is injected) and stamps the returned PHAsset.localIdentifier on the
-    // persisted meal. Returns the record updated with the asset ID. Throws
-    // nothing — Photos failures degrade to an empty identifier.
-    private func saveNadirPhoto(record: MealRecord, frame: RawFrame) async -> MealRecord {
-        guard let photoSaver else { return record }
-        let assetID: String
-        do {
-            assetID = try await photoSaver.saveNadirFrame(frame)
-        } catch {
-            // Encoding / performChanges failure — degrade to empty identifier.
-            assetID = ""
+    // Retain only Sendable values in the task so dismissal cannot cancel the
+    // library write or keep this capture model alive.
+    private func saveNadirPhoto(record: MealRecord, frame: RawFrame) {
+        guard let photoSaver else { return }
+        let store = self.store
+        let mealID = record.id
+        Task.detached(priority: .utility) {
+            guard let assetID = try? await photoSaver.saveNadirFrame(frame),
+                  !assetID.isEmpty else { return }
+            try? await store?.updatePhotoAssetID(mealId: mealID, photoAssetID: assetID)
         }
-        guard !assetID.isEmpty else { return record }
-        if let store {
-            try? await store.updatePhotoAssetID(mealId: record.id, photoAssetID: assetID)
-        }
-        return record.withPhotoAssetID(assetID)
     }
 
     private func cancelInFlight() {

@@ -1,7 +1,7 @@
 // The suggester (specs/data/insulin-dosing Req 3 and 5, Decisions 7, 17, 18).
 //
-// A pure function of its stated inputs — carbohydrate grams, ratio, band and
-// unoffset insulin-on-board — with no dependence on ambient state beyond the
+// A pure function of its stated meal, glucose, activity and insulin inputs,
+// with no dependence on ambient state beyond the
 // calendar, which is supplied explicitly (Req 10.2). No network, no model, no
 // clock of its own.
 import Foundation
@@ -65,6 +65,12 @@ public struct DoseInputs: Sendable {
 
     public let increment: DosableIncrement
     public let bounds: DoseControlBounds
+    public let glucoseCorrection: GlucoseCorrection?
+    /// Chosen personal reduction of the MEAL term, applied once, not per event.
+    public let activityReductionFraction: Double
+    /// Live review uses the dosing moment; historical recomputation uses the
+    /// original meal instant. The carbohydrate band still belongs to the meal.
+    public let calculationInstant: Date
 
     public init(
         carbsG: Double?,
@@ -73,7 +79,10 @@ public struct DoseInputs: Sendable {
         ratios: CarbRatioTable,
         unoffsetIOBUnits: Double,
         increment: DosableIncrement = .standard,
-        bounds: DoseControlBounds = .doseSheet
+        bounds: DoseControlBounds = .doseSheet,
+        glucoseCorrection: GlucoseCorrection? = nil,
+        activityReductionFraction: Double = 0,
+        calculationInstant: Date? = nil
     ) {
         self.carbsG = carbsG
         self.mealInstant = mealInstant
@@ -82,6 +91,9 @@ public struct DoseInputs: Sendable {
         self.unoffsetIOBUnits = unoffsetIOBUnits
         self.increment = increment
         self.bounds = bounds
+        self.glucoseCorrection = glucoseCorrection
+        self.activityReductionFraction = activityReductionFraction
+        self.calculationInstant = calculationInstant ?? mealInstant
     }
 }
 
@@ -113,14 +125,11 @@ public struct SuggestedDose: Sendable, Equatable {
     /// `carbs ÷ ratio`, unrounded — the working's first line.
     public let baseUnits: Double
 
-    /// `min(unoffset insulin-on-board, baseUnits)`. The cap is what makes
-    /// `baseUnits − reductionUnits == exactUnits` true at every input rather
-    /// than only where the insulin-on-board happens to be the smaller of the
-    /// two (Req 6.12).
+    /// Unoffset insulin-on-board, capped at the subtotal after the glucose,
+    /// activity and zero-floor terms, so the displayed working always sums.
     public let reductionUnits: Double
 
-    /// `baseUnits − reductionUnits`, ≥ 0 by construction, which is Req 3.1's
-    /// zero floor. Rendered to at least one decimal place (Req 5.3).
+    /// Meal − activity + correction + floor − IOB reduction, always ≥ 0.
     public let exactUnits: Double
 
     /// A whole multiple of 1 U (Req 5.1). `0` is a result to render, not a
@@ -136,6 +145,11 @@ public struct SuggestedDose: Sendable, Equatable {
     public let seedWasClamped: Bool
 
     public let context: SuggestionContext
+    public let glucoseCorrection: GlucoseCorrection?
+    public let correctionUnits: Double
+    public let activityReductionUnits: Double
+    /// Makes the zero floor explicit when a negative correction exceeds food.
+    public let floorAdjustmentUnits: Double
 
     public init(
         baseUnits: Double,
@@ -144,7 +158,11 @@ public struct SuggestedDose: Sendable, Equatable {
         roundedUnits: Double,
         seedUnits: Int,
         seedWasClamped: Bool,
-        context: SuggestionContext
+        context: SuggestionContext,
+        glucoseCorrection: GlucoseCorrection? = nil,
+        correctionUnits: Double = 0,
+        activityReductionUnits: Double = 0,
+        floorAdjustmentUnits: Double = 0
     ) {
         self.baseUnits = baseUnits
         self.reductionUnits = reductionUnits
@@ -153,6 +171,10 @@ public struct SuggestedDose: Sendable, Equatable {
         self.seedUnits = seedUnits
         self.seedWasClamped = seedWasClamped
         self.context = context
+        self.glucoseCorrection = glucoseCorrection
+        self.correctionUnits = correctionUnits
+        self.activityReductionUnits = activityReductionUnits
+        self.floorAdjustmentUnits = floorAdjustmentUnits
     }
 }
 
@@ -185,11 +207,19 @@ public enum DoseSuggester {
         let context = SuggestionContext(
             band: band, gramsPerUnit: ratio.gramsPerUnit, ratioIsSeed: isSeed)
 
-        // 3. carbs ÷ ratio. No fat, correction, confidence or activity term
-        //    enters this line (Req 3.8) — that is the point, not an omission.
-        let base = carbsG / ratio.gramsPerUnit
+        // The meal term and optional context terms remain separate so the
+        // working and saved snapshot state exactly how the answer was formed.
+        let base = max(0, carbsG) / ratio.gramsPerUnit
+        let fraction = inputs.activityReductionFraction.isFinite
+            ? min(1, max(0, inputs.activityReductionFraction)) : 0
+        let activityReduction = base * fraction
+        let correction = inputs.glucoseCorrection?.units(at: inputs.calculationInstant)
+        let correctionUnits = correction ?? 0
+        let subtotal = base - activityReduction + correctionUnits
+        let floorAdjustment = max(0, -subtotal)
+        let beforeIOB = max(0, subtotal)
 
-        // 4. The reduction, capped at the base so the working's lines sum
+        // 4. The reduction, capped at the subtotal so the working's lines sum
         //    exactly at every step (Req 6.12); `exact` is then ≥ 0 by
         //    construction, which is Req 3.1's zero floor.
         //
@@ -200,9 +230,9 @@ public enum DoseSuggester {
         //    into the seed's Int conversion and trap. Reducing to zero is the
         //    one direction that cannot invent insulin.
         let unoffset = inputs.unoffsetIOBUnits.isFinite
-            ? max(0, inputs.unoffsetIOBUnits) : base
-        let reduction = min(unoffset, base)
-        let exact = base - reduction
+            ? max(0, inputs.unoffsetIOBUnits) : beforeIOB
+        let reduction = min(unoffset, beforeIOB)
+        let exact = beforeIOB - reduction
 
         // 5. Rounded half away from zero, applied ONCE to the final value,
         //    never to the carbohydrate term or the reduction separately
@@ -224,6 +254,10 @@ public enum DoseSuggester {
                 roundedUnits: rounded,
                 seedUnits: seedUnits,
                 seedWasClamped: seedWasClamped,
-                context: context))
+                context: context,
+                glucoseCorrection: correction != nil ? inputs.glucoseCorrection : nil,
+                correctionUnits: correctionUnits,
+                activityReductionUnits: activityReduction,
+                floorAdjustmentUnits: floorAdjustment))
     }
 }

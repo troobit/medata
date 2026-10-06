@@ -38,6 +38,7 @@ final class CarbEntryModel {
     // buttons become tappable again in that window and a second tap writes
     // a duplicate ledger row.
     private(set) var didSave = false
+    private(set) var savedEntryID: UUID?
     private(set) var saveError: String?
 
     let editing: IntakeEntry?
@@ -111,6 +112,7 @@ final class CarbEntryModel {
                     presetID: editing.presetID
                 )
                 try await store.updateIntakeEntry(updated)
+                savedEntryID = updated.id
             } else {
                 let entry = IntakeEntry(
                     timestamp: timestamp,
@@ -119,6 +121,7 @@ final class CarbEntryModel {
                     source: .manual
                 )
                 try await store.saveIntakeEntry(entry)
+                savedEntryID = entry.id
             }
             didSave = true
             return true

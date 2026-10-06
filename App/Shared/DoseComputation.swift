@@ -1,5 +1,6 @@
 import Dosing
 import Foundation
+import GlucoseWidgetShared
 import Observation
 import Persistence
 
@@ -41,11 +42,26 @@ extension DoseBand {
 /// it belongs to, and — where the subject is already a recorded event — its own
 /// id, which the offset query must know so a meal never offsets its own
 /// pre-bolus (Req 4.8).
-struct DoseSubject: Sendable, Equatable {
+nonisolated struct DoseSubject: Sendable, Equatable {
     let carbsG: Double?
     /// The meal's own timestamp, which selects the band (Req 2.4).
     let instant: Date
     let sourceEventID: UUID?
+}
+
+nonisolated struct DoseHistoryContext: Sendable, Equatable {
+    let subject: DoseSubject
+    let computedAt: Date
+    let referenceInstant: Date
+    let glucose: GlucoseSnapshot
+    let targetMmolL: Double?
+    let sensitivityMmolLPerUnit: Double?
+    let activities: [ActivityEvent]
+    let activityReductionFraction: Double
+    let activityLookbackHours: Double
+    let unoffsetIOBUnits: Double
+    let assumptions: [UsualMealOccurrence]
+    let unavailableInputs: [String]
 }
 
 // The readout every surface renders (design-direction §1) — the computed dose
@@ -56,6 +72,7 @@ struct DoseSubject: Sendable, Equatable {
 nonisolated struct DoseReadout: Sendable, Equatable {
     let carbsG: Double
     let dose: SuggestedDose
+    var history: DoseHistoryContext? = nil
 
     var units: Int { Int(dose.roundedUnits) }
     var gramsPerUnit: Double { dose.context.gramsPerUnit }
@@ -82,7 +99,45 @@ nonisolated struct DoseReadout: Sendable, Equatable {
     var seed: DoseSeed? {
         guard dose.seedUnits >= 1 else { return nil }
         return DoseSeed(
-            units: dose.seedUnits, armedAt: Date(), provenance: provenanceLabel)
+            units: dose.seedUnits, armedAt: Date(), provenance: provenanceLabel,
+            calculation: calculationSnapshot)
+    }
+
+    var calculationSnapshot: DoseCalculationSnapshot? {
+        guard let history else { return nil }
+        var snapshot = DoseCalculationSnapshot(
+            computedAtMs: Self.milliseconds(history.computedAt),
+            subjectTimestampMs: Self.milliseconds(history.subject.instant),
+            sourceEventID: history.subject.sourceEventID,
+            carbsG: carbsG, gramsPerUnit: gramsPerUnit, band: band.rawValue,
+            baseUnits: dose.baseUnits, exactUnits: dose.exactUnits,
+            suggestedUnits: dose.roundedUnits)
+        snapshot.unoffsetIOBUnits = history.unoffsetIOBUnits
+        snapshot.ratioIsSeed = dose.context.ratioIsSeed
+        snapshot.calculationTimestampMs = Self.milliseconds(history.referenceInstant)
+        snapshot.appliedIOBReductionUnits = dose.reductionUnits
+        snapshot.glucoseMmolL = history.glucose.mmolL
+        snapshot.glucoseReadingMs = history.glucose.readingDate.map(Self.milliseconds)
+        snapshot.glucoseProvenance = history.glucose.provenance?.rawValue
+        snapshot.targetMmolL = history.targetMmolL
+        snapshot.sensitivityMmolLPerUnit = history.sensitivityMmolLPerUnit
+        snapshot.correctionUnits = dose.correctionUnits
+        snapshot.glucoseCorrectionApplied = dose.glucoseCorrection != nil
+        snapshot.activityEventIDs = history.activities.map(\.id)
+        snapshot.activityReductionFraction = history.activityReductionFraction
+        snapshot.activityLookbackHours = history.activityLookbackHours
+        snapshot.activityReductionUnits = dose.activityReductionUnits
+        snapshot.floorAdjustmentUnits = dose.floorAdjustmentUnits
+        snapshot.assumedMeals = history.assumptions.map {
+            AssumedMealSnapshot(label: "Usual breakfast", timestampMs: Self.milliseconds($0.instant),
+                                carbsG: $0.carbsG)
+        }
+        snapshot.unavailableInputs = history.unavailableInputs
+        return snapshot
+    }
+
+    private static func milliseconds(_ instant: Date) -> Int64 {
+        Int64((instant.timeIntervalSince1970 * 1000).rounded())
     }
 
     // Shared formatting for the whole-unit dose figures on history surfaces.
@@ -107,6 +162,7 @@ struct DoseSeed: Sendable, Equatable {
     // (design-direction §3.1: provenance appears exactly where the source
     // number is not visible). A quantity and two units — no verb.
     let provenance: String
+    var calculation: DoseCalculationSnapshot? = nil
 }
 
 /// The only shared object left (Decision 19). Owned by `AppRoot` and published
@@ -122,7 +178,8 @@ final class DoseSeedHolder {
 
     private var seed: DoseSeed?
 
-    func arm(_ seed: DoseSeed) {
+    // Recording a new zero-dose meal clears an older meal's pending seed.
+    func arm(_ seed: DoseSeed?) {
         self.seed = seed
     }
 
@@ -148,19 +205,75 @@ enum DoseComputation {
         for subject: DoseSubject,
         store: any PersistenceStore,
         defaults: UserDefaults = .standard,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        referenceInstant: Date? = nil
     ) async -> DoseOutcome {
-        DoseSuggester.suggest(
+        let (outcome, _) = await calculation(
+            for: subject, store: store, defaults: defaults, calendar: calendar,
+            referenceInstant: referenceInstant ?? subject.instant)
+        return outcome
+    }
+
+    private static func calculation(
+        for subject: DoseSubject, store: any PersistenceStore,
+        defaults: UserDefaults, calendar: Calendar, referenceInstant: Date
+    ) async -> (DoseOutcome, DoseHistoryContext) {
+        let start = referenceInstant.addingTimeInterval(-24 * 60 * 60)
+        let span = start...referenceInstant.addingTimeInterval(150)
+        let readings = (try? await store.events(in: span, type: EventType.bsl)) ?? []
+        let glucose = GlucoseSnapshotSource.snapshot(
+            from: readings.compactMap(GlucoseSnapshotSource.reading), now: referenceInstant,
+            holdWindow: GlucoseHoldWindow.seconds(defaults))
+        let target = defaults.double(forKey: SettingsKeys.targetGlucoseMmolL)
+        let sensitivity = defaults.double(forKey: SettingsKeys.sensitivityMmolLPerUnit)
+        let correction = glucose.mmolL.flatMap { mmolL in
+            glucose.readingDate.flatMap { instant in
+                GlucoseCorrection(mmolL: mmolL, readingInstant: instant,
+                                  targetMmolL: target, sensitivityMmolLPerUnit: sensitivity)
+            }
+        }
+        var unavailable: [String] = []
+        if glucose.mmolL == nil { unavailable.append("No glucose reading") }
+        else if correction?.units(at: referenceInstant) == nil {
+            unavailable.append(target > 0 && sensitivity > 0
+                ? "Glucose older than 30 min; correction not applied"
+                : "Set glucose target and mmol/L per U in Insulin settings")
+        }
+
+        let hours = activityLookbackHours(defaults)
+        let activities = (try? await store.activities(
+            before: referenceInstant, within: hours * 60 * 60)) ?? []
+        // Multiple workouts do not compound the percentage. Use the greatest
+        // configured meal reduction among the relevant recorded kinds.
+        let activityFraction = activities.map {
+            let percent = defaults.double(forKey: SettingsKeys.activityReductionKey(for: $0.kind))
+            return percent.isFinite ? min(100, max(0, percent)) / 100 : 0
+        }.max() ?? 0
+        let (iob, assumptions) = await insulinContext(
+            for: subject, store: store, defaults: defaults, calendar: calendar,
+            referenceInstant: referenceInstant)
+        let history = DoseHistoryContext(
+            subject: subject, computedAt: Date(), referenceInstant: referenceInstant, glucose: glucose,
+            targetMmolL: target > 0 && target.isFinite ? target : nil,
+            sensitivityMmolLPerUnit: sensitivity > 0 && sensitivity.isFinite ? sensitivity : nil,
+            activities: activities, activityReductionFraction: activityFraction,
+            activityLookbackHours: hours, unoffsetIOBUnits: iob, assumptions: assumptions,
+            unavailableInputs: unavailable)
+        let outcome = DoseSuggester.suggest(
             DoseInputs(
                 carbsG: subject.carbsG,
                 mealInstant: subject.instant,
                 calendar: calendar,
                 ratios: ratioTable(defaults),
-                unoffsetIOBUnits: await unoffsetIOB(for: subject, store: store),
+                unoffsetIOBUnits: iob,
                 increment: .standard,
-                bounds: .doseSheet
+                bounds: .doseSheet,
+                glucoseCorrection: correction,
+                activityReductionFraction: activityFraction,
+                calculationInstant: referenceInstant
             )
         )
+        return (outcome, history)
     }
 
     /// The readout a surface renders, or nil where no carbohydrate total exists
@@ -169,12 +282,14 @@ enum DoseComputation {
         for subject: DoseSubject,
         store: any PersistenceStore,
         defaults: UserDefaults = .standard,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        referenceInstant: Date? = nil
     ) async -> DoseReadout? {
-        let outcome = await outcome(
-            for: subject, store: store, defaults: defaults, calendar: calendar)
+        let (outcome, history) = await calculation(
+            for: subject, store: store, defaults: defaults, calendar: calendar,
+            referenceInstant: referenceInstant ?? subject.instant)
         guard case .suggested(let dose) = outcome else { return nil }
-        return DoseReadout(carbsG: subject.carbsG ?? 0, dose: dose)
+        return DoseReadout(carbsG: subject.carbsG ?? 0, dose: dose, history: history)
     }
 
     /// The bolus units actually given for a meal (Req 6.10): the same
@@ -196,12 +311,13 @@ enum DoseComputation {
     // action, so it returns only doses that can contribute (Req 4.3); the meal
     // and intake span is that span widened by the association window at BOTH
     // ends, because the ±45-minute test is symmetric (Req 4.8).
-    private static func unoffsetIOB(
-        for subject: DoseSubject, store: any PersistenceStore
-    ) async -> Double {
-        let instant = subject.instant
+    private static func insulinContext(
+        for subject: DoseSubject, store: any PersistenceStore,
+        defaults: UserDefaults, calendar: Calendar, referenceInstant: Date
+    ) async -> (Double, [UsualMealOccurrence]) {
+        let instant = referenceInstant
         let boluses = await boluses(in: FoodOffsetWindow.bolusSpan(at: instant), store: store)
-        guard !boluses.isEmpty else { return 0 }
+        guard !boluses.isEmpty else { return (0, []) }
 
         let foodSpan = FoodOffsetWindow.mealOrIntakeSpan(at: instant)
         var instants: [Date] = []
@@ -214,7 +330,26 @@ enum DoseComputation {
             instants += rows.filter { $0.id != subject.sourceEventID }.map(\.timestamp)
         }
 
-        return unoffsetInsulinOnBoard(boluses, mealOrIntakeInstants: instants, at: instant)
+        var assumptions: [UsualMealOccurrence] = []
+        if defaults.bool(forKey: SettingsKeys.usualBreakfastEnabled),
+            let breakfast = UsualMeal(
+                hour: defaults.object(forKey: SettingsKeys.usualBreakfastHour) as? Int ?? 8,
+                minute: 0, carbsG: defaults.double(forKey: SettingsKeys.usualBreakfastCarbsG)),
+            let assumed = breakfast.assumption(
+                before: subject.instant, recordedFoodInstants: instants, calendar: calendar),
+            boluses.contains(where: { assumed.explains($0, before: subject.instant) }) {
+            assumptions.append(assumed)
+        }
+        let remainingBoluses = boluses.filter { bolus in
+            !assumptions.contains { $0.explains(bolus, before: subject.instant) }
+        }
+        return (unoffsetInsulinOnBoard(remainingBoluses, mealOrIntakeInstants: instants, at: instant),
+                assumptions)
+    }
+
+    static func activityLookbackHours(_ defaults: UserDefaults = .standard) -> Double {
+        let stored = defaults.object(forKey: SettingsKeys.activityDoseLookbackHours) as? Double
+        return stored.map { $0.isFinite ? min(72, max(1, $0)) : 36 } ?? 36
     }
 
     private static func boluses(

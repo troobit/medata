@@ -1,4 +1,6 @@
 import Dosing
+import GlucoseWidgetShared
+import Persistence
 import SwiftUI
 
 // The working, one tap away (specs/data/insulin-dosing Req 6.12, Decisions
@@ -47,6 +49,24 @@ enum DoseWorking {
                     + "is \(spokenDecimalUnits(dose.baseUnits))"
             )
         ]
+        if dose.activityReductionUnits > 0 {
+            let percent = readout.history.map { $0.activityReductionFraction * 100 } ?? 0
+            lines.append(Line(
+                id: "working.reduction.activity",
+                text: "− \(decimalUnits(dose.activityReductionUnits)), activity \(Int(percent.rounded()))%",
+                spoken: "minus \(spokenDecimalUnits(dose.activityReductionUnits)) for activity"))
+        }
+        if let glucose = dose.glucoseCorrection {
+            lines.append(Line(
+                id: "working.correction.glucose",
+                text: String(format: "Glucose (%.1f − %.1f) ÷ %.2f = %@",
+                             glucose.mmolL, glucose.targetMmolL,
+                             glucose.sensitivityMmolLPerUnit, decimalUnits(dose.correctionUnits)),
+                spoken: "glucose correction \(spokenDecimalUnits(dose.correctionUnits))"))
+        }
+        if dose.floorAdjustmentUnits > 0 {
+            lines.append(Line(id: "working.floor", text: "Floor → 0 U", spoken: "floored at zero units"))
+        }
         // A zero reduction renders no line: there is nothing to subtract, and
         // an explicit "− 0 U" would state a term that did not apply.
         if dose.reductionUnits > 0 {
@@ -58,6 +78,8 @@ enum DoseWorking {
                         + "for insulin on board"
                 )
             )
+        }
+        if dose.reductionUnits > 0 || dose.activityReductionUnits > 0 || dose.glucoseCorrection != nil {
             lines.append(
                 Line(
                     id: "working.exact",
@@ -131,31 +153,56 @@ struct DoseWorkingSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(DoseWorking.lines(readout)) { line in
-                    Text(line.text)
-                        .font(.body.monospacedDigit())
-                        .foregroundStyle(Color.textPrimary)
-                        .accessibilityLabel(line.spoken)
-                        .accessibilityIdentifier(line.id)
-                }
-                if let sigmaMeal {
-                    let level = ConfidenceLevel.forSigma(sigmaMeal)
-                    Divider().overlay(Color.textSecondary.opacity(0.3))
-                    Label {
-                        Text("Estimate confidence \(level.label)")
-                            .font(.subheadline)
-                    } icon: {
-                        Image(systemName: level.iconName)
-                            .foregroundStyle(level.colour)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(DoseWorking.lines(readout)) { line in
+                        Text(line.text)
+                            .font(.body.monospacedDigit())
+                            .foregroundStyle(Color.textPrimary)
+                            .accessibilityLabel(line.spoken)
+                            .accessibilityIdentifier(line.id)
                     }
-                    .foregroundStyle(Color.textSecondary)
-                    .accessibilityIdentifier("working.confidence")
+                    if let history = readout.history {
+                        Divider().overlay(Color.textSecondary.opacity(0.3))
+                        if let mmolL = history.glucose.mmolL, let date = history.glucose.readingDate {
+                            Text("Glucose \(MedataFormat.quantity(mmolL, unit: "mmol/L")) · "
+                                 + date.formatted(date: .omitted, time: .shortened)
+                                 + " · \(history.glucose.provenance?.rawValue ?? "sensor")")
+                        }
+                        ForEach(history.unavailableInputs, id: \.self) { Text($0) }
+                        if history.activities.isEmpty {
+                            Text("No activity recorded in \(Int(history.activityLookbackHours)) hours")
+                        } else {
+                            ForEach(history.activities, id: \.id) { activity in
+                                Text("\(activity.kind.displayLabel) · "
+                                     + activity.timestamp.formatted(date: .abbreviated, time: .shortened)
+                                     + (activity.durationMinutes.map { " · \(Int($0)) min" } ?? ""))
+                            }
+                            if history.activityReductionFraction == 0 { Text("No activity adjustment configured") }
+                        }
+                        ForEach(Array(history.assumptions.enumerated()), id: \.offset) { _, assumed in
+                            Text("Assumed breakfast · \(Int(assumed.carbsG)) g · "
+                                 + assumed.instant.formatted(date: .omitted, time: .shortened))
+                        }
+                    }
+                    if let sigmaMeal {
+                        let level = ConfidenceLevel.forSigma(sigmaMeal)
+                        Divider().overlay(Color.textSecondary.opacity(0.3))
+                        Label {
+                            Text("Estimate confidence \(level.label)")
+                                .font(.subheadline)
+                        } icon: {
+                            Image(systemName: level.iconName)
+                                .foregroundStyle(level.colour)
+                        }
+                        .foregroundStyle(Color.textSecondary)
+                        .accessibilityIdentifier("working.confidence")
+                    }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(24)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(24)
             .background(Color.surfacePrimary)
             .navigationTitle("Working")
             .navigationBarTitleDisplayMode(.inline)
@@ -166,7 +213,7 @@ struct DoseWorkingSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
     }
 }
