@@ -5,6 +5,8 @@ when a step ships or evidence changes the next step. The target is one technical
 user taking a food photo, receiving a local volume/carbohydrate estimate, recording
 it, and getting an inspectable insulin estimate using glucose, activity and history.
 
+For the next human device session, use [the 2026-10-09 MVP handoff](handoffs/2026-10-09-mvp-device-session.md).
+
 ## Current executable path
 
 - `make dev` builds and installs Release with the bundled R16 model, Single-view
@@ -32,7 +34,9 @@ wrong. The dose calculation then uses that corrected carbohydrate total.
    Enable usual-breakfast assumptions only with a chosen time and carbohydrate
    amount. Calculation inputs are preserved beside actual boluses so future
    fitting can distinguish observed and assumed facts. Deployment needs the phone
-   unlocked; `make dev` currently fails before installation for that reason.
+   unlocked. The last recorded attempt (2026-10-06) installed the build but
+   SpringBoard denied launch while the phone was locked; check the phone state
+   before retrying.
    Task state: `rune list specs/data/contextual-dosing/tasks.md`.
 2. **One live meal** — install with `make dev`; use `1-VIEW · LiDAR`; capture a
    familiar plate. Correct its identity/portion if necessary. Tap the dose to see
@@ -96,14 +100,14 @@ future steps; current dosing uses chosen parameters and recorded context locally
 
 ## Latest verification
 
-- 2026-10-07: `make test` passed: XCTest 730 executed, 3 skipped, 0 failures;
+- 2026-10-08: `make test` passed: XCTest 730 executed, 3 skipped, 0 failures;
   Swift Testing 612 tests, 0 failed bundles. Eight new contextual tests cover
   signs, rounding, age, live versus meal clocks, and assumptions; the persistence
   test verifies suggested units and actual units stay distinct in the stored JSON.
-- `make app CONFIG=Release SEGMENTER=model` and `make spell` passed.
-- `make dev` failed because the locked phone could not enable development services
-  (Xcode error 70). The new build has **not** been installed or observed on device.
-  The older installed stamp was `8c3483b-dirty-20261006-195642`.
-- R19 had two orphaned writers to the same checkpoint. The older PID 26250 was
-  stopped after preserving the epoch-6 sidecar; PID 27324 remains. The queue's
-  exit-124 marker is not success. See `segmenter-run-queue.md` before any restart.
+- `make app CONFIG=Release SEGMENTER=model` and `make spell` passed on 2026-10-08.
+- The last recorded `make dev` attempt installed Release with R16 on 2026-10-06,
+  but SpringBoard denied launch while the phone was locked. The current device
+  state has not been checked; match the new deploy stamp before accepting a pass.
+- R19 training and validation on the 2,506-image v3 anchor completed on
+  2026-10-07. The app still bundles R16. The human MVP pass uses that existing
+  bundle; R19 export and phone measurement are separate estimation work.

@@ -20,6 +20,14 @@ STATE="${MEDATA_QUEUE_STATE:-$ROOT/tools/segmenter/build/queue}"
 mkdir -p "$STATE/done"
 
 if [ "${MEDATA_QUEUE_LIVE:-}" != "1" ]; then
+    # A terminal restart must not launch a second writer for the same runs.
+    if [ -f "$STATE/runner.pid" ]; then
+        read -r runner_pid < "$STATE/runner.pid"
+        if [[ "$runner_pid" =~ ^[0-9]+$ ]] && kill -0 "$runner_pid" 2>/dev/null; then
+            echo "[runner] already active (pid $runner_pid); see $STATE/runner.log" >&2
+            exit 75
+        fi
+    fi
     cp "$0" "$STATE/run_queue.live.sh"
     MEDATA_QUEUE_LIVE=1 MEDATA_QUEUE_DIR="$Q" MEDATA_QUEUE_STATE="$STATE" exec bash "$STATE/run_queue.live.sh"
 fi

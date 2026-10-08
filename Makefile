@@ -34,7 +34,7 @@ DEPLOY = CONFIG=$(CONFIG) SEGMENTER=$(SEGMENTER) DEVICE_UDID=$(DEVICE_UDID) \
 PYTHON ?= python3
 SEGMENTER_PYTHON ?= tools/segmenter/.venv/bin/python
 
-.PHONY: help build test test-corpus test-python spell food-db model app deploy \
+.PHONY: help build test test-corpus test-python spell food-db model model-validate train-queue app deploy \
         debug dev dev-stub product logs harness-accuracy spec-portfolio worktree \
         field-pull field-notes field-discard field-export field-triage field-diagnose \
         field-report field-close field-derive field-score
@@ -138,6 +138,18 @@ model:  ## export a checkpoint into the app bundle  CHECKPOINT=<path> [TARGET_SI
 	$(SEGMENTER_PYTHON) tools/segmenter/export.py \
 	  --checkpoint "$(CHECKPOINT)" --skip-tflite \
 	  $(if $(TARGET_SIZE),--target-size $(TARGET_SIZE),)
+
+model-validate:  ## score a checkpoint  CHECKPOINT=<path> LINEAGE=<path> DATA=<corpus> SPLIT=<split>
+	@test -n "$(CHECKPOINT)" -a -n "$(LINEAGE)" -a -n "$(DATA)" -a -n "$(SPLIT)" || { \
+	  echo "usage: make model-validate CHECKPOINT=<path> LINEAGE=<path> DATA=<corpus> SPLIT=<split>"; \
+	  exit 1; }
+	$(SEGMENTER_PYTHON) -u -c 'import sys; sys.path.insert(0, "tools/segmenter"); from export import emit_lineage; emit_lineage(sys.argv[1], sys.argv[2])' "$(CHECKPOINT)" "$(LINEAGE)"
+	$(SEGMENTER_PYTHON) -u tools/segmenter/run_validation.py \
+	  --checkpoint "$(CHECKPOINT)" --lineage "$(LINEAGE)" \
+	  --data "$(DATA)" --split "$(SPLIT)"
+
+train-queue:  ## run the serial local training queue (foreground; use caffeinate for a detached run)
+	bash tools/segmenter/run_queue.sh
 
 # Post-hoc only: `log stream` is host-only and devicectl has no log subcommand,
 # so macOS offers no scriptable live stream for an iOS device — live viewing is

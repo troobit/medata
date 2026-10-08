@@ -37,7 +37,6 @@ run_variant() {
     local stamp; stamp="$(date '+%Y%m%d')"
     local ckpt="$B/checkpoint_${name}.pt"
     local tlog="$B/train_${name}_${stamp}.log"
-    local vlog="$B/validate_${name}_leakfree_v3anchor.log"
     cd "$MEDATA_ROOT" || return 2
     echo "[queue] $name: train start $(date '+%Y-%m-%d %H:%M:%S') epochs=$epochs flags: $*"
     "$PY" tools/segmenter/train.py \
@@ -77,13 +76,22 @@ run_variant() {
         return $rc
     fi
     echo "[queue] $name: train done $(date '+%Y-%m-%d %H:%M:%S')"
-    cp "$B/lineage.json" "$B/lineage-${name}.json"
-    "$PY" tools/segmenter/run_validation.py \
-        --checkpoint "$ckpt" \
-        --data "$DATA_ANCHOR" \
-        --split "$ANCHOR_SPLIT" \
-        --lineage "$B/lineage-${name}.json" > "$vlog" 2>&1
-    rc=$?
+    validate_variant "$name"
+}
+
+# Also used when an orphaned trainer finished after its queue runner exited.
+# Rebuild lineage from this checkpoint, never from the shared lineage.json:
+# another experiment may already have overwritten that file.
+validate_variant() {
+    local name="$1"
+    local ckpt="$B/checkpoint_${name}.pt"
+    local vlog="$B/validate_${name}_leakfree_v3anchor.log"
+    cd "$MEDATA_ROOT" || return 2
+    echo "[queue] $name: validation start $(date '+%Y-%m-%d %H:%M:%S')"
+    make model-validate SEGMENTER_PYTHON="$PY" CHECKPOINT="$ckpt" \
+        LINEAGE="$B/lineage-${name}.json" DATA="$DATA_ANCHOR" \
+        SPLIT="$ANCHOR_SPLIT" > "$vlog" 2>&1
+    local rc=$?
     echo "[queue] $name: validation exit=$rc $(date '+%Y-%m-%d %H:%M:%S')"
     grep -E "mean food-class IoU|staple |mask " "$vlog"
     return $rc

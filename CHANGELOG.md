@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Prevent a second segmenter queue runner from starting while the recorded runner process is alive, and let R19 validate its completed checkpoint without retraining.
+- Replace stale R19 pending/recovery status with its completed validation result and the current R16-based MVP device handoff.
 - Make exact weight entry explicit in meal review and history, use 1 g nudges while editing, and preserve entered grams when reopening corrected meals.
 - Connect blood glucose readings chronologically with a separate dashed line across Day, Week and Month graphs.
 - Open manual and quick-add carbohydrate details from Records while retaining selection and deletion controls.
@@ -19,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Add `make train-queue` and `make model-validate` entry points for serial queue execution and checkpoint-specific held-out validation; document a human device session that needs no ML setup.
 - Record the review of all 31 pulled field notes, the bread captures' support-plane disagreement, and outstanding capture evidence and device acceptance checks in the owning specs.
 
 - Document R17 checkpoint recovery and the existing decoder merge watcher, including laptop sleep, reboot recovery and queue ordering. Record the field clarification that the 80 g Turkish roll is white bread and quick white/brown relabelling was acceptable.

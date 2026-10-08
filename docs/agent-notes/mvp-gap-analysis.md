@@ -2,8 +2,9 @@
 
 **2026-10-07 delivery:** contextual dosing, explicit breakfast assumptions, saved
 calculation snapshots and Apple Health workout import are implemented. Core tests
-and Release build pass. `make dev` currently cannot install because the phone is
-locked. The current executable next steps and export commands are in
+and Release build pass. The last recorded `make dev` attempt (2026-10-06) installed
+R16, but SpringBoard denied launch because the phone was locked. The current
+executable next steps and export commands are in
 [`../mvp-delivery.md`](../mvp-delivery.md); calculator details are in
 [`contextual-dosing.md`](contextual-dosing.md). The live photo → record → dose
 observation remains open, with personal target/sensitivity still to configure.

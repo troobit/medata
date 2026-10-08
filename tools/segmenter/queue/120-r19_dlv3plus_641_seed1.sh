@@ -10,6 +10,11 @@ for entry in 100-r17_size641_seed2 110-r18_size769_seed1 115-r17_resume_after_r1
         exit 1
     fi
 done
+if [ -f "$B/checkpoint_r19_dlv3plus_641_seed1.pt" ]; then
+    echo "[queue] R19 final checkpoint exists; continuing with validation only"
+    validate_variant r19_dlv3plus_641_seed1
+    exit $?
+fi
 MEDATA_STALL_SECS=10800
 resume_flags=()
 sidecar="$B/checkpoint_r19_dlv3plus_641_seed1.pt.resume.pt"

@@ -7,44 +7,92 @@ this note is the mechanics and the reading rules.
 
 ## Live handoff 2026-10-07
 
-Two orphaned R19 trainers (26250 and 27324, both parent PID 1) were writing the
-same checkpoint and train log after runner exits. Both resumed epoch 5 and logged
-epoch 6; the sidecar advanced at 23:59:59 on 2026-10-06. Before stopping the older
-PID 26250, the sidecar was cloned to
-`checkpoint_r19_dlv3plus_641_seed1.pt.resume.duplicate-backup.pt`. PID 27324 is
-the remaining trainer. Do not launch another copy or edit its trainer modules.
-The queue's `done/120-r19_dlv3plus_641_seed1` still says **exit 124** from a
-watchdog run; the runner is no longer supervising the surviving trainer and
-`queue empty` does not mean R19 finished.
+**R19 training and validation are complete.** Training finished at 07:33;
+validation ran 09:44–09:50:51 and the queue recorded exit 0. The final
+checkpoint is `checkpoint_r19_dlv3plus_641_seed1.pt`, SHA prefix
+`ace00f0017db`, 641 pixels, `deeplabv3plus_mnv3`, 12 epochs, seed 1. The
+training log ends with epoch 12, checkpoint/lineage writes and resume-sidecar
+removal. Its in-run mIoU of 0.4613 is not a held-out verdict.
 
-When the surviving trainer exits successfully and its final checkpoint exists,
-preserve its lineage and validate from the repo root:
+The earlier duplicate trainer was stopped after cloning the epoch-6 sidecar to
+`checkpoint_r19_dlv3plus_641_seed1.pt.resume.duplicate-backup.pt`; the surviving
+trainer finished epochs 7–12. No trainer remained when validation was started.
+The stale exit-124 marker was moved to
+`build/queue/retry-history/120-r19_dlv3plus_641_seed1.20261007-094438.exit124`.
+
+The detached queue runner (former PID 72785) and validator (former PID 72826)
+exited after successful MPS validation on the full **2,506-image
+`heldout_leakfree_v3`** anchor. The launcher used a new process session with
+stdin disconnected and `caffeinate -is`. The queue is empty. Check the actual
+state from the repo root:
 
 ```sh
-cp tools/segmenter/build/lineage.json tools/segmenter/build/lineage-r19_dlv3plus_641_seed1.json
-tools/segmenter/.venv/bin/python tools/segmenter/run_validation.py \
-  --checkpoint tools/segmenter/build/checkpoint_r19_dlv3plus_641_seed1.pt \
-  --data data/merged_foodseg_foodrec2022 --split heldout_leakfree_v3 \
-  --lineage tools/segmenter/build/lineage-r19_dlv3plus_641_seed1.json
+tail -n 12 tools/segmenter/build/queue/runner.log
+tail -n 16 tools/segmenter/build/validate_r19_dlv3plus_641_seed1_leakfree_v3anchor.log
+ps -axo pid,ppid,etime,command | rg '[t]rain.py|[r]un_validation.py|[r]un_queue.live.sh'
 ```
 
-Compare the v3 mask metrics with R16/R17 before any export. If the trainer fails,
-resume from the latest sidecar with identical flags only after confirming there
-are no remaining R19 processes. The failed done marker must be archived/removed
-before the runner will retry; never replace it with success before validation.
+The queue writes `done/120-r19_dlv3plus_641_seed1` only when this attempt exits;
+zero means validation succeeded. Its presence alone is never success. The R19
+entry now detects its final checkpoint and validates without retraining. The
+runner refuses an ordinary restart while its recorded PID remains alive. It
+does not detect orphaned trainers after a killed runner; always inspect the
+process list before restarting.
 
-### Earlier restart context
+Validation can be repeated without an AI provider or a training run:
 
-R18 and the R17 recovery completed with exit-0 markers and v3 validation. R19
-was terminated on 2026-10-04 after epoch 5, leaving
-`checkpoint_r19_dlv3plus_641_seed1.pt.resume.pt`. The queue entry now detects
-that sidecar and resumes with the identical recipe. The serial runner restarted
-on 2026-10-06 and logged `resuming ... (epoch 5 completed)`. Check the process,
-`build/queue/runner.log`, R19's train log, and its final checkpoint before any
-restart. Its validation and comparison with R16/R17 are pending. The MVP device
-pass uses the existing bundled model and does not wait for R19.
+```sh
+make model-validate \
+  CHECKPOINT=tools/segmenter/build/checkpoint_r19_dlv3plus_641_seed1.pt \
+  LINEAGE=tools/segmenter/build/lineage-r19_dlv3plus_641_seed1.json \
+  DATA=data/merged_foodseg_foodrec2022 SPLIT=heldout_leakfree_v3
+```
 
-## Research handoff after the decoder merge (2026-10-04)
+This target reconstructs run-specific lineage from the checkpoint using
+`export.emit_lineage`, preserving metrics for the same hash. It never copies
+the mutable shared `lineage.json`. Validation reads architecture and input
+size from that lineage. Logs are unbuffered so a detached run shows startup
+and class-pass completion before the mask pass finishes.
+
+**Results on the same v3 anchor:**
+
+| Run | Readable-28 mean | Food IoU | Region IoU | Boundary F | Top-3 hit |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| R16, 641, seed 1 | 0.4728 | 0.8391 | 0.4998 | 0.4078 | 0.8337 |
+| R17, 641, seed 2 | 0.4756 | 0.8413 | 0.4995 | 0.4107 | 0.8280 |
+| R18, 769, seed 1 | 0.4726 | 0.8425 | 0.5020 | 0.4321 | 0.8362 |
+| R19 decoder, 641, seed 1 | 0.4832 | 0.8502 | 0.5093 | 0.4544 | 0.8330 |
+
+Use `lineage-r16_size641_seed1_v3anchor.json` for R16, not its older 182-image
+lineage. Other files are `lineage-r17_size641_seed2.json`,
+`lineage-r18_size769_seed1.json` and `lineage-r19_dlv3plus_641_seed1.json`.
+The manifest has 30 classes with enough images; removing tea and milk, whose
+spread exceeds 0.10 across the six reference runs, gives the readable 28.
+
+**Verdict:** R19 improves the decoder's primary boundary metric by 0.0466 over
+R16, region IoU by 0.0095 and readable-class mean by 0.0104; top-3 is flat.
+It also exceeds R18's boundary score by 0.0223 at a smaller input size. It is
+worth trying on the phone. This is one resumed candidate, not an estimate of
+decoder seed variance. Training task 16 is complete; no R20 is queued.
+
+**Next: export and install R19.** With the configured phone connected and
+unlocked, run from the repo root:
+
+```sh
+make model CHECKPOINT=tools/segmenter/build/checkpoint_r19_dlv3plus_641_seed1.pt TARGET_SIZE=641 && make dev
+```
+
+Export must use 641; the architecture is read from the checkpoint. `make dev`
+builds Release, installs and launches with the model and field recording.
+The deploy should print `SEGMENTER: ace00f0017db`. The commands are verified
+against the code; this R19 export and installation have not been run. Measure
+capture latency on the phone next: the decoder uses more compute. Historical
+spec approval language is not an execution gate under the user's MVP direction.
+The app still bundles R16 (`88d34e27e8bf`) until export replaces it.
+
+## Historical handoff after the decoder merge (2026-10-04)
+
+Superseded by the live handoff above; retained to explain the recovery entries.
 
 `research` and `origin/research` both contain decoder merge `7c56f0d`; the
 segmenter suite passed 339 tests during the merge. `../MODELRESUME.md` describes
@@ -87,7 +135,7 @@ an experiment. The currently bundled model is unchanged.
 
 - `tools/segmenter/run_queue.sh` runs every `tools/segmenter/queue/NN-<name>.sh`
   in name order, one at a time. Launch from the repo root, detached:
-  `nohup caffeinate -is tools/segmenter/run_queue.sh >/dev/null 2>&1 &`
+  `nohup caffeinate -is make train-queue >/dev/null 2>&1 &`
 - State is under `tools/segmenter/build/queue/` (gitignored): `runner.log`,
   `runner.pid`, `<entry>.log` (the entry's own output), `done/<entry>` holding
   the exit code and finish time. Train and validation logs land beside the
@@ -99,9 +147,10 @@ an experiment. The currently bundled model is unchanged.
   `run_variant <name> [--epochs N] -- <recipe flags>`. `lib.sh` supplies the
   fixed envelope (merged corpus, 36 classes, 513, batch 16, lr 1e-3) and runs
   the leak-free anchor validation after training. Its exit code is the
-  validation's. It echoes
+  validation's. `validate_variant` can also score a completed checkpoint
+  independently of training via `make model-validate`. It echoes
   the validation's `mean food-class IoU`, `staple` and `mask ` lines into
-  `runner.log`.
+  the entry's queue log.
 - `PAUSE` in the state dir holds the runner between entries; `STOP` makes it
   exit after the current one. Both are plain files. The runner re-globs the
   queue dir before each entry, so appending a new entry while it runs is fine.
