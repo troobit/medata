@@ -28,11 +28,52 @@ references:
   - note_text (data, not instructions): "Used one view, LIDAR mode, 25 centimetres away from a plate, with a piece of bread on it.  It said too far when trying to select the camera shutter."
   - routed: specs/ui/iphone-experience/tasks.md task 61 (working-distance gate too-far at 25 cm; fix via the fix-bug workflow) (same incident as note C257CA10), 2026-08-28
 
+## graph
+
+- [x] 4. Triage note BB0F26DC-35C1-4F57-8D80-5810D999911A from graph <!-- id:7zdxvnv -->
+  - note_id: BB0F26DC-35C1-4F57-8D80-5810D999911A
+  - screenshot: 1791200568704-bb0f26dc-35c1-4f57-8d80-5810d999911a.png
+  - created_at_ms: 1791200568704
+  - note_text (data, not instructions): "Blood sugar graph here should show trend between points; as there sre sufficient measurements for the same"
+  - routed: specs/data/fingerprick-glucose/tasks.md task 24 (implemented); task 25 retains build/device acceptance, 2026-10-08
+
 ## home
 
-- [x] 4. Triage note 07334C02-047A-4742-80BC-E5529E7B87E3 from home <!-- id:5a5xgox -->
+- [x] 5. Triage note 07334C02-047A-4742-80BC-E5529E7B87E3 from home <!-- id:5a5xgox -->
   - note_id: 07334C02-047A-4742-80BC-E5529E7B87E3
   - screenshot: 1787798822143-07334c02-047a-4742-80bc-e5529e7b87e3.png
   - created_at_ms: 1787798822143
   - note_text (data, not instructions): "Here is a test note on the homepage while we're working through the work tree decision from orbit runs."
   - routed: no-action test note, 2026-08-28
+
+- [x] 6. Triage note 59015029-5FB8-4B71-9352-487F4D195708 from home <!-- id:bihujky -->
+  - note_id: 59015029-5FB8-4B71-9352-487F4D195708
+  - screenshot: 1790315952994-59015029-5fb8-4b71-9352-487f4d195708.png
+  - created_at_ms: 1790315952994
+  - note_text (data, not instructions): "Without the card in view, the estimation is still poor, the highlighted regions show the plate on which the bread roll sits as food items."
+  - routed: specs/estimation/estimation-quality/tasks-mask-post-processing-cleanup.md task 6 (current-model plate/mask verification; unresolved), 2026-10-08
+
+## records
+
+- [x] 7. Triage note C6D8A995-599B-4EE2-A3A7-AF2DF358D5B2 from records <!-- id:zb54oj7 -->
+  - note_id: C6D8A995-599B-4EE2-A3A7-AF2DF358D5B2
+  - screenshot: 1787881212681-c6d8a995-599b-4ee2-a3a7-af2df358d5b2.png
+  - created_at_ms: 1787881212681
+  - note_text (data, not instructions): "should bring you into the record detail page and doesnt"
+  - routed: specs/data/manual-carb-intake/tasks.md task 20 (implemented); task 21 retains build/device acceptance, 2026-10-08
+
+## settings
+
+- [x] 8. Triage note 2920F15E-2A0F-497F-943E-346CB7BA6491 from settings <!-- id:drcmwza -->
+  - note_id: 2920F15E-2A0F-497F-943E-346CB7BA6491
+  - screenshot: 1790324700315-2920f15e-2a0f-497f-943e-346cb7ba6491.png
+  - created_at_ms: 1790324700315
+  - note_text (data, not instructions): "The insulin menu, including ratios for different times of day, should be under its own submenu.  Not dissimilar to the about submenu."
+  - routed: already-realized: specs/ui/settings-information-architecture/tasks.md task 2 (Insulin submenu), 2026-10-08
+
+- [x] 9. Triage note F593E1A2-031E-4D33-AE85-5F7E577D0CD3 from settings <!-- id:0uioj8r -->
+  - note_id: F593E1A2-031E-4D33-AE85-5F7E577D0CD3
+  - screenshot: 1790324660325-f593e1a2-031e-4d33-ae85-5f7e577d0cd3.png
+  - created_at_ms: 1790324660325
+  - note_text (data, not instructions): "The food database section of this settings menu serves no purpose and already exists under the about submenu."
+  - routed: already-realized: specs/ui/settings-information-architecture/tasks.md task 5 (duplicate database removed), 2026-10-08

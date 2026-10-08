@@ -50,16 +50,24 @@ enum ServingStepLogic {
     static let fallbackStepGrams = 10.0
     static let maxRowGrams = 5000.0
 
-    // Serving-unit step where one exists; the shipped gram fallback otherwise
-    // (serving-adjust Req 6.1, 6.2). Not capped at the measured volume.
-    static func stepped(from current: Double, serving: SolidServing?, direction: Double) -> Double {
+    // Exact entry uses whole-gram nudges; outside the editor retain the
+    // household serving step or the shipped gram fallback (serving-adjust D2).
+    static func stepped(
+        from current: Double,
+        serving: SolidServing?,
+        direction: Double,
+        editingGrams: Bool = false
+    ) -> Double {
         let stepGrams: Double
-        if let serving {
+        if editingGrams {
+            stepGrams = 1
+        } else if let serving {
             stepGrams = serving.step * serving.gramsPerUnit
         } else {
             stepGrams = fallbackStepGrams
         }
-        return min(maxRowGrams, max(0, current + direction * stepGrams))
+        let base = editingGrams ? current.rounded() : current
+        return min(maxRowGrams, max(0, base + direction * stepGrams))
     }
 
     // Mass keypad sanitiser (BenchmarkMealEditorSheet.clampedGrams precedent):
@@ -77,10 +85,9 @@ enum ServingStepLogic {
     }
 }
 
-// The amount, serving-first: "≈ 1½ potatoes · 87 g" for a class with a
-// serving unit, plain "120 g" for the gram fallback. A Button (not the
-// steppers) so tapping it opens the gram reveal; shape inside the label
-// (the dead-pill trap, ui-capture-flow.md).
+// Serving-first with an explicit Edit grams action beneath it (serving-adjust
+// D2). A single amount Button opens the existing exact-weight editor on both
+// surfaces; shape stays inside the label (the dead-pill trap).
 struct ServingAmountButton: View {
     let grams: Double
     let serving: SolidServing?
@@ -88,10 +95,9 @@ struct ServingAmountButton: View {
     let idPrefix: String
     let action: () -> Void
 
-
     var body: some View {
         Button(action: action) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+            VStack(alignment: .leading, spacing: 2) {
                 if let serving {
                     let count = ServingMath.displayHalfUnits(
                         ServingMath.servings(grams: grams, gramsPerUnit: serving.gramsPerUnit)
@@ -101,9 +107,9 @@ struct ServingAmountButton: View {
                         .monospacedDigit()
                         .foregroundStyle(Color.captureChromeText)
                         .numeralTransition()
-                    Text("\(Int(grams.rounded())) g")
+                    Text("\(Int(grams.rounded())) g · Edit grams")
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(Color.captureChromeText.opacity(0.6))
+                        .foregroundStyle(Color.medataAccent)
                         .numeralTransition()
                 } else {
                     Text("\(Int(grams.rounded())) g")
@@ -111,12 +117,18 @@ struct ServingAmountButton: View {
                         .monospacedDigit()
                         .foregroundStyle(Color.captureChromeText)
                         .numeralTransition()
+                    Text("Edit grams")
+                        .font(.caption)
+                        .foregroundStyle(Color.medataAccent)
                 }
             }
             .multilineTextAlignment(.leading)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
+        .accessibilityLabel("Edit grams")
+        .accessibilityValue("\(Int(grams.rounded())) grams")
+        .accessibilityHint("Enter an exact weight for this food")
         .accessibilityIdentifier("\(idPrefix).amount")
     }
 }
@@ -139,28 +151,31 @@ struct ServingGramEditor: View {
     @ScaledMetric(relativeTo: .subheadline) private var fieldWidth: CGFloat = 52
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            TextField("0", text: $text)
-                .keyboardType(.numberPad)
-                .focused(focus)
-                .font(.subheadline.weight(.semibold).monospacedDigit())
-                .foregroundStyle(Color.captureChromeText)
-                .frame(width: fieldWidth)
-                .padding(.vertical, 4)
-                .padding(.horizontal, 8)
-                .background(Color.captureBackground.opacity(0.6), in: RoundedRectangle(cornerRadius: Metrics.cornerChip))
-                .onChange(of: text) { _, newValue in
-                    let clamped = ServingStepLogic.clampedRowGrams(newValue)
-                    if clamped != newValue { text = clamped }
-                    // Empty is a transient typing state — keep the last value.
-                    if let grams = Int(clamped) {
-                        onGrams(Double(grams))
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                TextField("0", text: $text)
+                    .keyboardType(.numberPad)
+                    .focused(focus)
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(Color.captureChromeText)
+                    .frame(width: fieldWidth)
+                    .padding(.vertical, 4)
+                    .padding(.horizontal, 8)
+                    .background(Color.captureBackground.opacity(0.6), in: RoundedRectangle(cornerRadius: Metrics.cornerChip))
+                    .onChange(of: text) { _, newValue in
+                        let clamped = ServingStepLogic.clampedRowGrams(newValue)
+                        if clamped != newValue { text = clamped }
+                        // Empty is a transient typing state — keep the last value.
+                        if let grams = Int(clamped) {
+                            onGrams(Double(grams))
+                        }
                     }
-                }
-                .accessibilityIdentifier("\(idPrefix).gramField")
-            Text("g")
-                .font(.caption)
-                .foregroundStyle(Color.captureChromeText.opacity(0.6))
+                    .accessibilityLabel("Weight in grams")
+                    .accessibilityIdentifier("\(idPrefix).gramField")
+                Text("g")
+                    .font(.caption)
+                    .foregroundStyle(Color.captureChromeText.opacity(0.6))
+            }
             if let serving {
                 let count = ServingMath.displayHalfUnits(
                     ServingMath.servings(grams: grams, gramsPerUnit: serving.gramsPerUnit)

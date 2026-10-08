@@ -23,6 +23,7 @@ struct RecordsView: View {
     @State private var showBulkDeleteConfirm = false
     @State private var showDateRangeSheet = false
     @State private var showDeleteAllConfirm = false
+    @State private var editingIntake: IntakeRecord?
 
     // `glucoseWidget` is the deletion route to the published snapshot
     // (fingerprick-glucose Req 6.2) and nothing else — this surface never
@@ -72,6 +73,9 @@ struct RecordsView: View {
             }
             .sheet(isPresented: $showDateRangeSheet) {
                 DateRangePurgeSheet(model: model)
+            }
+            .sheet(item: $editingIntake) { record in
+                CarbEntrySheet(store: store, editing: record.entry)
             }
             .navigationDestination(for: MealRoute.self) { route in
                 mealRouteDestination(route, store: store, path: $path)
@@ -178,7 +182,18 @@ struct RecordsView: View {
             // home-router Req 3.5 read-only).
             GlucoseRecordRow(reading: reading)
         case .intake(let record):
-            IntakeRecordRow(record: record)
+            if isEditing {
+                IntakeRecordRow(record: record)
+            } else {
+                Button {
+                    editingIntake = record
+                } label: {
+                    IntakeRecordRow(record: record)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens carbohydrate details")
+            }
         case .activity(let entry):
             ActivityRecordRow(entry: entry)
         }
@@ -334,7 +349,8 @@ private struct GlucoseRecordRow: View {
 }
 
 // Intake row: manual/quick-add carbs + type label (manual-carb-intake
-// Req 6.1). No navigation; swipe-to-delete via the list's onDelete.
+// Req 6.1). Outside selection mode the containing button opens the shared
+// detail/editor (Req 7.6); swipe-to-delete stays on the list's onDelete.
 private struct IntakeRecordRow: View {
     let record: IntakeRecord
 

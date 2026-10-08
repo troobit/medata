@@ -68,7 +68,7 @@ MeData records glucose only from continuous sensors — LibreLinkUp, Apple Healt
 **Acceptance Criteria:**
 
 1. <a name="4.1"></a>Recording a blood reading SHALL NOT modify, supersede, hide, or delete any existing glucose event.  
-2. <a name="4.2"></a>The Graph SHALL draw the sensor trace unbroken across the instant of a blood reading, and SHALL draw blood readings as markers distinct from that trace.  
+2. <a name="4.2"></a>The Graph SHALL draw the sensor trace unbroken across the instant of a blood reading, and SHALL draw blood readings as markers distinct from that trace. WHEN two or more blood readings exist in the displayed range, the Graph SHALL connect them in chronological order with a separate straight, dashed line, retaining every marker at its recorded instant in Day, Week and Month. The blood line SHALL NOT join the sensor trace or extend beyond its first and last recorded readings.
 3. <a name="4.3"></a>The Records timeline SHALL list every glucose reading of both provenances, each labelled with its own, in the existing most-recent-first order.  
 4. <a name="4.4"></a>WHERE a blood reading and a sensor reading share an instant, both SHALL remain individually retrievable.  
 5. <a name="4.5"></a>WHEN a blood reading is recorded and a sensor-provenance reading exists within the 15 minutes preceding the blood instant, the system SHALL record on the blood event that sensor reading's value and instant and the signed difference (blood minus sensor), without modifying the sensor event; WHEN none exists, the blood event SHALL carry no pairing.  

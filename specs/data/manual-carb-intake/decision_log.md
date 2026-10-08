@@ -526,3 +526,39 @@ call sites, Decision 12), and the shared name builder `quickPresetDraft` in
 serving Intake's create and edit paths.
 
 ---
+
+## Decision 14: Open the existing manual-carb details from Records
+
+**ID**: manual-carb-intake-014
+**Date**: 2026-10-08
+**Status**: accepted
+
+### Context
+
+Field note `C6D8A995-599B-4EE2-A3A7-AF2DF358D5B2` taps a 40 g carbohydrate row in Records and asks to open the record details. The screenshot's carrot glyph identifies a manual intake event, whose current Records row is deliberately plain. Captured meal rows already navigate to their result. The Intake recent-entries list already opens `CarbEntrySheet(store:editing:)` for this exact event type, including stored macros and timestamp.
+
+### Decision
+
+Outside selection mode, tapping a manual or quick-add carb row in Records opens the existing pre-filled `CarbEntrySheet`. In selection mode the row stays plain and selectable. Reuse `CarbEntryModel`'s existing update path and preserve the current swipe and bulk deletion mechanisms. Amend Req 7.6 and the Records integration design before changing the view.
+
+### Rationale
+
+The data and detail surface already exist; the missing piece is one presentation action. Reusing the Intake editor gives the same amount, macros, timestamp and save behaviour from both lists, and its update keeps the original event ID and source stamp. A separate read-only detail followed by Edit would add an intermediate screen to a flow whose convention is direct editing.
+
+### Alternatives Considered
+
+- **Keep Records intake rows non-interactive**: rejected because it leaves the field request unanswered and forces a trip to Intake to inspect an existing record.
+- **Create a second read-only intake detail page**: rejected because it duplicates the existing detail/edit field set and adds a screen before correcting a value.
+- **Route the intake row to a captured meal result**: rejected because a typed or preset-derived number has no captured meal, photograph or estimation evidence to display.
+
+### Consequences
+
+**Positive:**
+- A carbohydrate row in Records opens its own details with one tap.
+- Both entry lists share the existing editor and update path, without a new file or data model.
+
+**Negative:**
+- Records now presents another sheet, so its interaction with selection mode requires device inspection.
+- The reused editor permits changes immediately; there is no separate read-only inspection mode.
+
+---

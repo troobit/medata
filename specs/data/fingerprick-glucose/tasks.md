@@ -222,3 +222,16 @@ references:
   - Stream: 1
   - Requirements: [1.5](requirements.md#1.5), [3.2](requirements.md#3.2)
   - References: App/GlucoseConnectionsView.swift, App/GlucoseConnectionsModel.swift, App/SettingsView.swift
+
+## Field graph amendment 2026-10-08
+
+- [x] 24. Connect chronological blood points with an independent dashed line <!-- id:3sphmgz -->
+  - Owner: graph_and_ui
+  - Requirements: [4.2](requirements.md#4.2)
+
+- [ ] 25. Build and inspect the blood graph amendment <!-- id:3sphmh0 -->
+  - Machine validation 2026-10-08: make app CONFIG=Release SEGMENTER=model passed; make spell and git diff --check passed. No new app-target test scaffolding.
+  - Owner: user on the primary iPhone. Inspect zero, one and multiple blood readings in Day, Week and Month; chronological dashed straight segments must retain every point and stop at measured endpoints. With sensor and blood readings together, including shared instants, the two paths must remain independent. Device inspection is still pending.
+  - Owner: user
+  - Requirements: [4.2](requirements.md#4.2)
+  - References: App/Pages/Graph/TrendsView.swift, App/Pages/Graph/TrendsModel.swift, specs/data/fingerprick-glucose/design.md

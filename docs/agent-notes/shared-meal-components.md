@@ -27,8 +27,40 @@ silently pin to one branch.
 | `App/CarbEntrySheet.swift` | Also hosts `CarbAmountField` + `MacroDisclosure`, shared with `QuickPresetEditSheet` | The preset sheet passes `sourceMealID` through an edit untouched (Req 8.9) — it reconstructs the `QuickPreset`, so a new field must be added to that pass-through or edits silently drop it. |
 | `App/Shared/MealRouting.swift` | Also hosts `quickPresetDraft` (the derived name + frozen total) and `QuickAddNamePrompt` (the `.quickAddNamePrompt` modifier) | Both capture surfaces create a preset through the prompt, not the sheet — see below. |
 
+## Exact gram adjustment
+
+`ServingAmountButton` explicitly shows **Edit grams** with the gram mass below
+the household serving (serving-adjust Decision 2, field note `1791427340808`).
+The whole amount opens the existing `ServingGramEditor`; entering 76 replaces
+the current portion with 76 g, independent of the approximate slice count.
+The editor puts the serving equivalence below its field to leave room for the
+row buttons. Its text remains whole grams, clamped at 0–5000 g; empty text is
+a transient typing state that keeps the previous amount.
+
+Both surfaces pass their row's active edit state to `ServingStepLogic.stepped`:
+an open gram editor means 1 g nudges from the displayed rounded mass; Done
+clears that state and restores the serving step (or the ordinary 10 g fallback).
+Review still calls `MealReviewModel.setAmount`, history still uses pending
+grams and Log. This is a personal portion correction, not benchmark truth;
+the field-build Weighed mass sheet owns the separate benchmark write.
+
+Both correction writers use `ServingNote.Amount.grams` so history restores
+exact entered whole grams. Saving the old serving count at two decimals would
+turn 76 g / 36 g per slice into 2.11 slices and reopen as 75.96 g. Gram tokens
+already belong to that note format, so both history readers retain their old
+serving/portion branches and read the new gram tokens directly. Fractional
+scaled mass still uses the existing two-decimal gram precision; serving
+definitions remain the display context, not the persisted amount unit.
+
 `MealHistoryModel` is gone (was test-only dead code); `DisplayMeal` now lives
 in `App/MealRouting.swift` beside `quickPresetDraft` and the route plumbing.
+
+Records manual-carb rows open `CarbEntrySheet(store:editing:)`, the same detail
+and editor as Intake's recent list (manual-carb-intake Req 7.6, Decision 14;
+field note `C6D8A995`). `RecordsView.editingIntake` holds the full entry through
+its `IntakeRecord` wrapper, so editing preserves the event ID and source stamp
+through `CarbEntryModel`. In Select mode the button becomes a plain row and
+the tap selects it; keep this branch when changing the row's appearance.
 
 ## Creating a capture-born preset: the prompt, not the sheet
 

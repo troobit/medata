@@ -802,15 +802,10 @@ final class MealReviewModel {
             out.correctedFatG = Float(derived.fatG)
             out.correctedProteinG = Float(derived.proteinG)
         }
-        // Machine-readable amounts (ServingNote), so ResultView's history
-        // seeding keeps working unchanged on corrected meals.
-        out.note = ServingNote.note(foods.map { food -> (classId: String, amount: ServingNote.Amount) in
-            if let serving = solidServing(for: food.classId) {
-                return (classId: food.classId, amount: .servings(
-                    ServingMath.servings(grams: food.currentMassG, gramsPerUnit: serving.gramsPerUnit)
-                ))
-            }
-            return (classId: food.classId, amount: .grams(food.currentMassG))
+        // Store grams directly so exact entries do not lose precision through
+        // rounded serving counts when history restores them (serving-adjust D2).
+        out.note = ServingNote.note(foods.map { food in
+            (classId: food.classId, amount: ServingNote.Amount.grams(food.currentMassG))
         })
         return out
     }

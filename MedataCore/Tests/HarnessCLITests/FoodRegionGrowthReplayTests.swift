@@ -188,6 +188,11 @@ struct FoodRegionGrowthReplayTests {
         #expect(single.supportPlaneResidualMm == twoView.supportPlaneResidualMm)
         #expect(single.regionGrowth?.refitReference == twoView.regionGrowth?.refitReference)
         #expect(single.regionGrowth?.foodPixelsAfter == twoView.regionGrowth?.foodPixelsAfter)
+        let growth = try #require(twoView.regionGrowth)
+        #expect(growth.seedAreaCm2 > 0, "a measured seed footprint must not report a default zero")
+        #expect(growth.grownAreaCm2 > growth.seedAreaCm2)
+        #expect(single.regionGrowth == twoView.regionGrowth,
+                "identical nadir inputs must preserve every measured growth diagnostic")
     }
 
     // The device refuses at stage D when a depth-bearing capture's fit refuses,

@@ -45,7 +45,8 @@ public enum ServingMath {
 // extending the legacy `portion N/M` convention with a distinct prefix so the
 // two never collide: a `servings` stamp carries one space-separated
 // `class=value` token per row, where a bare number is a serving count and a
-// `g` suffix marks a gram amount (rows without a serving unit, and liquids).
+// `g` suffix marks a gram amount. New portion corrections use gram tokens for
+// every row; existing serving-count tokens remain readable.
 // Class ids are snake_case, so `=` and space are safe separators.
 //
 //   servings potato_boiled=1.5 peas=3 water=120g

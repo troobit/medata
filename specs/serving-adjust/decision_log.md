@@ -33,3 +33,75 @@ Item 2's whole-meal scale control survives as a control, but meal-review Req 6.3
 - The removed non-goal's restraint survives only as the `estimation/pipeline` Req 14.3/14.4 obligations meal-review takes on, which is a less visible guard than a stated non-goal.
 
 ---
+
+## Decision 2: Expose exact grams within the existing amount control
+
+**ID**: serving-adjust-002
+
+**Date**: 2026-10-08
+
+**Status**: accepted
+
+### Context
+
+Field note `07F11C0F-C931-48A3-A533-FE4101768620` reports that slice increments
+are unhelpful when the bread is known to weigh exactly 76 g. The screenshot
+shows approximately two slices and 72 g, but nothing identifies the amount as
+an editing action. Both review and history already have a gram editor behind
+that amount. Their steppers keep adding a household serving even during gram
+entry, which conflicts with the exact unit the user is then working in.
+The correction note also rounds serving counts to two decimals, turning 76 g
+at 36 g per slice into 2.11 slices and restoring only 75.96 g in history.
+
+### Decision
+
+Add explicit **Edit grams** copy to the shared collapsed amount, with the gram
+mass beneath the household serving. Retain the existing direct gram editor and
+use whole-gram nudges while it is active. Closing the editor restores the usual
+serving or fallback step. Personal portion correction and the separate weighed
+benchmark action keep their existing persistence paths.
+New correction notes carry gram tokens through the existing writer; historical
+serving-count tokens continue to parse unchanged.
+
+### Rationale
+
+The existing editor already accepts 76 g without rounding it to a serving.
+Making that action visible solves the reported discovery failure on both
+surfaces, and using its active unit for nudges makes the controls consistent.
+An extra screen or persistent mode would add state and navigation without
+improving this single-row operation.
+Persisting grams preserves the exact whole-gram input without coupling it to
+the household-unit weight; the existing format already supports gram tokens.
+
+### Alternatives Considered
+
+- **Change every food to gram-first controls:** rejected because household
+  measures remain useful when weight is unknown, and this note asks for an
+  exact alternative rather than removal of serving adjustment.
+- **Add a per-row persistent servings/grams switch:** rejected because the
+  existing editor already identifies when the user is working in grams; a
+  second control would widen an already dense action row and add saved state.
+- **Direct the user to Weighed mass:** rejected because benchmark truth and a
+  personal portion correction have different purposes and persistence; truth
+  entry should not be required to adjust the amount eaten.
+- **Increase serving-count precision:** rejected because household units are
+  display context, and saving a mass as grams directly avoids conversion
+  quantisation without altering the legacy format or its readers.
+
+### Consequences
+
+**Positive:**
+- Known weights can be discovered and entered directly, including 76 g between
+  slice increments.
+- Review and history share one cue and one step rule, retaining the serving
+  path and existing correction storage.
+- Exact gram entries reopen without the previous serving-count quantisation.
+
+**Negative:**
+- The amount uses two lines rather than the previous single line.
+- The step size depends on the active editor, so device acceptance must check
+  that Done restores the familiar serving increments.
+- Fractional scaled mass still uses the note's existing two-decimal precision;
+  this work guarantees whole-gram entry rather than arbitrary decimal input.
+
+---

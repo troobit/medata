@@ -211,3 +211,16 @@ references:
   - Stream: 1
   - Requirements: [8.6](requirements.md#8.6), [8.7](requirements.md#8.7)
   - References: design.md#Testing Strategy, docs/agent-notes/device-build-and-test.md
+
+## Records detail amendment 2026-10-08
+
+- [x] 20. Open the existing carb detail editor from Records intake rows <!-- id:yh454uw -->
+  - Owner: graph_and_ui
+  - Requirements: [7.6](requirements.md#7.6)
+
+- [ ] 21. Build and inspect Records intake detail and selection behaviour <!-- id:yh454ux -->
+  - Machine validation 2026-10-08: make app CONFIG=Release SEGMENTER=model passed; make spell and git diff --check passed. No new app-target test scaffolding.
+  - Owner: user on the primary iPhone. Tap manual and quick-add Records rows; check pre-filled amount, timestamp and stored macros. Save an edit and confirm Records and Graph update without a duplicate event, then cancel another edit and confirm no change. In Select mode taps must select rows without opening the editor; swipe and bulk deletion remain usable. Device inspection is still pending.
+  - Owner: user
+  - Requirements: [7.6](requirements.md#7.6)
+  - References: App/Pages/Records/RecordsView.swift, specs/data/manual-carb-intake/design.md

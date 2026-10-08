@@ -763,7 +763,8 @@ struct ResultView: View {
 
     private func step(_ row: FoodRow, direction: Double) {
         let next = ServingStepLogic.stepped(
-            from: pendingGramsFor(row), serving: serving(for: row), direction: direction
+            from: pendingGramsFor(row), serving: serving(for: row), direction: direction,
+            editingGrams: editingClassId == row.id
         )
         pendingGrams[row.id] = next
         if editingClassId == row.id {
@@ -788,7 +789,7 @@ struct ResultView: View {
 
     // Persist the adjustment (iOS Req 4): ONE appended correction carrying the
     // scaled total, the per-class carbs scaled per row, and the machine-
-    // readable serving-count note. Always scales from the ORIGINAL estimate,
+    // readable gram-amount note. Always scales from the ORIGINAL estimate,
     // so repeated adjustments never compound. The store's `eventsDidChange`
     // tick drives `refreshCorrected`, which folds the new recorded state back
     // in and hides the log pill.
@@ -800,13 +801,8 @@ struct ResultView: View {
         correction.correctedPerClass = Dictionary(
             uniqueKeysWithValues: foodRows.map { ($0.id, Float(pendingCarbs($0))) }
         )
-        correction.note = ServingNote.note(foodRows.map { row -> (classId: String, amount: ServingNote.Amount) in
-            if let serving = serving(for: row) {
-                return (classId: row.id, amount: .servings(
-                    ServingMath.servings(grams: pendingGramsFor(row), gramsPerUnit: serving.gramsPerUnit)
-                ))
-            }
-            return (classId: row.id, amount: .grams(pendingGramsFor(row)))
+        correction.note = ServingNote.note(foodRows.map { row in
+            (classId: row.id, amount: ServingNote.Amount.grams(pendingGramsFor(row)))
         })
         // insulin-dosing Req 8.3 / 8.8 (F1): the adjusted masses carry their
         // own fat and protein, so a corrected meal stops reading the original

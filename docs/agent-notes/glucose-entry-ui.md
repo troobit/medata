@@ -127,7 +127,13 @@ first it is dropped as not-newer and `publishRemoval` then writes; if
   a vertex would break the trace at exactly the moment the requirement asks it
   to stay continuous. Blood is a separate `PointMark` series at true instants in
   every range, unbucketed even on week and month, because a fingerstick is a
-  discrete event like an insulin dose.
+  discrete event like an insulin dose. Since fingerprick-glucose Decision 13
+  (field note `BB0F26DC`), two or more blood points also get a dashed, linear
+  connecting line. Sort them once in `TrendsModel.recomputeSeries`, not while
+  rendering. Explicit `LineMark.series` values keep sensor and blood paths
+  independent; a fixed foreground colour alone is not the grouping contract.
+  The blood segments stop at measured endpoints and do not affect the
+  current-value trend arrow's qualification rules.
 - Nothing is filtered out of `TrendsModel.glucose` itself, so the stat cards
   still see every reading (Req 4.1). The auto y-scale takes BOTH series, or a
   blood reading above the trace's peak plots off the top.

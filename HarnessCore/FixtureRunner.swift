@@ -248,7 +248,9 @@ public enum FixtureRunner {
                     applied: refit.growth.applied, capTripped: refit.growth.capTripped,
                     foodPixelsBefore: refit.growth.foodPixelsBefore,
                     foodPixelsAfter: refit.growth.foodPixelsAfter,
-                    refitReference: refit.refitReference, refitRefused: refit.refitRefused)
+                    refitReference: refit.refitReference, refitRefused: refit.refitRefused,
+                    seedAreaCm2: refit.seedAreaCm2, gated: refit.gated,
+                    grownAreaCm2: refit.grownAreaCm2)
             }
             let est = try runVoxelCarve(
                 nadirSeg: nadirSeg, obliqueSeg: obliqueSeg,

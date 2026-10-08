@@ -53,6 +53,13 @@ This spec orders the work so each step is verifiable on the phone within a sitti
 4.5 A Debug switch MUST let a LiDAR phone run the non-LiDAR path (depth cleared, card branch taken) so the card path is verifiable on the phones in hand; the harness MUST be able to replay it.
 4.6 A detected card MUST NOT contribute food pixels: its solved image quadrilateral (nadir) and its projection into the oblique view (via the Req 1 transform and the card plane) MUST be cleared to background in both argmax maps before region growth and volume, and the outcome row MUST record the pixel count removed. Evidence: 2026-08-11 capture `1786439234576`, bank card integrated as `cheese` 43.7 g.
 
+### 5. Field replay preserves the measured growth diagnostics
+
+5.1 On a depth-bearing two-view replay, `FixtureRunner` MUST report the seed area, grown area and gate result returned by `GrownRegionPlaneRefit`, with the same units and first-plane reference as the device and single-view replay. A measured area MUST NOT be replaced by a default zero. This is diagnostic parity; the two-view silhouette remains the reconciled segmenter map.
+5.2 A field comparison MUST distinguish the first support plane from the adopted refit, and a same-frame height-field reference from an estimate taken in a different capture. A note's weight MUST NOT be inherited by another capture without an explicit association.
+5.3 Before changing geometry or calibration to address the 2026-10-08 bread notes, verification MUST separate plate support from table support using the same weighed portion on a flat board and on the photographed plate, with an empty-plate control at matching camera distances. Both capture paths and their bundles MUST be retained. The `foodSupport` label and low inlier residual alone MUST NOT be treated as proof of a correct floor.
+5.4 A historical support-plane refusal whose bundle is unavailable MUST remain unverified until a retained current-build reproduction supplies depth, pose, mask and typed refusal evidence. A surface named in the note MUST NOT be promoted to the cause without that evidence.
+
 ## Out of scope
 
 Instance segmentation; spatial matching of multiple foods across views; brush or lasso editing; any change to the single-view LiDAR path; model retraining.

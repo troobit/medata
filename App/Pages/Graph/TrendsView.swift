@@ -151,18 +151,28 @@ struct TrendsView: View {
                 ForEach(model.glucoseLine) { point in
                     LineMark(
                         x: .value("Time", point.date),
-                        y: .value("Glucose", point.value)
+                        y: .value("Glucose", point.value),
+                        series: .value("Source", "Sensor")
                     )
                     .foregroundStyle(Color.seriesGlucose)
                     .interpolationMethod(.catmullRom)
                 }
-                // Blood readings as their own series (fingerprick-glucose
-                // Req 4.2). The line above holds sensor readings alone, so it
-                // runs unbroken THROUGH this instant rather than detouring to
-                // it: the two are separate measurements of the same quantity,
-                // and a fingerstick that disagrees with the sensor is the
-                // signal, not a glitch in the trace. Hollow circle so the trace
-                // stays readable where a marker sits on it.
+                // Blood measurements keep their true instants and markers.
+                // The dashed straight path connects measured endpoints without
+                // introducing a curve or joining the separate sensor trace
+                // (fingerprick-glucose Req 4.2, Decision 13).
+                if model.bloodPoints.count > 1 {
+                    ForEach(model.bloodPoints) { point in
+                        LineMark(
+                            x: .value("Time", point.date),
+                            y: .value("Glucose", point.value),
+                            series: .value("Source", "Blood")
+                        )
+                        .foregroundStyle(Color.seriesGlucoseBlood)
+                        .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                        .interpolationMethod(.linear)
+                    }
+                }
                 ForEach(model.bloodPoints) { point in
                     PointMark(
                         x: .value("Time", point.date),

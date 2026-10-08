@@ -37,6 +37,24 @@ every screen, so any FIELD_LOOP build on any branch can record feedback and get
 it back in seconds. A branch cut before this feature merged has no affordance
 until it merges `research`.
 
+## Reviewing mixed field feedback
+
+`make field-triage` selects only `meal_linked = 0`. A UI complaint made on
+meal review, such as exact gram entry, is meal-linked and therefore absent
+from that generated ledger. Inspect all note JSON or indexed notes when
+reviewing a pull, then route UI changes into their existing capability specs.
+The 2026-10-08 review records all 31 notes in
+`specs/estimation/ml-feedback-loop/tasks-field-review.md`, with the evidence
+and validation in `field-review-20261008.md` beside it. A completed *review*
+task records a disposition; an unresolved fix or device check keeps its own
+task open in the destination spec.
+
+Use the indexed outcome and bundle to diagnose estimates when the pulled log
+starts after capture. Screenshot figures are the displayed correction-adjusted
+values, while outcomes retain the original geometry. Compare both before
+attributing a difference to the pipeline, and keep note-stated weights apart
+from the benchmark truth store.
+
 ## Protected outcomes (schema v11)
 
 `meals.sqlite` schema is now **12** — version 11 added the table below, and

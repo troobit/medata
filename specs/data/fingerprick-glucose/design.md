@@ -133,11 +133,15 @@ The literal values identifying a Contour sample are not specified here and must 
 | Deep link | `App/AppRoot.swift` | `medata://glucose/add` joins the `DeepLink` enum and `handleDeepLink`, reusing the existing `pendingDeepLink` sequencing |
 | Launcher widget | `MeData/MeDataWidgets/MeDataWidgets.swift` | a fourth `Widget` matching `InsulinDoseWidget` exactly — `LauncherView`, `LauncherProvider`, same supported families, `kind: "ie.medata.widget.glucose.add"` |
 | Lock-screen widget | `MedataCore/Sources/GlucoseWidgetShared/GlucoseTimeline.swift`, `MeData/MeDataWidgets/GlucoseWidget.swift` | the render names the displayed reading's provenance (Req 3.5); the extension's own fetch labels readings `.sensor` and passes a zero hold window |
-| Graph | `App/TrendsModel.swift`, `TrendsView.swift` | sensor readings keep the existing `LineMark` trace; blood readings become a separate `PointMark` series (Req 4.2) |
+| Graph | `App/Pages/Graph/TrendsModel.swift`, `TrendsView.swift` | sensor readings keep the existing `LineMark` trace; blood readings retain a separate `PointMark` series and gain a dashed, linear `LineMark` connecting consecutive readings when at least two exist (Req 4.2, Decision 13) |
 | Records | `App/RecordsModel.swift`, `RecordsView.swift` | `GlucoseRow` carries provenance; the row labels it (Req 4.3) |
 | Settings | `App/GlucoseConnectionsView.swift`, `SettingsView.swift` | the writer-classification list, and the hold-window control |
 
 New `App/` files need the four-place `project.pbxproj` registration (`docs/agent-notes/ui-capture-flow.md`).
+
+### Blood readings on the Graph
+
+Field note `BB0F26DC-35C1-4F57-8D80-5810D999911A` shows three blood readings as disconnected points. `TrendsModel.recomputeSeries` sorts `bloodPoints` by timestamp once per reload, preserving the existing cached-series behaviour. The same unbucketed points feed the markers and, with at least two readings, a dashed straight line in the blood-series colour. Explicit `LineMark.series` values keep the sensor and blood paths independent even when both appear. Day, Week and Month retain the blood readings' true instants; sensor averaging in Week and Month is unchanged. The segments describe the change between recorded measurements, with no curve fitting or extension beyond the measured endpoints. A single blood reading remains a lone marker. This display does not alter the current-value trend arrow's count, span or provenance rules (Req 5).
 
 ### Entry control
 
@@ -225,3 +229,5 @@ The project's gate for app and UI work is build plus device inspection, and `CLA
 The `merged` invariant — displayed reading date is non-decreasing across any sequence of writes — is the one property-based candidate here. It is written as example-based cases covering the three branches instead, because adopting a property-testing framework would be new scaffolding of exactly the kind the project's test gate excludes.
 
 Device verification (`prerequisites.md`), not automated: reading a real Contour sample's writer identity to set the classification, the Lock Screen holding a blood value across a sensor tick, and the launcher widget's deep link.
+
+For the Graph amendment, build the app and inspect zero, one and multiple blood readings in each range. Multiple readings must retain visible markers and a dashed straight connecting line in chronological order; a mixed sensor/blood plot must keep two independent paths, including readings sharing an instant. Device inspection remains pending until a build containing Decision 13 is viewed.

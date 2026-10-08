@@ -233,3 +233,15 @@ references:
   - Stream: 1
   - Requirements: [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.4](requirements.md#10.4)
   - References: specs/general/UI-IMPROVEMENTS.md (review 2026-09-04)
+
+## Historical field-note device verification 2026-10-08
+
+- [ ] 24. Verify historical review outline visibility and card identity on device <!-- id:fffbfhd -->
+  - Owner: user on the primary iPhone; confirm the launch build stamp before judging. Capture a single roll in both modes, then a separated multi-food plate; inspect every numbered row against its matching outline, tap both row and outline, and confirm no unknown region obscures a named food. Judge the whole-photo and fills-width review variants where enabled.
+  - Review visibility notes: 93D0DECA-56DE-4689-BFF9-D5096E13CA16, EC3A376A-7D87-4049-B44B-BC0D889A6B19, 9E1A3BAD-0F88-428E-86EC-FD74B753D78E, 7FB0CB07-3155-4BDE-9332-4ABE2D278E01, EFB9E094-84BF-477A-8CB6-944D9476865F. September screenshots survive but their capture bundles are not present in the current corpus index, so none is closed by a replay.
+  - Existing fixes to verify: two-view-trust Decisions 5 and 6 reconcile class fragments to the measured object; Pipeline persists measuredArgmax for both paths, including the two-view reconciled labels (comments name September outcomes 7845FF40 and BB05A08C); ReviewPhotoOrientation maps the photo, contours, badges, card quad and hit-testing through one clockwise turn.
+  - Reference-card notes: 128AE79D-1B07-4015-8C7E-8CBF5614B21C and EC3A376A-7D87-4049-B44B-BC0D889A6B19. With an accepted ID-1 card, confirm a neutral dashed Reference card marker sits on the card and it contributes no food row; repeat a missed-card case and record detection failure separately from overlay placement.
+  - Record a new field note and capture bundle for any remaining mismatch. Missing historical bundles and code inspection alone do not establish visual acceptance.
+  - Owner: user
+  - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.8](requirements.md#2.8)
+  - References: specs/estimation/two-view-trust/decision_log.md, docs/agent-notes/ui-capture-flow.md, App/Shared/ReviewPhotoOrientation.swift, App/Pages/MealReview/MealReviewView.swift, MedataCore/Sources/Pipeline/Pipeline.swift

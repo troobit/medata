@@ -545,8 +545,7 @@ copy), `HarnessCore/CarveResidualAudit.swift`, `HarnessCLI` (`carve-audit`),
 
 **Date**: 2026-09-27
 
-**Status**: proposed (until a device round; the offline replay is in, the
-phone has not run it)
+**Status**: accepted — device execution evidenced by retained outcome rows on 2026-10-08; support-floor accuracy remains open
 
 ### Context
 
@@ -668,8 +667,13 @@ byte-identically: `1790315900185` 298.9 cm³, `1790315865030` 309.5 cm³,
   adopted on both branches alike.
 - One more plane fit per two-view estimate on device; unmeasured, expected
   to be the same cost the single-view branch already pays.
-- Status stays proposed until a device round reads `event=region.grow
-  planeOnly=true` on a Double-mode capture of the roll (task 21.2).
+- Device execution was initially gated on `event=region.grow planeOnly=true`
+  from a Double-mode roll capture (task 21.2). The typed outcome evidence
+  below satisfies that execution gate; support accuracy remains open.
+
+### Device evidence, 2026-10-08
+
+The durable device outcomes supply the execution evidence task 21.2 requested: the weighed-roll capture `1790989787903` records `regionGrowth.planeOnly=true`, an attempted edgeBand refit held by the guard, and 224.154 cm³ / 85.18 g against its stated 80 g. The newer Double capture `1791427374723` records `planeOnly=true`, `applied=true` and an adopted `foodSupport` refit; current harness replay reproduces its 668.25 cm³ exactly. This closes the claim that the phone has never run the sequence. It does not accept the latest estimate as accurate: Req 5.3 / task 26 now track the unresolved support-surface discrepancy. The outcome fields replace the absent historical log line without requiring a repeat solely to print it.
 
 ### Impact
 
@@ -1264,3 +1268,37 @@ No option proceeds to implementation until all three are answered in writing:
 ordering, `HarnessCore/FixtureRunner.swift` (parity), `Confidence.swift` (σ_plane),
 pipeline Reqs 4.3/4.5/13.2, and the capture guidance copy (BACKLOG 27). BACKLOG 26
 remains the tracker for the unbuilt Req 4.3 input.
+
+---
+
+## Decision 14: Preserve measured two-view growth diagnostics before changing the bread geometry
+
+**ID**: TV-14
+**Date**: 2026-10-08
+**Status**: accepted for diagnostic parity; estimation correction remains open
+
+### Context
+
+Field notes B8054189 and 46532F72 report a 54.36 g single-view estimate against a stated 76 g and a severely high 267.30 g Double estimate. Both outcomes apply unity beta and label bread_wholemeal. Double already records `regionGrowth.planeOnly=true`, `seedAreaCm2=202.57` and `grownAreaCm2=392.32` on device. Its harness branch copies neither area nor the gate result into `MealCalibrationInput.RegionGrowth`, so the diagnostic reports initializer defaults of zero. The measured quantities already exist on the shared refit outcome; the omission is downstream of estimation.
+
+Same-frame audit of Double gives 668.25 cm³ carved and 478.8 cm³ height-field under its adopted plane; Single gives 135.91 cm³ after growth. The selected floors differ despite both outcomes saying foodSupport. A low inlier residual and the reference label cannot establish the correct support surface. The later note has no independent weight, so the earlier note's 76 g is not inherited by the Double fixture.
+
+### Decision
+
+Copy all growth measurements into the two-view harness summary and pin parity with the single-view synthetic replay on identical nadir inputs. Preserve all production geometry and calibration. Retain a device task for weighed flat-board and same-plate controls, including the empty plate at matching camera distances, before deciding an estimation change.
+
+### Rationale
+
+Fixing measured values reported as zero restores the instrument needed for field diagnosis without fitting any constant to one bread portion. The Double same-frame depth integral is already much larger than the separate Single integral, so shaving hull height or adding a correction factor cannot resolve the support-reference question.
+
+### Alternatives Considered
+
+- **Apply a two-view beta or lower the global height bound.** Rejected: no justified calibration set or known floor exists for this capture; both absorb uncertainty about the support surface.
+- **Replace the Double carve with its same-frame height field immediately.** Rejected as a fix for these notes: the 478.8 cm³ reference still disagrees strongly with Single, and switching estimators leaves the disputed floor unchanged.
+- **Leave the zero diagnostics and rely on device rows.** Rejected: offline replay is a standing repository contract, and the summary already has fields for the measured values.
+
+### Consequences
+
+**Positive:** replay preserves physical growth areas; the existing cross-path synthetic scene guards diagnostic parity; volumes remain unchanged.
+
+**Negative:** the reported bread estimation errors remain unresolved; a control capture is required to distinguish support selection, nonplanar plate geometry and depth bias; older zero-valued replay reports must be regenerated when these areas matter.

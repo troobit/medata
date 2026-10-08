@@ -1204,13 +1204,14 @@ struct MealReviewView: View {
     // serving-row controls (App/ServingRows.swift, shared-meal-components
     // Req 1); this surface routes their callbacks to MealReviewModel.
 
-    // Serving-unit step where one exists; the shipped gram fallback otherwise
-    // (Req 6.1, 6.2). Not capped at the measured volume (Req 6.5).
+    // Whole grams during exact entry, usual serving/fallback steps otherwise.
+    // Not capped at the measured volume (Req 6.5).
     private func step(_ food: ReviewFood, direction: Double) {
         let next = ServingStepLogic.stepped(
             from: food.currentMassG,
             serving: model.solidServing(for: food.classId),
-            direction: direction
+            direction: direction,
+            editingGrams: editingClassId == food.classId
         )
         model.setAmount(classId: food.classId, grams: next)
         if editingClassId == food.classId {

@@ -149,12 +149,10 @@ final class TrendsModel {
     // Bug `graph-month-selection-hang` 2026-07-06.
     private(set) var carbBars: [TrendsChartPoint] = []
     private(set) var glucoseLine: [TrendsChartPoint] = []
-    // Blood readings, at their own instants, in every range (Req 4.2). Separate
-    // from `glucoseLine` because they are a different measurement, not another
-    // vertex of the same trace: interpolating a fingerstick into the sensor
-    // line would draw a step between two modalities as though glucose had
-    // moved. Unbucketed even on week and month, where the line is daily
-    // averages — a fingerstick is a discrete event, like an insulin dose.
+    // Blood readings, chronological and at their own instants in every range
+    // (Req 4.2). Markers and their dashed connecting line share these cached
+    // points, separate from the sensor trace. Unbucketed even on week and
+    // month, where the sensor line is daily averages.
     private(set) var bloodPoints: [TrendsChartPoint] = []
     private(set) var insulinMarkers: [InsulinMarker] = []
     private(set) var activityMarkers: [ActivityMarker] = []
@@ -243,6 +241,7 @@ final class TrendsModel {
         let sensor = glucose.filter { $0.provenance == .sensor }
         bloodPoints = glucose
             .filter { $0.provenance == .blood }
+            .sorted { $0.timestamp < $1.timestamp }
             .map { TrendsChartPoint(date: $0.timestamp, value: $0.mmolL) }
         switch range {
         case .day:

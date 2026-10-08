@@ -470,3 +470,39 @@ The cost is three metadata keys on an event whose metadata already carries prove
 **Negative:**
 - The stamp is frozen: a sensor reading arriving later that sits nearer the blood instant does not update it, so the recorded delta is against what was known, not against the closest sample that ever existed.
 - Three more metadata keys whose meaning a consumer must not mistake for an authoritative sensor row.
+
+---
+
+## Decision 13: Connect blood measurements with a separate dashed line
+
+**ID**: fingerprick-glucose-013
+**Date**: 2026-10-08
+**Status**: accepted
+
+### Context
+
+Field note `BB0F26DC-35C1-4F57-8D80-5810D999911A` shows three blood readings on the Day graph and asks to see the trend between them. Req 4.2 originally required distinct blood markers while keeping the sensor trace continuous. The implementation met that rule, but a blood-only graph gave no connecting path even when several measurements existed.
+
+### Decision
+
+Keep every blood marker at its recorded instant and connect consecutive blood readings within the selected range with a separate dashed, linear line when at least two readings exist. Give sensor and blood lines explicit, different series identifiers. Sort blood points once during series recomputation. Apply the same treatment in Day, Week and Month without bucketing blood measurements or extrapolating beyond the first and last point.
+
+### Rationale
+
+A line makes the direction between measured values visible. Straight segments cannot introduce extrema between readings, and a dashed stroke distinguishes the sparse measured sequence from the existing sensor trace without adding controls or another colour. The cached points already contain everything needed, so the change belongs in the graph's existing model and view. The current-value arrow continues to use its existing provenance and time-window rules.
+
+### Alternatives Considered
+
+- **Keep blood readings as disconnected markers**: rejected because it preserves the exact gap the field note identifies, even with several readings.
+- **Merge blood points into the sensor line**: rejected because it turns the difference between measurement modalities into an apparent glucose change and violates the sensor-preservation requirement.
+- **Fit a smooth curve through blood readings**: rejected because sparse fingersticks do not establish the path between measurements and a curve can introduce unmeasured extrema.
+
+### Consequences
+
+**Positive:**
+- Blood-only history shows the change between recorded measurements while retaining the individual readings.
+- Sensor and blood data remain separate, and existing cached-series performance is preserved.
+
+**Negative:**
+- A segment across a long gap does not describe unmeasured fluctuations; the dashed stroke and visible endpoints communicate the discrete sampling.
+- A mixed plot carries a second line, which still needs device inspection at the app's small chart size.

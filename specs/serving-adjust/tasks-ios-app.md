@@ -49,3 +49,14 @@ references:
   - Serving stepper ergonomics, fraction control, gram reveal, no truncation — user's call after the build lands
   - 2026-08-04: passed on the iPhone 16 Pro — developer verdict "looks OK"
   - Blocked-by: p00c98m (Design-system, copy, and truncation pass with full gates)
+
+## Field-note follow-up
+
+- [x] 8. Expose exact gram entry and whole-gram nudges for known weights
+  - Field note 07F11C0F-C931-48A3-A533-FE4101768620: make Edit grams explicit beside the current mass; entering 76 replaces the current portion without snapping to slices. Use 1 g steps while editing and keep ordinary serving or 10 g fallback steps otherwise. Share both surfaces and retain separate weighed benchmark truth; see design.md and Decision 2.
+
+- [ ] 9. Check exact gram adjustment on the iPhone 16 Pro
+  - After the app build: find Edit grams beside bread mass; enter 76 g; verify live mass and carbohydrate totals and 1 g nudges; Done restores serving nudges. Check long unit labels and larger text. Personal portion edits must not create weighed benchmark truth.
+
+- [x] 10. Preserve exact gram amounts through correction-note persistence
+  - Both review and history write existing gram tokens: 76 g reopens as 76 rather than 75.96 from 2.11 slices. Both existing history readers still parse old servings and portion fractions. Trace gram/carbohydrate total agreement and relabelled/added row keys; no new helper or redundant core test is needed because existing gram encoding already works.

@@ -649,3 +649,45 @@ with `FixtureRunner.pickCard`, call the production fitter on
 `FixtureRunner.nadirFrame`, then `CardOnlyPlaneFitter.fit` on each pixel set
 back-projected as the removed branch did, comparing planes on the food-centroid
 ray against `refitPlaneFromGrownRegion`'s adopted plane.
+
+## 10. October field evidence and replay diagnostics
+
+The October note rows have no `outcome_id`; join their timestamped fixture
+stems to outcomes instead. B8054189 maps to `1791427272712-success`, and
+46532F72 maps to `1791427374723-success`. Both retain model `ace00f0017db`.
+The first note states 76 g; the Double note does not state a weight. Similar
+bread and plate photographs are not sufficient to assign the first weight to
+the second capture.
+
+| Capture | Adopted volume | Displayed mass | Growth seed → grown |
+| --- | ---: | ---: | ---: |
+| Single B8054189 | 135.90959 cm³ | 54.36384 g | 180.60 → 183.19 cm² |
+| Double 46532F72 | 668.25 cm³ | 267.30002 g | 202.57 → 392.32 cm² |
+
+Double's adopted plane is the plane-only `foodSupport` refit. Distinguish it
+from the first-pass `edgeBand` plane when reading audit profiles. At the adopted
+plane, the same-frame height-field volume is 478.8 cm³ versus the 668.25 cm³
+hull (ratio 1.396). Hull bias alone therefore does not explain the difference
+from the separate single capture. A low fit residual and the `foodSupport`
+label do not prove that the selected plane is the food's actual support.
+Production geometry and calibration remain unchanged pending the empty-plate
+and same-weighed-portion board/plate controls in two-view-trust task 26.
+
+`FixtureRunner` used the shared refit but omitted `seedAreaCm2`, `grownAreaCm2`
+and `gated` when constructing its two-view diagnostics. These fields now copy
+the measured result. `FoodRegionGrowthReplayTests.twoViewPlaneMatchesTheSingleViewPlane`
+compares the complete growth summary for identical nadir inputs. The latest
+accuracy JSON is byte-identical before and after this diagnostic fix; the
+Double growth log changes from default zeros to 202.6 and 392.3 cm². The earlier
+weighed 80 g roll Double (`1790989787903`) still replays to 224.154 cm³ and
+85.17852 g. Typed outcomes from both Double captures also establish that
+Decision 10's plane-only refit executes on device; they do not close support
+accuracy validation.
+
+For a focused replay, symlink only the affected fixtures into a scratch folder
+and run `make harness-accuracy FIXTURES=<folder> SHA=ace00f0017db OUT=<report>`.
+The latest fixtures remain UNSCORED because their embedded measured truth is
+absent; retain that state rather than deriving truth from photographs. The
+historical marble refusal needs retained current-build evidence under
+two-view-trust task 27. Historical class errors, plate leaks and speckles have
+an explicit current-model device gate in mask-post-processing-cleanup task 6.

@@ -98,6 +98,7 @@ A quick-add preset has two origins. It can be authored by hand (Req 4), or it ca
 3. <a name="7.3"></a>The list SHALL let the user delete a manual entry.  
 4. <a name="7.4"></a>WHEN a manual entry is edited or deleted, the system SHALL persist the change and emit the ledger change notification so the affected carbohydrate totals and graph series refresh.  
 5. <a name="7.5"></a>The edit and delete actions SHALL be reachable inline from the entry, without navigating through intermediate screens.  
+6. <a name="7.6"></a>WHEN a manual or quick-add carbohydrate row is tapped in Records outside selection mode, the system SHALL open the same pre-filled detail/edit sheet used by the Intake recent-entries list. Selection mode SHALL continue to select rows, and the existing swipe and bulk deletion actions SHALL remain available.
 
 *Note: edit/delete over photo meals, insulin, and glucose records is out of scope here — it belongs to the records/home-router spec that owns the unified records surface (see Non-Goals).*
 
