@@ -47,5 +47,3 @@ Next however:
  - It's sold at cost price, or hosted and sold for services. (Basically, if the app get's through Apple's review, It'll be sold for a reasonable 1 off fee to cover the app store developer fees and other dev costs). It will not be a subscription. People should NOT have to pay for access and use of their own data. (So if you want, you can build and run this on your own device by cloning the repo and doing cody type things).
 
 Then if there's profit beyond that, it just means I've done something useful.
-
-

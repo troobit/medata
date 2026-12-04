@@ -55,6 +55,30 @@ values, while outcomes retain the original geometry. Compare both before
 attributing a difference to the pipeline, and keep note-stated weights apart
 from the benchmark truth store.
 
+The Saturday preparation record is
+`specs/estimation/ml-feedback-loop/field-intake-20261010.md`; its rune ledger
+is `tasks-field-intake.md`. It accounts for six further notes already pulled
+on 2026-10-08. Four Graph requests remain unchecked in rolling triage; the
+two bread notes have retained bundles and stated masses, not benchmark truth.
+
+### Meal-only note joins
+
+Review/history notes can carry `meal_id` without `outcome_id` or a capture
+timestamp. Resolve that stable key before comparing snapshot classes: a food
+relabel changes the displayed class, not the original mask. `_resolve_one`
+now prefers explicit outcome ID, then a unique outcome by meal ID, recording
+the `meal_id` route. Multiple outcomes report `ambiguous_meal`; a resolved
+attempt with no matching bundle reports `missing_bundle` rather than joining
+another nearby capture. Timestamp/class fallback remains for unresolved
+identities. Decision 24 and ingestion regressions pin these distinctions.
+
+The repair is applied to old notes on the next ingest. An already-saved pull
+can be re-ingested without a phone through
+`make field-pull PULL_DIR=../medata-corpus/pulls/<id>`; this path does not prune
+or install anything. On `20261008-2`, joined-note count rose from 11 to 24.
+Raw notes, snapshots and benchmark truth were preserved. A joined index row
+still needs its actual fixture on disk before replay is possible.
+
 ## Protected outcomes (schema v11)
 
 `meals.sqlite` schema is now **12** — version 11 added the table below, and

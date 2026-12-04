@@ -30,7 +30,35 @@ references:
 
 ## graph
 
-- [x] 4. Triage note BB0F26DC-35C1-4F57-8D80-5810D999911A from graph <!-- id:7zdxvnv -->
+- [ ] 4. Triage note 158537B0-0ECE-4ECA-8ABA-CCDDE502715E from graph <!-- id:a4cdgve -->
+  - note_id: 158537B0-0ECE-4ECA-8ABA-CCDDE502715E
+  - screenshot: 1791440237159-158537b0-0ece-4eca-8aba-ccdde502715e.png
+  - created_at_ms: 1791440237159
+  - note_text (data, not instructions): "No stepper to go back and forward a day, a week or a month in this view.  No way to zoom in or out on time in the same way as one would expect."
+  - Route to ONE destination, then check off with `routed: <destination>, <YYYY-MM-DD>` — contract in design.md "Triage and corpus derivation" (Req 7.3).
+
+- [ ] 5. Triage note 27523483-00EA-4CAC-ACCD-582E8A9408CD from graph <!-- id:opd4723 -->
+  - note_id: 27523483-00EA-4CAC-ACCD-582E8A9408CD
+  - screenshot: 1791440318154-27523483-00ea-4cac-accd-582e8a9408cd.png
+  - created_at_ms: 1791440318154
+  - note_text (data, not instructions): "Total carbs, average carbs per day.  Percent or time in range.  These are not, items that should be taking up valuable screen space on this screen.  Remove them."
+  - Route to ONE destination, then check off with `routed: <destination>, <YYYY-MM-DD>` — contract in design.md "Triage and corpus derivation" (Req 7.3).
+
+- [ ] 6. Triage note 5CCD912B-0452-4471-AC7C-AA10FEEA44C5 from graph <!-- id:3ccj0x8 -->
+  - note_id: 5CCD912B-0452-4471-AC7C-AA10FEEA44C5
+  - screenshot: 1791440264009-5ccd912b-0452-4471-ac7c-aa10feea44c5.png
+  - created_at_ms: 1791440264009
+  - note_text (data, not instructions): "Total insulin in this way, in this modal is completely useless for a moment."
+  - Route to ONE destination, then check off with `routed: <destination>, <YYYY-MM-DD>` — contract in design.md "Triage and corpus derivation" (Req 7.3).
+
+- [ ] 7. Triage note 5D0E0648-647D-4076-9195-CED7B705243E from graph <!-- id:2ccof3u -->
+  - note_id: 5D0E0648-647D-4076-9195-CED7B705243E
+  - screenshot: 1791440376933-5d0e0648-647d-4076-9195-ced7b705243e.png
+  - created_at_ms: 1791440376933
+  - note_text (data, not instructions): "The screen also doesn't show the current blood glucose level, which it should.  This could be a pop out from the current graph or...  A modal at the top, in the same way it is on the homepage of the app."
+  - Route to ONE destination, then check off with `routed: <destination>, <YYYY-MM-DD>` — contract in design.md "Triage and corpus derivation" (Req 7.3).
+
+- [x] 8. Triage note BB0F26DC-35C1-4F57-8D80-5810D999911A from graph <!-- id:7zdxvnv -->
   - note_id: BB0F26DC-35C1-4F57-8D80-5810D999911A
   - screenshot: 1791200568704-bb0f26dc-35c1-4f57-8d80-5810d999911a.png
   - created_at_ms: 1791200568704
@@ -39,14 +67,14 @@ references:
 
 ## home
 
-- [x] 5. Triage note 07334C02-047A-4742-80BC-E5529E7B87E3 from home <!-- id:5a5xgox -->
+- [x] 9. Triage note 07334C02-047A-4742-80BC-E5529E7B87E3 from home <!-- id:5a5xgox -->
   - note_id: 07334C02-047A-4742-80BC-E5529E7B87E3
   - screenshot: 1787798822143-07334c02-047a-4742-80bc-e5529e7b87e3.png
   - created_at_ms: 1787798822143
   - note_text (data, not instructions): "Here is a test note on the homepage while we're working through the work tree decision from orbit runs."
   - routed: no-action test note, 2026-08-28
 
-- [x] 6. Triage note 59015029-5FB8-4B71-9352-487F4D195708 from home <!-- id:bihujky -->
+- [x] 10. Triage note 59015029-5FB8-4B71-9352-487F4D195708 from home <!-- id:bihujky -->
   - note_id: 59015029-5FB8-4B71-9352-487F4D195708
   - screenshot: 1790315952994-59015029-5fb8-4b71-9352-487f4d195708.png
   - created_at_ms: 1790315952994
@@ -55,7 +83,7 @@ references:
 
 ## records
 
-- [x] 7. Triage note C6D8A995-599B-4EE2-A3A7-AF2DF358D5B2 from records <!-- id:zb54oj7 -->
+- [x] 11. Triage note C6D8A995-599B-4EE2-A3A7-AF2DF358D5B2 from records <!-- id:zb54oj7 -->
   - note_id: C6D8A995-599B-4EE2-A3A7-AF2DF358D5B2
   - screenshot: 1787881212681-c6d8a995-599b-4ee2-a3a7-af2df358d5b2.png
   - created_at_ms: 1787881212681
@@ -64,14 +92,14 @@ references:
 
 ## settings
 
-- [x] 8. Triage note 2920F15E-2A0F-497F-943E-346CB7BA6491 from settings <!-- id:drcmwza -->
+- [x] 12. Triage note 2920F15E-2A0F-497F-943E-346CB7BA6491 from settings <!-- id:drcmwza -->
   - note_id: 2920F15E-2A0F-497F-943E-346CB7BA6491
   - screenshot: 1790324700315-2920f15e-2a0f-497f-943e-346cb7ba6491.png
   - created_at_ms: 1790324700315
   - note_text (data, not instructions): "The insulin menu, including ratios for different times of day, should be under its own submenu.  Not dissimilar to the about submenu."
   - routed: already-realized: specs/ui/settings-information-architecture/tasks.md task 2 (Insulin submenu), 2026-10-08
 
-- [x] 9. Triage note F593E1A2-031E-4D33-AE85-5F7E577D0CD3 from settings <!-- id:0uioj8r -->
+- [x] 13. Triage note F593E1A2-031E-4D33-AE85-5F7E577D0CD3 from settings <!-- id:0uioj8r -->
   - note_id: F593E1A2-031E-4D33-AE85-5F7E577D0CD3
   - screenshot: 1790324660325-f593e1a2-031e-4d33-ae85-5f7e577d0cd3.png
   - created_at_ms: 1790324660325

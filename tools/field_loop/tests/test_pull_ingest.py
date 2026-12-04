@@ -2,7 +2,6 @@
 
 import io
 import json
-import sqlite3
 import subprocess
 from pathlib import Path
 
@@ -107,6 +106,99 @@ def test_note_joins_through_its_outcome_id(corpus_root, index):
     row = index.execute("SELECT stem, join_route FROM notes WHERE id = 'n1'").fetchone()
     assert row["stem"] == corpus.stem_for(TS, "success")
     assert row["join_route"] == "outcome_id"
+
+
+@pytest.mark.parametrize("delay", [3_000, NOTE_WINDOW_MS + 60_000])
+def test_meal_only_note_joins_after_relabelling(corpus_root, index, delay):
+    """Review/history notes name the saved meal, not the original food class."""
+    stem = corpus.stem_for(TS, "success")
+    pull = build_pull(
+        corpus_root,
+        captures=[{"stem": stem, "classes": (0,)}],
+        notes=[{"note_id": "n1", "created_at_ms": TS + delay,
+                "meal": {"meal_id": "m1"},
+                "snapshot": snapshot_of(("bread_wholemeal", 93.0, 35.34))}],
+        db={"outcomes": [{"id": "o1", "timestamp": TS, "outcome": "success",
+                          "meal_id": "m1"}]})
+    summary = ingest_pull(pull, corpus_root, index)
+
+    row = index.execute("SELECT * FROM notes WHERE id = 'n1'").fetchone()
+    assert row["stem"] == stem
+    assert row["join_route"] == "meal_id"
+    assert row["unmatched_reason"] is None
+    assert summary.joins_resolved == 1
+
+
+def test_explicit_outcome_precedes_meal_id(corpus_root, index):
+    first, second = corpus.stem_for(TS, "success"), corpus.stem_for(TS + 1_000, "success")
+    pull = build_pull(
+        corpus_root,
+        captures=[{"stem": first}, {"stem": second}],
+        notes=[{"note_id": "n1", "created_at_ms": TS + 3_000,
+                "meal": {"outcome_id": "o1", "meal_id": "m2"}}],
+        db={"outcomes": [{"id": "o1", "timestamp": TS, "outcome": "success",
+                          "meal_id": "m1"},
+                         {"id": "o2", "timestamp": TS + 1_000, "outcome": "success",
+                          "meal_id": "m2"}]})
+    ingest_pull(pull, corpus_root, index)
+
+    row = index.execute("SELECT stem, join_route FROM notes WHERE id = 'n1'").fetchone()
+    assert (row["stem"], row["join_route"]) == (first, "outcome_id")
+
+
+def test_meal_only_note_with_multiple_outcomes_stays_ambiguous(corpus_root, index):
+    pull = build_pull(
+        corpus_root,
+        captures=[{"stem": corpus.stem_for(TS, "success")}],
+        notes=[{"note_id": "n1", "created_at_ms": TS + 3_000,
+                "meal": {"meal_id": "m1"}}],
+        db={"outcomes": [{"id": "o1", "timestamp": TS, "outcome": "success",
+                          "meal_id": "m1"},
+                         {"id": "o2", "timestamp": TS + 1_000, "outcome": "success",
+                          "meal_id": "m1"}]})
+    summary = ingest_pull(pull, corpus_root, index)
+
+    row = index.execute("SELECT stem, unmatched_reason FROM notes WHERE id = 'n1'").fetchone()
+    assert row["stem"] is None
+    assert row["unmatched_reason"] == "ambiguous_meal"
+    assert summary.unmatched == {"ambiguous_meal": 1}
+
+
+def test_meal_only_note_joins_when_its_bundle_arrives_later(corpus_root, index):
+    stem = corpus.stem_for(TS, "success")
+    first = build_pull(
+        corpus_root,
+        notes=[{"note_id": "n1", "created_at_ms": TS + 3_000,
+                "meal": {"meal_id": "m1"},
+                "snapshot": snapshot_of(("bread_wholemeal", 93.0, 35.34))}],
+        db={"outcomes": [{"id": "o1", "timestamp": TS, "outcome": "success",
+                          "meal_id": "m1"}]})
+    summary = ingest_pull(first, corpus_root, index)
+    assert summary.unmatched == {"missing_bundle": 1}
+
+    later = build_pull(corpus_root, "20260828-1", captures=[{"stem": stem, "classes": (0,)}])
+    ingest_pull(later, corpus_root, index)
+    row = index.execute("SELECT stem, join_route FROM notes WHERE id = 'n1'").fetchone()
+    assert (row["stem"], row["join_route"]) == (stem, "meal_id")
+
+    once = corpus.dump_index(index)
+    ingest_pull(later, corpus_root, index)
+    assert corpus.dump_index(index) == once
+
+
+@pytest.mark.parametrize("meal", [{"meal_id": "m1"}, {"outcome_id": "o1"}])
+def test_known_outcome_does_not_join_a_nearby_unrelated_bundle(corpus_root, index, meal):
+    pull = build_pull(
+        corpus_root,
+        captures=[{"stem": corpus.stem_for(TS + 1_000, "success"), "classes": (0,)}],
+        notes=[{"note_id": "n1", "created_at_ms": TS + 3_000, "meal": meal,
+                "snapshot": snapshot_of(("white_rice", 150.0, 45.0))}],
+        db={"outcomes": [{"id": "o1", "timestamp": TS, "outcome": "success",
+                          "meal_id": "m1"}]})
+    summary = ingest_pull(pull, corpus_root, index)
+
+    assert index.execute("SELECT stem FROM notes WHERE id = 'n1'").fetchone()["stem"] is None
+    assert summary.unmatched == {"missing_bundle": 1}
 
 
 def test_timestamp_fallback_verifies_against_detected_classes(corpus_root, index):

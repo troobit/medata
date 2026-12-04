@@ -43,7 +43,27 @@ All note machinery lives in the App layer as new `App/FieldNote*.swift` files, e
   reports/…  cycles/…            # alignment reports, run verdicts
 ```
 
-Ingest is idempotent by key (stem / note id / outcome UUID); re-running over the same pull is a no-op diff (3.4). The ingest summary prints the Req 3.4 counts verbatim: notes, bundles, outcome rows, correction rows ingested, and joins resolved. Join resolution follows `shortlist_hit_rate.py`: note → outcome id → `(timestampMs, outcome)` → bundle stem, with the timestamp-window + detected-class verification fallback; unmatched notes land in the index with a reason (3.5), decided by procedure: outcome id present in no pulled DB but a `protected_outcomes` row existed ⇒ `deleted`; never present in any pull ⇒ `never_present`; `evicted` should be structurally impossible under Req 3.2 — its occurrence is itself a defect signal and is reported as such. The single command is `make field-pull` (pull + ingest + prune-manifest push).
+Ingest is idempotent by key (stem / note id / outcome UUID); re-running over
+the same pull is a no-op diff (3.4). Its summary prints notes, bundles,
+outcome rows, correction rows and resolved joins. The single command is
+`make field-pull` (pull + ingest + prune-manifest push).
+
+Join resolution (Decision 24) follows note → outcome → `(timestampMs, outcome)`
+→ bundle stem. An explicit note outcome ID remains
+authoritative. When it is absent, resolve the note's meal ID against
+`outcomes.meal_id` only if exactly one outcome matches, recording `meal_id`
+(or `meal_id_sibling`) as the join route. Multiple matching outcomes remain
+unmatched with `ambiguous_meal`; do not guess from nearby captures. Once an
+outcome is known by either identity, a missing matching bundle reports
+`missing_bundle` and waits for a later ingest. The timestamp-window and
+detected-class fallback applies only when neither identity resolves an
+outcome. Corrected review labels need not match the original mask for an
+identity join. No note text, snapshot or benchmark truth is rewritten.
+
+Unmatched notes remain indexed with a reason (3.5). An explicit outcome ID
+missing from the pulled databases but present in `protected_outcomes` reports
+`deleted`; an unknown ID reports `never_present`. Protected-outcome eviction
+should be structurally impossible under Req 3.2 and is a defect signal.
 
 ### Mac-side loop (Reqs 4–6)
 

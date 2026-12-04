@@ -319,9 +319,9 @@ def _ingest_notes(pull_dir, root, conn, summary):
 # ------------------------------------------------------------ join resolution
 
 def _resolve_joins(conn, summary):
-    """note -> outcome id -> (timestampMs, outcome) -> bundle stem.
+    """note -> outcome id or unique meal id -> (timestampMs, outcome) -> bundle stem.
 
-    The fallback when that chain breaks is the timestamp window VERIFIED
+    When neither identity resolves an outcome, fall back to the timestamp window VERIFIED
     against the classes the note's estimate snapshot recorded: a timestamp
     alone is a guess, and a wrong join would attribute one meal's gap to
     another meal's capture. Every class the developer was looking at must be
@@ -351,30 +351,43 @@ def _resolve_joins(conn, summary):
 def _resolve_one(conn, note, by_ts):
     outcome_id = note["outcome_id"]
     outcome = None
+    route = "outcome_id"
     if outcome_id:
         outcome = conn.execute(
             "SELECT * FROM outcomes WHERE id = ?", (outcome_id,)).fetchone()
         if outcome is None:
             return None, None, _missing_outcome_reason(conn, outcome_id)
+    elif note["meal_id"]:
+        # Review/history notes may carry only the meal id. Their snapshot
+        # labels can be corrected, so comparing them to the original mask
+        # cannot replace this stable identity lookup.
+        matches = conn.execute(
+            "SELECT * FROM outcomes WHERE meal_id = ? LIMIT 2",
+            (note["meal_id"],)).fetchall()
+        if len(matches) > 1:
+            return None, None, "ambiguous_meal"
+        if matches:
+            outcome = matches[0]
+            route = "meal_id"
 
     if outcome is not None:
         exact = corpus.stem_for(outcome["timestamp_ms"], outcome["outcome"])
         if conn.execute("SELECT 1 FROM captures WHERE stem = ?",
                         (exact,)).fetchone():
-            return exact, "outcome_id", None
+            return exact, route, None
         # Collision-suffixed siblings (`<stem>-2`) are distinct bundles for the
         # same start instant; the outcome names the instant, so the earliest
         # sibling is the one the outcome describes.
         siblings = sorted(c["stem"] for c in by_ts.get(outcome["timestamp_ms"], [])
                           if (c["outcome"] or "").startswith(outcome["outcome"]))
         if siblings:
-            return siblings[0], "outcome_id_sibling", None
+            return siblings[0], route + "_sibling", None
+        # A known attempt cannot be replaced by a different nearby capture.
+        return None, None, "missing_bundle"
 
     stem = _fallback_by_timestamp(note, by_ts)
     if stem:
         return stem, "timestamp_window", None
-    if outcome is not None:
-        return None, None, "missing_bundle"
     return None, None, "never_present"
 
 

@@ -5,11 +5,16 @@ when a step ships or evidence changes the next step. The target is one technical
 user taking a food photo, receiving a local volume/carbohydrate estimate, recording
 it, and getting an inspectable insulin estimate using glucose, activity and history.
 
-For the next human device session, use [the 2026-10-09 MVP handoff](handoffs/2026-10-09-mvp-device-session.md).
+For Saturday's everyday-use feedback, use
+[the field-note handoff](handoffs/2026-10-10-field-notes.md). The
+[2026-10-09 MVP handoff](handoffs/2026-10-09-mvp-device-session.md) retains the
+device acceptance sequence; read the new deployment's model stamp rather
+than its historical R16 label.
 
 ## Current executable path
 
-- `make dev` builds and installs Release with the bundled R16 model, Single-view
+- `make dev` builds and installs Release with the bundled model (local package
+  R19, `ace00f0017db`, verified 2026-10-10), Single-view
   LiDAR capture on the paired iPhone 16 Pro. Review appears before PhotoKit finishes.
 - `PipelineEstimator` → support plane → height field/volume → food database →
   `MealRecord` → `MealReviewView` is the local measurement path.
@@ -109,5 +114,6 @@ future steps; current dosing uses chosen parameters and recorded context locally
   but SpringBoard denied launch while the phone was locked. The current device
   state has not been checked; match the new deploy stamp before accepting a pass.
 - R19 training and validation on the 2,506-image v3 anchor completed on
-  2026-10-07. The app still bundles R16. The human MVP pass uses that existing
-  bundle; R19 export and phone measurement are separate estimation work.
+  2026-10-07. Local package metadata now names R19 (`ace00f0017db`); the latest
+  pulled field notes also report `coreml_ace00f0017db`. Saturday preparation
+  did not install a build or close any device acceptance task.

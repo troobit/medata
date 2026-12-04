@@ -795,3 +795,113 @@ makes the restore affordance findable.
   surfaces — the point Req 8 was designed around, still paying.
 - The `sourceMealID` pass-through survives an edit (Req 8.9), so nothing about moving the rename to
   Intake's edit path threatens the origin stamp.
+
+---
+
+# Review 2026-10-10 — everyday recording and field-note reliability
+
+## Summary
+
+Solo preparation for Saturday field feedback. This is a source review, plus
+inspection of six existing note screenshots; no new phone session occurred.
+Paths and evidence are recorded in
+[the intake record](../estimation/ml-feedback-loop/field-intake-20261010.md).
+The findings below remain proposals. They do not establish how often a
+failure happens in everyday use.
+
+## High Priority Improvements
+
+### Issue: Entry haptics treat a finished attempt as a successful write
+
+**Current State:** `App/Pages/LogEntry/EntryChrome.swift` increments its
+`commits` counter whenever `isSaving` changes from true to false. Insulin,
+glucose, activity and carb models clear that flag with `defer` on success
+and failure. `App/Design/Feedback.swift` maps the counter to a success haptic.
+
+**Problem:** If SwiftUI observes both flag transitions on a failed write,
+the hand receives success while the screen displays a save error. A pending
+flag describes work in flight, not whether the data was recorded.
+
+**Recommendation:** Trigger commit feedback from an explicit successful-save
+counter or saved-event identity, retaining the existing error and entered
+values after failure.
+
+**Impact:** A user can trust the same confirmation across entry modes without
+an extra confirmation tap.
+
+**Implementation Notes:** Update all four `EntrySaveButton` callers together;
+verify a failing store produces no success trigger and a successful retry
+produces one. No dosing value, default or persistence rule needs to change.
+
+### Issue: A note closes before its disk write is known to have succeeded
+
+**Current State:** `FieldNoteSheet` calls `FieldNoteController.save` and
+dismisses immediately. The controller starts a task; `FieldNoteStore.save`
+logs and swallows disk errors. The sheet's text is local state.
+
+**Problem:** A failed write leaves neither a visible failure nor a retryable
+draft. This is an existing design choice, not a newly observed disk failure.
+
+**Recommendation:** Retain a draft until persistence succeeds and make a
+failure recoverable in the note layer. Keep recording independent of the
+capture pipeline; do not turn failure recovery into a required happy-path
+confirmation.
+
+**Impact:** Recording feedback does not depend on noticing device logs later.
+
+**Implementation Notes:** Amend the feedback-loop design's log-and-swallow
+policy before implementation. Inject note-write failure; verify the draft
+can retry and an in-flight capture continues (Req 1.6).
+
+### Issue: Save can omit speech still being recorded
+
+**Current State:** `FieldNoteSheet.canSave` checks existing text/carbs without
+checking speech state. Only `toggleSpeech` calls `stop`, inserts the final
+transcript and sets `speechUsed`; closing the sheet discards speech.
+
+**Problem:** With existing typed text, Save stays available during recording
+but omits the spoken addition. A voice-only note keeps Save disabled until
+the separate Stop and insert action. The two states are easy to confuse.
+
+**Recommendation:** While listening, let the primary action stop and insert
+the final transcript for review; expose Save after finalisation. Keep live
+speech hypotheses out of persisted text, preserving Req 1.3.
+
+**Impact:** The primary action leads to the next useful step and cannot
+silently drop an addition the user just dictated.
+
+**Implementation Notes:** Check mixed typed/spoken notes, slow finalisation,
+unavailable speech, cancellation and repeat dictation. The current handoff
+explicitly names Stop and insert until this behaviour is changed.
+
+## Medium Priority Enhancements
+
+### Issue: Entry-sheet notes inherit their host's screen identity
+
+**Current State:** `LogSheet` and the carb-entry wrapper do not mount a
+`fieldScreen`. `FieldNoteContext` therefore reports the nearest labelled
+ancestor, such as Home or Intake, while a numeric entry sheet is visible.
+
+**Problem:** The screenshot still survives, but the screen ID alone cannot
+distinguish a Dose, Blood glucose or Activity complaint from Home feedback.
+
+**Recommendation:** Mount a FIELD_LOOP-only identifier at the entry surface,
+including its current mode, and at standalone carb entry. Preserve inherited
+meal context only where it represents the entry's subject.
+
+**Impact:** Later routing needs less reconstruction and costs no entry taps.
+
+**Implementation Notes:** Verify changing modes, presenting over a cover and
+dismissing back to Home restore the correct context stack.
+
+## Positive Observations
+
+- Entry points already open the intended `LogSheet` mode directly. Glucose
+  needs at most three digits and Save after presentation; keep that budget.
+- Preset intake writes without a confirmation form, and its success counter
+  advances only after persistence. This is the useful feedback precedent.
+- Food swaps received positive field feedback in the previous review; retain
+  that short correction path.
+- The meal-ID ingest repair completed during preparation restores saved
+  evidence without adding phone interactions. It is tracked in feedback-loop
+  Decision 24 and the linked bugfix report, separately from these proposals.

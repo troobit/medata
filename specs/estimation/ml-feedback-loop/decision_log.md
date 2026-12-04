@@ -808,3 +808,51 @@ The ledger's check-off state is the missing idempotence: an unchecked item is un
 - Meal-linked notes whose captures never become diagnosable (permanently missing bundles) still route through neither the overlay path nor this ledger; that gap is recorded, not solved.
 
 ---
+
+## Decision 24: Resolve meal-only notes through a unique outcome before heuristics
+
+**ID:** 24
+**Date:** 2026-10-10
+**Status:** accepted
+
+### Context
+
+Saturday intake preparation found two bread notes (`0339F20D`, `7FE847B8`)
+indexed as `never_present` although their meal IDs each identify one outcome
+and a retained bundle. Review notes carry meal IDs without outcome IDs;
+corrected labels differ from the original mask, so timestamp/class fallback
+cannot establish the link. This violates the meal-ID linking intent of Req 2.1.
+
+### Decision
+
+Prefer explicit outcome ID. If absent, use meal ID only when exactly one
+outcome matches. Record `meal_id` or `meal_id_sibling` as the route. Multiple
+matches report `ambiguous_meal`. A known outcome with no matching bundle
+reports `missing_bundle` instead of falling through to a different nearby
+capture. Retain timestamp/class fallback only when no outcome is resolved.
+Re-running ingest repairs existing notes without rewriting their evidence.
+
+### Rationale
+
+A saved identity survives relabelling and delayed history notes. Refusing
+ambiguous matches preserves attribution without a schema or phone change.
+
+### Alternatives Considered
+
+- Relax class verification: rejected because timestamp proximity cannot
+  distinguish different meals, especially after corrections.
+- Add outcome IDs to future phone notes only: rejected as the sole repair
+  because already-recorded meal-only evidence would remain unmatched.
+- Choose the latest outcome for a meal: rejected because the note may refer
+  to an earlier attempt; a missing bundle does not justify substitution.
+
+### Consequences
+
+**Positive:** existing meal-only notes join deterministically; history notes
+can link outside the time window; notes-only pulls remain repairable later.
+
+**Negative:** ambiguous meal links require review; a known missing bundle no
+longer permits heuristic substitution; `ambiguous_meal` is an additional
+unmatched reason consumers must retain.
+
+---
