@@ -1,0 +1,96 @@
+# Decision Log: Glucose
+
+## Quick Decisions
+
+| ID | Date | Decision | Rationale |
+| --- | --- | --- | --- |
+| Q1 | 2026-12-04 | A `cgm` reading keeps the time it was taken; the 5-minute mark decides only whether it is stored | No reading is dated in the future, and age is counted from one time |
+| Q2 | 2026-12-04 | The first `cgm` reading delivered for a mark is kept, whichever source it came from | No source ranking to maintain; a stored value never changes |
+| Q3 | 2026-12-04 | From the sensor's one reading a minute, one is stored per mark, and current glucose changes at most every 5 minutes | Every value shown is a stored record; the records size bounds assume it |
+| Q4 | 2026-12-04 | A refused reading that differs by more than 0.3 mmol/L marks the stored reading as disputed; the count is of stored readings | The count then falls when those readings are deleted, so nothing outlives them |
+| Q7 | 2026-12-04 | After a rate-limit signal LibreLinkUp is fetched at most every 15 minutes until the user reconnects | The vendor bans accounts that poll too often; the user decides when to return to 5 minutes |
+| Q8 | 2026-12-04 | While a sensor is paired and has not ended, LibreLinkUp is not fetched; it resumes when the sensor is unpaired or has ended | The sensor supplies the value itself, and the vendor's cloud may hold nothing for a sensor Medata has taken over |
+| Q9 | 2026-12-04 | A LibreLinkUp account following none or several people cannot be connected | One user; picking the wrong person's readings must not be possible |
+| Q10 | 2026-12-04 | Home's buttons are `Carbs`, `Insulin`, `Glucose` and `Activity` | The names of the entry sheet's modes, so a button and the sheet it opens say the same thing |
+| Q11 | 2026-12-04 | Home and every widget show current glucose the same way: value, age, `cgm` or `bgl`, and the trend arrow when a trend exists, however old the reading is | One presentation to learn; the age says how old the reading is, so nothing is hidden or restyled |
+| Q12 | 2026-12-05 | The target range is set by the user in Glucose settings (lower 3.0 to 6.0, upper 6.1 to 15.0 mmol/L; 3.9 to 10.0 by default) and exists only as the band the Graph shades; no reading is given a low, in-range or high status, glyph or colour | The user's own target differs from the consensus default; readings are still shown, never interpreted |
+| Q13 | 2026-12-04 | A `bgl` reading stores no comparison with a nearby `cgm` reading | Nothing shows it, and it can be worked out from the stored readings at any time |
+| Q14 | 2026-12-04 | Trend thresholds are 0.056, 0.111 and 0.166 mmol/L per minute over a 30-minute window | Carried over as the constants in force |
+| Q16 | 2026-12-04 | After a break, the readings the sensor still holds for the break are stored | Time out of range should not leave a hole the sensor can fill |
+| Q17 | 2026-12-04 | The hold window is 5 to 30 minutes in steps of 5, 15 by default | A held `bgl` reading is then never older than the 30 minutes dosing accepts |
+| Q18 | 2026-12-04 | Widgets make no request of their own and show only what the app has stored | A widget can then never disagree with Home about a reading, and needs no credentials |
+| Q19 | 2026-12-04 | A reading timed later than an instant is not current at that instant | One rule for now and for a past instant; only a clock difference can date a reading ahead, and it becomes current when its time arrives |
+| Q15 | 2026-12-04 | `No signal` appears after 3 minutes without a reading from the sensor | Two missed one-minute readings plus margin |
+
+## Decision 1: A deleted reading is not stored again by a background source
+
+**Date**: 2026-12-04
+**Status**: accepted
+
+### Context
+
+LibreLinkUp returns about twelve hours of history on every fetch, and the sensor holds its recent history. A `cgm` reading the user deletes inside that window would be delivered again minutes later and stored as new, which contradicts deletion being final. Remembering which readings were deleted would stop it, but that memory is itself something kept from a deleted record.
+
+### Decision
+
+LibreLinkUp and the sensor only extend the history forward: a reading is stored only when its time is later than the latest reading time either had delivered before the delivery in hand. The first delivery after the user connects LibreLinkUp or pairs a sensor is exempt. Apple Health delivers each sample once. Nothing is kept about a deleted reading.
+
+### Rationale
+
+The rule needs one remembered time, which describes the sources and not any deleted record, so product rule 15 holds in full. A deleted reading can return only by something the user does: reconnecting a source.
+
+### Alternatives Considered
+
+- **Accept that a deleted reading may come back**: no rule at all - Rejected because delete would not mean gone for the most recent twelve hours.
+- **Keep a list of deleted marks**: exact, and gaps could still be filled from any source - Rejected because the list is a trace of deleted records, which product rule 15 and the export ([records 12.4](../records/requirements.md#12.4)) forbid.
+
+### Consequences
+
+**Positive:**
+
+- Deletion of a `cgm` reading is final with nothing retained.
+- One rule covers both background sources.
+
+**Negative:**
+
+- A reading older than the latest already delivered is never stored in the background, so a gap that a source could fill late stays empty unless it arrives in the same delivery as newer readings, or the user reconnects.
+- A deleted reading that Apple Health has not yet delivered from a `cgm` writer can still arrive once from there.
+
+---
+
+## Decision 2: Medata reads the sensor itself and may take it over
+
+**Date**: 2026-12-04
+**Status**: accepted
+
+### Context
+
+Glucose values are read directly from the FreeStyle Libre 3+ ([specs decision Q3](../decision_log.md)). The sensor may accept only one app reading its values. Abbott's app, which raises the vendor's alarms and uploads to the cloud LibreLinkUp reads, is the other candidate.
+
+### Decision
+
+A paired sensor is a full source: Medata reads its values on the phone with no network, the vendor's app and no account. Where only one app can read the sensor, Medata reads it and Abbott's app stops receiving. While a sensor is paired and has not ended, LibreLinkUp is not fetched; it resumes when the sensor is unpaired or has ended.
+
+### Rationale
+
+Reading the sensor removes the vendor's cloud and its request limit from the everyday path. A sensor Medata has taken over may upload nothing, so fetching LibreLinkUp alongside it would spend requests against an account that can be banned for polling, for no readings.
+
+### Alternatives Considered
+
+- **Sensor connection as a signal to fetch LibreLinkUp**: leaves Abbott's app in charge of the sensor - Rejected because the value would still depend on the vendor's cloud.
+- **Require Abbott's app to keep receiving**: keeps the vendor's alarms - Rejected because it could rule out reading the sensor at all.
+- **Fetch LibreLinkUp alongside a paired sensor**: a second copy of each reading to compare - Rejected because of the ban exposure for readings already held.
+
+### Consequences
+
+**Positive:**
+
+- Readings arrive with no network and no account.
+- No vendor requests are made while the sensor is paired.
+
+**Negative:**
+
+- The user may lose Abbott's app, and with it the vendor's alarms, for a sensor paired with Medata; Medata raises none.
+- Reading depends on an undocumented protocol; when it cannot be read the source shows `Cannot read sensor` and LibreLinkUp stays paused until the user unpairs.
+
+---

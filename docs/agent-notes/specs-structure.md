@@ -1,0 +1,24 @@
+# Specs structure
+
+- `specs/README.md` is the map: six capability specs (platform, records, glucose, dosing, estimation, training), read and built in that order. Each folder holds `requirements.md`, `design.md`, `tasks.md`. Visual reference lives in `specs/platform/visual/`.
+- A rule has one owning spec; other specs link to it and never restate it. Specs split by layer (data / frontend / integrations) were rejected because one topic ended up in up to six files.
+- Medata must not depend on medreg: constants (band hours, IOB curve) are stated in the dosing spec, and dosing parameters are typed in Settings, never imported.
+- `specs/_source/` holds the pre-rewrite domain files as source material only. `specs/tasks.md` is the rewrite ledger listing which `_source` sections feed each spec. Both are deleted when the rewrite closes.
+- Each spec keeps a short `decision_log.md` in starwave's format (full ADR entries for real trade-offs, Quick Decisions rows for minor resolutions; every entry must be a decision in force). Set-wide decisions are in `specs/decision_log.md`. `.agentic.json` sets `decision_mode: overwrite`, so a changed decision is edited in place. No history or rationale narrative goes in `requirements.md`, `design.md` or `README.md`.
+- App source must be one file or folder per page, named as the user sees the page (platform requirements section 11).
+- How-we-work rules go in a root `AGENTS.md`, not in specs.
+- `rune batch` takes the JSON file as its positional argument, with the target ledger in the JSON `file` field.
+- `rune batch` can reject an absolute path in the JSON `file` field ("path traversal attempt detected", seen when updating a file that has phases); run it from the repository root with a relative path. `add` operations accept `details` directly.
+- rune does not treat a subtask as blocked because its parent is: `blocked_by` must be set on the subtasks themselves, or `rune streams` and `rune next` report them ready. In `specs/platform/tasks.md` each first subtask carries its parent's blockers and each later subtask is blocked by the one before it.
+- For the initial build the task lists have no STOP tasks and no starwave `prerequisites.md` (a preference for this build, not a spec rule). Device checks are listed in each design's Testing Strategy and are run together on the phone at the end.
+- Links out of `specs/platform/visual/`: to platform requirements `../requirements.md#n.m`, to another spec `../../<spec>/`; from `visual/pages/` add one more `../`. A spec that is not written yet is linked by folder only, never by an invented criterion number.
+- Removing a task with `rune remove` renumbers the rest but does not fix task numbers quoted in other tasks' detail lines; grep for `task[s]? [0-9]` afterwards.
+- The signing team, bundle identifiers, App Group and Keychain access group are in the platform design's Build table; they were carried over from the `research` branch so provisioning already exists.
+- Shared terms across estimation and training: the estimator's list is the "food list" (version: "food-list version"); the food database's version is its "edition". "Class" is kept for a source dataset's own classes and per-class calibration.
+- Nothing about an estimate is stored before `Record`, except what developer mode collects about the attempt (bundle, log entry, notes). A weighed record entered on the review is written by `Record`.
+- Medata saves nothing to the photo library; the only photo-library flow is the user picking Libre screenshots (glucose).
+- Reading glucose values directly from the Libre 3+ is not blocked (user, 2026-12-04). Older notes saying on-device decryption is blocked on iOS are out of date; the tools are in hand and what is missing is the written instruction and process.
+- No reference card in the app (estimation Q13, decided 2026-12-05 after removing, restoring and removing again): scale is from depth alone and confidence has no scale factor. The hedge against LiDAR inaccuracy is the capture bundle, which keeps photos and depth so a card in the photo can be checked on the Mac later. Do not re-add card detection without the user asking.
+- `specs/volume-smoke-test/smolspec.md` is a one-off Mac experiment (ledger task 7) comparing single-shot, two-view and sweep volume measurement; its verdict decides estimation 4.5 to 4.7 and whether 2-view stays. MetaFood3D's RGB-D videos cannot feed it (no camera positions, depth stored as JPEG); the scanned meshes can.
+- What was measured on the `research` branch, and where to read it, is indexed in `docs/agent-notes/research-branch-evidence.md`; `refresh` itself holds no code.
+- Glucose has no Libre screenshot import (dropped 2026-12-05; the user has a better ingestion route not yet specified) and nothing in Medata uses the photo library. The glucose target range is user-set in Glucose settings.
