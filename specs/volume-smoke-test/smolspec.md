@@ -8,8 +8,8 @@ Medata measures a food's volume from phone depth and photos, and the estimation 
 
 Three methods are compared. Each takes the same inputs for a scene: colour frames, a depth map per frame, a food outline per frame, and each frame's camera position and lens parameters.
 
-- **Single shot:** the volume between the food's upper surface, as depth gives it in one top-down frame, and the resting surface.
-- **Two view:** the space above the resting surface that lies inside the food's outline in both a top-down frame and a frame tilted 25° from it, capped at the height depth measures.
+- **Single shot** (the 1-view measurement, [estimation 4.5](../estimation/requirements.md#4.5))**:** the volume between the food's upper surface, as depth gives it in one top-down frame, and the resting surface.
+- **Two view** (the 2-view measurement, [estimation 4.6](../estimation/requirements.md#4.6))**:** the space above the resting surface that lies inside the food's outline in both a top-down frame and a frame tilted 25° from it, capped at the height depth measures.
 - **Sweep:** the depth of every frame in an arc of at least 90° around the food, fused into one surface, with the volume taken between that surface and the resting surface.
 
 The resting surface is the plane the food sits on (plate, board or tray), fitted from the depth around the food, by one shared routine for all three methods.
@@ -29,7 +29,7 @@ The resting surface is the plane the food sits on (plate, board or tray), fitted
 
 ## Implementation Approach
 
-- **Code:** a new folder `tools/volume_smoke/` holding one Python command-line program and its tests. Nothing under `specs/` or the app is changed. The `refresh` branch holds no code; what already exists on the `research` branch is reused, as listed below, and found through [docs/agent-notes/research-branch-evidence.md](../../docs/agent-notes/research-branch-evidence.md).
+- **Code:** a new folder `Tools/volume_smoke/`, under the Mac-side tooling folder the [platform design](../platform/design.md) names, holding one Python command-line program and its tests. Nothing under `specs/` or the app is changed. The `refresh` branch holds no code; what already exists on the `research` branch is reused, as listed below, and found through [docs/agent-notes/research-branch-evidence.md](../../docs/agent-notes/research-branch-evidence.md).
 - **Reused from `research`:** `tools/metafood3d/render.py` (depth rendered from a mesh by ray-casting), `tools/metafood3d/derive_metadata.py` and the unit-sanity gate in `tools/metafood3d/ingest.py` are copied across with their tests and extended to render from several camera positions. The three volume methods are written new and small: the earlier estimators carry behaviour the specs no longer have (reference card, grown food regions, height caps), and `docs/agent-notes/two-view-geometry-audit.md` on `research` records the defects a two-photo method must avoid.
 - **Stage A data:** `data/_MetaFood3D_new_3D_Mesh.tar.gz` (meshes) and `data/metafood3d/metadata.csv` (object, category, weight). The RGB-D videos in `data/_MetaFood3D_new_RGBD_videos.tar.gz` are not used: they carry no camera positions and their depth is stored as JPEG images.
 - **Stage B capture:** an existing iPhone app that records colour, depth, camera positions and lens parameters to files a Mac can read. No Medata app code is written for capture.

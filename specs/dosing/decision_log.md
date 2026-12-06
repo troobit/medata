@@ -5,24 +5,24 @@
 | ID | Date | Decision | Rationale |
 | --- | --- | --- | --- |
 | Q1 | 2026-12-04 | Band hours are local 00–06 overnight, 06–11 breakfast, 11–16 lunch, 16–24 dinner, and are not configurable | Stated here so the spec stands alone (set decision 2); the hours match the tool the user fits ratios with, so values transcribe unchanged |
-| Q2 | 2026-12-04 | The insulin curve is fixed at peak 75 minutes and duration 360 minutes, with its formula and six check values in the requirements | One rapid-acting curve covers the insulin in use; check values make it testable without another repository |
+| Q2 | 2026-12-04 | The insulin curve is fixed at peak 75 minutes and duration 360 minutes, with its formula and six check values in the requirements | One rapid-acting curve covers the insulin in use; check values make it testable without another repository. The formula is LoopKit's exponential insulin model (reference 1), used here with no delay |
 | Q3 | 2026-12-04 | Each term is rounded to 0.1 U before it is combined; the dose is rounded once to whole units | The working's lines then always sum to the figure shown, and a displayed `3.5` can never round down |
-| Q4 | 2026-12-04 | The assumed usual meal is not built | A preset records the meal in one tap, which removes the unrecorded food the assumption stood in for |
+| Q4 | 2026-12-06 | One assumed usual meal can be set (a time window and grams). A bolus in the window with no recorded food is treated as covering it: the usual meal's grams are counted as an intake at the bolus's time. The working and the snapshot say so, and no record is created | The user will sometimes forget to record a regular meal; the app must tolerate that and be plain that it happened |
 | Q5 | 2026-12-04 | Ratios carry no record of where they came from | Parameters are typed by the user; nothing in the app reads their origin |
 | Q6 | 2026-12-04 | Outcome scoring, fat and protein dosing and delayed doses are not requirements | They depend on months of recorded data, not on the app |
 | Q7 | 2026-12-04 | The sheet's carbohydrate source is computed as the sheet opens, for the most recently saved meal or intake, until a bolus is saved | The value reflects glucose and insulin on board at the moment of dosing, follows a corrected total, and cannot seed two doses |
 | Q8 | 2026-12-04 | `Adjust` outranks the carbohydrate source | The user asked for that scheduled dose by name |
 | Q9 | 2026-12-04 | The last-dose source is read from the stored doses, not kept as a setting | It then follows edits and deletions with no rule of its own |
-| Q10 | 2026-12-04 | `given N U` on meal detail is the sum of bolus doses within 45 minutes of the meal | The same window as the food rule for insulin on board |
-| Q11 | 2026-12-04 | The dose readout appears on meal review, meal detail and the carbohydrate amount form only; preset rows and Home show none | A preset tap writes at once, so a figure on the row could not be acted on before the write |
+| Q10 | 2026-12-04 | `given N U` on meal detail is the sum of bolus doses within 45 minutes of the meal | A display rule only; no calculation uses the window |
+| Q11 | 2026-12-04 | The suggested dose appears on meal review, meal detail and the carbohydrate amount form only; preset rows and Home show none | A preset tap writes at once, so a figure on the row could not be acted on before the write |
 | Q12 | 2026-12-04 | The correction target is one value, 4.0–10.0 mmol/L, sensitivity 0.1–20.0 mmol/L per U, ratios 1.0–60.0 g/U, all to one decimal | Ranges wide enough for any real value and narrow enough to reject a slipped digit |
 | Q13 | 2026-12-04 | An activity reduction of 0 per cent is the unset state; the working does not name it as missing | A kind with no reduction chosen has no effect, which is what 0 means |
 | Q14 | 2026-12-04 | Seeded scheduled doses are switched off | Nothing comes due and no permission is asked until the user switches one on |
 | Q15 | 2026-12-04 | At most four scheduled doses | With the largest repeat count, every schedule still has a full day of reminders within the system's limit of 64 pending notifications |
 | Q16 | 2026-12-04 | No history of missed occurrences is shown or exported as records; a logged insulin dose keeps its link to the schedule and due time | A missed dose is visible as the absence of an insulin record |
-| Q17 | 2026-12-04 | A dose entered by hand does not log an outstanding occurrence | Matching a hand entry to a schedule would be a guess; `Adjust` is the route |
+| Q17 | 2026-12-06 | A dose entered by hand logs a scheduled dose's occurrence when it has the same kind, whatever the units, and its time is from 60 minutes before the due time until the occurrence ends. From more than 60 minutes up to 6 hours early the user is asked; earlier than that it is unrelated | A basal dose is taken early before a flight or bed, and a reminder for a dose already taken is noise. Within an hour the match is safe to assume; further out only the user knows. Units are not compared because a dose reduced on purpose is still that dose |
 | Q18 | 2026-12-04 | The Home card's control is labelled with what it writes (`Log 15 U basal`); the notification action is `Log` under a title that names the dose | Platform 6.14 for the card; a notification action has room for one word |
-| Q19 | 2026-12-04 | The dose readout is one pill, tinted by the meal's confidence tier and neutral where there is none; the tier's name appears only in the working | Confidence has no element of its own |
+| Q19 | 2026-12-04 | The suggested dose is one pill, tinted by the meal's confidence tier and neutral where there is none; the tier's name appears only in the working | Confidence has no element of its own |
 | Q20 | 2026-12-04 | The reference instant follows the surface: now on the meal review and a new carbohydrate entry, the record's own time on meal detail and when an intake is edited | A meal is a record only once `Record` is tapped, so the review is always live |
 | Q21 | 2026-12-04 | Deleting an insulin dose that was logged from a schedule leaves its occurrence ended | `Delete All Records…` then raises no cards or reminders |
 | Q22 | 2026-12-04 | If the write behind `Log` fails, the occurrence stays outstanding and its reminders continue | A dose that was not recorded is still due |
@@ -30,7 +30,14 @@
 | Q24 | 2026-12-04 | A backdated new intake takes its band from the entered time and its glucose and insulin on board from the present moment | The ratio belongs to when the food was eaten; the correction belongs to when the insulin is taken |
 | Q25 | 2026-12-04 | Each ratio row also shows the ratio as units per 10 g | The user thinks in that form; showing both removes the inversion |
 | Q26 | 2026-12-04 | A product name is 1 to 40 characters | The same bound as a preset name |
-| Q27 | 2026-12-06 | After a new meal or intake (photographed, typed or quick-add) with a dose readout of 1 U or more, the insulin sheet opens filled in | One tap then records the bolus; an unrecorded bolus is the gap that most weakens later analysis |
+| Q27 | 2026-12-06 | After a new meal or intake (photographed, typed or quick-add) with a suggested dose of 1 U or more, the insulin sheet opens filled in | One tap then records the bolus; an unrecorded bolus is the gap that most weakens later analysis |
+| Q28 | 2026-12-06 | A recent meal or intake with no bolus is named in the working (`no bolus recorded for 60 g at 13:05`); tapping the line opens the insulin sheet at that meal's time with its suggested dose, both changeable, and the calculation is kept as a snapshot. Nothing is assumed, and the time is not inferred from glucose | The user forgets doses and must be able to add them late, in one or two taps. The meal's time is a suggestion the user can correct; a time worked out from glucose movement would be a guess presented as a fact, since food and insulin move glucose together |
+| Q29 | 2026-12-06 | A suggested dose can be a correction with no carbohydrate, shown on the insulin sheet (`0 U` included) and offered as its opening value when 1 U or more; how it is worked out is Decision 2 | A high reading or a missed dose is acted on in real time, and seeing what is already on board is what prevents over-correcting |
+| Q30 | 2026-12-06 | Recent exercise reduces a positive correction by the same percentage and lookback that reduce meal coverage | One setting and one rule, leaning towards less insulin after exercise |
+| Q31 | 2026-12-06 | Every constant and setting in the calculation is expected to be refined later from recorded data; the aim is glucose in range all the time. Each calculation acted on is kept as a snapshot with every input and the rule's version, including a dose added late from a `no bolus recorded` line | Refinement needs the inputs that were in force at the time. Nothing that could improve a later regression is dropped unless a decision here says so and why |
+| Q32 | 2026-12-06 | A scheduled dose logged with `Log` is timed at the moment `Log` was chosen, not at its due time; the due time is kept on the insulin dose beside it and enters no calculation | The schedule is loose: the dose is taken when it is logged. The actual time is what insulin on board and later regressions need, and keeping the due time lets the gap between the two be measured |
+| Q33 | 2026-12-06 | Scheduled doses follow the device's local clock through a time-zone change. The Home card gives the time since the latest dose of that kind. Nothing detects a zone change and nothing moves a schedule | The user sees a short or long gap and takes the dose early or late; `Log` records the real time (Q32). Detecting a zone change and asking, or holding a schedule on the old clock, is more code for a decision the user makes better |
+| Q34 | 2026-12-06 | Basal insulin stays out of the suggested dose and no basal change is suggested, but every basal dose keeps its real time, its due time and the time zone it was recorded in | Early and late basal moves glucose through the day, and fitting basal from long-run data is a target for later. The data for it is kept from the first day so none is lost |
 
 ## Decision 1: A snapshot belongs to its bolus and never changes
 
@@ -68,3 +75,54 @@ The snapshot records the calculation as it was made, not the insulin dose that w
 - An insulin dose changed from bolus to basal keeps a snapshot, the one case of a basal dose holding one.
 
 ---
+
+## Decision 2: Every suggested dose is worked out from net insulin on board
+
+**Date**: 2026-12-06
+**Status**: accepted
+
+### Context
+
+A suggested dose must not stack on insulin already acting, and must not be thrown by a meal that was already dosed for. It has to stay right when the user dosed late, forgot a dose, or forgot to record a meal. This holds for a dose with a meal and for a correction with none. The calculation must not depend on the output of earlier calculations, so that it can be refined and judged against recorded data.
+
+### Decision
+
+One term serves both cases. Net insulin on board is every recent bolus's remaining insulin, less the units every other recent meal and intake needed (its carbohydrate at its band's ratio, less the activity reduction in force at its time) remaining on the same curve. A suggested dose is meal coverage (none for a correction), less the activity reduction, plus the glucose correction, less net insulin on board. Only recorded events and settings are read.
+
+### Rationale
+
+A meal dosed for in full and on time contributes the same amount to both sums at every moment, so it cancels exactly and does not enter the next calculation. A meal dosed late, in part or not at all does not cancel: what is left over is counted, with its sign, and no rule asks what a dose was "for". Predicting where glucose will end up from the insulin and carbohydrate still to act, and dosing on that, is how the open-source closed-loop systems recommend a bolus (references 2 and 3); subtracting insulin still on board is the stacking guard a bolus calculator should have (reference 4). Using one curve for insulin and for carbohydrate is what makes the cancellation exact, and it adds no constant. One term for both cases means one calculation to build, test and later refit.
+
+### Alternatives Considered
+
+- **Leave out boluses taken within 45 minutes of other food**: a dosed meal is ignored by a time window - Rejected because a dose taken late for a meal is left out although its insulin is still to act and the meal's carbohydrate is mostly absorbed, which over-doses in exactly the forgetting case.
+- **Count every recent bolus and no carbohydrate**: the simplest stacking guard - Rejected because a meal bolus then suppresses every later dose for hours, and uncovered carbohydrate from a missed dose is ignored.
+- **Split each earlier bolus into a food part and a correction part from its snapshot**: Rejected because the calculation would then depend on an earlier calculation's output, and doses without a snapshot would need a second rule.
+- **Convert an earlier meal's carbohydrate at its ratio alone**: Rejected because a dose reduced for exercise would look short, and the shortfall would be added back at the next calculation, undoing the reduction.
+- **A separate, faster curve for carbohydrate**: closer to physiology, and what Loop does with a carbohydrate model adjusted from observed glucose (reference 2) - Not adopted yet because the curve differs by meal and has not been fitted to this user's data; it is the first refinement the recorded data should be used for.
+
+### Consequences
+
+**Positive:**
+
+- One formula covers a meal, a high reading, a late dose, a missed dose and an unrecorded usual meal.
+- Dosed meals cancel exactly; nothing is classified by intent and no time window enters the arithmetic.
+- Every input is a recorded event or a setting, and the snapshot keeps them, so the carbohydrate curve and the other constants can be fitted later without losing history.
+
+**Negative:**
+
+- Carbohydrate is treated as absorbing on the insulin curve, which is slower than most meals. In the first hours after a meal glucose rises more than the model expects, so a dose worked out then is somewhat larger than a fitted carbohydrate curve would give.
+- A meal eaten and not recorded cannot be allowed for, except the assumed usual meal.
+- A recorded meal with no bolus raises every suggested dose for six hours until a dose is recorded for it; the working names it.
+
+---
+
+## References
+
+Checked on 2026-12-06. Full citations, what was read of each, and which requirement each supports are in [docs/references.md](../../docs/references.md), under the same numbers prefixed `D`. That file also lists the dosing rules that have no published source.
+
+1. LoopKit, `ExponentialInsulinModel.swift` (<https://github.com/LoopKit/LoopKit/blob/a7b43f4d8e3cfcafe287c96303be13aff23492cd/LoopKit/InsulinKit/ExponentialInsulinModel.swift>). Read. Peak 75 and duration 360 minutes are its `rapidActingAdult` preset. The fraction-remaining formula of requirement 5.1 is this model's `percentEffectRemaining`, term for term; Loop applies it after a 10-minute delay, which Medata does not.
+2. LoopDocs, "Bolus Recommendations" and "Glucose Prediction" (<https://loopkit.github.io/loopdocs/operation/algorithm/bolus/>, <https://loopkit.github.io/loopdocs/operation/algorithm/prediction/>). Read. A bolus is recommended when the eventual glucose, predicted from insulin and carbohydrate effects, is above the correction target and active insulin will not cover it. Carbohydrate has its own absorption model, started 10 minutes after entry and adjusted from observed glucose.
+3. OpenAPS, "Understanding the determine-basal logic" (<https://openaps.readthedocs.io/en/latest/docs/While%20You%20Wait%20For%20Gear/Understand-determine-basal.html>). Read in part. Dosing is driven by an eventual glucose, the estimate at the end of insulin action, from net insulin on board, sensitivity, carbohydrate ratio and carbohydrate impact.
+4. Walsh J, Roberts R, Bailey T. Guidelines for optimal bolus calculator settings in adults. J Diabetes Sci Technol. 2011;5(1):129–135. doi:10.1177/193229681100500118. PMID 21303635. Abstract only. A bolus calculator should track residual bolus insulin and reduce its recommendation to limit stacking.
+5. Schmidt S, Nørgaard K. Bolus calculators. J Diabetes Sci Technol. 2014;8(5):1035–1041. doi:10.1177/1932296814532906. PMID 24876436. Abstract only. Matching meal insulin to carbohydrate, glucose and activity is recommended; bolus calculators may improve control.

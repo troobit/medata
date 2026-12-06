@@ -15,7 +15,7 @@ Records is the event log and the surfaces that read and write it by hand: the en
 - Activity intensity, effort, heart rate or energy figures.
 - Writing anything to Apple Health.
 - A food-database lookup for hand-entered carbohydrate.
-- Recording the time zone an event was entered in; every time is shown in the device's current zone.
+- Showing an event's time in the zone it was entered in; every time is shown in the device's current zone.
 - What a meal record holds, meal detail and the meal row's markers ([estimation](../estimation/)).
 - Glucose sources, deduplication and the meaning of `cgm` and `bgl` ([glucose](../glucose/)).
 - The dose shown beside a carbohydrate figure, the insulin sheet's opening value, and insulin product names ([dosing](../dosing/)).
@@ -34,6 +34,7 @@ Records is the event log and the surfaces that read and write it by hand: the en
 4. <a name="1.4"></a>WHEN an event is written, changed or deleted, by the user or in the background, every screen of the app showing events SHALL show the change with no action from the user.  
 5. <a name="1.5"></a>A write, change or deletion of several events at once SHALL apply to all of them or to none.  
 6. <a name="1.6"></a>A day SHALL run from local midnight to the next local midnight in the device's current time zone, a week from Monday to Sunday, and a month as the calendar month, wherever this spec names one.  
+7. <a name="1.7"></a>Every event SHALL keep the device's time zone, by name and by its offset from UTC in minutes, as it stood when the event was written; a later change to the event SHALL NOT alter it. It SHALL be shown nowhere and SHALL be in the export archive.  
 
 ### 2. Entry sheet
 

@@ -78,7 +78,7 @@ Elements that appear on more than one surface ([platform 9.7](../requirements.md
 | Estimating mark | Capture (estimating state) | [platform](../) |
 | Number field | Entry (carbohydrate, insulin, glucose, activity), the gram editor on Meal review and Meal detail | [records](../../records/) |
 | Carbohydrate-amount form | Entry (carbohydrate), the preset editor | [records](../../records/) |
-| Dose readout | Meal review, Meal detail, Entry (carbohydrate) | [dosing](../../dosing/) |
+| Suggested dose | Meal review, Meal detail, Entry (carbohydrate) | [dosing](../../dosing/) |
 | Total block | Meal review, Meal detail | [estimation](../../estimation/) |
 | `corrected` marker | Meal review, Meal detail, Records | [estimation](../../estimation/) |
 | Model tag | Capture (estimating state), Meal review, Meal detail, Records, Graph | [estimation](../../estimation/) |

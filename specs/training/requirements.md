@@ -43,8 +43,8 @@ An **attempt** is one run of the estimator on one capture, whether it ends in an
 1. <a name="2.1"></a>Each dataset the tooling reads SHALL have a description stating its source address, checksum, licence, attribution text, sample count and class list; a tool SHALL refuse a dataset with no description or with a checksum that does not match.  
 2. <a name="2.2"></a>A tool that reads a dataset SHALL refuse it when its class list differs from the one the tool was asked to use.  
 3. <a name="2.3"></a>Classes of a source dataset SHALL be mapped to the estimator's food list ([estimation](../estimation/)) by a versioned mapping; a source class with no mapping SHALL become the unknown-food class.  
-4. <a name="2.4"></a>Licences SHALL be ordered from least to most strict: Apache 2.0, Open Government Licence v3, CC BY 4.0, CC BY-NC 4.0. A tool SHALL allow a dataset or starting weights under any other licence, and note it's provenance simply.
-5. <a name="2.5"></a>Every trained model, calibration and food database SHALL record each dataset and set of starting weights it derives from, with its licence and attribution text, and the strictest licence among them.
+4. <a name="2.4"></a>Licences SHALL be ordered from least to most strict: Apache 2.0, Open Government Licence v3, CC BY 4.0, CC BY-NC 4.0. A tool SHALL allow a dataset or starting weights under any other licence, and note its provenance simply.  
+5. <a name="2.5"></a>Every trained model, calibration and food database SHALL record each dataset and set of starting weights it derives from, with its licence and attribution text, and the strictest licence among them.  
 6. <a name="2.6"></a>The model and the food database in a build SHALL each carry the record of 2.5 in a form the app reads ([platform 8.4](../platform/requirements.md#8.4)); a food database's record SHALL include that of the calibration built into it.  
 7. <a name="2.7"></a>IF a model or food database has no licence record, THEN the bundling command SHALL allow, but note it.  
 
@@ -156,7 +156,7 @@ An **attempt** is one run of the estimator on one capture, whether it ends in an
 5. <a name="10.5"></a>WHEN dictation is first used, the system SHALL request microphone and speech access ([platform 3.4](../platform/requirements.md#3.4)) and SHALL download the speech language asset if the phone lacks it; this download is the only network request developer mode makes.  
 6. <a name="10.6"></a>WHILE speech access is denied or the language asset is unavailable, typed entry SHALL work and the sheet SHALL say why dictation is unavailable.  
 7. <a name="10.7"></a>A saved note SHALL hold its creation time, the screen it was raised from (an entry sheet with its mode), the screenshot, the text exactly as entered and the build stamp.  
-8. <a name="10.8"></a>A note raised from meal review, meal detail or a capture refusal SHALL also hold the identity of the meal or attempt, a copy of the estimate as then displayed, and an optional carbohydrate amount in whole grams from 0 to 999 that the developer states.
+8. <a name="10.8"></a>A note raised from meal review, meal detail or a capture refusal SHALL also hold the identity of the meal or attempt, a copy of the estimate as then displayed, and an optional carbohydrate amount in whole grams from 0 to 999 that the developer states.  
 9. <a name="10.9"></a>IF a note cannot be saved, THEN the sheet SHALL stay open with its text and SHALL say that the save failed.  
 10. <a name="10.10"></a>Closing the note sheet, saved or not, SHALL leave the screen beneath as it was, with any input and any estimate in progress intact.  
 

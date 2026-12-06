@@ -7,7 +7,7 @@
 | Q1 | 2026-12-04 | Training is one `requirements.md`; the field loop has no sub-folder | 111 criteria; the phone's collectors and the Mac tools that read them are specified together so their identities and joins agree |
 | Q2 | 2026-12-04 | The estimation log is written only while developer mode is on | Platform 4.6: with developer mode off nothing the developer tools record is recorded |
 | Q3 | 2026-12-04 | The only developer setting training defines is the `Capture bundles` switch | Bundles are hundreds of megabytes each; notes, the log and weighed records are small and always wanted |
-| Q4 | 2026-12-04 | A bundle is skipped, not slimmed, when the phone has under 2 GB free | One rule with one recorded reason; a slimmed bundle cannot be replayed in full |
+| Q4 | 2026-12-06 | A bundle is skipped, not slimmed, when the phone has under 1 GB free | One rule with one recorded reason; a slimmed bundle cannot be replayed in full |
 | Q5 | 2026-12-04 | Weighed truth is scale grams only; there is no `package` fidelity | The glossary defines weighed truth as grams from a kitchen scale |
 | Q6 | 2026-12-04 | The weighed sheet's food list is what was on the plate: detected foods can be removed and database foods added. Weighing every food is optional; a record with every listed food weighed is complete, any other is partial | Truth must not depend on what the estimator happened to detect, and a rule that every food be weighed would mean most meals are not weighed at all |
 | Q7 | 2026-12-04 | The benchmark scores the original on-device estimate, never a corrected or remote figure | It measures the baseline; remote models are scored by their own command on the Mac |
@@ -17,7 +17,7 @@
 | Q11 | 2026-12-04 | A remote-scoring result is a report (`eligible`, `not eligible`, `not measured`); it does not fail a build | The provider list belongs to estimation, and remote estimation must be usable before a weighed corpus exists |
 | Q12 | 2026-12-04 | A class is device-verified with five or more weighed corpus captures whose own fitted factor is within two standard errors of the class's factor | A stated, testable rule for "the phone agrees with the population fit" |
 | Q13 | 2026-12-04 | Calibration statuses are `calibrated` and `uncalibrated` (factor 1) only | A pooled fallback factor adds a third state nothing reads |
-| Q14 | 2026-12-04 | Licence strictness order: Apache 2.0, OGL v3, CC BY 4.0, CC BY-NC 4.0; any other licence is refused | These are the licences of the data in use; a new one needs a deliberate addition |
+| Q14 | 2026-12-06 | Licence strictness order: Apache 2.0, OGL v3, CC BY 4.0, CC BY-NC 4.0. A dataset or weights under any other licence is allowed with its provenance noted, and a model or food database with no licence record is bundled with a note | User decision: the tooling records and flags, it does not refuse |
 | Q15 | 2026-12-04 | The pull refuses when developer mode is off on the phone | The privacy table gives the wired pull the condition "developer mode on" |
 | Q16 | 2026-12-04 | Removing pulled bundles from the phone is an option of the pull, and touches bundles only | Space is reclaimed without losing notes, the log or weighed records that the phone's Benchmark reads |
 | Q17 | 2026-12-04 | Notes, bundles, log entries and weighed records linked to a meal are deleted with it; those of an attempt with no meal stay until the developer deletes collected data | Product rule 15 for the former; the latter belong to no record |

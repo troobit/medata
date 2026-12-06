@@ -61,7 +61,7 @@
   - Define the developer settings and what the estimation log records (platform 4.5-4.8)
   - Owns: every shipped model and food database records the strictest licence among its source data (platform 8.4 reads it)
   - Decide in its requirements phase whether the field loop needs its own sub-folder
-  - [ ] 6.1. requirements.md approved
+  - [x] 6.1. requirements.md approved
   - [ ] 6.2. design.md approved
   - [ ] 6.3. tasks.md approved
 
@@ -73,6 +73,8 @@
   - [ ] 7.2. tasks.md approved
 
 - [ ] 8. Close the rewrite
+  - Designs and task lists are validated together, not one spec at a time: once every spec has a design, all designs are reviewed as a set for duplication, conflicts and things to simplify, and only then approved; the same for task lists once all exist. Until then a design.md or tasks.md approval above stays unticked
   - Check every numbered item in _source/ is either owned by exactly one spec or deliberately dropped
+  - Carry the estimation, dataset and library references from docs/references.md on the research branch into docs/references.md here, each tied to a requirement and marked with what was read
   - Delete specs/_source/ and this ledger
   - Write the repository AGENTS.md with the process rules

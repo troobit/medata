@@ -10,7 +10,7 @@ Estimation turns one or two photos of a meal into a carbohydrate figure: the cap
 - Phones without a depth sensor.
 - A meal spread over more than one capture, and choosing the capture path automatically.
 - Editing a food's outline (brush, lasso, grow or shrink); a wrong outline is absorbed by correcting the amount.
-- Per-food confidence, scores or percentages on any surface, and a confidence indicator apart from the dose readout ([dosing](../dosing/)).
+- Per-food confidence, scores or percentages on any surface, and a confidence indicator apart from the suggested dose ([dosing](../dosing/)).
 - Showing protein, fibre or energy on any surface, and fat anywhere but the mass line (9.1); they are stored with the meal only.
 - A user-edited food database, user-defined foods or user-defined servings.
 - Changing a meal's time.
@@ -20,7 +20,7 @@ Estimation turns one or two photos of a meal into a carbohydrate figure: the cap
 - Limits, caching, retries or cost display for remote requests; using a remote answer that arrives after its timeout.
 - A reference card, or any other object laid beside the food, to set or check scale in the app.
 - A flash, the front camera, and pinch or tap gestures on the camera preview.
-- The dose readout and its working ([dosing](../dosing/)).
+- The suggested dose and its working ([dosing](../dosing/)).
 - Weighed-mass entry, notes, capture bundles, the estimation log, the benchmark, and how the model, the calibration factors and the food database are produced ([training](../training/)).
 - The preset that `Save as quick-add` creates ([records 4.7](../records/requirements.md#4.7)), and the Records and Graph rows themselves ([records 9.1](../records/requirements.md#9.1), [records 11.12](../records/requirements.md#11.12)).
 
@@ -125,7 +125,7 @@ The tilt of the top-down photo does not gate the shutter.
 2. <a name="6.2"></a>The factors SHALL be computed as the table below defines.  
 3. <a name="6.3"></a>The tier SHALL be High at 0.75 and above, Moderate from 0.50, Low from 0.20, and Very low below 0.20.  
 4. <a name="6.4"></a>Confidence SHALL be computed once, from the on-device measurement, and SHALL NOT change with corrections or a remote answer; a meal made without measurements (12.8) SHALL have no confidence and no tier.  
-5. <a name="6.5"></a>The tier SHALL be shown only where [dosing](../dosing/) shows it, on the dose readout and in its working; the review SHALL look and behave the same whatever the tier.  
+5. <a name="6.5"></a>The tier SHALL be shown only where [dosing](../dosing/) shows it, on the suggested dose and in its working; the review SHALL look and behave the same whatever the tier.  
 
 | Factor | Value |
 | --- | --- |
@@ -190,13 +190,13 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 
 **Acceptance Criteria:**
 
-1. <a name="9.1"></a>The review SHALL show the top-down photo with each detected food outlined, the total with its markers (11.6) and the dose readout that [dosing](../dosing/) defines, the mass line `≈ N g on plate`, followed by ` · N g fat` WHILE the estimate has a fat total (5.8), the `Record` action, the signals (7.5), one row per food, and `Add a food`; WHILE the estimate has no total, the total, the dose readout and the mass line SHALL be absent.  
+1. <a name="9.1"></a>The review SHALL show the top-down photo with each detected food outlined, the total with its markers (11.6) and the suggested dose that [dosing](../dosing/) defines, the mass line `≈ N g on plate`, followed by ` · N g fat` WHILE the estimate has a fat total (5.8), the `Record` action, the signals (7.5), one row per food, and `Add a food`; WHILE the estimate has no total, the total, the suggested dose and the mass line SHALL be absent.  
 2. <a name="9.2"></a>Each food's areas SHALL be outlined, not filled, and numbered to match its row; a food with no volume and unsupported liquid SHALL NOT be outlined.  
 3. <a name="9.3"></a>Tapping an outlined area SHALL select that food and dim the rest of the photo; tapping elsewhere on the photo SHALL clear the selection.  
 4. <a name="9.4"></a>Each row SHALL show the food's number, its name, its amount as servings to the nearest half unit followed by grams (`≈ 2 potatoes · 180 g`) or grams alone where the food has no serving, and its carbohydrate; rows SHALL stay in their numbered order whatever is changed.  
 5. <a name="9.5"></a>The `Record` action SHALL be labelled `Record N g` with the total as it changes, or `Record` alone WHILE the estimate has no total; it SHALL be available as soon as the review appears and, once the write has succeeded, SHALL close the review and the capture surface with no prompt; the insulin sheet then opens where [dosing 8.6](../dosing/requirements.md#8.6) says.  
 6. <a name="9.6"></a>The review SHALL hold the estimate and its corrections unsaved, as work in the sense of [platform 6.10](../platform/requirements.md#6.10); `Retake`, `Discard` and closing the review SHALL drop them with no prompt.  
-7. <a name="9.7"></a>In portrait on the reference device, the photo, total, dose readout, mass line and `Record` SHALL all be visible without scrolling for an estimate with four foods and every signal.  
+7. <a name="9.7"></a>In portrait on the reference device, the photo, total, suggested dose, mass line and `Record` SHALL all be visible without scrolling for an estimate with four foods and every signal.  
 8. <a name="9.8"></a>Counted from the shutter tap that completes the capture, with each tap counting one, a meal SHALL be recordable within the interactions below.  
 9. <a name="9.9"></a>`Record`, `Retake` and `Discard` SHALL work whatever the state of the camera, including after the phone was locked or the app left the foreground during the review.  
 
@@ -234,7 +234,7 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 
 **Acceptance Criteria:**
 
-1. <a name="11.1"></a>Meal detail SHALL show the photo with outlines as in the review, the total with its markers, the line `estimated N g` WHILE the estimated total exists and differs from it, the dose readout that [dosing](../dosing/) defines, the mass line, the signals (7.5), one row per food in the review's order with added foods after them, `Add a food`, and one line giving the capture path and the meal's date and time; WHILE the meal has no total, the total, the dose readout and the mass line SHALL be absent.  
+1. <a name="11.1"></a>Meal detail SHALL show the photo with outlines as in the review, the total with its markers, the line `estimated N g` WHILE the estimated total exists and differs from it, the suggested dose that [dosing](../dosing/) defines, the mass line, the signals (7.5), one row per food in the review's order with added foods after them, `Add a food`, and one line giving the capture path and the meal's date and time; WHILE the meal has no total, the total, the suggested dose and the mass line SHALL be absent.  
 2. <a name="11.2"></a>Meal detail SHALL offer every correction the review offers, by the same rules (section 10): a change of food, removal and restoring, the stepper and gram editor, `Add a food` and `Portion eaten`, each written as it is made (10.1). Its menu SHALL hold `Portion eaten`, `Delete`, which deletes the meal and returns to the list it was opened from, and, WHILE developer mode is on, `Weighed mass`, whose behaviour [training](../training/) defines.  
 4. <a name="11.4"></a>A change made in meal detail SHALL show on every surface without further action ([records 1.4](../records/requirements.md#1.4)); a change followed by its opposite SHALL leave the total as it was.  
 5. <a name="11.5"></a>A removed food SHALL show in meal detail as a dimmed row outside the totals.  
