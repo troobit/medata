@@ -17,7 +17,7 @@
 | Q11 | 2026-12-04 | The meal's remote record holds token counts and no cost or request hash | Providers report tokens, not prices; nothing in the app reads a hash |
 | Q12 | 2026-12-04 | An authentication or payment failure is the outcome `refused` and is the only outcome Settings shows | It is the one failure the user can fix |
 | Q13 | 2026-12-05 | There is no reference card in the app: scale comes from depth alone, and confidence is the geometric mean of the segmentation and geometry factors. Depth can still be checked against a card on the Mac, from a capture bundle that has one in the photo | Least code. Depth has been inaccurate in similar implementations, but an in-app card could only tint confidence; bundles keep the photos and depth, so the check can be written when it is needed |
-| Q14 | 2026-12-04 | The confidence tier is shown only as the tint of the dose readout and by name in its working, both dosing's; estimation shows it nowhere else but the very-low surface | User decision; one indicator beside the figure it qualifies |
+| Q14 | 2026-12-06 | The confidence tier is shown only as the tint of the dose readout and by name in its working, both dosing's; the review is the same at every tier, with no low-confidence prompt | The user judges the figure; a prompt that hides controls adds a step without adding information |
 | Q15 | 2026-12-04 | The surface factor is multiplied by 0.8 when the surroundings stand in for the resting surface | A fixed, stated penalty keeps the tier testable; the value is provisional until measured against weighed captures |
 | Q16 | 2026-12-04 | Rows keep their numbered order in the review and in meal detail | The number on a row matches the badge on the photo |
 | Q17 | 2026-12-05 | The meal's fat total is shown on the mass line (`≈ 214 g on plate · 12 g fat`), on the review and on meal detail; protein, fibre and energy are shown nowhere, and there are no placeholder rows | The user wants fat beside the carbohydrate figure; one extra figure on a line that already exists costs no space, and both surfaces share the line |
@@ -27,10 +27,12 @@
 | Q21 | 2026-12-04 | The review's discard action is `Discard`, which closes the capture surface; `Retake` returns to the live camera | Nothing is stored before `Record`, so there is nothing to delete |
 | Q22 | 2026-12-04 | An `Unknown food` has no carbohydrate value; a meal on which no food has a value has no total, shows no figure, and is recorded with the label `Record` | Product rule 10: absent is not zero |
 | Q23 | 2026-12-04 | For the calibration signal a solid food with no factor counts as uncalibrated; liquids and `Unknown food` are not counted | A liquid has its own over-estimate signal and an unknown food has no mass for a factor to scale |
-| Q24 | 2026-12-04 | Meal detail offers amount changes and the naming or removal of an `Unknown food`; a change of food or removal of a named food is offered only in the review | The photo and the plate are in front of the user only during the review |
+| Q24 | 2026-12-06 | A recorded meal offers every correction the review offers, by the same rules | A wrong food is often noticed after eating; a late fix still improves the record and the training labels, and one set of correction rules serves both screens |
 | Q25 | 2026-12-04 | The review should appear within 30 seconds of the shutter (SHOULD), with no firmer figure | No measurement yet supports a tighter bound |
 | Q26 | 2026-12-04 | The refusal table marks each refusal as happening at capture or at estimate | Training's capture bundles are written only for captures that reach the estimator |
 | Q27 | 2026-12-04 | The remote model list is bundled as it stands; no score gates an entry | Training's scoring of remote models is a report |
+| Q28 | 2026-12-06 | The food list does not split varieties whose carbohydrate for the same volume is within 15 % of each other | The distinction would not change the figure meaningfully, and it is the commonest source of needless corrections |
+| Q29 | 2026-12-06 | The whole-meal fraction is `Portion eaten`, in the menu of the review and of meal detail, not a control on the review | Most meals are eaten whole, and a part-eaten meal is usually known afterwards; setting it on the recorded meal keeps the data right for later analysis even though the insulin has been given |
 
 ## Decision 1: A meal is written when `Record` is tapped
 

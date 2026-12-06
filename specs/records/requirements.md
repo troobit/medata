@@ -75,7 +75,7 @@ Records is the event log and the surfaces that read and write it by hand: the en
 
 1. <a name="4.1"></a>A preset SHALL hold a name of 1 to 40 characters, which MAY be emoji alone, a carbohydrate amount in whole grams from 1 to 999, and optional protein and fat; two presets MAY share a name.  
 2. <a name="4.2"></a>The preset list SHALL be in alphabetical order of name.  
-3. <a name="4.3"></a>WHEN a preset is tapped, the system SHALL write one intake event marked `quick add` with the preset's values at that instant, with no confirmation, and SHALL close the sheet once the write has succeeded. The preset list offers no time.  
+3. <a name="4.3"></a>WHEN a preset is tapped, the system SHALL write one intake event marked `quick add` with the preset's values at that instant, with no confirmation, and SHALL close the sheet once the write has succeeded; the insulin sheet then opens where [dosing 8.6](../dosing/requirements.md#8.6) says. The preset list offers no time.  
 4. <a name="4.4"></a>From the preset list the user SHALL be able to add, rename, change and delete presets.  
 5. <a name="4.5"></a>Changing or deleting a preset SHALL NOT change any event written from it.  
 6. <a name="4.6"></a>WHEN storage is first created, it SHALL hold the presets `A pint` 17 g, `🥣 Weetbix` 37 g and `Chips` 40 g; a preset the user deletes SHALL NOT return.  
@@ -171,7 +171,7 @@ Records is the event log and the surfaces that read and write it by hand: the en
 
 **Acceptance Criteria:**
 
-1. <a name="11.1"></a>The Graph SHALL chart one day, one week or one month (1.6), chosen by a `Day` / `Week` / `Month` control, plotting every reading and record in the period at its own time; nothing SHALL be totalled or averaged.  
+1. <a name="11.1"></a>The Graph SHALL chart one day, one week or one month (1.6), chosen by a `Day` / `Week` / `Month` control, plotting every reading and record in the period at its own time and value; nothing SHALL be totalled, averaged, smoothed, binned or thinned, in any range.  
 2. <a name="11.2"></a>`cgm` readings SHALL plot as one line with a gap wherever consecutive readings are more than 15 minutes apart; a reading with a gap on both sides SHALL plot as a point.  
 3. <a name="11.3"></a>`bgl` readings SHALL plot as markers, distinct from the line and joined to each other by their own dashed line when there are two or more; they SHALL NOT join the `cgm` line.  
 4. <a name="11.4"></a>Each meal and intake SHALL plot as a bar of its displayed carbohydrate total against a grams axis whose maximum is at least the tallest bar in the period; a meal with no carbohydrate total SHALL plot no bar.  

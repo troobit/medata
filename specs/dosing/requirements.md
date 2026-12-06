@@ -123,6 +123,7 @@ The **dose readout** is the calculated figure; an **insulin dose** is a recorded
 3. <a name="8.3"></a>The carbohydrate source SHALL apply only to bolus and only WHILE the most recently recorded meal or intake was recorded no more than 45 minutes ago, no bolus insulin dose has been saved since, and its dose readout, computed as the sheet opens with the present moment as reference instant, is 1 U or more. Recorded means stored by `Record` on the meal review or by saving a new intake. A readout above 60 U SHALL give 60.  
 4. <a name="8.4"></a>WHEN the user switches kind before changing the value, the value and source SHALL be chosen again for the new kind; once the user has changed the value, the source line SHALL read `U` and a switch of kind SHALL keep the value.  
 5. <a name="8.5"></a>WHEN the sheet opens on a stored insulin dose for editing, it SHALL name no source.  
+6. <a name="8.6"></a>WHEN a meal has been written by `Record` on the meal review, or a new intake by saving the amount form or tapping a preset, and its dose readout is 1 U or more, the system SHALL open the insulin sheet for a new bolus as that surface closes, with the carbohydrate source's value (8.3); dismissing the sheet SHALL write nothing, and the opening value SHALL stay available under 8.3. Editing a stored intake SHALL NOT open it.  
 
 | Order | Source | Value | Source line |
 | --- | --- | --- | --- |

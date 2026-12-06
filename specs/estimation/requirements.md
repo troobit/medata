@@ -13,7 +13,7 @@ Estimation turns one or two photos of a meal into a carbohydrate figure: the cap
 - Per-food confidence, scores or percentages on any surface, and a confidence indicator apart from the dose readout ([dosing](../dosing/)).
 - Showing protein, fibre or energy on any surface, and fat anywhere but the mass line (9.1); they are stored with the meal only.
 - A user-edited food database, user-defined foods or user-defined servings.
-- Changing a meal's time, and a change of food or removal of a named food once the meal is recorded.
+- Changing a meal's time.
 - Keeping an estimate that was not recorded, including one lost because the app was terminated during the review.
 - Re-estimating a recorded meal, or changing any model, density or calibration factor on the device from the user's corrections.
 - Recognising a glass, can or other vessel to assume a liquid's volume.
@@ -75,7 +75,7 @@ The tilt of the top-down photo does not gate the shutter.
 **Acceptance Criteria:**
 
 1. <a name="3.1"></a>The bundled segmenter SHALL assign every pixel of each photo to one food in the food list, to `Unknown food`, to unsupported liquid, or to background.  
-2. <a name="3.2"></a>The food list SHALL hold 25 solid foods and the 8 liquids water, coffee, tea, milk, fruit juice, soup, beer and wine; a composite dish SHALL be one food, and a sauce or gravy on a solid food SHALL belong to that food.  
+2. <a name="3.2"></a>The food list SHALL hold 25 solid foods and the 8 liquids water, coffee, tea, milk, fruit juice, soup, beer and wine; a composite dish SHALL be one food, and a sauce or gravy on a solid food SHALL belong to that food. Varieties of a food whose carbohydrate for the same volume differs by less than 15 % SHALL be one entry (`rice`, not white and basmati).  
 3. <a name="3.3"></a>A detected food SHALL be all the pixels assigned to one food; an estimate SHALL have one row per detected food, however many separate areas it covers.  
 4. <a name="3.4"></a>A food covering less than 5 % of a photo's food area SHALL be merged, area by area, into the food along most of that area's border; a photo's only food SHALL NOT be merged away.  
 5. <a name="3.5"></a>WHEN at least 90 % of a photo's food area is one connected region, the whole food area SHALL take one food: the food from the food list with the most pixels, or `Unknown food` where there is none. In 2-view the top-down photo's food SHALL win over the oblique's, and a food from the list over `Unknown food`.  
@@ -125,8 +125,7 @@ The tilt of the top-down photo does not gate the shutter.
 2. <a name="6.2"></a>The factors SHALL be computed as the table below defines.  
 3. <a name="6.3"></a>The tier SHALL be High at 0.75 and above, Moderate from 0.50, Low from 0.20, and Very low below 0.20.  
 4. <a name="6.4"></a>Confidence SHALL be computed once, from the on-device measurement, and SHALL NOT change with corrections or a remote answer; a meal made without measurements (12.8) SHALL have no confidence and no tier.  
-5. <a name="6.5"></a>The tier SHALL be shown only where [dosing](../dosing/) shows it, on the dose readout and in its working, and in the surface of 6.6.  
-6. <a name="6.6"></a>WHILE an estimate's tier is Very low, the review SHALL show, in place of the whole-meal scale, `low confidence`, one line naming the capture angle, and the actions `Retake` (10.13) and `Keep as-is`, which restores the scale for the rest of that review.  
+5. <a name="6.5"></a>The tier SHALL be shown only where [dosing](../dosing/) shows it, on the dose readout and in its working; the review SHALL look and behave the same whatever the tier.  
 
 | Factor | Value |
 | --- | --- |
@@ -191,20 +190,20 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 
 **Acceptance Criteria:**
 
-1. <a name="9.1"></a>The review SHALL show the top-down photo with each detected food outlined, the total with its markers (11.6) and the dose readout that [dosing](../dosing/) defines, the mass line `≈ N g on plate`, followed by ` · N g fat` WHILE the estimate has a fat total (5.8), the whole-meal scale (10.9), the `Record` action, the signals (7.5), one row per food, and `Add a food`; WHILE the estimate has no total, the total, the dose readout and the mass line SHALL be absent.  
+1. <a name="9.1"></a>The review SHALL show the top-down photo with each detected food outlined, the total with its markers (11.6) and the dose readout that [dosing](../dosing/) defines, the mass line `≈ N g on plate`, followed by ` · N g fat` WHILE the estimate has a fat total (5.8), the `Record` action, the signals (7.5), one row per food, and `Add a food`; WHILE the estimate has no total, the total, the dose readout and the mass line SHALL be absent.  
 2. <a name="9.2"></a>Each food's areas SHALL be outlined, not filled, and numbered to match its row; a food with no volume and unsupported liquid SHALL NOT be outlined.  
 3. <a name="9.3"></a>Tapping an outlined area SHALL select that food and dim the rest of the photo; tapping elsewhere on the photo SHALL clear the selection.  
 4. <a name="9.4"></a>Each row SHALL show the food's number, its name, its amount as servings to the nearest half unit followed by grams (`≈ 2 potatoes · 180 g`) or grams alone where the food has no serving, and its carbohydrate; rows SHALL stay in their numbered order whatever is changed.  
-5. <a name="9.5"></a>The `Record` action SHALL be labelled `Record N g` with the total as it changes, or `Record` alone WHILE the estimate has no total; it SHALL be available as soon as the review appears and, once the write has succeeded, SHALL close the review and the capture surface with no prompt.  
+5. <a name="9.5"></a>The `Record` action SHALL be labelled `Record N g` with the total as it changes, or `Record` alone WHILE the estimate has no total; it SHALL be available as soon as the review appears and, once the write has succeeded, SHALL close the review and the capture surface with no prompt; the insulin sheet then opens where [dosing 8.6](../dosing/requirements.md#8.6) says.  
 6. <a name="9.6"></a>The review SHALL hold the estimate and its corrections unsaved, as work in the sense of [platform 6.10](../platform/requirements.md#6.10); `Retake`, `Discard` and closing the review SHALL drop them with no prompt.  
-7. <a name="9.7"></a>In portrait on the reference device, the photo, total, dose readout, mass line, scale and `Record` SHALL all be visible without scrolling for an estimate with four foods and every signal.  
+7. <a name="9.7"></a>In portrait on the reference device, the photo, total, dose readout, mass line and `Record` SHALL all be visible without scrolling for an estimate with four foods and every signal.  
 8. <a name="9.8"></a>Counted from the shutter tap that completes the capture, with each tap counting one, a meal SHALL be recordable within the interactions below.  
 9. <a name="9.9"></a>`Record`, `Retake` and `Discard` SHALL work whatever the state of the camera, including after the phone was locked or the app left the foreground during the review.  
 
 | Job | Interactions |
 | --- | --- |
 | Record the estimate unchanged | 2 |
-| Scale the whole meal and record | 3 |
+| Set the portion eaten and record | 4 |
 | Step one food's amount once and record | 3 |
 | Change one food from the shortlist and record | 4 |
 
@@ -215,18 +214,18 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 **Acceptance Criteria:**
 
 1. <a name="10.1"></a>Every correction SHALL be kept beside the estimated values and never over them, with its time and its author: the user, or a remote model by its exact model identifier. Corrections made in the review SHALL be written by `Record` (8.1); one made in meal detail SHALL be written as it is made.  
-2. <a name="10.2"></a>Every correction SHALL be reversible in the review: a food that was changed SHALL offer `Keep <estimated name>`, which restores its estimated name and amount, and a removed food `Restore`; the corrections SHALL keep that a food was reverted.  
+2. <a name="10.2"></a>Every correction SHALL be reversible, on the review and on meal detail: a food that was changed SHALL offer `Keep <estimated name>`, which restores its estimated name and amount, and a removed food `Restore`; the corrections SHALL keep that a food was reverted.  
 3. <a name="10.3"></a>Tapping a food row SHALL open the change-food sheet: a shortlist of at most five foods, then `All foods` with search, then `Not in the database`, then `Remove`. It SHALL list only foods of the same kind (solid or liquid) as the detected food.  
 4. <a name="10.4"></a>The shortlist SHALL hold first the foods the user chose for that estimated food in recorded meals, most recent first, then the other foods of 3.9 in rank order; it SHALL be headed `Recent` when every entry is of the first kind and `Suggested` otherwise.  
 5. <a name="10.5"></a>WHEN the user chooses a food, the row SHALL take its name, and its mass and nutrients SHALL be worked out again by 4.9 and 5.1 from the measured volume with the chosen food's calibration factor, density and composition; an amount the user had set SHALL be kept, with its carbohydrate following the chosen food.  
 6. <a name="10.6"></a>The corrections SHALL keep, for each change of food, the chosen food's position in the shortlist or that it came from `All foods`, and whether the shortlist was `Recent` or `Suggested`.  
 7. <a name="10.7"></a>`Not in the database` SHALL name the food with the text typed in the search field and SHALL leave its amount and carbohydrate, present or absent, as they were.  
 8. <a name="10.8"></a>Each row with an amount SHALL offer a stepper that changes it by the food's serving step, or by 10 g where it has no serving, never below zero, and tapping the amount SHALL open an editor for whole grams from 0 to 9,999; carbohydrate SHALL change in proportion to mass, and a row whose amount differs from the estimate SHALL also show `estimated N g`.  
-9. <a name="10.9"></a>The whole-meal scale `All | ¾ | ½ | ¼` SHALL set every food's amount to that fraction of its amount at `All`; choosing another segment SHALL replace the fraction, not compound it, and an amount set on a row while a fraction is selected SHALL stand as set.  
+9. <a name="10.9"></a>`Portion eaten`, in the menu of the review and of meal detail, SHALL offer `All | ¾ | ½ | ¼` and SHALL set every food's amount to that fraction of its amount at `All`; choosing another fraction SHALL replace the one in effect, not compound it, and an amount set on a row while a fraction is in effect SHALL stand as set. The corrections SHALL keep the fraction chosen, and the menu SHALL show the fraction in effect.  
 10. <a name="10.10"></a>Removing a food, by a swipe that reveals `Remove` or from the change-food sheet, SHALL take it out of the totals (5.7), leaving its row and areas shown dimmed.  
 11. <a name="10.11"></a>The `Unknown food` row SHALL show its volume in cm³, no carbohydrate and no amount controls; choosing a food for it SHALL give it an amount and nutrients by 10.5.  
 12. <a name="10.12"></a>`Add a food` SHALL offer a searchable list of the solid foods in the food list; the chosen food SHALL join the estimate as a new row captioned `added`, at one serving or at 100 g where it has no serving, with the gram editor open.  
-13. <a name="10.13"></a>The review's menu SHALL hold `Save as quick-add`, `Retake`, `Discard` and, WHILE developer mode is on, `Weighed mass`, whose behaviour [training](../training/) defines. `Retake` SHALL return to the live camera and `Discard` SHALL close the capture surface.  
+13. <a name="10.13"></a>The review's menu SHALL hold `Portion eaten` (10.9), `Save as quick-add`, `Retake`, `Discard` and, WHILE developer mode is on, `Weighed mass`, whose behaviour [training](../training/) defines. `Retake` SHALL return to the live camera and `Discard` SHALL close the capture surface.  
 14. <a name="10.14"></a>`Save as quick-add` SHALL ask only for a name, filled in with the first two foods' names joined by ` + ` and followed by ` +N` for N further foods, each name cut at its first comma, and SHALL create the preset of [records 4.7](../records/requirements.md#4.7); it SHALL be disabled WHILE the total is absent or outside 1 to 999 g ([records 4.1](../records/requirements.md#4.1)).  
 
 ### 11. Meal detail and markers
@@ -235,9 +234,8 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 
 **Acceptance Criteria:**
 
-1. <a name="11.1"></a>Meal detail SHALL show the photo with outlines as in the review, the total with its markers, the line `estimated N g` WHILE the estimated total exists and differs from it, the dose readout that [dosing](../dosing/) defines, the mass line, the signals (7.5), one row per food in the review's order with added foods after them, and one line giving the capture path and the meal's date and time; WHILE the meal has no total, the total, the dose readout and the mass line SHALL be absent.  
-2. <a name="11.2"></a>Meal detail SHALL offer the stepper and gram editor of 10.8 on every row that has an amount, the choice of a food for and removal of an `Unknown food` row, and a menu holding `Delete`, which deletes the meal and returns to the list it was opened from, and, WHILE developer mode is on, `Weighed mass`, whose behaviour [training](../training/) defines.  
-3. <a name="11.3"></a>Meal detail SHALL NOT offer a change of food or removal for a named food, the whole-meal scale, or `Add a food`.  
+1. <a name="11.1"></a>Meal detail SHALL show the photo with outlines as in the review, the total with its markers, the line `estimated N g` WHILE the estimated total exists and differs from it, the dose readout that [dosing](../dosing/) defines, the mass line, the signals (7.5), one row per food in the review's order with added foods after them, `Add a food`, and one line giving the capture path and the meal's date and time; WHILE the meal has no total, the total, the dose readout and the mass line SHALL be absent.  
+2. <a name="11.2"></a>Meal detail SHALL offer every correction the review offers, by the same rules (section 10): a change of food, removal and restoring, the stepper and gram editor, `Add a food` and `Portion eaten`, each written as it is made (10.1). Its menu SHALL hold `Portion eaten`, `Delete`, which deletes the meal and returns to the list it was opened from, and, WHILE developer mode is on, `Weighed mass`, whose behaviour [training](../training/) defines.  
 4. <a name="11.4"></a>A change made in meal detail SHALL show on every surface without further action ([records 1.4](../records/requirements.md#1.4)); a change followed by its opposite SHALL leave the total as it was.  
 5. <a name="11.5"></a>A removed food SHALL show in meal detail as a dimmed row outside the totals.  
 6. <a name="11.6"></a>On the review and meal detail the total, and on a meal's Records row and Graph day-list row its value line, SHALL be followed by `corrected` WHILE a correction by the user is in effect on the meal, and by the model tag (12.11) WHILE any of its foods is as a remote model set it; the two rows SHALL carry the same markers.  

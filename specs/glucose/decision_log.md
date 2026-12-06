@@ -9,7 +9,7 @@
 | Q3 | 2026-12-04 | From the sensor's one reading a minute, one is stored per mark, and current glucose changes at most every 5 minutes | Every value shown is a stored record; the records size bounds assume it |
 | Q4 | 2026-12-04 | A refused reading that differs by more than 0.3 mmol/L marks the stored reading as disputed; the count is of stored readings | The count then falls when those readings are deleted, so nothing outlives them |
 | Q7 | 2026-12-04 | After a rate-limit signal LibreLinkUp is fetched at most every 15 minutes until the user reconnects | The vendor bans accounts that poll too often; the user decides when to return to 5 minutes |
-| Q8 | 2026-12-04 | While a sensor is paired and has not ended, LibreLinkUp is not fetched; it resumes when the sensor is unpaired or has ended | The sensor supplies the value itself, and the vendor's cloud may hold nothing for a sensor Medata has taken over |
+| Q8 | 2026-12-06 | The user selects the `cgm` connection, `Sensor` or `LibreLinkUp`; only the selected one reads, both stay set up, and the app never switches by itself. A LibreLinkUp fetch stores the history the account returns | The user can see when a connection has failed and choose the other; automatic fallback is complexity that hides what is happening. LibreLinkUp is known to work and is the fallback while the direct connection is proven; its history fills recent gaps |
 | Q9 | 2026-12-04 | A LibreLinkUp account following none or several people cannot be connected | One user; picking the wrong person's readings must not be possible |
 | Q10 | 2026-12-04 | Home's buttons are `Carbs`, `Insulin`, `Glucose` and `Activity` | The names of the entry sheet's modes, so a button and the sheet it opens say the same thing |
 | Q11 | 2026-12-04 | Home and every widget show current glucose the same way: value, age, `cgm` or `bgl`, and the trend arrow when a trend exists, however old the reading is | One presentation to learn; the age says how old the reading is, so nothing is hidden or restyled |
@@ -69,7 +69,7 @@ Glucose values are read directly from the FreeStyle Libre 3+ ([specs decision Q3
 
 ### Decision
 
-A paired sensor is a full source: Medata reads its values on the phone with no network, the vendor's app and no account. Where only one app can read the sensor, Medata reads it and Abbott's app stops receiving. While a sensor is paired and has not ended, LibreLinkUp is not fetched; it resumes when the sensor is unpaired or has ended.
+A paired sensor is a full source: Medata reads its values on the phone with no network, the vendor's app and no account. Where only one app can read the sensor, Medata reads it and Abbott's app stops receiving. LibreLinkUp is fetched only while the user has selected it as the `cgm` connection (Q8).
 
 ### Rationale
 
@@ -91,6 +91,6 @@ Reading the sensor removes the vendor's cloud and its request limit from the eve
 **Negative:**
 
 - The user may lose Abbott's app, and with it the vendor's alarms, for a sensor paired with Medata; Medata raises none.
-- Reading depends on an undocumented protocol; when it cannot be read the source shows `Cannot read sensor` and LibreLinkUp stays paused until the user unpairs.
+- Reading depends on an undocumented protocol; when it cannot be read the source shows `Cannot read sensor` and the user selects LibreLinkUp as the `cgm` connection if they want readings meanwhile.
 
 ---

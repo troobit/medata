@@ -12,6 +12,7 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 - A LibreLinkUp account that follows more than one person.
 - Showing a sensor reading more often than the one stored per 5-minute mark.
 - Glucose in mg/dL, on any surface.
+- Switching between the sensor and LibreLinkUp automatically, or reading from both at once.
 - Reading glucose from screenshots or any other image.
 - Any low, in-range or high status, glyph or colour for a reading; the target range is only the band the Graph shades.
 - A widget fetching readings itself; widgets show what the app has stored.
@@ -53,7 +54,7 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 
 **Acceptance Criteria:**
 
-1. <a name="3.1"></a>The user SHALL be able to connect any combination of Apple Health, LibreLinkUp and the sensor at once (LibreLinkUp is then paused as 5.8 describes); every source is disconnected when the app is first used.  
+1. <a name="3.1"></a>The user SHALL be able to set up Apple Health, LibreLinkUp and the sensor in any combination; every source is disconnected when the app is first used. Of LibreLinkUp and the sensor, only the one the user selects as the `cgm` connection in Glucose settings SHALL read (5.8); Apple Health reads whenever it is connected.  
 2. <a name="3.2"></a>Each source SHALL show one state in Glucose settings: not connected, working, or not working with the reason; a source that is not working SHALL NOT show as connected with no readings.  
 3. <a name="3.3"></a>IF a source's response or data is not in a form Medata recognises, THEN the system SHALL store nothing from it and SHALL show that source as not working with that reason.  
 4. <a name="3.4"></a>WHEN the user disconnects a source, the system SHALL stop reading from it, SHALL remove any credentials or pairing held for it, and SHALL keep every reading it delivered.  
@@ -80,12 +81,12 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 
 1. <a name="5.1"></a>The user SHALL connect LibreLinkUp by entering the account's email and password in Glucose settings; the system SHALL make one request to confirm them and SHALL show the source as working only when it succeeds.  
 2. <a name="5.2"></a>IF the account follows no one or more than one person, THEN connecting SHALL fail and SHALL say which.  
-3. <a name="5.3"></a>WHILE connected, the system SHALL fetch readings every 5 minutes while the app is in the foreground, at every app open, and in the background as often as the system allows, except as 5.8 pauses it.  
+3. <a name="5.3"></a>WHILE connected, the system SHALL fetch readings every 5 minutes while the app is in the foreground, at every app open, and in the background as often as the system allows, WHILE it is the selected `cgm` connection (5.8). Each fetch SHALL store every reading the account returns, its recent history included, under sections 2 and 8.  
 4. <a name="5.4"></a>The system SHALL send at most one readings request in any 5 minutes, except the one request of 5.1.  
 5. <a name="5.5"></a>WHEN LibreLinkUp signals that requests are too frequent or forces a new sign-in twice within an hour, the limit in 5.4 SHALL become one request in any 15 minutes until the user disconnects and reconnects.  
 6. <a name="5.6"></a>IF a fetch fails, THEN the system SHALL keep every stored reading, SHALL show the reason and the time of the last successful fetch in Glucose settings, and SHALL try again at the next fetch under 5.3.  
 7. <a name="5.7"></a>IF LibreLinkUp rejects the stored credentials, THEN the system SHALL stop fetching and SHALL show the source as not working until the user enters them again.  
-8. <a name="5.8"></a>WHILE a sensor is paired and has not ended, the system SHALL make no LibreLinkUp readings request and SHALL show LibreLinkUp's state as `Paused · sensor paired`; fetching SHALL resume under 5.3 WHEN the sensor is unpaired or has ended.  
+8. <a name="5.8"></a>Glucose settings SHALL offer the `cgm` connection as a choice between `Sensor` and `LibreLinkUp`, changed only by the user. The one not selected SHALL make no request and read nothing, SHALL keep its credentials or pairing, and SHALL show the state `Not selected`. The system SHALL NOT switch the selection itself, whatever state either is in.  
 
 ### 6. Libre 3+ sensor
 
@@ -107,6 +108,7 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 | State | Shown while |
 | --- | --- |
 | `Not paired` | no sensor is paired |
+| `Not selected` | a sensor is paired and LibreLinkUp is the selected `cgm` connection (5.8) |
 | `Bluetooth off` | a sensor is paired and Bluetooth is switched off |
 | Bluetooth access denied | as [platform 3.6](../platform/requirements.md#3.6) |
 | `Searching` | a pairing search is running, or a paired sensor has not yet been found since launch |
@@ -122,7 +124,7 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 **Acceptance Criteria:**
 
 1. <a name="8.1"></a>LibreLinkUp and the sensor SHALL store a `cgm` reading only when its time is later than the latest reading time either of them had delivered before the delivery in hand, so that neither stores again a reading the user deleted.  
-2. <a name="8.2"></a>The first delivery after the user connects LibreLinkUp or pairs a sensor SHALL be exempt from 8.1.  
+2. <a name="8.2"></a>The first delivery after the user connects LibreLinkUp, pairs a sensor or changes the `cgm` connection (5.8) SHALL be exempt from 8.1.  
 3. <a name="8.3"></a>Apple Health SHALL deliver a deleted reading again only by the re-read of 4.6.  
 4. <a name="8.4"></a>WHEN a reading is deleted, the system SHALL keep nothing of it: its disputed mark (2.3) goes with it, and no list of deleted readings or marks SHALL be held.  
 5. <a name="8.5"></a>WHEN a reading is deleted, current glucose, trend, Home and the widgets SHALL show what they would show had it never been stored, without waiting for a new reading.  
@@ -198,7 +200,7 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 
 **Acceptance Criteria:**
 
-1. <a name="13.1"></a>The Glucose screen in Settings ([platform 8.1](../platform/requirements.md#8.1)) SHALL hold, and only hold: Apple Health, LibreLinkUp and the sensor, each with its state (3.2, 6.6), the time of its last reading and its connect or disconnect action; the Apple Health writers (4.5); the hold window (9.2); the target range (10.2); and the count of disputed readings (2.3).  
+1. <a name="13.1"></a>The Glucose screen in Settings ([platform 8.1](../platform/requirements.md#8.1)) SHALL hold, and only hold: the `cgm` connection choice (5.8); Apple Health, LibreLinkUp and the sensor, each with its state (3.2, 6.6), the time of its last reading and its connect or disconnect action; the Apple Health writers (4.5); the hold window (9.2); the target range (10.2); and the count of disputed readings (2.3).  
 2. <a name="13.2"></a>LibreLinkUp's entry SHALL also show the time of its last successful fetch (5.6).  
 3. <a name="13.3"></a>The states and times on the screen SHALL follow the sources with no action from the user while the screen is showing.  
 4. <a name="13.4"></a>The screen SHALL carry only what is needed to connect and to act on a state: no medical, privacy or reassurance copy.  

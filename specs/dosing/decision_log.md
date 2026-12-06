@@ -30,6 +30,7 @@
 | Q24 | 2026-12-04 | A backdated new intake takes its band from the entered time and its glucose and insulin on board from the present moment | The ratio belongs to when the food was eaten; the correction belongs to when the insulin is taken |
 | Q25 | 2026-12-04 | Each ratio row also shows the ratio as units per 10 g | The user thinks in that form; showing both removes the inversion |
 | Q26 | 2026-12-04 | A product name is 1 to 40 characters | The same bound as a preset name |
+| Q27 | 2026-12-06 | After a new meal or intake (photographed, typed or quick-add) with a dose readout of 1 U or more, the insulin sheet opens filled in | One tap then records the bolus; an unrecorded bolus is the gap that most weakens later analysis |
 
 ## Decision 1: A snapshot belongs to its bolus and never changes
 

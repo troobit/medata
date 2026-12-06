@@ -69,7 +69,7 @@
   - Spec: specs/volume-smoke-test/smolspec.md. A Mac-side experiment comparing three ways of measuring food volume (one top-down photo, two photos, a video sweep) against ground truth, before any app code
   - Its verdict decides estimation requirements 4.5 to 4.7 and whether 2-view capture stays; those criteria and the 2-view parts of capture are not approved until it reports. The rest of estimation does not wait
   - The developer weighs and records ten plates at home (an early task for the developer; nothing else waits on it)
-  - [ ] 7.1. smolspec.md approved
+  - [x] 7.1. smolspec.md approved
   - [ ] 7.2. tasks.md approved
 
 - [ ] 8. Close the rewrite

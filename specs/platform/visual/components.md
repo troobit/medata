@@ -23,12 +23,12 @@ Every UI element and the [Apple iOS 27 UI Kit](https://www.sketch.com/s/04c24d8b
 | Medata element | Kit component | SwiftUI |
 |---|---|---|
 | Primary action (`Record 47 g`) | `Buttons/Large/Glass Prominent`, accent-tinted | `.buttonStyle(.glassProminent)` |
-| Secondary actions (`2-view`, `Retake`, `Keep as-is`, `Retry`) | `Buttons/Regular/Glass` or `Glass Prominent`, neutral | `.buttonStyle(.glass)` / `.glassProminent` |
+| Secondary actions (`2-view`, `Retake`, `Retry`) | `Buttons/Regular/Glass` or `Glass Prominent`, neutral | `.buttonStyle(.glass)` / `.glassProminent` |
 | Destructive actions (`Delete`, `Remove`) | `Buttons/…/Destructive`, `Lists/Buttons` (Destructive) | `Button(role: .destructive)` |
 | Capture path `1-VIEW` / `2-VIEW` | `Segmented Controls/Glass` | `Picker` with `.segmented` |
 | `Torch` on the capture screen | `Buttons/Regular/Glass` as a toggle | `Toggle` with `.button` style |
 | `Photos` on the capture screen | `Buttons/Regular/Glass`, opening the system photo picker | `PhotosPicker` with `.buttonStyle(.glass)` |
-| Graph range, scale Auto / Fixed, whole-meal scale `All · ¾ · ½ · ¼` | `Segmented Controls` | `Picker` with `.segmented` |
+| Graph range, scale Auto / Fixed, `Portion eaten` `All · ¾ · ½ · ¼` | `Segmented Controls` | `Picker` with `.segmented` |
 | Graph previous / next / `Today` | `Toolbars/iPhone/Top - Standard` buttons | `ToolbarItem` |
 | Toggles (Graph metrics in options, target band, remote estimation) | `Toggles` | `Toggle` |
 | Graph `Max` (8–25 mmol/L); serving amount on food rows | `Stepper` | `Stepper` |

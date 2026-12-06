@@ -10,13 +10,12 @@
 
 ```
 ┌─────────────────────────────────────┐
-│  ‹ back                        ⋯    │  ⋯ = Save as quick-add, Retake, Delete
+│  ‹ back                        ⋯    │  ⋯ = Portion eaten, Save as quick-add, Retake, Discard
 │  ┌───────────────────────────────┐  │      (+ Weighed mass in developer mode)
 │  │    photo + outlines + ①②③   │  │  ~40% height, fixed. 4:3 fit, 16 pt corners
 │  └───────────────────────────────┘  │
 │  47 g carbs  corrected   ( 4 U )    │  Total + marker + dose pill (tinted glass button)
 │  ≈ 214 g on plate · 12 g fat        │  Mass line
-│  ┌ All │ ¾ │ ½ │ ¼ ┐                │  Whole-meal scale — segmented control
 │  ┌───────────────────────────────┐  │
 │  │          Record 47 g          │  │  Primary action — records as displayed
 │  └───────────────────────────────┘  │
@@ -31,11 +30,10 @@
 └─────────────────────────────────────┘
 ```
 
-**The above-the-fold rule.** In portrait, photo, total, dose pill, mass line, scale and Record never scroll, in the worst case too (every accessory signal, four foods). Accessory rows and food rows scroll below the boundary.
+**The above-the-fold rule.** In portrait, photo, total, dose pill, mass line and Record never scroll, in the worst case too (every accessory signal, four foods). Accessory rows and food rows scroll below the boundary.
 
-**Landscape.** The photo takes the leading half; total, pill, mass line, scale, Record and the rows scroll in the trailing half.
+**Landscape.** The photo takes the leading half; total, pill, mass line, Record and the rows scroll in the trailing half.
 
-**The σ < 0.20 exception.** When meal confidence is very low, the very-low surface takes the scale control's place: `low confidence`, the capture-angle line, and two buttons, `Retake` and `Keep as-is` (both `.glass`). `Keep as-is` restores the scale control for the rest of the session.
 
 ---
 
@@ -57,7 +55,6 @@
 - **Background:** `captureBackground`. Colours from tokens only.
 - **Total row:** the total in Large Title, bold, `monospacedDigit`, with a `g carbs` suffix in Title 3 at 0.7 opacity and a `.numericText()` transition. A small `corrected` capsule appears once the user has made a correction; the model tag appears when a remote model set the figures. Trailing on the same line, the **dose pill**: a small glass prominent button tinted by confidence tier, with the `syringe` symbol and whole units; tapping it opens the working ([dosing](../../../dosing/)). Without a dose, the named confidence pill shows instead.
 - **Mass line:** `≈ N g on plate` in Subheadline, followed by ` · N g fat` when the meal has a fat total.
-- **Whole-meal scale:** a segmented control `All | ¾ | ½ | ¼`, with no label — fractions at or below one, so the leftovers case is one tap. Each segment scales every row's current amount and never compounds; a row with a user-set mass scales from that mass. Correcting upward goes through the per-food steppers, which are not capped at the measured volume.
 - **Primary action:** one large glass prominent button tinted `medataAccent`, `Record N g`, where N tracks every correction live. No confirmation, log pill or second action between it and the meal being recorded.
 - **Accessory signals:** the calibration banner, liquid over-estimate flag, `Unknown region · counted as unknown carbs`, `Liquid · not estimated` and the degraded-estimate line, which names what the estimate was made without (`Made without depth`, `Made without measurements`). Each is a list row below the fold — a tinted symbol and readable text — in its own section.
 - **Food rows:** list rows on the capture palette. Line one: badge, name in Headline, the model tag where a remote model set the food, and trailing `N g carbs`. Line two: the amount, serving first (`≈ 2 scoops · 70 g`; tapping it opens the gram editor), and a system `Stepper` stepping by the serving. Tapping elsewhere on the row opens the change-food sheet. A trailing swipe offers `Remove`. A row whose amount has diverged keeps `estimated N g`. Row order is fixed and never re-sorts.

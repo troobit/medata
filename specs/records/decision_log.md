@@ -22,6 +22,7 @@
 | Q18 | 2026-12-04 | Size bounds assume one `cgm` reading every five minutes, about 105,000 a year | The glucose spec stores one reading per 5-minute mark |
 | Q19 | 2026-12-04 | A preset's name may be emoji alone | A one-glyph label is the quickest to make and to find |
 | Q20 | 2026-12-04 | The `🥣 Weetbix` preset is 37 g: 2.5 Australian Weet-Bix (about 25 g carbohydrate) with one cup of milk (about 12 g) | The developer's usual serving |
+| Q21 | 2026-12-06 | The Graph plots every glucose reading at its own value in the Week and Month ranges too; no averaging, smoothing or thinning | The variance is what the user reads the longer ranges for |
 
 ## Decision 1: `cgm` readings collapse into runs in the Records timeline
 

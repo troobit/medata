@@ -49,7 +49,7 @@ extension Color {
     static let confidenceHigh     = Color(uiColor: .systemGreen)  // σ ≥ 0.75
     static let confidenceModerate = Color(uiColor: .systemOrange) // 0.50 ≤ σ < 0.75
     static let confidenceLow      = Color(uiColor: .systemRed)    // 0.20 ≤ σ < 0.50
-    static let confidenceVeryLow  = Color(white: 0.35)            // σ < 0.20; pairs with the very-low retake surface
+    static let confidenceVeryLow  = Color(white: 0.35)            // σ < 0.20
 
     // Placeholder chip (stub meals)
     static let placeholderBG      = Color(uiColor: .systemYellow)
