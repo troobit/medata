@@ -111,7 +111,7 @@ The platform is what every other spec stands on: where the user's data is kept a
 10. <a name="6.10"></a>WHEN a link to a different destination arrives while a presented surface holds unsaved input or an estimate in progress, the system SHALL keep that surface and SHALL open the most recent such link's destination when it closes.  
 11. <a name="6.11"></a>WHEN a link to a different destination arrives while a presented surface holds nothing unsaved and no estimate in progress, the system SHALL dismiss that surface and show the destination.  
 12. <a name="6.12"></a>A link to the surface already presented, in the mode already showing, SHALL change nothing; another mode of the entry sheet is a different destination.  
-13. <a name="6.13"></a>Every surface SHALL follow the interface orientation the system allows; a surface whose page in [visual/pages/](visual/pages/) defines a landscape layout SHALL use it.  
+13. <a name="6.13"></a>Every surface SHALL follow the interface orientation the system allows; a surface whose page in [visual/pages/](visual/pages/) names landscape SHALL be laid out for it, with every control it has in portrait.  
 14. <a name="6.14"></a>Every surface that saves a record SHALL do so with one action whose label names what it writes.  
 15. <a name="6.15"></a>Every surface that saves a record SHALL show success only after the write has succeeded.  
 16. <a name="6.16"></a>IF a write fails, THEN the surface SHALL stay open with the entered values and SHALL say that the save failed.  
@@ -144,7 +144,7 @@ The platform is what every other spec stands on: where the user's data is kept a
 
 1. <a name="9.1"></a>Every colour, type size, spacing and motion value on a surface Medata draws SHALL be a token defined in [visual/MASTER.md](visual/MASTER.md).  
 2. <a name="9.2"></a>A build check SHALL fail on a colour written directly in a view.  
-3. <a name="9.3"></a>Every UI element SHALL be the system control that its entry in [visual/components.md](visual/components.md) names; an element with no system equivalent SHALL be listed there with its reason.  
+3. <a name="9.3"></a>Every UI element SHALL start from the system control that its entry in [visual/components.md](visual/components.md) names. A custom element MAY take its place where it serves the user better, or where there is no system equivalent, and SHALL be listed there with its reason.  
 4. <a name="9.4"></a>Every surface Medata draws SHALL render dark regardless of the device's appearance setting.  
 5. <a name="9.5"></a>On surfaces Medata draws, the accent colour SHALL appear only on the control that saves a record and in the brand mark; no other control SHALL use it.  
 6. <a name="9.6"></a>WHILE an estimate is being computed, the system SHALL show the brand loading mark; every other wait SHALL show the system progress indicator.  

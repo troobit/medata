@@ -347,7 +347,7 @@ references:
     - Stream: 1
     - Requirements: [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4)
   - [ ] 20.2. Implement `Pages/Settings/About` <!-- id:5wh8xtn -->
-    - Layout and copy from `visual/pages/about.md`. Attributions come only from `[LicenceRecord]`; none is written in the view. The list is empty until the model and food database supply their records.
+    - Copy from `visual/pages/about.md`. Attributions come only from `[LicenceRecord]`; none is written in the view. The list is empty until the model and food database supply their records.
     - `LicenceRecord` and `RemoteEstimationStatus` are value types in `Platform`; training and estimation supply the values. Until then the status is off.
     - The method paragraph is written from the Method line of `about.md`; the remote sentence shows only while the status is on.
     - Blocked-by: 5wh8xtm (Write tests for About)

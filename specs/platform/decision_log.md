@@ -13,6 +13,7 @@
 | Q7 | 2026-12-04 | Medata always builds with the newest released Swift and Xcode, at the newest language mode | The app targets only the latest iOS, so nothing holds the toolchain back |
 | Q8 | 2026-12-04 | Glucose is drawn in red wherever it appears: system red for `cgm` (`seriesGlucose`), a lighter red for `bgl` (`seriesGlucoseBgl`) | One colour family per kind of data, with the two provenances told apart by tint |
 | Q9 | 2026-12-04 | The signing team, bundle identifiers, App Group and Keychain access group are those already registered for the earlier codebase (`rtob.MeData`) | They exist in the developer account, so no new registration or provisioning is needed |
+| Q10 | 2026-12-07 | The visual files are a starting point, not a limit. The pages in `visual/pages/` hold only the copy and state lists that requirements point to, and layout is left to whoever builds the screen. Tokens (`MASTER.md`) and the Apple UI kit component for each element (`components.md`) are the default; a builder may depart from them where the result is better for the user, recording a custom element with its reason and a new token in `MASTER.md` | The app is meant to be best in class and at the leading edge, and the overall look is not settled. Building on the kit is the pragmatic default, but requirements that fix every element would rule out a better design a model or variant might find; recording each departure keeps the app coherent |
 
 ## Decision 1: App source is laid out by page
 

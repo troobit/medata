@@ -3,9 +3,9 @@
 **Platform:** the latest iOS release (iOS 27 on 2026-12-03), SwiftUI, iPhone only. Capture and the Graph are designed for portrait and landscape; every other screen follows the device orientation with standard layouts.
 **Brief:** Content first. The camera feed, the food photo and the numbers are the point; chrome floats over them in Liquid Glass and stays out of the way.
 
-**Components:** every UI element comes from Apple's [iOS 27 UI Kit](https://www.sketch.com/s/04c24d8b-38fb-4afb-8836-36617e022f02/components); `components.md` maps each element to its kit component and lists the approved custom ones ([platform 9.3](../requirements.md#9.3)).
+**Components:** every UI element starts from Apple's [iOS 27 UI Kit](https://www.sketch.com/s/04c24d8b-38fb-4afb-8836-36617e022f02/components); `components.md` maps each element to its kit component and lists the custom ones with their reasons ([platform 9.3](../requirements.md#9.3)).
 
-Read this file first for any view, then `components.md`, then `pages/<screen>.md`. Where a page adds to or overrides this file, the page wins. Where either disagrees with a requirement, the requirement wins.
+Read this file first for any view, then `components.md`, then `pages/<screen>.md`. These files are the starting point, not a limit. The kit and the tokens are what a screen is built from by default; a builder MAY depart from them where the result is better for the user — a custom element, a new token, a new interaction — and records the departure here: a custom element in `components.md` with its reason, a new or changed token in this file, never a value written in a view. A page holds only the copy and state lists its requirements point to. Layout — position, size, grouping and order of elements on a screen — is the builder's choice. Where any of these files disagrees with a requirement, the requirement wins.
 
 ---
 
@@ -120,14 +120,14 @@ Animate `transform` and `opacity` only, never `width`, `height`, `top` or `left`
 ## Layout primitives
 
 - **Shell:** the system tab bar — Home, Graph, Records, Settings — with Capture as the kit's prominent tab. Capture opens full-screen with the bar hidden and a `Close` control. Records and the Graph push the meal detail in their own navigation stacks. Intake, carbohydrate, insulin, glucose and activity entry are sheets ([platform 6.1](../requirements.md#6.1), [6.3](../requirements.md#6.3), [6.4](../requirements.md#6.4)).
-- **Safe area:** the camera preview is full-bleed; the top bar respects the status bar; the shutter and path control sit above the bottom safe area in portrait and against the trailing edge in landscape.
+- **Safe area:** the camera preview is full-bleed; every control respects the safe areas in portrait and landscape.
 
 ---
 
 ## Anti-patterns
 
 - Custom blurs or frosted fills that imitate glass — use the system material.
-- A custom control where the kit has one (`components.md`).
+- A custom control that does no more for the user than the kit's own (`components.md`).
 - The accent on anything but the control that saves a record and the brand mark; the app's global tint set to the accent.
 - Emojis as icons (SF Symbols only).
 - Animating layout properties.
@@ -137,7 +137,7 @@ Animate `transform` and `opacity` only, never `width`, `height`, `top` or `left`
 
 ## Pre-delivery checklist (every screen)
 
-- [ ] Every element from the kit, or an approved custom element (`components.md`)
+- [ ] Every element from the kit, or a custom element listed with its reason (`components.md`)
 - [ ] SF Symbols only
 - [ ] Press feedback within 100 ms
 - [ ] Safe areas respected (notch, Dynamic Island, home indicator), in landscape too for Capture and the Graph

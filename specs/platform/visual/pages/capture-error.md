@@ -1,65 +1,24 @@
 # Capture error
 
-**Inherits:** `MASTER.md`. The failure overlay shown over the frozen viewfinder when a capture or an estimate fails.
+**Inherits:** `MASTER.md` and `components.md`. This page holds only the copy and state lists the requirements point to. Layout — position, size, grouping and order of elements — is the builder's choice, using the tokens and the kit components those two files name.
 
-**Brief:** A terse status, a one-clause fix, and three ways out — never a dead end. The overlay sits over the frozen viewfinder so the phone can stay where it is for a retry.
+**Requirements:** [estimation 7.1 to 7.3](../../../estimation/requirements.md#7.1).
 
----
+**Brief:** A terse status, a one-clause fix and the ways out. The chip is at most three words and the hint one clause; the chip carries a warning symbol as well as its colour.
 
-## Layout
+## Chip and hint per refusal
 
-```
-┌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┐   Amber ghost outline (dashed, systemOrange 0.6)
-╎                                     ╎   over a 0.72 captureBackground scrim
-╎                                     ╎
-╎          ⚠ too far                  ╎   Status chip — amber capsule, ≤ 3 words, title3 bold
-╎                                     ╎
-╎           30–40 cm                  ╎   Fix hint — one clause, callout, white 0.85
-╎                                     ╎
-╎         ┌─────────────┐             ╎
-╎         │    Retry    │             ╎   Retry — .glassProminent, neutral
-╎         └─────────────┘             ╎
-╎         ┌─────────────┐             ╎
-╎         │   2-view    │             ╎   2-view — .glass
-╎         └─────────────┘             ╎
-╎            Cancel                   ╎   Cancel — plain text
-╎                                     ╎
-└╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘
-```
-
----
-
-## Specifics
-
-- **Ghost outline:** a `RoundedRectangle` (28 pt corners) stroked in `systemOrange` at 0.6 opacity, `StrokeStyle(lineWidth: 3, dash: [10, 8])`, inset 16 pt.
-- **Status chip:** an amber (`systemOrange` 0.85) capsule holding `exclamationmark.triangle.fill` and white text of at most three words. The glyph carries the meaning with the colour.
-- **Fix hint:** one clause, `callout`, centred, white at 0.85.
-- **Before the overlay:** with remote estimation on, a refusal for missing geometry first tries a remote estimate ([estimation](../../../estimation/)); the overlay shows only if that fails.
-- **Actions:** `Retry` resumes at the failed stage with the AR session live. `2-view` switches to 2-view, clears the frozen attempt and returns to a live ready state. `Cancel` returns to the live ready state. Each is a real state transition.
-
-### Chip and hint per failure
-
-| Failure | Chip | Hint |
+| Refused when | Chip | Hint |
 |---|---|---|
-| `obliqueTiltOutOfRange` | `too tilted` | `Target 25°` |
-| `arWorldTrackingLost`, `lidarUnavailableMidCapture` | `tracking lost` | `Retake second photo` |
-| `noLidarDevice` | `no LiDAR` | `2-view still works` |
-| `lidarCoverageTooLow` | `low depth` | `Use two-view mode` |
-| `lidarFitDegenerate` | `no surface` | `Use a flat surface` |
-| `lidarFitResidualTooHigh` | `uneven surface` | `Use a flat surface` |
-| `noFoodPixels` | `no food` | `Show the meal clearly` |
-| `noFoodVolumeRecovered` | `no volume` | `Retake the photo` |
-| `photoOnly` | `photo only` | `Turn on remote estimation` |
-| `mealsDbCorrupt` | `history reset` | `Capture still works` |
-| `internalError` and any untyped error | `error` | `robot shrugging emoji` |
+| The oblique photo's tilt is more than 30° from 25° | `too tilted` | `Target 25°` |
+| Position tracking was lost between the two photos | `tracking lost` | `Retake second photo` |
+| The photo shows no food | `no food` | `Show the meal clearly` |
+| No resting surface can be fitted, or depth has no readings in the food area | `no surface` | `Use a flat surface` |
+| The resting-surface fit's residual exceeds 20 mm | `uneven surface` | `Use a flat surface` |
+| In 1-view, depth covers less than 30 % of the food area | `low depth` | `Use two-view mode` |
+| No food has a volume above zero | `no volume` | `Retake the photo` |
+| Any other failure | `error` | `robot shrugging emoji` |
 
-Distance (`too far`) blocks the shutter before capture, so it appears as the capture screen's blocked-shutter chip (`capture.md`), not here.
+## Actions
 
----
-
-## Anti-patterns
-
-- Do NOT use a bottom sheet or a swipe-to-dismiss gesture — `Cancel` is the explicit way out.
-- Do NOT show more than three words in the chip or more than one clause in the hint.
-- Do NOT rely on the amber colour alone — the warning glyph carries the meaning too.
-- Do NOT tint `Retry` with the accent — it saves nothing.
+`Retry`, `2-view` (1-view captures only) and `Cancel`.

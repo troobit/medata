@@ -1,6 +1,6 @@
 # Components
 
-Every UI element and the [Apple iOS 27 UI Kit](https://www.sketch.com/s/04c24d8b-38fb-4afb-8836-36617e022f02/components) component it is built from ([platform 9.3](../requirements.md#9.3)). Kit paths are the kit's own symbol paths, Dark variants. When the app moves to a new iOS release, this map moves to that release's kit.
+The starting point for every UI element: the [Apple iOS 27 UI Kit](https://www.sketch.com/s/04c24d8b-38fb-4afb-8836-36617e022f02/components) component it is built from by default ([platform 9.3](../requirements.md#9.3)). A custom element that serves the user better is allowed and is added to the custom table below with its reason. Kit paths are the kit's own symbol paths, Dark variants. When the app moves to a new iOS release, this map moves to that release's kit.
 
 ## Navigation and structure
 
@@ -27,7 +27,6 @@ Every UI element and the [Apple iOS 27 UI Kit](https://www.sketch.com/s/04c24d8b
 | Destructive actions (`Delete`, `Remove`) | `Buttons/…/Destructive`, `Lists/Buttons` (Destructive) | `Button(role: .destructive)` |
 | Capture path `1-VIEW` / `2-VIEW` | `Segmented Controls/Glass` | `Picker` with `.segmented` |
 | `Torch` on the capture screen | `Buttons/Regular/Glass` as a toggle | `Toggle` with `.button` style |
-| `Photos` on the capture screen | `Buttons/Regular/Glass`, opening the system photo picker | `PhotosPicker` with `.buttonStyle(.glass)` |
 | Graph range, scale Auto / Fixed, `Portion eaten` `All · ¾ · ½ · ¼` | `Segmented Controls` | `Picker` with `.segmented` |
 | Graph previous / next / `Today` | `Toolbars/iPhone/Top - Standard` buttons | `ToolbarItem` |
 | Toggles (Graph metrics in options, target band, remote estimation) | `Toggles` | `Toggle` |
@@ -38,11 +37,10 @@ Every UI element and the [Apple iOS 27 UI Kit](https://www.sketch.com/s/04c24d8b
 | Lists (Records, Settings, About, change-food sheet, Graph options, Intake presets) | `Lists/Rows`, `Header`, `Footer`, `Rows with Swipe Actions` | `List`, `Section`, `.swipeActions` |
 | Food rows (review, meal detail) | `Lists/Rows`, `Stepper`, `Rows with Swipe Actions` | `List` row: tap opens the change-food sheet; `Stepper`; swipe to `Remove` |
 | Accessory signals (calibration, liquid, unknown region, degraded) | `Lists/Rows` (symbol + label) | `Label` rows in their own `Section` |
-| Confidence and dose pill | `Buttons/Small/Glass Prominent`, tinted by tier | `.buttonStyle(.glassProminent)` with `.tint` |
+| Dose pill | `Buttons/Small/Glass Prominent`, tinted by tier | `.buttonStyle(.glassProminent)` with `.tint` |
 | Graph metric toggles | `Buttons/Small/Glass` (off), `Glass Prominent` (on), neutral | toggle buttons marked with the series colour |
 | Activity kind | `Menus` (pop-up) | `Picker` with `.menu` |
-| Macro placeholders (`Protein`, `Fat` — `soon`) | `Lists/Rows`, disabled | disabled `LabeledContent` rows |
-| Home quick entry (Intake, Dose, BSL, Activity) | `Buttons/Large/Glass`, neutral | `Button` in a 2 × 2 grid |
+| Home quick entry (`Carbs`, `Insulin`, `Glucose`, `Activity`) | `Buttons/Large/Glass`, neutral | `Button` in a 2 × 2 grid |
 
 ## System surfaces
 
@@ -56,7 +54,7 @@ Every UI element and the [Apple iOS 27 UI Kit](https://www.sketch.com/s/04c24d8b
 
 The kit's text styles only; the role-to-style map is in `MASTER.md`. Big numbers (carb totals, current glucose) use Large Title.
 
-## Custom elements (approved; no kit equivalent)
+## Custom elements
 
 | Element | Built from | Reason |
 |---|---|---|
@@ -82,7 +80,6 @@ Elements that appear on more than one surface ([platform 9.7](../requirements.md
 | Total block | Meal review, Meal detail | [estimation](../../estimation/) |
 | `corrected` marker | Meal review, Meal detail, Records | [estimation](../../estimation/) |
 | Model tag | Capture (estimating state), Meal review, Meal detail, Records, Graph | [estimation](../../estimation/) |
-| Confidence pill | Meal review, Meal detail | [estimation](../../estimation/) |
 | Photo with outlines and numbered badges | Meal review, Meal detail | [estimation](../../estimation/) |
 | Food row | Meal review, Meal detail | [estimation](../../estimation/) |
 | Accessory signal row | Meal review, Meal detail | [estimation](../../estimation/) |
