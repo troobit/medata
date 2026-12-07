@@ -40,6 +40,7 @@
   - Glucose provenance in the working and the calculation snapshot is `cgm` or `bgl`
   - State band hours, the IOB curve and every constant in this spec; do not define anything by reference to medreg
   - Dosing parameters are typed by the user in Settings; no import
+  - Open: the default time offered for carbohydrate entered from the low line (dosing 15.3) is the low's first reading. Find from published evidence whether the low's start, its lowest reading or some minutes before glucose turns up is the better default; record the source in docs/references.md and change 15.3 if it differs. Closed when 15.3 cites its source
   - [x] 4.1. requirements.md approved
   - [ ] 4.2. design.md approved
   - [ ] 4.3. tasks.md approved
@@ -51,6 +52,7 @@
   - Owns: the per-shutter-tap log trail (fired or blocked, stage start, end and duration)
   - iOS has no motion permission to deny; drop the old 'Motion access denied' state
   - Largest spec: decide in its requirements phase whether it needs sub-folders (capture, review, remote)
+  - Design volume measurement as one replaceable step with 1-view as the default; 2-view is a second work stream whose tasks are blocked by the smoke test's verdict (item 7, estimation decision Q31)
   - [x] 5.1. requirements.md approved
   - [ ] 5.2. design.md approved
   - [ ] 5.3. tasks.md approved
@@ -67,7 +69,8 @@
 
 - [ ] 7. volume smoke test (smolspec)
   - Spec: specs/volume-smoke-test/smolspec.md. A Mac-side experiment comparing three ways of measuring food volume (one top-down photo, two photos, a video sweep) against ground truth, before any app code
-  - Its verdict decides estimation requirements 4.4 to 4.6 and whether 2-view capture stays; those criteria and the 2-view parts of capture are not approved until it reports. The rest of estimation does not wait
+  - 1-view capture from depth (estimation 4.4) is the default and is approved: its design, tasks and build do not wait for this experiment, and nor does any other spec
+  - Its verdict decides only whether a second way of measuring volume is kept or added: 2-view (estimation 4.5, 4.6) or a sweep. The 2-view criteria (estimation decision Q31 lists them) are designed with the rest of estimation, as an addition to 1-view that can be left out, and their build tasks are the only ones blocked by the verdict
   - The developer weighs and records ten plates at home (an early task for the developer; nothing else waits on it)
   - [x] 7.1. smolspec.md approved
   - [ ] 7.2. tasks.md approved

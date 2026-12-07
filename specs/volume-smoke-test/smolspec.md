@@ -2,7 +2,7 @@
 
 ## Overview
 
-Medata measures a food's volume from phone depth and photos, and the estimation spec offers two ways of doing it: one top-down photo (1-view) or a top-down and an oblique photo (2-view). A third way, a short video sweep around the plate, has been proposed. This smoke test measures all three against ground truth on the Mac, before any app code is written, so that estimation requirements [4.4 to 4.6](../estimation/requirements.md#4.4) are approved on evidence. It is a one-off experiment: its code is not part of the app and ships nothing.
+Medata measures a food's volume from phone depth and photos, and the estimation spec offers two ways of doing it: one top-down photo (1-view) or a top-down and an oblique photo (2-view). A third way, a short video sweep around the plate, has been proposed. This smoke test measures all three against ground truth on the Mac, so that whether 2-view ([estimation 4.5](../estimation/requirements.md#4.5), [4.6](../estimation/requirements.md#4.6)) is kept, or a sweep added, is decided on evidence. 1-view ([estimation 4.4](../estimation/requirements.md#4.4)) is the app's default whatever the verdict, and nothing in the app waits for this experiment except the build of 2-view. It is a one-off experiment: its code is not part of the app and ships nothing.
 
 ## Requirements
 

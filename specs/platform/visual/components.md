@@ -47,7 +47,7 @@ The starting point for every UI element: the [Apple iOS 27 UI Kit](https://www.s
 | Medata element | Kit component | Framework |
 |---|---|---|
 | Glucose widget | `System/Lock Screen Widgets` (Circular, Rectangular, Rectangular with Chart), `System/Home Screen/Widgets` (Small) | WidgetKit |
-| Launchers (Capture, Log dose, Log glucose) | `System/Control Center` controls, `System/Home Screen Quick Actions` | App Intents, `ControlWidget` |
+| Launchers (Capture, Log dose) | `System/Control Center` controls, `System/Home Screen Quick Actions` | App Intents, `ControlWidget` |
 | Scheduled-dose reminder | `System/Notifications` | UserNotifications with actions |
 
 ## Text
@@ -76,7 +76,8 @@ Elements that appear on more than one surface ([platform 9.7](../requirements.md
 | Estimating mark | Capture (estimating state) | [platform](../) |
 | Number field | Entry (carbohydrate, insulin, glucose, activity), the gram editor on Meal review and Meal detail | [records](../../records/) |
 | Carbohydrate-amount form | Entry (carbohydrate), the preset editor | [records](../../records/) |
-| Suggested dose | Meal review, Meal detail, Entry (carbohydrate) | [dosing](../../dosing/) |
+| Suggested dose | Meal review, Meal detail, Entry (carbohydrate), Entry (insulin) | [dosing](../../dosing/) |
+| Glucose value in its status colour | Home, the glucose widgets, Records | [glucose](../../glucose/) |
 | Total block | Meal review, Meal detail | [estimation](../../estimation/) |
 | `corrected` marker | Meal review, Meal detail, Records | [estimation](../../estimation/) |
 | Model tag | Capture (estimating state), Meal review, Meal detail, Records, Graph | [estimation](../../estimation/) |

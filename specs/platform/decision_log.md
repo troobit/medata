@@ -14,6 +14,8 @@
 | Q8 | 2026-12-04 | Glucose is drawn in red wherever it appears: system red for `cgm` (`seriesGlucose`), a lighter red for `bgl` (`seriesGlucoseBgl`) | One colour family per kind of data, with the two provenances told apart by tint |
 | Q9 | 2026-12-04 | The signing team, bundle identifiers, App Group and Keychain access group are those already registered for the earlier codebase (`rtob.MeData`) | They exist in the developer account, so no new registration or provisioning is needed |
 | Q10 | 2026-12-07 | The visual files are a starting point, not a limit. The pages in `visual/pages/` hold only the copy and state lists that requirements point to, and layout is left to whoever builds the screen. Tokens (`MASTER.md`) and the Apple UI kit component for each element (`components.md`) are the default; a builder may depart from them where the result is better for the user, recording a custom element with its reason and a new token in `MASTER.md` | The app is meant to be best in class and at the leading edge, and the overall look is not settled. Building on the kit is the pragmatic default, but requirements that fix every element would rule out a better design a model or variant might find; recording each departure keeps the app coherent |
+| Q11 | 2026-12-07 | The launchers are Capture and Log dose; there is no Log glucose launcher | User decision: a meter reading already means getting the meter out, so opening the app for it costs little, and each launcher takes a Lock Screen and Control Centre slot. Glucose entry keeps its link and its Home button |
+| Q12 | 2026-12-07 | The app icon carries no badge | User decision. As a glucose value a badge shows whole numbers only, has no age and is always red; as a count it duplicates the Home cards and reminders. It stays free, and glucose on the badge is the first fallback if the widget proves too stale on the phone |
 
 ## Decision 1: App source is laid out by page
 
@@ -205,7 +207,7 @@ The widgets need the current glucose reading. They could read it from the databa
 
 ### Decision
 
-The database lives in the app's own container and only the app process opens it. Widgets read a snapshot from the shared container; the glucose spec defines it.
+The database lives in the app's own container and only the app process opens it. Widgets read a snapshot from the shared container, and a widget that fetches readings itself ([glucose 11.5](../glucose/requirements.md#11.5)) adds them to that snapshot; the app stores them as records when it next runs. The glucose spec defines the snapshot. This rule limits where the file is, not what a widget may show or do.
 
 ### Rationale
 
@@ -223,6 +225,6 @@ A SQLite file open in a shared container can get an app terminated when it is su
 
 **Negative:**
 
-- A widget can show only what the snapshot carries, and a widget that fetches readings itself cannot store them as records.
+- A widget can show only what the snapshot carries, so anything a widget is to show must be put there.
 
 ---

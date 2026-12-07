@@ -14,7 +14,6 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 - Switching between the sensor and LibreLinkUp automatically, or reading from both at once.
 - Reading glucose from screenshots or any other image.
 - A status glyph, label or wording for a reading, and colouring the Graph's glucose line by status; status is shown by colour alone (9.4), and on the Graph by the shaded band.
-- A widget fetching readings itself; widgets show what the app has stored.
 - Writing anything to Apple Health, LibreLinkUp or the sensor's own record.
 - Removing readings because a source later removed them or access was withdrawn.
 - Totals, averages, time in range or any other statistic on Home, the Graph, Records or the widgets. Time in range is what the app exists to improve, and it can be worked out from the stored readings and the target range; no screen for it is specified.
@@ -41,7 +40,7 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 
 **Acceptance Criteria:**
 
-1. <a name="2.1"></a>A `cgm` reading SHALL belong to the wall-clock minute nearest its time, a reading exactly between two minutes belonging to the later; at most one `cgm` reading SHALL be stored per minute, and every reading a source delivers for a minute that holds none SHALL be stored.  
+1. <a name="2.1"></a>A `cgm` reading SHALL belong to the wall-clock minute nearest its time, a reading exactly between two minutes belonging to the later; at most one `cgm` reading SHALL be stored per minute, and every reading a source delivers for a minute that holds none SHALL be stored, except as section 7 refuses.  
 2. <a name="2.2"></a>WHEN a `cgm` reading is delivered for a minute that already holds one, from any source, the system SHALL keep the stored reading's value, time, provenance and source and SHALL NOT store the new one.  
 3. <a name="2.3"></a>WHEN a reading refused under 2.2 differs from the stored one by more than 0.3 mmol/L, the system SHALL mark the stored reading as disputed; Glucose settings SHALL show the number of stored readings so marked.  
 4. <a name="2.4"></a>A `bgl` reading SHALL be stored at its own time, whatever minute it falls in, and SHALL NOT be compared with `cgm` readings for deduplication.  
@@ -182,11 +181,11 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 **Acceptance Criteria:**
 
 1. <a name="11.1"></a>The system SHALL offer one glucose widget in the four layouts below. Every layout SHALL show the current glucose as Home does (10.1): the value in mmol/L to one decimal place, its age, its provenance and, when a trend exists, the trend arrow, however old the reading is, with the status colour where the layout has colour (9.4, 9.5).  
-2. <a name="11.2"></a>A widget SHALL show only the current glucose and trend of section 8 from the readings the app has stored; WHEN the app stores, changes or deletes a reading, the widgets SHALL show the result at the next refresh the system allows.  
+2. <a name="11.2"></a>A widget SHALL show only the current glucose and trend of section 8 from the stored readings; WHEN a reading is stored, changed or deleted, the app SHALL ask the system at once to refresh the widgets, and the widgets SHALL show the result at the next refresh the system allows.  
 3. <a name="11.3"></a>WHILE no reading is stored, a widget SHALL show `—` as Home does (10.3).  
 4. <a name="11.4"></a>With no new reading arriving and without the app running, a widget's age SHALL advance, its trend arrow SHALL go when the trend becomes absent, and it SHALL move from a `bgl` reading to a later `cgm` reading when the hold window ends.  
-5. <a name="11.5"></a>A widget SHALL make no network request and SHALL need no stored credentials; WHILE it cannot get anything newer from the app, it SHALL show the state it last had, aged under 11.4.  
-6. <a name="11.6"></a>WHEN a widget is tapped, the system SHALL open the Graph ([platform 6.7](../platform/requirements.md#6.7)).  
+5. <a name="11.5"></a>A widget MAY read the stored LibreLinkUp credentials ([platform 3.2](../platform/requirements.md#3.2)) and fetch readings itself WHILE LibreLinkUp is the selected `cgm` connection (5.8); its requests SHALL count toward the limits of 5.4 and 5.5 together with the app's, and what it fetches SHALL be shown by the widgets at once and stored by the app under sections 2 and 7 when the app next runs, so that a widget and Home agree (8.3) and no fetched reading is lost. A widget SHALL make no other network request. WHILE it can get nothing newer, it SHALL show the state it last had, aged under 11.4.  
+6. <a name="11.6"></a>Every layout SHALL carry one refresh control: a button showing the system refresh symbol (`arrow.clockwise`) alone, with no word, or the whole widget where the layout has no room for the button. WHEN it is tapped, the widget SHALL refresh in place from the stored readings, without opening the app, so that one tap always shows the latest stored reading whatever the system's refresh allowance. WHERE a layout cannot carry such an action, the tap SHALL open the Graph ([platform 6.7](../platform/requirements.md#6.7)).  
 7. <a name="11.7"></a>A widget SHALL carry no source state, error, privacy or disclaimer copy.  
 
 | Layout | Adds to 11.1 |
@@ -194,7 +193,7 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 | Lock Screen, circular | nothing |
 | Lock Screen, rectangular | nothing |
 | Lock Screen, rectangular with chart | the `cgm` readings of the last 3 hours as a line |
-| Home Screen, small (also StandBy) | nothing |
+| Home Screen, small (also StandBy) | three buttons, `Carbs`, `Insulin` and `Capture`, each opening that destination in the app ([platform 6.7](../platform/requirements.md#6.7)) |
 
 ### 12. Glucose settings
 

@@ -32,13 +32,27 @@ The **suggested dose** is the figure Medata calculates; it is never a record. An
 
 **Acceptance Criteria:**
 
-1. <a name="1.1"></a>The suggested dose SHALL be computed from four terms, each rounded to one decimal place of a unit, half away from zero, before it is used: meal coverage (2.3); the activity reduction (3.2, 3.4); the glucose correction (4.2); and net insulin on board (5.4).  
-2. <a name="1.2"></a>The suggested dose SHALL be meal coverage, less the activity reduction, plus the glucose correction, less net insulin on board, or 0 U if that is negative, rounded once to whole units, half away from zero (`3.5` gives 4 U, `0.4` gives 0 U).  
+1. <a name="1.1"></a>The suggested dose SHALL be computed from five terms, each rounded to one decimal place of a unit, half away from zero, before it is used: meal coverage (2.3); the activity reduction (3.2, 3.4); the glucose correction (4.2); insulin remaining (5.4); and carbohydrate not yet covered (5.4).  
+2. <a name="1.2"></a>The suggested dose SHALL be meal coverage, less the activity reduction, plus the glucose correction, less insulin remaining, plus carbohydrate not yet covered, or 0 U if that is negative, rounded once to whole units, half away from zero (`3.5` gives 4 U, `0.4` gives 0 U). Nothing else SHALL enter it, and no term SHALL be limited, floored or dropped before the five are added.  
 3. <a name="1.3"></a>For a correction, meal coverage SHALL be 0 U, the activity reduction SHALL be as 3.4 gives, and the reference instant SHALL be the present moment. WHERE there is a subject and its carbohydrate total is absent, the system SHALL produce no suggested dose; [estimation](../estimation/) defines when a meal's total is absent.  
 4. <a name="1.4"></a>IF an input to the activity reduction, the glucose correction or net insulin on board is absent, THEN that term SHALL be 0 U and the remaining terms SHALL still be computed.  
 5. <a name="1.5"></a>The same subject, reference instant, recorded events and settings SHALL always give the same suggested dose.  
 6. <a name="1.6"></a>The calculation SHALL use only records and settings on the device and SHALL give its result with no network connection.  
 7. <a name="1.7"></a>Every suggested dose shown SHALL be computed from the events and settings as they stand when it is shown; computing one SHALL write nothing.  
+
+The whole calculation, in the order it is done:
+
+| Step | Term | How it is worked out | Example |
+| --- | --- | --- | --- |
+| 1 | Meal coverage | carbohydrate ÷ the band's ratio | 60 g ÷ 5.0 g/U = `12.0` |
+| 2 | − Activity reduction | meal coverage × the greatest reduction in the lookback | 12.0 × 10 % = `1.2` |
+| 3 | + Glucose correction | (reading − target) ÷ the band's sensitivity | (9.5 − 6.0) ÷ 2.5 = `1.4` |
+| 4 | − Insulin remaining | each earlier bolus × the fraction of it still active, added up | 4 U × 0.450 = `1.8` |
+| 5 | + Carbohydrate not yet covered | the units each earlier meal or intake needed × the same fraction at its age, added up | 2.0 U × 0.450 = `0.9` |
+| 6 | Result | the five added, then 0 if negative | 12.0 − 1.2 + 1.4 − 1.8 + 0.9 = `11.3` |
+| 7 | Suggested dose | rounded once to whole units | `11 U` |
+
+In the example a 20 g snack two hours ago (2.0 U at 10.0 g/U) was dosed with 4 U: 1.8 U of that bolus is still active, of which 0.9 U is still needed by the snack, so 0.9 U counts against this dose.
 
 ### 2. Bands and ratios
 
@@ -46,8 +60,8 @@ The **suggested dose** is the figure Medata calculates; it is never a record. An
 
 **Acceptance Criteria:**
 
-1. <a name="2.1"></a>The day SHALL be divided into four bands by the local hour of the device's current time zone: overnight 00:00 up to 06:00, breakfast 06:00 up to 11:00, lunch 11:00 up to 16:00 and dinner 16:00 up to 24:00. A boundary hour belongs to the band it starts.  
-2. <a name="2.2"></a>The band SHALL be that of the subject's time.  
+1. <a name="2.1"></a>The day SHALL be divided into four bands by local hour: overnight 00:00 up to 06:00, breakfast 06:00 up to 11:00, lunch 11:00 up to 16:00 and dinner 16:00 up to 24:00. A boundary hour belongs to the band it starts.  
+2. <a name="2.2"></a>The band of a stored meal, intake or other record SHALL be taken from its time in the time zone stored on it ([records 1.7](../records/requirements.md#1.7)), so that a record keeps its band wherever the phone later is; the band of a new entry and of the present moment SHALL be taken in the device's current time zone. The ratio SHALL be that of the band of the subject's time.  
 3. <a name="2.3"></a>Meal coverage SHALL be the subject's carbohydrate total in grams divided by the band's ratio in g/U.  
 4. <a name="2.4"></a>Each band SHALL have one ratio from 1.0 to 60.0 g/U to one decimal place; until the user sets it, it SHALL be 10.0 g/U for overnight, lunch and dinner and 5.0 g/U for breakfast.  
 
@@ -69,7 +83,7 @@ The **suggested dose** is the figure Medata calculates; it is never a record. An
 **Acceptance Criteria:**
 
 1. <a name="4.1"></a>The reading used SHALL be the current glucose at the reference instant, as [glucose](../glucose/) defines it for any instant, provided its time is no more than 30 minutes before that instant.  
-2. <a name="4.2"></a>The glucose correction SHALL be the reading less the correction target, divided by the sensitivity of the band the reference instant falls in (2.1); it MAY be negative.  
+2. <a name="4.2"></a>The glucose correction SHALL be the reading less the correction target, divided by the sensitivity of the band the reference instant falls in (2.2); it MAY be negative.  
 3. <a name="4.3"></a>The correction target SHALL be one value from 4.0 to 10.0 mmol/L. Each band SHALL have one sensitivity from 0.1 to 20.0 mmol/L per U. Each is to one decimal place and SHALL be absent until the user sets it, and the user SHALL be able to clear it.  
 4. <a name="4.4"></a>WHERE the correction target, the band's sensitivity or a reading meeting 4.1 is absent, the glucose correction is absent (1.4).  
 
@@ -82,9 +96,9 @@ The **suggested dose** is the figure Medata calculates; it is never a record. An
 1. <a name="5.1"></a>The fraction of a bolus insulin dose remaining `t` minutes after its time SHALL be 1 for `t ≤ 0`, 0 for `t ≥ 360`, and otherwise `1 − S(1 − a)((t² ÷ (τ · 360 · (1 − a)) − t ÷ τ − 1) · e^(−t ÷ τ) + 1)`, where the peak is 75 minutes, the duration is 360 minutes, `τ = 75(1 − 75 ÷ 360) ÷ (1 − 2 · 75 ÷ 360)`, `a = 2τ ÷ 360` and `S = 1 ÷ (1 − a + (1 + a) · e^(−360 ÷ τ))`.  
 2. <a name="5.2"></a>The fraction remaining SHALL be 0.930 at 30 minutes, 0.694 at 75, 0.450 at 120, 0.208 at 180, 0.073 at 240 and 0.014 at 300, each within 0.001.  
 3. <a name="5.3"></a>A bolus insulin dose SHALL count only if its time is at or before the reference instant and less than 360 minutes before it; basal insulin doses SHALL NOT count.  
-4. <a name="5.4"></a>**Net insulin on board** SHALL be the sum, over every bolus insulin dose that counts (5.3), of units multiplied by fraction remaining; less the sum, over every stored meal and intake other than the subject whose time is at or before the reference instant and less than 360 minutes before it, of the units it needed, multiplied by the fraction of 5.1 remaining at the time since it. The units a meal or intake needed SHALL be its meal coverage (2.3) from its displayed carbohydrate total, less its activity reduction (3.2), both worked out with its own time as the reference instant. No dose, meal or intake SHALL be left out because of what it was taken for.  
+4. <a name="5.4"></a>**Insulin remaining** SHALL be the sum, over every bolus insulin dose that counts (5.3), of its units multiplied by its fraction remaining. **Carbohydrate not yet covered** SHALL be the sum, over every stored meal and intake other than the subject whose time is at or before the reference instant and less than 360 minutes before it, of the units it needed multiplied by the fraction of 5.1 remaining at the time since it. The units a meal or intake needed SHALL be its meal coverage (2.3) from its displayed carbohydrate total, less its activity reduction (3.2), each rounded as 1.1 says and both worked out with its own time as the reference instant. Each sum SHALL be added up unrounded and then rounded once (1.1). **Net insulin on board** is insulin remaining less carbohydrate not yet covered. No dose, meal or intake SHALL be left out because of what it was taken for.  
 5. <a name="5.5"></a>A bolus the assumed usual meal covers (14.2) SHALL have the usual meal's grams counted in 5.4 as an intake at that bolus's time.  
-6. <a name="5.6"></a>Net insulin on board SHALL enter 1.2 with its sign. Where it is negative, which is carbohydrate recorded and not yet covered by insulin, it raises the suggested dose, and a negative glucose correction SHALL count against it in full.  
+6. <a name="5.6"></a>The two sums SHALL enter 1.2 as separate terms. Where carbohydrate not yet covered is the greater, net insulin on board is negative and raises the suggested dose, and a negative glucose correction SHALL count against it in full.  
 7. <a name="5.7"></a>A suggested dose SHALL be computed only from recorded events and settings: it SHALL NOT read any earlier suggested dose, snapshot or term.  
 
 ### 6. Suggested dose
@@ -95,7 +109,7 @@ The **suggested dose** is the figure Medata calculates; it is never a record. An
 
 1. <a name="6.1"></a>Meal review, meal detail and the carbohydrate amount form SHALL show the suggested dose for the carbohydrate total they show, as whole units (`4 U`, and `0 U` when it is zero), with no action from the user. The insulin sheet for a new bolus SHALL show the correction's suggested dose the same way WHILE no carbohydrate source applies (8.3) and the glucose correction is not absent (4.4), `0 U` included, so that insulin already on board is seen before more is taken. No other surface SHALL show one.  
 2. <a name="6.2"></a>WHERE there is no suggested dose (1.3), none SHALL be shown.  
-3. <a name="6.3"></a>The suggested dose SHALL be one pill, the dose pill of [meal-review.md](../platform/visual/pages/meal-review.md), the same element on all three surfaces. WHERE the subject is an estimated meal with a confidence tier ([estimation](../estimation/)), the pill SHALL be tinted by that tier; otherwise it SHALL be neutral.  
+3. <a name="6.3"></a>The suggested dose SHALL be one pill, the dose pill of [meal-review.md](../platform/visual/pages/meal-review.md), the same element on every surface 6.1 names. WHERE the subject is an estimated meal with a confidence tier ([estimation](../estimation/)), the pill SHALL be tinted by that tier; otherwise it SHALL be neutral.  
 4. <a name="6.4"></a>The suggested dose SHALL carry only the units and its symbol: no verb, range, advice or tier name. It SHALL NOT be drawn larger than the carbohydrate figure.  
 5. <a name="6.5"></a>On meal detail the suggested dose SHALL be labelled `suggested`, followed by `given N U` WHERE one or more bolus insulin doses have a time within 45 minutes, either side and inclusive, of the meal's time; N is their sum.  
 6. <a name="6.6"></a>WHILE a suggested dose is showing, a change to its carbohydrate total, to a recorded event or to an insulin setting SHALL be reflected in it within 300 ms on the reference device with 1,000,000 events stored.  
@@ -119,7 +133,7 @@ The **suggested dose** is the figure Medata calculates; it is never a record. An
 10. <a name="7.10"></a>WHERE the assumed usual meal covered a bolus (14.2), the working SHALL show one line for it, marked `assumed`, with the usual meal's grams and that bolus's units and time (`assumed usual meal 40 g · 6 U at 07:40`).  
 11. <a name="7.11"></a>For each stored meal or intake with carbohydrate above 0 g, other than the subject, whose time is within 360 minutes before the reference instant and which has no bolus insulin dose within 45 minutes of it either side, the working SHALL show one line naming it (`no bolus recorded for 60 g at 13:05`). Nothing SHALL be assumed for it; its carbohydrate is already counted as not yet covered (5.4).  
 12. <a name="7.12"></a>WHEN a `no bolus recorded` line is tapped, the system SHALL open the insulin sheet for a new bolus with its time set to that meal's or intake's time and its value as the table in section 8 gives; the user MAY change both, and saving SHALL write an ordinary insulin dose at the time shown.  
-13. <a name="7.13"></a>The working SHALL show net insulin on board as two lines: the insulin remaining, with each bolus behind it, and the carbohydrate not yet covered, in units, with each meal or intake behind it and its grams, ratio and any activity reduction.  
+13. <a name="7.13"></a>The working SHALL show net insulin on board as its two terms (1.1), one line each: insulin remaining, with each bolus behind it, its units, time and fraction remaining; and carbohydrate not yet covered, in units, with each meal or intake behind it and its grams, ratio, any activity reduction and fraction remaining.  
 
 ### 8. Insulin sheet opening value
 
@@ -129,15 +143,15 @@ The **suggested dose** is the figure Medata calculates; it is never a record. An
 
 1. <a name="8.1"></a>The insulin mode SHALL open with the kind bolus, or with the schedule's kind when opened by `Adjust` (11.6).  
 2. <a name="8.2"></a>For a new insulin dose, the opening value SHALL be the first source in the table below that applies to the kind showing, and the line beneath the value SHALL name that source.  
-3. <a name="8.3"></a>The carbohydrate source SHALL apply only to bolus and only WHILE the most recently recorded meal or intake was recorded no more than 45 minutes ago, no bolus insulin dose has been saved since, and its suggested dose, computed as the sheet opens with the present moment as reference instant, is 1 U or more. Recorded means stored by `Record` on the meal review or by saving a new intake. A suggested dose above 60 U SHALL give 60.  
+3. <a name="8.3"></a>The carbohydrate source SHALL apply only to bolus and only WHILE the stored meal or intake with the latest time has a time no more than 45 minutes before the present moment, no bolus insulin dose has a time after it, and its suggested dose, computed as the sheet opens with the present moment as reference instant, is 1 U or more. A suggested dose above 60 U SHALL give 60.  
 4. <a name="8.4"></a>WHEN the user switches kind before changing the value, the value and source SHALL be chosen again for the new kind; once the user has changed the value, the source line SHALL read `U` and a switch of kind SHALL keep the value.  
 5. <a name="8.5"></a>WHEN the sheet opens on a stored insulin dose for editing, it SHALL name no source.  
-6. <a name="8.6"></a>WHEN a meal has been written by `Record` on the meal review, or a new intake by saving the amount form or tapping a preset, and its suggested dose is 1 U or more, the system SHALL open the insulin sheet for a new bolus as that surface closes, with the carbohydrate source's value (8.3); dismissing the sheet SHALL write nothing, and the opening value SHALL stay available under 8.3. Editing a stored intake SHALL NOT open it.  
+6. <a name="8.6"></a>WHEN a meal has been written by `Record` on the meal review, or a new intake by saving the amount form or tapping a preset, and its time is no more than 45 minutes before the present moment, and its suggested dose is 1 U or more, the system SHALL open the insulin sheet for a new bolus as that surface closes, with the carbohydrate source's value (8.3); a meal or intake timed earlier than that, as one entered afterwards for a low (15.3), SHALL NOT open it; dismissing the sheet SHALL write nothing, and the opening value SHALL stay available under 8.3. Editing a stored intake SHALL NOT open it.  
 
 | Order | Source | Value | Source line |
 | --- | --- | --- | --- |
 | 1 | Opened by `Adjust`, for the schedule's kind | The schedule's units | `scheduled basal` or `scheduled bolus` |
-| 2 | Opened from a `no bolus recorded` line (7.12) | That meal's or intake's suggested dose, computed with its own time as the reference instant; 60 where it is above 60 U | `for 60 g at 13:05` |
+| 2 | Opened from a `no bolus recorded` line (7.12), and that meal's or intake's suggested dose, computed with its own time as the reference instant, is 1 U or more | That suggested dose; 60 where it is above 60 U | `for 60 g at 13:05` |
 | 3 | Carbohydrate (8.3) | That subject's suggested dose | `from 60 g at 5 g/U`, followed by the meal's markers that the working shows (7.7) |
 | 4 | Correction: kind bolus, and the correction's suggested dose is 1 U or more | The correction's suggested dose; 60 where it is above 60 U | `correction from 12.4` |
 | 5 | A stored insulin dose of that kind exists | The units of the one with the latest time | `last bolus` or `last basal` |
@@ -152,7 +166,7 @@ The **suggested dose** is the figure Medata calculates; it is never a record. An
 1. <a name="9.1"></a>WHEN a new bolus insulin dose is saved from a sheet whose opening value came from the carbohydrate source, the correction source or a `no bolus recorded` line (7.12), whatever units were saved, the system SHALL store with it the calculation as it stood when the sheet opened.  
 2. <a name="9.2"></a>The snapshot SHALL hold: the version of the calculation rule; the subject's identity, time and carbohydrate total; the reference instant; the band, its ratio and whether the ratio was a default; the glucose reading with its time and provenance (`cgm` or `bgl`); the correction target, and the sensitivity with its band; the activity reduction percentage, the lookback and the identities of the activities behind it; net insulin on board as its two sums (5.4) with the doses, meals and intakes behind them; every term; each absent input; each bolus the assumed usual meal covered (14.2), with the usual meal's grams; the result before rounding; and the whole-unit suggested dose.  
 3. <a name="9.3"></a>A basal insulin dose, and an insulin dose saved from any other source, SHALL have no snapshot.  
-4. <a name="9.4"></a>A snapshot SHALL NOT change once stored: editing its insulin dose ([records 8.1](../records/requirements.md#8.1)), and changing or deleting the meal, intake, glucose reading or activities it names, SHALL leave it as it is.  
+4. <a name="9.4"></a>A snapshot SHALL NOT change once stored: editing its insulin dose ([records 8.1](../records/requirements.md#8.1)), and changing the meal, intake, glucose reading or activities it names, SHALL leave it as it is. Deleting one of them removes the snapshot (13.4).  
 5. <a name="9.5"></a>Editing a stored insulin dose SHALL create no snapshot and SHALL leave its link to a scheduled-dose occurrence (11.5) as it is.  
 6. <a name="9.6"></a>A version of the calculation rule SHALL identify one set of the rules in sections 1 to 5; two builds whose rules differ SHALL write different versions.  
 
@@ -195,7 +209,7 @@ The **suggested dose** is the figure Medata calculates; it is never a record. An
 1. <a name="12.1"></a>WHEN an occurrence becomes due, the system SHALL deliver a local notification naming its units and kind (`15 U basal`) and carrying nothing else. An occurrence logged before its due time SHALL deliver none.  
 2. <a name="12.2"></a>WHILE the occurrence is outstanding, the notification SHALL repeat at the reminder interval until the repeat count is reached. The interval SHALL be from 5 to 240 minutes in steps of 5, 30 until the user sets it; the repeat count SHALL be from 0 to 12, 4 until the user sets it; both apply to every schedule.  
 3. <a name="12.3"></a>WHEN an occurrence stops being outstanding, the system SHALL deliver no further notification for it and SHALL remove those already delivered.  
-4. <a name="12.4"></a>The notification SHALL offer `Log`, which acts as 11.5 without opening the app, and `Adjust`, which opens the app as 11.6 ([platform 6.12](../platform/requirements.md#6.12)); tapping the notification itself SHALL open Home.  
+4. <a name="12.4"></a>The notification SHALL offer `Log`, which acts as 11.5 without opening the app, and `Adjust`, which opens the app as 11.6 ([platform 6.7](../platform/requirements.md#6.7), [platform 6.10](../platform/requirements.md#6.10)); tapping the notification itself SHALL open Home.  
 5. <a name="12.5"></a>IF the write behind a notification's `Log` fails, THEN the remaining reminders for that occurrence SHALL still be delivered.  
 6. <a name="12.6"></a>Reminders SHALL be delivered with the app not running, for at least `min(7, ⌊64 ÷ (schedules on × (repeat count + 1))⌋)` days after the app was last opened.  
 7. <a name="12.7"></a>Notifications SHALL be ordinary local notifications: none SHALL be time-sensitive or critical, and none SHALL be sent from off the device.  
@@ -204,13 +218,14 @@ The **suggested dose** is the figure Medata calculates; it is never a record. An
 
 ### 13. Deletion
 
-**User Story:** As a user, I want a deleted insulin dose to take its dosing data with it, so that nothing about it is left behind.
+**User Story:** As a user, I want a deleted record to take the dosing data that holds it, so that nothing about it is left behind.
 
 **Acceptance Criteria:**
 
 1. <a name="13.1"></a>WHEN an insulin dose is deleted ([records 10.8](../records/requirements.md#10.8)), the system SHALL remove its snapshot and its link to a scheduled-dose occurrence, and nothing else.  
 2. <a name="13.2"></a>The occurrence a deleted insulin dose had logged SHALL stay ended (11.4): no card and no reminder SHALL return.  
 3. <a name="13.3"></a>WHEN a scheduled dose is deleted, the system SHALL end its outstanding occurrence (11.4, 12.3); the insulin doses logged from it SHALL stay, each keeping the due time it was logged against.  
+4. <a name="13.4"></a>WHEN a meal, intake, glucose reading or activity is deleted ([records 10.8](../records/requirements.md#10.8)), the system SHALL remove every snapshot that names it, whole, and SHALL change nothing else: the insulin dose the snapshot belonged to SHALL stay, with its units, time and link to a scheduled-dose occurrence, and so SHALL every other record the snapshot named.  
 
 ### 14. Assumed usual meal
 
@@ -234,7 +249,7 @@ A **low** is a run of readings, of either provenance, below the target range's l
 
 1. <a name="15.1"></a>A low SHALL be unanswered WHILE no meal, and no intake with carbohydrate above 0 g, has a time from the low's time until 30 minutes after its last reading, and the user has not dismissed it (15.4).  
 2. <a name="15.2"></a>WHILE a low is unanswered, and from 30 minutes to 24 hours after its time, Home SHALL show one line naming it (`low at 04:10 · add what you had`), below any scheduled-dose card (11.8). With several, Home SHALL show one line each, latest first.  
-3. <a name="15.3"></a>WHEN the line is tapped, the system SHALL open the entry sheet in carbohydrate mode with its time set to the low's time ([records 2.2](../records/requirements.md#2.2)); an intake saved from it is an ordinary intake and enters net insulin on board from its own time (5.4).  
-4. <a name="15.4"></a>The line SHALL carry a second control, `noeat`, which dismisses it; the system SHALL keep that choice for that low under the same value, `noeat`, SHALL show it nowhere, and SHALL include it in the export archive.  
+3. <a name="15.3"></a>WHEN the line is tapped, the system SHALL open the entry sheet in carbohydrate mode with its time set to the low's time, which the user MAY change ([records 2.2](../records/requirements.md#2.2)) and at which a preset tapped there is stored ([records 4.3](../records/requirements.md#4.3)); an intake saved from it is an ordinary intake and enters net insulin on board from its own time (5.4).  
+4. <a name="15.4"></a>The line SHALL carry a second control, `noeat`, which dismisses it. The system SHALL keep that choice as one small record of its own, not an event: the value `noeat` with the time of the low's first reading. A low SHALL count as dismissed WHILE such a record's time lies from the low's time to its last reading, so the choice holds if the target range is changed. The record SHALL be shown nowhere, SHALL be in the export archive ([records 12.1](../records/requirements.md#12.1)), and SHALL be removed when the reading at its time is deleted, singly or in bulk ([records 10.8](../records/requirements.md#10.8)).  
 5. <a name="15.5"></a>The line SHALL deliver no notification, sound or haptic, and SHALL carry no other copy.  
 6. <a name="15.6"></a>The line SHALL follow the stored readings and records ([records 1.4](../records/requirements.md#1.4)): it SHALL go when the low is answered or its readings are deleted, with no action from the user.  
