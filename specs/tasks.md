@@ -26,7 +26,7 @@
 - [ ] 3. glucose spec
   - Sources: _source/data.md sections 8, 9; _source/integrations.md sections 1, 2, 4, 5, 6; _source/frontend.md sections 2, 11.2-11.5, 12.2
   - Provenance values in data are `cgm` and `bgl` (_source/ says `sensor` and `blood`); do not expand or explain the acronyms anywhere
-  - One `cgm` reading is stored per 5-minute mark, though the Libre 3+ gives one a minute; the records bounds (records 9.8, 10.12, 11.14) assume it
+  - Every `cgm` reading the Libre 3+ gives is stored, one a minute; the records bounds (records 9.8, 10.12, 11.14) assume it
   - Owns: a widget that cannot read credentials shows its last stored state; Apple Health hides read denial and cannot be read while the phone is locked
   - The sensor is the FreeStyle Libre 3+ (not the Libre 2+). A spare disposable Libre 3+ is available for capturing its Bluetooth traffic, to work out the direct connection; that capture needs the developer and the sensor, so it is an early task for the developer in the glucose task list; it does not hold up the glucose design or any other task that can proceed without it
   - Adopt and update the existing direct-sensor work instead of starting again: ~/repos/medata/specs/data/cgm-direct/ (requirements, design, prerequisites, tasks, decisions), ~/repos/medata/docs/agent-notes/libre3-direct-ble.md (feasibility; out of date), ~/repos/medata/docs/research/libre-rea.md. It splits the work into a Bluetooth heartbeat that wakes the cloud fetch (proven) and on-device decryption of the value. Those notes are out of date: on-device decryption is not blocked, the tools for it are in hand, and what remains is the instruction and process for it
@@ -40,7 +40,7 @@
   - Glucose provenance in the working and the calculation snapshot is `cgm` or `bgl`
   - State band hours, the IOB curve and every constant in this spec; do not define anything by reference to medreg
   - Dosing parameters are typed by the user in Settings; no import
-  - [ ] 4.1. requirements.md approved
+  - [x] 4.1. requirements.md approved
   - [ ] 4.2. design.md approved
   - [ ] 4.3. tasks.md approved
 

@@ -30,3 +30,16 @@
 - `docs/references.md` is the audit record of external sources: full citation, what was read and when (`Read` or `Abstract only`), and a table tying each source to requirement numbers. It also lists rules with no published source. A decision log cites it by number rather than repeating citations.
 - On `refresh` it holds dosing only (D1 to D5). Estimation, dataset and library references are still in `docs/references.md` on `research` and are to be carried across when the rewrite closes.
 - J Diabetes Sci Technol full text cannot be fetched by machine (PMC and Europe PMC both refuse); abstracts come from `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=DOI:<doi>&resultType=core&format=json`. Never attribute a claim to a paper's body on the strength of its abstract.
+
+## Glucose granularity (2026-12-06)
+
+- Every `cgm` reading the sensor gives is stored, one a minute; duplicates match per wall-clock minute (glucose 2.1, Q3). Size bounds follow: 1,000,000 events (records 9.8, 10.12; dosing 6.6) and 45,000 readings a month on the Graph (records 11.14). The time limits were carried over unchanged from the 5-minute figures and are unproven at this size; check them at design.
+- Every event stores the time zone it was written in (records 1.7). Scheduled doses: `Log` is timed at the tap, due time kept beside it (dosing 11.5); a hand-recorded dose of the same kind logs the occurrence from 60 minutes early, and asks from 60 minutes to 6 hours early (11.9, 11.10).
+
+## Dosing changes 2026-12-07
+
+- Sensitivity is per band (dosing 4.2, 4.3), on the same four fixed bands as the ratios; the correction target is one value.
+- The suggested dose has one floor at 0 U after all four terms are added (1.2, 5.8, Q35). There is no subtotal term and no limit on net insulin on board any more. A negative glucose correction therefore offsets uncovered carbohydrate, which is what makes a treated low come out right.
+- Section 15: a low (run of readings under the target range's lower bound) with no carbohydrate recorded puts a silent line on Home; dosing owns it, glucose and README point to it. Inferring unrecorded carbohydrate from glucose rise is a named non-goal (Q37, dawn rise confound).
+- `docs/dosing-fit-targets.md` lists what the dose rules simplify and what data is kept to fit each from the user's records later (carbohydrate curve, additivity, sensitivity at high glucose, lows, dawn rise, basal timing, exercise). Add a row whenever a dosing edge case is deferred to "fit it later". `docs/references.md` D6 to D11 hold the evidence searched on 2026-12-07.
+- Alcohol (2026-12-07): an optional field on intakes and presets in standard drinks (records 3.2, 4.1, Q23); carbohydrate may be 0 g with it. It enters no calculation (dosing Q39). Rules that look for "a meal or intake" as carbohydrate (dosing 7.11, 15.1) say "carbohydrate above 0 g" so a spirit does not count.

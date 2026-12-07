@@ -44,7 +44,7 @@ Records is the event log and the surfaces that read and write it by hand: the en
 
 1. <a name="2.1"></a>The entry sheet SHALL have four modes — carbohydrate, insulin, glucose and activity — SHALL open in the mode its entry point names, and SHALL offer a menu that switches to another mode.  
 2. <a name="2.2"></a>Every mode's form SHALL offer the record's time, which the user MAY set earlier than now and SHALL NOT be able to set later; a new record whose time the user did not set SHALL be stored at the instant of saving.  
-3. <a name="2.3"></a>A number field SHALL take digits from the right against its fixed decimal places (glucose one; insulin, carbohydrate and minutes none), so `121` in glucose reads `12.1`; the delete key SHALL remove the rightmost digit, and removing the last SHALL leave the field empty. The insulin and glucose modes SHALL open with the number pad showing.  
+3. <a name="2.3"></a>A number field SHALL take digits from the right against its fixed decimal places (glucose and alcohol one; insulin, carbohydrate and minutes none), so `121` in glucose reads `12.1`; the delete key SHALL remove the rightmost digit, and removing the last SHALL leave the field empty. The insulin and glucose modes SHALL open with the number pad showing.  
 4. <a name="2.4"></a>WHEN a field already holds a value as the sheet opens, the first digit typed SHALL replace that value and a first press of delete SHALL empty the field.  
 5. <a name="2.5"></a>A keystroke that would take a number above its maximum SHALL be discarded.  
 6. <a name="2.6"></a>The save control SHALL be disabled until every required value is present and within its range.  
@@ -64,8 +64,8 @@ Records is the event log and the surfaces that read and write it by hand: the en
 **Acceptance Criteria:**
 
 1. <a name="3.1"></a>The carbohydrate mode SHALL open on the list of quick-add presets (section 4), followed by `Enter amount`, which shows the amount form.  
-2. <a name="3.2"></a>The amount form SHALL accept carbohydrate in whole grams from 1 to 999 and, optionally, protein and fat in whole grams from 0 to 999; a macro left empty SHALL be stored as absent and an entered `0` as zero.  
-3. <a name="3.3"></a>Saving SHALL write one intake event marked `manual`, with a save control labelled with the amount (`Save 62 g`).  
+2. <a name="3.2"></a>The amount form SHALL accept carbohydrate in whole grams from 1 to 999 and, optionally, protein and fat in whole grams from 0 to 999 and alcohol in standard drinks from 0.1 to 30.0 to one decimal place, one standard drink being 10 g of alcohol. WHERE alcohol is entered, carbohydrate MAY be 0 g. A macro left empty SHALL be stored as absent and an entered `0` as zero; alcohol left empty SHALL be stored as absent.  
+3. <a name="3.3"></a>Saving SHALL write one intake event marked `manual`, with a save control labelled with the amount (`Save 62 g`), and with the alcohol where it is entered (`Save 17 g · 2.2 std`).  
 4. <a name="3.4"></a>The amount form SHALL offer a second action that saves the entry and also creates a preset from it, asking only for the preset's name, with a label that names both.  
 
 ### 4. Quick-add presets
@@ -74,12 +74,12 @@ Records is the event log and the surfaces that read and write it by hand: the en
 
 **Acceptance Criteria:**
 
-1. <a name="4.1"></a>A preset SHALL hold a name of 1 to 40 characters, which MAY be emoji alone, a carbohydrate amount in whole grams from 1 to 999, and optional protein and fat; two presets MAY share a name.  
+1. <a name="4.1"></a>A preset SHALL hold a name of 1 to 40 characters, which MAY be emoji alone, a carbohydrate amount in whole grams from 1 to 999, and optional protein, fat and alcohol as 3.2 gives them, with carbohydrate from 0 where alcohol is held; two presets MAY share a name.  
 2. <a name="4.2"></a>The preset list SHALL be in alphabetical order of name.  
 3. <a name="4.3"></a>WHEN a preset is tapped, the system SHALL write one intake event marked `quick add` with the preset's values at that instant, with no confirmation, and SHALL close the sheet once the write has succeeded; the insulin sheet then opens where [dosing 8.6](../dosing/requirements.md#8.6) says. The preset list offers no time.  
 4. <a name="4.4"></a>From the preset list the user SHALL be able to add, rename, change and delete presets.  
 5. <a name="4.5"></a>Changing or deleting a preset SHALL NOT change any event written from it.  
-6. <a name="4.6"></a>WHEN storage is first created, it SHALL hold the presets `A pint` 17 g, `🥣 Weetbix` 37 g and `Chips` 40 g; a preset the user deletes SHALL NOT return.  
+6. <a name="4.6"></a>WHEN storage is first created, it SHALL hold the presets `A pint` 17 g with 2.2 standard drinks, `🥣 Weetbix` 37 g and `Chips` 40 g; a preset the user deletes SHALL NOT return.  
 7. <a name="4.7"></a>A preset created from a meal SHALL take the carbohydrate total the meal displays at that moment, with no macros, and SHALL keep no reference to the meal: changing or deleting the meal leaves the preset as it is.  
 
 ### 5. Insulin entry
@@ -137,12 +137,12 @@ Records is the event log and the surfaces that read and write it by hand: the en
 5. <a name="9.5"></a>A record that arrives or changes while Records is showing SHALL take its place under 9.1 and 9.3. WHILE the list is scrolled away from its top, the topmost visible record SHALL keep its position on screen unless that record is removed.  
 6. <a name="9.6"></a>Outside `Select`, a meal row SHALL open meal detail, an editable record's row SHALL open its editor (8.1), a collapsed row SHALL open as 9.4 describes, and every other row SHALL open nothing.  
 7. <a name="9.7"></a>WHEN no record matches the filter, or none exists, Records SHALL show an empty state titled `No records` with no description or action.  
-8. <a name="9.8"></a>With 200,000 events stored (about two years of `cgm` readings at one every five minutes), Records SHALL show its first rows within 1 second of the tab being selected on the reference device.  
+8. <a name="9.8"></a>With 1,000,000 events stored (about two years of `cgm` readings at one a minute), Records SHALL show its first rows within 1 second of the tab being selected on the reference device.  
 
 | Type | Value line |
 | --- | --- |
 | Meal | Carbohydrate total and plate mass, `47 g carbs · ≈ 214 g`, with the markers [estimation](../estimation/) defines |
-| Intake | `30 g` and `manual` or `quick add` |
+| Intake | `30 g` and `manual` or `quick add`; where alcohol is recorded, the standard drinks after the grams, `17 g · 2.2 std` |
 | Insulin | `12 U` and `Bolus` or `Basal` |
 | Glucose | `6.2 mmol/L` and `cgm` or `bgl` |
 | Activity | The kind and, where recorded, the duration, `Walk 45 min` |
@@ -164,7 +164,7 @@ Records is the event log and the surfaces that read and write it by hand: the en
 9. <a name="10.9"></a>IF something belonging to a deleted event could not be removed with it, THEN the system SHALL NOT show, export or send any of it, and SHALL retry its removal at each launch until it is gone.  
 10. <a name="10.10"></a>Deletion SHALL NOT remove presets or settings.  
 11. <a name="10.11"></a>IF a deletion fails, THEN no record SHALL be removed and Records SHALL say that the delete failed.  
-12. <a name="10.12"></a>With 200,000 events stored, the count in `Delete by Date…` SHALL follow a date change within 300 ms, and after `Delete All Records…` is confirmed Records SHALL show its empty state within 3 seconds, on the reference device.  
+12. <a name="10.12"></a>With 1,000,000 events stored, the count in `Delete by Date…` SHALL follow a date change within 300 ms, and after `Delete All Records…` is confirmed Records SHALL show its empty state within 3 seconds, on the reference device.  
 
 ### 11. Graph
 
@@ -185,7 +185,7 @@ Records is the event log and the surfaces that read and write it by hand: the en
 11. <a name="11.11"></a>WHILE the period holds no glucose reading, the chart SHALL show the other series and the label `no glucose data`.  
 12. <a name="11.12"></a>In the Day range, the Graph SHALL list that day's meals, intakes and doses below the chart; a meal row SHALL open meal detail and the other rows SHALL open nothing. With none it SHALL show an empty state titled `No records`.  
 13. <a name="11.13"></a>The Graph SHALL offer no deletion and no entry.  
-14. <a name="11.14"></a>WHEN the period or the recorded data changes, the chart SHALL show the new state within 300 ms on the reference device for a month holding 9,000 glucose readings.  
+14. <a name="11.14"></a>WHEN the period or the recorded data changes, the chart SHALL show the new state within 300 ms on the reference device for a month holding 45,000 glucose readings.  
 
 ### 12. Export
 

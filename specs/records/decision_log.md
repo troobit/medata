@@ -19,11 +19,12 @@
 | Q14 | 2026-12-04 | A collapsed run of `cgm` readings does not cross midnight | A run is then at most a day's readings, however the filter is set |
 | Q15 | 2026-12-04 | No time zone is stored with an event | One user in one zone; times follow the device |
 | Q17 | 2026-12-04 | The export has no cancel control, and its database carries no trace of deleted records | A build is short; a deleted record must not leave the phone in an archive |
-| Q18 | 2026-12-04 | Size bounds assume one `cgm` reading every five minutes, about 105,000 a year | The glucose spec stores one reading per 5-minute mark |
+| Q18 | 2026-12-06 | Size bounds assume one `cgm` reading a minute, about 525,000 a year | The glucose spec stores every reading the sensor gives |
 | Q19 | 2026-12-04 | A preset's name may be emoji alone | A one-glyph label is the quickest to make and to find |
 | Q20 | 2026-12-04 | The `🥣 Weetbix` preset is 37 g: 2.5 Australian Weet-Bix (about 25 g carbohydrate) with one cup of milk (about 12 g) | The developer's usual serving |
 | Q21 | 2026-12-06 | The Graph plots every glucose reading at its own value in the Week and Month ranges too; no averaging, smoothing or thinning | The variance is what the user reads the longer ranges for |
 | Q22 | 2026-12-06 | Every event keeps the time zone it was written in (name and offset); it is stored and exported, never shown | Travel shifts meals, sleep and basal timing against the body's clock. With UTC alone a later analysis cannot tell a dose at local 07:30 from one taken mid-afternoon body time |
+| Q23 | 2026-12-07 | Alcohol is an optional field on a carbohydrate entry and on a preset, in standard drinks (10 g of alcohol each) to one decimal; carbohydrate may be 0 g when alcohol is entered. It is not its own record type. The seeded `A pint` holds 2.2 | A pint has both, and one tap on a preset records both at one time. Alcohol changes how glucose and a long-acting dose behave overnight, so it is recorded from the start; a separate type would need two entries per drink and more screens. Standard drinks are what the label on the drink gives |
 
 ## Decision 1: `cgm` readings collapse into runs in the Records timeline
 
@@ -32,7 +33,7 @@
 
 ### Context
 
-A sensor delivers a reading every five minutes, up to 288 a day. Listed one per row, they bury every meal, dose and activity in the timeline.
+A sensor delivers a reading every minute, up to 1,440 a day. Listed one per row, they bury every meal, dose and activity in the timeline.
 
 ### Decision
 

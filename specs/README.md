@@ -15,7 +15,7 @@ Each folder is one spec. Read them in this order; each builds on the ones above 
 | [platform/](platform/) | Builds and developer mode, storage, privacy, credentials, permissions, licences and About, module boundaries, the app shell (tabs, links, launchers, Settings), and the design system. Visual reference in [platform/visual/](platform/visual/MASTER.md). |
 | [records/](records/) | The event log; hand entry of carbohydrate, insulin, glucose and activity; quick-add presets; the Records timeline; the Graph; deletion; the export archive. |
 | [glucose/](glucose/) | Glucose sources (Apple Health, LibreLinkUp, the Libre sensor), ingestion and deduplication, current glucose and trend, Home, the glucose widgets. |
-| [dosing/](dosing/) | The dose calculation and its working, the suggested dose, dose-sheet seeds, insulin settings, scheduled doses and their reminders. |
+| [dosing/](dosing/) | The dose calculation and its working, the suggested dose, dose-sheet seeds, insulin settings, scheduled doses and their reminders, and the Home line asking what was eaten for a low. |
 | [estimation/](estimation/) | The capture surface, the on-device estimate (segmenter, geometry, food database, confidence, refusals), the meal record, review and corrections, meal detail, remote estimation. |
 | [training/](training/) | Everything that produces or judges what the estimator ships: datasets, training, export, calibration, the weighed benchmark, and the developer field loop. Mac and developer mode only. |
 

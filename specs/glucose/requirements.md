@@ -6,11 +6,10 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 
 ## Non-Goals
 
-- Alerts, alarms, warnings or advice of any kind about a reading.
+- Alerts, alarms, warnings or advice of any kind about a reading. The Home line asking what was eaten for a low is a prompt to record and belongs to [dosing](../dosing/requirements.md#15.1).
 - Correcting, smoothing or calibrating a reading; a value is stored as its source gave it.
 - Sensors other than the FreeStyle Libre 3+, and more than one paired sensor at a time.
 - A LibreLinkUp account that follows more than one person.
-- Showing a sensor reading more often than the one stored per 5-minute mark.
 - Glucose in mg/dL, on any surface.
 - Switching between the sensor and LibreLinkUp automatically, or reading from both at once.
 - Reading glucose from screenshots or any other image.
@@ -18,7 +17,7 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 - A widget fetching readings itself; widgets show what the app has stored.
 - Writing anything to Apple Health, LibreLinkUp or the sensor's own record.
 - Removing readings because a source later removed them or access was withdrawn.
-- Totals, averages, time-in-range or any other statistic.
+- Totals, averages, time in range or any other statistic on Home, the Graph, Records or the widgets. Time in range is what the app exists to improve, and it can be worked out from the stored readings and the target range; no screen for it is specified.
 - Hand entry of a reading, the Records timeline, the Graph and the act of deletion ([records](../records/)).
 - The glucose used in a dose calculation, its age limit, and what dosing shows on Home ([dosing](../dosing/)).
 
@@ -42,10 +41,10 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 
 **Acceptance Criteria:**
 
-1. <a name="2.1"></a>A `cgm` reading SHALL belong to the 5-minute wall-clock mark nearest its time, a reading exactly between two marks belonging to the later; at most one `cgm` reading SHALL be stored per mark.  
-2. <a name="2.2"></a>WHEN a `cgm` reading is delivered for a mark that already holds one, from any source, the system SHALL keep the stored reading's value, time, provenance and source and SHALL NOT store the new one.  
+1. <a name="2.1"></a>A `cgm` reading SHALL belong to the wall-clock minute nearest its time, a reading exactly between two minutes belonging to the later; at most one `cgm` reading SHALL be stored per minute, and every reading a source delivers for a minute that holds none SHALL be stored.  
+2. <a name="2.2"></a>WHEN a `cgm` reading is delivered for a minute that already holds one, from any source, the system SHALL keep the stored reading's value, time, provenance and source and SHALL NOT store the new one.  
 3. <a name="2.3"></a>WHEN a reading refused under 2.2 differs from the stored one by more than 0.3 mmol/L, the system SHALL mark the stored reading as disputed; Glucose settings SHALL show the number of stored readings so marked.  
-4. <a name="2.4"></a>A `bgl` reading SHALL be stored at its own time, off the marks, and SHALL NOT be compared with `cgm` readings for deduplication.  
+4. <a name="2.4"></a>A `bgl` reading SHALL be stored at its own time, whatever minute it falls in, and SHALL NOT be compared with `cgm` readings for deduplication.  
 5. <a name="2.5"></a>A `bgl` reading from Apple Health SHALL be stored at most once per Apple Health sample; hand-entered readings SHALL never be deduplicated.  
 
 ### 3. Sources

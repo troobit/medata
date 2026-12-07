@@ -4,9 +4,9 @@
 
 | ID | Date | Decision | Rationale |
 | --- | --- | --- | --- |
-| Q1 | 2026-12-04 | A `cgm` reading keeps the time it was taken; the 5-minute mark decides only whether it is stored | No reading is dated in the future, and age is counted from one time |
+| Q1 | 2026-12-04 | A `cgm` reading keeps the time it was taken; the minute it belongs to decides only whether it is stored | No reading is dated in the future, and age is counted from one time |
 | Q2 | 2026-12-04 | The first `cgm` reading delivered for a mark is kept, whichever source it came from | No source ranking to maintain; a stored value never changes |
-| Q3 | 2026-12-04 | From the sensor's one reading a minute, one is stored per mark, and current glucose changes at most every 5 minutes | Every value shown is a stored record; the records size bounds assume it |
+| Q3 | 2026-12-06 | Every reading the sensor gives is stored, one a minute; duplicates are matched per minute. Current glucose, the trend, the Graph and the widgets use all of them | Fast rises and falls after a meal or dose are lost at one reading in five, and nothing that could improve later analysis is discarded. The records size bounds are set for it ([records](../records/decision_log.md) Q18) |
 | Q4 | 2026-12-04 | A refused reading that differs by more than 0.3 mmol/L marks the stored reading as disputed; the count is of stored readings | The count then falls when those readings are deleted, so nothing outlives them |
 | Q5 | 2026-12-05 | Readings are not imported from Libre screenshots | User decision: LibreLinkUp's history and the sensor's own stored readings cover recent gaps with far less code. What is given up is history older than those two hold, which no other route brings in |
 | Q7 | 2026-12-04 | After a rate-limit signal LibreLinkUp is fetched at most every 15 minutes until the user reconnects | The vendor bans accounts that poll too often; the user decides when to return to 5 minutes |
@@ -22,6 +22,8 @@
 | Q18 | 2026-12-04 | Widgets make no request of their own and show only what the app has stored | A widget can then never disagree with Home about a reading, and needs no credentials |
 | Q19 | 2026-12-04 | A reading timed later than an instant is not current at that instant | One rule for now and for a past instant; only a clock difference can date a reading ahead, and it becomes current when its time arrives |
 | Q15 | 2026-12-04 | `No signal` appears after 3 minutes without a reading from the sensor | Two missed one-minute readings plus margin |
+| Q20 | 2026-12-06 | Time in range is not shown on Home, the Graph, Records or the widgets, and no screen for it is specified. If one is added it sits in a sub-menu with other figures, not on a main surface | It is the clinical driver for the app, but the main surfaces show readings and the target band only. Every `cgm` reading and the target range are stored, so the figure can be worked out at any time and nothing is lost by not showing it now |
+| Q21 | 2026-12-06 | Only the current target range is stored; no history of earlier ranges is kept | The range is expected to change rarely if at all, so a figure worked out for a past period uses the range as it stands now |
 
 ## Decision 1: A deleted reading is not stored again by a background source
 

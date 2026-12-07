@@ -23,12 +23,12 @@ No `specs/records/design.md` exists yet. The design was stopped before any of it
 | Deletion | Chunk `IN` lists below SQLite's bound-variable limit; one change notification per bulk operation. | 1.5, 10.12 |
 | Timeline | Runs are a view-model concern: computed from the filtered, ordered list, broken at local midnight and at any other listed record. Open state must be keyed by reading identity, not by row position, so a run stays open as readings join it and when it splits. | 9.3, 9.4 |
 | Timeline | Keeping the topmost visible record in place while rows are inserted above needs explicit scroll anchoring; default `List` behaviour should be verified early. | 9.5 |
-| Timeline | 200,000 events: the list cannot load every row. Page by time window, and compute run counts in SQL. | 9.8 |
+| Timeline | 1,000,000 events (one `cgm` reading a minute since 2026-12-06): the list cannot load every row. Page by time window, and compute run counts in SQL. | 9.8 |
 | Entry | Right-to-left digit entry must tell an empty field from a typed zero (macros), replace a prefilled value on the first digit, and reject only keystrokes above the maximum. One shared number field (listed in `visual/components.md` shared elements). | 2.3–2.6, 3.2 |
 | Entry | An edit keeps the event's time unless the user changes it; a new record with untouched time is stamped at save, not at sheet open. | 2.2, 8.2 |
 | Entry | Glucose and activity events need a stored mark (`manual`) to decide editability; insulin and intake are always editable. | 6.2, 7.3, 8.1 |
 | Presets | Seeded when storage is first created, not when the sheet is first opened; a deleted seed must not return, so seeding is tied to database creation, not to an empty table. | 4.6 |
-| Graph | 9,000 readings a month drawn without decimation. Series are computed once per data or range change, not per render. Gap rule: break the line where readings are over 15 minutes apart; an isolated reading is a point. | 11.2, 11.14 |
+| Graph | 45,000 readings a month drawn without decimation. Series are computed once per data or range change, not per render. Gap rule: break the line where readings are over 15 minutes apart; an isolated reading is a point. | 11.2, 11.14 |
 | Graph | Periods use the device's current time zone; a clock-change day is 23 or 25 hours. Activity spans end at the event's time and are clipped to the period; include activities that overlap the period's start. | 1.6, 11.6 |
 | Day and week | Monday-first week comes from the `en_IE` locale; fix the calendar explicitly so a device region does not change it. | 1.6 |
 
