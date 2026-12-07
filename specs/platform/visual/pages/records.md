@@ -38,8 +38,8 @@
 - **Row grammar:** a leading 20 pt-frame SF Symbol, a headline value line, and a caption timestamp (`en_IE`, medium date and short time).
   - **Meal** — `fork.knife` in `textSecondary`. The corrected carb total and the estimated plate mass: `47 g carbs · ≈ 214 g` (carbs headline monospaced, mass subheadline in `textSecondary`). A `corrected` capsule trails when the user made a correction; the model tag trails when a remote model set any of the meal's foods.
   - **Insulin** — `syringe` tinted `seriesInsulinBolus` or `seriesInsulinBasal` by kind. `12 U` and `Bolus` or `Basal`.
-  - **Glucose** — `drop.fill` in `seriesGlucose` for `cgm` and `seriesGlucoseBgl` for `bgl`. `6.2 mmol/L` (one decimal) and its provenance, `cgm` or `bgl`.
-  - **Collapsed `cgm` run** — `drop.fill` in `seriesGlucose`. `cgm · 31 readings`, the first and last times in the caption, and a disclosure chevron that turns when open. Opened, its readings list beneath it as ordinary glucose rows.
+  - **Glucose** — `drop.fill` in `seriesGlucose` for `cgm` and `seriesGlucoseBgl` for `bgl`. `6.2 mmol/L` (one decimal) in its status colour (`glucoseLow`, `glucoseInRange` or `glucoseHigh`) and its provenance, `cgm` or `bgl`.
+  - **Collapsed `cgm` run** — `drop.fill` in `seriesGlucose`. `cgm · 31 readings`, the first and last times in the caption, and a disclosure chevron that turns when open; no status colour. Opened, its readings list beneath it as ordinary glucose rows.
   - **Intake** — `carrot` in `textSecondary`. The value and `manual` or `quick add`.
   - **Activity** — the kind's own symbol in `seriesActivity`. The kind and duration (`45 min`); an unrecorded duration shows nothing.
 - **Filter:** a toolbar `Menu` (`line.3.horizontal.decrease`) of checkable items `Meals`, `Carbs`, `Insulin`, `bgl`, `cgm`, `Activity`; the symbol is filled while any item is off. A run of `cgm` readings never crosses midnight.

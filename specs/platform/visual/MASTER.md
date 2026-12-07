@@ -55,6 +55,11 @@ extension Color {
     static let placeholderBG      = Color(uiColor: .systemYellow)
     static let placeholderFG      = Color.black
 
+    // Glucose status of a glucose value on Home, the widgets and Records rows (glucose 10.3, 10.4)
+    static let glucoseLow         = Color(uiColor: .systemRed)    // below the target range
+    static let glucoseInRange     = Color(uiColor: .systemGreen)  // within it
+    static let glucoseHigh        = Color(uiColor: .systemOrange) // above it
+
     // Graph series
     static let seriesCarbs        = Color(uiColor: .systemGreen)
     static let seriesGlucose      = Color(uiColor: .systemRed)    // cgm readings

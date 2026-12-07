@@ -6,14 +6,14 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 
 ## Non-Goals
 
-- Alerts, alarms, warnings or advice of any kind about a reading. The Home line asking what was eaten for a low is a prompt to record and belongs to [dosing](../dosing/requirements.md#15.1).
+- Alerts, alarms, warnings or advice of any kind about a reading; the status colour of 10.4 is not one. The Home line asking what was eaten for a low is a prompt to record and belongs to [dosing](../dosing/requirements.md#15.1).
 - Correcting, smoothing or calibrating a reading; a value is stored as its source gave it.
 - Sensors other than the FreeStyle Libre 3+, and more than one paired sensor at a time.
 - A LibreLinkUp account that follows more than one person.
 - Glucose in mg/dL, on any surface.
 - Switching between the sensor and LibreLinkUp automatically, or reading from both at once.
 - Reading glucose from screenshots or any other image.
-- Any low, in-range or high status, glyph or colour for a reading; the target range is only the band the Graph shades.
+- A status glyph, label or wording for a reading, and colouring the Graph's glucose line by status; status is shown by colour alone (10.4), and on the Graph by the shaded band.
 - A widget fetching readings itself; widgets show what the app has stored.
 - Writing anything to Apple Health, LibreLinkUp or the sensor's own record.
 - Removing readings because a source later removed them or access was withdrawn.
@@ -150,13 +150,16 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 
 ### 10. Target range
 
-**User Story:** As a user, I want to set the target range the Graph shades, so that the band matches the range I am aiming for.
+**User Story:** As a user, I want to set my target range and see by colour whether my glucose is low, in range or high, so that a glance tells me where I am against the range I am aiming for.
 
 **Acceptance Criteria:**
 
 1. <a name="10.1"></a>The target range SHALL be from its lower bound to its upper bound, inclusive, 3.9 to 10.0 mmol/L until the user sets them; it is the band the Graph shades ([records 11.7](../records/requirements.md#11.7)).  
-2. <a name="10.2"></a>The user SHALL be able to set the lower bound from 3.0 to 6.0 mmol/L and the upper bound from 6.1 to 15.0 mmol/L, each to one decimal place, in Glucose settings; a change SHALL show on the Graph without further action and SHALL change no stored reading.  
-3. <a name="10.3"></a>No surface SHALL classify, mark or colour a reading by the target range.  
+2. <a name="10.2"></a>The user SHALL be able to set the lower bound from 3.0 to 6.0 mmol/L and the upper bound from 6.1 to 15.0 mmol/L, each to one decimal place, in Glucose settings; a change SHALL show on the Graph and in the status colour of every reading shown (10.4) without further action, and SHALL change no stored reading.  
+3. <a name="10.3"></a>A reading's status SHALL be low when its value is below the lower bound, high when it is above the upper bound, and in range otherwise.  
+4. <a name="10.4"></a>The current glucose value on Home and on every widget, and the value on every glucose row in Records ([records 9.9](../records/requirements.md#9.9)), SHALL be drawn in its status colour: red for low, green for in range, amber for high ([visual/MASTER.md](../platform/visual/MASTER.md)), however old the reading is.  
+5. <a name="10.5"></a>WHERE the system draws a widget without full colour, as on the Lock Screen or in a tinted Home Screen, the value SHALL be shown in the colour the system gives, with nothing added in place of the status colour.  
+6. <a name="10.6"></a>Status SHALL change nothing but that colour: no glyph, label, sound, notification or other copy SHALL follow from it.  
 
 ### 11. Home
 
@@ -164,7 +167,7 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 
 **Acceptance Criteria:**
 
-1. <a name="11.1"></a>Home's topmost and largest content SHALL be the current glucose in mmol/L to one decimal place, with its age, its provenance and, when a trend exists, the trend arrow, however old the reading is.  
+1. <a name="11.1"></a>Home's topmost and largest content SHALL be the current glucose in mmol/L to one decimal place, with its age, its provenance and, when a trend exists, the trend arrow, however old the reading is; the value is in its status colour (10.4).  
 2. <a name="11.2"></a>The age SHALL advance each minute with no new reading, and WHEN a reading is stored, changed or deleted Home SHALL follow ([records 1.4](../records/requirements.md#1.4)).  
 3. <a name="11.3"></a>WHILE no reading is stored, Home SHALL show `—` in place of the value, with no age, provenance, arrow or other copy.  
 4. <a name="11.4"></a>WHEN the current glucose is tapped, the system SHALL select the Graph tab.  
@@ -178,7 +181,7 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 
 **Acceptance Criteria:**
 
-1. <a name="12.1"></a>The system SHALL offer one glucose widget in the four layouts below. Every layout SHALL show the current glucose as Home does (11.1): the value in mmol/L to one decimal place, its age, its provenance and, when a trend exists, the trend arrow, however old the reading is.  
+1. <a name="12.1"></a>The system SHALL offer one glucose widget in the four layouts below. Every layout SHALL show the current glucose as Home does (11.1): the value in mmol/L to one decimal place, its age, its provenance and, when a trend exists, the trend arrow, however old the reading is, with the status colour where the layout has colour (10.4, 10.5).  
 2. <a name="12.2"></a>A widget SHALL show only the current glucose and trend of section 9 from the readings the app has stored; WHEN the app stores, changes or deletes a reading, the widgets SHALL show the result at the next refresh the system allows.  
 4. <a name="12.4"></a>WHILE no reading is stored, a widget SHALL show `—` as Home does (11.3).  
 5. <a name="12.5"></a>With no new reading arriving and without the app running, a widget's age SHALL advance, its trend arrow SHALL go when the trend becomes absent, and it SHALL move from a `bgl` reading to a later `cgm` reading when the hold window ends.  

@@ -31,7 +31,7 @@
   - The sensor is the FreeStyle Libre 3+ (not the Libre 2+). A spare disposable Libre 3+ is available for capturing its Bluetooth traffic, to work out the direct connection; that capture needs the developer and the sensor, so it is an early task for the developer in the glucose task list; it does not hold up the glucose design or any other task that can proceed without it
   - Adopt and update the existing direct-sensor work instead of starting again: ~/repos/medata/specs/data/cgm-direct/ (requirements, design, prerequisites, tasks, decisions), ~/repos/medata/docs/agent-notes/libre3-direct-ble.md (feasibility; out of date), ~/repos/medata/docs/research/libre-rea.md. It splits the work into a Bluetooth heartbeat that wakes the cloud fetch (proven) and on-device decryption of the value. Those notes are out of date: on-device decryption is not blocked, the tools for it are in hand, and what remains is the instruction and process for it
   - New: glucose values are read from the Libre sensor directly; _source/integrations.md section 6 describes only a wake signal and is replaced
-  - [ ] 3.1. requirements.md approved
+  - [x] 3.1. requirements.md approved
   - [ ] 3.2. design.md approved
   - [ ] 3.3. tasks.md approved
 

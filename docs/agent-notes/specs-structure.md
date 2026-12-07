@@ -43,3 +43,8 @@
 - Section 15: a low (run of readings under the target range's lower bound) with no carbohydrate recorded puts a silent line on Home; dosing owns it, glucose and README point to it. Inferring unrecorded carbohydrate from glucose rise is a named non-goal (Q37, dawn rise confound).
 - `docs/dosing-fit-targets.md` lists what the dose rules simplify and what data is kept to fit each from the user's records later (carbohydrate curve, additivity, sensitivity at high glucose, lows, dawn rise, basal timing, exercise). Add a row whenever a dosing edge case is deferred to "fit it later". `docs/references.md` D6 to D11 hold the evidence searched on 2026-12-07.
 - Alcohol (2026-12-07): an optional field on intakes and presets in standard drinks (records 3.2, 4.1, Q23); carbohydrate may be 0 g with it. It enters no calculation (dosing Q39). Rules that look for "a meal or intake" as carbohydrate (dosing 7.11, 15.1) say "carbohydrate above 0 g" so a spirit does not count.
+
+## Glucose status colour (2026-12-07)
+
+- Reverses the earlier "readings are never classified or coloured" rule. A reading is low, in range or high against the user's target range (glucose 10.3); the current glucose value on Home and the widgets, and the value on each Records glucose row (records 9.9; collapsed runs uncoloured), is red, green or amber (10.4, tokens `glucoseLow`, `glucoseInRange`, `glucoseHigh` in MASTER.md). Lock Screen and tinted widgets have no colour and show the value alone (10.5). Colour is the only effect: no glyph, label or alert (10.6).
+- The Graph's glucose line stays series red (platform Q9) and is not coloured by status; the shaded band shows status there. That is named in the glucose non-goals.
