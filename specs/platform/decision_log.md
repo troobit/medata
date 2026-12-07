@@ -9,10 +9,10 @@
 | Q3 | 2026-12-04 | Estimation log and Benchmark appear in Settings only while developer mode is on | Both are developer tooling owned by the training spec |
 | Q4 | 2026-12-04 | Accessibility accommodations are out of scope | They add complexity for no present gain; system controls supply their own baseline, and the rest can be addressed later if needed |
 | Q5 | 2026-12-04 | The router's state machine lives in the package (`Navigation`), with no SwiftUI import | Its rules can then be tested with `swift test`, without a simulator |
-| Q7 | 2026-12-04 | Log fields are a closed set (id, count, milliseconds, flag, code) | Logging a health value, image or credential then needs a deliberate change to the type |
-| Q8 | 2026-12-04 | Medata always builds with the newest released Swift and Xcode, at the newest language mode | The app targets only the latest iOS, so nothing holds the toolchain back |
-| Q9 | 2026-12-04 | Glucose is drawn in red wherever it appears: system red for `cgm` (`seriesGlucose`), a lighter red for `bgl` (`seriesGlucoseBgl`) | One colour family per kind of data, with the two provenances told apart by tint |
-| Q10 | 2026-12-04 | The signing team, bundle identifiers, App Group and Keychain access group are those already registered for the earlier codebase (`rtob.MeData`) | They exist in the developer account, so no new registration or provisioning is needed |
+| Q6 | 2026-12-04 | Log fields are a closed set (id, count, milliseconds, flag, code) | Logging a health value, image or credential then needs a deliberate change to the type |
+| Q7 | 2026-12-04 | Medata always builds with the newest released Swift and Xcode, at the newest language mode | The app targets only the latest iOS, so nothing holds the toolchain back |
+| Q8 | 2026-12-04 | Glucose is drawn in red wherever it appears: system red for `cgm` (`seriesGlucose`), a lighter red for `bgl` (`seriesGlucoseBgl`) | One colour family per kind of data, with the two provenances told apart by tint |
+| Q9 | 2026-12-04 | The signing team, bundle identifiers, App Group and Keychain access group are those already registered for the earlier codebase (`rtob.MeData`) | They exist in the developer account, so no new registration or provisioning is needed |
 
 ## Decision 1: App source is laid out by page
 

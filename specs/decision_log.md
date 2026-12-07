@@ -7,7 +7,7 @@ Choices that shape more than one spec. A decision inside one spec is in that spe
 | ID | Date | Decision | Rationale |
 | --- | --- | --- | --- |
 | Q1 | 2026-12-04 | The export archive is in scope | It is how the user takes their records out of the app |
-| Q2 | 2026-12-04 | Medata raises no glucose alerts or alarms | Readings are recorded and shown; a status colour ([glucose 10.4](glucose/requirements.md#10.4)) is the only interpretation, and nothing interrupts the user |
+| Q2 | 2026-12-04 | Medata raises no glucose alerts or alarms | Readings are recorded and shown; a status colour ([glucose 9.4](glucose/requirements.md#9.4)) is the only interpretation, and nothing interrupts the user |
 | Q3 | 2026-12-04 | Glucose values are read directly from the FreeStyle Libre 3+ sensor | Scope ruling; the Libre 3+ is the sensor in use, and the trade-offs are recorded in the glucose spec's log |
 | Q4 | 2026-12-04 | How work is carried out is in the repository's `AGENTS.md`, not in specs | Specs describe the app; agents load `AGENTS.md` in every session |
 | Q5 | 2026-12-04 | A changed decision is edited in place (`decision_mode: overwrite` in `.agentic.json`) | An entry must always describe a decision in force; git keeps what it replaced |

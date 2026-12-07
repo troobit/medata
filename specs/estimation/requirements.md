@@ -17,6 +17,7 @@ Estimation turns one or two photos of a meal into a carbohydrate figure: the cap
 - Keeping an estimate that was not recorded, including one lost because the app was terminated during the review.
 - Re-estimating a recorded meal, or changing any model, density or calibration factor on the device from the user's corrections.
 - Recognising a glass, can or other vessel to assume a liquid's volume.
+- Alcohol for a meal, beer and wine included; alcohol is recorded on an intake or a quick-add preset ([records 3.2](../records/requirements.md#3.2), [records 4.1](../records/requirements.md#4.1)).
 - Limits, caching, retries or cost display for remote requests; using a remote answer that arrives after its timeout.
 - A reference card, or any other object laid beside the food, to set or check scale in the app.
 - A flash, the front camera, and pinch or tap gestures on the camera preview.
@@ -35,13 +36,13 @@ Terms used below: the **top-down** photo is taken from above the food (target ti
 **Acceptance Criteria:**
 
 1. <a name="1.1"></a>The capture surface SHALL offer a path control `1-VIEW | 2-VIEW`; the choice SHALL be kept between launches and SHALL be 1-view when the app is first used.  
-3. <a name="1.3"></a>A `Torch` toggle SHALL light the scene continuously while on; it SHALL be off whenever the surface opens and SHALL stay as set through both photos of a 2-view capture.  
-4. <a name="1.4"></a>A level SHALL show the phone's tilt relative to the current photo's target (0° or 25°), in one state within ±5° of the target and another beyond it; it SHALL gate nothing.  
-5. <a name="1.5"></a>A telemetry line SHALL always show the live tilt in degrees to one decimal and the distance from the camera to the food in whole centimetres.  
-6. <a name="1.6"></a>The distance SHALL be measured to the food in view, not to the centre of the frame.  
-7. <a name="1.7"></a>WHILE the camera's position tracking is not yet established the surface SHALL show `Initialising`, and WHILE it is lost `hold steady`; one status SHALL show at a time, in the priority [capture.md](../platform/visual/pages/capture.md) lists.  
-8. <a name="1.8"></a>WHILE camera access is denied ([platform 3.6](../platform/requirements.md#3.6)), the surface SHALL show `Camera access denied` with a route to system settings, the shutter, path control and torch SHALL be disabled, and `Close` SHALL stay usable.  
-9. <a name="1.9"></a>The camera SHALL run only while the capture surface is presented and the app is in the foreground, and SHALL stop within 200 ms of either ending; returning to the surface SHALL restore the live preview without a relaunch.  
+2. <a name="1.2"></a>A `Torch` toggle SHALL light the scene continuously while on; it SHALL be off whenever the surface opens and SHALL stay as set through both photos of a 2-view capture.  
+3. <a name="1.3"></a>A level SHALL show the phone's tilt relative to the current photo's target (0° or 25°), in one state within ±5° of the target and another beyond it; it SHALL gate nothing.  
+4. <a name="1.4"></a>A telemetry line SHALL always show the live tilt in degrees to one decimal and the distance from the camera to the food in whole centimetres.  
+5. <a name="1.5"></a>The distance SHALL be measured to the food in view, not to the centre of the frame.  
+6. <a name="1.6"></a>WHILE the camera's position tracking is not yet established the surface SHALL show `Initialising`, and WHILE it is lost `hold steady`; one status SHALL show at a time, in the priority [capture.md](../platform/visual/pages/capture.md) lists.  
+7. <a name="1.7"></a>WHILE camera access is denied ([platform 3.6](../platform/requirements.md#3.6)), the surface SHALL show `Camera access denied` with a route to system settings, the shutter, path control and torch SHALL be disabled, and `Close` SHALL stay usable.  
+8. <a name="1.8"></a>The camera SHALL run only while the capture surface is presented and the app is in the foreground, and SHALL stop within 200 ms of either ending; returning to the surface SHALL restore the live preview without a relaunch.  
 
 ### 2. Shutter and capture sequence
 
@@ -81,8 +82,8 @@ The tilt of the top-down photo does not gate the shutter.
 5. <a name="3.5"></a>WHEN at least 90 % of a photo's food area is one connected region, the whole food area SHALL take one food: the food from the food list with the most pixels, or `Unknown food` where there is none. In 2-view the top-down photo's food SHALL win over the oblique's, and a food from the list over `Unknown food`.  
 6. <a name="3.6"></a>A capture SHALL NOT be refused because its food is unknown: the estimate SHALL have one `Unknown food` row with its measured volume and no mass, carbohydrate or other nutrient value.  
 7. <a name="3.7"></a>Unsupported liquid SHALL have no row and SHALL contribute no volume, mass or carbohydrate.  
-9. <a name="3.9"></a>For each detected food the system SHALL keep up to five other foods of the same kind (solid or liquid), ranked by how strongly the segmenter supported each over that food's pixels; keeping them SHALL change no figure, and a failure to produce them SHALL NOT fail the estimate.  
-10. <a name="3.10"></a>The mask kept with a meal SHALL be the one its volumes were measured from and its outlines are drawn from.  
+8. <a name="3.8"></a>For each detected food the system SHALL keep up to five other foods of the same kind (solid or liquid), ranked by how strongly the segmenter supported each over that food's pixels; keeping them SHALL change no figure, and a failure to produce them SHALL NOT fail the estimate.  
+9. <a name="3.9"></a>The mask kept with a meal SHALL be the one its volumes were measured from and its outlines are drawn from.  
 
 ### 4. Scale and volume
 
@@ -91,14 +92,14 @@ The tilt of the top-down photo does not gate the shutter.
 **Acceptance Criteria:**
 
 1. <a name="4.1"></a>Real-world scale SHALL come from depth alone.  
-3. <a name="4.3"></a>Volume SHALL be measured upward from the resting surface; nothing below that surface SHALL count, and the height of a plate above the table SHALL NOT be counted as food.  
-4. <a name="4.4"></a>WHERE the resting surface cannot be identified, the system SHALL measure from the surface surrounding the food, SHALL record that it did, and SHALL lower confidence (6.2).  
-5. <a name="4.5"></a>In 1-view, a food's measured volume SHALL be the volume between its upper surface, as depth gives it, and the resting surface, over that food's pixels.  
-6. <a name="4.6"></a>In 2-view, a food's measured volume SHALL be the space above the resting surface that lies inside that food's outline in both photos, up to the height depth measures; no part of the space SHALL be counted for two foods.  
-7. <a name="4.7"></a>In 2-view, a food seen only in the top-down photo SHALL be measured from that photo alone and SHALL lower confidence (6.2); a food seen only in the oblique photo SHALL NOT be measured.  
-8. <a name="4.8"></a>A liquid's measured volume SHALL be the volume between its surface and the resting surface where depth gives that surface; otherwise the liquid SHALL be left out of the estimate.  
-9. <a name="4.9"></a>A solid food's volume SHALL be its measured volume multiplied by the calibration factor that [training](../training/) supplies for that food; a food with no factor, and every liquid, SHALL use 1.  
-10. <a name="4.10"></a>The same photos, depth and settings SHALL always give the same on-device estimate on the same build.  
+2. <a name="4.2"></a>Volume SHALL be measured upward from the resting surface; nothing below that surface SHALL count, and the height of a plate above the table SHALL NOT be counted as food.  
+3. <a name="4.3"></a>WHERE the resting surface cannot be identified, the system SHALL measure from the surface surrounding the food, SHALL record that it did, and SHALL lower confidence (6.2).  
+4. <a name="4.4"></a>In 1-view, a food's measured volume SHALL be the volume between its upper surface, as depth gives it, and the resting surface, over that food's pixels.  
+5. <a name="4.5"></a>In 2-view, a food's measured volume SHALL be the space above the resting surface that lies inside that food's outline in both photos, up to the height depth measures; no part of the space SHALL be counted for two foods.  
+6. <a name="4.6"></a>In 2-view, a food seen only in the top-down photo SHALL be measured from that photo alone and SHALL lower confidence (6.2); a food seen only in the oblique photo SHALL NOT be measured.  
+7. <a name="4.7"></a>A liquid's measured volume SHALL be the volume between its surface and the resting surface where depth gives that surface; otherwise the liquid SHALL be left out of the estimate.  
+8. <a name="4.8"></a>A solid food's volume SHALL be its measured volume multiplied by the calibration factor that [training](../training/) supplies for that food; a food with no factor, and every liquid, SHALL use 1.  
+9. <a name="4.9"></a>The same photos, depth and settings SHALL always give the same on-device estimate on the same build.  
 
 ### 5. Mass and carbohydrate
 
@@ -106,7 +107,7 @@ The tilt of the top-down photo does not gate the shutter.
 
 **Acceptance Criteria:**
 
-1. <a name="5.1"></a>For each detected food in the food list, mass SHALL be its volume (4.9) in cm³ multiplied by the food's density in g/cm³, and carbohydrate, protein, fat, fibre and energy SHALL each be that mass multiplied by the food's value per 100 g.  
+1. <a name="5.1"></a>For each detected food in the food list, mass SHALL be its volume (4.8) in cm³ multiplied by the food's density in g/cm³, and carbohydrate, protein, fat, fibre and energy SHALL each be that mass multiplied by the food's value per 100 g.  
 2. <a name="5.2"></a>Values SHALL be stored unrounded; carbohydrate and mass SHALL be shown to the nearest gram and volume to the nearest cm³.  
 3. <a name="5.3"></a>The food database SHALL be bundled and SHALL hold, for every food in the food list, a density, energy in kJ, carbohydrate, protein, fat and fibre per 100 g, and the source of each value.  
 4. <a name="5.4"></a>Composition SHALL come from CoFID and AFCD, CoFID's value being used where both have one, and SHALL describe the food as served; carbohydrate SHALL be in monosaccharide equivalents.  
@@ -132,7 +133,7 @@ The tilt of the top-down photo does not gate the shutter.
 | Segmentation | The mean, over the pixels of foods from the food list, of the probability the segmenter gave the food assigned |
 | Geometry | View × surface × occlusion × tilt |
 | View | 2-view with every food in both photos: 1.00. 2-view with a food in one photo only: 0.75. 1-view with depth over at least 80 % of the food area: 0.90; 50 to 80 %: 0.60; 30 to 50 %: 0.30 |
-| Surface | e^(−r ÷ 5 mm), where r is the residual of the resting-surface fit; multiplied by 0.8 where 4.4 applied |
+| Surface | e^(−r ÷ 5 mm), where r is the residual of the resting-surface fit; multiplied by 0.8 where 4.3 applied |
 | Occlusion | 1-view where two foods meet at a height step above 10 mm: 0.80. Otherwise 1.00 |
 | Tilt | The cosine of the tilt's deviation from its target, for the photo that deviates more |
 
@@ -164,8 +165,8 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 | Signal | Condition |
 | --- | --- |
 | Calibration | Full wording where any solid food from the food list has no calibration factor or one [training](../training/) marks uncalibrated; else softened wording where any is calibrated without the device-verified flag; else none. Liquids and `Unknown food` are not counted. Never on a stub meal or a meal made without measurements |
-| Liquid over-estimate | A liquid was measured (4.8) |
-| Liquid not estimated | Unsupported liquid was detected, or a liquid was left out (4.8) |
+| Liquid over-estimate | A liquid was measured (4.7) |
+| Liquid not estimated | Unsupported liquid was detected, or a liquid was left out (4.7) |
 | Unknown region | The meal has an `Unknown food` row that has not been given a food or removed |
 | Made without measurements | 7.4 applies |
 
@@ -176,7 +177,7 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 **Acceptance Criteria:**
 
 1. <a name="8.1"></a>WHEN `Record` is tapped in the review, the system SHALL write, as one record, one meal event ([records 1.1](../records/requirements.md#1.1)) whose time is the instant its top-down photo was taken, with the estimate (8.2), the corrections made in the review (10.1) and the remote request's record (12.9); [platform 6.15](../platform/requirements.md#6.15) and [platform 6.16](../platform/requirements.md#6.16) apply to this write.  
-2. <a name="8.2"></a>The meal SHALL hold, as estimated: the capture path; for each food its name, measured volume, calibration factor and status, mass, carbohydrate, protein, fat, fibre and energy, with the density and per-100 g values used and their sources; the totals; the confidence, its factors and each photo's tilt deviation; the surface used (resting or surrounding) and its residual; the depth coverage of the food area; the degraded mark; the other foods of 3.9; and the model version (or that the stub was used), the food-list version, the food-database edition, and the build stamp.  
+2. <a name="8.2"></a>The meal SHALL hold, as estimated: the capture path; for each food its name, measured volume, calibration factor and status, mass, carbohydrate, protein, fat, fibre and energy, with the density and per-100 g values used and their sources; the totals; the confidence, its factors and each photo's tilt deviation; the surface used (resting or surrounding) and its residual; the depth coverage of the food area; the degraded mark; the other foods of 3.8; and the model version (or that the stub was used), the food-list version, the food-database edition, and the build stamp.  
 3. <a name="8.3"></a>The same write SHALL store the meal's artefacts ([platform 1.2](../platform/requirements.md#1.2)): its photo or photos, its depth, and its mask.  
 4. <a name="8.4"></a>IF an artefact cannot be written, THEN the meal SHALL still be recorded; a meal with no photo SHALL show a placeholder in the photo's place and one with no mask SHALL show the photo without outlines, and neither SHALL block any action.  
 5. <a name="8.5"></a>Until `Record` has written it, the system SHALL store nothing about an estimate: no event, no artefact, no correction and no remote record, apart from what developer mode collects about the attempt ([training 9.1](../training/requirements.md#9.1)); this holds for a refused capture, an abandoned estimate (2.7) and a review left any other way (9.6).  
@@ -190,7 +191,7 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 
 **Acceptance Criteria:**
 
-1. <a name="9.1"></a>The review SHALL show the top-down photo with each detected food outlined, the total with its markers (11.6) and the suggested dose that [dosing](../dosing/) defines, the mass line `≈ N g on plate`, followed by ` · N g fat` WHILE the estimate has a fat total (5.8), the `Record` action, the signals (7.5), one row per food, and `Add a food`; WHILE the estimate has no total, the total, the suggested dose and the mass line SHALL be absent.  
+1. <a name="9.1"></a>The review SHALL show the top-down photo with each detected food outlined, the total with its markers (11.5) and the suggested dose that [dosing](../dosing/) defines, the mass line `≈ N g on plate`, followed by ` · N g fat` WHILE the estimate has a fat total (5.8), the `Record` action, the signals (7.5), one row per food, and `Add a food`; WHILE the estimate has no total, the total, the suggested dose and the mass line SHALL be absent.  
 2. <a name="9.2"></a>Each food's areas SHALL be outlined, not filled, and numbered to match its row; a food with no volume and unsupported liquid SHALL NOT be outlined.  
 3. <a name="9.3"></a>Tapping an outlined area SHALL select that food and dim the rest of the photo; tapping elsewhere on the photo SHALL clear the selection.  
 4. <a name="9.4"></a>Each row SHALL show the food's number, its name, its amount as servings to the nearest half unit followed by grams (`≈ 2 potatoes · 180 g`) or grams alone where the food has no serving, and its carbohydrate; rows SHALL stay in their numbered order whatever is changed.  
@@ -203,7 +204,7 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 | Job | Interactions |
 | --- | --- |
 | Record the estimate unchanged | 2 |
-| Set the portion eaten and record | 4 |
+| Set the portion eaten and record | 5 |
 | Step one food's amount once and record | 3 |
 | Change one food from the shortlist and record | 4 |
 
@@ -216,8 +217,8 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 1. <a name="10.1"></a>Every correction SHALL be kept beside the estimated values and never over them, with its time and its author: the user, or a remote model by its exact model identifier. Corrections made in the review SHALL be written by `Record` (8.1); one made in meal detail SHALL be written as it is made.  
 2. <a name="10.2"></a>Every correction SHALL be reversible, on the review and on meal detail: a food that was changed SHALL offer `Keep <estimated name>`, which restores its estimated name and amount, and a removed food `Restore`; the corrections SHALL keep that a food was reverted.  
 3. <a name="10.3"></a>Tapping a food row SHALL open the change-food sheet: a shortlist of at most five foods, then `All foods` with search, then `Not in the database`, then `Remove`. It SHALL list only foods of the same kind (solid or liquid) as the detected food.  
-4. <a name="10.4"></a>The shortlist SHALL hold first the foods the user chose for that estimated food in recorded meals, most recent first, then the other foods of 3.9 in rank order; it SHALL be headed `Recent` when every entry is of the first kind and `Suggested` otherwise.  
-5. <a name="10.5"></a>WHEN the user chooses a food, the row SHALL take its name, and its mass and nutrients SHALL be worked out again by 4.9 and 5.1 from the measured volume with the chosen food's calibration factor, density and composition; an amount the user had set SHALL be kept, with its carbohydrate following the chosen food.  
+4. <a name="10.4"></a>The shortlist SHALL hold first the foods the user chose for that estimated food in recorded meals, most recent first, then the other foods of 3.8 in rank order; it SHALL be headed `Recent` when every entry is of the first kind and `Suggested` otherwise.  
+5. <a name="10.5"></a>WHEN the user chooses a food, the row SHALL take its name, and its mass and nutrients SHALL be worked out again by 4.8 and 5.1 from the measured volume with the chosen food's calibration factor, density and composition; an amount the user had set SHALL be kept, with its carbohydrate following the chosen food.  
 6. <a name="10.6"></a>The corrections SHALL keep, for each change of food, the chosen food's position in the shortlist or that it came from `All foods`, and whether the shortlist was `Recent` or `Suggested`.  
 7. <a name="10.7"></a>`Not in the database` SHALL name the food with the text typed in the search field and SHALL leave its amount and carbohydrate, present or absent, as they were.  
 8. <a name="10.8"></a>Each row with an amount SHALL offer a stepper that changes it by the food's serving step, or by 10 g where it has no serving, never below zero, and tapping the amount SHALL open an editor for whole grams from 0 to 9,999; carbohydrate SHALL change in proportion to mass, and a row whose amount differs from the estimate SHALL also show `estimated N g`.  
@@ -236,9 +237,9 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 
 1. <a name="11.1"></a>Meal detail SHALL show the photo with outlines as in the review, the total with its markers, the line `estimated N g` WHILE the estimated total exists and differs from it, the suggested dose that [dosing](../dosing/) defines, the mass line, the signals (7.5), one row per food in the review's order with added foods after them, `Add a food`, and one line giving the capture path and the meal's date and time; WHILE the meal has no total, the total, the suggested dose and the mass line SHALL be absent.  
 2. <a name="11.2"></a>Meal detail SHALL offer every correction the review offers, by the same rules (section 10): a change of food, removal and restoring, the stepper and gram editor, `Add a food` and `Portion eaten`, each written as it is made (10.1). Its menu SHALL hold `Portion eaten`, `Delete`, which deletes the meal and returns to the list it was opened from, and, WHILE developer mode is on, `Weighed mass`, whose behaviour [training](../training/) defines.  
-4. <a name="11.4"></a>A change made in meal detail SHALL show on every surface without further action ([records 1.4](../records/requirements.md#1.4)); a change followed by its opposite SHALL leave the total as it was.  
-5. <a name="11.5"></a>A removed food SHALL show in meal detail as a dimmed row outside the totals.  
-6. <a name="11.6"></a>On the review and meal detail the total, and on a meal's Records row and Graph day-list row its value line, SHALL be followed by `corrected` WHILE a correction by the user is in effect on the meal, and by the model tag (12.11) WHILE any of its foods is as a remote model set it; the two rows SHALL carry the same markers.  
+3. <a name="11.3"></a>A change made in meal detail SHALL show on every surface without further action ([records 1.4](../records/requirements.md#1.4)); a change followed by its opposite SHALL leave the total as it was.  
+4. <a name="11.4"></a>A removed food SHALL show in meal detail as a dimmed row outside the totals.  
+5. <a name="11.5"></a>On the review and meal detail the total, and on a meal's Records row and Graph day-list row its value line, SHALL be followed by `corrected` WHILE a correction by the user is in effect on the meal, and by the model tag (12.11) WHILE any of its foods is as a remote model set it; the two rows SHALL carry the same markers.  
 
 ### 12. Remote estimation
 
@@ -249,11 +250,11 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 1. <a name="12.1"></a>WHILE remote estimation is on and a key is stored for the selected model's provider, the system SHALL send one request per capture to the selected model, directly to its provider, after the on-device estimate succeeds or is refused in a case the table in section 7 marks `yes`; otherwise it SHALL send none.  
 2. <a name="12.2"></a>The request SHALL carry only: the top-down photo, without its metadata, with the on-device outlines drawn and numbered as the review shows them; each numbered food's measured volume in cm³; the capture path; the photo's scale at the resting surface; and the names in the food list. It SHALL NOT carry the on-device food names, masses or carbohydrate.  
 3. <a name="12.3"></a>A valid answer SHALL give, for each numbered food, a name, the closest food in the food list or none, grams and carbohydrate grams, and MAY give the same for foods the outlines missed, each with an outline on the photo; any other answer is invalid.  
-4. <a name="12.4"></a>WHEN a valid answer arrives within the model's timeout, the system SHALL apply it as one correction authored by the model (10.1) before the review appears: each numbered food takes the model's name, grams and carbohydrate, and each further food becomes a row with its outline.  
+4. <a name="12.4"></a>WHEN a valid answer arrives within the timeout (13.10), the system SHALL apply it as one correction authored by the model (10.1) before the review appears: each numbered food takes the model's name, grams and carbohydrate, and each further food becomes a row with its outline.  
 5. <a name="12.5"></a>A food a model set SHALL behave as any other row in the review: its amount steps by the serving of its closest food in the food list, or by 10 g, with carbohydrate in proportion; `Keep <estimated name>` restores the on-device food and amount; and the user MAY change or remove it.  
 6. <a name="12.6"></a>A remote answer SHALL NOT change the mask, the measured volumes, the scale, the confidence or the degraded mark.  
-7. <a name="12.7"></a>The estimating state (2.5) SHALL last until the answer arrives or the timeout passes, naming the model by its tag while it waits. On a timeout, a failure or an invalid answer the review SHALL show the on-device estimate with no error; the request SHALL NOT be repeated, and an answer arriving after the timeout SHALL be discarded.  
-8. <a name="12.8"></a>WHEN the request follows a refusal, it SHALL carry no volumes; a valid answer SHALL become the estimate, degraded (7.4), with every food set by the model and none revertible, and otherwise the refusal SHALL stand (7.2).  
+7. <a name="12.7"></a>The estimating state (2.5) SHALL last until the answer arrives or the timeout (13.10) passes, naming the model by its tag while it waits. On a timeout, a failure or an invalid answer the review SHALL show the on-device estimate with no error; the request SHALL NOT be repeated, and an answer arriving after the timeout SHALL be discarded.  
+8. <a name="12.8"></a>WHEN the request follows a refusal, it SHALL carry no volumes and no scale; a valid answer SHALL become the estimate, degraded (7.4), with every food set by the model and none revertible, and otherwise the refusal SHALL stand (7.2).  
 9. <a name="12.9"></a>A recorded meal SHALL hold, for its request: the provider, the exact model identifier, the model tag, the version of the request wording, the time sent, the time taken, the token counts the provider reports, the answer, and the outcome — `answered`, `timeout`, `invalid`, `rate_limited`, `refused` (the provider declined, a rejected key or failed payment included) or `network_error`.  
 10. <a name="12.10"></a>Showing a recorded meal SHALL never send a request.  
 11. <a name="12.11"></a>The model tag SHALL be the selected entry's tag, lowercase, as it stood when the answer was made (`sonnet5.5`). It SHALL follow the name of each food that is as a model set it or that a model added, on the review and meal detail, and SHALL NOT appear on a food the user has since changed or reverted, nor where the answer equalled the on-device name, grams and carbohydrate.  
@@ -267,12 +268,13 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 1. <a name="13.1"></a>The Capture screen in Settings SHALL offer the capture path, the same value as the capture surface's control (1.1).  
 2. <a name="13.2"></a>The Remote estimation screen SHALL offer one switch, off by default; turning it off SHALL stop requests from the next capture and SHALL leave recorded answers and their tags as they are.  
 3. <a name="13.3"></a>WHILE the switch is on, the screen SHALL offer the model, chosen from a bundled list, and a field for the user's own key for each provider in that list, kept as [platform 3.1](../platform/requirements.md#3.1) requires.  
-4. <a name="13.4"></a>The bundled list SHALL hold models of Anthropic and OpenAI; each entry SHALL fix its provider, one exact model identifier, a display name, a tag and a timeout, 5 seconds unless the entry says otherwise, and one entry SHALL be the default selection.  
+4. <a name="13.4"></a>The bundled list SHALL hold models of Anthropic and OpenAI; each entry SHALL fix its provider, one exact model identifier, a display name and a tag, and one entry SHALL be the default selection.  
 5. <a name="13.5"></a>A request SHALL go only to the selected entry's exact model; no other model SHALL be substituted, whatever the provider reports.  
 6. <a name="13.6"></a>WHILE the switch is on and no key is stored for the selected model's provider, the screen SHALL say that a key is needed.  
 7. <a name="13.7"></a>WHEN a request's outcome is `refused`, the screen SHALL show the provider's reason until a later request is answered.  
 8. <a name="13.8"></a>WHILE the switch is on, the Remote estimation row in Settings SHALL show the selected model's display name, and the provider and model About names ([platform 8.3](../platform/requirements.md#8.3)) SHALL be the selected entry's.  
 9. <a name="13.9"></a>WHILE developer mode is on ([platform 4.5](../platform/requirements.md#4.5)), the Developer screen SHALL offer `Oblique tilt unlocked`, off by default, which removes the oblique tilt condition of 2.1; it SHALL have no effect while developer mode is off.  
+10. <a name="13.10"></a>WHILE the switch is on, the Remote estimation screen SHALL offer the timeout, the longest a request is waited for: 15 seconds by default, settable from 5 to 60 seconds in steps of 5, and the same for every model. A change SHALL apply from the next capture.  
 
 ### 14. Performance
 
@@ -281,7 +283,7 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 **Acceptance Criteria:**
 
 1. <a name="14.1"></a>On the reference device the camera preview SHALL hold at least 30 frames a second while the capture surface is live, and the estimating state SHALL appear within 100 ms of the shutter tap that completes a capture.  
-2. <a name="14.2"></a>On the reference device, in a Release build, the review SHOULD appear within 30 seconds of that tap with remote estimation off, and the wait for a remote answer SHALL add no more than the selected model's timeout.  
+2. <a name="14.2"></a>On the reference device, in a Release build, the review SHOULD appear within 30 seconds of that tap with remote estimation off, and the wait for a remote answer SHALL add no more than the timeout (13.10).  
 3. <a name="14.3"></a>On the reference device the segmenter SHALL process one photo within 250 ms.  
 4. <a name="14.4"></a>With developer mode off, one estimate SHALL add no more than 300 MB to the app's peak memory on the reference device.  
 5. <a name="14.5"></a>An on-device estimate SHALL complete with the device in aeroplane mode ([platform 2.3](../platform/requirements.md#2.3)).  

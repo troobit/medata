@@ -36,8 +36,8 @@ LoopKit, LoopDocs, "Bolus Recommendations" and "Glucose Prediction".
 
 | Requirement | What the source gives |
 | --- | --- |
-| [dosing 1.1, 1.2](../specs/dosing/requirements.md#1.1), [5.5](../specs/dosing/requirements.md#5.5), [dosing decision 2](../specs/dosing/decision_log.md) | A bolus is recommended from the eventual glucose predicted from the insulin and the carbohydrate still to act, compared with the correction target. This is the precedent for netting carbohydrate not yet absorbed against insulin on board. |
-| [dosing 5.8](../specs/dosing/requirements.md#5.8), negative net insulin on board | Carbohydrate entered and not yet covered raises the prediction and so the recommendation. |
+| [dosing 1.1, 1.2](../specs/dosing/requirements.md#1.1), [5.4](../specs/dosing/requirements.md#5.4), [dosing decision 2](../specs/dosing/decision_log.md) | A bolus is recommended from the eventual glucose predicted from the insulin and the carbohydrate still to act, compared with the correction target. This is the precedent for netting carbohydrate not yet absorbed against insulin on board. |
+| [dosing 5.6](../specs/dosing/requirements.md#5.6), negative net insulin on board | Carbohydrate entered and not yet covered raises the prediction and so the recommendation. |
 
 **Where Medata differs:** Loop gives carbohydrate its own absorption model, started 10 minutes after entry and adjusted from observed glucose. Medata absorbs carbohydrate on the insulin curve of D1. Decision 2 records this as a simplification to be refitted from recorded data.
 
@@ -50,7 +50,7 @@ OpenAPS, "Understanding the determine-basal logic".
 
 | Requirement | What the source gives |
 | --- | --- |
-| [dosing 4.2](../specs/dosing/requirements.md#4.2), [5.5](../specs/dosing/requirements.md#5.5) | Dosing is driven by an eventual glucose: current glucose less insulin on board multiplied by sensitivity, adjusted for carbohydrate impact. A second, independent system using the same structure as D2. |
+| [dosing 4.2](../specs/dosing/requirements.md#4.2), [5.4](../specs/dosing/requirements.md#5.4) | Dosing is driven by an eventual glucose: current glucose less insulin on board multiplied by sensitivity, adjusted for carbohydrate impact. A second, independent system using the same structure as D2. |
 
 ### D4. Walsh, Roberts and Bailey 2011
 
@@ -63,7 +63,7 @@ Walsh J, Roberts R, Bailey T. Guidelines for optimal bolus calculator settings i
 | Requirement | What the abstract gives |
 | --- | --- |
 | [dosing 1.1](../specs/dosing/requirements.md#1.1) | A bolus calculator gives doses for carbohydrate intake and for correcting elevated glucose. |
-| [dosing section 5](../specs/dosing/requirements.md#5.5), subtracting insulin on board | It "should also provide the logic necessary to track residual bolus insulin and reduce bolus recommendations to minimize insulin stacking". |
+| [dosing section 5](../specs/dosing/requirements.md#5.4), subtracting insulin on board | It "should also provide the logic necessary to track residual bolus insulin and reduce bolus recommendations to minimize insulin stacking". |
 | [dosing 2.4, 4.3, 5.1, 10.1](../specs/dosing/requirements.md#10.1), the settings | It "requires accurate settings for the carbohydrate factor or insulin:carbohydrate ratio, glucose correction factor, duration of insulin action, and correction target". |
 
 **Not supported by the abstract:** any formula. The paper derives settings from total daily dose; Medata does not use those formulas, and its settings are typed by the user.
@@ -93,7 +93,7 @@ Nosek L, Roggen K, Heinemann L, Gottschalk C, Kaiser M, Arnolds S, Heise T. Insu
 
 - **Abstract only**, read 2026-12-07. Glucose clamp, 16 healthy subjects, 6, 12 and 24 U under the skin.
 - Gives: "With increasing doses of both insulins, metabolic activity, insulin exposure, maximum metabolic effect and maximum serum insulin concentration increased linearly."
-- Supports: adding doses together ([5.5](../specs/dosing/requirements.md#5.5), Q38), over 6 to 24 U.
+- Supports: adding doses together ([5.4](../specs/dosing/requirements.md#5.4), Q38), over 6 to 24 U.
 - Limits: healthy subjects, glucose held steady, single doses; it does not test a second dose on top of a first.
 
 #### D7. Heise and others 2017: dose range in type 1 diabetes
@@ -146,7 +146,7 @@ These are Medata's own. They are stated here so that no reference above is read 
 
 | Rule | Status |
 | --- | --- |
-| Earlier meals and intakes are subtracted from insulin on board on the insulin curve itself ([5.5](../specs/dosing/requirements.md#5.5)) | Medata's simplification of D2 and D3. It makes a meal dosed in full and on time cancel exactly. Not validated against data. |
+| Earlier meals and intakes are subtracted from insulin on board on the insulin curve itself ([5.4](../specs/dosing/requirements.md#5.4)) | Medata's simplification of D2 and D3. It makes a meal dosed in full and on time cancel exactly. Not validated against data. |
 | The activity reduction is a user-set percentage per activity kind, the greatest one within a lookback of 36 hours by default ([3.1 to 3.4](../specs/dosing/requirements.md#3.1)) | User-set. D5's abstract supports adjusting for activity; nothing cited gives the percentages or the lookback. |
 | The bands and their default ratios ([2.1, 2.4](../specs/dosing/requirements.md#2.1)) | User-set defaults. |
 | A reading counts for 30 minutes ([4.1](../specs/dosing/requirements.md#4.1)) | Medata's choice. |

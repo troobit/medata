@@ -51,7 +51,7 @@
   - Owns: the per-shutter-tap log trail (fired or blocked, stage start, end and duration)
   - iOS has no motion permission to deny; drop the old 'Motion access denied' state
   - Largest spec: decide in its requirements phase whether it needs sub-folders (capture, review, remote)
-  - [ ] 5.1. requirements.md approved
+  - [x] 5.1. requirements.md approved
   - [ ] 5.2. design.md approved
   - [ ] 5.3. tasks.md approved
 
@@ -67,7 +67,7 @@
 
 - [ ] 7. volume smoke test (smolspec)
   - Spec: specs/volume-smoke-test/smolspec.md. A Mac-side experiment comparing three ways of measuring food volume (one top-down photo, two photos, a video sweep) against ground truth, before any app code
-  - Its verdict decides estimation requirements 4.5 to 4.7 and whether 2-view capture stays; those criteria and the 2-view parts of capture are not approved until it reports. The rest of estimation does not wait
+  - Its verdict decides estimation requirements 4.4 to 4.6 and whether 2-view capture stays; those criteria and the 2-view parts of capture are not approved until it reports. The rest of estimation does not wait
   - The developer weighs and records ten plates at home (an early task for the developer; nothing else waits on it)
   - [x] 7.1. smolspec.md approved
   - [ ] 7.2. tasks.md approved

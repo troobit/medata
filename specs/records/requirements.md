@@ -138,7 +138,7 @@ Records is the event log and the surfaces that read and write it by hand: the en
 6. <a name="9.6"></a>Outside `Select`, a meal row SHALL open meal detail, an editable record's row SHALL open its editor (8.1), a collapsed row SHALL open as 9.4 describes, and every other row SHALL open nothing.  
 7. <a name="9.7"></a>WHEN no record matches the filter, or none exists, Records SHALL show an empty state titled `No records` with no description or action.  
 8. <a name="9.8"></a>With 1,000,000 events stored (about two years of `cgm` readings at one a minute), Records SHALL show its first rows within 1 second of the tab being selected on the reference device.  
-9. <a name="9.9"></a>A glucose row's value SHALL be drawn in the status colour [glucose 10.4](../glucose/requirements.md#10.4) defines; a collapsed row SHALL carry no status colour.  
+9. <a name="9.9"></a>A glucose row's value SHALL be drawn in the status colour [glucose 9.4](../glucose/requirements.md#9.4) defines; a collapsed row SHALL carry no status colour.  
 
 | Type | Value line |
 | --- | --- |

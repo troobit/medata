@@ -6,14 +6,14 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 
 ## Non-Goals
 
-- Alerts, alarms, warnings or advice of any kind about a reading; the status colour of 10.4 is not one. The Home line asking what was eaten for a low is a prompt to record and belongs to [dosing](../dosing/requirements.md#15.1).
+- Alerts, alarms, warnings or advice of any kind about a reading; the status colour of 9.4 is not one. The Home line asking what was eaten for a low is a prompt to record and belongs to [dosing](../dosing/requirements.md#15.1).
 - Correcting, smoothing or calibrating a reading; a value is stored as its source gave it.
 - Sensors other than the FreeStyle Libre 3+, and more than one paired sensor at a time.
 - A LibreLinkUp account that follows more than one person.
 - Glucose in mg/dL, on any surface.
 - Switching between the sensor and LibreLinkUp automatically, or reading from both at once.
 - Reading glucose from screenshots or any other image.
-- A status glyph, label or wording for a reading, and colouring the Graph's glucose line by status; status is shown by colour alone (10.4), and on the Graph by the shaded band.
+- A status glyph, label or wording for a reading, and colouring the Graph's glucose line by status; status is shown by colour alone (9.4), and on the Graph by the shaded band.
 - A widget fetching readings itself; widgets show what the app has stored.
 - Writing anything to Apple Health, LibreLinkUp or the sensor's own record.
 - Removing readings because a source later removed them or access was withdrawn.
@@ -80,7 +80,7 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 
 1. <a name="5.1"></a>The user SHALL connect LibreLinkUp by entering the account's email and password in Glucose settings; the system SHALL make one request to confirm them and SHALL show the source as working only when it succeeds.  
 2. <a name="5.2"></a>IF the account follows no one or more than one person, THEN connecting SHALL fail and SHALL say which.  
-3. <a name="5.3"></a>WHILE connected, the system SHALL fetch readings every 5 minutes while the app is in the foreground, at every app open, and in the background as often as the system allows, WHILE it is the selected `cgm` connection (5.8). Each fetch SHALL store every reading the account returns, its recent history included, under sections 2 and 8.  
+3. <a name="5.3"></a>WHILE connected, the system SHALL fetch readings every 5 minutes while the app is in the foreground, at every app open, and in the background as often as the system allows, WHILE it is the selected `cgm` connection (5.8). Each fetch SHALL store every reading the account returns, its recent history included, under sections 2 and 7.  
 4. <a name="5.4"></a>The system SHALL send at most one readings request in any 5 minutes, except the one request of 5.1.  
 5. <a name="5.5"></a>WHEN LibreLinkUp signals that requests are too frequent or forces a new sign-in twice within an hour, the limit in 5.4 SHALL become one request in any 15 minutes until the user disconnects and reconnects.  
 6. <a name="5.6"></a>IF a fetch fails, THEN the system SHALL keep every stored reading, SHALL show the reason and the time of the last successful fetch in Glucose settings, and SHALL try again at the next fetch under 5.3.  
@@ -116,30 +116,30 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 | `Cannot read sensor` | the sensor is in range and its values cannot be read (6.7) |
 | `Sensor ended` | the paired sensor has reached the end of its life (6.8) |
 
-### 8. Deleted readings
+### 7. Deleted readings
 
 **User Story:** As a user, I want a reading I deleted to stay deleted, so that delete means gone for glucose too.
 
 **Acceptance Criteria:**
 
-1. <a name="8.1"></a>LibreLinkUp and the sensor SHALL store a `cgm` reading only when its time is later than the latest reading time either of them had delivered before the delivery in hand, so that neither stores again a reading the user deleted.  
-2. <a name="8.2"></a>The first delivery after the user connects LibreLinkUp, pairs a sensor or changes the `cgm` connection (5.8) SHALL be exempt from 8.1.  
-3. <a name="8.3"></a>Apple Health SHALL deliver a deleted reading again only by the re-read of 4.6.  
-4. <a name="8.4"></a>WHEN a reading is deleted, the system SHALL keep nothing of it: its disputed mark (2.3) goes with it, and no list of deleted readings or marks SHALL be held.  
-5. <a name="8.5"></a>WHEN a reading is deleted, current glucose, trend, Home and the widgets SHALL show what they would show had it never been stored, without waiting for a new reading.  
+1. <a name="7.1"></a>LibreLinkUp and the sensor SHALL store a `cgm` reading only when its time is later than the latest reading time either of them had delivered before the delivery in hand, so that neither stores again a reading the user deleted.  
+2. <a name="7.2"></a>The first delivery after the user connects LibreLinkUp, pairs a sensor or changes the `cgm` connection (5.8) SHALL be exempt from 7.1.  
+3. <a name="7.3"></a>Apple Health SHALL deliver a deleted reading again only by the re-read of 4.6.  
+4. <a name="7.4"></a>WHEN a reading is deleted, the system SHALL keep nothing of it: its disputed mark (2.3) goes with it, and no list of deleted readings or marks SHALL be held.  
+5. <a name="7.5"></a>WHEN a reading is deleted, current glucose, trend, Home and the widgets SHALL show what they would show had it never been stored, without waiting for a new reading.  
 
-### 9. Current glucose and trend
+### 8. Current glucose and trend
 
 **User Story:** As a user, I want one current glucose value everywhere, with a meter reading taking precedence just after I take it, so that every screen and the dose agree.
 
 **Acceptance Criteria:**
 
-1. <a name="9.1"></a>The current glucose at an instant, now or past, SHALL be the latest `bgl` reading taken within the hold window before that instant; with none, the latest reading of either provenance taken at or before that instant; with none, absent. A reading timed later than the instant SHALL NOT count.  
-2. <a name="9.2"></a>The hold window SHALL be 15 minutes by default and settable in Glucose settings from 5 to 30 minutes in steps of 5.  
-3. <a name="9.3"></a>Every surface and every calculation that uses current glucose SHALL take it from 9.1 applied to the stored readings, with its time and provenance, and SHALL agree at the same instant.  
-4. <a name="9.4"></a>A reading's age SHALL be counted from the time it was taken.  
-5. <a name="9.5"></a>The trend at an instant SHALL be the least-squares slope, in mmol/L per minute, of the `cgm` readings of the 30 minutes before it when there are at least two spanning at least 10 minutes; otherwise of the `bgl` readings of those 30 minutes on the same condition; otherwise absent. The two provenances SHALL NOT be mixed.  
-6. <a name="9.6"></a>The trend SHALL be shown as one of seven states by the table below, as an arrow, and as nothing when absent.  
+1. <a name="8.1"></a>The current glucose at an instant, now or past, SHALL be the latest `bgl` reading taken within the hold window before that instant; with none, the latest reading of either provenance taken at or before that instant; with none, absent. A reading timed later than the instant SHALL NOT count.  
+2. <a name="8.2"></a>The hold window SHALL be 15 minutes by default and settable in Glucose settings from 5 to 30 minutes in steps of 5.  
+3. <a name="8.3"></a>Every surface and every calculation that uses current glucose SHALL take it from 8.1 applied to the stored readings, with its time and provenance, and SHALL agree at the same instant.  
+4. <a name="8.4"></a>A reading's age SHALL be counted from the time it was taken.  
+5. <a name="8.5"></a>The trend at an instant SHALL be the least-squares slope, in mmol/L per minute, of the `cgm` readings of the 30 minutes before it when there are at least two spanning at least 10 minutes; otherwise of the `bgl` readings of those 30 minutes on the same condition; otherwise absent. The two provenances SHALL NOT be mixed.  
+6. <a name="8.6"></a>The trend SHALL be shown as one of seven states by the table below, as an arrow, and as nothing when absent.  
 
 | Slope magnitude, mmol/L per minute | State |
 | --- | --- |
@@ -148,61 +148,61 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 | 0.111 to below 0.166 | rising or falling |
 | 0.166 and above | rising fast or falling fast |
 
-### 10. Target range
+### 9. Target range
 
 **User Story:** As a user, I want to set my target range and see by colour whether my glucose is low, in range or high, so that a glance tells me where I am against the range I am aiming for.
 
 **Acceptance Criteria:**
 
-1. <a name="10.1"></a>The target range SHALL be from its lower bound to its upper bound, inclusive, 3.9 to 10.0 mmol/L until the user sets them; it is the band the Graph shades ([records 11.7](../records/requirements.md#11.7)).  
-2. <a name="10.2"></a>The user SHALL be able to set the lower bound from 3.0 to 6.0 mmol/L and the upper bound from 6.1 to 15.0 mmol/L, each to one decimal place, in Glucose settings; a change SHALL show on the Graph and in the status colour of every reading shown (10.4) without further action, and SHALL change no stored reading.  
-3. <a name="10.3"></a>A reading's status SHALL be low when its value is below the lower bound, high when it is above the upper bound, and in range otherwise.  
-4. <a name="10.4"></a>The current glucose value on Home and on every widget, and the value on every glucose row in Records ([records 9.9](../records/requirements.md#9.9)), SHALL be drawn in its status colour: red for low, green for in range, amber for high ([visual/MASTER.md](../platform/visual/MASTER.md)), however old the reading is.  
-5. <a name="10.5"></a>WHERE the system draws a widget without full colour, as on the Lock Screen or in a tinted Home Screen, the value SHALL be shown in the colour the system gives, with nothing added in place of the status colour.  
-6. <a name="10.6"></a>Status SHALL change nothing but that colour: no glyph, label, sound, notification or other copy SHALL follow from it.  
+1. <a name="9.1"></a>The target range SHALL be from its lower bound to its upper bound, inclusive, 3.9 to 10.0 mmol/L until the user sets them; it is the band the Graph shades ([records 11.7](../records/requirements.md#11.7)).  
+2. <a name="9.2"></a>The user SHALL be able to set the lower bound from 3.0 to 6.0 mmol/L and the upper bound from 6.1 to 15.0 mmol/L, each to one decimal place, in Glucose settings; a change SHALL show on the Graph and in the status colour of every reading shown (9.4) without further action, and SHALL change no stored reading.  
+3. <a name="9.3"></a>A reading's status SHALL be low when its value is below the lower bound, high when it is above the upper bound, and in range otherwise.  
+4. <a name="9.4"></a>The current glucose value on Home and on every widget, and the value on every glucose row in Records ([records 9.9](../records/requirements.md#9.9)), SHALL be drawn in its status colour: red for low, green for in range, amber for high ([visual/MASTER.md](../platform/visual/MASTER.md)), however old the reading is.  
+5. <a name="9.5"></a>WHERE the system draws a widget without full colour, as on the Lock Screen or in a tinted Home Screen, the value SHALL be shown in the colour the system gives, with nothing added in place of the status colour.  
+6. <a name="9.6"></a>Status SHALL change nothing but that colour: no glyph, label, sound, notification or other copy SHALL follow from it.  
 
-### 11. Home
+### 10. Home
 
 **User Story:** As a user, I want to open the app to my glucose and the four things I record by hand, so that a glance or one tap is all Home costs.
 
 **Acceptance Criteria:**
 
-1. <a name="11.1"></a>Home's topmost and largest content SHALL be the current glucose in mmol/L to one decimal place, with its age, its provenance and, when a trend exists, the trend arrow, however old the reading is; the value is in its status colour (10.4).  
-2. <a name="11.2"></a>The age SHALL advance each minute with no new reading, and WHEN a reading is stored, changed or deleted Home SHALL follow ([records 1.4](../records/requirements.md#1.4)).  
-3. <a name="11.3"></a>WHILE no reading is stored, Home SHALL show `—` in place of the value, with no age, provenance, arrow or other copy.  
-4. <a name="11.4"></a>WHEN the current glucose is tapped, the system SHALL select the Graph tab.  
-5. <a name="11.5"></a>Below the glucose, Home SHALL show what [dosing](../dosing/) defines for Home.  
-6. <a name="11.6"></a>Below that, Home SHALL show four buttons in a 2 × 2 grid — `Carbs`, `Insulin`, `Glucose` and `Activity` — each opening the entry sheet in that mode ([records 2.1](../records/requirements.md#2.1)).  
-7. <a name="11.7"></a>Home SHALL show nothing else, except what developer mode adds: no chart, totals, source state or summary.  
+1. <a name="10.1"></a>Home's topmost and largest content SHALL be the current glucose in mmol/L to one decimal place, with its age, its provenance and, when a trend exists, the trend arrow, however old the reading is; the value is in its status colour (9.4).  
+2. <a name="10.2"></a>The age SHALL advance each minute with no new reading, and WHEN a reading is stored, changed or deleted Home SHALL follow ([records 1.4](../records/requirements.md#1.4)).  
+3. <a name="10.3"></a>WHILE no reading is stored, Home SHALL show `—` in place of the value, with no age, provenance, arrow or other copy.  
+4. <a name="10.4"></a>WHEN the current glucose is tapped, the system SHALL select the Graph tab.  
+5. <a name="10.5"></a>Below the glucose, Home SHALL show what [dosing](../dosing/) defines for Home.  
+6. <a name="10.6"></a>Below that, Home SHALL show four buttons in a 2 × 2 grid — `Carbs`, `Insulin`, `Glucose` and `Activity` — each opening the entry sheet in that mode ([records 2.1](../records/requirements.md#2.1)).  
+7. <a name="10.7"></a>Home SHALL show nothing else, except what developer mode adds: no chart, totals, source state or summary.  
 
-### 12. Widgets
+### 11. Widgets
 
 **User Story:** As a user, I want my glucose on the Lock Screen and Home Screen, so that I can see it without opening the app.
 
 **Acceptance Criteria:**
 
-1. <a name="12.1"></a>The system SHALL offer one glucose widget in the four layouts below. Every layout SHALL show the current glucose as Home does (11.1): the value in mmol/L to one decimal place, its age, its provenance and, when a trend exists, the trend arrow, however old the reading is, with the status colour where the layout has colour (10.4, 10.5).  
-2. <a name="12.2"></a>A widget SHALL show only the current glucose and trend of section 9 from the readings the app has stored; WHEN the app stores, changes or deletes a reading, the widgets SHALL show the result at the next refresh the system allows.  
-4. <a name="12.4"></a>WHILE no reading is stored, a widget SHALL show `—` as Home does (11.3).  
-5. <a name="12.5"></a>With no new reading arriving and without the app running, a widget's age SHALL advance, its trend arrow SHALL go when the trend becomes absent, and it SHALL move from a `bgl` reading to a later `cgm` reading when the hold window ends.  
-7. <a name="12.7"></a>A widget SHALL make no network request and SHALL need no stored credentials; WHILE it cannot get anything newer from the app, it SHALL show the state it last had, aged under 12.5.  
-8. <a name="12.8"></a>WHEN a widget is tapped, the system SHALL open the Graph ([platform 6.7](../platform/requirements.md#6.7)).  
-9. <a name="12.9"></a>A widget SHALL carry no source state, error, privacy or disclaimer copy.  
+1. <a name="11.1"></a>The system SHALL offer one glucose widget in the four layouts below. Every layout SHALL show the current glucose as Home does (10.1): the value in mmol/L to one decimal place, its age, its provenance and, when a trend exists, the trend arrow, however old the reading is, with the status colour where the layout has colour (9.4, 9.5).  
+2. <a name="11.2"></a>A widget SHALL show only the current glucose and trend of section 8 from the readings the app has stored; WHEN the app stores, changes or deletes a reading, the widgets SHALL show the result at the next refresh the system allows.  
+3. <a name="11.3"></a>WHILE no reading is stored, a widget SHALL show `—` as Home does (10.3).  
+4. <a name="11.4"></a>With no new reading arriving and without the app running, a widget's age SHALL advance, its trend arrow SHALL go when the trend becomes absent, and it SHALL move from a `bgl` reading to a later `cgm` reading when the hold window ends.  
+5. <a name="11.5"></a>A widget SHALL make no network request and SHALL need no stored credentials; WHILE it cannot get anything newer from the app, it SHALL show the state it last had, aged under 11.4.  
+6. <a name="11.6"></a>WHEN a widget is tapped, the system SHALL open the Graph ([platform 6.7](../platform/requirements.md#6.7)).  
+7. <a name="11.7"></a>A widget SHALL carry no source state, error, privacy or disclaimer copy.  
 
-| Layout | Adds to 12.1 |
+| Layout | Adds to 11.1 |
 | --- | --- |
 | Lock Screen, circular | nothing |
 | Lock Screen, rectangular | nothing |
 | Lock Screen, rectangular with chart | the `cgm` readings of the last 3 hours as a line |
 | Home Screen, small (also StandBy) | nothing |
 
-### 13. Glucose settings
+### 12. Glucose settings
 
 **User Story:** As a user, I want one screen for everything about where my glucose comes from, so that connecting and checking a source is done in one place.
 
 **Acceptance Criteria:**
 
-1. <a name="13.1"></a>The Glucose screen in Settings ([platform 8.1](../platform/requirements.md#8.1)) SHALL hold, and only hold: the `cgm` connection choice (5.8); Apple Health, LibreLinkUp and the sensor, each with its state (3.2, 6.6), the time of its last reading and its connect or disconnect action; the Apple Health writers (4.5); the hold window (9.2); the target range (10.2); and the count of disputed readings (2.3).  
-2. <a name="13.2"></a>LibreLinkUp's entry SHALL also show the time of its last successful fetch (5.6).  
-3. <a name="13.3"></a>The states and times on the screen SHALL follow the sources with no action from the user while the screen is showing.  
-4. <a name="13.4"></a>The screen SHALL carry only what is needed to connect and to act on a state: no medical, privacy or reassurance copy.  
+1. <a name="12.1"></a>The Glucose screen in Settings ([platform 8.1](../platform/requirements.md#8.1)) SHALL hold, and only hold: the `cgm` connection choice (5.8); Apple Health, LibreLinkUp and the sensor, each with its state (3.2, 6.6), the time of its last reading and its connect or disconnect action; the Apple Health writers (4.5); the hold window (8.2); the target range (9.2); and the count of disputed readings (2.3).  
+2. <a name="12.2"></a>LibreLinkUp's entry SHALL also show the time of its last successful fetch (5.6).  
+3. <a name="12.3"></a>The states and times on the screen SHALL follow the sources with no action from the user while the screen is showing.  
+4. <a name="12.4"></a>The screen SHALL carry only what is needed to connect and to act on a state: no medical, privacy or reassurance copy.  

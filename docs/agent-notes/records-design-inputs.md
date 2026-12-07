@@ -34,7 +34,7 @@ No `specs/records/design.md` exists yet. The design was stopped before any of it
 
 ## Decisions that affect design, already in the records decision log
 
-Q3 (a preset keeps no reference to its meal), Q9 (export contents), Q12 (date and all deletes ignore the filter), Q14 (runs do not cross midnight), Q15 (no time zone stored), Q18 (bounds assume one cgm reading per 5 minutes), Decision 1 (collapsed runs).
+Q3 (a preset keeps no reference to its meal), Q8 (export contents), Q11 (date and all deletes ignore the filter), Q13 (runs do not cross midnight), Q15 (bounds assume one cgm reading a minute), Q19 (every event keeps its time zone), Decision 1 (collapsed runs).
 
 ## Not yet decided
 

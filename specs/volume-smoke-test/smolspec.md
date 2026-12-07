@@ -2,14 +2,14 @@
 
 ## Overview
 
-Medata measures a food's volume from phone depth and photos, and the estimation spec offers two ways of doing it: one top-down photo (1-view) or a top-down and an oblique photo (2-view). A third way, a short video sweep around the plate, has been proposed. This smoke test measures all three against ground truth on the Mac, before any app code is written, so that estimation requirements [4.5 to 4.7](../estimation/requirements.md#4.5) are approved on evidence. It is a one-off experiment: its code is not part of the app and ships nothing.
+Medata measures a food's volume from phone depth and photos, and the estimation spec offers two ways of doing it: one top-down photo (1-view) or a top-down and an oblique photo (2-view). A third way, a short video sweep around the plate, has been proposed. This smoke test measures all three against ground truth on the Mac, before any app code is written, so that estimation requirements [4.4 to 4.6](../estimation/requirements.md#4.4) are approved on evidence. It is a one-off experiment: its code is not part of the app and ships nothing.
 
 ## Requirements
 
 Three methods are compared. Each takes the same inputs for a scene: colour frames, a depth map per frame, a food outline per frame, and each frame's camera position and lens parameters.
 
-- **Single shot** (the 1-view measurement, [estimation 4.5](../estimation/requirements.md#4.5))**:** the volume between the food's upper surface, as depth gives it in one top-down frame, and the resting surface.
-- **Two view** (the 2-view measurement, [estimation 4.6](../estimation/requirements.md#4.6))**:** the space above the resting surface that lies inside the food's outline in both a top-down frame and a frame tilted 25° from it, capped at the height depth measures.
+- **Single shot** (the 1-view measurement, [estimation 4.4](../estimation/requirements.md#4.4))**:** the volume between the food's upper surface, as depth gives it in one top-down frame, and the resting surface.
+- **Two view** (the 2-view measurement, [estimation 4.5](../estimation/requirements.md#4.5))**:** the space above the resting surface that lies inside the food's outline in both a top-down frame and a frame tilted 25° from it, capped at the height depth measures.
 - **Sweep:** the depth of every frame in an arc of at least 90° around the food, fused into one surface, with the volume taken between that surface and the resting surface.
 
 The resting surface is the plane the food sits on (plate, board or tray), fitted from the depth around the food, by one shared routine for all three methods.
