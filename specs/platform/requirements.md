@@ -7,6 +7,7 @@ The platform is what every other spec stands on: where the user's data is kept a
 ## Non-Goals
 
 - A Medata account, backend, cloud sync, analytics or telemetry.
+- A badge on the app icon, for glucose or for any count.
 - A light theme, iPad or Mac layouts, or languages other than Irish/British English.
 - Accessibility accommodations beyond what the system's own controls provide: no requirements for VoiceOver, large text sizes, Reduce Motion, Reduce Transparency, contrast ratios or touch-region sizes.
 - Keeping stored data across a change of storage format: no migrations, no recovery from a damaged or newer database. This is specified before the first public release, not now.
@@ -39,7 +40,7 @@ The platform is what every other spec stands on: where the user's data is kept a
 2. <a name="2.2"></a>Data SHALL enter or leave the device only by the paths in the table below, each only under its condition. This table is the complete list; the behaviour of each path belongs to its owner.  
 3. <a name="2.3"></a>The system SHALL make a network request only for a path in the table whose condition holds.  
 4. <a name="2.4"></a>Nothing Medata sends by any path SHALL contain a device identifier, location, or the user's identity beyond the credentials that path needs.  
-5. <a name="2.5"></a>Diagnostic logs SHALL NOT contain glucose, insulin or carbohydrate values, images or credentials.  
+5. <a name="2.5"></a>Diagnostic logs SHALL NOT contain glucose, insulin or carbohydrate values, images or credentials. A diagnostic log is what the app writes to the system log; what developer mode collects ([training 9.1](../training/requirements.md#9.1)) is stored data, not a diagnostic log.  
 6. <a name="2.6"></a>The system SHALL mark capture bundles for exclusion from device backups.  
 
 | Path | Direction | Data | Condition | Owner |
@@ -105,8 +106,8 @@ The platform is what every other spec stands on: where the user's data is kept a
 4. <a name="6.4"></a>Carbohydrate, insulin, glucose and activity entry SHALL present as sheets over the current tab, and closing a sheet SHALL leave that tab as it was.  
 5. <a name="6.5"></a>At most one of the capture surface and the entry sheets SHALL be presented at a time.  
 6. <a name="6.6"></a>WHEN the capture surface or an entry sheet opens with no tab showing, as from a cold start, the system SHALL present it over Home.  
-7. <a name="6.7"></a>The app SHALL accept links for capture, insulin entry, glucose entry, activity entry and the Graph from any state, including when it is not running, and SHALL show the destination with no intermediate screen, except a first-use permission request (3.4) or as 6.10 defers it.  
-8. <a name="6.8"></a>A link to insulin, glucose or activity entry SHALL open the entry sheet directly in that mode.  
+7. <a name="6.7"></a>The app SHALL accept links for capture, carbohydrate entry, insulin entry, glucose entry, activity entry and the Graph from any state, including when it is not running, and SHALL show the destination with no intermediate screen, except a first-use permission request (3.4) or as 6.10 defers it.  
+8. <a name="6.8"></a>A link to carbohydrate, insulin, glucose or activity entry SHALL open the entry sheet directly in that mode.  
 9. <a name="6.9"></a>A link SHALL NOT write a record or change a setting.  
 10. <a name="6.10"></a>WHEN a link to a different destination arrives while a presented surface holds unsaved input or an estimate in progress, the system SHALL keep that surface and SHALL open the most recent such link's destination when it closes.  
 11. <a name="6.11"></a>WHEN a link to a different destination arrives while a presented surface holds nothing unsaved and no estimate in progress, the system SHALL dismiss that surface and show the destination.  
@@ -118,11 +119,11 @@ The platform is what every other spec stands on: where the user's data is kept a
 
 ### 7. Launchers
 
-**User Story:** As a user, I want to start a capture, a dose entry or a glucose entry from outside the app, so that recording starts in one action.
+**User Story:** As a user, I want to start a capture or a dose entry from outside the app, so that recording starts in one action.
 
 **Acceptance Criteria:**
 
-1. <a name="7.1"></a>The system SHALL offer three launchers — Capture, Log dose and Log glucose — as Control Centre and Lock Screen controls, as app-icon quick actions, and to Siri, Spotlight and Shortcuts.  
+1. <a name="7.1"></a>The system SHALL offer two launchers — Capture and Log dose — as Control Centre and Lock Screen controls, as app-icon quick actions, and to Siri, Spotlight and Shortcuts.  
 2. <a name="7.2"></a>WHEN a launcher is used, the system SHALL open its destination as a link does (6.7–6.12), asking nothing of the user beyond unlocking the device and what 6.7 excepts.  
 
 ### 8. Settings and About
@@ -133,8 +134,8 @@ The platform is what every other spec stands on: where the user's data is kept a
 
 1. <a name="8.1"></a>Settings' top level SHALL hold only rows that open a screen or perform one action: Glucose, Capture, Insulin, Remote estimation, Export, About and Developer, and, WHILE developer mode is on, Estimation log and Benchmark.  
 2. <a name="8.2"></a>About SHALL show an attribution for every bundled data source whose licence requires one, a one-paragraph summary of the estimation method, the line `Not a medical device`, and the build stamp.  
-3. <a name="8.3"></a>About SHALL state that all processing is on the device; WHILE remote estimation is on, it SHALL instead state that meal photos are sent to the named provider and model when estimating.  
-4. <a name="8.4"></a>About's attributions SHALL match the licence records of the model and food database in the build.  
+3. <a name="8.3"></a>About SHALL state that all processing is on the device where possible; WHILE remote estimation is on, it SHALL instead state that meal photos are sent to the named provider and model when estimating.  
+4. <a name="8.4"></a>About's attributions SHALL be those in the licence records the build's model and food database carry ([training 2.6](../training/requirements.md#2.6)), each shown as recorded; WHERE a record says `licence not recorded` ([training 2.7](../training/requirements.md#2.7)), About SHALL show that line for it.  
 
 ### 9. Design system
 

@@ -8,7 +8,7 @@
 
 ## Dose pill
 
-The suggested dose is one pill ([dosing 6.3](../../../dosing/requirements.md#6.3)): a button holding the `syringe` symbol and whole units (`4 U`), tinted with the confidence token of the meal's tier and neutral where there is none. Tapping it opens the working. It is the same element on meal review, meal detail and the carbohydrate amount form.
+The suggested dose is one pill ([dosing 6.3](../../../dosing/requirements.md#6.3)): a button holding the `syringe` symbol and whole units (`4 U`), tinted with the confidence token of the meal's tier and neutral where there is none. Tapping it opens the working. It is the same element on meal review, meal detail, the carbohydrate amount form and the insulin sheet.
 
 ## Copy
 
@@ -33,8 +33,8 @@ One row each ([estimation 7.5](../../../estimation/requirements.md#7.5)), a symb
 | Signal | Copy |
 |---|---|
 | Calibration, full wording | `Uncalibrated estimate` |
-| Calibration, softened wording | not yet worded |
-| Liquid over-estimate | not yet worded |
+| Calibration, softened wording | `Calibration unverified` |
+| Liquid over-estimate | `Liquid · may be over-estimated` |
 | Liquid not estimated | `Liquid · not estimated` |
-| Unknown region | `Unknown region · counted as unknown carbs` |
+| Unknown region | `Unknown region · not in total` |
 | Made without measurements | `Made without measurements` |

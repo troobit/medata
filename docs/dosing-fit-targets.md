@@ -18,7 +18,7 @@ Sources marked `D` are in [references.md](references.md). Decisions marked `Q` a
 | The insulin curve's peak and duration, and the delay before it acts | Peak 75, duration 360 minutes, no delay (5.1) | Every bolus with its time; readings | D1 |
 | Fat and protein delaying the rise | Not in the calculation; fat is stored and shown | Fat and protein per meal and intake | `docs/agent-notes/fat-spike-evidence.md` on `research` |
 | Alcohol: lower glucose overnight and the next morning, and what it means for an evening long-acting dose | Not in the calculation (Q39); the drink's carbohydrate counts as usual | Standard drinks on each intake, with its time; basal doses; readings overnight | Q39; records Q20. No source searched yet |
-| Travel across time zones | Bands and schedules follow the local clock (Q33) | The time zone on every event | Q33; records Q19 |
+| Travel across time zones | Schedules follow the device's local clock (Q33); a stored record keeps the band of the zone it was written in (Q41) | The time zone on every event | Q33, Q41; records Q19 |
 | Day-to-day variation, as the limit on what any fit can show | Not modelled | All of the above | D7 (about 20 per cent within one person) |
 
 A fitted adjustment is adopted only with evidence from the records that it beats the rule it replaces, by more than the day-to-day variation of D7.

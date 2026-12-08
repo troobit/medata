@@ -17,7 +17,7 @@
 | Q11 | 2026-12-04 | A remote-scoring result is a report (`eligible`, `not eligible`, `not measured`); it does not fail a build | The provider list belongs to estimation, and remote estimation must be usable before a weighed corpus exists |
 | Q12 | 2026-12-04 | A class is device-verified with five or more weighed corpus captures whose own fitted factor is within two standard errors of the class's factor | A stated, testable rule for "the phone agrees with the population fit" |
 | Q13 | 2026-12-04 | Calibration statuses are `calibrated` and `uncalibrated` (factor 1) only | A pooled fallback factor adds a third state nothing reads |
-| Q14 | 2026-12-06 | Licence strictness order: Apache 2.0, OGL v3, CC BY 4.0, CC BY-NC 4.0. A dataset or weights under any other licence is allowed with its provenance noted, and a model or food database with no licence record is bundled with a note | User decision: the tooling records and flags, it does not refuse |
+| Q14 | 2026-12-07 | Licence strictness order: Apache 2.0, OGL v3, CC BY 4.0, CC BY-NC 4.0. A dataset or weights under any other licence is accepted, recorded by name and ranked strictest. A model or food database with no licence record is bundled with a record saying `licence not recorded`, which About shows | User decision: the working product is the aim and attribution is best effort; the tooling records and flags, it does not refuse. About still states truthfully what the build knows |
 | Q15 | 2026-12-04 | The pull refuses when developer mode is off on the phone | The privacy table gives the wired pull the condition "developer mode on" |
 | Q16 | 2026-12-04 | Removing pulled bundles from the phone is an option of the pull, and touches bundles only | Space is reclaimed without losing notes, the log or weighed records that the phone's Benchmark reads |
 | Q17 | 2026-12-04 | Notes, bundles, log entries and weighed records linked to a meal are deleted with it; those of an attempt with no meal stay until the developer deletes collected data | Product rule 15 for the former; the latter belong to no record |
@@ -26,40 +26,41 @@
 | Q20 | 2026-12-04 | Only complete weighed records are scored by the benchmark and the comparison; a partial record gives calibration samples for the foods it weighs and is counted on the Benchmark screen | A meal total can be judged only when the whole plate was weighed; a single weighed food is still evidence for that food |
 | Q21 | 2026-12-04 | A calibration is checked against the food database by density only; a change to how the estimator finds the resting surface is handled by refitting | Every food is measured from the same surface, so there is nothing per food to record |
 | Q22 | 2026-12-04 | The estimation log's geometry values are those the meal already holds (estimation 8.2); no further internals are logged | Nothing extra is computed for the log |
+| Q23 | 2026-12-07 | A capture the phone refused and a remote model then estimated keeps both: its bundle and log entry with the refusal's reason, and the remote answer. Once its meal is recorded it enters the corpus with that reason and yields training labels marked with it. It is not scored on the benchmark and counts as not completed | User decision: the phone's failures are the most useful training cases. The benchmark measures the on-device estimate, and this meal has none |
 
-## Decision 1: Corpus copies outlive deletion on the phone
+## Decision 1: Deleting a meal on the phone removes its corpus copy at the next pull
 
-**Date**: 2026-12-04
+**Date**: 2026-12-07
 **Status**: accepted
 
 ### Context
 
-Deleting a meal removes its bundle, notes, log entry and weighed record from the phone (product rule 15). By then the developer may have pulled them to the Mac corpus, where they are training, calibration and benchmark evidence. The corpus is outside the app; nothing on the phone reaches it.
+Deleting a meal removes its bundle, notes, log entry and weighed record from the phone (product rule 15). By then the developer may have pulled them to the Mac corpus, where they are training, calibration and benchmark evidence. The corpus is outside the app; nothing on the phone reaches it until the next pull.
 
 ### Decision
 
-A capture already in the corpus stays there and stays usable after its meal is deleted on the phone. The next pull marks it in the index as deleted on the phone. A corpus command removes a named capture and everything joined to it.
+The next pull removes from the corpus the capture of every meal that has since been deleted on the phone, with everything joined to it, and reports each one. Captures whose meal still exists, and captures of attempts that never had a meal, are untouched. A corpus command also removes a named capture.
 
 ### Rationale
 
-The set-wide deletion decision already accepts that data pulled to the Mac survives. The corpus is the developer's own working copy, and a weighed capture is costly to make. The mark keeps the fact visible, and the removal command lets the developer make the deletion complete when that is what was meant.
+A meal is deleted because it was wrong, so its capture is not evidence worth training or scoring on. One meaning of delete, on the phone and on the Mac, is simpler than a mark the developer must remember to act on.
 
 ### Alternatives Considered
 
-- **The next pull removes the corpus copy**: deletion reaches every copy - Rejected because a routine tidy-up on the phone would silently destroy weighed evidence, and a model already trained on it would lose its lineage.
-- **Keep the copy but exclude it from every output**: Rejected because the usual reason for deleting a meal on the phone is tidiness, not that the capture was bad; a bad capture is removed with the corpus command.
+- **Keep the corpus copy and mark it deleted**: weighed evidence is never lost by an action on the phone - Rejected because an erroneous meal would stay in training and benchmark sets unless the developer removed it by hand.
+- **Keep the copy but exclude it from every output**: Rejected because it stores data nothing uses.
 
 ### Consequences
 
 **Positive:**
 
-- Weighed and labelled captures are never lost by an action on the phone.
-- A comparison can be run again later, because the captures it used remain.
+- Deleted means gone on the Mac as well, one pull later.
+- A wrong capture cannot stay in a training or benchmark set by oversight.
 
 **Negative:**
 
-- Imagery of a deleted meal remains on the Mac until the developer removes it.
-- "Deleted" on the phone and "gone everywhere" are different things, which the developer must know.
+- Deleting a meal on the phone to tidy up destroys its weighed capture on the Mac at the next pull; a meal worth keeping as evidence must not be deleted.
+- A model or calibration already built from a removed capture keeps what it learnt, and its lineage then names a capture the corpus no longer holds.
 
 ---
 

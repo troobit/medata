@@ -15,7 +15,7 @@ Each folder is one spec. Read them in this order; each builds on the ones above 
 | [platform/](platform/) | Builds and developer mode, storage, privacy, credentials, permissions, licences and About, module boundaries, the app shell (tabs, links, launchers, Settings), and the design system. Visual reference in [platform/visual/](platform/visual/MASTER.md). |
 | [records/](records/) | The event log; hand entry of carbohydrate, insulin, glucose and activity; quick-add presets; the Records timeline; the Graph; deletion; the export archive. |
 | [glucose/](glucose/) | Glucose sources (Apple Health, LibreLinkUp, the Libre sensor), ingestion and deduplication, current glucose and trend, Home, the glucose widgets. |
-| [dosing/](dosing/) | The dose calculation and its working, the suggested dose, dose-sheet seeds, insulin settings, scheduled doses and their reminders, and the Home line asking what was eaten for a low. |
+| [dosing/](dosing/) | The dose calculation and its working, the suggested dose, the insulin sheet's opening value, insulin settings, scheduled doses and their reminders, and the Home line asking what was eaten for a low. |
 | [estimation/](estimation/) | The capture surface, the on-device estimate (segmenter, geometry, food database, confidence, refusals), the meal record, review and corrections, meal detail, remote estimation. |
 | [training/](training/) | Everything that produces or judges what the estimator ships: datasets, training, export, calibration, the weighed benchmark, and the developer field loop. Mac and developer mode only. |
 
@@ -57,7 +57,7 @@ Every spec inherits these.
 4. **Directness.** Carbohydrate and dose figures SHALL be presented directly, with no consent gate, intended-use gate, disclaimer, reassurance or coaching copy. Copy is the shortest phrasing that keeps its meaning. About is the only legal and attribution surface.
 5. **Platform.** Medata SHALL be a native iPhone app targeting the latest iOS release at the time of each build. The reference device for performance, latency and accuracy claims is iPhone 16 Pro.
 6. **Offline first.** A complete carbohydrate estimate SHALL always be obtainable with no network connection. Anything Medata sends off the device is switched on by the user, and is off by default.
-7. **Units.** All quantities SHALL be metric with one stored unit each: glucose mmol/L, mass g, volume cm³, insulin U, carbohydrate ratio g/U. A source delivering another unit is converted once, at ingestion.
+7. **Units.** All quantities SHALL be metric with one stored unit each: glucose mmol/L, mass g, volume cm³, insulin U, carbohydrate ratio g/U, alcohol standard drinks (10 g of alcohol each). A source delivering another unit is converted once, at ingestion.
 8. **Language.** All strings, logs, identifiers and documentation SHALL use Irish/British English. Dates and times are formatted in the `en_IE` locale.
 9. **Originals are kept.** A computed value SHALL never be overwritten: corrections are stored beside the original, and a stored meal is never re-estimated.
 10. **Absent is not zero.** An unrecorded value SHALL be stored and shown as absent.

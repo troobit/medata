@@ -4,7 +4,7 @@
 
 **Requirements:** [estimation 7.1 to 7.3](../../../estimation/requirements.md#7.1).
 
-**Brief:** A terse status, a one-clause fix and the ways out. The chip is at most three words and the hint one clause; the chip carries a warning symbol as well as its colour.
+**Brief:** A terse status, a one-clause fix and the ways out. The chip is at most three words and the hint one clause, and the `error` case's hint leads with a symbol; the chip carries a warning symbol as well as its colour.
 
 ## Chip and hint per refusal
 
@@ -17,7 +17,7 @@
 | The resting-surface fit's residual exceeds 20 mm | `uneven surface` | `Use a flat surface` |
 | In 1-view, depth covers less than 30 % of the food area | `low depth` | `Use two-view mode` |
 | No food has a volume above zero | `no volume` | `Retake the photo` |
-| Any other failure | `error` | `robot shrugging emoji` |
+| Any other failure | `error` | the `figure.arms.open` symbol, a shrug, then the kind of error in at most three words (`out of memory`), or `no reason given` where the failure names none |
 
 ## Actions
 

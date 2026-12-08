@@ -38,32 +38,37 @@
 | Q32 | 2026-12-06 | A scheduled dose logged with `Log` is timed at the moment `Log` was chosen, not at its due time; the due time is kept on the insulin dose beside it and enters no calculation | The schedule is loose: the dose is taken when it is logged. The actual time is what insulin on board and later regressions need, and keeping the due time lets the gap between the two be measured |
 | Q33 | 2026-12-06 | Scheduled doses follow the device's local clock through a time-zone change. The Home card gives the time since the latest dose of that kind. Nothing detects a zone change and nothing moves a schedule | The user sees a short or long gap and takes the dose early or late; `Log` records the real time (Q32). Detecting a zone change and asking, or holding a schedule on the old clock, is more code for a decision the user makes better |
 | Q34 | 2026-12-06 | Basal insulin stays out of the suggested dose and no basal change is suggested, but every basal dose keeps its real time, its due time and the time zone it was recorded in | Early and late basal moves glucose through the day, and fitting basal from long-run data is a target for later. The data for it is kept from the first day so none is lost |
-| Q35 | 2026-12-07 | The suggested dose is floored at 0 U once, after all four terms are added; the separate floor on the subtotal and the limit on net insulin on board are gone | With the earlier floor, carbohydrate eaten to treat a low was dosed for in full even while glucose was still low, because the negative correction was discarded first. Added together, the terms give what glucose is expected to settle at: a low treated with the right amount suggests 0 U, and one treated with too much suggests the units for the excess, which is the rebound high. It is also one rule fewer |
+| Q35 | 2026-12-07 | The suggested dose is floored at 0 U once, after all five terms are added; no subtotal is floored and net insulin on board has no limit | A floor on a subtotal was considered and rejected: carbohydrate eaten to treat a low would be dosed for in full even while glucose was still low, because the negative correction would be discarded first. Added together, the terms give what glucose is expected to settle at: a low treated with the right amount suggests 0 U, and one treated with too much suggests the units for the excess, which is the rebound high. It is also one rule fewer |
 | Q36 | 2026-12-07 | After a low with no carbohydrate recorded, Home shows one line asking for it, from 30 minutes to 24 hours after the low; tapping opens the carbohydrate sheet at the low's time, and `noeat` dismisses it. No notification | In a low the user is often in no state to record, but can give a good estimate afterwards (a juice box, a banana). Without that entry the next suggested dose and every later analysis miss the carbohydrate. It waits silently so it is a prompt to record, not an alert. `noeat` is kept because a low that resolved untreated is itself data. The label and the stored value are the same lowercase word so it is quick to pick out when scanning a large set of records |
 | Q37 | 2026-12-07 | Unrecorded carbohydrate is not worked out from the rise in glucose | Glucose also rises with no carbohydrate, as in the early morning, and separating the two is a fitting problem for the recorded data, not a rule to write now. Every reading is stored at one a minute, with every dose, intake and the `noeat` choices, so it can be attempted later |
 | Q38 | 2026-12-07 | Insulin doses are treated as adding together: a unit lowers glucose by the same amount whatever else is on board. No term makes later insulin stronger or weaker because of insulin already acting | This is how the systems the calculation is built on work ([references](../../docs/references.md) D1 to D3), and it is what lets an under-dosed meal come out right: the shortfall is counted once, part as glucose already risen and part as carbohydrate still to be covered. A search on 2026-12-07 found that effect rises in proportion to dose (D6), that insulin is weaker after sustained high glucose (D8, D9), and nothing for or against a change with insulin on board. These are listed for fitting from the recorded data in [docs/dosing-fit-targets.md](../../docs/dosing-fit-targets.md); each snapshot holds net insulin on board and the reading |
 | Q39 | 2026-12-07 | Alcohol is recorded but enters no calculation and prompts no suggestion; an intake of 0 g with alcohol adds nothing to net insulin on board and gets no `no bolus recorded` line | Its effect on glucose overnight and on an evening long-acting dose is real, but its size for this user is unknown. The user adjusts for it by hand for now, and it is on the list to fit from the records ([docs/dosing-fit-targets.md](../../docs/dosing-fit-targets.md)) |
+| Q40 | 2026-12-07 | Net insulin on board enters the calculation as two terms, insulin remaining and carbohydrate not yet covered, each rounded to 0.1 U on its own; the calculation has five terms and section 1 carries a worked table of it | The working shows the two as separate lines, and lines rounded separately must be the terms that are added or they do not sum to the result (Q3). How the dose is worked out must be readable in one place |
+| Q41 | 2026-12-07 | A stored record takes its band from the time zone stored on it; a new entry and the present moment use the device's current zone | A lunch eaten in one zone stays a lunch after travel, so its suggested dose on meal detail and its share of net insulin on board do not change when the phone's clock does |
+| Q42 | 2026-12-07 | The insulin sheet opens by itself, and the carbohydrate source applies, only for a meal or intake timed within the last 45 minutes; both are judged on the record's own time, and no record keeps the moment it was saved | A treatment for a low entered hours later must not prompt a dose for it. The time a record refers to is what matters; when it was typed is not kept |
+| Q43 | 2026-12-07 | A `noeat` choice is its own small record holding the time of the low's first reading; it goes when that reading is deleted and is in the export. A preset tapped from the low line is stored at the time the sheet shows, the low's time unless changed | A low is worked out from readings and has no identity of its own, so the choice is tied to a reading. The best default time for a treatment (the low's start, or some minutes before glucose turns up) is not yet settled from published evidence and is a task |
 
-## Decision 1: A snapshot belongs to its bolus and never changes
+## Decision 1: A snapshot belongs to its bolus and goes with any record it names
 
-**Date**: 2026-12-04
+**Date**: 2026-12-07
 **Status**: accepted
 
 ### Context
 
-A bolus saved from a calculation carries a snapshot of that calculation, which names the meal or intake, the glucose reading and the activities it used. Records lets the user edit a saved insulin dose and delete any record. An insulin dose logged from a scheduled occurrence carries a link to it.
+A bolus saved from a calculation carries a snapshot of that calculation, which names the meal or intake, the glucose reading and the activities it used, and holds their values. Records lets the user edit a saved insulin dose and delete any record. Deletion is final (product rule 15): nothing of a deleted record may remain, and a snapshot that named it would still hold its carbohydrate total or its glucose value.
 
 ### Decision
 
-The snapshot belongs to its bolus. It is stored once, is not changed by an edit of that insulin dose or by a change to or deletion of any record it names, and is removed only when its bolus is deleted. An edit likewise leaves the link to a scheduled occurrence alone.
+The snapshot belongs to its bolus. It is stored once and is not changed by an edit of that insulin dose or by a change to any record it names. It is removed when its bolus is deleted, and also, whole, when any record it names is deleted. Removing a snapshot changes nothing else: the bolus stays as an ordinary insulin dose and every other record it named stays. An edit leaves the link to a scheduled occurrence alone.
 
 ### Rationale
 
-The snapshot records the calculation as it was made, not the insulin dose that was taken or the records as they now stand. Deleting a meal, intake, glucose reading or activity changes no other record, so deletion has one rule: a record goes with what belongs to it.
+A record is deleted because it was wrong, so a calculation made from it is not worth keeping as evidence for later fitting. Removing the whole snapshot keeps one rule and leaves no half-filled snapshot to interpret.
 
 ### Alternatives Considered
 
-- **Remove the snapshot when its meal or intake is deleted**: Rejected because a deletion would then alter a different record.
+- **Keep the snapshot when a record it names is deleted**: Rejected because it would hold values of a deleted record, against product rule 15.
+- **Blank only the deleted record's values in the snapshot**: Rejected because the remaining terms would no longer add up to the stored result.
 - **Drop or recompute the snapshot when the insulin dose is edited**: Rejected because a typing fix would destroy or falsify the only record of the calculation.
 - **Re-open the occurrence when an edit changes the kind**: Rejected because a correction to a record would raise a reminder.
 
@@ -71,12 +76,12 @@ The snapshot records the calculation as it was made, not the insulin dose that w
 
 **Positive:**
 
-- One rule with no cases, for edits and deletions alike.
+- Deletion has no exception: nothing of a deleted record survives in another record.
 - The original calculation survives corrections (product rule 9).
 
 **Negative:**
 
-- A snapshot can hold the carbohydrate total and time of a meal that has since been deleted.
+- Deleting one activity or one glucose reading removes the calculation history of every bolus that used it; a bulk deletion of readings can remove many.
 - An insulin dose changed from bolus to basal keeps a snapshot, the one case of a basal dose holding one.
 
 ---

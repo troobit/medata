@@ -76,7 +76,7 @@ The tilt of the top-down photo does not gate the shutter.
 **Acceptance Criteria:**
 
 1. <a name="3.1"></a>The bundled segmenter SHALL assign every pixel of each photo to one food in the food list, to `Unknown food`, to unsupported liquid, or to background.  
-2. <a name="3.2"></a>The food list SHALL hold 25 solid foods and the 8 liquids water, coffee, tea, milk, fruit juice, soup, beer and wine; a composite dish SHALL be one food, and a sauce or gravy on a solid food SHALL belong to that food. Varieties of a food whose carbohydrate for the same volume differs by less than 15 % SHALL be one entry (`rice`, not white and basmati).  
+2. <a name="3.2"></a>The food list SHALL hold the 25 solid foods white rice, brown rice, pasta, white bread, wholemeal bread, boiled potato, mashed potato, chips, chicken, beef, pork, white fish, egg, cheese, salad leaves, broccoli, carrot, peas, baked beans, lentils, apple, banana, tomato, mixed vegetables and cereal, and the 8 liquids water, coffee, tea, milk, fruit juice, soup, beer and wine; a composite dish SHALL be one food, and a sauce or gravy on a solid food SHALL belong to that food.  
 3. <a name="3.3"></a>A detected food SHALL be all the pixels assigned to one food; an estimate SHALL have one row per detected food, however many separate areas it covers.  
 4. <a name="3.4"></a>A food covering less than 5 % of a photo's food area SHALL be merged, area by area, into the food along most of that area's border; a photo's only food SHALL NOT be merged away.  
 5. <a name="3.5"></a>WHEN at least 90 % of a photo's food area is one connected region, the whole food area SHALL take one food: the food from the food list with the most pixels, or `Unknown food` where there is none. In 2-view the top-down photo's food SHALL win over the oblique's, and a food from the list over `Unknown food`.  
@@ -144,7 +144,7 @@ The tilt of the top-down photo does not gate the shutter.
 **Acceptance Criteria:**
 
 1. <a name="7.1"></a>The system SHALL refuse a capture only in the cases the table below lists; any other shortfall SHALL give an estimate with lower confidence.  
-2. <a name="7.2"></a>A refusal SHALL be shown as an overlay on the frozen photo with the chip and hint [capture-error.md](../platform/visual/pages/capture-error.md) gives for its case; a failure outside the table SHALL show that page's `error` pair and SHALL log the kind of error.  
+2. <a name="7.2"></a>A refusal SHALL be shown as an overlay on the frozen photo with the chip and hint [capture-error.md](../platform/visual/pages/capture-error.md) gives for its case; a failure outside the table SHALL show that page's `error` pair, naming the kind of error or saying that none was given, and SHALL log the kind of error.  
 3. <a name="7.3"></a>The overlay SHALL offer `Retry`, which returns to the live camera at the photo that failed, keeping a top-down photo already taken where it can still be paired; `Cancel`, which returns to the live camera with nothing kept; and, for a 1-view capture, `2-view`, which selects 2-view and returns to the live camera.  
 4. <a name="7.4"></a>An estimate made by a remote model without volumes (12.8) SHALL be marked degraded, naming `measurements` as what it lacked; its carbohydrate SHALL be shown like any other.  
 5. <a name="7.5"></a>The review and meal detail SHALL show each signal in the second table below, as its own row, WHILE its condition holds for the meal as estimated.  

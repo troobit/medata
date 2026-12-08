@@ -2,7 +2,7 @@
 
 The `research` branch holds the earlier app, its Mac tooling and its notes. This file lists what was measured there and where to read it, so it is not measured or researched again. It copies no content: read a source with `git show research:<path>`.
 
-The earlier code is evidence, not a base to build on: the specs on `refresh` dropped behaviour it carries (reference card, phones without depth, grown food regions, per-class height caps).
+The earlier code is evidence, not a base to build on: it carries behaviour the specs on `refresh` do not have (reference card, phones without depth, grown food regions, per-class height caps).
 
 ## Volume measurement
 
@@ -42,5 +42,5 @@ The earlier code is evidence, not a base to build on: the specs on `refresh` dro
 | --- | --- |
 | Device build, install and pull commands (`devicectl`). | `docs/agent-notes/device-build-and-test.md` |
 | LibreLinkUp API contract as observed 2026-07-10. | `docs/agent-notes/librelinkup-api.md` |
-| Libre 3 direct Bluetooth feasibility. Out of date where it says on-device decryption is blocked (user, 2026-12-04). | `docs/agent-notes/libre3-direct-ble.md`, `docs/research/libre-rea.md` |
+| Libre 3 direct Bluetooth feasibility. It says on-device decryption is blocked; it is not (user, 2026-12-04). | `docs/agent-notes/libre3-direct-ble.md`, `docs/research/libre-rea.md` |
 | Fat and delayed glucose rise: evidence survey. | `docs/agent-notes/fat-spike-evidence.md` |

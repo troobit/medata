@@ -35,7 +35,7 @@ Interface code is in the app target (10.2). Everything else is in `MedataKit`, w
 | `Platform` | Storage, artefact store, credentials, developer mode, build info, logging | GRDB |
 | `Tokens` | Colour, spacing, motion and text-style tokens | — |
 | `Navigation` | `AppRouter`, `Destination` (no SwiftUI) | — |
-| `Launchers` | The three App Intents | `Navigation` |
+| `Launchers` | The two App Intents | `Navigation` |
 | `WidgetShared` | Types shared with widgets | — |
 | `Records` | Event log and hand-entered records | `Platform` |
 | `Glucose` | Sources, ingestion, current glucose | `Platform`, `Records`, `WidgetShared` |
@@ -100,7 +100,7 @@ public final class Storage: Sendable {
 }
 ```
 
-- **Location.** `Application Support/Medata/medata.sqlite` in the app's own container, with file protection `completeUntilFirstUserAuthentication` set explicitly on the `Medata/` directory and on the database file when it is created (1.9). Widgets never open it (Decision 6).
+- **Location.** `Application Support/Medata/medata.sqlite` in the app's own container, with file protection `completeUntilFirstUserAuthentication` set explicitly on the `Medata/` directory and on the database file when it is created (1.5). Widgets never open it (Decision 6): they read the snapshot in the shared container, and readings a widget fetched itself are added to that snapshot and stored as records by the app when it next runs.
 - **One database (1.1).** WAL mode through `DatabasePool`. No encryption and no custom SQLite build.
 - **Schema (1.4).** Each module provides one function that creates its tables. `MedataKit` lists them, and `Storage` registers the list as a single GRDB migration with `eraseDatabaseOnSchemaChange` on. When the schema a build would create differs from the stored one, GRDB erases the database and recreates it; `Storage` then empties `meals/` and `developer/`, since they refer to records that no longer exist. There are no incremental migrations.
 - **Ownership.** `MedataApp.init` creates the one `Storage`, so it exists for background launches that have no scene.
@@ -186,7 +186,7 @@ public enum AppTab: Sendable { case home, graph, records, settings }
 public enum EntryMode: Sendable { case intake, carbohydrate, insulin, glucose, activity }
 public enum Destination: Equatable, Sendable {
     case capture, entry(EntryMode), graph
-    public init?(url: URL)   // medata://capture, medata://entry/insulin|glucose|activity, medata://graph
+    public init?(url: URL)   // medata://capture, medata://entry/carbohydrate|insulin|glucose|activity, medata://graph; carbohydrate opens .intake, the preset list (records 3.1)
 }
 public enum Surface: Equatable, Sendable {
     case capture, entry(EntryMode)      // presented by RootTabs
@@ -222,7 +222,7 @@ Every sheet and cover in the app is in `surfaces`: `RootTabs` binds one `fullScr
 - **Capture tab (6.1, 6.3).** `RootTabs` has its own selection type, `tab(AppTab)` or `capture`, because every `Tab` needs a selection value. Its binding's setter calls `open(.capture)` for Capture and `select` otherwise, so `router.tab` never becomes Capture and closing the cover leaves the earlier tab showing.
 - **Cold start (6.2, 6.6).** `tab` starts at Home; a pending destination presents over it.
 - **Holding work.** A surface calls `setHoldsWork(true, …)` while it has unsaved input or an estimate in progress. The flag is cleared when the surface is removed.
-- **Links carry nothing (6.9).** `Destination(url:)` reads only the host and first path component, and returns nil for anything but the five links of 6.7. Query items and further path components are ignored.
+- **Links carry nothing (6.9).** `Destination(url:)` reads only the host and first path component, and returns nil for anything but the six links of 6.7. Query items and further path components are ignored.
 
 ### App target
 
@@ -230,7 +230,7 @@ Every sheet and cover in the app is in `surfaces`: `RootTabs` binds one `fullScr
 | --- | --- |
 | Router | `MedataApp.init` creates the one `AppRouter` and registers it with `AppDependencyManager`, so views and intents share it. |
 | Links | `onOpenURL` → `Destination(url:)` → `router.open`. Unknown URLs are dropped. |
-| Launchers (7.1, 7.2) | Three App Intents (`CaptureIntent`, `LogDoseIntent`, `LogGlucoseIntent`) in the `Launchers` module, which declares an `AppIntentsPackage`; the app and `MedataWidgets` each list that package. Every intent sets `allowedExecutionTargets = .main` and `supportedModes = .foreground`, so it always runs in the app process, takes the router as an `@Dependency`, and calls `router.open`. `MedataWidgets` declares `ControlWidget`s over the same intents for Control Centre and the Lock Screen. An `AppShortcutsProvider` in the app exposes them to Siri, Spotlight and Shortcuts. App-icon quick actions are static Info.plist items; an app delegate adaptor names `App/SceneDelegate` as the scene delegate class, and it maps the chosen item to its `Destination` at cold start (connection options) and warm start (`performActionFor`). |
+| Launchers (7.1, 7.2) | Two App Intents (`CaptureIntent`, `LogDoseIntent`) in the `Launchers` module, which declares an `AppIntentsPackage`; the app and `MedataWidgets` each list that package. Every intent sets `allowedExecutionTargets = .main` and `supportedModes = .foreground`, so it always runs in the app process, takes the router as an `@Dependency`, and calls `router.open`. `MedataWidgets` declares `ControlWidget`s over the same intents for Control Centre and the Lock Screen. An `AppShortcutsProvider` in the app exposes them to Siri, Spotlight and Shortcuts. App-icon quick actions are static Info.plist items; an app delegate adaptor names `App/SceneDelegate` as the scene delegate class, and it maps the chosen item to its `Destination` at cold start (connection options) and warm start (`performActionFor`). |
 | Orientation (6.13) | Info.plist allows portrait and both landscape orientations. Capture and the Graph are laid out for landscape; every other page reflows with system behaviour. |
 | Saving (6.14–6.16) | One shared `SaveButton` in `Shared/Components`. It takes a label and an `async throws` write, disables itself while the write runs, gives success feedback and dismisses only when the write returns, and on a throw stays open and shows `Couldn't save` beneath itself. Every surface that saves a record uses it. |
 | Permissions (3.4–3.7) | Each owning module requests at first use and reports `granted`, `denied` or `undetermined`. `Shared/Components/PermissionNotice` shows the denied state with `Open Settings`, and for `undetermined` with no data shows `No data received` (3.7). Info.plist carries usage strings for camera, photo-library add, Health read, Bluetooth, speech and microphone. No request is made at launch. |
@@ -280,7 +280,7 @@ Package tests use Swift Testing and run on macOS with `swift test`.
 | `ArtefactStore` | A second write to the same name throws and leaves the first file's bytes unchanged. |
 | `DeveloperMode` | Default off; `collectedBytes`, `deleteCollected` and `deleteCollected(meal:)` reach every registered collector with the switch on and off. |
 | `AppRouter` | One test per row of the `open` table. A property test drives the router with seeded random sequences of `open`, `select`, `present(pageSheet:)`, `setHoldsWork` and `didDismiss`, and checks after every step: `tab` is never Capture; `surfaces` never holds both capture and entry; a surface holding work is never removed by `open`; a destination deferred behind such a surface opens when it closes, and it is the most recently deferred one. No library is needed: a seeded generator and a parameterised Swift Testing test. |
-| `Destination(url:)` | The five links of 6.7 parse; `entry/carbohydrate`, `entry/intake` and unknown hosts give nil; extra path components and query items change nothing. |
+| `Destination(url:)` | The six links of 6.7 parse, `entry/carbohydrate` to `.entry(.intake)`; `entry/intake` and unknown hosts give nil; extra path components and query items change nothing. |
 | `Log` | The launch line contains the four fields of 5.2. |
 
 App tests run on the simulator with a Debug stub build.

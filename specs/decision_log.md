@@ -98,7 +98,7 @@ Medata keeps several things beside a record: a meal's artefacts, its corrections
 
 ### Decision
 
-When the user deletes a record, everything Medata holds that belongs to it or derives from it is removed, and no copy is kept. The same holds for bulk deletion and for deleting what developer mode collected. A photo in the user's own photo library is left alone.
+When the user deletes a record, everything Medata holds that belongs to it or derives from it is removed, and no copy is kept. The same holds for bulk deletion and for deleting what developer mode collected. A dose calculation's snapshot that names a deleted record is removed with it ([dosing 13.4](dosing/requirements.md#13.4)). A photo in the user's own photo library is left alone.
 
 ### Rationale
 
@@ -117,6 +117,6 @@ Delete must mean what it says. Data that outlives the record it describes is uno
 
 **Negative:**
 
-- Training and calibration data from a deleted meal is lost unless it was already pulled to the developer's Mac.
+- Training and calibration data from a deleted meal is lost, on the phone at once and in the developer's Mac corpus at the next pull ([training 15.8](training/requirements.md#15.8)).
 
 ---

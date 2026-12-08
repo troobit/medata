@@ -29,7 +29,7 @@ Records is the event log and the surfaces that read and write it by hand: the en
 **Acceptance Criteria:**
 
 1. <a name="1.1"></a>Each recorded fact SHALL be one event with an identity, a time and one of the types meal, intake, insulin, glucose and activity.  
-2. <a name="1.2"></a>A build that adds an event type SHALL open the previous build's database without discarding or changing any event.  
+2. <a name="1.2"></a>A build that adds an event type SHOULD open the previous build's database without discarding or changing any event; WHERE that is not simple to do, the stored data is discarded as [platform 1.4](../platform/requirements.md#1.4) says.  
 3. <a name="1.3"></a>The system SHALL store instants in UTC to the millisecond and SHALL show them in the device's current time zone.  
 4. <a name="1.4"></a>WHEN an event is written, changed or deleted, by the user or in the background, every screen of the app showing events SHALL show the change with no action from the user.  
 5. <a name="1.5"></a>A write, change or deletion of several events at once SHALL apply to all of them or to none.  
@@ -65,8 +65,8 @@ Records is the event log and the surfaces that read and write it by hand: the en
 
 1. <a name="3.1"></a>The carbohydrate mode SHALL open on the list of quick-add presets (section 4), followed by `Enter amount`, which shows the amount form.  
 2. <a name="3.2"></a>The amount form SHALL accept carbohydrate in whole grams from 1 to 999 and, optionally, protein and fat in whole grams from 0 to 999 and alcohol in standard drinks from 0.1 to 30.0 to one decimal place, one standard drink being 10 g of alcohol. WHERE alcohol is entered, carbohydrate MAY be 0 g. A macro left empty SHALL be stored as absent and an entered `0` as zero; alcohol left empty SHALL be stored as absent.  
-3. <a name="3.3"></a>Saving SHALL write one intake event marked `manual`, with a save control labelled with the amount (`Save 62 g`), and with the alcohol where it is entered (`Save 17 g · 2.2 std`).  
-4. <a name="3.4"></a>The amount form SHALL offer a second action that saves the entry and also creates a preset from it, asking only for the preset's name, with a label that names both.  
+3. <a name="3.3"></a>Saving SHALL write one intake event marked `manual`, with a save control labelled with the amount (`Save 62 g`), and with the alcohol where it is entered (`Save 17 g · 2.2 std`); the insulin sheet then opens where [dosing 8.6](../dosing/requirements.md#8.6) says.  
+4. <a name="3.4"></a>The amount form SHALL offer a second action that saves the entry and also creates a preset from it, asking only for the preset's name, with a label that names both; [dosing 8.6](../dosing/requirements.md#8.6) applies to it as to 3.3.  
 
 ### 4. Quick-add presets
 
@@ -76,7 +76,7 @@ Records is the event log and the surfaces that read and write it by hand: the en
 
 1. <a name="4.1"></a>A preset SHALL hold a name of 1 to 40 characters, which MAY be emoji alone, a carbohydrate amount in whole grams from 1 to 999, and optional protein, fat and alcohol as 3.2 gives them, with carbohydrate from 0 where alcohol is held; two presets MAY share a name.  
 2. <a name="4.2"></a>The preset list SHALL be in alphabetical order of name.  
-3. <a name="4.3"></a>WHEN a preset is tapped, the system SHALL write one intake event marked `quick add` with the preset's values at that instant, with no confirmation, and SHALL close the sheet once the write has succeeded; the insulin sheet then opens where [dosing 8.6](../dosing/requirements.md#8.6) says. The preset list offers no time.  
+3. <a name="4.3"></a>WHEN a preset is tapped, the system SHALL write one intake event marked `quick add` with the preset's values at that instant, with no confirmation, and SHALL close the sheet once the write has succeeded; the insulin sheet then opens where [dosing 8.6](../dosing/requirements.md#8.6) says. The preset list offers no time, except WHERE the sheet was opened with a time already set ([dosing 15.3](../dosing/requirements.md#15.3)): it SHALL then show that time, let the user change it (2.2), and write the intake at it.  
 4. <a name="4.4"></a>From the preset list the user SHALL be able to add, rename, change and delete presets.  
 5. <a name="4.5"></a>Changing or deleting a preset SHALL NOT change any event written from it.  
 6. <a name="4.6"></a>WHEN storage is first created, it SHALL hold the presets `A pint` 17 g with 2.2 standard drinks, `🥣 Weetbix` 37 g and `Chips` 40 g; a preset the user deletes SHALL NOT return.  
@@ -194,7 +194,7 @@ Records is the event log and the surfaces that read and write it by hand: the en
 
 **Acceptance Criteria:**
 
-1. <a name="12.1"></a>WHEN the user chooses Export in Settings, the system SHALL build one archive holding a database of every stored record with what belongs to it, and every meal's artefact files, and SHALL hand it to the system share sheet.  
+1. <a name="12.1"></a>WHEN the user chooses Export in Settings, the system SHALL build one archive holding a database of every stored record with what belongs to it, and every meal's artefact files, and SHALL hand it to the system share sheet. The database SHALL also hold, as they stood when the archive was built: the insulin settings and scheduled doses ([dosing 10.1](../dosing/requirements.md#10.1)), the target range and hold window ([glucose 12.1](../glucose/requirements.md#12.1)), the quick-add presets, and the `noeat` choices ([dosing 15.4](../dosing/requirements.md#15.4)). It SHALL hold no credential ([platform 3.1](../platform/requirements.md#3.1)).  
 2. <a name="12.2"></a>The archive SHALL open with a standard zip tool and its database with standard SQLite tools, with no Medata software.  
 3. <a name="12.3"></a>The archive SHALL state its format version and the build stamp that wrote it.  
 4. <a name="12.4"></a>The archive SHALL NOT contain anything developer mode collected, or any trace of a deleted record.  

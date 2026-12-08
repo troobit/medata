@@ -82,8 +82,8 @@ references:
   - Stream: 1
   - Requirements: [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9)
   - [ ] 5.1. Write tests for `Destination(url:)` <!-- id:5wh8xsg -->
-    - `medata://capture`, `medata://entry/insulin`, `medata://entry/glucose`, `medata://entry/activity` and `medata://graph` parse to their destinations.
-    - `entry/carbohydrate`, `entry/intake`, a bare `entry` and unknown hosts give nil. Extra path components and query items change nothing.
+    - `medata://capture`, `medata://entry/carbohydrate`, `medata://entry/insulin`, `medata://entry/glucose`, `medata://entry/activity` and `medata://graph` parse to their destinations; `entry/carbohydrate` gives `.entry(.intake)`, the preset list.
+    - `entry/intake`, a bare `entry` and unknown hosts give nil. Extra path components and query items change nothing.
     - Blocked-by: 5wh8xs5 (Create the Xcode project, the MedataKit package and the Makefile)
     - Stream: 1
     - Requirements: [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9)
@@ -140,7 +140,7 @@ references:
   - Stream: 1
   - Requirements: [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9), [6.11](requirements.md#6.11), [6.12](requirements.md#6.12)
   - [ ] 8.1. Write UI tests for links <!-- id:5wh8xsq -->
-    - Each of the five links opens its destination from a cold start and a warm start, with no screen in between. A cold-start link presents over Home.
+    - Each of the six links opens its destination from a cold start and a warm start, with no screen in between. A cold-start link presents over Home.
     - An entry link opens the sheet in its mode; the empty entry page shows the mode's name so the test can read it. Closing the sheet leaves the tab as it was.
     - An unknown URL changes nothing. A link to another destination while the cover or sheet is open replaces it; the same link again changes nothing.
     - Blocked-by: 5wh8xsm (Shell: tabs and the capture cover)
@@ -361,13 +361,13 @@ references:
   - Stream: 1
   - Requirements: [7.1](requirements.md#7.1), [7.2](requirements.md#7.2)
   - [ ] 21.1. Write tests for the launchers <!-- id:5wh8xtp -->
-    - Package test: Capture maps to `.capture`, Log dose to `.entry(.insulin)`, Log glucose to `.entry(.glucose)`.
+    - Package test: Capture maps to `.capture`, Log dose to `.entry(.insulin)`.
     - UI test: each app-icon quick action opens its destination from a cold start and a warm start.
     - Blocked-by: 5wh8xsp (Links, the entry sheet and page sheets)
     - Stream: 1
     - Requirements: [7.1](requirements.md#7.1), [7.2](requirements.md#7.2)
   - [ ] 21.2. Implement the three intents, the shortcuts provider and the quick actions <!-- id:5wh8xtq -->
-    - `CaptureIntent`, `LogDoseIntent` and `LogGlucoseIntent` in `Launchers`, which declares an `AppIntentsPackage`. Each sets `allowedExecutionTargets = .main` and `supportedModes = .foreground`, takes the router as an `@Dependency` and calls `router.open`.
+    - `CaptureIntent` and `LogDoseIntent` in `Launchers`, which declares an `AppIntentsPackage`. Each sets `allowedExecutionTargets = .main` and `supportedModes = .foreground`, takes the router as an `@Dependency` and calls `router.open`.
     - An `AppShortcutsProvider` in the app exposes them to Siri, Spotlight and Shortcuts.
     - Quick actions are static Info.plist items. An app delegate adaptor names `App/SceneDelegate`, which maps the chosen item to its `Destination` from the connection options and from `performActionFor`.
     - Blocked-by: 5wh8xtp (Write tests for the launchers)
