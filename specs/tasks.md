@@ -48,12 +48,15 @@
 - [ ] 5. estimation spec
   - Sources: _source/estimation.md; _source/data.md sections 2, 3, 4; _source/frontend.md sections 3, 4, 5, 6, 12.3, 12.5, 14.8; _source/integrations.md sections 8, 10
   - Deletion is final (product rule 15): _source/data.md 4.5 and 10.3 and _source/estimation.md 17.3 keep correction and outcome records after a meal is deleted; the specs delete them with it
-  - Owns: a meal estimated by the Debug stub segmenter is recorded as such, so it never passes as a real estimate
+  - Owns: a meal estimated by the Debug stubs is recorded as such, so it never passes as a real estimate
   - Owns: the per-shutter-tap log trail (fired or blocked, stage start, end and duration)
   - iOS has no motion permission to deny; drop the old 'Motion access denied' state
   - Largest spec: decide in its requirements phase whether it needs sub-folders (capture, review, remote)
-  - Design volume measurement as one replaceable step with 1-view as the default; 2-view is a second work stream whose tasks are blocked by the smoke test's verdict (item 7, estimation decision Q31)
-  - [x] 5.1. requirements.md approved
+  - Design volume measurement as one replaceable step with an open list of methods (estimation 4.23, decision 4): the reconstruction from the top-down photo, the completed surface from the photo and depth, and scale from depth, the card, the two tracked photos or the reconstruction itself. 1-view is built first; the rest are built after it with no experiment deciding beforehand (estimation decision Q31)
+  - Shape models (estimation decision Q36): the design names an open-weight monocular depth model, served by the model host first, and Prompt Depth Anything Small as the depth-completion model, bundled as published; replay the `research` depth bundles through it on the Mac before the design names it. The `research` branch's training and export tooling fine-tunes both on the corpus
+  - Open: 2-view on a phone with no depth sensor still requires a card (2.1); `stereo` may stand in for it only once weighed captures compare the two
+  - Awaiting the user's approval: the whole of requirements.md, changed after the peer reviews in the terms, non-goals and sections 4, 6, 7, 11, 12, 14 and 15; decisions 4, 5 and 6 and Q28 to Q41, with the provisional values in Q32 and Q38 to Q41
+  - [ ] 5.1. requirements.md approved
   - [ ] 5.2. design.md approved
   - [ ] 5.3. tasks.md approved
 
@@ -63,21 +66,16 @@
   - Define the developer settings and what the estimation log records (platform 4.5-4.8)
   - Owns: every shipped model and food database records the strictest licence among its source data (platform 8.4 reads it)
   - Decide in its requirements phase whether the field loop needs its own sub-folder
-  - [x] 6.1. requirements.md approved
+  - Awaiting the user's approval: the whole of requirements.md, changed after the peer reviews in the terms and sections 1, 2, 4, 7, 8, 14, 15, 16 and 17; decisions Q12, Q13, Q24 to Q40 and Decision 3
+  - Confirm for each dataset in 2.8 that it can be downloaded (Food201's published address refused a download on 2026-12-08); licences are recorded as found (2.4, 2.7)
+  - [ ] 6.1. requirements.md approved
   - [ ] 6.2. design.md approved
   - [ ] 6.3. tasks.md approved
 
-- [ ] 7. volume smoke test (smolspec)
-  - Spec: specs/volume-smoke-test/smolspec.md. A Mac-side experiment comparing three ways of measuring food volume (one top-down photo, two photos, a video sweep) against ground truth, before any app code
-  - 1-view capture from depth (estimation 4.4) is the default and is approved: its design, tasks and build do not wait for this experiment, and nor does any other spec
-  - Its verdict decides only whether a second way of measuring volume is kept or added: 2-view (estimation 4.5, 4.6) or a sweep. The 2-view criteria (estimation decision Q31 lists them) are designed with the rest of estimation, as an addition to 1-view that can be left out, and their build tasks are the only ones blocked by the verdict
-  - The developer weighs and records ten plates at home (an early task for the developer; nothing else waits on it)
-  - [x] 7.1. smolspec.md approved
-  - [ ] 7.2. tasks.md approved
-
-- [ ] 8. Close the rewrite
+- [ ] 7. Close the rewrite
   - Designs and task lists are validated together, not one spec at a time: once every spec has a design, all designs are reviewed as a set for duplication, conflicts and things to simplify, and only then approved; the same for task lists once all exist. Until then a design.md or tasks.md approval above stays unticked
   - Check every numbered item in _source/ is either owned by exactly one spec or deliberately left out
+  - Resolve the 13 conflicts between the design drafts found by the design-set review of 2026-12-11, listed in docs/agent-notes/specs-structure.md
   - Carry the estimation, dataset and library references from docs/references.md on the research branch into docs/references.md here, each tied to a requirement and marked with what was read
   - Delete specs/_source/ and this ledger
   - Write the repository AGENTS.md with the process rules

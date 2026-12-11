@@ -51,6 +51,7 @@ The platform is what every other spec stands on: where the user's data is kept a
 | Remote estimation | out / in | the user's provider key; the meal photo with its outlines and volumes; the model's estimate | Settings switch, off by default | [estimation](../estimation/) |
 | Export archive | out | the user's records and artefacts | user shares it | [records](../records/) |
 | Device backup | out / in | records, artefacts and settings; credentials in a form only this device can read | the user's own device backup, to iCloud or a computer | platform |
+| Developer model host | out / in | a capture's photos, depth and lens parameters; the model's output | developer mode on and `Model host` on, local network only | [estimation](../estimation/) |
 | Wired developer pull | out | bundles, notes, field screenshots, database | developer mode on, cable only | [training](../training/) |
 | Speech language asset | in | on-device speech model | first spoken note with developer mode on | [training](../training/) |
 
@@ -75,14 +76,14 @@ The platform is what every other spec stands on: where the user's data is kept a
 **Acceptance Criteria:**
 
 1. <a name="4.1"></a>Medata SHALL have exactly two build configurations, Debug and Release; Release SHALL be the only one distributed.  
-2. <a name="4.2"></a>A Debug build MAY replace the segmenter with a stub that gives the same estimate for every capture; a Release build SHALL use the bundled model.  
-3. <a name="4.3"></a>IF a Release build is made without the bundled model, THEN the build SHALL fail naming the missing model.  
+2. <a name="4.2"></a>A Debug build MAY replace the bundled models with stubs that give the same estimate for every capture; a Release build SHALL contain the bundled models and no stub.  
+3. <a name="4.3"></a>IF a Release build is made without a bundled model, THEN the build SHALL fail naming the missing model.  
 4. <a name="4.4"></a>The Developer screen in Settings SHALL offer one Developer mode switch, off by default, in every build.  
 5. <a name="4.5"></a>WHILE developer mode is on, the system SHALL offer the note affordance, capture-bundle recording, field screenshots, weighed-mass entry, the estimation log, the benchmark and the developer settings that [training](../training/) and [estimation](../estimation/) define.  
 6. <a name="4.6"></a>WHILE developer mode is off, the system SHALL show none of the items in 4.5 and SHALL record nothing those items record.  
 7. <a name="4.7"></a>WHEN developer mode is turned off, the system SHALL keep what was collected while it was on.  
 8. <a name="4.8"></a>The Developer screen SHALL show the size of what developer mode has collected and SHALL offer to delete it, with developer mode on or off.  
-9. <a name="4.9"></a>Developer mode SHALL NOT change an estimate: the same capture inputs SHALL give the same on-device estimate with it on or off.  
+9. <a name="4.9"></a>Developer mode SHALL NOT of itself change an estimate: the same capture inputs SHALL give the same on-device estimate with it on or off, the developer settings of [estimation 13.11](../estimation/requirements.md#13.11) and [estimation 15.2](../estimation/requirements.md#15.2) apart.  
 
 ### 5. Build provenance and diagnostics
 
@@ -91,7 +92,7 @@ The platform is what every other spec stands on: where the user's data is kept a
 **Acceptance Criteria:**
 
 1. <a name="5.1"></a>Every build SHALL carry a stamp `<git short sha>[-dirty]-<YYYYMMDD-HHMMSS>`, where `-dirty` appears only when tracked files differ from the commit.  
-2. <a name="5.2"></a>The system SHALL log the stamp, the configuration, the segmenter source and whether developer mode is on at every launch.  
+2. <a name="5.2"></a>The system SHALL log the stamp, the configuration, whether the models are bundled or stubs, and whether developer mode is on at every launch.  
 3. <a name="5.3"></a>Events that occur more than once a second SHALL log at debug level only.  
 
 ### 6. Navigation

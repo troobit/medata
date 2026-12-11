@@ -13,5 +13,5 @@
 | Estimated total, where it differs | `estimated 52 g` |
 | Dose pill label | `suggested`, then `given 5 U` |
 | Stub meal | `Placeholder estimate` |
-| Capture line | `1-VIEW · 25 Aug 2026, 14:32` |
+| Capture line | `1-VIEW · depth · 25 Aug 2026, 14:32`; the method is absent on a meal that has none |
 | Menu | `Portion eaten`, `Delete` |

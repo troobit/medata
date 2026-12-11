@@ -137,7 +137,7 @@ Records is the event log and the surfaces that read and write it by hand: the en
 5. <a name="9.5"></a>A record that arrives or changes while Records is showing SHALL take its place under 9.1 and 9.3. WHILE the list is scrolled away from its top, the topmost visible record SHALL keep its position on screen unless that record is removed.  
 6. <a name="9.6"></a>Outside `Select`, a meal row SHALL open meal detail, an editable record's row SHALL open its editor (8.1), a collapsed row SHALL open as 9.4 describes, and every other row SHALL open nothing.  
 7. <a name="9.7"></a>WHEN no record matches the filter, or none exists, Records SHALL show an empty state titled `No records` with no description or action.  
-8. <a name="9.8"></a>With 1,000,000 events stored (about two years of `cgm` readings at one a minute), Records SHALL show its first rows within 1 second of the tab being selected on the reference device.  
+8. <a name="9.8"></a>With 1,000,000 glucose readings (about two years of `cgm` readings at one a minute) and 20,000 other events stored, Records SHALL show its first rows within 1 second of the tab being selected on the reference device.  
 9. <a name="9.9"></a>A glucose row's value SHALL be drawn in the status colour [glucose 9.4](../glucose/requirements.md#9.4) defines; a collapsed row SHALL carry no status colour.  
 
 | Type | Value line |
@@ -165,7 +165,7 @@ Records is the event log and the surfaces that read and write it by hand: the en
 9. <a name="10.9"></a>IF something belonging to a deleted event could not be removed with it, THEN the system SHALL NOT show, export or send any of it, and SHALL retry its removal at each launch until it is gone.  
 10. <a name="10.10"></a>Deletion SHALL NOT remove presets or settings.  
 11. <a name="10.11"></a>IF a deletion fails, THEN no record SHALL be removed and Records SHALL say that the delete failed.  
-12. <a name="10.12"></a>With 1,000,000 events stored, the count in `Delete by Date…` SHALL follow a date change within 300 ms, and after `Delete All Records…` is confirmed Records SHALL show its empty state within 3 seconds, on the reference device.  
+12. <a name="10.12"></a>With 1,000,000 glucose readings and 20,000 other events stored, the count in `Delete by Date…` SHALL follow a date change within 300 ms, and after `Delete All Records…` is confirmed Records SHALL show its empty state within 3 seconds, on the reference device.  
 
 ### 11. Graph
 

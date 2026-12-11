@@ -41,7 +41,7 @@ Interface code is in the app target (10.2). Everything else is in `MedataKit`, w
 | `Glucose` | Sources, ingestion, current glucose | `Platform`, `Records`, `WidgetShared` |
 | `Dosing` | Calculation, schedules | `Platform`, `Records` |
 | `Estimation` | Estimation pipeline, food database, meal record | `Platform`, `Records` |
-| `RemoteEstimation` | Provider clients | `Platform`, `Estimation` |
+| `RemoteEstimation` | Provider clients and the developer model host client | `Platform`, `Estimation` |
 | `Training` | Developer collectors, estimation log, benchmark | `Platform`, `Records`, `Estimation` |
 | `MedataKit` | The list of every module's schema, and operations that span modules, such as deleting a meal with everything derived from it | all of the above |
 
@@ -163,7 +163,7 @@ public struct Log: Sendable {
 public enum LogField { case id(UUID), count(Int), ms(Int), flag(Bool), code(String) }
 ```
 
-`Log` wraps `os.Logger`. `LogField` has no case for a measured quantity, a free string or data, so logging a health value, image or credential needs a deliberate change to this type (2.5). Anything emitted more than once a second uses `debug` (5.3). The launch line is `event=launch` with stamp, configuration, segmenter source and developer mode (5.2).
+`Log` wraps `os.Logger`. `LogField` has no case for a measured quantity, a free string or data, so logging a health value, image or credential needs a deliberate change to this type (2.5). Anything emitted more than once a second uses `debug` (5.3). The launch line is `event=launch` with stamp, configuration, model source and developer mode (5.2).
 
 ### Build
 
@@ -171,8 +171,8 @@ public enum LogField { case id(UUID), count(Int), ms(Int), flag(Bool), code(Stri
 | --- | --- |
 | Toolchain | The newest released Xcode and the Swift compiler it ships, at every build (Xcode 27.2 and Swift 6.4.2 on 2026-12-04). `swift-tools-version`, the Swift language mode and the deployment target are set to the newest that toolchain offers, in the app, the widgets and the package alike. Complete strict-concurrency checking is on; the app target defaults to `MainActor` isolation. A new toolchain is adopted in one change that raises all of these together. |
 | Configurations (4.1) | `Config/Debug.xcconfig`, `Config/Release.xcconfig`; no others. Distribution archives use Release. Both set `ENABLE_USER_SCRIPT_SANDBOXING = NO`, because the lint and stamp scripts read the source tree and `.git`. |
-| Stub segmenter (4.2) | Compilation condition `SEGMENTER_STUB`, defined only by `make debug-stub`. A build script fails a Release build in which it is defined. |
-| Model check (4.3) | A Release build phase fails with `error: bundled model <name> missing` when the model is absent from `Resources/`. |
+| Stub models (4.2) | Compilation condition `MODEL_STUB`, defined only by `make debug-stub`. A build script fails a Release build in which it is defined. |
+| Model check (4.3) | A Release build phase fails with `error: bundled model <name> missing` when the segmenter or the reconstruction model is absent from `Resources/`. |
 | Signing and identifiers | Team `6G974YC4Z2`, automatic signing. Bundle identifiers `rtob.MeData` (app) and `rtob.MeData.MeDataWidgets` (widgets). App Group `group.rtob.MeData`. Keychain access group `$(AppIdentifierPrefix)rtob.MeData.shared`. All are set in `Config/` and each target's entitlements file; the app and the widgets carry the same App Group and Keychain access group. Each capability spec adds the entitlements it needs. |
 | Info.plist | One per target, in `Config/`, outside the synchronised folders so it is processed once and not also copied as a resource. |
 | Stamp (5.1) | A build phase in both targets writes `Stamp.h` to the derived-files directory as a declared output. Info.plist preprocessing is on with that header as its prefix, so `MedataBuildStamp` is filled in without any tracked file changing. |
@@ -233,10 +233,10 @@ Every sheet and cover in the app is in `surfaces`: `RootTabs` binds one `fullScr
 | Launchers (7.1, 7.2) | Two App Intents (`CaptureIntent`, `LogDoseIntent`) in the `Launchers` module, which declares an `AppIntentsPackage`; the app and `MedataWidgets` each list that package. Every intent sets `allowedExecutionTargets = .main` and `supportedModes = .foreground`, so it always runs in the app process, takes the router as an `@Dependency`, and calls `router.open`. `MedataWidgets` declares `ControlWidget`s over the same intents for Control Centre and the Lock Screen. An `AppShortcutsProvider` in the app exposes them to Siri, Spotlight and Shortcuts. App-icon quick actions are static Info.plist items; an app delegate adaptor names `App/SceneDelegate` as the scene delegate class, and it maps the chosen item to its `Destination` at cold start (connection options) and warm start (`performActionFor`). |
 | Orientation (6.13) | Info.plist allows portrait and both landscape orientations. Capture and the Graph are laid out for landscape; every other page reflows with system behaviour. |
 | Saving (6.14–6.16) | One shared `SaveButton` in `Shared/Components`. It takes a label and an `async throws` write, disables itself while the write runs, gives success feedback and dismisses only when the write returns, and on a throw stays open and shows `Couldn't save` beneath itself. Every surface that saves a record uses it. |
-| Permissions (3.4–3.7) | Each owning module requests at first use and reports `granted`, `denied` or `undetermined`. `Shared/Components/PermissionNotice` shows the denied state with `Open Settings`, and for `undetermined` with no data shows `No data received` (3.7). Info.plist carries usage strings for camera, photo-library add, Health read, Bluetooth, speech and microphone. No request is made at launch. |
+| Permissions (3.4–3.7) | Each owning module requests at first use and reports `granted`, `denied` or `undetermined`. `Shared/Components/PermissionNotice` shows the denied state with `Open Settings`, and for `undetermined` with no data shows `No data received` (3.7). Info.plist carries usage strings for camera, photo-library add, Health read, Bluetooth, speech, microphone and the local network (model host). No request is made at launch. |
 | Settings (8.1) | `Pages/Settings/SettingsPage` builds its list from one static table of rows; the two developer rows are included while `DeveloperMode.isOn`. |
 | Developer (4.4, 4.8) | `Pages/Settings/Developer` holds the switch, the collected size, and `Delete collected data`, plus a slot the training and estimation specs fill with their developer settings. The size and delete rows show whether the switch is on or off. |
-| About (8.2–8.4) | Attributions come from `[LicenceRecord]` supplied by the bundled model's metadata and the food database's metadata. The processing line reads a `RemoteEstimationStatus` value supplied by the estimation spec. The stamp is `BuildInfo.stamp`. |
+| About (8.2–8.4) | Attributions come from `[LicenceRecord]` supplied by each bundled model's metadata and the food database's metadata. The processing line reads a `RemoteEstimationStatus` value supplied by the estimation spec. The stamp is `BuildInfo.stamp`. |
 | Dark (9.4) | `.preferredColorScheme(.dark)` on the root scene. |
 | Accent (9.5) | The asset catalogue's accent colour is neutral. `Color.medataAccent` is applied only inside `SaveButton` and the brand mark. |
 | Tokens (9.1, 9.2) | The `Tokens` module mirrors [visual/MASTER.md](visual/MASTER.md) and is imported by the app and the widgets. The lint rule in the Build table fails on a colour written anywhere else. |
@@ -290,7 +290,7 @@ App tests run on the simulator with a Debug stub build.
 | Shell (UI test) | Tab bar shows four tabs and Capture; choosing Capture shows the cover and closing returns to the earlier tab; each link and each quick action opens its destination from a cold start and a warm start. |
 | Settings (UI test) | Rows with developer mode off and on; the Developer screen shows size and delete in both states. |
 | `SaveButton` | A throwing write leaves the surface open with its values and the failure text; success feedback follows the write. |
-| Build scripts | A Release build without the model fails with the model's name; a Release build with `SEGMENTER_STUB` fails; the stamp matches the format and the tree stays clean. |
+| Build scripts | A Release build without either model fails with the model's name; a Release build with `MODEL_STUB` fails; the stamp matches the format and the tree stays clean. |
 | Lint | Fixture files fail for an inline colour, for `URLSession` in a package module outside the two network modules, and for `identifierForVendor`. |
 
 Checked on the phone once the app is built: the second risk above; controls on the Lock Screen and in Control Centre; a record arriving while the phone is locked is stored (1.5); the `developer/` directory carries the backup-exclusion flag.

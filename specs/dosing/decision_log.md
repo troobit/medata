@@ -50,16 +50,16 @@
 
 ## Decision 1: A snapshot belongs to its bolus and goes with any record it names
 
-**Date**: 2026-12-07
+**Date**: 2026-12-11
 **Status**: accepted
 
 ### Context
 
-A bolus saved from a calculation carries a snapshot of that calculation, which names the meal or intake, the glucose reading and the activities it used, and holds their values. Records lets the user edit a saved insulin dose and delete any record. Deletion is final (product rule 15): nothing of a deleted record may remain, and a snapshot that named it would still hold its carbohydrate total or its glucose value.
+A bolus saved from a calculation carries a snapshot of that calculation, which names the meal or intake, the glucose reading, the activities, and the earlier boluses, meals and intakes behind net insulin on board, and holds their values. Records lets the user edit a saved insulin dose and delete any record. Deletion is final (product rule 15): nothing of a deleted record may remain, and a snapshot that named it would still hold its carbohydrate total or its glucose value.
 
 ### Decision
 
-The snapshot belongs to its bolus. It is stored once and is not changed by an edit of that insulin dose or by a change to any record it names. It is removed when its bolus is deleted, and also, whole, when any record it names is deleted. Removing a snapshot changes nothing else: the bolus stays as an ordinary insulin dose and every other record it named stays. An edit leaves the link to a scheduled occurrence alone.
+The snapshot belongs to its bolus. It is stored once and is not changed by an edit of that insulin dose or by a change to any record it names. It is removed when its bolus is deleted, and also, whole, when any record it names is deleted, an earlier bolus included. Removing a snapshot changes nothing else: the bolus stays as an ordinary insulin dose and every other record it named stays. An edit leaves the link to a scheduled occurrence alone.
 
 ### Rationale
 
@@ -68,6 +68,7 @@ A record is deleted because it was wrong, so a calculation made from it is not w
 ### Alternatives Considered
 
 - **Keep the snapshot when a record it names is deleted**: Rejected because it would hold values of a deleted record, against product rule 15.
+- **Keep the snapshot when an earlier bolus it counted is deleted**: the later dose really was worked out with that bolus counted - Rejected because the copy of the deleted bolus would outlive it, against product rule 15, and one rule for every named record is simpler than an exception for boluses.
 - **Blank only the deleted record's values in the snapshot**: Rejected because the remaining terms would no longer add up to the stored result.
 - **Drop or recompute the snapshot when the insulin dose is edited**: Rejected because a typing fix would destroy or falsify the only record of the calculation.
 - **Re-open the occurrence when an edit changes the kind**: Rejected because a correction to a record would raise a reminder.
@@ -82,6 +83,7 @@ A record is deleted because it was wrong, so a calculation made from it is not w
 **Negative:**
 
 - Deleting one activity or one glucose reading removes the calculation history of every bolus that used it; a bulk deletion of readings can remove many.
+- Deleting one bolus removes the working of every later bolus that counted it as insulin on board.
 - An insulin dose changed from bolus to basal keeps a snapshot, the one case of a basal dose holding one.
 
 ---

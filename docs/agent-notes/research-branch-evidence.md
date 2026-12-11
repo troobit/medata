@@ -2,7 +2,7 @@
 
 The `research` branch holds the earlier app, its Mac tooling and its notes. This file lists what was measured there and where to read it, so it is not measured or researched again. It copies no content: read a source with `git show research:<path>`.
 
-The earlier code is evidence, not a base to build on: it carries behaviour the specs on `refresh` do not have (reference card, phones without depth, grown food regions, per-class height caps).
+The earlier code is evidence, not a base to build on: it carries behaviour the specs on `refresh` do not have (grown food regions, per-class height caps, a card used beside depth), and its volume came from depth or an outline carve, not from a learned reconstruction.
 
 ## Volume measurement
 

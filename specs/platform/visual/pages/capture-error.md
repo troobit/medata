@@ -13,9 +13,10 @@
 | The oblique photo's tilt is more than 30° from 25° | `too tilted` | `Target 25°` |
 | Position tracking was lost between the two photos | `tracking lost` | `Retake second photo` |
 | The photo shows no food | `no food` | `Show the meal clearly` |
-| No resting surface can be fitted, or depth has no readings in the food area | `no surface` | `Use a flat surface` |
-| The resting-surface fit's residual exceeds 20 mm | `uneven surface` | `Use a flat surface` |
-| In 1-view, depth covers less than 30 % of the food area | `low depth` | `Use two-view mode` |
+| No resting surface can be found | `no surface` | `Use a flat surface` |
+| With usable depth, the resting-surface fit's residual exceeds 20 mm | `uneven surface` | `Use a flat surface` |
+| No method may be chosen, in 1-view | `no scale` | `Use two-view mode` |
+| No method may be chosen, in 2-view | `no card` | `Lay a card by the plate` |
 | No food has a volume above zero | `no volume` | `Retake the photo` |
 | Any other failure | `error` | the `figure.arms.open` symbol, a shrug, then the kind of error in at most three words (`out of memory`), or `no reason given` where the failure names none |
 

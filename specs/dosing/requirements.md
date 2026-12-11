@@ -112,7 +112,7 @@ In the example a 20 g snack two hours ago (2.0 U at 10.0 g/U) was dosed with 4 U
 3. <a name="6.3"></a>The suggested dose SHALL be one pill, the dose pill of [meal-review.md](../platform/visual/pages/meal-review.md), the same element on every surface 6.1 names. WHERE the subject is an estimated meal with a confidence tier ([estimation](../estimation/)), the pill SHALL be tinted by that tier; otherwise it SHALL be neutral.  
 4. <a name="6.4"></a>The suggested dose SHALL carry only the units and its symbol: no verb, range, advice or tier name. It SHALL NOT be drawn larger than the carbohydrate figure.  
 5. <a name="6.5"></a>On meal detail the suggested dose SHALL be labelled `suggested`, followed by `given N U` WHERE one or more bolus insulin doses have a time within 45 minutes, either side and inclusive, of the meal's time; N is their sum.  
-6. <a name="6.6"></a>WHILE a suggested dose is showing, a change to its carbohydrate total, to a recorded event or to an insulin setting SHALL be reflected in it within 300 ms on the reference device with 1,000,000 events stored.  
+6. <a name="6.6"></a>WHILE a suggested dose is showing, a change to its carbohydrate total, to a recorded event or to an insulin setting SHALL be reflected in it within 300 ms on the reference device with 1,000,000 glucose readings and 20,000 other events stored.  
 7. <a name="6.7"></a>WHEN the suggested dose is tapped, the system SHALL show its working (section 7); the tap SHALL write nothing.  
 
 ### 7. Working
@@ -222,7 +222,7 @@ In the example a 20 g snack two hours ago (2.0 U at 10.0 g/U) was dosed with 4 U
 
 **Acceptance Criteria:**
 
-1. <a name="13.1"></a>WHEN an insulin dose is deleted ([records 10.8](../records/requirements.md#10.8)), the system SHALL remove its snapshot and its link to a scheduled-dose occurrence, and nothing else.  
+1. <a name="13.1"></a>WHEN an insulin dose is deleted ([records 10.8](../records/requirements.md#10.8)), the system SHALL remove its snapshot, every other snapshot that names it, whole, and its link to a scheduled-dose occurrence, and SHALL change nothing else: the insulin doses those other snapshots belonged to SHALL stay.  
 2. <a name="13.2"></a>The occurrence a deleted insulin dose had logged SHALL stay ended (11.4): no card and no reminder SHALL return.  
 3. <a name="13.3"></a>WHEN a scheduled dose is deleted, the system SHALL end its outstanding occurrence (11.4, 12.3); the insulin doses logged from it SHALL stay, each keeping the due time it was logged against.  
 4. <a name="13.4"></a>WHEN a meal, intake, glucose reading or activity is deleted ([records 10.8](../records/requirements.md#10.8)), the system SHALL remove every snapshot that names it, whole, and SHALL change nothing else: the insulin dose the snapshot belonged to SHALL stay, with its units, time and link to a scheduled-dose occurrence, and so SHALL every other record the snapshot named.  

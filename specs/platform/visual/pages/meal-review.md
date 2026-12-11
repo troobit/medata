@@ -24,7 +24,7 @@ The suggested dose is one pill ([dosing 6.3](../../../dosing/requirements.md#6.3
 | Unknown food | `Unknown food`, with its volume, `90 cm³` |
 | Change-food sheet | `Recent` or `Suggested`, `All foods`, `Not in the database`, `Remove`, `Keep <estimated name>` |
 | Removed food | `Restore` |
-| Menu | `Portion eaten` (`All`, `¾`, `½`, `¼`), `Save as quick-add`, `Retake`, `Discard` |
+| Menu | `Portion eaten` (`All`, `¾`, `½`, `¼`), `Save as quick-add`, `Retake`, `Discard`, and `Use sonnet5.5` (the model's tag) while a remote answer is held unapplied |
 
 ## Signals
 

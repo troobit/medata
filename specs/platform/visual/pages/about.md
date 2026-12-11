@@ -12,12 +12,14 @@
 
 - `CoFID — McCance & Widdowson, Food Standards Agency. Crown Copyright, Open Government Licence v3.`
 - `AFCD — Australian Food Composition Database, Food Standards Australia New Zealand, CC BY 4.0.`
-- `Nutrition5k — Google Research, CC BY 4.0. Values adapted: portion-volume calibration factors are derived from the dataset.` (CC BY requires indicating changes.)
+- `USDA FoodData Central — U.S. Department of Agriculture, Agricultural Research Service. Public domain (CC0 1.0).`
+- `Open Food Facts — © Open Food Facts contributors, Open Database License 1.0.`
+- `Nutrition5k — Google Research, CC BY 4.0. Values adapted: the reconstruction model and portion-volume calibration factors are derived from the dataset.` (CC BY requires indicating changes.)
 - `Food Recognition Benchmark 2022 — MyFoodRepo, CC BY 4.0.`
 - `MetaFood3D — CC BY-NC 4.0.`
 
 A source under a licence outside this list is shown by its name and its licence's name, as its record gives them. A model or food database with no licence record shows `Model — licence not recorded` or `Food database — licence not recorded`.
 
-**Method:** one paragraph. The phone measures each food's volume from depth, outlines the foods, and multiplies volume by density and composition values from the bundled CoFID and AFCD data. With remote estimation on, the paragraph adds that the named remote model estimates each food from the photo and the phone's measurements, and that its figures carry the model's tag.
+**Method:** one paragraph. The phone outlines the foods and measures each one's volume in several ways: from the depth sensor, from the photo with the depth sensor, from the photo alone with its scale set by the depth sensor, a card beside the plate, the second photo or the model itself. A ranking measured on weighed meals picks which volume is used, and the phone multiplies it by density and composition values from the bundled food database. With remote estimation on, the paragraph adds that the named remote model names each food, or names and weighs it, from the photo and the phone's measurements, and that its figures carry the model's tag.
 
 **Legal:** `Not a medical device`, then the processing line. With remote estimation off: `All processing is on-device where possible.` With it on: `Meal photos are sent to <provider> (<model tag>) when estimating.`

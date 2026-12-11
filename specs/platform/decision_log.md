@@ -16,6 +16,7 @@
 | Q10 | 2026-12-07 | The visual files are a starting point, not a limit. The pages in `visual/pages/` hold only the copy and state lists that requirements point to, and layout is left to whoever builds the screen. Tokens (`MASTER.md`) and the Apple UI kit component for each element (`components.md`) are the default; a builder may depart from them where the result is better for the user, recording a custom element with its reason and a new token in `MASTER.md` | The app is meant to be best in class and at the leading edge, and the overall look is not settled. Building on the kit is the pragmatic default, but requirements that fix every element would rule out a better design a model or variant might find; recording each departure keeps the app coherent |
 | Q11 | 2026-12-07 | The launchers are Capture and Log dose; there is no Log glucose launcher | User decision: a meter reading already means getting the meter out, so opening the app for it costs little, and each launcher takes a Lock Screen and Control Centre slot. Glucose entry keeps its link and its Home button |
 | Q12 | 2026-12-07 | The app icon carries no badge | User decision. As a glucose value a badge shows whole numbers only, has no age and is always red; as a count it duplicates the Home cards and reminders. It stays free, and glucose on the badge is the first fallback if the widget proves too stale on the phone |
+| Q13 | 2026-12-08 | The developer model host is a path in the privacy table: a capture's photos, depth and lens parameters go to the developer's Mac on the local network, only with developer mode and `Model host` on. Its client sits in `RemoteEstimation`, and the Debug stub replaces both bundled models under one condition, `MODEL_STUB` | The table is the complete list of what leaves the phone. `RemoteEstimation` is already the one module besides `Glucose` allowed to make requests, and one stub flag keeps a stub build to a single fixed estimate |
 
 ## Decision 1: App source is laid out by page
 
@@ -134,7 +135,7 @@ The developer's data-collection tools (notes, capture bundles, weighed-mass entr
 
 ### Decision
 
-Medata builds in the two standard configurations, Debug and Release. Debug exists for simulator and interface work and may use a stub segmenter. Release is both the daily build and the shipped build. The developer tools are in every build behind one Developer mode switch in Settings, off by default.
+Medata builds in the two standard configurations, Debug and Release. Debug exists for simulator and interface work and may use stub models. Release is both the daily build and the shipped build. The developer tools are in every build behind one Developer mode switch in Settings, off by default.
 
 ### Rationale
 

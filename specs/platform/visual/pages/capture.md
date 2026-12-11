@@ -42,3 +42,4 @@ The chip shown when the disabled shutter is tapped ([estimation 2.2](../../../es
 | The food is 25 to 50 cm from the camera | `too close` when it is nearer than 25 cm, `too far` when it is beyond 50 cm |
 | Food was seen in the live view within the last 750 ms | `No food in view` |
 | Tilt is within ±15° of 25° | `Target 25°` |
+| A card was seen in the live view within the last 750 ms | `No card in view` |

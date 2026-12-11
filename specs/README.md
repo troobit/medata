@@ -16,10 +16,8 @@ Each folder is one spec. Read them in this order; each builds on the ones above 
 | [records/](records/) | The event log; hand entry of carbohydrate, insulin, glucose and activity; quick-add presets; the Records timeline; the Graph; deletion; the export archive. |
 | [glucose/](glucose/) | Glucose sources (Apple Health, LibreLinkUp, the Libre sensor), ingestion and deduplication, current glucose and trend, Home, the glucose widgets. |
 | [dosing/](dosing/) | The dose calculation and its working, the suggested dose, the insulin sheet's opening value, insulin settings, scheduled doses and their reminders, and the Home line asking what was eaten for a low. |
-| [estimation/](estimation/) | The capture surface, the on-device estimate (segmenter, geometry, food database, confidence, refusals), the meal record, review and corrections, meal detail, remote estimation. |
-| [training/](training/) | Everything that produces or judges what the estimator ships: datasets, training, export, calibration, the weighed benchmark, and the developer field loop. Mac and developer mode only. |
-
-[volume-smoke-test/](volume-smoke-test/) is not a capability spec: it is a one-off Mac experiment whose verdict settles how estimation measures volume, and its folder is deleted once that verdict is written into the estimation spec.
+| [estimation/](estimation/) | The capture surface, the on-device estimate (segmenter, reconstruction, scale, food database, confidence, refusals), the meal record, review and corrections, meal detail, remote estimation. |
+| [training/](training/) | Everything that produces or judges what the estimator ships: datasets, training, export, calibration, the weighed benchmark, the model host, and the developer field loop. Mac and developer mode only. |
 
 Every spec folder holds the same files:
 
@@ -65,7 +63,7 @@ Every spec inherits these.
 12. **Assumed is not measured.** An assumption SHALL be labelled as one and SHALL create no record.
 13. **Uncertain results are shown.** A result SHALL NOT be withheld because it is uncertain; its provenance is shown beside it. A figure is withheld only where the maths is undefined or input is absent.
 14. **Diagnostics never interfere.** A failure to record diagnostics SHALL NOT alter, delay or block the estimate or record it describes.
-15. **Deletion is final.** WHEN the user deletes a record, the system SHALL remove everything Medata holds that belongs to it or derives from it (artefacts, corrections, diagnostics, capture bundles) and SHALL keep no copy. A photo in the user's own photo library is not Medata's and is left alone.
+15. **Deletion is final.** WHEN the user deletes a record, the system SHALL remove everything Medata holds that belongs to it or derives from it (artefacts, corrections, diagnostics, capture bundles) and SHALL keep no copy. A photo in the user's own photo library is not Medata's and is left alone. Backups the user has already made to iCloud or a computer are outside Medata's reach.
 
 ## Glossary
 
@@ -74,7 +72,10 @@ Terms used across specs. A term's rules live in the spec named.
 | Term | Meaning | Spec |
 | --- | --- | --- |
 | Baseline | The estimate made on device with no network. | estimation |
-| Capture path | 1-view (one top-down photo plus depth) or 2-view (top-down plus oblique photos). | estimation |
+| Capture path | 1-view (one top-down photo) or 2-view (a top-down photo then an oblique one, with a card beside the plate on a phone with no depth sensor). Each path has its own estimate order. | estimation |
+| Reconstruction | The shape of the food above its resting surface, made on device from the top-down photo alone. | estimation |
+| Method | One way of getting a food's volume from a capture, such as `depth` or `card`; a build may carry more, and a blend of methods is one. Every method a capture allows is worked out and recorded. | estimation |
+| Estimate order | For each capture path, the ranking of the methods and the remote entries shipped with a build; an entry moves up only when it beats the one above it on the same weighed meals. The first method the capture allows supplies the figures shown. | estimation |
 | Detected food | All pixels the stored mask assigns to one food class. | estimation |
 | Correction | A change to a meal's displayed foods or amounts, stored beside the original estimate. | estimation |
 | Remote estimation | An optional request to a remote vision model for its own per-food estimate of a capture. | estimation |

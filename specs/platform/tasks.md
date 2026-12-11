@@ -46,12 +46,12 @@ references:
   - [ ] 3.1. Write tests for the stub and model checks <!-- id:5wh8xsa -->
     - Shell tests beside the stamp tests.
     - Release with the model file absent from `Resources/` exits non-zero and prints `error: bundled model <name> missing`.
-    - Release with `SEGMENTER_STUB` among the compilation conditions exits non-zero. Debug passes both checks, with and without `SEGMENTER_STUB`.
+    - Release with `MODEL_STUB` among the compilation conditions exits non-zero. Debug passes both checks, with and without `MODEL_STUB`.
     - Blocked-by: 5wh8xs6 (Build stamp)
     - Stream: 1
     - Requirements: [4.2](requirements.md#4.2), [4.3](requirements.md#4.3)
   - [ ] 3.2. Implement the two checks as build phases and add `make debug-stub` <!-- id:5wh8xsb -->
-    - `SEGMENTER_STUB` is defined only by `make debug-stub`.
+    - `MODEL_STUB` is defined only by `make debug-stub`.
     - The model's file name is one build setting. The design does not name the model, so the estimation spec fills it; until the model is in `Resources/`, `make release` fails with the message above. That is the required behaviour, not a defect.
     - Blocked-by: 5wh8xsa (Write tests for the stub and model checks)
     - Stream: 1
@@ -231,7 +231,7 @@ references:
   - Stream: 1
   - Requirements: [2.5](requirements.md#2.5), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3)
   - [ ] 13.1. Write tests for `Log` <!-- id:5wh8xt5 -->
-    - The launch line is `event=launch` with the stamp, configuration, segmenter source and developer mode.
+    - The launch line is `event=launch` with the stamp, configuration, model source and developer mode.
     - Each `LogField` case renders as `key=value`. Test the rendered line, not the system log.
     - Blocked-by: 5wh8xs6 (Build stamp)
     - Stream: 1
@@ -256,7 +256,7 @@ references:
   - [ ] 14.2. Create storage, developer mode and the launch log line in `MedataApp.init` <!-- id:5wh8xt9 -->
     - `MedataKit` holds the list of every module's schema function; it is empty until records adds the first. Operations that span modules, such as meal deletion, belong to the specs that own them.
     - `MedataApp.init` creates the one `Storage`, `ArtefactStore` and `DeveloperMode`, so they exist for background launches with no scene. If `Storage.init` throws in the background, nothing is written.
-    - Log the launch line once per launch. The app target supplies the segmenter source: `stub` when built with `SEGMENTER_STUB`, otherwise `model`.
+    - Log the launch line once per launch. The app target supplies the model source: `stub` when built with `MODEL_STUB`, otherwise `model`.
     - Blocked-by: 5wh8xt8 (Write tests for start-up)
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.4](requirements.md#1.4), [5.2](requirements.md#5.2)

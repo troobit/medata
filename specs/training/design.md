@@ -1,0 +1,596 @@
+# Training — Design
+
+## Overview
+
+Training has two halves that share one set of types. On the phone, the `Training` module records what developer mode collects (notes, capture bundles, estimation-log entries, weighed records), shows the Estimation log and the Benchmark, and publishes what a wired pull may copy. On the Mac, two tool sets under `Tools/` do the rest: Python for everything that needs the training framework (datasets, segmenter training, evaluation, export, bundling), and one Swift command-line tool, `medata`, for everything that touches a capture (pull, corpus, replay, benchmark, comparison, remote scoring, derive, the notes report, the food-database build). `medata` links `MedataKit`, so the estimator, the bundle format, the log entry and the benchmark arithmetic exist once and run on both sides.
+
+Requirement numbers refer to [requirements.md](requirements.md). This design fits inside the [platform design](../platform/design.md): its module table, developer mode, storage locations, page inventory and conventions are used as given. The elements that wait on approval of the changed requirements are named where they attach and listed in [Not yet designed](#not-yet-designed).
+
+## Architecture
+
+### Layout
+
+```text
+Packages/MedataKit/Sources/Training/     phone and Mac; no UIKit, no network
+  Attempt/        AttemptRecorder, the collectors' entry point
+  Notes/          Note, NoteStore
+  Bundles/        CaptureBundle (reader and writer), TensorFile, BundleStore
+  Log/            EstimationLogEntry, EstimationLogStore
+  Weighed/        WeighedRecord, WeighedStore
+  Benchmark/      BenchmarkKey, BenchmarkFigures, benchmark(), Verdict, SkipTally
+  Outbox/         PullManifest, Outbox, Inbox
+  Schema.swift    the module's tables
+Medata/Pages/
+  Note/                     note sheet, dictation, screenshot, the overlay window
+  WeighedMass/              weighed-mass sheet
+  Settings/EstimationLog/   list and entry detail
+  Settings/Benchmark/
+  Settings/Developer/       the training rows of the Developer slot
+Tools/
+  pyproject.toml            one Python environment (uv), ruff and pytest settings
+  datasets/                 dataset and weights descriptions, mappings, licence order, datasets.py
+  segmenter/                prepare, train, evaluate, export, lineage (from `research`)
+  food_db/sources/          the food database's source tables
+  bundle.py                 the bundling command
+  food_list.json            the estimator's food list, written by `medata food-list`
+  medata/                   Swift package: library MedataTools, executable `medata`
+Config/
+  bundled.json              what the build bundles; written by bundle.py
+  print-bundled.sh          build phase that prints it (4.7)
+```
+
+Datasets, prepared sets and training runs are outside version control under `$MEDATA_DATA` (default `data/` at the repository root, ignored). The corpus is outside the repository at `$MEDATA_CORPUS` (default `~/repos/medata-corpus`) (15.3).
+
+### Flow
+
+```text
+capture flow ──AttemptRecord──▶ AttemptRecorder ──▶ estimation_log row, bundle file
+review / detail ──▶ weighed_record row        note window ──▶ note files
+                         │
+        Outbox.publish (launch, background, switch) ──▶ outbox/manifest.json + database snapshot
+                         │  cable, devicectl
+                    medata pull ──▶ corpus (captures/, notes/, index.sqlite)
+                         │
+   replay · benchmark · compare · remote-score · derive · notes report
+                         │
+   derive ──labels──▶ Tools/segmenter (prepare → train → evaluate → export) ──▶ bundle.py ──▶ Medata/Resources
+```
+
+### Language split
+
+| Work | Language | Reason |
+| --- | --- | --- |
+| Anything that runs the estimator or reads a bundle, the corpus or the phone's database | Swift, in `medata` | It links `Estimation` and `Training`, so replay runs the phone's code (8.1) and figures are computed by the phone's function (8.4) |
+| Dataset preparation, training, evaluation, export, bundling | Python | PyTorch and coremltools |
+| What both read | JSON files | Dataset descriptions, mappings, the licence order, the food list, lineage, calibration and the food database |
+
+### Pages
+
+The platform inventory holds `Note/`, `Settings/EstimationLog` and `Settings/Benchmark`. This design adds one row to it:
+
+| Path under `Pages/` | Page | Kind | Spec |
+| --- | --- | --- | --- |
+| `WeighedMass/` | Weighed mass | sheet from review and detail, developer mode | training |
+
+The entry detail of the Estimation log is pushed from the list and sits inside `Settings/EstimationLog/`.
+
+### Carried from `research`
+
+The first build's segmenter is checkpoint `88d34e27e8bf` (36 output channels, input side 641) with its tooling (decision Q34). `git show research:<path>` is the source; the destination is under `Tools/`.
+
+| Source on `research` | Destination | Differences from the source |
+| --- | --- | --- |
+| `tools/segmenter/train.py`, `archs.py`, `loss_config.py` | `Tools/segmenter/` | Reads a prepared set through its description (2.1, 2.2). Writes into a run directory, not a shared path. The resume check covers the class list by name and the mapping versions (3.4). The loss ignores label 255. Runs the evaluation at the end (3.1). The co-occurrence loss and its statistics are left out |
+| `tools/segmenter/lineage.py` | `Tools/segmenter/lineage.py` | One lineage file per run, in the run directory. Records every dataset and the starting weights with licence and attribution, and the licence record (2.5, 3.1). Gains `adopt` |
+| `tools/segmenter/export.py` | `Tools/segmenter/export.py` | Core ML only. No option skips the checks. A fixed reference set in place of one image (4.4). Writes the report (4.5). Stamps the food-list version and licence record (4.1). The input side comes from the lineage |
+| `tools/segmenter/run_validation.py`, `validation.py`, `mask_quality.py` | `Tools/segmenter/evaluate.py` and helpers | One command for candidate and incumbent (5.4). The leak check (5.2). Per-class figures only for classes with 20 or more images (5.1). No staple gate, no release override |
+| `tools/segmenter/prepare_dataset.py`, `merge_corpus_foodrec2022.py`, `rasterise_myfoodrepo.py` | `Tools/segmenter/prepare.py` | One command over a list of sources. Checks descriptions and class lists (2.1, 2.2). Writes image hashes and a prepared-set description. Accepts derived corpus labels as a source and leaves out labels by source (15.10) |
+| `class_mapping_foodseg103.json`, `class_mapping_foodrec2022.json`, `tools/metafood3d/mapping_metafood3d_to_palette.json`, the mapping builders | `Tools/datasets/<id>/mapping.json` | Each gains a `version`, the checksum of the source class list and the food-list version (2.3) |
+| `tools/segmenter/tests/` for the files above | `Tools/segmenter/tests/` | Tests of carried behaviour stay; tests of removed options go |
+| `tools/field_loop/field_pull.py` (the `devicectl` transport) | `Tools/medata`, in Swift | The same commands and the partial-then-rename copy; everything else is this design |
+
+Not carried: `spike_*.py`, `spike_masks/`, `queue/`, `run_queue.sh`, `adapter_probe.py`, `build_anchor.py`, `build_external_co_stats.py`, `ingredient_mapping_recipe1m.json`, `make_fixtures.py`, the TFLite export, `HarnessCLI`/`HarnessCore`, the rest of `tools/field_loop/`, and `tools/food_db/generate.py`. No app code is carried.
+
+## Components and Interfaces
+
+### Interface required from the estimation pipeline
+
+`Training` depends on `Estimation` and reads only its outputs ([platform 4.9](../platform/requirements.md#4.9)). It needs the following; names are this design's and the estimation design fixes the final ones.
+
+| Need | Used for |
+| --- | --- |
+| `AttemptRecord`: the attempt's `id` and time; `input`, a `Codable` value holding everything the estimator received, with each binary part (photos, depth, depth confidence) as a named blob whose bytes are kept verbatim, and the camera parameters, poses, tilts, capture path, card corners and any setting that changes an estimate; `modelOutputs`, one per model run, each with its role, the photo it ran on, its source and version, its tensors (name, shape, scalar type, bytes) and its scalar values; `context`, holding the food database's bytes and edition, the estimate order, the food-list version and the build stamp; `result`, one of an estimate ([estimation 8.2](../estimation/requirements.md#8.2)), a refusal with its reason, or an error with its description; and the duration of each stage | 11.2, 12.2 |
+| One attempt record for every run of the estimator, and none for a capture refused before it runs | 11.1, 12.1 |
+| A meal recorded from an attempt takes the attempt's `id` as its own identity | 11.3, 15.7 |
+| `Estimator(models:foodDatabase:order:).run(_ input:) async -> AttemptRecord`, compiled for macOS, whose result depends only on `input`, the model outputs, the food database and the order ([estimation 4.9](../estimation/requirements.md#4.9)) | 8.1, 8.2 |
+| `ModelProvider`, the protocol the estimator asks for each model output, with an implementation that loads a model file from a URL on macOS | 8.1, 6.1 |
+| `FoodDatabase` as a `Codable` value with its edition, its licence record and its calibration factors, and a way to make a copy with other factors | 7.9, 6.1, 13.4 |
+| `FoodList`: version, the ordered channel names (25 solids, 8 liquids, background, unknown food, unsupported liquid) | 4.3, 7.11 |
+| Each bundled model's version, food-list version and licence record, read from its metadata keys (below) | 4.1, 2.6 |
+| A database request giving, per meal: identity, time, capture path, the on-device carbohydrate total as estimated, and both model sources | 14.1 |
+| Read access to a meal's corrections (which food was changed to which, and the author) and its kept remote answer | 15.10 |
+| From the capture flow, after the result is on screen: one call `AttemptRecorder.record(_:remote:)`, where `remote` gives the model tag and identifier, outcome, latency, cost where reported, and whether the answer supplied the estimate | 11.5, 12.3 |
+| Meal review, meal detail and the refusal overlay apply `.noteScreen(_:context:)` with the attempt identity or refusal reason and the estimate as displayed, and their menus present `WeighedMass/` | 10.8, 13.1 |
+| The request builder and provider clients of `RemoteEstimation` take the key as an argument and build the request from an attempt record | 8.6, 8.9 |
+
+Replay is exact because the bundle holds each model's output: with the models a bundle names, the estimator is given the recorded outputs and runs no model. Only the arithmetic after the models runs again, on the same code.
+
+### Measurement rules
+
+| Rule | Mechanism |
+| --- | --- |
+| 1.1 | `benchmark()` takes its truth only as `WeighedRecord`. No report type has a field for a stated amount, a correction or a dataset label as truth. |
+| 1.2 | An error is `Double?`. A sample without truth produces no `ScoredMeal`; it is counted in the skip tally and never enters a sum. |
+| 1.3 | Every figure type carries `n`. `Verdict.of(candidate:incumbent:n:)` is the only place a verdict is made and returns `notMeasured` below two samples. |
+| 1.4 | `SkipTally<Reason>` in `Training/Benchmark`, with `Reason` a closed `CaseIterable` enum per command, prints every case with its count, zero included. `Tools/datasets/skips.py` is the same for Python. A command catches a per-input failure, tallies it and continues. |
+| 1.5 | `EstimationLogEntry.modelsBundled` and the index's source columns. Every scoring, derive and comparison query filters on them; `stub` is excluded everywhere, and the phone's Benchmark takes `bundled` only. |
+
+### Datasets and licence records
+
+`Tools/datasets/datasets.py` is the one reader of descriptions; every Python tool calls `require(id, classes=…)` before reading a dataset, and `medata` reads the same files.
+
+| Command | Behaviour | Criteria |
+| --- | --- | --- |
+| `datasets.py status` | Lists every description as `verified`, `absent`, `not verified` or `checksum mismatch`. An absent dataset is reported and stops nothing. | 2.8 |
+| `datasets.py verify <id>` | Hashes each file the description lists and writes `$MEDATA_DATA/<id>/verified.json` with each file's checksum, size and modification time. Exits non-zero on a mismatch. | 2.1 |
+| `require(id, classes)` | Refuses when there is no description, when `verified.json` is missing or its checksums differ from the description's, or when a file's size or modification time differs from `verified.json`. Refuses when the description's class list differs from `classes`. | 2.1, 2.2 |
+
+- **Descriptions.** `Tools/datasets/<id>/dataset.json` with `classes.txt` beside it ([Data Models](#dataset-description)). Starting weights are described the same way under `Tools/datasets/weights/<id>.json`.
+- **Described datasets.** `foodseg103`, `foodrec2022`, `nutrition5k`, `metafood3d`, `cofid`, `afcd`. The rest of the table at 2.8 is in [Not yet designed](#not-yet-designed).
+- **Mappings (2.3).** `Tools/datasets/<id>/mapping.json` maps each source class to a food-list name. A source class absent from the map goes to `unknown food`. A tool refuses a mapping whose source-class checksum differs from the dataset's or whose food-list version differs from `Tools/food_list.json`.
+- **Food list.** `medata food-list --out Tools/food_list.json` writes the version and channel order from `Estimation`. A package test fails when the committed file differs.
+- **Licence order (2.4).** `Tools/datasets/licence_order.json` is a list of ranks, each a list of names: `[["Public domain", "CC0 1.0"], ["Apache 2.0"], ["OGL v3"], ["CC BY 4.0"], ["CC BY-NC 4.0"]]`. A name not in it ranks above all of them and is recorded as written. Starting weights with no description are used and recorded with the licence `not recorded`, which also ranks above all.
+- **Licence record (2.5).** `licence.py record(sources)` builds the record from the descriptions; `strictest` is every licence name at the highest rank present. Lineage, the calibration file and the food database each hold one. The food-database command merges the calibration's record into its own (2.6).
+- **Carried into the build (2.6).** Core ML user metadata keys `medata.modelVersion`, `medata.foodListVersion` and `medata.licenceRecord` (the record as JSON). The food database holds the record as its `licence` member. `LicenceRecord` is the `Codable` type About reads ([platform 8.4](../platform/requirements.md#8.4)).
+- **No refusal on licence.** No tool exits on a licence value. A missing record is handled by the bundling command (2.7).
+
+### Segmenter tooling
+
+All run with `uv run --project Tools`. A run directory is `$MEDATA_DATA/runs/<name>/`.
+
+| Command | Arguments | Output | Criteria |
+| --- | --- | --- | --- |
+| `segmenter/prepare.py` | `--sources <id>… [--corpus-labels <dir>] [--exclude-label-source <source>…] --split-seed N --out <prepared dir>` | Remapped masks in `train/`, `val/`, `heldout/`; `images.jsonl`; `prepared.json` | 2.1–2.3, 5.2, 15.10 |
+| `segmenter/train.py` | `--data <prepared dir> --evaluation-set <id> --run <dir> [--resume] --arch --target-size --epochs --batch-size --lr --loss --seed --weights <id>` | `checkpoint.pt`, `lineage.json`, `train.log`; `resume.pt` while unfinished | 3.1–3.6 |
+| `segmenter/evaluate.py` | `--candidate <run dir> [--incumbent <run dir>] --set <id> [--out <file>]` | A table and `evaluation.json` | 5.1–5.4 |
+| `segmenter/export.py` | `--run <dir> --reference-set <id>` | `<run>/export/Segmenter.mlpackage` and `<run>/export/export.json` | 4.1–4.5 |
+| `segmenter/lineage.py adopt` | `--checkpoint <file> --research-lineage <file> --prepared <dir> --run <dir>` | A run directory for a checkpoint trained on `research`, with a lineage in this design's form; a value the source did not record is written `not recorded` | 3.1, Q34 |
+| `bundle.py` | `segmenter <run dir>` or `food-database <file>` | Files in `Medata/Resources/`, `Config/bundled.json` | 2.7, 4.6 |
+
+**Training (section 3).**
+
+- **Lineage (3.1).** `train.py` writes `lineage.json` when the checkpoint is saved, then runs the evaluation of section 5 on `--evaluation-set` and writes its figures into the same file. If the leak check fails, the lineage records that and the command exits non-zero with the checkpoint kept.
+- **Version (3.2).** `lineage.model_version(sha)`: the first 12 hexadecimal digits of the checkpoint file's SHA-256.
+- **Resume (3.3–3.5).** After every completed epoch `resume.pt` is written to a temporary name and renamed. It holds the model and optimiser state, the epoch, the class names, the mapping versions, input size, learning rate and batch size. `--resume` compares these with the arguments before building the model and exits naming the first difference. Without `--resume`, an existing `resume.pt` makes the command exit. The lineage records `resumed_from_epoch`. `resume.pt` is deleted after the final save.
+- **Repeatability (3.6).** `--seed` and `--split-seed` are lineage inputs. Two runs with equal lineage inputs are compared with `evaluate.py --candidate A --incumbent B`; every difference is marked against the evaluation set's tolerance.
+- **Carried checkpoint.** `lineage.py adopt` leaves the checkpoint's bytes unchanged, so its version stays `88d34e27e8bf`.
+
+**Evaluation (section 5).**
+
+- **Figures (5.1).** Food-versus-background overlap, treating every food-list channel and `unknown food` as food; the mean overlap over the food-list classes present in the set; the overlap of each class with 20 or more held-out images. Each figure carries its image count. A class with no held-out image is listed as absent.
+- **Leak check (5.2).** `prepare.py` records for every image its SHA-256 and a 64-bit difference hash in `images.jsonl`. Before scoring, `evaluate.py` compares each held-out image with the training images of the prepared set the model's lineage names. An equal SHA-256, or a difference hash within a Hamming distance of 5, fails the evaluation naming both images.
+- **Corpus captures (5.3).** Derived labels reach `train/` only from captures the index marks `training`, and `heldout/` only from captures it marks `evaluation`. `medata` leaves `training` captures out of the benchmark, the comparison and remote scoring, tallied as `used for training`.
+- **Two models (5.4).** With `--incumbent`, each row holds both figures, the difference and `within tolerance` where the absolute difference is below the set's tolerance for that figure. A figure whose tolerance the set does not state is reported unmarked with `tolerance not stated`. Nothing is gated (decision Q10).
+
+**Export (section 4).**
+
+| Check | Mechanism | Criterion |
+| --- | --- | --- |
+| Model file | Core ML `mlpackage`, 16-bit weights, traced at the lineage's input side, stamped with the three metadata keys | 4.1 |
+| Size | The bytes of the package's weight file; fails above 25,165,824 | 4.2 |
+| Classes | The model's output channels against `Tools/food_list.json`; fails on any difference in count | 4.3 |
+| Agreement | Every image of the reference set is preprocessed once and run through the checkpoint and the exported model. Passes when more than 99 % of all pixels take the same class and the largest absolute difference in class score before normalisation is below 0.5 | 4.4 |
+| Report | `export.json`, written last in every case, pass or fail, with the checksum of the weight file it describes | 4.5 |
+
+The reference set is `Tools/datasets/evaluation/<id>.json` with `"role": "reference"`: 16 held-out images named by checksum.
+
+**Bundling (2.7, 4.6, 4.7).**
+
+- `bundle.py segmenter <run>` refuses unless `export.json` says `passed` and its weight checksum equals the model's. It copies the model to `Medata/Resources/Segmenter.mlpackage`.
+- `bundle.py food-database <file>` copies it to `Medata/Resources/FoodDatabase.json`.
+- Where the model's metadata or the database has no licence record, it prints `<kind> <version>: licence not recorded`, writes the record `{"sources": [], "strictest": [], "note": "licence not recorded"}` into the copy, and bundles it.
+- It writes the kind, version or edition, weight checksum and strictest licence to `Config/bundled.json`.
+- `Config/print-bundled.sh` runs as a build phase of the app target and prints one line per entry (`bundled segmenter 88d34e27e8bf`). It prints a warning when a file in `Resources/` does not match the checksum in `bundled.json`.
+
+### `Training` module on the phone
+
+```swift
+public struct AttemptRecorder: Sendable {
+    public func record(_ attempt: AttemptRecord, remote: RemoteSummary?)   // returns at once
+}
+
+public protocol CollectedKindStore: DeveloperCollector {
+    var kind: CollectedKind { get }             // notes, bundles, logEntries, weighedRecords (9.1)
+    func summary() -> (count: Int, bytes: Int64)   // 9.3
+}
+
+public struct NoteStore: CollectedKindStore   { public func save(_ note: Note, screenshot: Data?) throws }
+public actor  BundleStore: CollectedKindStore { func write(_ attempt: AttemptRecord) async -> BundleState }
+public struct EstimationLogStore: CollectedKindStore { /* insert, setBundle, observe list, fetch entry */ }
+public struct WeighedStore: CollectedKindStore {
+    public func save(_ record: WeighedRecord, in db: Database) throws   // insert or replace (13.5)
+    public func record(meal: UUID) throws -> WeighedRecord?
+}
+
+public struct BenchmarkKey: Hashable, Codable, Sendable {
+    public let path: CapturePath
+    public let method: String?                  // second part of the key; nil in every figure this design produces
+}
+public func benchmark(meals: [ScoredMeal], attempts: [AttemptOutcome]) -> [BenchmarkFigures]
+```
+
+The four stores are registered with `DeveloperMode` at launch, so the platform's size, delete-all and delete-for-meal calls reach them (9.4, 9.5).
+
+**Recording an attempt (11.1, 11.5, 12.1).** The capture flow calls `record` after the review or the refusal overlay is on screen. `record` starts a detached utility-priority task and returns. The task:
+
+1. Reads `DeveloperMode.isOn`; when off it ends ([platform 4.6](../platform/requirements.md#4.6)).
+2. Decides the bundle state: `off` when `Capture bundles` is off (9.2); `skipped` when `volumeAvailableCapacityForImportantUsage` is below 1,000,000,000 bytes (11.6); otherwise `pending`.
+3. Inserts the estimation-log row with that state.
+4. For `pending`, asks `BundleStore` to write the bundle, then sets the row to `written` or `failed`.
+
+Every failure is caught, logged with `Log(category: "training")` and goes no further (9.6, product rule 14). A row still `pending` at launch is set to `failed`.
+
+**Bundles (section 11).**
+
+| Rule | Mechanism |
+| --- | --- |
+| Contents (11.2, 11.3) | One Apple Archive file (LZFSE), `developer/bundles/<attempt id>.medatabundle`, with the entries listed in [Data Models](#capture-bundle). It is built from the `AttemptRecord` alone. |
+| Self-contained (11.2) | The food database's bytes and the estimate order are entries, and each model's output is an entry, so replay needs no other file. |
+| Immutable, never seen partly written (11.4) | Written to `developer/tmp/`, hashed, renamed into `bundles/`, then one `bundle` row is inserted with its size and checksum. No code path opens an existing bundle for writing. `tmp/` is emptied at launch, and a bundle file with no row is removed then. A pull copies only bundles the manifest lists. |
+| After display, never fatal (11.5) | Started from `record`. `BundleStore` is an actor, so one bundle is written at a time; entries are streamed to the archive one by one from buffers the record already holds. A write still running when the app enters the background continues under a background task; on expiry the temporary file is abandoned and the state is `failed`. |
+| Nothing private (11.7) | `AttemptRecord` has no credential, glucose or insulin field, and photos arrive as estimation stores them, with the card blanked ([estimation 4.16](../estimation/requirements.md#4.16)). |
+
+**Estimation log (section 12).** `EstimationLogEntry(attempt:remote:bundle:)` is the one constructor, used by the phone and by replay, so replay reports the same quantities (8.1). The type has no `Data` member (12.4). Method names and per-method volumes are stored as the estimate gives them, keyed by string.
+
+**Recording a meal.** `MedataKit`'s record-meal operation takes an optional `WeighedRecord` from the review. Inside the one transaction it calls `WeighedStore.save` (13.4) and sets `estimation_log.recorded` for the attempt. From meal detail the sheet saves through `WeighedStore.save` in its own write.
+
+**Benchmark (section 14).**
+
+| Figure | Definition | Criterion |
+| --- | --- | --- |
+| Scored meal | A meal with a complete weighed record, an on-device total and every model `bundled`. Estimate: the on-device carbohydrate total as estimated. Truth: the sum of the weighed record's carbohydrate. | 14.1 |
+| Group | `BenchmarkKey`. Each scored meal and each attempt carries one or more keys; this design gives each exactly one, its capture path. | 14.2 |
+| Count | Scored meals under the key | 14.2 |
+| Mean absolute error | Mean of the absolute difference between estimate and truth, with ± 1.96 × (sample standard deviation ÷ √n) | 14.2 |
+| Mean absolute percentage error | Mean of that absolute difference divided by truth, over meals with truth above 0 g, with its own count | 14.2, 14.5 |
+| Within ± 10 g | Share of meals whose absolute difference is 10 g or less | 14.2 |
+| Completion rate | Of the log's attempts under the key with every model `bundled`, the share whose result is an estimate, with the number of attempts. A refusal counts as not completed whatever followed it. | 14.3 |
+| Fewer than two | Error figures are `nil`; the count is returned | 14.4 |
+
+`BenchmarkModel` observes the weighed, meal and log tables with one GRDB `ValueObservation` and recomputes on every change (14.8). The same observation counts partial records (14.9).
+
+**Outbox and inbox (15.1, 15.2, 15.9).** `devicectl` copies files and runs nothing on the phone, so the phone publishes what a pull needs.
+
+- `Outbox.publish()` runs at launch, when the app enters the background, and when the Developer mode switch changes.
+- With developer mode on it writes a snapshot of the database to `developer/tmp/` through GRDB's backup, hashes it, writes the manifest, then renames the snapshot and then the manifest into `developer/outbox/`.
+- With developer mode off it writes a manifest saying so and removes the snapshot.
+- `Inbox.process()` runs at launch and on entering the foreground. For each `developer/inbox/pulled-<id>.json` that has a `pulled-<id>.ready` beside it, it deletes every listed bundle whose stored checksum equals the listed one, with its row, then deletes both files. It deletes nothing else.
+- The manifest's `developerMode` is a copy for the Mac alone; nothing on the phone reads it.
+
+### App target
+
+| Piece | Design | Criteria |
+| --- | --- | --- |
+| Developer slot | `Pages/Settings/Developer/TrainingRows`: the `Capture bundles` toggle (`UserDefaults` key `captureBundles`, default true) and one row per `CollectedKind` with its count and size from `summary()`. The count rows show with the switch on or off, like the platform's size row. | 9.2, 9.3 |
+| Note affordance | `Pages/Note/NoteWindow`, a second `UIWindow` above the app's, created while `DeveloperMode.isOn`. It passes every touch through except on the affordance, so it is reachable over tabs, pushed pages, sheets and the capture cover and is never in the main window's hierarchy. | 10.1 |
+| Screen identity | Each page applies `.noteScreen("<inventory path>", context:)`, a preference the root view reports to the note window; the entry sheet reports `Entry/<mode>`. The value at the moment of the tap is stored. | 10.7, 10.8 |
+| Screenshot | Taken at the tap, before the sheet is presented: `drawHierarchy(in:afterScreenUpdates: false)` on the main window. The capture page registers a `NoteScreenshotSource` that returns its current camera image and frame, which is drawn beneath the hierarchy. A failure leaves the note without a screenshot and is logged. | 10.2 |
+| Note sheet | Presented by the note window, so nothing beneath is dismissed or re-laid out. While open it is registered with the router as `Surface.pageSheet("Note")` holding work, so a link is deferred ([platform 6.10](../platform/requirements.md#6.10)). One text field; `Save` through the shared `SaveButton`, so a failed save keeps the sheet and its text and says so. With a context, a field for whole grams from 0 to 999. | 10.3, 10.8–10.10 |
+| Dictation | `Pages/Note/Dictation`: `SpeechAnalyzer` with `SpeechTranscriber` for the locale `SpeechTranscriber.supportedLocale(equivalentTo: en_IE)`, fed from an `AVAudioEngine` tap. Results are appended to the text field as ordinary text. No audio file is created. `AssetInventory` installs the language asset when it is missing. Microphone and speech access are requested on the first use of the dictation control. | 10.3–10.5 |
+| Dictation unavailable | Three states shown in the sheet through `PermissionNotice`: access denied (with the route to system settings), language asset unavailable, no supported locale. Typing works in all of them. | 10.6 |
+| Weighed mass | `Pages/WeighedMass/`: the meal's displayed foods, each with an optional field for whole grams from 1 to 5,000; swipe to remove; `Add a food` presents the food search the change-food sheet uses. Save is disabled until one food has a mass. On meal review it returns the record to the review, which holds it with its unsaved work and passes it to `Record`; on meal detail it saves at once. It opens filled from `WeighedStore.record(meal:)`. Each food's carbohydrate is its grams multiplied by the build's food database value. | 13.1–13.6 |
+| Estimation log | `Pages/Settings/EstimationLog/`: a list from an observation ordered by time descending, each row with time, result and total; `ContentUnavailableView` titled `No estimates`. The detail renders every member of the stored entry as labelled rows, generated from the entry's own structure, so a member cannot be left out. No edit or delete control. | 12.5–12.7 |
+| Benchmark | `Pages/Settings/Benchmark/`: one section per `BenchmarkKey` with the figures above and the completion rate beside the errors; the count of partial records; the scored meals newest first, each pushing `MealDetail/`; `ContentUnavailableView` titled `No weighed meals`. | 14.2–14.9 |
+
+### The `medata` tool
+
+`swift run --package-path Tools/medata medata <command>`. Every command prints a table and its skip tally, and writes the same content as JSON with `--out <file>`. Every command takes `--corpus <dir>`.
+
+| Command | Arguments | Behaviour | Criteria |
+| --- | --- | --- | --- |
+| `pull` | `[--bundles] [--remove-pulled] [--device <id>]` | Below | 15.1–15.9 |
+| `corpus init` | | Creates an empty corpus with `corpus.json` and the index | 15.3 |
+| `corpus remove` | `<attempt>…` | Removes the capture, its notes and every index row joined to it | 15.8 |
+| `corpus use` | `<attempt>… training\|evaluation\|none` | Sets the capture's use | 5.3, 15.3 |
+| `replay` | `[<attempt>…] [--segmenter <mlpackage>] [--food-database <file>] [--calibration <file>]` | Replays the named captures, or all | 8.1–8.3 |
+| `benchmark` | The model and database options of `replay` | Replays every weighed capture and scores it | 8.4, 8.5 |
+| `compare` | `--candidate-segmenter` / `--candidate-food-database` / `--candidate-calibration <file>`, and the same with `--incumbent-` | Below | 6.1–6.3 |
+| `remote-score` | `--model <entry of the bundled list> [--offline] [<attempt>…]` | Below; `--offline` reports from kept answers and makes no call | 8.6–8.9 |
+| `derive` | `--out <dir>` | Below | 15.10 |
+| `notes report` | `[--out <file.md>]` | Every note with no attempt, grouped by screen, each with time, text and the path of its screenshot | 15.11 |
+| `food-db build` | `--sources Tools/food_db/sources [--calibration <file>] --out <file>` | Below | 7.9–7.11 |
+| `food-list` | `--out <file>` | Writes the estimator's food list | 4.3 |
+
+**Pull.** `devicectl` is run one file at a time: `xcrun devicectl device copy from --device <id> --domain-type appDataContainer --domain-identifier rtob.MeData --source <path> --destination <file>`. Each copy lands under a `.partial` name and is renamed when it completes.
+
+| Step | Behaviour | Criteria |
+| --- | --- | --- |
+| 1. Manifest | Copies `Library/Application Support/Medata/developer/outbox/manifest.json`. With no manifest, or `developerMode` false, prints `developer mode is off on the phone; nothing copied` and exits 1. A manifest whose `id` is the last one ingested ends the pull with zero added and the corpus untouched. | 15.2, 15.6 |
+| 2. Plan | Lists the snapshot, every note not in the corpus and, with `--bundles`, every bundle not in the corpus. Prints the file count and total bytes before any copy. | 15.1, 15.4 |
+| 3. Snapshot | Copies it into `staging/<manifest id>/`, checks its SHA-256 against the manifest and runs `PRAGMA integrity_check`. On any failure the pull exits 1 and ingests nothing. | 15.5 |
+| 4. Files | Copies each planned file into the staging directory, printing one line per file with its size, then checks its SHA-256 against the manifest. A file that fails is deleted and counted. Files already in the staging directory with the right checksum are not copied again, so a second run after an interruption copies only the rest. | 15.4 |
+| 5. Ingest | In one index transaction: verified bundles move to `captures/`, notes to `notes/`, the snapshot replaces `snapshot/medata.sqlite`; capture, note, log, weighed, correction and remote-answer rows are inserted or replaced by identity. The staging directory is removed when nothing failed. | 15.3, 15.6 |
+| 6. Joins | By attempt identity only, which is also the meal identity. A note, weighed record or log entry whose attempt has no bundle in the corpus is kept with `unjoined_reason` `missing bundle`. `ambiguous meal` is kept as a reason and has no cause under this design's identities. Both counts are printed. | 15.7 |
+| 7. Deletions | For each index capture marked `recorded` whose `database_id` equals the snapshot's and whose meal is absent from the snapshot: the capture, its notes and its rows are removed, and its identity is printed. Captures from another database identity, and captures never recorded, are untouched. | 15.8 |
+| 8. Removal | With `--remove-pulled`, writes `pulled-<pull id>.json` listing each bundle whose corpus copy passed verification, with its checksum, copies it to `developer/inbox/` with `devicectl device copy to`, then copies the empty `.ready` file. | 15.9 |
+
+**Replay.**
+
+- A bundle is opened and each entry checked against the bundle manifest.
+- For each model, the bundle's recorded output is used when the requested model is the one the bundle names. Otherwise the model file is compiled and run on the Mac through `Estimation`'s `ModelProvider`.
+- The food database is the bundle's own unless one is given. A calibration given alone replaces the factors of that database.
+- `Estimator.run` gives an attempt record. An `EstimationLogEntry` is built from it and reported (8.1).
+- With nothing overridden, the replayed carbohydrate total is compared with the total in the bundle's `result.json`. The difference is reported for every capture, and one above 1 g, or a different kind of result, is listed as a mismatch (8.2).
+
+| Status (8.3) | When |
+| --- | --- |
+| `replayed` | The estimator ran and gave an estimate |
+| `no estimate` | The estimator ran and gave a refusal or an error |
+| `missing bundle` | The index has the attempt and the corpus has no bundle for it |
+| `not replayable` | The bundle's format is newer than the tool's, an entry is missing or fails its checksum, or a model file given cannot be loaded |
+
+**Benchmark and comparison.**
+
+- `benchmark` takes the index's captures with a complete weighed record. It tallies as skipped: `partial weighed record`, `stated amount only`, `stub model`, `used for training`, `missing bundle`, `not replayable` (8.5, 1.4, 1.5).
+- It builds `ScoredMeal` and `AttemptOutcome` values from the replays and the corpus's log entries and calls the phone's `benchmark()` (8.4). Truth is the carbohydrate the weighed record stores, worked out with the edition stored on it (13.4), and is never worked out again from another edition.
+- `compare` runs the same captures twice. The incumbent defaults to the files in `Medata/Resources/`. Both sides run their models on the Mac, so the two are measured on the same footing.
+- It reports every figure for both sides with the difference. The verdict compares mean absolute carbohydrate error over the captures both sides estimated: `worse`, `not worse`, or `not measured` below two (6.2). The exit status is 0 for every verdict, and `bundle.py` reads no comparison (6.3).
+
+**Remote scoring.**
+
+- For each capture the request is built by `RemoteEstimation` from the replayed attempt, as the phone builds it.
+- The answer is kept at `remote/<attempt>/<model identifier>/<request checksum>.json`, with the request body, latency and the token counts or cost the provider reports. The request checksum is the SHA-256 of the body. An existing file is read and no call is made (8.8).
+- The key is read from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` and passed to the client as an argument. The kept file holds the body only, never headers, and no report type has a member for a key (8.9).
+- The report gives, beside the on-device figure for the same captures: mean absolute carbohydrate error on weighed captures, and the share of user-relabelled foods whose closest food-list name equals the user's choice. It also gives the share of invalid answers, the median latency and the cost per call where reported (8.6).
+- Verdict: `eligible`, `not eligible` or `not measured`, by `Verdict` (8.7).
+
+**Derive.**
+
+| Output | Form | Source |
+| --- | --- | --- |
+| `labels/<attempt>/photo.<ext>` | The top-down photo's bytes from the bundle | |
+| `labels/<attempt>/mask.png` | 8-bit, one channel, the photo's size: the food-list channel of each labelled region, 255 elsewhere | Regions are the bundle's detected foods |
+| `labels/<attempt>/label.json` | Capture, use, food-list version, the refusal's reason where the phone refused, and for each region its class and source | `user` where the user chose the food; the remote model's identifier where a kept answer named it; `weighed` where the weighed record lists it. Where two apply, `user` wins, then `weighed` |
+| `calibration-samples.jsonl` | One line per weighed food: capture, use, source `weighed`, food, grams, capture path, and the food's volume under every key the capture's log entry recorded | A partial record gives lines only for the foods it weighs |
+
+A capture with a relabel, a kept remote answer or a weighed record and no bundle is tallied `missing bundle`. `prepare.py --exclude-label-source` drops regions by source, setting them to 255, and records the excluded sources in `prepared.json` and so in the lineage.
+
+**Food database (7.9–7.11).**
+
+- **Inputs.** The committed tables in `Tools/food_db/sources/`: `composition.csv`, `densities.csv`, `servings.csv`, each row naming its food, value, source dataset and source record. The dataset descriptions those rows name. Optionally a calibration file.
+- **Output.** One JSON file: the foods in food-list order, encoded by `Estimation`'s `FoodDatabase` type, with the members `edition`, `food_list_version`, `sources` (each source table's dataset identifier and version), `calibration` (the calibration's lineage, or absent) and `licence`.
+- **Byte-identical (7.10).** Sorted keys, foods in food-list order, every other list sorted by identifier, shortest round-trip number text, UTF-8, line feeds, a final newline. The file holds no time, path, host name or tool version.
+- **Edition (7.9).** The first 12 hexadecimal digits of the SHA-256 of the file as written with `edition` set to the empty string.
+- **Failures (7.11).** Exits non-zero when the foods differ from `FoodList`, or when a calibration is given whose `lineage` lacks any member the calibration format requires.
+
+## Data Models
+
+### Phone: tables
+
+`Training` provides one schema function. Weighed records and log entries are rows in the one database, because a weighed record is written in the transaction that records its meal (13.4).
+
+| Table | Columns |
+| --- | --- |
+| `estimation_log` | `attempt` text primary key; `time`; `result` (`estimate`, `refusal`, `error`); `carbohydrate` real, null; `path`; `models_bundled` integer; `recorded` integer; `bundle` (`written`, `skipped`, `off`, `failed`, `pending`); `entry` JSON |
+| `weighed_record` | `meal` text primary key; `entered_at`; `database_edition`; `complete` integer; `foods` JSON: `[{food, grams?, carbohydrate?}]` |
+| `bundle` | `attempt` text primary key; `bytes`; `sha256`; `written_at` |
+| `training_meta` | one row: `database_id`, a UUID made when the table is created |
+
+A count is the row count; a size is the summed length of the JSON column, or `bytes` for bundles (9.3).
+
+### Phone: files
+
+```text
+Application Support/Medata/developer/
+  notes/<note id>.json, <note id>.png
+  bundles/<attempt id>.medatabundle
+  tmp/
+  outbox/manifest.json, medata.sqlite
+  inbox/pulled-<id>.json, pulled-<id>.ready
+```
+
+**Note (10.7, 10.8).** The screenshot is renamed into place before the JSON; a screenshot with no JSON is removed at launch.
+
+```json
+{ "id": "<uuid>", "createdAt": "<ISO 8601>", "screen": "Capture/MealReview",
+  "text": "…", "buildStamp": "…", "screenshot": { "file": "<id>.png", "sha256": "…" },
+  "link": { "attempt": "<uuid>", "refusalReason": null,
+            "displayed": { "total": 62.0, "foods": [ { "name": "…", "grams": 180, "carbohydrate": 31.0 } ] },
+            "statedCarbohydrate": 55 } }
+```
+
+`link` is absent on a note raised elsewhere. Exactly one of `attempt` and `refusalReason` is set.
+
+<a name="capture-bundle"></a>**Capture bundle.** An Apple Archive with these entries:
+
+| Entry | Contents |
+| --- | --- |
+| `manifest.json` | `format` (1), attempt identity, time, build stamp, each model's role, source and version, food-list version, food-database edition, capture path, the kind of result, and every other entry's name, size and SHA-256 |
+| `input.json` | The estimator's input as `Estimation` encodes it, naming its blobs |
+| `blobs/<name>` | Each binary input, bytes verbatim |
+| `outputs/<role>-<photo>.tensors` | One model run's tensors, in the tensor format below |
+| `outputs.json` | Each model run's scalar values |
+| `food-database.json` | The food database the estimator used |
+| `estimate-order.json` | The estimate order the estimator used |
+| `result.json` | The attempt's result as the phone produced it |
+
+**Tensor file.** The bytes `MDT1`; a 32-bit little-endian header length; a JSON header listing each tensor's name, shape, scalar type (`float16`, `float32`, `uint8`) and byte range; then the tensors' bytes, little-endian, at the precision the model gave.
+
+**Estimation-log entry (12.2, 12.3).** One `Codable` value: time; attempt; recorded; result with the refusal's reason or the error's description; whether a remote model supplied the estimate; capture path; chosen method; build stamp; each model's source and version; food-list version; food-database edition; stage durations; per food its class, mass, carbohydrate and, under each method key, volume before and after calibration and the factor; the geometry and confidence values of [estimation 8.2](../estimation/requirements.md#8.2); bundle state; and, where remote estimation ran, model tag, outcome, latency and cost.
+
+**Pull manifest.**
+
+```json
+{ "format": 1, "id": "<uuid per publish>", "publishedAt": "…", "developerMode": true,
+  "buildStamp": "…", "databaseID": "<uuid>",
+  "snapshot": { "bytes": 0, "sha256": "…" },
+  "notes":   [ { "id": "…", "json": { "bytes": 0, "sha256": "…" }, "screenshot": { "bytes": 0, "sha256": "…" } } ],
+  "bundles": [ { "attempt": "…", "bytes": 0, "sha256": "…" } ] }
+```
+
+### Mac: corpus
+
+```text
+$MEDATA_CORPUS/
+  corpus.json                         { "format": 1 }
+  index.sqlite
+  captures/<attempt id>.medatabundle
+  notes/<note id>.json, <note id>.png
+  snapshot/medata.sqlite              the latest database snapshot
+  remote/<attempt>/<model identifier>/<request checksum>.json
+  staging/<manifest id>/              a pull in progress
+```
+
+`medata` refuses a directory whose `corpus.json` is missing or names another format. There is one copy of each capture, and no command slims one.
+
+| Index table | Columns |
+| --- | --- |
+| `pulls` | `id`; `pulled_at`; `device`; `manifest_id`; `database_id`; `build_stamp`; `captures_added`; `notes_added`; `captures_removed`; `unjoined` |
+| `captures` | `attempt` primary key; `pull`; `time`; `database_id`; `result`; `refusal_reason`; `path`; `methods` (JSON list, as recorded); `chosen_method`; `build_stamp`; `segmenter_source`; `segmenter_version`; `reconstruction_source`; `reconstruction_version`; `food_list_version`; `database_edition`; `remote_supplied`; `recorded`; `weighed` (`none`, `partial`, `complete`); `use` (`training`, `evaluation` or null); `has_bundle`; `bundle_bytes`; `bundle_sha256`; `unjoined_reason` |
+| `log_entries` | `attempt` primary key; `entry` JSON |
+| `weighed` | `attempt` primary key; `record` JSON |
+| `corrections` | `attempt` primary key; `record` JSON |
+| `remote_answers` | `attempt`, `model` primary key; `record` JSON (the answer the phone kept) |
+| `notes` | `id` primary key; `pull`; `created_at`; `screen`; `text`; `attempt`; `refusal_reason`; `stated_carbohydrate`; `screenshot`; `sha256`; `unjoined_reason` |
+| `remote_scores` | `attempt`, `model`, `request_sha256` primary key; `outcome`; `latency_ms`; `cost`; `file` |
+
+A capture row exists for every attempt the snapshot's log or the manifest's bundles name, with or without a bundle. The index holds its own copy of each log entry, weighed record, correction and kept answer, so they outlast a phone whose database has been erased.
+
+### Mac: tooling files
+
+<a name="dataset-description"></a>**Dataset description (2.1).** `Tools/datasets/<id>/dataset.json`:
+
+```json
+{ "id": "foodseg103", "name": "FoodSeg103", "version": "…", "source": "https://…",
+  "files": [ { "path": "FoodSeg103.zip", "bytes": 0, "sha256": "…" } ],
+  "licence": "Apache 2.0", "attribution": "…", "samples": 0, "classes": "classes.txt" }
+```
+
+**Mapping (2.3).** `{ "version", "dataset", "source_classes_sha256", "food_list_version", "map": { "<source class>": "<food-list name>" } }`.
+
+**Prepared set.** `prepared.json`: identifier; each source's identifier, version and checksum; each mapping's version; split seed; food-list version and channel names; excluded label sources; image count per split; the checksum of `images.jsonl`. `images.jsonl` has one line per image: split, file, source, SHA-256, difference hash.
+
+**Evaluation set.** `Tools/datasets/evaluation/<id>.json`: identifier; `role` (`heldout` or `reference`); prepared set; split; image count; the checksum of its image list; and, for a held-out set, `tolerance` with `food_iou`, `mean_iou` and `class_iou`. The held-out set of the carried model states `mean_iou` 0.025.
+
+**Lineage (3.1).** `lineage.json` in the run directory: `checkpoint_sha256`; `model_version`; `datasets` (identifier, version, checksum, licence, attribution for each); `starting_weights` (the same members); `mapping_versions`; `prepared` (identifier and `images.jsonl` checksum); `split_seed`; `food_list_version`; `settings` (every training argument); `code_commit`; `resumed_from_epoch`; `evaluation` (set identifier and the figures of 5.1, or the leak failure); `licence`.
+
+**Licence record (2.5).** `{ "sources": [ { "name", "kind": "dataset" | "weights", "version", "licence", "attribution" } ], "strictest": ["…"] }`, with `"note": "licence not recorded"` and empty lists where 2.7 applies.
+
+**Export report (4.5).** `{ "model_version", "food_list_version", "weights_sha256", "weights_bytes", "weights_limit", "channels", "channels_expected", "reference_set", "pixel_agreement", "max_score_difference", "failures": ["…"], "passed" }`.
+
+**`Config/bundled.json`.** `{ "segmenter": { "version", "weights_sha256", "strictest" }, "food-database": { "edition", "sha256", "strictest" } }`.
+
+**Calibration file.** The shape only; the fit that fills it is in [Not yet designed](#not-yet-designed).
+
+```json
+{ "format": 1, "food_list_version": "…",
+  "lineage": { "code_commit": "…", "datasets": [], "samples_sha256": "…", "split_seed": 0, "estimator_commit": "…" },
+  "licence": { },
+  "factors": [ { "food": "white rice", "key": "<method>", "factor": 1.0, "status": "uncalibrated",
+                 "samples": 0, "standard_error": null, "datasets": [], "device_verified": false, "density": 0.0 } ] }
+```
+
+## Error Handling
+
+| Condition | Behaviour |
+| --- | --- |
+| Any collector write fails on the phone | Logged under category `training` with a code; the capture surface, review and estimate are untouched (9.6) |
+| A note cannot be saved | `SaveButton` keeps the sheet open with its text and shows its failure line (10.9) |
+| Free storage below 1 GB | No bundle; the log entry's bundle state is `skipped` (11.6) |
+| Bundle write fails or the background task expires | Temporary file abandoned; state `failed`; logged |
+| App terminated during a bundle write | `tmp/` emptied at launch; the `pending` entry becomes `failed` |
+| Screenshot cannot be taken | The note is saved without one; logged |
+| Speech access denied, asset unavailable or locale unsupported | The sheet states which; typing works (10.6) |
+| Outbox publish fails | Logged; the earlier manifest and snapshot stay in place |
+| Pull: no phone, phone locked, or a `devicectl` call times out | That file fails and is counted; the pull exits 1 after the remaining files and a second run resumes |
+| Pull: manifest names a snapshot whose checksum does not match | The phone was publishing; exits 1 and ingests nothing |
+| Pull: the snapshot's tables differ from what the tool's build reads | Exits 1 naming the phone's build stamp, and ingests nothing |
+| Dataset has no description, or its checksum or class list differs | The tool exits non-zero naming the dataset and the difference (2.1, 2.2) |
+| Dataset absent | Reported as absent; other datasets and other work continue (2.8) |
+| Licence unknown or outside the order | Recorded and ranked strictest; nothing exits (2.4) |
+| Resume asked for with a different setting, or resume state present and not asked for | Exits naming the difference; trains nothing (3.4, 3.5) |
+| Export check fails | The report is written with `passed` false and the failures; exit non-zero (4.2–4.5) |
+| Bundling a model with no passing report | Refused (4.6) |
+| Replay of one capture fails | That capture gets its status; the command continues (1.4, 8.3) |
+| Remote scoring with no key in the environment | Exits non-zero before any call; kept answers are still reported with `--offline` |
+
+## Risks and Assumptions
+
+- Risk: `devicectl` cannot read or write `Library/Application Support/Medata/developer/` in the app's data container | Verify: the first pull task copies the manifest from a phone | If wrong: `outbox/` and `inbox/` move to `Documents/`, marked excluded from backup; nothing else changes.
+- Risk: the estimator's arithmetic differs between the phone and the Mac by more than 1 g on the same inputs and model outputs | Verify: replay of the first bundles pulled, which reports every difference (8.2) | If wrong: the differing stage is the estimation design's to make deterministic; the bundle already carries what is needed to find it.
+- Risk: writing the database snapshot takes longer than the time the system allows on entering the background | Verify: on the phone with the developer's database | If wrong: the snapshot is written only when the database has changed since the last one, and a publish cut short leaves the earlier one in place.
+- Risk: a bundle's model outputs make it too large to write without memory pressure | Verify: bundle size and peak memory on the reference device | If wrong: tensors are streamed from the model's own buffers one at a time, at the cost of holding those buffers until the write ends.
+- Risk: `SpeechTranscriber` supports no locale equivalent to `en_IE` | Verify: on the phone | If wrong: the first supported English locale is used.
+- Assumption: a model re-run on the Mac does not give the output the phone's neural engine gave. This is why a bundle holds each model's output, and why `compare` runs both sides on the Mac.
+
+## Testing Strategy
+
+`Training` tests use Swift Testing and run on macOS with `swift test`.
+
+| Area | Tests |
+| --- | --- |
+| `benchmark()` | A table of hand-worked cases for every figure of 14.2; zero-truth meals are out of the percentage and in the rest (14.5); one meal gives a count and no error figures (14.4); completion counts refusals as not completed (14.3); a key with a method part groups separately from one without |
+| `Verdict`, `SkipTally` | Below two samples is `not measured` (1.3); every reason prints, zero included (1.4) |
+| `CaptureBundle` | Write then read gives equal entries; a truncated archive and a changed entry are rejected; a second write for the same attempt throws and leaves the first file's bytes unchanged (11.4); the written file appears in `bundles/` only complete; a fixture record with every field set contains no credential, glucose or insulin key (11.7) |
+| `AttemptRecorder` | Developer mode off writes nothing; `Capture bundles` off writes a log entry with `off` and no bundle (9.2); low free space gives `skipped` (11.6); a throwing bundle store gives `failed` and does not throw to the caller (9.6); `record` returns before the bundle is written (11.5) |
+| `EstimationLogEntry` | Every member of 12.2 and 12.3 survives encode and decode; the type has no data member (12.4) |
+| `NoteStore` | A saved note decodes with every member of 10.7 and 10.8; a failed write throws; a screenshot without JSON is removed at launch |
+| `WeighedStore` | Save replaces (13.5); complete and partial are derived from the foods (13.2); a correction to a meal's grams changes no weighed row (13.6) |
+| Collectors | Delete-all empties the four kinds and leaves events, artefacts, presets and settings (9.4); delete for a meal removes its bundle, entry, weighed record and linked notes and leaves others (9.5); `summary()` counts and sizes (9.3) |
+| `Outbox`, `Inbox` | The manifest lists exactly the complete notes and bundles; developer mode off gives a manifest saying so and no snapshot (15.2); a `pulled` file without `.ready` deletes nothing; a listed bundle with another checksum is kept (15.9) |
+
+`Tools/medata` tests run with `swift test --package-path Tools/medata`, against a fake device (a directory standing in for the phone's container) and temporary corpora.
+
+| Area | Tests |
+| --- | --- |
+| Pull | Developer mode off copies nothing (15.2); total stated before the first copy (15.4); a corrupted copy is rejected and copied again on the next run, and only it (15.4); a bad snapshot adds nothing (15.5); a second pull of the same manifest leaves every corpus file and index row unchanged (15.6); a note for an attempt with no bundle is kept with `missing bundle` (15.7); a meal absent from a later snapshot removes its capture and notes, an unrecorded attempt stays, and a snapshot with another database identity removes nothing (15.8); `--remove-pulled` lists verified bundles only (15.9) |
+| Corpus | `remove` deletes the capture and every joined row; `use` is stored and honoured by `benchmark` and `derive` (5.3) |
+| Replay | A fixture bundle replays to its recorded total within 0.01 g and a changed result is listed as a mismatch (8.2); one test per status (8.3); replay output has every log member (8.1) |
+| Benchmark, compare | Partial and stated-only captures are listed as skipped (8.5); stub captures are excluded (1.5); the three verdicts (6.2); exit status 0 for `worse` (6.3) |
+| Remote scoring | With a stub client: a second run makes no call (8.8); kept files and reports contain no key (8.9); the three verdicts (8.7) |
+| Derive | A relabel, a kept answer and a weighed record each give regions with the right source; a partial record gives lines for weighed foods only; a refused capture's labels carry its reason (15.10) |
+| Food database | Two builds from the same inputs are byte-identical with one edition (7.10); a changed value changes the edition; a food list difference and an incomplete calibration lineage fail (7.11); the licence record includes the calibration's (2.6) |
+| Notes report | Only unlinked notes, grouped by screen (15.11) |
+
+Python tests run with `uv run --project Tools pytest`; tests that need PyTorch skip without it. `ruff check Tools` lints.
+
+| Area | Tests |
+| --- | --- |
+| Datasets | No description, a checksum mismatch and a class-list difference each refuse (2.1, 2.2); an absent dataset is reported and the others proceed (2.8); an unmapped class becomes `unknown food` (2.3) |
+| Licence | The order; an unlisted licence ranks strictest under its own name (2.4); the record's strictest over mixed sources (2.5) |
+| Training | Carried resume tests, plus: a class-name or mapping-version difference exits naming it (3.4); resume state without `--resume` refuses (3.5); the lineage holds every member of 3.1; the version is 12 digits of the checkpoint's checksum (3.2); label 255 adds no loss |
+| Evaluation | An identical and a near-identical image each fail naming it (5.2); a class with 19 images has no row (5.1); differences below tolerance are marked (5.4) |
+| Export | Carried gate tests for size, channels and agreement (4.2–4.4); a failing export still writes its report (4.5); metadata carries the three keys (4.1) |
+| Bundling | No passing report refuses (4.6); a model with no licence record is bundled with the `licence not recorded` record and the line is printed (2.7); `print-bundled.sh` prints the version (4.7) |
+
+App tests run on the simulator with a Debug stub build.
+
+| Area | Tests |
+| --- | --- |
+| Developer screen (UI test) | The `Capture bundles` toggle persists across launches; the four count rows show (9.2, 9.3) |
+| Note (UI test) | The affordance is present on a tab, a pushed page, the entry sheet and the capture cover; saving from the entry sheet leaves its typed value in place (10.1, 10.10); the grams field shows only with a context (10.8) |
+| Weighed mass (UI test) | Save disabled with no mass; reopening shows the saved record; `Discard` on the review leaves no weighed row (13.3–13.5) |
+| Estimation log, Benchmark (UI test) | Both empty states by title; a row opens its detail; saving a weighed record changes the Benchmark with no further action (12.5, 14.7, 14.8) |
+
+Checked on the phone once the app is built:
+
+- The first three risks above.
+- A note raised on the capture surface has the camera image in its screenshot and no note sheet (10.2).
+- Dictation: first use asks for microphone and speech access and installs the language asset; with the phone in aeroplane mode and the asset installed it still transcribes; no audio file exists afterwards (10.4, 10.5).
+- A bundle is written after the review appears, and the review's appearance is not delayed with `Capture bundles` on (11.5).
+- A pull with the phone on a cable and Wi-Fi off; an interrupted pull resumed; `--remove-pulled` frees the space after the next launch (15.4, 15.9).
+- A meal deleted on the phone is removed from the corpus by the next pull (15.8).
+- The carried segmenter, exported and bundled by these commands, reports version `88d34e27e8bf` in the launch line and in a bundle's manifest (4.1, 4.7).
+- A run of `train.py` interrupted and resumed on the Mac, and two runs with equal lineage inputs compared against the tolerance (3.3, 3.6).
+
+## Not yet designed
+
+Each of these waits on approval of the changed requirements (ledger item 6 in [`specs/tasks.md`](../tasks.md)).
+
+- 2.8: descriptions, readers and mappings for Food-101, Food201, vlm-food-benchmark, USDA FoodData Central, Open Food Facts and USDA Home and Garden Bulletin 72, and the reconstruction and calibration uses of Nutrition5k and MetaFood3D.
+- 7.1 to 7.8 and 7.12 to 7.14: the calibration command and its pooled fit (on mass, method, class and class-and-method effects), the split, device verification, the density check and the offset report. Only the calibration file's shape is fixed here.
+- 7.9: the food database's composition order beyond CoFID and AFCD, the carbohydrate conversion and density from measure weights ([estimation 5.4](../estimation/requirements.md#5.4), [5.5](../estimation/requirements.md#5.5)).
+- 8.4, 8.6, 8.10 to 8.12, 14.1 to 14.4 and 14.10: the per-method figures, remote scoring in two ways and its rescoring, the parity report, the report of foods missed, and the figures by tier. `BenchmarkKey.method`, the per-method score of a meal, the chosen-method mark and the per-method completion rule are not filled in.
+- 15.10, last sentence: the form of a reconstruction training pair, which follows 16.1.
+- 16.1 to 16.15: reconstruction and depth-completion training, export and evaluation, the scale threshold, the depth-agreement figures, the direct-prediction model, the order command per path with its paired test, blends and measured bounds, bundling of the estimate order, and replay's guarantee that every method is worked out.
+- 17.1 to 17.5: the model host, and how attempts with a `host` model are treated by the corpus and the Benchmark beyond the `bundled` filter of 14.1.

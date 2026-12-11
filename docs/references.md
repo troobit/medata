@@ -5,7 +5,7 @@ Sources the specs rest on, each tied to the requirement it supports. Every entry
 - **Read**: the source itself was read and the requirement checked against it on the date given.
 - **Abstract only**: the abstract was read; the full text was not. Nothing in the specs may be attributed to the body of such a paper until someone reads it.
 
-References for estimation, datasets, libraries and prior art are in `docs/references.md` on the `research` branch (`git show research:docs/references.md`). They are carried into this file when the rewrite closes; until then this file holds dosing only. What is to be fitted from the user's own data, and which entry here bears on each item, is in [dosing-fit-targets.md](dosing-fit-targets.md).
+Other references for estimation, datasets, libraries and prior art are in `docs/references.md` on the `research` branch (`git show research:docs/references.md`). They are carried into this file when the rewrite closes; until then this file holds dosing and the estimation and training entries below. What is to be fitted from the user's own data, and which entry here bears on each item, is in [dosing-fit-targets.md](dosing-fit-targets.md).
 
 ## Dosing
 
@@ -155,8 +155,215 @@ These are Medata's own. They are stated here so that no reference above is read 
 
 ### Open audit items
 
+- Food201's published address (E2) refused a download on 2026-12-08; find whether the dataset is obtainable elsewhere before [training 2.8](../specs/training/requirements.md#2.8) relies on it.
+- Read the Nutrition5k repository's description of its files and depth format before the ingestion is specified; only its licence section was read for E3.
+- Read the full text of E5 and E6 to confirm that no leading method used voxels; only their abstracts have been read here.
+- Read E10's text for the split-conformal quantile rule, and E11 in full (the publisher refuses machine fetches).
+
 - Read the full text of D4 and D5 (both free at PubMed Central in a browser) and change their status here, or correct the tables.
 - Read the derivation linked from D1.
 - Find a peer-reviewed source for the exponential insulin curve's fit to rapid-acting insulin; D1 is source code, not a paper.
 - Read the full text of D6, D7, D8, D10 and D11 (D7 and D10 are open access), and the conference abstract named under D9.
 - Search properly for a study of a second dose given while a first is still acting; the 2026-12-07 search found none either way.
+
+## Estimation and training
+
+### E1. Shao, Vinod, He and Zhu 2023, shape reconstruction from a monocular image
+
+Zeman Shao, Gautham Vinod, Jiangpeng He and Fengqing Zhu (Purdue University), "An End-to-end Food Portion Estimation Framework Based on Shape Reconstruction from Monocular Image", arXiv:2308.01810v1, 3 August 2023.
+
+- <https://arxiv.org/abs/2308.01810>, DOI <https://doi.org/10.48550/arXiv.2308.01810>
+- **Read** 2026-12-08, full text of the preprint (v1) in its HTML rendering. Figures and equations were read as text; the diagrams were not viewed.
+
+| Requirement | What the source gives |
+| --- | --- |
+| [estimation decision 4](../specs/estimation/decision_log.md), the voxel generator rejected | A conditional GAN (pix2pix) whose generator is a 3D U-Net turns one top-down RGB photo into a voxel grid of the food; volume is the count of occupied cells. RGB is the only input at inference. |
+| [training 16.1](../specs/training/requirements.md#16.1), [training 2.8](../specs/training/requirements.md#2.8), overhead depth as shape truth | The training voxels are made from Nutrition5k's overhead depth maps, after filling holes and masking out everything but food: a cell is occupied when it lies behind the visible surface. 3,259 top-view images have depth; the split is 2,753 to train and 506 to test. |
+| [estimation decision 5](../specs/estimation/decision_log.md), [training 16.9](../specs/training/requirements.md#16.9) | A classification network with added linear layers regresses energy density (energy per volume) from the photo. Of VGG-16, ResNet-50, DenseNet-201 and Swin Transformer-base, all pre-trained on ImageNet, Swin gave the lowest error. Energy is that density multiplied by a volume refined by a linear layer over the class probabilities and the voxel volume. |
+
+**What it reports:** energy error on the 506 test images of 40.05 kcal mean absolute, 15.8 % of the mean dish, against 41.30 and 47.6 kcal for Nutrition5k's two methods that take depth at inference.
+
+**What it does not support, and where Medata differs:**
+
+- The voxel volume used directly made the result worse than the classifier alone: 76.74 kcal with the voxel volume and regressed density, 51.26 kcal with the classifier regressing energy directly, 40.05 kcal only once the volume was refined by the learnt layer. This is one reason Medata trains no voxel generator (estimation decision 4). Medata uses a reconstruction's volume directly, with a per-food calibration factor ([estimation 4.8](../specs/estimation/requirements.md#4.8)), and nothing here shows that is enough.
+- It says nothing about real-world scale. Every image comes from one fixed rig, the depth map is normalised, and the paper names a physical reference as future work. Medata's scale rules ([estimation 4.10 to 4.15](../specs/estimation/requirements.md#4.10)) are its own.
+- It estimates energy for a whole dish, not carbohydrate and not per food.
+- The abstract gives a mean absolute percentage error of 11.47 %; the paper's tables give 22.0 % for the same method. The tables are taken as the figure.
+- It reports no model size, no running time and nothing measured on a phone.
+
+### E2. Im2Calories, 2015
+
+Austin Myers, Nick Johnston, Vivek Rathod, Anoop Korattikara, Alex Gorban, Nathan Silberman, Sergio Guadarrama, George Papandreou, Jonathan Huang and Kevin Murphy (Google), "Im2Calories: towards an automated mobile vision food diary", Proceedings of the IEEE International Conference on Computer Vision (ICCV) 2015, pages 1233 to 1241. The first author is "Myers" on the paper and "Meyers" in the proceedings index.
+
+- <https://openaccess.thecvf.com/content_iccv_2015/papers/Meyers_Im2Calories_Towards_an_ICCV_2015_paper.pdf>
+- **Read** 2026-12-08, full text of the proceedings PDF as extracted text. The figures were not viewed, and the volume result is given only in a figure.
+
+| Requirement | What the source gives |
+| --- | --- |
+| [estimation 4.1, 4.2](../specs/estimation/requirements.md#4.1), [estimation decision 4](../specs/estimation/decision_log.md) | A network predicts the distance of every pixel from one RGB image. The table surface is found with RANSAC, each pixel is projected into space with the camera's known lens parameters, the surface is tiled with cells of 2 mm × 2 mm, and each cell becomes a column of the average height above it. A food's volume is the columns under its segmentation mask. |
+| [training 16.1](../specs/training/requirements.md#16.1) | The depth network was trained on NYU v2 indoor scenes and fine-tuned on about 150,000 RGB-D frames of 50 cafeteria meals taken with an Intel RealSense F200; the depth frames are the only labels. Its output is 75 × 55 pixels. |
+| [training 2.8](../specs/training/requirements.md#2.8) | Food201 is the authors' extension of Food-101: Food201-MultiLabel has 201 labels over 35,242 training and 15,132 test images; Food201-Segmented has a label per pixel over 10,100 training and 2,525 test images, drawn by one rater an image, with some foods left unsegmented. |
+| [estimation 5.4](../specs/estimation/requirements.md#5.4) | The USDA standard reference lists mostly raw foods and "does not help us estimate the calorie content of a cooked burger"; the authors found calorie figures up to 35 % apart between it and their replicas' data sheets. This supports requiring composition for the food as served. |
+
+**What it reports:** the pipeline is described as "promising preliminary results". Segmentation on Food201-Segmented reached an overlap of 0.25. The restaurant and tagging classifiers ran on an Android phone in under a second with a model under 40 MB.
+
+**What it does not support, and where Medata differs:**
+
+- Volume was tested only on 11 meals made of rubber food replicas, 100 images each, and the error is shown in a figure with no number in the text. The segmenter did not work on the replicas, so hand-drawn masks were used.
+- No estimate of calories from volume was tested: "we have not yet been able to conduct an end-to-end test of our system outside of the restaurant setting".
+- The segmentation and depth networks were not run on the phone.
+- Scale came from the depth network having been trained on one sensor and from that sensor's lens parameters. Nothing is said about another camera. Medata's scale rules ([estimation 4.10 to 4.15](../specs/estimation/requirements.md#4.10)) are its own.
+- Height is measured from the table; Medata measures from the plate ([estimation 4.2](../specs/estimation/requirements.md#4.2)).
+- It estimates calories, and mentions carbohydrate only as a goal.
+
+### E3. Nutrition5k, 2021
+
+Quin Thames, Arjun Karpur, Wade Norris, Fangting Xia, Liviu Panait, Tobias Weyand and Jack Sim (Google Research), "Nutrition5k: Towards Automatic Nutritional Understanding of Generic Food", Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) 2021, pages 8903 to 8911; arXiv:2103.03375v2.
+
+- <https://arxiv.org/abs/2103.03375>; dataset at <https://github.com/google-research-datasets/Nutrition5k>
+- **Read** 2026-12-08, full text of the arXiv version (v2). The figures were not viewed. Of the dataset repository only the licence section of the README was read. The page numbers are as E1 cites them and were not checked.
+
+| Requirement | What the source gives |
+| --- | --- |
+| [training 2.8](../specs/training/requirements.md#2.8) | About 5,000 dishes from more than 250 ingredients, scanned in cafeterias as each item was added to the plate; each addition is a dish. Per dish: four side videos at about 30° and 60° above the horizon, and the weight of every ingredient from a scale under the plate, to ± 1 g. About 3,500 dishes also have an overhead RGB-D image from an Intel RealSense D435, averaged over 8 seconds. The README releases the data under CC BY 4.0. |
+| [training 16.1](../specs/training/requirements.md#16.1) | The overhead camera is 35.9 cm above the capture plane, and one pixel covers 5.957 × 10⁻³ cm² at that distance. The authors compute food volume by summing depth over food pixels. |
+| [training 16.5](../specs/training/requirements.md#16.5), [training 7.6](../specs/training/requirements.md#7.6) | The published split keeps every scan of one plate on the same side, with 10 % of dishes as the test set. |
+| [estimation decision 5](../specs/estimation/decision_log.md), [training 16.9](../specs/training/requirements.md#16.9) | Regressing carbohydrate directly from one RGB image gave a mean absolute error of 6.1 g, 31.9 % of the mean dish; with depth as a fourth channel 4.6 g (23.8 %); with a volume figure from depth 4.5 g (22.0 %). Always guessing the mean gives 12.5 g. Per gram of food the image alone predicts carbohydrate to 13.9 %, so most of the error is in the portion. |
+| [estimation decision 4](../specs/estimation/decision_log.md) | A volume figure from depth cut mass error from 38.1 g to 29.4 g against the image alone. On ten simple plates, nutritionists were 41 % out on mass and others 53 %. |
+
+**What it does not support, and where Medata differs:**
+
+- Its carbohydrate labels are computed from the USDA database, which states carbohydrate by difference, fibre included. Medata's composition is available carbohydrate in monosaccharide equivalents ([estimation 5.4](../specs/estimation/requirements.md#5.4)), so a calibration factor fitted from these labels as [training 7.3](../specs/training/requirements.md#7.3) is written would carry the difference between the two conventions.
+- A dish holds 19.4 g of carbohydrate on average, with a standard deviation of 21.6 g; the dishes are small and low in carbohydrate beside a meal dosed for.
+- All images come from one rig at one distance, and the authors say the fixed distance and the rig in the background "could potentially be used by an algorithm to assist in portion size estimation". A model trained on it has learnt nothing about scale from another camera or height.
+- It gives no volume truth: volume is derived from depth, and the weights are the measured truth.
+- The paper gives two percentages for mass error from the image alone, 18.8 % in one table and 29.5 % in another.
+
+### E4. Prompt Depth Anything, 2025
+
+Haotong Lin, Sida Peng, Jingxiao Chen, Songyou Peng, Jiaming Sun, Minghuan Liu, Hujun Bao, Jiashi Feng, Xiaowei Zhou and Bingyi Kang, "Prompting Depth Anything for 4K Resolution Accurate Metric Depth Estimation", CVPR 2025 (as the repository's header gives it; its BibTeX entry gives arXiv, 2024).
+
+- <https://github.com/DepthAnything/PromptDA>
+- **Read** 2026-12-11, the repository README only, by the review synthesis and again for this entry. The paper was not read.
+
+| Requirement | What the source gives |
+| --- | --- |
+| [estimation 4.20](../specs/estimation/requirements.md#4.20), [estimation decision 4](../specs/estimation/decision_log.md), estimation Q36 | The model takes an RGB image and ARKit LiDAR depth at 192 × 256 in metres as a prompt and returns depth in metres at the image's size: "depth = model.predict(image, prompt_depth) # HxW, depth in meters". The Small variant has 25.1 M parameters. |
+
+**What it does not support:** "Only Prompt-Depth-Anything-Large is used to benchmark in our paper", so the Small variant's accuracy is not reported. Nothing is said about food, distances of 25 to 50 cm, or running time on a phone.
+
+### E5. MetaFood CVPR 2024 challenge report
+
+Jiangpeng He, Yuhao Chen, Gautham Vinod, Talha Ibn Mahmud, Fengqing Zhu, Edward Delp, Alexander Wong, Pengcheng Xi, Ahmad AlMughrabi, Umair Haroon, Ricardo Marques, Petia Radeva, Jiadong Tang, Dianyi Yang, Yu Gao, Zhaoxiang Liang, Yawei Jueluo, Chengyu Shi and Pengyu Wang, "MetaFood CVPR 2024 Challenge on Physically Informed 3D Food Reconstruction: Methods and Results", arXiv:2407.09285v1, 12 July 2024.
+
+- <https://arxiv.org/abs/2407.09285>
+- **Abstract only**, 2026-12-11. The review synthesis opened the paper during the estimation review and reported that no leading method used voxels; that was not re-read.
+
+| Requirement | What the source gives |
+| --- | --- |
+| [estimation decision 4](../specs/estimation/decision_log.md), the voxel generator rejected | The challenge asked for volume-accurate 3D models of food from 2D images, with a visible checkerboard as the size reference; 16 teams submitted in the final phase. |
+
+### E6. Chen and others 2026, the MetaFood 2025 benchmark
+
+Yuhao Chen, Gautham Vinod, Siddeshwar Raghavan, Talha Ibn Mahmud, Bruce Coburn, Jinge Ma, Fengqing Zhu and Jiangpeng He, "Implicit-Scale 3D Reconstruction for Multi-Food Volume Estimation from Monocular Images", arXiv:2602.13041v1, 13 February 2026; accepted to the 2026 IEEE Southwest Symposium on Image Analysis and Interpretation.
+
+- <https://arxiv.org/abs/2602.13041>
+- **Abstract only**, 2026-12-11. As for E5, the voxel finding rests on the review synthesis.
+
+| Requirement | What the source gives |
+| --- | --- |
+| [estimation decision 4](../specs/estimation/decision_log.md), the voxel generator rejected | "The benchmark was adopted as a challenge at the MetaFood 2025 Workshop, where multiple teams proposed reconstruction-based solutions", the best reaching a mean absolute percentage error of 0.21 in volume. |
+
+### E7. Lian 2026, single-photo mass models and scale
+
+Yongsheng Lian, "Single-Image Food Mass Estimators Do Not Transfer Their Gram Scale Across Datasets", arXiv:2610.29025v1, 21 October 2026.
+
+- <https://arxiv.org/abs/2610.29025>
+- **Abstract only**, 2026-12-11.
+
+| Requirement | What the source gives |
+| --- | --- |
+| [training 16.6](../specs/training/requirements.md#16.6), [estimation decision 4](../specs/estimation/decision_log.md) | A model fine-tuned "on 2,253 weighed Nutrition5k dishes to predict mass from one RGB photograph" did not carry its gram scale to other datasets: "Single-image mass estimators therefore need labeled photographs from the setting where they are used." This supports setting the scale threshold on the user's own captures. |
+
+**What it does not support:** it predicts mass directly, not volume from a reconstruction, so it bears on scale from one photo in general, not on Medata's model.
+
+### E8. Mu, Sun and He 2025, foundation models given the weight
+
+Yongcheng Mu, Jiangwen Sun and Jing He, "Benchmarking and Improving Foundation Model Dietary Estimates from Meal Images", BCB '25: Proceedings of the 16th ACM International Conference on Bioinformatics, Computational Biology, and Health Informatics, article 65, 2025. DOI <https://doi.org/10.1145/3765612.3767255>.
+
+- <https://digitalcommons.odu.edu/computerscience_fac_pubs/417>
+- **Abstract only**, 2026-12-11, from the repository page.
+
+| Requirement | What the source gives |
+| --- | --- |
+| [estimation 12.12](../specs/estimation/requirements.md#12.12), estimation Q38 | On 78 test cases, Gemini 2.5 Flash's mean absolute percentage error in carbohydrate was 56.6 % from the photo alone, 39.5 % when given a predicted weight, and 20.2 % when given the true weight (GPT-4.1: 26.8 % with the true weight). |
+
+### E9. vlm-food-benchmark (GT_Mensa_2025)
+
+Metabolic Intelligence Lab, `vlm-food-benchmark` repository, dataset `GT_Mensa_2025`. The paper it accompanies, "Benchmarking Open-Source Vision–Language Models for Food Image Recognition and Portion Size Estimation", Nutrients 18(21):3582, was not read.
+
+- <https://github.com/Metabolic-Intelligence-Lab/vlm-food-benchmark>
+- **Read** 2026-12-11, the README and the data licence file.
+
+| Requirement | What the source gives |
+| --- | --- |
+| [training 2.8](../specs/training/requirements.md#2.8) | 200 photos of canteen dishes, "mostly top-down", taken by six people on their own phones, with 870 foods (1 to 7 a photo). "Every item was weighed with a kitchen scale at collection time (tare of the empty plate subtracted)"; each label is "item name + portion weight in grams". Images are at most 748 px on the longest side, with no EXIF. |
+
+**What it does not support:** it has no carbohydrate, no depth and no camera data, and the scale's precision is not stated. It can check naming and grams, not either capture path.
+
+### E10. Angelopoulos and Bates 2021, conformal prediction
+
+Anastasios N. Angelopoulos and Stephen Bates, "A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification", arXiv:2107.07511v6, revised 7 December 2022.
+
+- <https://arxiv.org/abs/2107.07511>
+- **Abstract only**, 2026-12-11. The review synthesis reported opening it.
+
+| Requirement | What the source gives |
+| --- | --- |
+| [training 16.15](../specs/training/requirements.md#16.15), [estimation 6.3](../specs/estimation/requirements.md#6.3) | The split-conformal method that the measured bound uses. |
+
+**What it does not support:** the abstract does not state the quantile rule. The ⌈0.9 × (n + 1)⌉-th smallest score is the standard form and has not been checked against the paper's text.
+
+### E11. Smart and others 2009, ±10 g and glucose after meals
+
+Smart and others, Diabetic Medicine, 2009, DOI <https://doi.org/10.1111/j.1464-5491.2009.02669.x>. Authors and title not checked.
+
+- **Not read.** The publisher refused the page (403) and Europe PMC returned 503 on 2026-12-11. The review synthesis reported it as checked.
+
+| Requirement | What the source is reported to give |
+| --- | --- |
+| estimation Q32, the High tier at 10 g | A variation of ±10 g around a 60 g meal made no difference to glucose after the meal in 31 children with type 1 diabetes. |
+
+### E12. Gelman 2006, partial pooling
+
+Andrew Gelman, "Prior distributions for variance parameters in hierarchical models", Bayesian Analysis, 2006. Citation from the reviewer's link and not checked.
+
+- <https://sites.stat.columbia.edu/gelman/surveys.course/Gelman2006.pdf>
+- **Not read here**; a reviewer cited it.
+
+| Requirement | What the source is reported to give |
+| --- | --- |
+| [training 7.3](../specs/training/requirements.md#7.3), training Q32 | Effects for groups with few samples drawn toward the common value in one hierarchical fit. |
+
+### E13. Lakens 2017, equivalence tests
+
+Daniël Lakens, "Equivalence Tests: A Practical Primer for t Tests, Correlations, and Meta-Analyses", Social Psychological and Personality Science, 2017. Citation from the reviewer's link and not checked.
+
+- <https://pure.tue.nl/ws/files/80918653/lakeequi2017.pdf>
+- **Not read here**; a reviewer cited it.
+
+| Requirement | What the source is reported to give |
+| --- | --- |
+| [training 7.7](../specs/training/requirements.md#7.7), training Q12 | Showing that two values agree takes a test that the difference lies within set bounds; failing to find a difference does not show agreement. |
+
+### Estimation and training rules with no published source
+
+| Rule | Status |
+| --- | --- |
+| Tier bounds of 10, 20 and 40 g on a measured bound ([estimation 6.3](../specs/estimation/requirements.md#6.3)) | 10 g leans on E11, which was not read; 20 and 40 g are Medata's choice. Not yet confirmed by the user. |
+| Confidence scale factors for `stereo` (0.70), a blend (lowest of its methods) and any other method (0.35) ([estimation 6.2](../specs/estimation/requirements.md#6.2)) | Medata's choice. Not yet confirmed by the user. |
+| `stereo` needs 20 placed points ([estimation 4.21](../specs/estimation/requirements.md#4.21)) | Medata's choice. Not yet confirmed by the user. |
+| The places of `fused`, `card` and `stereo` in the default order ([estimation 4.18](../specs/estimation/requirements.md#4.18)) | Medata's choice. Not yet confirmed by the user. |
+| 30 shared captures and p < 0.05 to move up the order ([training 16.10](../specs/training/requirements.md#16.10)) | The reviewers' figures; the spread of paired differences they rest on is not measured. |
+| 20 % volume error, 10 % share and 90 % confidence for the scale threshold ([training 16.6](../specs/training/requirements.md#16.6)) | The reviewers' figures. |
+| Device verification within 0.90 to 1.10 at 90 % ([training 7.7](../specs/training/requirements.md#7.7)) | The reviewers' figures. |

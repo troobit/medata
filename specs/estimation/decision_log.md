@@ -4,19 +4,19 @@
 
 | ID | Date | Decision | Rationale |
 | --- | --- | --- | --- |
-| Q1 | 2026-12-04 | Estimation is one `requirements.md` with no sub-folders | 115 criteria in 14 sections; capture, review and remote estimation share the meal record and the correction rules, so splitting them would turn those into cross-folder links |
+| Q1 | 2026-12-04 | Estimation is one `requirements.md` with no sub-folders | Fifteen sections; capture, review and remote estimation share the meal record and the correction rules, so splitting them would turn those into cross-folder links |
 | Q2 | 2026-12-04 | Deleting a meal removes its artefacts, its corrections and its remote request's record with it | Product rule 15; nothing outlives the meal |
 | Q3 | 2026-12-04 | Corrections and the per-food record of what was estimated and what it was changed to are one thing: the meal's corrections, kept beside the estimate | Two stores of the same fact need a rule for which one wins |
 | Q4 | 2026-12-04 | Every estimate comes from the live camera; no photo is picked from the photo library | User decision |
-| Q5 | 2026-12-04 | Phones without a depth sensor are not supported; scale always comes from depth, and there is no `Capture without depth` developer switch | User decision; with depth always present the switch has nothing to simulate |
+| Q5 | 2026-12-08 | Every phone that runs the app is supported: the reconstruction needs only the top-down photo, and depth is used where the phone has it. The developer switch `Depth sensor off` makes the reference device behave as a phone with none | User decision. The reference device has a depth sensor, so without the switch the paths for phones that lack one could not be exercised or weighed |
 | Q6 | 2026-12-04 | A stub meal is marked on its record and shows `Placeholder estimate` in meal detail only | Debug builds use the stub for every capture, so a marker on the review and on every list row would be noise |
 | Q7 | 2026-12-04 | The capture surface has no motion-access state | iOS asks no permission for the motion data capture uses |
 | Q8 | 2026-12-04 | Estimation owns one developer setting, `Oblique tilt unlocked`; weighed-mass entry, notes and capture bundles are training's, and `Weighed mass` sits on the review's and meal detail's menus | The switch changes how a capture behaves; the rest collect data about it |
-| Q9 | 2026-12-04 | A liquid's volume is measured from its surface where depth gives one, and is otherwise left out; no vessel is recognised to assume a volume | The segmenter has no vessel entries, so a canonical pint or can could not be detected |
+| Q9 | 2026-12-08 | A liquid's volume is measured from its surface where the reconstruction gives one, and is otherwise left out; no vessel is recognised to assume a volume | The segmenter has no vessel entries, so a canonical pint or can could not be detected |
 | Q10 | 2026-12-07 | The remote timeout is one user setting on the Remote estimation screen, 15 seconds by default and 5 to 60 in steps of 5; an answer that arrives after it is discarded | A vision model given a photo often takes longer than 5 seconds, and with no retry a short limit throws most answers away; the user can see and change the wait. Once it passes, the review has already shown the on-device estimate |
 | Q11 | 2026-12-04 | The meal's remote record holds token counts and no cost or request hash | Providers report tokens, not prices; nothing in the app reads a hash |
 | Q12 | 2026-12-04 | An authentication or payment failure is the outcome `refused` and is the only outcome Settings shows | It is the one failure the user can fix |
-| Q13 | 2026-12-05 | There is no reference card in the app: scale comes from depth alone, and confidence is the geometric mean of the segmentation and geometry factors. Depth can still be checked against a card on the Mac, from a capture bundle that has one in the photo | Least code. Depth has been inaccurate in similar implementations, but an in-app card could only tint confidence; bundles keep the photos and depth, so the check can be written when it is needed |
+| Q13 | 2026-12-08 | The card is any ID-1 card, used in 2-view: where one is found in the top-down photo the `card` method is worked out, with or without depth. Only its outline is used, its area is blanked in every photo stored or sent, and its corners are kept so the measurement can be repeated. No other scale object is recognised, and a card in 1-view is ignored | A card of this size is in every wallet and its dimensions are fixed by a standard. A bank card's face must not reach a stored photo, a bundle or a remote provider. Working the method out beside depth lets the reference device gather weighed evidence for it |
 | Q14 | 2026-12-06 | The confidence tier is shown only as the tint of the suggested dose and by name in its working, both dosing's; the review is the same at every tier, with no low-confidence prompt | The user judges the figure; a prompt that hides controls adds a step without adding information |
 | Q15 | 2026-12-04 | The surface factor is multiplied by 0.8 when the surroundings stand in for the resting surface | A fixed, stated penalty keeps the tier testable; the value is provisional until measured against weighed captures |
 | Q16 | 2026-12-04 | Rows keep their numbered order in the review and in meal detail | The number on a row matches the badge on the photo |
@@ -30,11 +30,21 @@
 | Q24 | 2026-12-06 | A recorded meal offers every correction the review offers, by the same rules | A wrong food is often noticed after eating; a late fix still improves the record and the training labels, and one set of correction rules serves both screens |
 | Q25 | 2026-12-04 | The review should appear within 30 seconds of the shutter (SHOULD), with no firmer figure | No measurement yet supports a tighter bound |
 | Q26 | 2026-12-04 | The refusal table marks each refusal as happening at capture or at estimate | Training's capture bundles are written only for captures that reach the estimator |
-| Q27 | 2026-12-04 | The remote model list is bundled as it stands; no score gates an entry | Training's scoring of remote models is a report |
-| Q28 | 2026-12-07 | The food list is the 25 solids and 8 liquids named in 3.2; white and brown rice, and white and wholemeal bread, are separate entries | The list is the one the `research` branch's segmenter, mappings and food database were built against, so that evidence applies. Merging varieties whose carbohydrate for the same volume is within 15 % was considered and rejected: it would break that correspondence for a small saving in corrections |
+| Q27 | 2026-12-04 | The remote model list is bundled as it stands; no score removes an entry | A model's measured error decides only whether its answer is applied first (Decision 6); the user may still select it and apply its answer |
+| Q28 | 2026-12-11 | The food list is the 25 solids and 8 liquids named in 3.2; white and brown rice, and white and wholemeal bread, are separate entries. Foods are added in the order the benchmark's report of what estimates missed ranks them ([training 8.12](../training/requirements.md#8.12)), costliest first, and the merge rules of 3.4 and 3.5 are changed if merged foods rank in it | User decision (E5). The list is the one the `research` branch's segmenter, mappings and food database were built against, so that evidence applies. A dish outside it is `Unknown food` with no carbohydrate offline, and on `research` naming error exceeded volume error on 4 of 5 weighed captures; choosing additions by judgment would guess what the report measures. Merging varieties whose carbohydrate for the same volume is within 15 % was considered and rejected: it would break that correspondence for a small saving in corrections |
 | Q29 | 2026-12-07 | The whole-meal fraction is `Portion eaten`, in the menu of the review and of meal detail, not a control on the review; choosing a fraction MAY take one step more than opening the menu | Most meals are eaten whole, and a part-eaten meal is usually known afterwards; setting it on the recorded meal keeps the data right for later analysis even though the insulin has been given |
 | Q30 | 2026-12-07 | A meal records no alcohol, though beer and wine are in the food list; alcohol is recorded on an intake or a quick-add preset | Alcohol enters no calculation ([dosing](../dosing/decision_log.md) Q39), and a quick-add already carries it for the drinks the user has regularly |
-| Q31 | 2026-12-07 | 1-view is the default and is built without waiting for the volume smoke test. Volume measurement is one replaceable step, and 2-view is an addition to it: criteria 2.4, 4.5, 4.6, 13.9, the 2-view parts of 1.1, 2.1, 6.2, 7.1, 7.3 and 13.1, and training's per-path figures. Their build tasks are blocked by the verdict; until they are built the app has no path control and no `2-view` action. A verdict for a sweep is a new requirements change | The experiment needs ten weighed plates from the developer and must not hold up the app. 1-view from depth is needed whatever the verdict says |
+| Q31 | 2026-12-11 | Every method is built (`depth`, `fused`, `scaled`, `card`, `stereo`, `own`, and blends), in both capture paths, with no experiment deciding beforehand which is kept; a build may carry a further method (4.23), placed by the order like the rest. 1-view is built first | User decision: the fallbacks are built and improved where the figures show a need. Each capture records every method it allows, so the weighed benchmark compares them on the same meals ([training](../training/decision_log.md) Q8). An open list lets a better method join without a requirements change |
+| Q32 | 2026-12-11 | The confidence scale factor is 1.00, 0.70 or 0.35 for `depth`, `fused` and `scaled` by depth coverage, 1.00 with the card, 0.70 for `stereo`, 0.50 for `own`, the lowest of its methods for a blend, and 0.35 for any other method; the surface factor is 0.80 where the resting surface is the reconstruction's. Where the build ships a measured bound for the path and the entry shown ([training 16.15](../training/requirements.md#16.15)), the tier comes from the bound multiplied by the carbohydrate total instead: High at 10 g or less, Moderate to 20 g, Low to 40 g, Very low above. The tier follows the figures shown, a remote entry's included | User decision (E7): the tier comes from measured error where there is enough, and from these constants until then. An unaided monocular scale cannot reach High. The 10 g bound for High follows a study in which ±10 g around a 60 g meal made no difference to glucose after the meal (`docs/references.md` E11, not re-read). The values for `stereo`, a blend and any other method, and the bounds of 10, 20 and 40 g, are provisional and not yet confirmed by the user; every constant is provisional until measured against weighed captures |
+| Q33 | 2026-12-11 | Depth coverage counts only the food pixels whose depth the sensor reports at its highest confidence; depth is usable from 30 % coverage, and below that the depth methods are not worked out and the capture is not refused for it | The phone gives a depth at every pixel, each with a confidence, so coverage counted on readings alone could not fall below 100 %; the highest confidence is the reading the sensor stands behind (a reviewer's account of the platform, not checked). The reconstruction does not need depth, so thin depth leaves the other methods, at lower confidence |
+| Q34 | 2026-12-08 | Composition comes from the first of CoFID, AFCD, USDA FoodData Central (Foundation Foods, then SR Legacy) and Open Food Facts that has the food; density may be worked out from measure weights in FoodData Central or USDA Bulletin 72. Every carbohydrate value is converted to available carbohydrate in monosaccharide equivalents | CoFID and AFCD describe food as eaten in Ireland and the UK and already use the convention. USDA states carbohydrate by difference, which includes fibre, so an unconverted value would raise a dose. Open Food Facts is last because it is crowd-sourced, covers packaged products, and its ODbL terms attach to a database built from it |
+| Q35 | 2026-12-08 | With `Model host` on, a model's output may come from the developer's Mac on the local network; everything after the model runs on the phone, and with no valid answer in 10 seconds the bundled model is used | An open-weight or part-trained model can be tried on real meals before it is converted for the phone, and the comparison with the bundled model is like for like. The fallback keeps product rule 6 |
+| Q36 | 2026-12-11 | The first reconstruction model is an open-weight monocular depth model, served by the model host and projected onto the grid. The first depth-completion model is Prompt Depth Anything Small (`docs/references.md` E4), bundled as published until a fine-tune on the corpus beats it. No voxel generator is trained | User decisions (E1, E3). Neither first model needs training, so every method gives output from the first build, and the `research` branch's training, export and lineage tooling fine-tunes them on the corpus. Prompt Depth Anything takes the photo and the sensor's depth together, so the sensor's readings sharpen the shape instead of competing with it; it is Apache-2.0, which fits the project's open-source aim, and its time on the phone is allowed up to 14.6. Why no voxel generator is in Decision 4 |
+| Q37 | 2026-12-11 | Meal detail's capture line names the chosen method (`1-VIEW · depth · 25 Aug 2026, 14:32`); the review does not, and a meal with no chosen method shows none | User decision (P2). Product rule 13: a figure's provenance is shown beside it. One word on a line that exists costs no space or interaction; the review keeps its space for the figure |
+| Q38 | 2026-12-11 | A remote answer is applied whole (the model's names, grams and carbohydrate) or named (the model's closest food from the food list, with mass from the phone's volume and the food database); each way of each model is its own entry in the order. `Use <model tag>` applies the way the order places higher, or whole where the order holds neither | User decision (E4). A remote model names food better than it weighs it, and the phone does the reverse: a vision model's carbohydrate error fell from 56.6 % to 20.2 % when it was given the true weight (`docs/references.md` E8, abstract only). One answer serves both ways, so no second request is made, and every number keeps its source (product rule 11). Whole where the order holds neither is provisional and not yet confirmed by the user |
+| Q39 | 2026-12-11 | `stereo` is worked out only where 20 or more points of the food and resting surface are placed from both photos by the tracked camera positions | Fewer points leave scale and tilt resting on too little. Provisional and not yet confirmed by the user; the count recorded on each meal (8.2) lets the weighed benchmark show where it should be |
+| Q40 | 2026-12-11 | No bundled model has a size limit; the reconstruction and depth-completion models each have 10 seconds a capture on the reference device (14.6) | User decision (E6): no size limit where it affects neither the build nor good practice, and up to 10 seconds where a slower model gives a markedly better result. Every method is worked out on every capture, so a slow model costs its time whether or not its figure is shown. Whether a model slower than 2 seconds must first beat a faster one on the paired test of [training 16.10](../training/requirements.md#16.10) is not yet decided by the user. Peak memory (14.4, 300 MB for one estimate) still bounds a model's size in practice |
+| Q41 | 2026-12-11 | For a path whose order the build does not ship, the default order is `depth`, `fused`, `scaled`, `card`, `stereo`, `own`, with no blend and no remote entry | A measurement comes before a prediction, a fixed physical reference before a model's own scale, and nothing unmeasured from outside the phone is applied first (Decision 6). The places of `fused` (after `depth`, as a prediction held to every sensor reading), `card` and `stereo` are provisional and not yet confirmed by the user |
 
 ## Decision 1: A meal is written when `Record` is tapped
 
@@ -139,5 +149,134 @@ The measured errors are elsewhere: on the `research` branch the resting-surface 
 
 - Everyday use yields no boundary labels; the segmenter's outlines improve only from datasets and from captures outlined by hand on the Mac.
 - Training has no label source for a hand-outlined capture yet; it is added when the weighed benchmark shows outlines limit accuracy.
+
+---
+
+## Decision 4: Every phone reconstructs shape from one photo, and each capture is measured every way it allows
+
+**Date**: 2026-12-11
+**Status**: accepted
+
+### Context
+
+A flat photo holds no third dimension, and a food's volume needs one. It can be measured by a depth sensor, recovered from two views whose positions are known, or predicted by a model trained on food whose shape is known, from the photo alone or with the sensor's depth as a guide. Only some phones have a depth sensor. On the `research` branch the depth sensor's resting-surface fit was the largest single source of weighed error, and depth cannot resolve food narrower than about 8 mm or thinner than 2 to 4 mm (`docs/agent-notes/research-branch-evidence.md`). Published work predicts food shape from one photo, as a voxel grid (`docs/references.md` E1) or as a depth map projected onto a grid of columns above a fitted surface (E2); on Nutrition5k a volume figure from depth cut carbohydrate error from 6.1 g to 4.5 g against the image alone (E3). A depth-completion model takes the photo and the sensor's coarse metric depth together and returns depth at the photo's resolution (E4). The phone's position tracking gives where the camera was for both photos of a 2-view capture, in metres.
+
+### Decision
+
+On every phone the bundled reconstruction model makes the food's shape above the resting surface from the top-down photo alone, and where depth is usable the bundled depth-completion model makes the food's upper surface from the photo and depth together. Each capture is then measured by every method it allows: `depth`, the surface the sensor measures; `fused`, the completed surface; `scaled`, the reconstruction with its heights set from depth; `card`, the reconstruction scaled by an ID-1 card in 2-view; `stereo`, the reconstruction scaled to points of the food and resting surface placed from both photos of a 2-view capture by the tracked camera positions; and `own`, the reconstruction at its own scale. A blend of methods is a further method (Decision 6), and a build may carry a method the requirements do not list (4.23). All are recorded, and which one supplies the figures shown is Decision 6. The requirements fix each model's output and not its architecture; the design chooses the models and may change them without a requirements change.
+
+### Rationale
+
+One reconstruction serves every phone, so the capture surface, the review and the evidence gathered are the same everywhere. A learned shape can fill in what a sensor cannot resolve, and a sensor measures what a model can only predict; the depth-completion model uses both at once instead of making them rivals, which is why it is a method of its own. Two tracked photos give a real-world scale with nothing laid beside the plate. No published source settles which method is best on a phone (E1 to E4), so all are built and the weighed benchmark decides. Recording every method on every capture means a weighed meal scores all of them at once, so the methods that phones without depth rely on are measured in daily use on the reference device, and each such capture is a training pair for the next model ([training 15.10](../training/requirements.md#15.10)).
+
+### Alternatives Considered
+
+- **Depth as the only measurement**: the upper surface is measured, not predicted - Rejected because it excludes phones without the sensor and cannot resolve thin or narrow food. It is kept as the `depth` method.
+- **The reconstruction as the only shape, with depth used for scale alone**: one shape everywhere - Rejected because on a phone with depth it replaces a measurement with a prediction on no evidence.
+- **A voxel generator trained from one photo, after E1**: a shape model with no depth network - Rejected because in E1 the voxel volume used directly gave a larger energy error than a classifier with no volume at all, E1 was trained and tested on one fixed camera rig, and the review of the 2024 and 2025 MetaFood challenges found no leading method that used voxels (E5, E6; only their abstracts were read when they were cited, and the methods were read by the review synthesis).
+- **Two photos carved by outline, without a learned shape**: no model to train - Rejected because without a height limit the carve over-read two to three times on `research`; the oblique outline is kept as a limit on every method in 2-view.
+- **The second photo used only to carve**: Rejected because a carve can only remove volume the reconstruction added and cannot add height it missed; the carve is kept, and `stereo` measures from both photos beside it.
+- **A video sweep fused into one surface**: the most complete geometry - Rejected because it costs the most capture time and code, against product rule 3.
+- **A remote model as the only estimator on phones without depth**: no on-device model needed - Rejected by product rule 6.
+
+### Consequences
+
+**Positive:**
+
+- Phones without a depth sensor are supported.
+- On a phone with depth, the sensor's readings sharpen the shape model instead of competing with it.
+- Depth captures measure the monocular path and supply its training data at no cost to the user.
+- A better model, or a new method, joins without changing the rules around it.
+
+**Negative:**
+
+- A predicted shape can be wrong on unfamiliar food in ways a measured surface is not; the per-food calibration factor (4.8) is the only correction to it, and the weighed benchmark must show whether that is enough.
+- A capture with depth runs three models, two of them allowed up to 10 seconds each (14.6), and every capture stores several volumes per food.
+- E1 to E3 use one fixed rig or one sensor's lens parameters, and a single-photo mass model did not carry its gram scale from one dataset to another (E7, abstract only). The scale rules here have no published support, so `own` is trusted only on the user's own captures ([training 16.6](../training/requirements.md#16.6)).
+- `stereo` rests on the tracked camera positions, whose scale error at 25 to 50 cm nobody has measured, and on finding matching points on low-texture, glossy food.
+- 2-view on a phone without depth still asks for a card (2.1); `stereo` does not replace it until weighed captures compare them.
+- The models have to be exported and kept within the phone's time and memory before a Release build exists; until then the app runs on stubs or the model host (section 15).
+
+---
+
+## Decision 5: Mass and carbohydrate come from volume, density and composition
+
+**Date**: 2026-12-08
+**Status**: accepted
+
+### Context
+
+The published reconstruction work (`docs/references.md` E1) pairs the voxel grid with a classification backbone, a Swin Transformer in its best result, that regresses energy density per unit volume, giving energy without a food database. Medata works them out as volume × density × composition per 100 g, from a bundled database with a source for every value.
+
+### Decision
+
+The estimate's mass and carbohydrate are volume × density × composition from the food database. A model that regresses nutrient density or carbohydrate directly is trained and scored on the Mac as an experiment ([training 16.9](../training/requirements.md#16.9)) and supplies no figure in the app.
+
+### Rationale
+
+Product rule 11 requires every figure to be traceable to its inputs, and a regressed density has no source. The review's main correction, changing a food, recomputes mass and carbohydrate from the same volume (10.5), which needs a density and a composition per food. Nutrition5k, the usual training set for such a regressor, is cafeteria food from one site in the United States.
+
+### Alternatives Considered
+
+- **Regressed nutrient density as the estimate**: no food list or database limits what can be estimated - Rejected because the figure cannot be traced or corrected food by food.
+- **Regressed density as a second opinion shown beside the estimate**: Rejected because two carbohydrate figures on the review need a rule for which one doses.
+
+### Consequences
+
+**Positive:**
+
+- Every carbohydrate figure names its food, density and source.
+- A change of food stays a recomputation, not a second model run.
+
+**Negative:**
+
+- A food outside the food list has no carbohydrate until the user names it or a remote model does.
+- An error in the food's name carries straight into the figure.
+
+---
+
+## Decision 6: The estimate shown is the one that has beaten the others on the same weighed meals
+
+**Date**: 2026-12-11
+**Status**: accepted
+
+### Context
+
+A capture can be estimated several ways: the on-device methods (Decision 4), blends of them, and, with remote estimation on, a remote model's answer used whole or for the food's name only (12.12). The published sources do not say which is best on a phone, and the answer will move as models are retrained and remote models improve. The two capture paths allow different methods. Mean error over a few weighed meals is noisy: at 10 captures its uncertainty is about ±6 g, wider than the likely gap between methods, and entries scored on different meals are compared on the meals as much as on the methods.
+
+### Decision
+
+Each capture path has its own estimate order, shipped with the build ([training 16.10](../training/requirements.md#16.10)). A build starts from the previous build's order, and an entry not in it joins at the end. An entry moves above one ranked higher only when, on 30 or more weighed captures on that path that were kept out of calibration and scored by both, a one-sided paired sign-flip permutation test of the mean difference in absolute carbohydrate error gives p < 0.05; otherwise the pair is `unresolved` and keeps its place. The first on-device method in the path's order that a capture allows is the chosen method. A blend of methods, with weights fitted on the Mac and shipped with the order, competes like any other entry. A remote answer is applied before the review only where one of its entries is placed above the chosen method; otherwise it is held and `Use <model tag>` applies it with one tap. Until a path's order is shipped the default order holds, with no blend and no remote entry (Q41). The order is fixed for a build and never changes on the phone.
+
+### Rationale
+
+The user's rule is that the best estimate comes first, whatever produces it, and weighed truth is the only accuracy evidence ([training 1.1](../training/requirements.md#1.1)). Comparing two entries on the same captures takes the meals out of the comparison, and a test that noise would fail keeps the order from reshuffling from build to build; both are the evidence deciding. No margin is added on top of the test, so the judged default gives way as soon as a difference is shown. A weighed capture is evidence only for its own path ([training](../training/decision_log.md) Q8). A blend is traceable because its weights and each method's volume are recorded on the meal (8.2), and averaging two measurements with different errors is a cheap gain, which must still win on the same test. An unmeasured remote answer is held because published carbohydrate error for vision models on weighed food is no better than the on-device target (a reviewer's reading, not checked), and switching remote estimation on is not a measurement of it.
+
+### Alternatives Considered
+
+- **A fixed precedence in the requirements**: simplest to build and explain - Rejected because nothing measured supports any particular precedence, and it would be wrong silently.
+- **Rank by mean error once an entry has 10 scored captures**: the order moves within weeks - Rejected because at 10 captures the uncertainty is wider than the gaps, and means over different meals compare the meals.
+- **A margin of 1 to 2 g beyond the test**: Rejected because it keeps the judged default in place longer.
+- **One order for both paths**: Rejected because a capture is evidence only for its path, and 2-view allows methods that 1-view does not.
+- **The selected remote model first by default**: the user switched it on - Rejected because an unmeasured figure would replace a measured one before the review, and the dose would follow it.
+- **Choose per capture from each method's confidence**: adapts to the plate in front of the camera - Rejected because the confidence factors are provisional and unvalidated (Q15, Q32).
+- **Reorder on the phone as weighed meals arrive**: no rebuild needed - Rejected because nothing is fitted on the device, and the same capture must give the same estimate on the same build (4.9).
+
+### Consequences
+
+**Positive:**
+
+- The figure shown follows the evidence, and changes with a new order file, not a new spec.
+- The order does not move on noise, and the same corpus always gives the same order.
+- A remote model, or its naming alone, earns its place by measurement and loses it the same way.
+- Every method keeps being measured even while it is not the one shown.
+
+**Negative:**
+
+- Until a pair of entries shares 30 weighed captures on a path, the default order governs that pair, and the default is a judgment. With meals weighed when convenient ([training](../training/decision_log.md) Decision 3) that will take a long time, and the meals weighed will lean toward easy ones.
+- `card` is compared only on 2-view captures with a card, which few everyday captures are.
+- A remote entry's score depends on which method's volumes its request carried, so it is scored again when the chosen method changes ([training 8.10](../training/requirements.md#8.10)).
+- The evidence is one developer's meals on one phone; the order is best for that kitchen first.
+- With remote estimation on, an unmeasured model no longer changes the review by itself.
 
 ---
