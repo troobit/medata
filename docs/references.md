@@ -356,14 +356,50 @@ Daniël Lakens, "Equivalence Tests: A Practical Primer for t Tests, Correlations
 | --- | --- |
 | [training 7.7](../specs/training/requirements.md#7.7), training Q12 | Showing that two values agree takes a test that the difference lies within set bounds; failing to find a difference does not show agreement. |
 
+### E14. Depth Pro, 2024
+
+Aleksei Bochkovskii and others (Apple), "Depth Pro: Sharp Monocular Metric Depth in Less Than a Second", arXiv 2410.02073.
+
+- <https://arxiv.org/abs/2410.02073>; checkpoint `apple/DepthPro-hf` on Hugging Face
+- **Not read.** The checkpoint was run on the Mac on 2026-12-17 ([estimation Q42](../specs/estimation/decision_log.md)).
+
+| Requirement | What the source gives |
+| --- | --- |
+| [estimation 4.1](../specs/estimation/requirements.md#4.1), [4.14](../specs/estimation/requirements.md#4.14), estimation Q42 | A depth map in metres from one photo, and its own estimate of the focal length. Run on 17 depth captures of the `research` corpus it read the food 1.7 times too far away (median), and 1.3 times with the phone's true focal length put in place of its own. |
+
+**What it does not support:** nothing about food or distances of 25 to 50 cm was read in the paper.
+
+### E15. Depth Anything V2, metric indoor checkpoints, 2024
+
+Lihe Yang and others, "Depth Anything V2", NeurIPS 2024.
+
+- <https://github.com/DepthAnything/Depth-Anything-V2>; checkpoints `depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf` and `-Large-hf`
+- **Not read.** Both checkpoints were run on the Mac on 2026-12-17 (estimation Q42).
+
+| Requirement | What the source gives |
+| --- | --- |
+| estimation Q42 | Rejected as the first reconstruction model: on the same captures both read the food more than twice too far away and gave the least accurate shape of the three models tried. |
+
+### E16. MoGe-2, 2025
+
+Ruicheng Wang and others (Microsoft), "MoGe-2: Accurate Monocular Geometry with Metric Scale and Sharp Details", arXiv 2507.02546.
+
+- <https://arxiv.org/abs/2507.02546>; <https://github.com/microsoft/MoGe>
+- **Not read, and not run.** On 2026-12-17 the Hugging Face repositories `Ruicheng/moge-2-vitl-normal` and `Ruicheng/moge-2-vits-normal` held no weights file.
+
+| Requirement | What the source gives |
+| --- | --- |
+| estimation Q42 | Nothing yet. A 2026 benchmark on other hardware ("Which Depth Estimator for Jetson AGX Orin?", arXiv 2610.27199, search summary only) reports it as the most accurate in shape once the true scale is applied, which is the use `scaled`, `card` and `stereo` make of a reconstruction. It is the next candidate to run. |
+
 ### Estimation and training rules with no published source
 
 | Rule | Status |
 | --- | --- |
-| Tier bounds of 10, 20 and 40 g on a measured bound ([estimation 6.3](../specs/estimation/requirements.md#6.3)) | 10 g leans on E11, which was not read; 20 and 40 g are Medata's choice. Not yet confirmed by the user. |
-| Confidence scale factors for `stereo` (0.70), a blend (lowest of its methods) and any other method (0.35) ([estimation 6.2](../specs/estimation/requirements.md#6.2)) | Medata's choice. Not yet confirmed by the user. |
-| `stereo` needs 20 placed points ([estimation 4.21](../specs/estimation/requirements.md#4.21)) | Medata's choice. Not yet confirmed by the user. |
-| The places of `fused`, `card` and `stereo` in the default order ([estimation 4.18](../specs/estimation/requirements.md#4.18)) | Medata's choice. Not yet confirmed by the user. |
+| Tier bounds of 10, 20 and 40 g on a measured bound ([estimation 6.3](../specs/estimation/requirements.md#6.3)) | 10 g leans on E11, which was not read; 20 and 40 g are Medata's choice. Accepted by the user as provisional (2026-12-17). |
+| Confidence scale factors for `stereo` (0.70), a blend (lowest of its methods) and any other method (0.35) ([estimation 6.2](../specs/estimation/requirements.md#6.2)) | Medata's choice. Accepted by the user as provisional (2026-12-17). |
+| `stereo` needs 20 placed points ([estimation 4.21](../specs/estimation/requirements.md#4.21)) | Medata's choice. Accepted by the user as provisional (2026-12-17). |
+| The places of `fused`, `card` and `stereo` in the default order ([estimation 4.18](../specs/estimation/requirements.md#4.18)) | Medata's choice, accepted by the user (2026-12-17), who may rearrange it on the phone ([estimation 13.12](../specs/estimation/requirements.md#13.12)). |
+| 30 seconds for each shape model ([estimation 14.6](../specs/estimation/requirements.md#14.6)) | The user's (2026-12-17). |
 | 30 shared captures and p < 0.05 to move up the order ([training 16.10](../specs/training/requirements.md#16.10)) | The reviewers' figures; the spread of paired differences they rest on is not measured. |
 | 20 % volume error, 10 % share and 90 % confidence for the scale threshold ([training 16.6](../specs/training/requirements.md#16.6)) | The reviewers' figures. |
 | Device verification within 0.90 to 1.10 at 90 % ([training 7.7](../specs/training/requirements.md#7.7)) | The reviewers' figures. |

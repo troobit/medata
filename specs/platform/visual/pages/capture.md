@@ -16,7 +16,7 @@
 | Telemetry line | `tilt 1.8° · dist 34 cm` |
 | Torch | `Torch` |
 | Top-down thumbnail in 2-view | `Nadir` |
-| Estimating | `Estimating`, with the selected model's tag while a remote answer is awaited |
+| Estimating | `Estimating`, with the step in progress beneath it: `Finding food`, then `Measuring`, then `Working out`, then the selected model's tag while a remote answer is awaited ([estimation 2.5](../../../estimation/requirements.md#2.5)) |
 | Camera access denied | `Camera access denied`, with `Open Settings` |
 
 ## Status

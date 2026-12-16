@@ -5,6 +5,11 @@
 ### Added
 
 - Design drafts for records, glucose, dosing, estimation and training.
+- The design of estimation's volume step: the shape-model contracts, the resting surface, the six methods as a depth image, a scale and a plane, the card, points placed from two photos, the estimate order, confidence, remote application and model sources (estimation Decision 7, Q42 to Q47).
+- The rest of the training design: further datasets, the calibration fit, the benchmark by method and tier, shape-model tooling with the scale threshold, the estimate-order command and the model host (training Q41 to Q46).
+- `Estimate order` on the Capture settings screen, which lets the user rearrange the methods (estimation 13.12).
+- The step in progress on the estimating screen: `Finding food`, `Measuring`, `Working out` (estimation 2.5).
+- Sources E14 to E16 in `docs/references.md`, with what was measured on the `research` captures.
 - Estimation methods `fused` and `stereo`, blends, and an estimate order per capture path decided by a paired test on weighed meals.
 - A confidence tier taken from a bound measured on weighed meals.
 - Remote answers applied whole or by name, held behind `Use <model tag>` until the order places them.
@@ -18,7 +23,12 @@
 - Settings other specs keep, and the quick-add presets, live in `UserDefaults`; the starting presets are constants in the code.
 - The Lock Screen refresh acts once the phone is unlocked.
 - Record bounds are 1,000,000 glucose readings and 20,000 other events.
-- Model size is reported, not limited; each shape model has 10 s.
+- Model size is reported, not limited; each shape model has 30 s, and no time is set for the whole wait.
+- One estimate has no memory figure; it must complete without the system ending the app (estimation 14.4).
+- The six designs are reconciled to one data layer: readings in Records' `reading` table, cascading foreign keys, one deletion path with a file sweep at launch, a meal identified by its attempt, and one set of bundled file names.
+- The platform design names the `LibreLinkUp` module, the widget's `LogCarbsIntent`, three bundled models, and foreign keys and secure delete on the database.
+- The dose rules carry no allowance, guard or prompt for incomplete records (dosing Q44).
+- Estimation and training requirements are approved.
 
 ### Removed
 

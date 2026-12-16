@@ -55,8 +55,7 @@
   - Design volume measurement as one replaceable step with an open list of methods (estimation 4.23, decision 4): the reconstruction from the top-down photo, the completed surface from the photo and depth, and scale from depth, the card, the two tracked photos or the reconstruction itself. 1-view is built first; the rest are built after it with no experiment deciding beforehand (estimation decision Q31)
   - Shape models (estimation decision Q36): the design names an open-weight monocular depth model, served by the model host first, and Prompt Depth Anything Small as the depth-completion model, bundled as published; replay the `research` depth bundles through it on the Mac before the design names it. The `research` branch's training and export tooling fine-tunes both on the corpus
   - Open: 2-view on a phone with no depth sensor still requires a card (2.1); `stereo` may stand in for it only once weighed captures compare the two
-  - Awaiting the user's approval: the whole of requirements.md, changed after the peer reviews in the terms, non-goals and sections 4, 6, 7, 11, 12, 14 and 15; decisions 4, 5 and 6 and Q28 to Q41, with the provisional values in Q32 and Q38 to Q41
-  - [ ] 5.1. requirements.md approved
+  - [x] 5.1. requirements.md approved
   - [ ] 5.2. design.md approved
   - [ ] 5.3. tasks.md approved
 
@@ -66,16 +65,14 @@
   - Define the developer settings and what the estimation log records (platform 4.5-4.8)
   - Owns: every shipped model and food database records the strictest licence among its source data (platform 8.4 reads it)
   - Decide in its requirements phase whether the field loop needs its own sub-folder
-  - Awaiting the user's approval: the whole of requirements.md, changed after the peer reviews in the terms and sections 1, 2, 4, 7, 8, 14, 15, 16 and 17; decisions Q12, Q13, Q24 to Q40 and Decision 3
   - Confirm for each dataset in 2.8 that it can be downloaded (Food201's published address refused a download on 2026-12-08); licences are recorded as found (2.4, 2.7)
-  - [ ] 6.1. requirements.md approved
+  - [x] 6.1. requirements.md approved
   - [ ] 6.2. design.md approved
   - [ ] 6.3. tasks.md approved
 
 - [ ] 7. Close the rewrite
   - Designs and task lists are validated together, not one spec at a time: once every spec has a design, all designs are reviewed as a set for duplication, conflicts and things to simplify, and only then approved; the same for task lists once all exist. Until then a design.md or tasks.md approval above stays unticked
   - Check every numbered item in _source/ is either owned by exactly one spec or deliberately left out
-  - Resolve the 13 conflicts between the design drafts found by the design-set review of 2026-12-11, listed in docs/agent-notes/specs-structure.md
   - Carry the estimation, dataset and library references from docs/references.md on the research branch into docs/references.md here, each tied to a requirement and marked with what was read
   - Delete specs/_source/ and this ledger
   - Write the repository AGENTS.md with the process rules

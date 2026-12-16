@@ -45,9 +45,9 @@ Both functions take the `Database` of the read in progress, so one transaction s
 
 | Dosing needs | From | Form |
 | --- | --- | --- |
-| Insulin, activity and glucose events in a time window, each with its identity, time and stored zone offset ([records 1.7](../records/requirements.md#1.7)) | `Records` | Queries Dosing calls directly, each taking a `Database` |
+| Insulin and activity events and glucose readings in a time window, each with its identity, time and stored zone offset ([records 1.7](../records/requirements.md#1.7)) | `Records` | Queries Dosing calls directly, each taking a `Database` |
 | `insertInsulin(_:in: Database)`, which writes one insulin event inside the caller's transaction and returns its identity | `Records` | Called by `InsulinDoseSaver` and `ScheduledDoseStore.log` |
-| The event table named `event` with primary key `id`, rows removed by SQL `DELETE` with foreign keys on | `Records` | Dosing's foreign keys and trigger (Data Models) |
+| The tables `event` (unique `id`) and `reading` (primary key `seq`), rows removed by SQL `DELETE` with foreign keys on; events read by type and time from an index | `Records` | Dosing's foreign keys and trigger (Data Models) |
 | The entry sheet opened with a time, a schedule to adjust or a `no bolus recorded` subject | `Records` (the Entry page) | `EntryPrefill`, below |
 | Current glucose at any instant ([glucose 8.1](../glucose/requirements.md#8.1)) | `Glucose`, through `MedataKit` | `DoseSources.currentGlucose` |
 | The target range's lower bound ([glucose 9.1](../glucose/requirements.md#9.1)) | `Glucose`, through `MedataKit` | `HomeDosing.lowerBound`, set at launch and on every change |
@@ -471,7 +471,7 @@ public struct UnansweredLow: Equatable, Sendable {
 }
 ```
 
-`HomeDosing` loads the glucose events below `lowerBound` from 25 hours before `now`, the meals and intakes of the same period and the `noeat` rows, and calls `find`:
+`HomeDosing` loads the glucose readings below `lowerBound` from 25 hours before `now`, the meals and intakes of the same period and the `noeat` rows, and calls `find`:
 
 | Step | Rule | Criteria |
 | --- | --- | --- |
@@ -507,9 +507,11 @@ CREATE TABLE insulin_schedule_link (
 );
 CREATE TABLE dose_snapshot (
   event_id TEXT PRIMARY KEY REFERENCES event(id) ON DELETE CASCADE,
+  reading_seq INTEGER REFERENCES reading(seq) ON DELETE CASCADE,   -- the glucose reading it used, or NULL
   rule_version INTEGER NOT NULL, reference_time INTEGER NOT NULL,
   suggested_units INTEGER NOT NULL, working TEXT NOT NULL
 );
+CREATE INDEX dose_snapshot_reading ON dose_snapshot(reading_seq);
 CREATE TABLE dose_snapshot_name (
   snapshot_id TEXT NOT NULL REFERENCES dose_snapshot(event_id) ON DELETE CASCADE,
   event_id TEXT NOT NULL REFERENCES event(id) ON DELETE CASCADE,
@@ -519,7 +521,7 @@ CREATE INDEX dose_snapshot_name_event ON dose_snapshot_name(event_id);
 CREATE TRIGGER dose_snapshot_named_deleted AFTER DELETE ON dose_snapshot_name
 BEGIN DELETE FROM dose_snapshot WHERE event_id = OLD.snapshot_id; END;
 CREATE TABLE low_dismissal (
-  reading_id TEXT PRIMARY KEY REFERENCES event(id) ON DELETE CASCADE,
+  reading_seq INTEGER PRIMARY KEY REFERENCES reading(seq) ON DELETE CASCADE,
   value TEXT NOT NULL, time INTEGER NOT NULL
 );
 ```
@@ -532,10 +534,10 @@ CREATE TABLE low_dismissal (
 | `scheduled_dose` | Seeded with 15 U basal at 450 and 1170 minutes, both off. Seeding is in the schema function, which runs only when the database is created, so a deleted seed stays deleted. | 11.1, 11.2 |
 | `insulin_schedule_link` | The due time and schedule kept beside an insulin event. `schedule_id` is not a foreign key, so the row outlives its schedule. It goes with its insulin event. | 11.5, 13.1, 13.3 |
 | `dose_snapshot` | `working` is the `DoseWorking` as JSON, written once; no code path updates the table. It holds every item of 9.2: the rule's version, the subject, the reference instant, band, ratio and its default flag, the reading, target and sensitivity, the reduction with its lookback and activities, the two sums with their items, every term, the absent inputs, the assumed items, the result and the suggested dose. | 9.1, 9.2, 9.4, 9.5, 10.5, 14.4 |
-| `dose_snapshot_name` | One row per meal, intake, glucose reading and activity the snapshot holds the identity of: the subject, the reading, the reduction's activities and the stored items of the uncovered sum. Deleting any of them removes the name row by cascade, and the trigger removes the snapshot whole; the insulin event and every other record are untouched. Other boluses are not named. | 13.1, 13.4 |
+| `dose_snapshot_name` | One row per meal, intake, activity and bolus the snapshot holds the identity of: the subject, the reduction's activities, and the stored items of both sums. Deleting any of them removes the name row by cascade, and the trigger removes the snapshot whole; the insulin event the snapshot belongs to and every other record are untouched. The glucose reading is named by `dose_snapshot.reading_seq`, whose cascade removes the snapshot directly. | 13.1, 13.4 |
 | `low_dismissal` | `value` is `noeat`; `time` is the first reading's. It goes with that reading by cascade. | 15.4 |
 
-Deletion needs no call from Records into Dosing: the foreign keys and the trigger run inside Records' own delete transaction, singly or in bulk. Editing an insulin event touches none of these tables (9.4, 9.5).
+Deletion needs no call from Records into Dosing: the foreign keys and the trigger run inside `RecordDeletion`'s transaction, singly or in bulk ([records design](../records/design.md)). Editing an insulin event touches none of these tables (9.4, 9.5).
 
 The export archive ([records 12.1](../records/requirements.md#12.1)) takes all eight tables. Dosing keeps nothing in `UserDefaults`, the App Group container or the Keychain, and writes no files.
 

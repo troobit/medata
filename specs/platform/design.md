@@ -35,10 +35,11 @@ Interface code is in the app target (10.2). Everything else is in `MedataKit`, w
 | `Platform` | Storage, artefact store, credentials, developer mode, build info, logging | GRDB |
 | `Tokens` | Colour, spacing, motion and text-style tokens | — |
 | `Navigation` | `AppRouter`, `Destination` (no SwiftUI) | — |
-| `Launchers` | The two App Intents | `Navigation` |
+| `Launchers` | The two launcher App Intents, and the intent behind the widget's `Carbs` button | `Navigation` |
 | `WidgetShared` | Types shared with widgets | — |
 | `Records` | Event log and hand-entered records | `Platform` |
-| `Glucose` | Sources, ingestion, current glucose | `Platform`, `Records`, `WidgetShared` |
+| `LibreLinkUp` | The LibreLinkUp client and its request limit, linked by the app and by the widgets | `Platform`, `WidgetShared` |
+| `Glucose` | Sources, ingestion, current glucose; writes the widget snapshot | `Platform`, `Records`, `WidgetShared`, `LibreLinkUp` |
 | `Dosing` | Calculation, schedules | `Platform`, `Records` |
 | `Estimation` | Estimation pipeline, food database, meal record | `Platform`, `Records` |
 | `RemoteEstimation` | Provider clients and the developer model host client | `Platform`, `Estimation` |
@@ -48,7 +49,7 @@ Interface code is in the app target (10.2). Everything else is in `MedataKit`, w
 Rules the table encodes:
 
 - `Estimation` cannot reach `Glucose`, `Dosing` or `RemoteEstimation`.
-- Only `Glucose` and `RemoteEstimation` may make network requests; a lint rule fails any other use (2.3).
+- Only `LibreLinkUp` and `RemoteEstimation` may make network requests; a lint rule fails any other use (2.3).
 - `Estimation` compiles for macOS, so it imports no ARKit. Whether the AR session lives in the app target or an iOS-only module is the estimation design's choice.
 - The app and widgets take tokens from `Tokens` and intents from `Launchers`, so both targets use one definition of each.
 - Any module that defines tables or queries may also depend on GRDB.
@@ -101,7 +102,7 @@ public final class Storage: Sendable {
 ```
 
 - **Location.** `Application Support/Medata/medata.sqlite` in the app's own container, with file protection `completeUntilFirstUserAuthentication` set explicitly on the `Medata/` directory and on the database file when it is created (1.5). Widgets never open it (Decision 6): they read the snapshot in the shared container, and readings a widget fetched itself are added to that snapshot and stored as records by the app when it next runs.
-- **One database (1.1).** WAL mode through `DatabasePool`. No encryption and no custom SQLite build.
+- **One database (1.1).** WAL mode through `DatabasePool`, with foreign keys on and `secure_delete` on for every connection ([set-wide Decision 4](../decision_log.md)). No encryption and no custom SQLite build.
 - **Schema (1.4).** Each module provides one function that creates its tables. `MedataKit` lists them, and `Storage` registers the list as a single GRDB migration with `eraseDatabaseOnSchemaChange` on. When the schema a build would create differs from the stored one, GRDB erases the database and recreates it; `Storage` then empties `meals/` and `developer/`, since they refer to records that no longer exist. There are no incremental migrations.
 - **Ownership.** `MedataApp.init` creates the one `Storage`, so it exists for background launches that have no scene.
 - **Background launches.** If the database cannot be opened because the device has not been unlocked since it restarted, `Storage.init` throws, the background task ends without writing, and nothing is erased.
@@ -111,6 +112,7 @@ public struct ArtefactStore: Sendable {
     public func write(_ data: Data, meal: UUID, name: String) throws   // throws if the file exists (1.3)
     public func url(meal: UUID, name: String) -> URL?
     public func deleteAll(meal: UUID) throws
+    public func mealsWithFiles() -> [UUID]      // for the launch sweep (records design)
 }
 ```
 
@@ -138,6 +140,7 @@ Keychain generic passwords in the access group shared with `MedataWidgets`, acce
 public protocol DeveloperCollector: Sendable {
     func collectedBytes() -> Int64
     func delete(meal: UUID) throws              // called when a meal is deleted
+    func mealsWithFiles() -> [UUID]             // for the launch sweep (records design)
     func deleteAll() throws
 }
 ```
@@ -172,7 +175,7 @@ public enum LogField { case id(UUID), count(Int), ms(Int), flag(Bool), code(Stri
 | Toolchain | The newest released Xcode and the Swift compiler it ships, at every build (Xcode 27.2 and Swift 6.4.2 on 2026-12-04). `swift-tools-version`, the Swift language mode and the deployment target are set to the newest that toolchain offers, in the app, the widgets and the package alike. Complete strict-concurrency checking is on; the app target defaults to `MainActor` isolation. A new toolchain is adopted in one change that raises all of these together. |
 | Configurations (4.1) | `Config/Debug.xcconfig`, `Config/Release.xcconfig`; no others. Distribution archives use Release. Both set `ENABLE_USER_SCRIPT_SANDBOXING = NO`, because the lint and stamp scripts read the source tree and `.git`. |
 | Stub models (4.2) | Compilation condition `MODEL_STUB`, defined only by `make debug-stub`. A build script fails a Release build in which it is defined. |
-| Model check (4.3) | A Release build phase fails with `error: bundled model <name> missing` when the segmenter or the reconstruction model is absent from `Resources/`. |
+| Model check (4.3) | A Release build phase fails with `error: bundled model <name> missing` when the segmenter, the reconstruction model or the depth-completion model is absent from `Resources/`. |
 | Signing and identifiers | Team `6G974YC4Z2`, automatic signing. Bundle identifiers `rtob.MeData` (app) and `rtob.MeData.MeDataWidgets` (widgets). App Group `group.rtob.MeData`. Keychain access group `$(AppIdentifierPrefix)rtob.MeData.shared`. All are set in `Config/` and each target's entitlements file; the app and the widgets carry the same App Group and Keychain access group. Each capability spec adds the entitlements it needs. |
 | Info.plist | One per target, in `Config/`, outside the synchronised folders so it is processed once and not also copied as a resource. |
 | Stamp (5.1) | A build phase in both targets writes `Stamp.h` to the derived-files directory as a declared output. Info.plist preprocessing is on with that header as its prefix, so `MedataBuildStamp` is filled in without any tracked file changing. |
@@ -230,7 +233,7 @@ Every sheet and cover in the app is in `surfaces`: `RootTabs` binds one `fullScr
 | --- | --- |
 | Router | `MedataApp.init` creates the one `AppRouter` and registers it with `AppDependencyManager`, so views and intents share it. |
 | Links | `onOpenURL` → `Destination(url:)` → `router.open`. Unknown URLs are dropped. |
-| Launchers (7.1, 7.2) | Two App Intents (`CaptureIntent`, `LogDoseIntent`) in the `Launchers` module, which declares an `AppIntentsPackage`; the app and `MedataWidgets` each list that package. Every intent sets `allowedExecutionTargets = .main` and `supportedModes = .foreground`, so it always runs in the app process, takes the router as an `@Dependency`, and calls `router.open`. `MedataWidgets` declares `ControlWidget`s over the same intents for Control Centre and the Lock Screen. An `AppShortcutsProvider` in the app exposes them to Siri, Spotlight and Shortcuts. App-icon quick actions are static Info.plist items; an app delegate adaptor names `App/SceneDelegate` as the scene delegate class, and it maps the chosen item to its `Destination` at cold start (connection options) and warm start (`performActionFor`). |
+| Launchers (7.1, 7.2) | Two launcher App Intents (`CaptureIntent`, `LogDoseIntent`) in the `Launchers` module, with a third, `LogCarbsIntent`, that opens the preset list and is used only by the widget's `Carbs` button ([glucose 11.1](../glucose/requirements.md#11.1)); the module declares an `AppIntentsPackage`; the app and `MedataWidgets` each list that package. Every intent sets `allowedExecutionTargets = .main` and `supportedModes = .foreground`, so it always runs in the app process, takes the router as an `@Dependency`, and calls `router.open`. `MedataWidgets` declares `ControlWidget`s over the same intents for Control Centre and the Lock Screen. An `AppShortcutsProvider` in the app exposes them to Siri, Spotlight and Shortcuts. App-icon quick actions are static Info.plist items; an app delegate adaptor names `App/SceneDelegate` as the scene delegate class, and it maps the chosen item to its `Destination` at cold start (connection options) and warm start (`performActionFor`). |
 | Orientation (6.13) | Info.plist allows portrait and both landscape orientations. Capture and the Graph are laid out for landscape; every other page reflows with system behaviour. |
 | Saving (6.14–6.16) | One shared `SaveButton` in `Shared/Components`. It takes a label and an `async throws` write, disables itself while the write runs, gives success feedback and dismisses only when the write returns, and on a throw stays open and shows `Couldn't save` beneath itself. Every surface that saves a record uses it. |
 | Permissions (3.4–3.7) | Each owning module requests at first use and reports `granted`, `denied` or `undetermined`. `Shared/Components/PermissionNotice` shows the denied state with `Open Settings`, and for `undetermined` with no data shows `No data received` (3.7). Info.plist carries usage strings for camera, photo-library add, Health read, Bluetooth, speech, microphone and the local network (model host). No request is made at launch. |
@@ -291,6 +294,6 @@ App tests run on the simulator with a Debug stub build.
 | Settings (UI test) | Rows with developer mode off and on; the Developer screen shows size and delete in both states. |
 | `SaveButton` | A throwing write leaves the surface open with its values and the failure text; success feedback follows the write. |
 | Build scripts | A Release build without either model fails with the model's name; a Release build with `MODEL_STUB` fails; the stamp matches the format and the tree stays clean. |
-| Lint | Fixture files fail for an inline colour, for `URLSession` in a package module outside the two network modules, and for `identifierForVendor`. |
+| Lint | Fixture files fail for an inline colour, for `URLSession` in a package module outside `LibreLinkUp` and `RemoteEstimation`, and for `identifierForVendor`. |
 
 Checked on the phone once the app is built: the second risk above; controls on the Lock Screen and in Control Centre; a record arriving while the phone is locked is stored (1.5); the `developer/` directory carries the backup-exclusion flag.
