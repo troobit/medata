@@ -49,7 +49,7 @@ The AR session lives in the app target, in the Capture page's folder, because on
 ARFrame ──CaptureSession──▶ CapturedFrame ──CaptureFlow──▶ CaptureInput
                                                               │
                               Estimator.runModels (async)     ▼
-                              segmenter, VolumeMeasuring.prepare ──▶ ModelOutputs   (recorded)
+                              segmenter, foods, VolumeMeasuring.prepare ──▶ ModelOutputs (recorded)
                                                               │
                               Estimator.estimate (pure, synchronous)
                               foods ▶ volume ▶ nutrients ▶ confidence ──▶ EstimateOutcome
@@ -68,8 +68,8 @@ The stages run in this order. Each logs one line at its start and one at its end
 | Stage | Kind | Does | Criteria |
 | --- | --- | --- | --- |
 | `segment.top`, `segment.oblique` | model | Letterbox the photo, run the segmenter, give class scores | 3.1, 14.3 |
+| `foods` | pure, run with the models | Class per pixel, merging, one food per class, other foods; `no food` refusal | 3.3 to 3.9 |
 | `volume.prepare` | model | The shape models and the points placed from two photos; its output is opaque to the pipeline | 4.1, 4.20, 4.21, 14.6 |
-| `foods` | pure | Class per pixel, merging, one food per class, other foods; `no food` refusal | 3.3 to 3.9 |
 | `volume.measure` | pure | Per-food volumes by every method worked out, the chosen method, surface facts, refusals | 4.2 to 4.23 |
 | `nutrients` | pure | Calibration factor, blends, mass, composition, totals | 4.8, 4.22, 5.1, 5.2, 5.7, 5.8 |
 | `confidence` | pure | Factors, value, tier | 6.1, 6.3, 6.4 |
@@ -328,11 +328,11 @@ public struct SurfaceFacts: Sendable, Codable {
 
 | Blob in `VolumeModelOutput` | Made by | When | Holds |
 | --- | --- | --- | --- |
-| `reconstruction` | `ReconstructionModel` | always | A depth image at the model's own scale, and its reliability value (4.1, 4.14) |
+| `reconstruction` | `ReconstructionModel` | a reconstruction model is available | A depth image at the model's own scale, and its reliability value (4.1, 4.14) |
 | `completion` | `DepthCompletionModel` | depth is usable | A depth image at depth's scale (4.20) |
 | `stereo` | `StereoPoints.place` | 2-view | The placed points (4.21) |
 
-The shape models run one after the other, each loaded, run and released before the next, so the memory of one estimate is the largest model's and not their sum (14.4).
+The shape models run one after the other, each loaded, run and released before the next, so no two are held at once (14.4).
 
 #### Shape models
 
@@ -352,7 +352,7 @@ public struct Reconstruction: Sendable, Codable { public var depth: DepthImage; 
 
 | Item | Reconstruction model | Depth-completion model |
 | --- | --- | --- |
-| First model | Depth Pro, the published checkpoint, served by the model host (Q42). No reconstruction model is bundled until training exports one ([training 16.2](../training/requirements.md#16.2)) | Prompt Depth Anything Small, the published checkpoint, bundled without further training (Q42) |
+| First model | Depth Pro, the published checkpoint, exported and bundled without further training (Q42); the phone's focal length is its `focal` input, and its `reliability` is `1 − |f_model − f_phone| ÷ f_phone`, floored at 0, worked out inside the package from the focal length the model itself estimates | Prompt Depth Anything Small, the published checkpoint, bundled without further training (Q42) |
 | File | `Reconstruction.mlpackage` | `DepthCompletion.mlpackage` |
 | Inputs | `image`: RGB, the size the model's input constraint states; `focal`: the lens `fx` in pixels of that image, where the model declares the input | `image` as for the reconstruction; `prompt`: the sensor's depth map in metres at its own size, every reading, whatever its confidence |
 | Outputs | `depth` in metres; `reliability`, one value from 0 to 1 | `depth` in metres |
@@ -379,7 +379,7 @@ Each wrapper converts metres to millimetres once and scales the photo's lens par
 | 3. Plane | A least-squares plane through the ring's points, then three rounds that drop points farther than 2.5 scaled median absolute deviations from the plane and fit again. No random sampling. |
 | 4. Residual | The root mean square distance to the plane of the points kept in the last round. With usable depth, above 20 mm it is the refusal `unevenSurface`. |
 
-The chosen ring's pixel set is the capture's **surface pixels**. They say which physical surface the food rests on, and every method uses them: each method fits its own plane, by step 3, through its own scaled depth image at the surface pixels (Decision 7). A method's heights are therefore measured from the resting surface as that method sees it, and an offset between two depth sources never becomes height. `SurfaceFacts` records the kind, the source (`depth` or `reconstruction`) and the residual of the fit that found the surface pixels.
+The chosen ring's pixel set is the capture's **surface pixels**. They say which physical surface the food rests on, and every method uses them (Decision 7). `depth` and `fused` each fit a plane, by step 3, through their own depth image at the surface pixels. The reconstruction's plane is fitted once, at its own scale, and scaled with it for `scaled`, `card`, `stereo` and `own`. A method's heights are therefore measured from the resting surface as that method sees it, and an offset between two depth sources never becomes height. `SurfaceFacts` records the kind, the source (`depth` or `reconstruction`) and the residual of the fit that found the surface pixels. With depth not usable and no reconstruction available there is nothing to find the surface in, and the refusal is `noSurface`.
 
 #### Scale
 
@@ -389,8 +389,8 @@ Each method multiplies its depth image by one factor about the lens.
 | --- | --- |
 | depth | 1 |
 | own | 1 |
-| `scaled` | The weighted median, over food pixels with a depth reading, of depth's distance from the camera divided by the reconstruction's, both taken along the normal of the depth-fitted resting surface and weighted by the reconstruction's. It is the factor that makes the reconstruction's heights above that surface agree with depth's in the least absolute sense, and it is the factor 4.12 records. |
-| `card` | `CardPose.solve` gives the card's plane in the top-down camera from its four corners, the lens parameters and the ID-1 dimensions (the homography of a planar rectangle, decomposed in closed form). The factor is the median, over the pixels inside the card, of the card plane's depth divided by the reconstruction's. The card is rejected, and the method not worked out, when the corners' sides after rectifying differ from 85.60 × 53.98 mm by more than 6 % in ratio, when its normal is more than 10° from `World.up`, or when a corner lies within 8 pixels of the photo's edge (4.15). |
+| `scaled` | The median, over food pixels with a depth reading, of depth's distance divided by the reconstruction's at that pixel. It is the factor 4.12 records. |
+| `card` | `CardPose.solve` gives the card's plane in the top-down camera from its four corners, the lens parameters and the ID-1 dimensions (the homography of a planar rectangle, decomposed in closed form). The factor is the median, over the pixels inside the card, of the card plane's depth divided by the reconstruction's. The card is rejected, and the method not worked out, when the ratio of the plane's two side lengths, ‖K⁻¹h₁‖ ÷ ‖K⁻¹h₂‖ for the homography's first two columns, differs from 85.60 ÷ 53.98 by more than 6 %, when its normal is more than 10° from `World.up`, or when a corner lies within 8 pixels of the photo's edge (4.15). |
 | `stereo` | The median, over the placed points, of the point's depth divided by the reconstruction's at its pixel. |
 
 #### Points placed from two photos (4.21)
@@ -399,9 +399,9 @@ Each method multiplies its depth image by one factor about the lens.
 
 | Step | Rule |
 | --- | --- |
-| 1. Candidates | Both photos as 8-bit grey, 640 pixels wide. In the top-down photo, the strongest 400 corners (smaller eigenvalue of the 7 × 7 structure tensor) at least 8 pixels apart, inside the food area or the surface pixels' bounding box grown by 10 %. |
+| 1. Candidates | Both photos as 8-bit grey, 640 pixels wide. In the top-down photo, the strongest 400 corners (smaller eigenvalue of the 7 × 7 structure tensor) at least 8 pixels apart, inside the food area or the surface pixels' bounding box grown by 10 %. Corners inside the card's blanked area, grown by 15 %, are left out. |
 | 2. Search | For each candidate, 256 depths from 200 to 600 mm, evenly spaced in inverse depth. At each depth the candidate's 11 × 11 patch is compared with the oblique photo through the homography of a horizontal plane at that depth, by zero-mean normalised cross-correlation. |
-| 3. Accept | The best score is at least 0.80, and no score more than two steps away exceeds 0.90 of it. The depth is refined by a parabola through the best score and its neighbours. |
+| 3. Accept | The best score is at least 0.80, and no score at a depth whose match lies more than 2 pixels away along the search line exceeds 0.90 of it. The depth is refined by a parabola through the best score and its neighbours. |
 | 4. Result | Each accepted candidate as its top-down pixel and its depth in millimetres. The count is recorded on the estimate (8.2). |
 
 `stereo` is worked out when the count is 20 or more (Q39). Nothing is placed, and the blob is empty, when the two frames' session generations differ.
@@ -410,14 +410,14 @@ Each method multiplies its depth image by one factor about the lens.
 
 | Method | Depth image | Scale | Worked out when | May be chosen when |
 | --- | --- | --- | --- | --- |
-| `depth` | The sensor's depth, sampled bilinearly from readings only; at a top-down food pixel with no reading among its four neighbours, the `scaled` image | depth | depth is usable | worked out |
+| `depth` | The sensor's depth, sampled bilinearly from readings only; at a top-down food pixel with no reading among its four neighbours, the `scaled` image where there is a reconstruction, and otherwise no point | depth | depth is usable | worked out |
 | `fused` | The `completion` blob | depth | depth is usable | worked out |
 | `scaled` | The reconstruction | `scaled` | depth is usable | worked out |
 | `card` | The reconstruction | `card` | 2-view, and the request has card corners that pass `CardPose` | worked out |
 | `stereo` | The reconstruction | `stereo` | 2-view, and 20 or more points were placed | worked out |
 | `own` | The reconstruction | own | always | the reliability value is at or above `scaleThreshold` (4.14) |
 
-`measure` returns them in this order, which is also the order of `VolumeResult.methods`.
+`scaled`, `card`, `stereo` and `own` are worked out only where a reconstruction is available. `measure` returns the methods in this order, which is also the order of `VolumeResult.methods`.
 
 #### From surface to volume (4.4 to 4.7)
 
@@ -429,7 +429,7 @@ Each method multiplies its depth image by one factor about the lens.
 | 2. Fill | Every top-down mask pixel of a detected food gives one point from the method's scaled depth image, sampled bilinearly. The point falls in one cell and adds its height above the plane to that cell's sum for its food. | 4.4 |
 | 3. Cells | A cell belongs to the food with the most points in it, ties to the lower number. Its height is the mean of that food's heights, or 0 where the mean is negative. A cell no point reached holds nothing. | 4.2, 4.5 |
 | 4. 1-view volume | For each food, the sum of height × 4 mm² over its cells, in cm³. | 4.4 |
-| 5. 2-view volume | Each cell's column is cut into 2 mm steps from the plane up, the last one partial. A step counts when its centre, taken to the oblique camera by `RigidTransform.between` and projected with the oblique lens parameters, lands on an oblique mask pixel of the same food. | 4.5 |
+| 5. 2-view volume | Each cell's column is cut into 2 mm steps from the plane up, the last one partial. A step counts when its centre, taken to the oblique camera by `RigidTransform.between` and projected with the oblique lens parameters, lands on an oblique mask pixel of any food, or outside the oblique photo's frame. A food standing behind another is therefore kept; only what would be seen against the resting surface or the background is cut. | 4.5 |
 | 6. One photo only | A food with no pixel in the oblique mask is measured by step 4 and noted `topDownOnly`. A food only in the oblique mask has no cells and no row. | 4.6 |
 | 7. Liquids | A liquid is measured like any food. Where its volume by a method is zero it is absent from that method's volumes; where it is absent from the chosen method's it is noted `liquidLeftOut`, otherwise `liquidMeasured`. | 4.7, 7.5 |
 
@@ -506,7 +506,7 @@ The tier (6.3) is set in the `confidence` stage: where the order holds a bound f
 
 #### The card (4.15, 4.16, and the card row of 2.1)
 
-`CardDetector` is in the app target beside `CaptureSession`, because it uses Vision. It runs `VNDetectRectanglesRequest` restricted to aspect ratios 1.4 to 1.8 and returns the quadrilateral of highest confidence whose longer side is 4 % to 40 % of the frame's width.
+`CardDetector` is in the app target beside `CaptureSession`, because it uses Vision. It runs `VNDetectRectanglesRequest` with `minimumAspectRatio` 0.55 and `maximumAspectRatio` 0.72 (Vision's ratio is the shorter side over the longer), `minimumSize` 0.04 and `maximumObservations` 8, and returns the quadrilateral of highest confidence whose longer side is 4 % to 40 % of the frame's width.
 
 | Use | Mechanism |
 | --- | --- |
@@ -529,20 +529,22 @@ In 1-view no detector runs and no card is used.
 | --- | --- |
 | `bundled` | The Core ML wrappers above |
 | `stub` | Under `MODEL_STUB` every model is a stub ([platform 4.2](../platform/requirements.md#4.2)). The segmenter stub gives white rice over a disc at the photo's centre with a radius of 20 % of its width, and background elsewhere. The reconstruction stub gives a flat surface 350 mm away with a dome 30 mm high over that disc, and reliability 1 with threshold 0, so `own` may be chosen on any phone. The completion stub gives the sensor's depth resampled to the photo's size. |
-| `host` | While `DeveloperMode.isOn` and `Model host` is on, the app gives the pipeline `HostModels`, a `ModelProvider` in `RemoteEstimation` that wraps the bundled models; `Estimation` itself makes no request. One request per capture, `POST http://<address>/v1/shape`, carries the photos, the depth with its confidence where captured, and the lens parameters, as multipart parts (15.3). The answer holds any of `reconstruction` (depth image and reliability, with the served model's threshold), `completion` and `segmentation`, each with the model's name and version, in the bundled models' output form ([training 17.2](../training/requirements.md#17.2)). |
+| `host` | While `DeveloperMode.isOn` and `Model host` is on, the app gives the pipeline `HostModels`, a `ModelProvider` in `RemoteEstimation` that wraps the bundled models; `Estimation` itself makes no request. One request per capture, `POST http://<address>/v1/shape`, carries the photos, the depth with its confidence where captured, and the lens parameters, as multipart parts (15.3). The answer holds any of `reconstruction` (depth image and reliability, with the served model's threshold), `completion` and `segmentation`, each with the model's name and version, in the bundled models' output form ([training 17.2](../training/requirements.md#17.2)). The app's Info.plist allows plain HTTP to local addresses only (`NSAllowsLocalNetworking`). |
 | Local network only | Before sending, the address is resolved; the request is made only when every resolved address is private (10/8, 172.16/12, 192.168/16), link-local, or a `.local` name on the current interface. Otherwise the bundled models are used and `host.refused` is logged (15.4). |
-| Fallback | For each model the answer lacks, or when no valid answer arrives within 10 seconds, the bundled model runs, its source is recorded as `bundled`, and `host.failed` is logged with the reason; nothing is shown (15.6). |
+| Fallback | For each model the answer lacks, or when no valid answer arrives within 10 seconds, the bundled model runs where the build has one, its source recorded as `bundled`; with none, the capture goes on without that model; and `host.failed` is logged with the reason; nothing is shown (15.6). |
 
 Everything after a model's output is the same code whatever its source (15.5).
 
 ### Mass, carbohydrate and the food database
 
-**Runtime form (5.3 to 5.6).** The food database is one bundled file, `FoodDatabase.json`, decoded once at launch into an immutable `FoodDatabase` and passed to the `Estimator`. The food-database command of [training 7.9](../training/requirements.md#7.9) writes it with sorted keys so that the same inputs give the same bytes ([training 7.10](../training/requirements.md#7.10)).
+**Runtime form (5.3 to 5.6).** The food database is one bundled file, `FoodDatabase.json`, decoded once at launch into an immutable `FoodDatabase` and passed to the `Estimator`. The food-database command of [training 7.9](../training/requirements.md#7.9) writes it with snake-case, sorted keys so that the same inputs give the same bytes ([training 7.10](../training/requirements.md#7.10)).
 
 ```swift
 public struct FoodDatabase: Sendable, Codable {
     public var edition: String
     public var foodListVersion: String
+    public var sources: [SourceTable]          // each source table's dataset and version (training 7.9)
+    public var calibration: CalibrationLineage?   // absent where none was built in
     public var licence: [LicenceRecord]        // read by About (platform 8.4)
     public var foods: [Food]                   // in food-list order
 }
@@ -579,6 +581,7 @@ Values are stored as `Double`, unrounded. Rounding happens only in `Shared/Forma
 public enum EstimateOutcome: Sendable, Codable {
     case estimate(Estimate)
     case refused(RefusalReason, partial: Estimate?)     // partial holds what was worked out before the refusal
+    case failed(kind: String?)                           // a thrown error; shown with the `error` pair (7.2)
 }
 ```
 
@@ -696,9 +699,9 @@ public struct MealStore: Sendable {
 }
 ```
 
-`insert` and `append` also give `Records` the meal's `MealSummary` (the displayed total or its absence, the current food names in row order, `corrected`, the model tag and the tier), computed from `MealState`. The Records row, the Graph and dosing read the summary; none of them folds corrections (8.7, 11.5).
+`insert` and `append` also write the meal's row summary to its event, through `EventLog.insert` and `update`: the displayed total, or NULL, as `value`, and the plate mass, the current food names in row order, `corrected`, the model tag and the tier as `detail` keys, computed from `MealState`. The Records row, the Graph and dosing read the event; none of them folds corrections (8.7, 11.5).
 
-**Observers.** `AttemptObserver` has two calls, `attemptFinished(_ record: AttemptRecord)` after the result is on screen and `mealRecorded(attempt:)`. `AttemptRecord`, the one value training's recorder and replay take ([training design](../training/design.md)), holds the `CaptureInput`, the `ModelOutputs`, the `EstimateOutcome`, each stage's duration and the remote record. Training's collectors conform; a throw from one is logged and dropped (product rule 14).
+**Observers.** `AttemptObserver` has two calls, `attemptFinished(_ record: AttemptRecord)` after the result is on screen and `mealRecorded(attempt:)`. `AttemptRecord`, the one value training's recorder and replay take ([training design](../training/design.md)), holds the `CaptureInput`, the `ModelOutputs`, the `EstimateOutcome`, each stage's duration, the remote record, and `context`: the food database's bytes and edition, the estimate order used, the food-list version and the build stamp. Training's collectors conform; a throw from one is logged and dropped (product rule 14).
 
 ### Remote estimation
 
@@ -739,7 +742,7 @@ public struct RemoteReply: Sendable {
 | 12.11 | The tag is copied from the selected entry into the record and the correction when the answer is made. |
 | 13.5 | A client sends the entry's identifier verbatim and has no fallback. A reply whose `reportedModel` differs from it is `invalid`. |
 
-Each `ProviderClient` reads its key with `Credentials.get` (`CredentialKey.remoteAnthropic`, `.remoteOpenAI`), sends to the provider's own endpoint with no device or user identifier ([platform 2.4](../platform/requirements.md#2.4)), and maps the provider's errors to a `RemoteOutcome`. A rejected key and a failed payment are `refused`.
+Each `ProviderClient` is given its key when it is made: the app reads it with `Credentials.get` (`CredentialKey.remoteAnthropic`, `.remoteOpenAI`), and training's tool on the Mac reads it from the environment. It sends to the provider's own endpoint with no device or user identifier ([platform 2.4](../platform/requirements.md#2.4)), and maps the provider's errors to a `RemoteOutcome`. A rejected key and a failed payment are `refused`.
 
 ### Settings
 
@@ -761,11 +764,11 @@ Each `ProviderClient` reads its key with `Credentials.get` (`CredentialKey.remot
 
 ### Tables
 
-The `Estimation` schema function creates these. Every table's `event` column references the Records event and deletes with it. Text columns hold the raw values named; a column with no value is `NULL`, never 0 (product rule 10).
+The `Estimation` schema function creates these. Every table's `event` column references `event(id)` with `ON DELETE CASCADE`, and is the first column of that table's primary key, so each cascade is an index lookup. All are `records` in `SchemaCatalogue`. Text columns hold the raw values named; a column with no value is `NULL`, never 0 (product rule 10).
 
 | Table | Columns |
 | --- | --- |
-| `meal` | `event` (key), `attempt`, `path`, `chosen_method`, `estimate_order` (JSON: the path's entries as read, with any blend's weights and whether the user set it), `carbohydrate`, `plate_mass`, `fat` (totals as estimated), `confidence`, `tier`, `segmentation_factor`, `geometry_factor`, `tilt_deviation_top`, `tilt_deviation_oblique`, `tier_bound`, `surface_kind`, `surface_source`, `surface_residual`, `depth_coverage`, `depth_scale_factor`, `own_scale`, `own_scale_reliability`, `stereo_points`, `degraded`, `unsupported_liquid`, `stub`, `food_list_version`, `food_database_edition`, `build_stamp`, `segmenter_input_side`, `photo_width`, `photo_height` |
+| `meal` | `event` (key; also the attempt's identity), `path`, `chosen_method`, `estimate_order` (JSON: the path's entries as read, with any blend's weights and whether the user set it), `carbohydrate`, `plate_mass`, `fat` (totals as estimated), `confidence`, `tier`, `segmentation_factor`, `geometry_factor`, `tilt_deviation_top`, `tilt_deviation_oblique`, `tier_bound`, `surface_kind`, `surface_source`, `surface_residual`, `depth_coverage`, `depth_scale_factor`, `own_scale`, `own_scale_reliability`, `stereo_points`, `degraded`, `unsupported_liquid`, `stub`, `food_list_version`, `food_database_edition`, `build_stamp`, `segmenter_input_side`, `photo_width`, `photo_height` |
 | `meal_model` | `event`, `role` (`segmenter`, `reconstruction`, `depth_completion`), `source`, `version` |
 | `meal_factor` | `event`, `name`, `value`: one row per named confidence factor |
 | `meal_food` | `event`, `number`, `origin` (`device` or `remote`), `food` (list key or `NULL`), `name`, `kind`, `volume` (measured, chosen method), `mass`, `carbohydrate`, `protein`, `fat`, `fibre`, `energy`, `density`, `composition` (JSON: the density and per-100 g values used, each with its source), `note` |
@@ -811,7 +814,7 @@ A page asks `ArtefactStore.url(meal:name:)`: with no photo `OutlinedPhoto` shows
 | A correction's write fails in meal detail | The state is not changed and the page shows `Couldn't save` beneath the row |
 | Remote timeout, failure or invalid answer | The on-device result shows with no error; the outcome is in the remote record (12.7) |
 | An observer throws | Logged and dropped |
-| The segmenter, a shape model or the food database fails its load checks | The capture surface shows the `error` pair on opening and the shutter is disabled |
+| The segmenter, the depth-completion model, a reconstruction model that is present, or the food database fails its load checks | The capture surface shows the `error` pair on opening and the shutter is disabled. A build with no reconstruction model is not a failure |
 | A shape model throws or exceeds 30 seconds | `refused(.error(kind))`, as any throw in `runModels`; the stage's duration is in the log (14.6) |
 | The model host is refused, fails or is late | The bundled model runs; logged; nothing shown (15.6) |
 | `estimate-order.json` is absent or does not decode | The default order for every path; logged once at launch |
@@ -824,7 +827,9 @@ A page asks `ArtefactStore.url(meal:name:)`: with no photo `OutlinedPhoto` shows
 - Risk: the tracked camera positions are not accurate enough at 25 to 50 cm for `stereo` and for the oblique carve, so points are misplaced and the carve removes real food | Verify: on the first 2-view captures with a card, replay reports the distance between the top-down card's corners projected into the oblique photo and the card seen there, and the spread of the `stereo` factor against the `card` factor | If wrong: the oblique outline is grown by the measured projection error before the carve, and `stereo` stays below `card` in the order.
 - Risk: `StereoPoints` places fewer than 20 points on plain or glossy food | Verify: the count recorded on every 2-view meal, reported by the benchmark | If wrong: the search is replaced by a learned matcher behind the same function, whose output is recorded in the same blob.
 - Risk: no single-photo model gives a usable shape at plate distance without training. On 13 captures from the `research` corpus the three published models tried, each sized by the sensor, gave a median volume 40 to 80 % away from the sensor's, against 7 % for the depth-completion model (Q42) | Verify: reconstruction evaluation on corpus captures with depth ([training 16.4](../training/requirements.md#16.4)) | If wrong: `scaled`, `card`, `stereo` and `own` stay recorded and unchosen on phones with depth, and a phone without depth is served only as well as the model allows until a trained one replaces it.
-- Risk: a shape model exceeds 30 seconds or the app's memory on the reference device | Verify: device checks 9 and 15 | If wrong: the export's input size is reduced ([training 16.2](../training/requirements.md#16.2)).
+- Risk: a shape model exceeds 30 seconds or the app's memory on the reference device; Depth Pro is the likelier of the two, being a large network at a high input size, and has not been exported or timed | Verify: device checks 9 and 15, as soon as the package exists | If wrong: the export's input size is reduced ([training 16.2](../training/requirements.md#16.2)); if it still cannot run, the build carries no reconstruction model and the rules for that case apply.
+- Risk: summing from the pixels over-reads a tall food seen from the side, because its wall adds points beyond its footprint; a simulated box 10 cm off the axis read 5 to 6 % high | Verify: device check 19, with the box off-centre | If wrong: a cell's height is taken from the points nearest the plane's normal through it.
+- Risk: the `card` factor reads the reconstruction at the card's pixels, which are blanked grey before any model sees the photo | Verify: replay of the first 2-view captures with a card and depth, comparing the `card` factor with the `scaled` one | If wrong: the factor is read from the surface pixels beside the card instead.
 - Risk: Vision's rectangle detector misses a card on a patterned table, or returns a plate mat | Verify: device check 16 | If wrong: `CardPose`'s checks already reject a wrong rectangle; a missed card leaves `card` not worked out, and its face unblanked in the photo, which check 16 counts.
 - Assumption: ImageIO decodes one HEIC to the same pixels on the phone and the Mac closely enough for [training 8.2](../training/requirements.md#8.2). Replay with a bundle's own models reads the recorded scores, so the assumption matters only when a model is run again.
 
@@ -849,7 +854,7 @@ Package tests use Swift Testing and run on macOS with `swift test`. Fixtures are
 | `RestingSurface` | A tilted plane is recovered to 0.1 mm and 0.1°; a plate on a table gives the plate, not the table; a ring with four empty sectors falls to the outer ring and reports `surrounding`; neither ring sufficient gives `noSurface`; a residual of 20 mm passes and just above refuses; outliers on 20 % of the ring do not move the plane by 1 mm. |
 | Scale | `scaled` recovers a known factor from a reconstruction shrunk by it; `CardPose` recovers a card's plane at 25, 35 and 50 cm and at 20° of tilt to 1 mm, and rejects a square, a tilted card and one cut by the frame; `stereo` recovers a known factor from 20 points and is not worked out from 19. |
 | `StereoPoints` | Two rendered views of a textured plane and box, 25° apart: at least 20 points, each within 2 mm of its true depth; a blank scene places none; the same input gives byte-equal output. |
-| `HeightGrid` | A hemisphere, a box and a cone on a plane each give their volume to 2 % from 25, 35 and 50 cm; two touching foods share no cell and sum to the whole; nothing below the plane counts; in 2-view a box wider than its oblique outline loses exactly the part outside it; a food absent from the oblique mask keeps its 1-view volume and is noted. Property tests over seeded random scenes: the carve never increases a volume; scaling the depth image and its factor together by k multiplies every volume by k³; the same input gives byte-equal volumes. |
+| `HeightGrid` | A hemisphere, a box and a cone on a plane under the lens each give their volume to 2 % from 25, 35 and 50 cm, and a box 10 cm off the axis to 8 %; two touching foods share no cell and sum to the whole; nothing below the plane counts; in 2-view a box wider than its oblique outline loses exactly the part outside it; a food absent from the oblique mask keeps its 1-view volume and is noted. Property tests over seeded random scenes: the carve never increases a volume; in 1-view, scaling the depth image, its factor and the cell size together by k multiplies every volume by k³; the same input gives byte-equal volumes. |
 | Methods | Each row of the method table: worked out and chosen exactly when it says, for depth usable and not, 1-view and 2-view, card present and not; `depth` falls back to `scaled` only at pixels with no reading; `own` may be chosen at the threshold and not just below. |
 | `EstimateOrder` | The default when the file or the path is absent; the user's order replaces it for both paths, drops blends and remote entries, and appends methods it lacks; the first allowed entry is chosen and remote entries are passed over; a method outside the order is recorded and never chosen; a blend needs all its methods and gives their weighted mean of calibrated volumes; each refusal of the volume step in its order. |
 | `StandardConfidence` | Each row of the table of 6.2 at its boundaries; the tier from a bound at 10, 20 and 40 g and from the value at 0.75, 0.50 and 0.20; a remote answer applied takes its entry's bound or no tier. |

@@ -151,7 +151,7 @@ A cascade makes removal complete by structure: a new record type that names its 
 
 **Positive:**
 
-- Nothing of a deleted record survives in the database, its files or its free pages, even after a crash.
+- Nothing of a deleted record survives in the database, its free pages or, once the checkpoint that follows the deletion has run, its write-ahead log; its files go at the latest at the next launch.
 - The database is a fraction of the size, and deleting readings by date is about twenty times faster on the Mac.
 
 **Negative:**

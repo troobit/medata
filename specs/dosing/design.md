@@ -36,8 +36,7 @@ The `Dosing` module of `MedataKit` depends on `Platform` and `Records`, and on G
 public struct DoseSources: Sendable {
     /// Current glucose at an instant, of any age (glucose 8.1). Dosing applies its own 30-minute limit (4.1).
     public var currentGlucose: @Sendable (Database, Date) throws -> GlucoseReading?
-    /// Every stored meal and intake whose time is in the interval, with its displayed carbohydrate total.
-    public var carbohydrateEvents: @Sendable (Database, DateInterval) throws -> [CarbohydrateEvent]
+
 }
 ```
 
@@ -46,12 +45,12 @@ Both functions take the `Database` of the read in progress, so one transaction s
 | Dosing needs | From | Form |
 | --- | --- | --- |
 | Insulin and activity events and glucose readings in a time window, each with its identity, time and stored zone offset ([records 1.7](../records/requirements.md#1.7)) | `Records` | Queries Dosing calls directly, each taking a `Database` |
-| `insertInsulin(_:in: Database)`, which writes one insulin event inside the caller's transaction and returns its identity | `Records` | Called by `InsulinDoseSaver` and `ScheduledDoseStore.log` |
+| `HandEntry.insulin(units:kind:product:time:)` for the draft and `EventLog.insert(_:in:)` to write it inside the caller's transaction, returning the event | `Records` | Called by `InsulinDoseSaver` and `ScheduledDoseStore.log`; the saver passes the product name it reads from the insulin settings |
 | The tables `event` (unique `id`) and `reading` (primary key `seq`), rows removed by SQL `DELETE` with foreign keys on; events read by type and time from an index | `Records` | Dosing's foreign keys and trigger (Data Models) |
 | The entry sheet opened with a time, a schedule to adjust or a `no bolus recorded` subject | `Records` (the Entry page) | `EntryPrefill`, below |
 | Current glucose at any instant ([glucose 8.1](../glucose/requirements.md#8.1)) | `Glucose`, through `MedataKit` | `DoseSources.currentGlucose` |
 | The target range's lower bound ([glucose 9.1](../glucose/requirements.md#9.1)) | `Glucose`, through `MedataKit` | `HomeDosing.lowerBound`, set at launch and on every change |
-| A meal's displayed total in whole grams, absent where the meal has none | `Estimation`, through `MedataKit` | `DoseSources.carbohydrateEvents` |
+| A meal's displayed total in whole grams, absent where the meal has none | `Records`: the meal event's `value`, which estimation keeps current | Read with the other events |
 | A meal's tier and markers | `Estimation` | Parameters of `DosePill` and the working sheet, supplied by the review and meal detail pages |
 
 ### Pages and shared elements
@@ -171,7 +170,7 @@ public struct DoseWorking: Equatable, Codable, Sendable {
     public var reference: LocalInstant
     public var coverage: Coverage?                 // grams, band, ratio, ratioIsDefault, units
     public var reduction: Reduction                // percent, lookbackHours, activities (id, kind, time), units
-    public var correction: Correction              // reading (id, value, time, provenance)?, target?, band, sensitivity?, absent: [AbsentInput], units
+    public var correction: Correction              // reading (seq, value, time, provenance)?, target?, band, sensitivity?, absent: [AbsentInput], units
     public var remaining: Remaining                // items (bolus id, units, time, fraction), units
     public var uncovered: Uncovered                // items, units
     public var unbolused: [Unbolused]              // id, grams, time
@@ -236,7 +235,7 @@ The windows are bounded, so the read does not grow with the number of events sto
 }
 ```
 
-- **Live (6.6, 1.7).** The model holds a `ValueObservation` over `load`. `working` is recalculated when the observation delivers (an event or a setting changed), when `subject` is set (no database read; the pure function runs on the held context), and, for `.present`, at each minute so the curve advances. It writes nothing.
+- **Live (6.6, 1.7).** The model holds a `ValueObservation` over `load` and listens to `InsulinSettingsStore.changes()`. `working` is recalculated when either delivers (a record or a setting changed), when `subject` is set (no database read; the pure function runs on the held context), and, for `.present`, at each minute so the curve advances. It writes nothing.
 - **Reference (Q20, Q24).** With `.present` the reference is the moment of calculation in the device's zone, while the subject keeps the time its form shows, so a backdated entry takes its ratio from the entered time. With `.at` the reference is the record's time with its stored offset.
 - **Given (6.5).** `given` is the sum of the loaded boluses within 45 minutes either side of the reference, or nil with none.
 - **No dose (6.2).** A nil `working` draws no pill.
@@ -320,7 +319,7 @@ The Entry page's `SaveButton` calls `save` for every new insulin dose. It is one
 
 | Order | Step | Criteria |
 | --- | --- | --- |
-| 1 | `Records.insertInsulin` with the units, kind, time and the product name set for the kind. | [records 5.2](../records/requirements.md#5.2) |
+| 1 | `EventLog.insert` of `HandEntry.insulin` with the units, kind, time and the product name set for the kind. | [records 5.2](../records/requirements.md#5.2) |
 | 2 | Where the kind is bolus and `opening.working` is present, insert the snapshot and its names. Where a record it names is not in the database, no snapshot is stored. | 9.1, 9.3, 13.4 |
 | 3 | Where `adjust` is set and still outstanding, log it: link row and `logged_through`. | 11.6 |
 | 4 | Otherwise run `ScheduleMatcher`. A match under 11.9 is logged in this transaction; a candidate under 11.10 is returned as `.ask` and nothing is written for it. | 11.9, 11.10 |
@@ -365,7 +364,7 @@ There is no occurrence table. An occurrence is a schedule and a due instant, and
 
 ```swift
 public struct ScheduledDoseStore: Sendable {
-    public func all(_ db: Database) throws -> [ScheduledDose]
+    public func all() -> [ScheduledDose]                 // UserDefaults key `dosing.schedules`, one JSON array
     public func add(_ s: ScheduledDose) throws           // throws at four (11.1)
     public func update(_ s: ScheduledDose) throws        // sets effectiveFrom when isOn becomes true or minuteOfDay changes
     public func delete(_ id: UUID) throws
@@ -375,7 +374,7 @@ public struct ScheduledDoseStore: Sendable {
 }
 ```
 
-`log` is one transaction: check `outstanding`, `Records.insertInsulin` with the schedule's units and kind as they stand, the product name for the kind and the instant passed in, then the link row holding the schedule and the due instant, then `loggedThrough` (11.5). A throw leaves all three undone (11.7). The due instant is read by nothing in `DoseCalculator`.
+`log` is one transaction: check `outstanding`, insert the insulin event (`HandEntry.insulin`, `EventLog.insert`) with the schedule's units and kind as they stand, the product name for the kind and the instant passed in, then the link row holding the schedule and the due instant (11.5). A throw leaves both undone (11.7). After the commit it writes `loggedThrough` to the schedule. An occurrence counts as logged when `loggedThrough` reaches its due instant or a link row holds that due instant, so an app that stopped between the two writes shows no card for a dose already logged. The due instant is read by nothing in `DoseCalculator`.
 
 `ScheduleMatcher.match(dose:schedules:now:zone:) -> Match` is pure. For each schedule that is on and of the dose's kind it considers the outstanding occurrence and the next one due and not yet logged:
 
@@ -436,12 +435,13 @@ Permission is requested by `requestPermissionIfUndetermined` when a scheduled do
 
 ```swift
 public struct InsulinSettingsStore: Sendable {
-    public func read(_ db: Database) throws -> InsulinSettings
+    public func read() -> InsulinSettings                 // UserDefaults key `dosing.settings`, one JSON value
+    public func changes() -> AsyncStream<Void>
     public func set<V: RangedSetting>(_ keyPath: WritableKeyPath<InsulinSettings, V>, to value: V.Raw) throws
 }
 ```
 
-Each setting is a small type with a failable initialiser that holds its range; `set` throws on a value outside it before any write, and the row keeps what it had (10.4). A write touches the settings tables only (10.5).
+Each setting is a small type with a failable initialiser that holds its range; `set` throws on a value outside it before any write, and the stored value stays as it was (10.4). A write touches `dosing.settings` only (10.5). Settings and schedules are in `UserDefaults`, not the database (owner's decision of 2026-12-12, `docs/agent-notes/records-design-inputs.md`), so a build that recreates the database keeps them.
 
 | Setting | Range | Until set | Criteria |
 | --- | --- | --- | --- |
@@ -465,7 +465,7 @@ public enum Lows {
                             dismissals: [Date], now: Date) -> [UnansweredLow]
 }
 public struct UnansweredLow: Equatable, Sendable {
-    public var firstReading: UUID
+    public var firstReading: Int64                 // the reading's `seq`
     public var time: Date, lastReading: Date
     public var entryTime: Date           // the time the entry sheet opens with (15.3)
 }
@@ -484,23 +484,9 @@ public struct UnansweredLow: Equatable, Sendable {
 
 ## Data Models
 
-Dosing's tables are in `medata.sqlite`, created by `DosingSchema.create`, which `MedataKit` lists after Records' schema function. Instants are integer milliseconds in UTC; identities are UUID text. Values with one decimal place are stored as integer tenths.
+Dosing's tables hold only what belongs to records; they are in `medata.sqlite`, created by `DosingSchema.create`, which `MedataKit` lists after Records' schema function. Its settings and schedules are in `UserDefaults` (below). Instants are integer milliseconds in UTC; identities are UUID text. Values with one decimal place are stored as integer tenths.
 
 ```sql
-CREATE TABLE insulin_settings (
-  id INTEGER PRIMARY KEY CHECK (id = 1),
-  bolus_product TEXT NOT NULL, basal_product TEXT NOT NULL,
-  target_tenths INTEGER,
-  lookback_hours INTEGER NOT NULL,
-  usual_start_minute INTEGER, usual_end_minute INTEGER, usual_grams INTEGER,
-  reminder_interval_minutes INTEGER NOT NULL, reminder_repeats INTEGER NOT NULL
-);
-CREATE TABLE band_setting (band TEXT PRIMARY KEY, ratio_tenths INTEGER, sensitivity_tenths INTEGER);
-CREATE TABLE activity_reduction (kind TEXT PRIMARY KEY, percent INTEGER NOT NULL);
-CREATE TABLE scheduled_dose (
-  id TEXT PRIMARY KEY, minute_of_day INTEGER NOT NULL, units INTEGER NOT NULL,
-  kind TEXT NOT NULL, is_on INTEGER NOT NULL, effective_from INTEGER, logged_through INTEGER
-);
 CREATE TABLE insulin_schedule_link (
   event_id TEXT PRIMARY KEY REFERENCES event(id) ON DELETE CASCADE,
   schedule_id TEXT NOT NULL, due INTEGER NOT NULL
@@ -522,24 +508,29 @@ CREATE TRIGGER dose_snapshot_named_deleted AFTER DELETE ON dose_snapshot_name
 BEGIN DELETE FROM dose_snapshot WHERE event_id = OLD.snapshot_id; END;
 CREATE TABLE low_dismissal (
   reading_seq INTEGER PRIMARY KEY REFERENCES reading(seq) ON DELETE CASCADE,
-  value TEXT NOT NULL, time INTEGER NOT NULL
+  time INTEGER NOT NULL            -- a row is a `noeat` choice (15.4)
 );
 ```
 
 | Table | Notes | Criteria |
 | --- | --- | --- |
-| `insulin_settings` | One row, seeded with the defaults of the settings table. | section 10 |
-| `band_setting` | Four rows seeded with both columns null. A null ratio is the `default` of 7.2. | 2.4, 4.3 |
-| `activity_reduction` | A row only for a kind the user has set; no row is 0 per cent. | 3.1 |
-| `scheduled_dose` | Seeded with 15 U basal at 450 and 1170 minutes, both off. Seeding is in the schema function, which runs only when the database is created, so a deleted seed stays deleted. | 11.1, 11.2 |
+
+
 | `insulin_schedule_link` | The due time and schedule kept beside an insulin event. `schedule_id` is not a foreign key, so the row outlives its schedule. It goes with its insulin event. | 11.5, 13.1, 13.3 |
 | `dose_snapshot` | `working` is the `DoseWorking` as JSON, written once; no code path updates the table. It holds every item of 9.2: the rule's version, the subject, the reference instant, band, ratio and its default flag, the reading, target and sensitivity, the reduction with its lookback and activities, the two sums with their items, every term, the absent inputs, the assumed items, the result and the suggested dose. | 9.1, 9.2, 9.4, 9.5, 10.5, 14.4 |
 | `dose_snapshot_name` | One row per meal, intake, activity and bolus the snapshot holds the identity of: the subject, the reduction's activities, and the stored items of both sums. Deleting any of them removes the name row by cascade, and the trigger removes the snapshot whole; the insulin event the snapshot belongs to and every other record are untouched. The glucose reading is named by `dose_snapshot.reading_seq`, whose cascade removes the snapshot directly. | 13.1, 13.4 |
-| `low_dismissal` | `value` is `noeat`; `time` is the first reading's. It goes with that reading by cascade. | 15.4 |
+| `low_dismissal` | A row is one `noeat` choice; `time` is the first reading's. It goes with that reading by cascade. | 15.4 |
 
 Deletion needs no call from Records into Dosing: the foreign keys and the trigger run inside `RecordDeletion`'s transaction, singly or in bulk ([records design](../records/design.md)). Editing an insulin event touches none of these tables (9.4, 9.5).
 
-The export archive ([records 12.1](../records/requirements.md#12.1)) takes all eight tables. Dosing keeps nothing in `UserDefaults`, the App Group container or the Keychain, and writes no files.
+All four tables are `records` in `SchemaCatalogue`, and the export archive takes them ([records 12.1](../records/requirements.md#12.1)).
+
+| `UserDefaults` key | Holds | Criteria |
+| --- | --- | --- |
+| `dosing.settings` | `InsulinSettings`: the two product names, the correction target, the lookback, each band's ratio and sensitivity (absent until set), each activity kind's reduction, the usual meal, the reminder interval and repeats | section 10; 2.4, 3.1, 4.3, 14.1 |
+| `dosing.schedules` | The scheduled doses, each with its id, minute of day, units, kind, on or off, `effectiveFrom` and `loggedThrough`. Written with the two seeded doses (15 U basal at 07:30 and 19:30, both off) when the key is absent and never otherwise, so a deleted seed stays deleted | 11.1, 11.2 |
+
+Dosing supplies both to the export as `ExportSetting` rows. It keeps nothing in the App Group container or the Keychain, and writes no files.
 
 `DoseRule.version` identifies the rule of sections 1 to 5 and is written to every snapshot (9.6). Any change to what `DoseCalculator.calculate` returns for the same inputs raises it; the golden test below fails until it is raised.
 
@@ -561,8 +552,8 @@ The export archive ([records 12.1](../records/requirements.md#12.1)) takes all e
 
 ## Risks and Assumptions
 
-- Risk: with 1,000,000 events, `Delete All Records…` runs the two cascades and the trigger once per event and misses [records 10.12](../records/requirements.md#10.12) | Verify: the performance test below | If wrong: Records' bulk delete calls one set-based clean-up function that `MedataKit` passes in from Dosing, and the per-row trigger is dropped.
-- Risk: the dose read misses 300 ms at 1,000,000 events (6.6) | Verify: the performance test below, on the reference device | If wrong: the observation is narrowed to the insulin, meal, intake and activity types and the glucose read is refreshed on the minute tick.
+- Risk: the cascades and the trigger make `Delete All Records…` miss [records 10.12](../records/requirements.md#10.12) | Verify: Records' delete-all device check, run with 1,000 snapshots stored | If wrong: it is Records' risk to resolve ([records design](../records/design.md)); Dosing adds no clean-up of its own.
+- Risk: the dose read misses 300 ms at 1,000,000 readings and 20,000 other events (6.6) | Verify: the performance test below, on the reference device | If wrong: the observation is narrowed to the insulin, meal, intake and activity types and the glucose read is refreshed on the minute tick.
 - Risk: a foreign key cascade into `dose_snapshot_name` does not fire the trigger | Verify: the deletion tests below | If wrong: the trigger moves to `BEFORE DELETE ON event`.
 - Assumption: the notification delegate is set before the system delivers a `Log` response at a background launch; `MedataApp.init` is early enough.
 
@@ -587,9 +578,9 @@ Package tests use Swift Testing and run on macOS with `swift test`. The clock, t
 | `ScheduleClock`, `ScheduledDoseStore` | Seed rows (11.2); one test per row of the rules table; clock-change days; a zone change. A property test drives seeded random sequences of switch, retime, log, delete-dose and clock advance and checks: at most one outstanding per schedule; a logged occurrence is never outstanding again; `log` on one not outstanding writes nothing (11.4, 11.5, 13.2). |
 | `ScheduleMatcher` | The 60-minute and 6-hour edges; another kind never matches; nearest of several; a dose logs at most one occurrence (11.9 to 11.11). |
 | `ReminderPlan`, `ReminderScheduler` | The plan never exceeds 64 and covers the days of 12.6 for every combination of 1 to 4 schedules and 0 to 12 repeats; reminders stop before the next due instant; an early-logged occurrence has none; against a fake centre, refresh removes pending and delivered reminders of an ended occurrence and leaves the rest (12.1 to 12.3); a failed `Log` leaves the pending set unchanged (12.5); content has a title and nothing else but the sound (12.1, 12.7). |
-| `InsulinSettingsStore` | Each range's edges; a rejected value leaves the row as it was (10.4); a settings write changes no other table (10.5); clearing the target, a sensitivity and the usual meal. |
+| `InsulinSettingsStore` | Each range's edges; a rejected value leaves the setting as it was (10.4); a settings write changes nothing else (10.5); clearing the target, a sensitivity and the usual meal. |
 | `Lows` | Runs split at 60 minutes; answered by a meal and by an intake above 0 g, not by one of 0 g; the 30-minute and 24-hour edges; dismissal by time survives a change of bound; deleting the first reading removes the `noeat` row (15.1 to 15.6). |
-| Performance | With 1,000,000 events: the dose read and calculation; `Delete All Records…` with 1,000 snapshots. Timed on macOS as a guard; the limits are checked on the phone. |
+| Performance | With 1,000,000 readings and 20,000 other events: the dose read and calculation; `Delete All Records…` with 1,000 snapshots. Timed on macOS as a guard; the limits are checked on the phone. |
 
 App tests run on the simulator with a Debug stub build.
 
@@ -609,7 +600,7 @@ Checked on the phone once the app is built:
 - A reminder set in one time zone fires at the same local time after the zone changes with the app not running.
 - With four schedules on and a repeat count of 12, the pending count is 64 or fewer and a day of reminders arrives.
 - The permission request appears when a scheduled dose is first switched on, and not before.
-- A suggested dose follows a new reading, a saved dose and a changed ratio within 300 ms with 1,000,000 events stored (6.6).
+- A suggested dose follows a new reading, a saved dose and a changed ratio within 300 ms with 1,000,000 readings and 20,000 other events stored (6.6).
 - `Delete All Records…` with snapshots stored meets [records 10.12](../records/requirements.md#10.12).
 
 ## Not yet designed

@@ -140,7 +140,6 @@ Keychain generic passwords in the access group shared with `MedataWidgets`, acce
 public protocol DeveloperCollector: Sendable {
     func collectedBytes() -> Int64
     func delete(meal: UUID) throws              // called when a meal is deleted
-    func mealsWithFiles() -> [UUID]             // for the launch sweep (records design)
     func deleteAll() throws
 }
 ```
@@ -175,11 +174,11 @@ public enum LogField { case id(UUID), count(Int), ms(Int), flag(Bool), code(Stri
 | Toolchain | The newest released Xcode and the Swift compiler it ships, at every build (Xcode 27.2 and Swift 6.4.2 on 2026-12-04). `swift-tools-version`, the Swift language mode and the deployment target are set to the newest that toolchain offers, in the app, the widgets and the package alike. Complete strict-concurrency checking is on; the app target defaults to `MainActor` isolation. A new toolchain is adopted in one change that raises all of these together. |
 | Configurations (4.1) | `Config/Debug.xcconfig`, `Config/Release.xcconfig`; no others. Distribution archives use Release. Both set `ENABLE_USER_SCRIPT_SANDBOXING = NO`, because the lint and stamp scripts read the source tree and `.git`. |
 | Stub models (4.2) | Compilation condition `MODEL_STUB`, defined only by `make debug-stub`. A build script fails a Release build in which it is defined. |
-| Model check (4.3) | A Release build phase fails with `error: bundled model <name> missing` when the segmenter, the reconstruction model or the depth-completion model is absent from `Resources/`. |
+| Model check (4.3) | A Release build phase fails with `error: bundled model <name> missing` when a model that `Config/bundled.json` lists ([training design](../training/design.md)) is absent from `Resources/`. |
 | Signing and identifiers | Team `6G974YC4Z2`, automatic signing. Bundle identifiers `rtob.MeData` (app) and `rtob.MeData.MeDataWidgets` (widgets). App Group `group.rtob.MeData`. Keychain access group `$(AppIdentifierPrefix)rtob.MeData.shared`. All are set in `Config/` and each target's entitlements file; the app and the widgets carry the same App Group and Keychain access group. Each capability spec adds the entitlements it needs. |
 | Info.plist | One per target, in `Config/`, outside the synchronised folders so it is processed once and not also copied as a resource. |
 | Stamp (5.1) | A build phase in both targets writes `Stamp.h` to the derived-files directory as a declared output. Info.plist preprocessing is on with that header as its prefix, so `MedataBuildStamp` is filled in without any tracked file changing. |
-| Lint (2.3, 2.4, 3.1, 9.2) | SwiftLint runs as a build phase over `Medata/`, `MedataWidgets/` and `Packages/MedataKit/Sources/`; errors fail the build. Custom rules: no colour literal or system colour outside `Tokens`; no `URLSession`, `Network`, `Data(contentsOf:)` with a remote URL, `AsyncImage` or WebKit outside `Glucose` and `RemoteEstimation`; no `identifierForVendor`, advertising identifier or `CoreLocation` anywhere. `make lint` also runs a secret scan over tracked files. |
+| Lint (2.3, 2.4, 3.1, 9.2) | SwiftLint runs as a build phase over `Medata/`, `MedataWidgets/` and `Packages/MedataKit/Sources/`; errors fail the build. Custom rules: no colour literal or system colour outside `Tokens`; no `URLSession`, `Network`, `Data(contentsOf:)` with a remote URL, `AsyncImage` or WebKit outside `LibreLinkUp` and `RemoteEstimation`; no `identifierForVendor`, advertising identifier or `CoreLocation` anywhere. `make lint` also runs a secret scan over tracked files. |
 | Commands | `make debug`, `make debug-stub`, `make release`, `make test`, `make lint`. `make test` runs `swift test` on the package and the app's tests on a simulator. |
 
 ### Navigation module
@@ -293,7 +292,7 @@ App tests run on the simulator with a Debug stub build.
 | Shell (UI test) | Tab bar shows four tabs and Capture; choosing Capture shows the cover and closing returns to the earlier tab; each link and each quick action opens its destination from a cold start and a warm start. |
 | Settings (UI test) | Rows with developer mode off and on; the Developer screen shows size and delete in both states. |
 | `SaveButton` | A throwing write leaves the surface open with its values and the failure text; success feedback follows the write. |
-| Build scripts | A Release build without either model fails with the model's name; a Release build with `MODEL_STUB` fails; the stamp matches the format and the tree stays clean. |
+| Build scripts | A Release build without a model that `Config/bundled.json` lists fails with the model's name; a Release build with `MODEL_STUB` fails; the stamp matches the format and the tree stays clean. |
 | Lint | Fixture files fail for an inline colour, for `URLSession` in a package module outside `LibreLinkUp` and `RemoteEstimation`, and for `identifierForVendor`. |
 
 Checked on the phone once the app is built: the second risk above; controls on the Lock Screen and in Control Centre; a record arriving while the phone is locked is stored (1.5); the `developer/` directory carries the backup-exclusion flag.

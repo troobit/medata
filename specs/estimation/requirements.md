@@ -99,7 +99,7 @@ The tilt of the top-down photo does not gate the shutter.
 2. <a name="4.2"></a>Volume SHALL be measured upward from the resting surface; nothing below that surface SHALL count, and the height of a plate above the table SHALL NOT be counted as food.  
 3. <a name="4.3"></a>WHERE the resting surface cannot be identified, the system SHALL measure from the surface surrounding the food, SHALL record that it did, and SHALL lower confidence (6.2).  
 4. <a name="4.4"></a>In 1-view, a food's volume by a method SHALL be the volume between that method's surface and the resting surface, over the food's pixels.  
-5. <a name="4.5"></a>In 2-view, a food's volume by a method SHALL be that part of the volume of 4.4 which also lies inside the food's outline in the oblique photo; no part of the space SHALL be counted for two foods.  
+5. <a name="4.5"></a>In 2-view, a food's volume by a method SHALL be that part of the volume of 4.4 which, seen from the oblique photo, falls on food of any kind or outside the photo's frame; a part that falls on the resting surface or the background there SHALL NOT count, and no part of the space SHALL be counted for two foods.  
 6. <a name="4.6"></a>In 2-view, a food seen only in the top-down photo SHALL be measured from that photo alone and SHALL lower confidence (6.2); a food seen only in the oblique photo SHALL NOT be measured.  
 7. <a name="4.7"></a>A liquid's volume by a method SHALL be the volume between its surface and the resting surface where the method gives that surface; otherwise the liquid SHALL be left out of the estimate.  
 8. <a name="4.8"></a>A solid food's volume by a method SHALL be the volume that method measures multiplied by the calibration factor that [training](../training/) supplies for that food and that method; a food with no factor for the method, and every liquid, SHALL use 1.  
@@ -123,7 +123,7 @@ The tilt of the top-down photo does not gate the shutter.
 | --- | --- | --- | --- | --- |
 | `depth` | The surface depth measures; at a food pixel with no depth reading, the surface of `scaled` | depth | depth is usable | worked out |
 | `fused` | The completed surface (4.20) | depth | depth is usable | worked out |
-| `scaled` | The reconstruction | set so that its heights above the resting surface agree with depth over the food area | depth is usable | worked out |
+| `scaled` | The reconstruction | set so that its distances from the camera agree with depth over the food area | depth is usable | worked out |
 | `card` | The reconstruction | the card (4.15) | 2-view, and a card is found in the top-down photo | worked out |
 | `stereo` | The reconstruction | set so that it agrees with the points placed from the two photos (4.21) | 2-view, and 4.21 placed 20 or more points | worked out |
 | `own` | The reconstruction | the reconstruction's own | always | its scale is reliable (4.14) |

@@ -20,7 +20,7 @@
   - Keep the event log open to further kinds of personal data (docs/drivers.md): a new kind of record is a new event type, with no change to existing ones
   - The export is a plain archive; Medata has no dependency on medreg
   - [x] 2.1. requirements.md approved
-  - [ ] 2.2. design.md approved
+  - [x] 2.2. design.md approved
   - [ ] 2.3. tasks.md approved
 
 - [ ] 3. glucose spec
@@ -32,7 +32,7 @@
   - Adopt and update the existing direct-sensor work instead of starting again: ~/repos/medata/specs/data/cgm-direct/ (requirements, design, prerequisites, tasks, decisions), ~/repos/medata/docs/agent-notes/libre3-direct-ble.md (feasibility), ~/repos/medata/docs/research/libre-rea.md. It splits the work into a Bluetooth heartbeat that wakes the cloud fetch (proven) and on-device decryption of the value. Those notes say on-device decryption is blocked; it is not: the tools for it are in hand, and what remains is the instruction and process for it
   - Glucose values are read from the Libre sensor directly; _source/integrations.md section 6 describes only a wake signal and is not the rule
   - [x] 3.1. requirements.md approved
-  - [ ] 3.2. design.md approved
+  - [x] 3.2. design.md approved
   - [ ] 3.3. tasks.md approved
 
 - [ ] 4. dosing spec
@@ -42,7 +42,7 @@
   - Dosing parameters are typed by the user in Settings; no import
   - Open: the default time offered for carbohydrate entered from the low line (dosing 15.3) is the low's first reading. Find from published evidence whether the low's start, its lowest reading or some minutes before glucose turns up is the better default; record the source in docs/references.md and change 15.3 if it differs. Closed when 15.3 cites its source
   - [x] 4.1. requirements.md approved
-  - [ ] 4.2. design.md approved
+  - [x] 4.2. design.md approved
   - [ ] 4.3. tasks.md approved
 
 - [ ] 5. estimation spec
@@ -56,7 +56,7 @@
   - Shape models (estimation decision Q36): the design names an open-weight monocular depth model, served by the model host first, and Prompt Depth Anything Small as the depth-completion model, bundled as published; replay the `research` depth bundles through it on the Mac before the design names it. The `research` branch's training and export tooling fine-tunes both on the corpus
   - Open: 2-view on a phone with no depth sensor still requires a card (2.1); `stereo` may stand in for it only once weighed captures compare the two
   - [x] 5.1. requirements.md approved
-  - [ ] 5.2. design.md approved
+  - [x] 5.2. design.md approved
   - [ ] 5.3. tasks.md approved
 
 - [ ] 6. training spec
@@ -67,7 +67,7 @@
   - Decide in its requirements phase whether the field loop needs its own sub-folder
   - Confirm for each dataset in 2.8 that it can be downloaded (Food201's published address refused a download on 2026-12-08); licences are recorded as found (2.4, 2.7)
   - [x] 6.1. requirements.md approved
-  - [ ] 6.2. design.md approved
+  - [x] 6.2. design.md approved
   - [ ] 6.3. tasks.md approved
 
 - [ ] 7. Close the rewrite

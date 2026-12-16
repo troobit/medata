@@ -29,7 +29,7 @@ Departures from [platform 10.1–10.4](../platform/requirements.md#10.1): none. 
 
 | Step | Mechanism | Criteria |
 | --- | --- | --- |
-| Write | Every insert, update and delete of an event or a reading goes through `EventLog`, inside a GRDB write transaction the caller supplies. A caller that writes several things (a meal with its estimate, an insulin dose with dosing's own rows) does so in that one transaction. | 1.5 |
+| Write | Every insert, update and delete of an event or a reading goes through the one `EventLog` that `MedataApp.init` creates and gives to every writer (the entry sheet, glucose's ingestor, dosing's savers, `recordMeal`, `RecordDeletion`), inside a GRDB write transaction the caller supplies. A caller that writes several things (a meal with its estimate, an insulin dose with dosing's own rows) does so in that one transaction. | 1.5 |
 | Announce | `EventLog` collects what a transaction touched (streams and the span of event times) and, from `Database.afterNextTransaction(onCommit:)`, sends one `EventChange` to every subscriber of `changes()`. A rolled-back transaction sends nothing. | 1.4, 1.5 |
 | Read | Each surface holds a model that subscribes to `changes()` and re-reads only what the change's span and streams touch. Reads run on a pool reader, off the main actor. | 1.4 |
 | Day and zone | The models also listen for `NSCalendarDayChanged` and `NSSystemTimeZoneDidChange` and rebuild their periods and day boundaries. | 1.3, 1.6 |
@@ -37,6 +37,7 @@ Departures from [platform 10.1–10.4](../platform/requirements.md#10.1): none. 
 Rules that follow:
 
 - Foreign keys are on. A table that holds something belonging to a record names its owner with `REFERENCES event(id) ON DELETE CASCADE` or `REFERENCES reading(seq) ON DELETE CASCADE`, so deleting the record removes it (set-wide Decision 4). No module removes another's rows.
+- Identities are stored as text: every `UUID` is bound as its `uuidString`, in every module, so a foreign key and a lookup always compare like with like.
 - Any module may observe `event` and `reading` with a GRDB `ValueObservation`. Records' own surfaces use `changes()`, because it carries the span that tells them which days to reload.
 - A module that changes what a row shows about an event without changing the event's own columns calls `EventLog.touch(_:in:)` in the same transaction, so the change is announced.
 - `Records` never calls another module. Where a surface needs another module's value (a product name, the target range, a meal's markers), the app target reads it from its owner and passes it in.
@@ -48,7 +49,7 @@ The bounded surfaces never read a whole table. The bounds are stated for 1,000,0
 | Criterion | Operation | Query shape | Rows read |
 | --- | --- | --- | --- |
 | 9.8 | First Records rows | Day pages: one seek per listed stream for the latest day holding a record, then that day's events from `event_stream_time` and its readings from `reading_kind_time`; repeated until 50 rows are built | At most 1,440 reading index entries and that day's events, per day page |
-| 10.12 | Count in `Delete by Date…` | `SELECT COUNT(*) … WHERE time >= ? AND time < ? AND seq <= ?` on each table, answered from `event_time` and `reading_time` alone | The index entries in the date range |
+| 10.12 | Count in `Delete by Date…` | `SELECT COUNT(*) … WHERE time >= ? AND time < ? AND seq <= ?` on `event`, answered from `event_time`, and the same on `reading` with `kind IN ('cgm', 'bgl')`, answered from `reading_kind_time` | The index entries in the date range |
 | 10.12 | `Delete All Records…` | `DELETE FROM reading WHERE seq <= ?` and `DELETE FROM event WHERE seq <= ?`; the cascades remove what belongs to each row | Every row and its dependents |
 | 11.14 | Graph period | `SELECT time, value FROM reading WHERE kind = 'cgm' AND time >= ? AND time < ? ORDER BY time`, answered from `reading_kind_time` alone; the other series from `event_stream_time` | 45,000 index entries for the month, plus the month's other records |
 
@@ -106,6 +107,7 @@ public struct EventLog: Sendable {
     public func insert(_ drafts: [EventDraft], in db: Database) throws
     public func update(_ event: Event, in db: Database) throws       // time, value, kind, detail only
     public func touch(_ id: UUID, in db: Database) throws
+    @discardableResult public func delete(_ scope: DeletionScope, in db: Database) throws -> Int   // both tables; announced like any write
     @discardableResult public func insert(_ readings: [ReadingDraft], in db: Database) throws -> [Reading]
     public func update(_ reading: Reading, in db: Database) throws   // time and value only
     public func readings(kind: String?, from: Date, to: Date, in db: Database) throws -> [Reading]
@@ -176,7 +178,7 @@ struct EntryConfiguration {
 | Topic | Design | Criteria |
 | --- | --- | --- |
 | Modes | The four modes are carbohydrate, insulin, glucose and activity. `EntryMode.intake` is carbohydrate mode showing the preset list and `EntryMode.carbohydrate` is carbohydrate mode showing the amount form; `Enter amount` moves from the first to the second. The mode menu lists four items and its carbohydrate item selects `.intake`. | 2.1, 3.1 |
-| Presentation | `RootTabs` presents `EntryPage(.init(mode:))` for the router's entry surface, with the mode bound to `router.setEntryMode`. A page that opens the sheet on a record or with a time presents the same `EntryPage` through `.pageSheet`, with the mode held by the sheet. | 2.1, 8.1 |
+| Presentation | `RootTabs` presents `EntryPage` for the router's entry surface, with the mode bound to `router.setEntryMode`. Its `EntryConfiguration` is built from dosing's `EntryPrefill` ([dosing design](../dosing/design.md)) where one is set: a time for the low line's carbohydrate entry, and opening units with their source line for insulin. That is the one route by which an opener sets a time. Records presents the same `EntryPage` through `.pageSheet` only to edit a record. | 2.1, 8.1 |
 | Editing | Records presents `EntryPage` with `editing` set. The page shows that record's form filled from the event, and omits the mode menu, the preset list and the preset action. | 8.1, 8.3 |
 | Time | A compact `DatePicker` with range `...Date.now`. The form keeps `timeTouched`. A new record saves at `Date.now` read inside the save action unless `timeTouched` or `configuration.time` is set; an edit saves the stored time unless `timeTouched`. | 2.2, 8.2 |
 | Number pad | The insulin and glucose forms focus their `NumberField` as they appear. | 2.3 |
@@ -208,7 +210,7 @@ public struct Preset: Identifiable, Equatable, Sendable {
 public struct Presets: Sendable {
     public init(defaults: UserDefaults = .standard)
     public func all() -> [Preset]
-    public func save(_ preset: Preset)                              // insert or replace by id
+    public func save(_ preset: Preset) throws                       // insert or replace by id
     public func delete(_ id: UUID)
     public func changes() -> AsyncStream<Void>
     public static let starting: [Preset]                            // the three presets of 4.6
@@ -255,13 +257,13 @@ public enum Timeline {
 | --- | --- | --- |
 | Paging | `RecordsModel` holds loaded days, newest first. To extend, it calls `latestListedTime(before:)` with the start of its oldest day, which runs `SELECT time … WHERE stream = ? AND time < ? ORDER BY time DESC LIMIT 1` once per listed stream, and loads the day holding the latest result. Days with nothing listed are never loaded. The first load repeats until 50 rows exist or history ends; later loads run as the list nears its end. | 9.1, 9.8 |
 | Day read | Two reads in one snapshot: the day's events for the listed streams from `event`, and `SELECT seq, time, value, kind` from `reading_kind_time` for whichever of `bgl` and `cgm` is listed. | 9.1, 9.8 |
-| Runs | `Timeline.rows` merges the two lists by `(time, seq)` descending. Each maximal stretch of two or more consecutive readings becomes a `run`; a lone reading is a `reading` row. A day page never spans midnight, so no run does. | 9.3 |
+| Runs | `Timeline.rows` merges the lists by `(time, seq)` descending. Each maximal stretch of two or more consecutive `cgm` readings becomes a `run`; a lone `cgm` reading is a `reading` row, and a `bgl` reading is always its own row and ends a run like any other record. A day page never spans midnight, so no run does. | 9.3 |
 | Open runs | `RecordsModel.opened` is a set of reading `seq`s, in memory only. Opening a run inserts every reading in it; closing removes every reading in it. A run is open when any of its readings is in the set, so it stays open as readings join it and each part stays open when it splits. | 9.4 |
 | Row identity | A row is identified by its table and `seq`; a run by the `seq` of its oldest reading, which does not change as newer readings join. | 9.4, 9.5 |
 | Changes | On an `EventChange`, the model reloads each loaded day the span touches, and loads a touched day that lies between its newest and oldest loaded days or is newer than all of them. Rows are rebuilt for those days only. | 1.4, 9.5 |
 | Scroll position | The list is a SwiftUI `List` with a bound `ScrollPosition`. When rows are inserted above the topmost visible row, the model re-applies that row's id at the top anchor in the same update, without animation. A removed top row is not restored. | 9.5 |
 | Filter | `UserDefaults` key `records.filterOff` holds the streams switched off, so the first use has all six on. A change rebuilds every day page. The filter control uses the filled variant of its symbol while the set is not empty. | 9.2 |
-| Rows | `RecordRow` takes `EventText.valueLine(event)` and the date and time. A meal's carbohydrate total is the event's `value`; its plate mass and markers are estimation's row summary for that id. A reading's value uses glucose's shared status-colour element; a run row uses none. | 9.1, 9.9 |
+| Rows | `RecordRow` takes `EventText.valueLine(event)` and the date and time. A meal's carbohydrate total is the event's `value`; its plate mass and markers are the `detail` keys estimation writes. A reading's value uses glucose's shared status-colour element; a run row uses none. | 9.1, 9.9 |
 | Taps | By row case: a meal pushes `MealDetail/`; an event or reading with `isEditable` opens the editor; a run toggles; anything else has no action. | 9.6 |
 | Empty | `ContentUnavailableView` titled `No records` when the first load builds no row. | 9.7 |
 
@@ -291,9 +293,9 @@ Every deletion in the app, of one record or of all, is `RecordDeletion.delete`; 
 | Step | Action |
 | --- | --- |
 | 1 | Read the ids of the events in scope that own files (meals), and count the rows in scope. |
-| 2 | `DELETE FROM event WHERE …` and `DELETE FROM reading WHERE …` for the scope. Every row that belongs to a deleted record goes by cascade, as its owner declared ([estimation 8.8](../estimation/requirements.md#8.8), [dosing 13.1](../dosing/requirements.md#13.1), [dosing 13.4](../dosing/requirements.md#13.4), [dosing 15.4](../dosing/requirements.md#15.4), [glucose 7.4](../glucose/requirements.md#7.4), [training 9.5](../training/requirements.md#9.5)). |
+| 2 | `EventLog.delete(scope, in:)`, which runs `DELETE FROM event WHERE …` and `DELETE FROM reading WHERE …` for the scope and announces the change. Every row that belongs to a deleted record goes by cascade, as its owner declared ([estimation 8.8](../estimation/requirements.md#8.8), [dosing 13.1](../dosing/requirements.md#13.1), [dosing 13.4](../dosing/requirements.md#13.4), [dosing 15.4](../dosing/requirements.md#15.4), [glucose 7.4](../glucose/requirements.md#7.4), [training 9.5](../training/requirements.md#9.5)). |
 
-After the commit it removes each deleted meal's files with `ArtefactStore.deleteAll(meal:)` and `DeveloperMode.deleteCollected(meal:)`, removes `tmp/export/`, and asks training's outbox to publish again, so no copy made for sharing or for a pull outlives the record. `FileSweep.run` takes `ArtefactStore.mealsWithFiles()` and each collector's `mealsWithFiles()`, and calls the same two removals for every meal that is no longer in the database; it covers an app that stopped between the commit and the removal, and a file written late for a record already deleted.
+`delete` returns when the transaction has committed, which is what the 3 seconds of 10.12 measure. It then, in the background: runs `PRAGMA wal_checkpoint(TRUNCATE)`, so the deleted content is gone from the write-ahead log as well as the freed pages; removes each deleted meal's files with `ArtefactStore.deleteAll(meal:)` and `DeveloperMode.deleteCollected(meal:)`; removes `tmp/export/`; and has training's outbox drop its snapshot, so no copy made for sharing or for a pull outlives the record. `FileSweep.run` takes `ArtefactStore.mealsWithFiles()` and removes the files of every meal that is no longer in the database; it covers an app that stopped between the commit and the removal. What developer mode collected is cleaned up by its own rows ([training design](../training/design.md)).
 
 | Topic | Design | Criteria |
 | --- | --- | --- |
@@ -308,7 +310,7 @@ After the commit it removes each deleted meal's files with `ArtefactStore.delete
 | Files | The after-commit removal and `FileSweep`. A meal's files are reachable only through its event, which is gone at commit, so nothing shows or sends them. | 10.9 |
 | Presets and settings | Presets are in `UserDefaults`, which no step touches. `SchemaCatalogue` marks each table as `records`, `settings`, `developer` or `internal`; a test fails if a `settings` table has a foreign key to `event` or `reading`. | 10.10 |
 | Failure | A throw rolls the transaction back. Records shows `Delete failed` in an alert and its rows are unchanged. A file that cannot be removed is not a failed deletion; the sweep removes it later. | 10.11 |
-| Deleted content | `PRAGMA secure_delete = ON` on every connection, so freed pages are overwritten (set-wide Decision 4). | 10.8 |
+| Deleted content | `PRAGMA secure_delete = ON` on every connection, so freed pages are overwritten, and the checkpoint above empties the write-ahead log (set-wide Decision 4). | 10.8 |
 | Progress | While `delete` runs, Records shows the system progress indicator over the list. | [platform 9.6](../platform/requirements.md#9.6) |
 
 ### Graph
@@ -370,7 +372,7 @@ public struct ExportSetting: Sendable { public let owner: String, key: String, v
 
 | Step | Action | Criteria |
 | --- | --- | --- |
-| 1 | Open a separate read-only connection to `medata.sqlite` and run `VACUUM INTO 'export/stage/medata.sqlite'`. The copy is the database at one read snapshot, holds no free pages and no write-ahead log, and is made without the writer connection. | 12.1, 12.4, 12.5 |
+| 1 | Open a separate read-only connection to `medata.sqlite` and, outside any transaction, run `VACUUM INTO 'export/stage/medata.sqlite'`. The copy is the database at one read snapshot, holds no free pages and no write-ahead log, and is made without the writer connection. | 12.1, 12.4, 12.5 |
 | 2 | On the copy: drop every table `SchemaCatalogue` marks `developer` or `internal`. | 12.4 |
 | 3 | On the copy: create `exported_setting(owner, key, value)` and insert each module's `ExportSetting`s. A module that keeps the settings 12.1 names in a `settings` table supplies none, since the table is already in the copy; one that keeps them in `UserDefaults` supplies them here. `Records` supplies the presets this way, one row for `records.presets`. No module has a credential to supply ([platform 3.1](../platform/requirements.md#3.1)). | 12.1 |
 | 4 | For each meal event in the copy, hard-link the files of `meals/<id>/` into `export/stage/meals/<id>/`, then read the live database: if the event is gone, or a link failed, delete the meal's event from the copy, where the same cascades run, and remove its staged folder. Files never change once written ([platform 1.3](../platform/requirements.md#1.3)) and a deletion removes the event before the files, so a meal that still exists after its files are linked has all of them. | 12.1, 12.5 |
@@ -391,7 +393,7 @@ meals/<meal id>/<artefact files>
 | Row | `ExportRow` runs `build` in a task. While it runs the row shows the system progress indicator and is disabled. | 12.6 |
 | Share | The archive's URL is given to `UIActivityViewController`; its completion handler, called for both completion and cancellation, calls `remove`. | 12.1, 12.7 |
 | Leftovers | `sweep` deletes `tmp/export/` whole. | 12.7 |
-| A deletion during sharing | `RecordDeletion` removes `tmp/export/` after its commit, so an archive made before a record was deleted cannot be sent after it; the share then fails and the row shows `Export failed`. | 10.9 |
+| A deletion during sharing | `RecordDeletion` removes `tmp/export/` after its commit, so an archive made before a record was deleted is gone from the app's storage; a share already handed to another app is outside Medata's reach. | 10.9 |
 | Failure | Any throw deletes `tmp/export/` and the row shows `Export failed` beneath itself. | 12.8 |
 | Writes during a build | Step 1 is a reader in write-ahead-log mode and steps 2 to 7 touch only the copy. | 12.5 |
 
@@ -425,12 +427,11 @@ CREATE TABLE reading (
     zone_offset INTEGER NOT NULL
 );
 CREATE INDEX reading_kind_time ON reading (kind, time, seq, value);
-CREATE INDEX reading_time      ON reading (time, seq);
 ```
 
 | Type | `value` | `kind` | `mark` | `detail` keys | Written by |
 | --- | --- | --- | --- | --- | --- |
-| `meal` | displayed carbohydrate total, g; NULL when the meal has none | — | — | estimation's | estimation |
+| `meal` | displayed carbohydrate total, g; NULL when the meal has none | — | — | estimation's row summary: `plate_g`, `foods`, `corrected`, `tag`, `tier` | estimation, through `EventLog.insert` and `update` |
 | `intake` | carbohydrate, g | — | `manual`, `quick add` | `protein_g`, `fat_g`, `alcohol_std` | records |
 | `insulin` | units | `bolus`, `basal` | `manual`, or dosing's for a dose it writes | `product`; dosing's | records, dosing |
 | `activity` | duration, minutes; NULL when not recorded | an `ActivityKind` | `manual` | — | records |
@@ -441,10 +442,10 @@ A reading's stream is its `kind`; an event's stream is its `type`. `reading` hol
 | --- | --- | --- |
 | `event_stream_time` | Timeline days and paging seeks, `Select All`, the Graph's bars and markers, dosing's reads by type and time | 9.8, 10.2, 11.14 |
 | `reading_kind_time` | Timeline days, `Select All`, both glucose series of the Graph without touching the table, glucose's windowed reads | 9.8, 10.2, 11.14 |
-| `event_time`, `reading_time` | The date-range count and delete | 10.4, 10.12 |
+| `event_time` | The date-range count and delete of events; readings use `reading_kind_time` | 10.4, 10.12 |
 | `event.id` (unique) | Lookup by identity; foreign keys | 1.1 |
 
-The schema function creates the two tables and four indices. Presets are not in the database (see Presets).
+The schema function creates the two tables and three indices. Presets are not in the database (see Presets).
 
 ### Other stores
 
@@ -470,10 +471,10 @@ The schema function creates the two tables and four indices. Presets are not in 
 ## Risks and Assumptions
 
 - Risk: `List` does not hold the topmost visible row in place when rows are inserted above it, and re-applying `ScrollPosition` shifts it by part of a row | Verify: the first timeline task inserts rows above a scrolled list on the simulator | If wrong: the timeline's list is a `UICollectionView` list in a representable, which corrects its content offset by the inserted height.
-- Risk: deleting 1,000,000 readings and 20,000 events through their cascades, with freed pages overwritten, takes more than 3 seconds on the phone; on the Mac the narrow table brought it under | Verify: the delete-all device check below | If wrong: for `.all` with nothing above `upTo`, tables that hold only what belongs to readings are emptied first, so the reading delete finds no dependents; and if that is not enough, `secure_delete` is set to `FAST`.
+- Risk: deleting 1,000,000 readings and 20,000 events through their cascades, with freed pages overwritten, takes more than 3 seconds on the phone. A model of this schema took 1.5 to 1.65 s on two Macs, about 1.0 s of it the readings | Verify: the delete-all device check below | If wrong: the bound of 10.12 is put to the owner with the measured time; no second delete path is added.
 - Risk: drawing a 45,000-element `Path` and the chart beneath it exceeds 300 ms on the phone | Verify: the Graph device check below | If wrong: the path is rendered once per data change into a `Canvas` with `drawingGroup`, still one element per reading.
 - Risk: `NSFileCoordinator` cannot produce an archive above 4 GB, or takes minutes for a large `meals/` | Verify: a package test zips a 5 GB staging folder on the Mac and opens it with `unzip` | If wrong: the archive is written by a zip library added to `MedataKit` in the platform design's module table.
-- Risk: `VACUUM INTO` is refused on a read-only connection | Verify: the first export test | If wrong: step 1 uses the SQLite backup API from a reader; step 5 already vacuums the copy.
+- Risk: `VACUUM INTO` cannot run inside a transaction, and GRDB's `read` opens one | Verify: the first export test | If wrong: step 1 uses the SQLite backup API, as training's outbox does; step 5 already vacuums the copy.
 - Assumption: estimation writes every artefact file of a meal before the transaction that inserts its event commits, and adds none afterwards. Export step 4 depends on it.
 - Assumption: no writer other than the entry sheet's editor changes a stored record's `time`. Deletion's date scope depends on it.
 
@@ -483,7 +484,7 @@ Package tests use Swift Testing and run on macOS with `swift test`, against data
 
 | Area | Tests |
 | --- | --- |
-| Schema | The two tables and four indices exist; foreign keys and secure delete are on for every connection; inserting an event with an unknown type, kind and `detail` key succeeds and reopening keeps it (1.2). |
+| Schema | The two tables and three indices exist; foreign keys and secure delete are on for every connection; inserting an event with an unknown type, kind and `detail` key succeeds and reopening keeps it (1.2). |
 | `EventLog` | Time is stored floored to the millisecond; the zone and offset come from the injected zone and survive `update`; `update` cannot change `mark`; `detail` keys it does not know survive an update; same-instant events read in `seq` order; a transaction of several writes yields one `EventChange` and a rollback none (1.3–1.5, 1.7, 8.2, 9.1). |
 | `HandEntry` | One parameterised test per row of its table at each boundary, inside and outside; carbohydrate 0 accepted only with alcohol; empty and `0` macros stored differently; a time one millisecond after the present moment is refused (2.2, 3.2, 5.1, 6.1, 7.1, 7.3). |
 | `NumberEntry` | `1`,`2`,`1` at one decimal reads `12.1`; delete to empty; `0` is not empty; a prefilled value is replaced by the first digit and emptied by the first delete; a digit past the maximum is discarded. A property test types seeded random keys and checks the value never exceeds the maximum and always equals a replay of the accepted keys (2.3–2.5). |
@@ -501,8 +502,8 @@ Size tests run in the same suite against one database built once by `EventSeeder
 | Criterion | Test on the Mac |
 | --- | --- |
 | 9.8 | `EXPLAIN QUERY PLAN` for the paging seek and both day reads names `event_stream_time` and `reading_kind_time` and holds no table scan and no temporary b-tree; the first 50 rows are built within 500 ms, with all streams on and with only `Meals` on. |
-| 10.12 count | The plans name `event_time` and `reading_time` as covering indices; the count for the whole span returns within 150 ms. |
-| 10.12 delete all | With three rows above `upTo`, `RecordDeletion.delete(.all)` returns within 1.5 s, the three rows remain with their `seq` and dependents, and the first timeline load afterwards builds them. |
+| 10.12 count | The plans name `event_time` and `reading_kind_time` as covering indices; the count for the whole span returns within 150 ms. |
+| 10.12 delete all | With three rows above `upTo`, `RecordDeletion.delete(.all)` returns within 2 s (it took 1.5 to 1.65 s on a model of this schema), the three rows remain with their `seq` and dependents, and the first timeline load afterwards builds them. |
 | 11.14 | The plan for both glucose reads names `reading_kind_time` as a covering index; `graphData` and `GraphSeries.build` for the padded month return within 150 ms together. |
 
 App tests run on the simulator with a Debug stub build.
