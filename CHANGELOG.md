@@ -4,6 +4,10 @@
 
 ### Added
 
+- The navigation shell: a tab bar with Home, Graph, Records and Settings and Capture as the prominent tab, the capture cover, the entry sheet, and the `.pageSheet` modifier for a page's own sheets, all driven by one `AppRouter` in the `Navigation` module (platform 6.1 to 6.6, 6.10 to 6.12).
+- The links `medata://capture`, `medata://entry/carbohydrate`, `medata://entry/insulin`, `medata://entry/glucose`, `medata://entry/activity` and `medata://graph` (platform 6.7 to 6.9).
+- The app renders dark whatever the device's appearance, with a neutral global tint (platform 9.4, 9.5).
+
 - The app skeleton: `Medata.xcodeproj` with the `Medata`, `MedataTests` and `MedataUITests` targets, the `MedataKit` package with its `Platform`, `Tokens`, `Navigation`, `Launchers`, `WidgetShared` and `MedataKit` modules, and a `Makefile` with `debug`, `debug-stub`, `release`, `test` and `lint`.
 - The build stamp `<short sha>[-dirty]-<YYYYMMDD-HHMMSS>` in the app's Info.plist, read as `BuildInfo.stamp` (platform 5.1).
 - Release build checks: a build with `MODEL_STUB` defined fails, and so does one missing a model that `Config/bundled.json` lists (platform 4.2, 4.3).

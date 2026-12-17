@@ -44,9 +44,6 @@
 		AA0000000000000000000411 /* Exceptions for "Medata" folder in "Medata" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Pages/.gitkeep,
-				Resources/.gitkeep,
-				Shared/Components/.gitkeep,
 				Shared/Formatters/.gitkeep,
 			);
 			target = AA0000000000000000000601 /* Medata */;
@@ -397,6 +394,7 @@
 		AA0000000000000000000C03 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/Medata.entitlements;
 				INFOPLIST_FILE = "Config/Medata-Info.plist";
 				INFOPLIST_PREFIX_HEADER = "$(DERIVED_FILE_DIR)/Stamp.h";
@@ -409,6 +407,7 @@
 		AA0000000000000000000C04 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/Medata.entitlements;
 				INFOPLIST_FILE = "Config/Medata-Info.plist";
 				INFOPLIST_PREFIX_HEADER = "$(DERIVED_FILE_DIR)/Stamp.h";

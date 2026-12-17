@@ -77,56 +77,56 @@ references:
 
 ## Navigation and shell
 
-- [ ] 5. Destinations and link parsing <!-- id:5wh8xsf -->
+- [x] 5. Destinations and link parsing <!-- id:5wh8xsf -->
   - Blocked-by: 5wh8xs5 (Create the Xcode project, the MedataKit package and the Makefile)
   - Stream: 1
   - Requirements: [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9)
-  - [ ] 5.1. Write tests for `Destination(url:)` <!-- id:5wh8xsg -->
+  - [x] 5.1. Write tests for `Destination(url:)` <!-- id:5wh8xsg -->
     - `medata://capture`, `medata://entry/carbohydrate`, `medata://entry/insulin`, `medata://entry/glucose`, `medata://entry/activity` and `medata://graph` parse to their destinations; `entry/carbohydrate` gives `.entry(.intake)`, the preset list.
     - `entry/intake`, a bare `entry` and unknown hosts give nil. Extra path components and query items change nothing.
     - Blocked-by: 5wh8xs5 (Create the Xcode project, the MedataKit package and the Makefile)
     - Stream: 1
     - Requirements: [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9)
-  - [ ] 5.2. Implement `AppTab`, `EntryMode`, `Destination` and `Surface` in `Navigation` <!-- id:5wh8xsh -->
+  - [x] 5.2. Implement `AppTab`, `EntryMode`, `Destination` and `Surface` in `Navigation` <!-- id:5wh8xsh -->
     - Signatures as in the design. No SwiftUI import. `Destination(url:)` reads only the host and first path component.
     - Blocked-by: 5wh8xsg (Write tests for `Destinationurl:`)
     - Stream: 1
     - Requirements: [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9)
 
-- [ ] 6. AppRouter <!-- id:5wh8xsi -->
+- [x] 6. AppRouter <!-- id:5wh8xsi -->
   - Blocked-by: 5wh8xsf (Destinations and link parsing)
   - Stream: 1
   - Requirements: [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [6.6](requirements.md#6.6), [6.10](requirements.md#6.10), [6.11](requirements.md#6.11), [6.12](requirements.md#6.12)
-  - [ ] 6.1. Write unit tests for `AppRouter` <!-- id:5wh8xsj -->
+  - [x] 6.1. Write unit tests for `AppRouter` <!-- id:5wh8xsj -->
     - One test per row of the design's `open` table.
     - Also: `tab` starts at Home and is never Capture; `open(.graph)` selects Graph and presents nothing; `didDismiss` is the only call that removes a surface; surfaces close top-down, one per `didDismiss`; removing a surface clears its holds-work flag; `setEntryMode` changes the mode that 6.12 compares against.
     - Blocked-by: 5wh8xsf (Destinations and link parsing)
     - Stream: 1
     - Requirements: [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.5](requirements.md#6.5), [6.6](requirements.md#6.6), [6.10](requirements.md#6.10), [6.11](requirements.md#6.11), [6.12](requirements.md#6.12)
-  - [ ] 6.2. Write the property test for `AppRouter` <!-- id:5wh8xsk -->
+  - [x] 6.2. Write the property test for `AppRouter` <!-- id:5wh8xsk -->
     - A seeded generator and a parameterised Swift Testing test; no library. Random sequences of `open`, `select`, `present(pageSheet:)`, `setHoldsWork` and `didDismiss`.
     - After every step: `tab` is never Capture; `surfaces` never holds both capture and entry; `open` never removes a surface that holds work; a destination deferred behind such a surface opens when it closes, and it is the most recently deferred one.
     - Blocked-by: 5wh8xsj (Write unit tests for `AppRouter`)
     - Stream: 1
     - Requirements: [6.5](requirements.md#6.5), [6.10](requirements.md#6.10), [6.11](requirements.md#6.11)
-  - [ ] 6.3. Implement `AppRouter` in `Navigation` <!-- id:5wh8xsl -->
+  - [x] 6.3. Implement `AppRouter` in `Navigation` <!-- id:5wh8xsl -->
     - `@MainActor @Observable`, signatures as in the design. `open` is a pure state transition; the first matching row of the table applies.
     - Blocked-by: 5wh8xsk (Write the property test for `AppRouter`)
     - Stream: 1
     - Requirements: [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [6.6](requirements.md#6.6), [6.10](requirements.md#6.10), [6.11](requirements.md#6.11), [6.12](requirements.md#6.12)
 
-- [ ] 7. Shell: tabs and the capture cover <!-- id:5wh8xsm -->
+- [x] 7. Shell: tabs and the capture cover <!-- id:5wh8xsm -->
   - Blocked-by: 5wh8xsi (AppRouter)
   - Stream: 1
   - Requirements: [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.6](requirements.md#6.6), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [10.1](requirements.md#10.1)
-  - [ ] 7.1. Write UI tests for the tab bar and capture cover <!-- id:5wh8xsn -->
+  - [x] 7.1. Write UI tests for the tab bar and capture cover <!-- id:5wh8xsn -->
     - The app launches to Home. The tab bar shows Home, Graph, Records and Settings, and Capture as the prominent tab.
     - Choosing Capture from each tab shows the cover with the tab bar hidden; `Close` returns to the tab that was showing, and the tab bar never shows Capture selected afterwards.
     - The app renders dark with the simulator set to light appearance.
     - Blocked-by: 5wh8xsi (AppRouter)
     - Stream: 1
     - Requirements: [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [9.4](requirements.md#9.4)
-  - [ ] 7.2. Implement `MedataApp`, `RootTabs` and empty pages <!-- id:5wh8xso -->
+  - [x] 7.2. Implement `MedataApp`, `RootTabs` and empty pages <!-- id:5wh8xso -->
     - `App/MedataApp` creates the one `AppRouter` and registers it with `AppDependencyManager`. `.preferredColorScheme(.dark)` on the root scene. The asset catalogue's accent colour is neutral.
     - `App/RootTabs`: `TabView` with `Tab`, selection type `tab(AppTab)` or `capture`; the setter calls `open(.capture)` or `select`. One `fullScreenCover` bound to the capture element of `surfaces`, with `Close` as `.cancellationAction`, calling `didDismiss` when closed.
     - Empty pages at the inventory paths `Pages/Home/`, `Pages/Graph/`, `Pages/Records/`, `Pages/Settings/` and `Pages/Capture/`. Their contents belong to the specs that own them.
@@ -135,18 +135,18 @@ references:
     - Stream: 1
     - Requirements: [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.6](requirements.md#6.6), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [10.1](requirements.md#10.1)
 
-- [ ] 8. Links, the entry sheet and page sheets <!-- id:5wh8xsp -->
+- [x] 8. Links, the entry sheet and page sheets <!-- id:5wh8xsp -->
   - Blocked-by: 5wh8xsm (Shell: tabs and the capture cover)
   - Stream: 1
   - Requirements: [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9), [6.11](requirements.md#6.11), [6.12](requirements.md#6.12)
-  - [ ] 8.1. Write UI tests for links <!-- id:5wh8xsq -->
+  - [x] 8.1. Write UI tests for links <!-- id:5wh8xsq -->
     - Each of the six links opens its destination from a cold start and a warm start, with no screen in between. A cold-start link presents over Home.
     - An entry link opens the sheet in its mode; the empty entry page shows the mode's name so the test can read it. Closing the sheet leaves the tab as it was.
     - An unknown URL changes nothing. A link to another destination while the cover or sheet is open replaces it; the same link again changes nothing.
     - Blocked-by: 5wh8xsm (Shell: tabs and the capture cover)
     - Stream: 1
     - Requirements: [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [6.6](requirements.md#6.6), [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.11](requirements.md#6.11), [6.12](requirements.md#6.12)
-  - [ ] 8.2. Implement link handling, the entry sheet and `.pageSheet` <!-- id:5wh8xsr -->
+  - [x] 8.2. Implement link handling, the entry sheet and `.pageSheet` <!-- id:5wh8xsr -->
     - Register the `medata` URL scheme. `onOpenURL` → `Destination(url:)` → `router.open`; unknown URLs are dropped. Handling a link writes nothing.
     - `RootTabs` binds one `sheet` to the entry element of `surfaces`. `Pages/Entry/` is an empty page; its contents belong to records.
     - `Shared/Components/PageSheet`: the `.pageSheet` modifier every page uses for its own sheets. It calls `present(pageSheet:)` and `didDismiss`, and closes when the router names its surface in `dismissing`.

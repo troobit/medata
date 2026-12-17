@@ -8,7 +8,7 @@ How the project, the build checks and the commands fit together. The rules are i
 - Object IDs in the project file are `AA…` followed by a section number (`06xx` targets, `08xx` script phases, `0Cxx` configurations). Keep to it when adding by hand.
 - Build settings shared by every target are in `Config/Debug.xcconfig` and `Config/Release.xcconfig`, which repeat their common part because there is no third file. Settings that differ by target (bundle identifier, Info.plist, entitlements, test host, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` for the app only) are in the project file.
 - `Config/` is an ordinary group, so its Info.plists are not copied as resources.
-- Empty folders (`Pages/`, `Resources/`, `Shared/Components/`, `Shared/Formatters/`) hold a `.gitkeep`. A synchronised group copies dotfiles into the app bundle, and four files of one name collide, so they are listed as membership exceptions in the project file. Remove the `.gitkeep` and its exception line when a folder gets its first file.
+- An empty folder holds a `.gitkeep` (`Shared/Formatters/` is the only one). A synchronised group copies dotfiles into the app bundle, so each is listed as a membership exception in the project file. Remove the `.gitkeep` and its exception line when a folder gets its first file.
 - The app links the package product `MedataKit` only. `MedataTests` imports package modules (`import Platform`) without linking them: the symbols come from the host app.
 
 ## Toolchain
