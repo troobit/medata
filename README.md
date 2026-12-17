@@ -1,4 +1,5 @@
-# MeData
+<p align="center">
+  <img src="specs/platform/visual/brand/favicon-colour.svg" width="128" alt="Medata logo">
+</p>
 
-A personal data tracking application for logging meal macros, insulin doses, and BSL. Uses ML-powered food recognition to estimate macros from photos.
-
+<h1 align="center">MeData</h1>

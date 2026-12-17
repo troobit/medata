@@ -1,64 +1,40 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
-
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-
 ## [Unreleased]
 
-### Changed
-- `src/routes/capture/+page.svelte` — full capture page wiring: fetch `/api/recognition/status` on mount with skeleton loading state, conditional ManualEntryCTA/MockModeBanner rendering, 10MB client-side image size check, `handleSave()` wired to `POST /api/meals` with Blob Storage image upload (Req 6.4, 11.1, 11.3)
-
 ### Added
-- `src/routes/capture/page.test.ts` — 7 tests for capture page status detection and conditional rendering: skeleton/loading state, ManualEntryCTA for unconfigured/error states, MockModeBanner for mock mode, recognition path for configured state (Task 22)
 
-### Removed
-- `@anthropic-ai/sdk` dependency — removed from `package.json` and `pnpm-lock.yaml` (D-MVR-013)
-- `src/lib/services/claude-food-recognition.ts` — old Anthropic SDK-based service (replaced by `HttpRecognitionService`)
-- `src/lib/services/food-recognition.ts` — old interface with `LabelContext`, `IFoodRecognitionService` (replaced by `recognition.ts`)
-- `src/routes/api/ai/recognise/+server.ts` — old API route (replaced by `/api/recognition/analyse`)
-
-### Changed
-- `src/routes/capture/+page.svelte` — updated to call `/api/recognition/analyse` instead of `/api/ai/recognise`, removed label scanning references
-- `src/lib/services/index.ts` — removed barrel exports for deleted `food-recognition` and `claude-food-recognition` modules
-- Renamed route test files from `+page.test.ts` to `page.test.ts` to fix SvelteKit build compatibility
-
-### Previously added
-- `createRecognitionService()` factory in `src/lib/services/recognition.ts` — returns `MockRecognitionService` when `RECOGNITION_MOCK_MODE=true`, `HttpRecognitionService` otherwise
-- `recognition.test.ts` — unit tests for `createRecognitionService()` factory (3 tests)
-- `/api/recognition/status` endpoint (`src/routes/api/recognition/status/+server.ts`) — returns `{ configured, mockMode }` with fail-safe default on error
-- `/api/recognition/status` tests — 5 tests covering configured/unconfigured/mock/error scenarios
-- `/api/recognition/analyse` endpoint (`src/routes/api/recognition/analyse/+server.ts`) — POST handler with image size validation, base64→Blob conversion, `RecognitionError` → HTTP status mapping, Irish English error messages (Req 11.4)
-- `/api/recognition/analyse` tests — 9 tests covering success, 503/504/422/413/429/502 error codes, and Irish English spelling validation
-- `IRecognitionService` interface, `RecognitionError` class, and canonical types in `src/lib/services/recognition.ts` — provider-agnostic recognition layer (D-MVR-013, D-MVR-015)
-- `MockModeBanner.svelte` component — amber banner indicating mock mode is active
-- `ManualEntryCTA.svelte` component — call-to-action when recognition is not configured
-- `CameraCapture.test.ts` — tests for stream cleanup, camera detection via `enumerateDevices`, and gallery upload parity
-- Property-based tests for `sumMacros` using `fast-check` — validates macro sum identity, zero totals, and non-negativity invariants
-- `MockRecognitionService` implementation (`src/lib/services/mock-recognition.ts`) — returns realistic fake food data with 500–1500ms simulated delay (Req 5.1–5.5)
-- `mock-recognition.test.ts` — unit tests for `MockRecognitionService` covering schema, delay, notes prefix, and macro validity
-- `MealEditor.svelte` — `mockMode` prop with `MockModeBanner` rendering, error toast with state retention on failed save (Req 5.5, 11.1)
-- `src/routes/manual/+page.test.ts` — manual entry flow tests (Req 7.1–7.3)
-- `src/routes/+page.test.ts` — logbook display, meal edit/delete tests (Req 8.1–8.5)
-- `src/routes/presets/+page.test.ts` — preset save, apply, edit, delete tests (Req 9.1–9.4)
-- HTTPS dev server via `@vitejs/plugin-basic-ssl` with LAN binding (`server.host: true`) for mobile camera access (Req 1.1, 1.2)
-- Provider-agnostic environment variables: `RECOGNITION_BASE_URL`, `RECOGNITION_MODEL`, `RECOGNITION_API_KEY`, `RECOGNITION_MOCK_MODE`, `RECOGNITION_TIMEOUT_MS`
-- Developer setup guide with Ollama, cloud model, and mock mode configuration options
-- `HttpRecognitionService` implementation (`src/lib/services/http-recognition.ts`) — OpenAI-compatible `/v1/chat/completions` client with configurable timeout, optional auth, and AbortController support (Req 4.3, 11.2)
-- `parseAnalysisResult()` function — validates and extracts `FoodAnalysisResult` from OpenAI-compat response envelopes, handles markdown-fenced JSON and pre-parsed objects
-- `http-recognition.test.ts` — 23 unit tests covering `parseAnalysisResult` (JSON extraction, markdown fence stripping, schema validation, error codes) and `HttpRecognitionService` (isReady, auth headers, request shape, timeout, backend errors)
+- A root `README.md` with the coloured logo and the app's name.
+- Design drafts for records, glucose, dosing, estimation and training.
+- The design of estimation's volume step: the shape-model contracts, the resting surface, the six methods as a depth image, a scale and a plane, the card, points placed from two photos, the estimate order, confidence, remote application and model sources (estimation Decision 7, Q42 to Q47).
+- The rest of the training design: further datasets, the calibration fit, the benchmark by method and tier, shape-model tooling with the scale threshold, the estimate-order command and the model host (training Q41 to Q46).
+- `Estimate order` on the Capture settings screen, which lets the user rearrange the methods (estimation 13.12).
+- The step in progress on the estimating screen: `Finding food`, `Measuring`, `Working out` (estimation 2.5).
+- Sources E14 to E16 in `docs/references.md`, with what was measured on the `research` captures.
+- Task lists for records, glucose, dosing, estimation and training.
+- The FreeStyle Libre 3+ as the only sensor, with its link and pairing types defined; trend symbols and the age format.
+- Estimation methods `fused` and `stereo`, blends, and an estimate order per capture path decided by a paired test on weighed meals.
+- A confidence tier taken from a bound measured on weighed meals.
+- Remote answers applied whole or by name, held behind `Use <model tag>` until the order places them.
+- Training rules for the pooled calibration fit, the measured bound, replay parity and the report of what estimates missed.
+- A ledger of sources for estimation and training in `docs/references.md`.
 
 ### Changed
-- `CameraCapture.svelte` — replaced UA-string detection with `enumerateDevices()` feature detection; added `onDestroy`/`beforeNavigate` stream cleanup (Req 2.4, D-MVR-011, D-MVR-018); gallery-only mode when no camera detected
-- `RecognisedFoodItem` no longer extends with `quantity` and `unit` fields (D-MVR-017)
-- `FoodRecognitionResult` no longer includes `totalMacros`, `provider`, or `processingTimeMs` fields
-- `MealDataSource` type removes `label_scan` value — label scanning deferred (D-MVR-017)
-- `RecognisedFoodItemSchema` and `MealDataSourceSchema` updated to match type changes
-- `/api/ai/recognise` endpoint response simplified to return only `items` and `confidence`
-- `FoodRecognitionResult.svelte` computes totals locally instead of receiving from API
-- Dev server now serves HTTPS-only at `https://localhost:5173` (D-MVR-010)
 
-### Removed
-- `ANTHROPIC_API_KEY` from `.env.example` — replaced by `RECOGNITION_API_KEY`
-- `label_scan` source type from `MealDataSource`, schemas, and UI components
-- `quantity`/`unit` display from `FoodRecognitionResult.svelte`
+- The first build's segmenter is retrained with the `research` R16 recipe; no checkpoint is carried and `lineage.py adopt` is gone (training Q47).
+- Deleting a record removes every snapshot that names it, through one deletion entry point; glucose readings have their own table.
+- Settings other specs keep, and the quick-add presets, live in `UserDefaults`; the starting presets are constants in the code.
+- The Lock Screen refresh acts once the phone is unlocked.
+- Record bounds are 1,000,000 glucose readings and 20,000 other events.
+- Model size is reported, not limited; each shape model has 30 s, and no time is set for the whole wait.
+- One estimate has no memory figure; it must complete without the system ending the app (estimation 14.4).
+- The platform design names the `LibreLinkUp` module, the widget's `LogCarbsIntent`, three bundled models, and foreign keys and secure delete on the database.
+- The dose rules carry no allowance, guard or prompt for incomplete records (dosing Q44).
+- Estimation and training requirements are approved.
+- Fixes from the review of the six designs as a set: one `EventLog` that also announces deletions, child tables keyed by their owner, identities bound as text, a checkpoint after each deletion, runs of `cgm` readings only, the food finder run before the volume step, a build that works with no reconstruction model, and one attempt record shared by estimation and training.
+- Dosing's insulin settings and scheduled doses live in `UserDefaults`; its tables hold only what belongs to records.
+- Depth Pro as published is the first bundled reconstruction model (estimation Q42).
+- In 2-view a part of a food counts where it falls on any food or outside the oblique frame, and `scaled` is sized by distance (estimation 4.5, Q48).
+- The six designs are approved as a set.
+- The six task lists are approved.
+

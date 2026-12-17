@@ -1,0 +1,705 @@
+---
+references:
+    - specs/estimation/requirements.md
+    - specs/estimation/design.md
+    - specs/estimation/decision_log.md
+---
+# Estimation — Tasks
+
+## Capture input, foods and stub models
+
+- [ ] 1. Geometry and capture input <!-- id:b4jmff3 -->
+  - Starts after the platform and records task lists: it needs `Storage`, `ArtefactStore`, `Credentials`, `DeveloperMode`, `Log`, `SaveButton`, `PermissionNotice`, `EstimatingMark`, the router, `EventLog`, `RecordDeletion`, `Presets` and `NumberField`. The dosing task list is done before task 18: the review and meal detail place its `DosePill` and hand the recorded meal to its insulin sheet.
+  - Order of the list: the whole 1-view path runs under `MODEL_STUB` first (phases 1 to 6), then 2-view, remote estimation and the model host, then the Core ML wrappers. The model files themselves come from the training task list.
+  - Every numbered task ends with `make debug`, `make test` and `make lint` passing. A test subtask may leave tests failing until the subtask after it.
+  - Stream: 1
+  - Requirements: [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [4.9](requirements.md#4.9)
+  - [ ] 1.1. Write tests for the geometry types <!-- id:b4jmff4 -->
+    - `Packages/MedataKit/Tests/EstimationTests/`, Swift Testing, on macOS.
+    - `RigidTransform.inverse()` composed with the original is the identity for rotated poses; `between` of two downward poses 25° apart gives 25°.
+    - `CapturedFrame.init` from ARKit-form values multiplies metres by 1,000 once; `CameraPose.init(arkitWorldFromCamera:)` flips +y and +z.
+    - `Tilt.degrees` is 0° looking straight down and 25° at the oblique target.
+    - A depth pixel with no distance is `NaN`, never 0; `CaptureInput` round-trips through `Codable` to equal bytes.
+    - Stream: 1
+    - Requirements: [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [4.9](requirements.md#4.9)
+  - [ ] 1.2. Implement `Estimation/Capture/` value types <!-- id:b4jmff5 -->
+    - Add the `Estimation` target (Core ML, Core Graphics, ImageIO, GRDB, `Platform`, `Records`) and `EstimationTests` to `Package.swift`; `MedataKit` depends on it.
+    - `CapturedFrame`, `CaptureInput`, `CaptureSettings`, `CapturePath`, `PhotoRole`, `PixelSize`, `LensParameters`, `CameraPose`, `RigidTransform`, `DepthMap` (distances with one confidence byte per pixel), `World.up`, `Tilt`, `Orientation`, as the design's Geometry table and code give them.
+    - Nothing here imports ARKit; the ARKit initialisers take plain matrices and arrays.
+    - Blocked-by: b4jmff4 (Write tests for the geometry types)
+    - Stream: 1
+    - Requirements: [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [4.9](requirements.md#4.9)
+
+- [ ] 2. Food list and food database <!-- id:b4jmff6 -->
+  - Blocked-by: b4jmff3 (Geometry and capture input)
+  - Stream: 1
+  - Requirements: [3.2](requirements.md#3.2), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [5.5](requirements.md#5.5), [5.6](requirements.md#5.6)
+  - [ ] 2.1. Write tests for `FoodList` and `FoodDatabase` <!-- id:b4jmff7 -->
+    - `FoodList` holds indices 0 to 24 the solids and 25 to 32 the liquids in the order of 3.2, then 33 background, 34 `Unknown food`, 35 unsupported liquid, and a version.
+    - Every food-list entry is present in the fixture with a density, the five per-100 g values and a source for each; a serving is optional.
+    - A file whose `foodListVersion` differs from `FoodList.version` fails to load.
+    - Decoding reads snake-case keys; `Sourced.conversion` survives a round trip.
+    - Blocked-by: b4jmff3 (Geometry and capture input)
+    - Stream: 1
+    - Requirements: [3.2](requirements.md#3.2), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [5.5](requirements.md#5.5), [5.6](requirements.md#5.6)
+  - [ ] 2.2. Implement `Segmentation/FoodList` and `Foods/FoodDatabase` <!-- id:b4jmff8 -->
+    - `FoodDatabase`, `Food`, `FoodKind`, `Sourced`, `Serving`, `CalibrationFactor`, `CalibrationStatus`, `CalibrationLineage`, `SourceTable`, as the design's runtime form; the app does no conversion of carbohydrate values.
+    - `Tests/EstimationTests/Fixtures/FoodDatabase.json` in that form, with every food of 3.2.
+    - `Medata/Resources/FoodDatabase.json` is written by training's `bundle.py food-database`. Until that exists the fixture is copied there so the stub build runs.
+    - Blocked-by: b4jmff7 (Write tests for `FoodList` and `FoodDatabase`)
+    - Stream: 1
+    - Requirements: [3.2](requirements.md#3.2), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [5.5](requirements.md#5.5), [5.6](requirements.md#5.6)
+
+- [ ] 3. Model protocols, stub models and `ModelProvider` <!-- id:b4jmff9 -->
+  - Carries the design's risk about sensor-orientation input (phone check 2): if the segmenter loses accuracy there, `Letterbox` turns the photo upright first and `FoodMask` records the turn; geometry stays in sensor coordinates.
+  - Blocked-by: b4jmff3 (Geometry and capture input), b4jmff6 (Food list and food database)
+  - Stream: 1
+  - Requirements: [3.1](requirements.md#3.1), [7.6](requirements.md#7.6), [15.1](requirements.md#15.1)
+  - [ ] 3.1. Write tests for `PhotoDecoder`, `Letterbox` and the stub models <!-- id:b4jmffa -->
+    - `PhotoDecoder` gives the same pixels for the same `Data` on every call.
+    - `Letterbox`: the photo is scaled to fit the side with its aspect kept and placed at the top-left; padding equals the value black takes after normalisation with the means and deviations of the design's contract.
+    - Segmenter stub: white rice over a disc at the centre with a radius of 20 % of the width, background elsewhere, 36 classes.
+    - Reconstruction stub: a flat surface 350 mm away with a dome 30 mm high over that disc, reliability 1, `scaleThreshold` 0. Completion stub: the sensor's depth resampled to the photo's size.
+    - Every stub's `identity.source` is `stub`; a provider may hold no reconstruction model.
+    - Blocked-by: b4jmff3 (Geometry and capture input), b4jmff6 (Food list and food database)
+    - Stream: 1
+    - Requirements: [3.1](requirements.md#3.1), [7.6](requirements.md#7.6), [15.1](requirements.md#15.1)
+  - [ ] 3.2. Implement the model protocols, `ModelProvider` and the stubs <!-- id:b4jmffb -->
+    - `SegmenterModel`, `LetterboxedImage`, `ClassScores` (16-bit floats as given, cropped to the photo's part of the square) in `Segmentation/`; `ReconstructionModel`, `DepthCompletionModel`, `DepthImage`, `Reconstruction` in `Volume/`; `ModelIdentity` and `ModelProvider` in `Pipeline/`.
+    - `ModelProvider` gives the segmenter, the depth-completion model and an optional reconstruction model.
+    - The app's provider gives the stubs under `MODEL_STUB`; the stub types compile for `swift test`. The Core ML wrappers arrive in task 29, and until then a build without `MODEL_STUB` has no provider and the capture surface shows the `error` pair.
+    - Blocked-by: b4jmffa (Write tests for `PhotoDecoder`, `Letterbox` and the stub models)
+    - Stream: 1
+    - Requirements: [3.1](requirements.md#3.1), [7.6](requirements.md#7.6), [15.1](requirements.md#15.1)
+
+- [ ] 4. Detected foods <!-- id:b4jmffc -->
+  - Blocked-by: b4jmff9 (Model protocols, stub models and `ModelProvider`)
+  - Stream: 1
+  - Requirements: [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [3.7](requirements.md#3.7), [3.8](requirements.md#3.8), [3.9](requirements.md#3.9), [7.1](requirements.md#7.1), [9.2](requirements.md#9.2)
+  - [ ] 4.1. Write tests for `FoodFinder`, `OtherFoods` and `Outlines` <!-- id:b4jmffd -->
+    - Fixtures are synthetic score arrays.
+    - `FoodFinder`: ties go to the lower index; one region at exactly 90 % of the food area takes one food and just under does not; a food at exactly 5 % stays and just under is merged; a small food in two areas goes to two neighbours; an isolated small area stays; a photo's only food is never merged.
+    - Each 2-view case of step 4: the oblique takes the top-down's food; the top-down `Unknown food` with a listed oblique food gives both the oblique's.
+    - Foods are numbered from 1 by food-list index with `Unknown food` last; unsupported liquid gives no food and sets `unsupportedLiquidSeen`; no food area in the top-down photo gives `noFood`; the same input gives byte-equal masks; `FoundFoods` lists the classes merged away.
+    - `OtherFoods`: five at most, same kind only, the food itself excluded, background and the two special classes never ranked, means in thousandths, ties to the lower index; a thrown error gives an empty list.
+    - `Outlines`: one closed path per connected area and a badge point inside it; a class with no pixels gives no path.
+    - Blocked-by: b4jmff9 (Model protocols, stub models and `ModelProvider`)
+    - Stream: 1
+    - Requirements: [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [3.7](requirements.md#3.7), [3.8](requirements.md#3.8), [3.9](requirements.md#3.9), [7.1](requirements.md#7.1), [9.2](requirements.md#9.2)
+  - [ ] 4.2. Implement `FoodFinder`, `FoodMask`, `OtherFoods` and `Outlines` <!-- id:b4jmffe -->
+    - `FoodFinder.find(top:oblique:) -> FoundFoods`, steps 1 to 6 of the design's table; 8-connected regions for step 2, 4-connected borders for step 3.
+    - `OtherFoods.rank` samples every fourth pixel in both axes; its call is wrapped and logs `others.failed`.
+    - `FoodMask`: one 8-bit class index per pixel at the scores' resolution, mapped to the photo by one scale.
+    - `RefusalReason` is added here as the closed enum of the design, with `stage`, `allowsRemoteWithoutVolumes` and `retakes` for every case.
+    - Blocked-by: b4jmffd (Write tests for `FoodFinder`, `OtherFoods` and `Outlines`)
+    - Stream: 1
+    - Requirements: [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [3.7](requirements.md#3.7), [3.8](requirements.md#3.8), [3.9](requirements.md#3.9), [7.1](requirements.md#7.1), [9.2](requirements.md#9.2)
+
+## Volume in 1-view
+
+- [ ] 5. Scene renderer for volume tests <!-- id:b4jmfff -->
+  - Blocked-by: b4jmff3 (Geometry and capture input)
+  - Stream: 1
+  - Requirements: [4.4](requirements.md#4.4), [4.9](requirements.md#4.9)
+  - [ ] 5.1. Write tests for the scene renderer <!-- id:b4jmffg -->
+    - A plane seen straight down from 350 mm renders 350 mm at the principal point and the pinhole distance elsewhere; a tilted camera gives the distances along +z that the pose implies.
+    - A box, a hemisphere and a cone on the plane each render the analytic depth at their centre and edge, and a class mask that covers their footprint.
+    - The same scene renders to equal bytes twice.
+    - Blocked-by: b4jmff3 (Geometry and capture input)
+    - Stream: 1
+    - Requirements: [4.4](requirements.md#4.4), [4.9](requirements.md#4.9)
+  - [ ] 5.2. Implement `SceneRenderer` in `Tests/EstimationTests/Support/` <!-- id:b4jmffh -->
+    - Inputs: a plane, solids of known volume each with a food number, an optional ID-1 card on the plane, a pinhole camera with lens parameters and a pose in the design's convention.
+    - Outputs: a `DepthImage`, a `DepthMap` at a chosen size with a confidence byte per pixel, a `FoodMask`, and an 8-bit grey photo with a seeded texture for the placed-points tests.
+    - Options the later tasks use: a scale factor applied to the depth image, an offset added to it, readings removed or lowered in confidence over a region, and outliers on a share of pixels.
+    - Blocked-by: b4jmffg (Write tests for the scene renderer)
+    - Stream: 1
+    - Requirements: [4.4](requirements.md#4.4), [4.9](requirements.md#4.9)
+
+- [ ] 6. Volume seam, depth use and the resting surface <!-- id:b4jmffi -->
+  - Blocked-by: b4jmffc (Detected foods), b4jmfff (Scene renderer for volume tests)
+  - Stream: 1
+  - Requirements: [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.11](requirements.md#4.11), [4.12](requirements.md#4.12), [4.13](requirements.md#4.13), [7.1](requirements.md#7.1)
+  - [ ] 6.1. Write tests for `DepthUse` and `RestingSurface` <!-- id:b4jmffj -->
+    - `DepthUse.coverage` counts only food pixels whose nearest depth-map pixel has confidence 2; 0.30 is usable and just under is not; `hasDepthSensor` false and a frame with no depth map each give not usable.
+    - `RestingSurface.find` on rendered scenes: a tilted plane is recovered to 0.1 mm and 0.1°; a plate on a table gives the plate, not the table.
+    - A ring with four empty sectors falls to the outer ring and reports `surrounding`; neither ring sufficient gives `noSurface`.
+    - A residual of 20 mm passes and just above gives `unevenSurface`, with usable depth only.
+    - Outliers on 20 % of the ring do not move the plane by 1 mm; pixels inside the card are left out of both rings.
+    - With depth not usable the surface is found in the reconstruction at its own scale, with `source` `reconstruction`.
+    - Blocked-by: b4jmffc (Detected foods), b4jmfff (Scene renderer for volume tests)
+    - Stream: 1
+    - Requirements: [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.11](requirements.md#4.11), [4.12](requirements.md#4.12), [4.13](requirements.md#4.13), [7.1](requirements.md#7.1)
+  - [ ] 6.2. Implement the seam types, `DepthUse` and `RestingSurface` <!-- id:b4jmffk -->
+    - `Volume/`: `VolumeMeasuring`, `VolumeRequest`, `ViewInput`, `VolumeFood`, `VolumeModelOutput`, `MethodName`, `MethodVolumes`, `VolumeResult`, `SurfaceFacts`, `SurfaceKind`, `FoodNote`, exactly as the design's code gives them.
+    - `RestingSurface.find`: rings at 8 to 25 mm and 25 to 60 mm, eight sectors, five with 20 or more pixels, a least-squares plane and three trimming rounds at 2.5 scaled median absolute deviations, no random sampling. It returns the surface pixels, the plane, the kind and the residual.
+    - The plane fit is one function, used again by each method at the surface pixels (Decision 7).
+    - Blocked-by: b4jmffj (Write tests for `DepthUse` and `RestingSurface`)
+    - Stream: 1
+    - Requirements: [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.11](requirements.md#4.11), [4.12](requirements.md#4.12), [4.13](requirements.md#4.13), [7.1](requirements.md#7.1)
+
+- [ ] 7. Height grid in 1-view <!-- id:b4jmffl -->
+  - Carries the design's risk that summing from the pixels over-reads a tall food off the axis (phone check 19, and the off-axis test below): if the box 10 cm off the axis misses 8 %, a cell's height is taken from the points nearest the plane's normal through it.
+  - Blocked-by: b4jmffi (Volume seam, depth use and the resting surface)
+  - Stream: 1
+  - Requirements: [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.4](requirements.md#4.4), [4.7](requirements.md#4.7)
+  - [ ] 7.1. Write tests for `HeightGrid` <!-- id:b4jmffm -->
+    - A hemisphere, a box and a cone on a plane under the lens each give their volume to 2 % from 25, 35 and 50 cm; a box 10 cm off the axis to 8 %.
+    - Two touching foods share no cell and sum to the whole; a cell goes to the food with the most points, ties to the lower number.
+    - Nothing below the plane counts: a cell whose mean height is negative holds 0, and a plate's own height is not food when the plane is the plate.
+    - A liquid is measured like any food; a food whose volume is zero is absent from the method's volumes.
+    - Property tests over seeded random scenes: scaling the depth image, its factor and the cell size together by k multiplies every volume by k³; the same input gives byte-equal volumes.
+    - Blocked-by: b4jmffi (Volume seam, depth use and the resting surface)
+    - Stream: 1
+    - Requirements: [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.4](requirements.md#4.4), [4.7](requirements.md#4.7)
+  - [ ] 7.2. Implement `HeightGrid.build` and `HeightGrid.volumes` for one photo <!-- id:b4jmffn -->
+    - Steps 1 to 4 and 7 of the design's table: the frame on the method's plane, 2 mm cells, one point per top-down food pixel sampled bilinearly, volume as height × 4 mm² in cm³.
+    - It also counts the pairs of edge-adjacent cells of different foods more than 10 mm apart, for `VolumeResult.heightSteps`.
+    - Callable on a depth image, a plane and a mask alone, which training uses. The 2-view carve is added in task 23.
+    - Blocked-by: b4jmffm (Write tests for `HeightGrid`)
+    - Stream: 1
+    - Requirements: [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.4](requirements.md#4.4), [4.7](requirements.md#4.7)
+
+- [ ] 8. Estimate order, chosen method and calibrated volume <!-- id:b4jmffo -->
+  - Blocked-by: b4jmff6 (Food list and food database), b4jmffi (Volume seam, depth use and the resting surface)
+  - Stream: 1
+  - Requirements: [4.8](requirements.md#4.8), [4.17](requirements.md#4.17), [4.18](requirements.md#4.18), [4.19](requirements.md#4.19), [4.22](requirements.md#4.22)
+  - [ ] 8.1. Write tests for `EstimateOrder` and `Calibrated` <!-- id:b4jmffp -->
+    - The design's example file decodes: `method`, `blend` with weights and `remote` with its way, and the bounds.
+    - The default order (`depth`, `fused`, `scaled`, `card`, `stereo`, `own`, no blend, no remote entry, no bound) is used when the file is absent, does not decode, or lacks the path.
+    - The user's order replaces it for both paths, holds methods only, appends the build's methods it lacks, sets `setByUser`, and still reads bounds from the build's file.
+    - The chosen method is the first `method` or `blend` entry that may be chosen; remote entries are passed over; a method outside the order is never chosen; with none the result is nil.
+    - A blend may be chosen only when every method it names was worked out; its volume for a food is the weighted mean of its methods' calibrated volumes, and nothing where any of them has none.
+    - `Calibrated.volume` is measured volume × the food's factor for the method, and uses 1 for a liquid, for `Unknown food` and for a food with no entry for the method.
+    - Blocked-by: b4jmff6 (Food list and food database), b4jmffi (Volume seam, depth use and the resting surface)
+    - Stream: 1
+    - Requirements: [4.8](requirements.md#4.8), [4.17](requirements.md#4.17), [4.18](requirements.md#4.18), [4.19](requirements.md#4.19), [4.22](requirements.md#4.22)
+  - [ ] 8.2. Implement `Volume/EstimateOrder` and `Pipeline/Calibrated` <!-- id:b4jmffq -->
+    - `EstimateOrder`, `PathOrder`, `OrderEntry`, `EstimateOrder.default`, and the function that picks the chosen entry from the methods worked out and their `mayBeChosen`.
+    - `estimate-order.json` is decoded once at launch; a failure is logged once. The first build ships no file. The file has no writer in the app.
+    - `Calibrated.volume(food:method:)` is the one place a measured volume meets its factor.
+    - Blocked-by: b4jmffp (Write tests for `EstimateOrder` and `Calibrated`)
+    - Stream: 1
+    - Requirements: [4.8](requirements.md#4.8), [4.17](requirements.md#4.17), [4.18](requirements.md#4.18), [4.19](requirements.md#4.19), [4.22](requirements.md#4.22)
+
+- [ ] 9. `StandardVolume` in 1-view <!-- id:b4jmffr -->
+  - Carries the design's risk that a shape model exceeds 30 seconds or the app's memory (phone checks 9 and 15): the export's input size is reduced by training, and if it still cannot run the build carries no reconstruction model. The cases below marked `no reconstruction` are that build's rules and are built here.
+  - Blocked-by: b4jmff9 (Model protocols, stub models and `ModelProvider`), b4jmffl (Height grid in 1-view), b4jmffo (Estimate order, chosen method and calibrated volume)
+  - Stream: 1
+  - Requirements: [4.1](requirements.md#4.1), [4.10](requirements.md#4.10), [4.12](requirements.md#4.12), [4.14](requirements.md#4.14), [4.20](requirements.md#4.20), [4.23](requirements.md#4.23), [7.1](requirements.md#7.1), [14.4](requirements.md#14.4), [14.6](requirements.md#14.6)
+  - [ ] 9.1. Write tests for `StandardVolume.prepare` and `measure` with one photo <!-- id:b4jmffs -->
+    - Rendered scenes with fake shape models that return rendered depth images.
+    - `prepare`: the `reconstruction` blob whenever a reconstruction model is available, `completion` only when depth is usable; the models run one after the other and the first is released before the second loads; the blobs and `models` identities round-trip through `Codable`.
+    - A shape model that throws, or runs past 30 seconds on an injected clock, makes `prepare` throw an error whose kind names it.
+    - Each 1-view row of the method table: `depth`, `fused` and `scaled` are worked out exactly when depth is usable; `own` always, and it may be chosen at `scaleThreshold` and not just below.
+    - `depth` takes the `scaled` image only at food pixels with no reading among their four neighbours.
+    - `scaled` recovers a known factor from a reconstruction shrunk by it, and that factor is `depthScaleFactor`.
+    - Decision 7: with the completion image offset by 5 mm from the sensor's, `fused` and `depth` volumes agree, because each fits its own plane at the surface pixels.
+    - No reconstruction: `scaled` and `own` are not worked out; `depth` gives no point at a pixel with no reading; with depth not usable the refusal is `noSurface`.
+    - Refusals in the design's order, each carrying the facts worked out before it: `noSurface`, `unevenSurface`, `noScale`, `noVolume`.
+    - A method outside the table, added as one more row in a test conformance, is returned in `methods` and chosen only through the order.
+    - `measure` twice on one request and output gives byte-equal results; it reads no photo pixels.
+    - Blocked-by: b4jmff9 (Model protocols, stub models and `ModelProvider`), b4jmffl (Height grid in 1-view), b4jmffo (Estimate order, chosen method and calibrated volume)
+    - Stream: 1
+    - Requirements: [4.1](requirements.md#4.1), [4.10](requirements.md#4.10), [4.12](requirements.md#4.12), [4.14](requirements.md#4.14), [4.20](requirements.md#4.20), [4.23](requirements.md#4.23), [7.1](requirements.md#7.1), [14.4](requirements.md#14.4), [14.6](requirements.md#14.6)
+  - [ ] 9.2. Implement `Volume/StandardVolume` for one photo <!-- id:b4jmfft -->
+    - Built with the shape models and the build's estimate order; the user's order arrives in the request.
+    - `prepare` logs its own start and end line for each shape model inside `volume.prepare`, with the duration.
+    - Methods are rows of one table: a depth image, a scale and the plane fitted through that image at the surface pixels; the reconstruction's plane is fitted once and scaled with it. `measure` returns them in the table's order.
+    - It fills `surface`, `depthCoverage`, `depthScaleFactor`, `ownScale`, `ownScaleReliability`, `scaleAtSurface`, `foodNotes` (`liquidMeasured`, `liquidLeftOut`) and `heightSteps` for the chosen method, or for a blend the first method it names.
+    - `card` and `stereo` rows and the oblique photo are added in task 23.
+    - Blocked-by: b4jmffs (Write tests for `StandardVolume.prepare` and `measure` with one photo)
+    - Stream: 1
+    - Requirements: [4.1](requirements.md#4.1), [4.10](requirements.md#4.10), [4.12](requirements.md#4.12), [4.14](requirements.md#4.14), [4.20](requirements.md#4.20), [4.23](requirements.md#4.23), [7.1](requirements.md#7.1), [14.4](requirements.md#14.4), [14.6](requirements.md#14.6)
+
+## Estimate
+
+- [ ] 10. Confidence and tier <!-- id:b4jmffu -->
+  - Blocked-by: b4jmffr (`StandardVolume` in 1-view)
+  - Stream: 1
+  - Requirements: [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4)
+  - [ ] 10.1. Write tests for `StandardConfidence` and `Confidence.combine` <!-- id:b4jmffv -->
+    - Each row of the table of 6.2 at its boundaries: view 1.00, 0.75 and 0.90; scale by method, with depth coverage at 0.30, 0.50 and 0.80, a blend taking the lowest of its methods and an unlisted method 0.35.
+    - Surface e^(−residual ÷ 5 mm) with usable depth and 0.80 without, × 0.8 for `surrounding`; occlusion 0.80 in 1-view at five height-step pairs and 1.00 at four; tilt as the cosine of the larger deviation.
+    - Segmentation is the mean softmax probability of the assigned class over top-down pixels of list foods.
+    - `combine` is the geometric mean with each factor at least 0.01.
+    - The tier from a bound × total at 10, 20 and 40 g, and from the value at 0.75, 0.50 and 0.20; the bound is read for the capture's path and the chosen entry, and kept.
+    - Blocked-by: b4jmffr (`StandardVolume` in 1-view)
+    - Stream: 1
+    - Requirements: [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4)
+  - [ ] 10.2. Implement `ConfidenceScoring`, `StandardConfidence` and `Confidence` <!-- id:b4jmffw -->
+    - `StandardConfidence` takes the scores, the masks and the `VolumeResult` and returns the named factors; every one is kept for the record.
+    - The tier for a remote answer applied is set in `MealDraft.apply` (task 25).
+    - Blocked-by: b4jmffv (Write tests for `StandardConfidence` and `Confidence.combine`)
+    - Stream: 1
+    - Requirements: [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4)
+
+- [ ] 11. Estimate, meal state, corrections and signals <!-- id:b4jmffx -->
+  - Blocked-by: b4jmffo (Estimate order, chosen method and calibrated volume), b4jmffu (Confidence and tier)
+  - Stream: 1
+  - Requirements: [5.7](requirements.md#5.7), [5.8](requirements.md#5.8), [7.5](requirements.md#7.5), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.5](requirements.md#10.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10), [10.11](requirements.md#10.11), [10.12](requirements.md#10.12), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [12.5](requirements.md#12.5), [12.11](requirements.md#12.11), [12.12](requirements.md#12.12)
+  - [ ] 11.1. Write tests for `MealState` and `Signals`, including a property test <!-- id:b4jmffy -->
+    - Each row of the design's change table: `food` listed (amount from the measured volume, the chosen food's factor for the chosen method and its density, unless the user set the amount) and named; `amount` clamped to 0 to 9,999 g; `remove` and `restore`; `keepEstimate`, with the correction kept in the list; `add` at one serving or 100 g; `portion`; `remote` whole and named.
+    - The fraction replaces and never compounds; an amount set under `½` shows as set; choosing a food for `Unknown food` gives it an amount and nutrients.
+    - A change then its opposite restores the totals; totals, plate mass and fat are each absent when no row has the value; a removed row is outside them.
+    - A row a model set takes its fat per gram from its closest food, or none; its amount steps by that food's serving.
+    - `corrected` and `modelTag` for each case of 11.5 and 12.11: a row the user has since changed or reverted carries no tag, nor one whose name, whole grams and whole grams of carbohydrate equal the on-device row's.
+    - Row captions: `estimated N g`, `added`, the tag.
+    - `Signals.of` gives each row of the second table of section 7 in order: calibration full, softened and none on the chosen method's factors, or on every method a blend names; never on a stub meal or a meal made without measurements.
+    - Property test with seeded random corrections: the estimate's values never change and no amount is below zero.
+    - Blocked-by: b4jmffo (Estimate order, chosen method and calibrated volume), b4jmffu (Confidence and tier)
+    - Stream: 1
+    - Requirements: [5.7](requirements.md#5.7), [5.8](requirements.md#5.8), [7.5](requirements.md#7.5), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.5](requirements.md#10.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10), [10.11](requirements.md#10.11), [10.12](requirements.md#10.12), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [12.5](requirements.md#12.5), [12.11](requirements.md#12.11), [12.12](requirements.md#12.12)
+  - [ ] 11.2. Implement `Estimate`, `Correction`, `MealState` and `Signals` <!-- id:b4jmffz -->
+    - `Pipeline/Estimate` holds exactly the fields of 8.2 and the two `FoodMask`s, with `Estimate.total(by:)` for any one worked-out method; `EstimateOutcome`; `Refusal`.
+    - `Meal/`: `Correction`, `Change`, `FoodChoice`, `ChoiceSource`, `Fraction`, `Author`; `MealState` as a fold of the estimate and the corrections in order, storing no totals; `totals`, `estimatedTotal`, `corrected`, `modelTag` and the row caption, each one function.
+    - `MealEditor`, the `@Observable` model both pages use: `apply(_:)` appends to the draft on the review; the meal-detail path through `MealStore.append` is added in task 13.
+    - Blocked-by: b4jmffy (Write tests for `MealState` and `Signals`, including a property test)
+    - Stream: 1
+    - Requirements: [5.7](requirements.md#5.7), [5.8](requirements.md#5.8), [7.5](requirements.md#7.5), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.5](requirements.md#10.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10), [10.11](requirements.md#10.11), [10.12](requirements.md#10.12), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [12.5](requirements.md#12.5), [12.11](requirements.md#12.11), [12.12](requirements.md#12.12)
+
+- [ ] 12. The estimator <!-- id:b4jmfg0 -->
+  - Blocked-by: b4jmffc (Detected foods), b4jmffr (`StandardVolume` in 1-view), b4jmffx (Estimate, meal state, corrections and signals)
+  - Stream: 1
+  - Requirements: [2.8](requirements.md#2.8), [3.6](requirements.md#3.6), [4.9](requirements.md#4.9), [4.10](requirements.md#4.10), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [7.1](requirements.md#7.1), [7.6](requirements.md#7.6), [8.2](requirements.md#8.2), [14.5](requirements.md#14.5), [15.1](requirements.md#15.1), [15.5](requirements.md#15.5)
+  - [ ] 12.1. Write tests for `Estimator` <!-- id:b4jmfg1 -->
+    - The pipeline's tests use `FixedVolumes`, a test double that returns a `VolumeResult` given to it.
+    - `estimate` run twice on one fixture gives byte-equal encoded outcomes.
+    - Mass is calibrated volume × density and each nutrient mass × value per 100 g ÷ 100, stored unrounded, with the density, per-100 g values and sources used.
+    - An `Unknown food` capture gives one row with volume and no mass or nutrient, and is not refused.
+    - A `FixedVolumes` result naming an unfamiliar method and five methods is recorded whole: every method's volume, factor and status per food.
+    - A refusal from `foods` or from the volume step gives `refused` with the partial estimate; a throw gives `failed` with its kind.
+    - The stub provider with `StandardVolume` gives an estimate with every model source `stub` and the stub flag set; a provider with no reconstruction model gives an estimate where depth is usable.
+    - Each stage reports its start through the callback and logs `stage.start` and `stage.end` with `.ms`, in the order of the stage table; `AttemptRecord` holds each stage's duration.
+    - A throwing `AttemptObserver` is logged and dropped.
+    - Blocked-by: b4jmffc (Detected foods), b4jmffr (`StandardVolume` in 1-view), b4jmffx (Estimate, meal state, corrections and signals)
+    - Stream: 1
+    - Requirements: [2.8](requirements.md#2.8), [3.6](requirements.md#3.6), [4.9](requirements.md#4.9), [4.10](requirements.md#4.10), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [7.1](requirements.md#7.1), [7.6](requirements.md#7.6), [8.2](requirements.md#8.2), [14.5](requirements.md#14.5), [15.1](requirements.md#15.1), [15.5](requirements.md#15.5)
+  - [ ] 12.2. Implement `Pipeline/Estimator`, `ModelOutputs` and `AttemptObserver` <!-- id:b4jmfg2 -->
+    - `runModels` (async: `segment.top`, `segment.oblique`, `foods`, `volume.prepare`) gives `ModelOutputs`; `estimate` (pure, synchronous: `volume.measure`, `nutrients`, `confidence`) gives `EstimateOutcome`; `run(_:)` does both and returns the `AttemptRecord` training's recorder and replay take.
+    - `Double` throughout, foods by food-list index, pixels row-major, methods in the order the volume step returns them, no parallel reduction. No stage reads `UserDefaults`, `DeveloperMode` or a clock except to time itself.
+    - `AttemptRecord` and its `context` (the food database's bytes and edition, the order used, the food-list version, the build stamp) as the design lists.
+    - `Estimation` makes no network call; the package compiles for macOS.
+    - Blocked-by: b4jmfg1 (Write tests for `Estimator`)
+    - Stream: 1
+    - Requirements: [2.8](requirements.md#2.8), [3.6](requirements.md#3.6), [4.9](requirements.md#4.9), [4.10](requirements.md#4.10), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [7.1](requirements.md#7.1), [7.6](requirements.md#7.6), [8.2](requirements.md#8.2), [14.5](requirements.md#14.5), [15.1](requirements.md#15.1), [15.5](requirements.md#15.5)
+
+## Meal record
+
+- [ ] 13. Meal schema and `MealStore` <!-- id:b4jmfg3 -->
+  - Blocked-by: b4jmfg0 (The estimator)
+  - Stream: 1
+  - Requirements: [8.2](requirements.md#8.2), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [8.8](requirements.md#8.8), [10.1](requirements.md#10.1), [11.3](requirements.md#11.3), [11.5](requirements.md#11.5), [12.9](requirements.md#12.9)
+  - [ ] 13.1. Write tests for the schema and `MealStore` <!-- id:b4jmfg4 -->
+    - Against a database in a temporary directory, with Records' schema.
+    - Insert then `meal(_:)` gives an equal estimate, corrections and remote record, absent values as NULL and never 0.
+    - A failed transaction leaves no row in any table; deleting the event leaves no row in any of the eight tables.
+    - A test scans the module's SQL: no `UPDATE` exists for `meal`, `meal_model`, `meal_factor`, `meal_food`, `meal_food_method` or `meal_food_other`, and `meal_correction` is insert-only.
+    - `insert` and `append` write the event's summary: the displayed total or NULL as `value`, and `plate_g`, `foods`, `corrected`, `tag` and `tier` as `detail` keys, from `MealState`.
+    - `append` then `observe` yields the meal with the correction; a correction's write that fails leaves the stored meal as it was.
+    - Every table's `event` column is first in its primary key; `EXPLAIN QUERY PLAN` for the cascade on each names an index.
+    - Blocked-by: b4jmfg0 (The estimator)
+    - Stream: 1
+    - Requirements: [8.2](requirements.md#8.2), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [8.8](requirements.md#8.8), [10.1](requirements.md#10.1), [11.3](requirements.md#11.3), [11.5](requirements.md#11.5), [12.9](requirements.md#12.9)
+  - [ ] 13.2. Implement the `Estimation` schema and `Meal/MealStore` <!-- id:b4jmfg5 -->
+    - The eight tables of the design's Data Models, each `event` column referencing `event(id)` with `ON DELETE CASCADE`, registered as `records` in `SchemaCatalogue` and in `MedataKit`'s schema list. Identities are bound as `uuidString`.
+    - `MealStore`: `insert(_:event:_:)`, `append(_:to:)`, `meal(_:)`, `observe(_:)`; the summary goes through `EventLog.insert` and `update`.
+    - `MealEditor` on meal detail calls `append` first and changes its state when the write returns.
+    - Blocked-by: b4jmfg4 (Write tests for the schema and `MealStore`)
+    - Stream: 1
+    - Requirements: [8.2](requirements.md#8.2), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [8.8](requirements.md#8.8), [10.1](requirements.md#10.1), [11.3](requirements.md#11.3), [11.5](requirements.md#11.5), [12.9](requirements.md#12.9)
+
+- [ ] 14. Recording a meal <!-- id:b4jmfg6 -->
+  - Blocked-by: b4jmfg3 (Meal schema and `MealStore`)
+  - Stream: 1
+  - Requirements: [3.9](requirements.md#3.9), [8.1](requirements.md#8.1), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.8](requirements.md#8.8)
+  - [ ] 14.1. Write tests for `recordMeal` and the artefacts <!-- id:b4jmfg7 -->
+    - `recordMeal` writes one meal event timed at the top-down photo's `takenAt`, with the meal's identifier equal to the attempt's, the estimate, the review's corrections and the remote record, in one transaction that also runs `extras`.
+    - The artefacts: `top.heic` equal to the captured bytes; `top.depth` with its 16-byte header, little-endian `Float32` millimetres and confidence bytes; `top.mask.png` as 8-bit grey class indices equal to the mask measured from; no depth file where the phone gave none.
+    - An artefact write that fails is logged and the meal is still recorded.
+    - A throwing transaction removes the artefacts already written and rethrows; no row remains.
+    - Before `recordMeal` is called nothing about the estimate is on disk.
+    - `RecordDeletion.delete` for the meal's event leaves no row and no file of the meal.
+    - Blocked-by: b4jmfg3 (Meal schema and `MealStore`)
+    - Stream: 1
+    - Requirements: [3.9](requirements.md#3.9), [8.1](requirements.md#8.1), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.8](requirements.md#8.8)
+  - [ ] 14.2. Implement `MealDraft` and `MedataKit.recordMeal` <!-- id:b4jmfg8 -->
+    - `MealDraft`: the estimate, its masks, the capture input, the review's corrections and the remote record.
+    - `recordMeal(_ draft:, extras:)` in `Sources/MedataKit/`, steps 1 to 3 of the design. Every artefact file is written before the transaction commits and none after.
+    - The oblique artefacts and `card.json` use the same writer and are exercised in task 24. `extras` is the slot training fills with a weighed record.
+    - Blocked-by: b4jmfg7 (Write tests for `recordMeal` and the artefacts)
+    - Stream: 1
+    - Requirements: [3.9](requirements.md#3.9), [8.1](requirements.md#8.1), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.8](requirements.md#8.8)
+
+## Capture surface
+
+- [ ] 15. Shutter gate and capture flow <!-- id:b4jmfg9 -->
+  - Blocked-by: b4jmfg6 (Recording a meal)
+  - Stream: 1
+  - Requirements: [1.6](requirements.md#1.6), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [2.6](requirements.md#2.6), [2.7](requirements.md#2.7), [2.8](requirements.md#2.8), [7.1](requirements.md#7.1), [7.3](requirements.md#7.3), [9.6](requirements.md#9.6), [13.9](requirements.md#13.9)
+  - [ ] 15.1. Write tests for `ShutterGate` and `CaptureFlow`, including a property test <!-- id:b4jmfga -->
+    - `ShutterGate.failing`: one case per row of the table in section 2 with each boundary (25 and 50 cm, ±15° of 25°, 750 ms); the list keeps the table's order; the top-down tilt gates nothing; the card row applies only to the top-down photo of 2-view with no depth sensor; `obliqueTiltUnlocked` removes only the tilt row.
+    - `CaptureFlow`: one test per row of the design's transition table, 2-view and remote rows included.
+    - Each stage maps to its step text: `Finding food`, `Measuring`, `Working out`, and the tag in `remote`.
+    - `status` gives one status in the priority of `capture.md`.
+    - Capture-stage refusals when the oblique photo arrives: `tooTilted` beyond 30° from 25°, `trackingLost` when the pair was marked broken or the session generations differ.
+    - `retry` keeps the top-down photo only for an oblique refusal whose session generation is current; `useTwoView` sets the path.
+    - Property test with seeded random events: at most one `takePhoto` between `live` states; no `startEstimate` while the gate fails; `closed` or `leftForeground` in `estimating` always ends in `live(topDown)` with nothing held; every blocked tap yields exactly one `logBlocked`.
+    - Blocked-by: b4jmfg6 (Recording a meal)
+    - Stream: 1
+    - Requirements: [1.6](requirements.md#1.6), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [2.6](requirements.md#2.6), [2.7](requirements.md#2.7), [2.8](requirements.md#2.8), [7.1](requirements.md#7.1), [7.3](requirements.md#7.3), [9.6](requirements.md#9.6), [13.9](requirements.md#13.9)
+  - [ ] 15.2. Implement `Capture/ShutterGate` and `Capture/CaptureFlow` <!-- id:b4jmfgb -->
+    - `GateInput`, `ShutterCondition`; `CaptureFlow` as a value type with `mutating func handle(_:) -> [Effect]`, holding no timers and calling nothing.
+    - States `denied`, `live`, `taking`, `estimating(input, phase)`, `refused`, `review(draft)`; effects `logFired`, `logBlocked`, `takePhoto`, `startEstimate`, `startRemote`, `cancelEstimate`, `warningHaptic`, `showChip`, `closeSurface`.
+    - Blocked-by: b4jmfga (Write tests for `ShutterGate` and `CaptureFlow`, including a property test)
+    - Stream: 1
+    - Requirements: [1.6](requirements.md#1.6), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [2.6](requirements.md#2.6), [2.7](requirements.md#2.7), [2.8](requirements.md#2.8), [7.1](requirements.md#7.1), [7.3](requirements.md#7.3), [9.6](requirements.md#9.6), [13.9](requirements.md#13.9)
+
+- [ ] 16. Capture session and the live view <!-- id:b4jmfgc -->
+  - Carries the design's risk that the torch cannot be held on while the AR session runs (phone check 4): if it fails, the torch is set through the capture device ARKit exposes after each session start.
+  - The simulator has no AR camera and the design does not say where a stub build's frames come from. `CapturePage` takes its frames through one small protocol; on the simulator under `MODEL_STUB` a fixed source gives a stored `CapturedFrame` with depth, tracking established and food 35 cm away, so the UI tests of later tasks can take a photo.
+  - Blocked-by: b4jmfg9 (Shutter gate and capture flow)
+  - Stream: 1
+  - Requirements: [1.2](requirements.md#1.2), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [1.8](requirements.md#1.8), [13.11](requirements.md#13.11), [14.1](requirements.md#14.1)
+  - [ ] 16.1. Write tests for frame conversion, distance and the live rate <!-- id:b4jmfgd -->
+    - Package tests: the distance is the median depth over the food pixels where the frame has depth; without depth it is the distance to where the ray through the food area's centre meets a horizontal plane; with no food in view the same measurement at the frame's centre.
+    - The live segmenter's scheduler starts a run only when the last has finished and at most four times a second; tilt and distance are published at most 10 times a second.
+    - App tests with the fixed source: `sessionGeneration` rises on every start; leaving the foreground pauses in the same main-actor turn and drops a held top-down photo; returning gives frames again; `torchOn` is false whenever the page appears.
+    - Blocked-by: b4jmfg9 (Shutter gate and capture flow)
+    - Stream: 1
+    - Requirements: [1.2](requirements.md#1.2), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [1.8](requirements.md#1.8), [13.11](requirements.md#13.11), [14.1](requirements.md#14.1)
+  - [ ] 16.2. Implement `CaptureSession` and `CameraPreview` in `Pages/Capture/` <!-- id:b4jmfge -->
+    - `CaptureSession` is the only type that touches ARKit: it owns `ARSession`, converts each frame to `CapturedFrame`, encodes the photo once as HEIC with no location or device metadata, and sets the torch on `configurableCaptureDeviceForPrimaryCamera`.
+    - It runs only while the page is presented and the scene phase is active. Frame conversion, encoding and live segmentation run off the main actor, with one live segmentation in flight.
+    - The live segmenter gives the flow `foodSeenAt` and the food pixels for the distance.
+    - While `DeveloperMode.isOn` and `depthSensorOff` are both true it starts without the scene-depth frame semantic and reports `hasDepthSensor` false. The switch itself is added in task 21.
+    - Blocked-by: b4jmfgd (Write tests for frame conversion, distance and the live rate)
+    - Stream: 1
+    - Requirements: [1.2](requirements.md#1.2), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [1.8](requirements.md#1.8), [13.11](requirements.md#13.11), [14.1](requirements.md#14.1)
+
+- [ ] 17. Capture page <!-- id:b4jmfgf -->
+  - Blocked-by: b4jmfgc (Capture session and the live view)
+  - Stream: 1
+  - Requirements: [1.1](requirements.md#1.1), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [1.6](requirements.md#1.6), [1.7](requirements.md#1.7), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5), [2.6](requirements.md#2.6), [2.8](requirements.md#2.8), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [9.6](requirements.md#9.6)
+  - [ ] 17.1. Write UI tests for the capture page on the stub build <!-- id:b4jmfgg -->
+    - The path control shows `1-VIEW | 2-VIEW`, is 1-view at first use and survives a relaunch.
+    - The telemetry line reads `tilt N.N° · dist N cm`; the level is on target within ±5° and off beyond.
+    - A shutter tap shows `Estimating` with every control but `Close` hidden, then the review with no further interaction; a double tap takes one photo.
+    - A blocked tap shows its chip for 1.5 seconds and changes nothing else (the fixed source can report the food too close).
+    - Each `RefusalReason` shows its chip and hint from `capture-error.md`; a thrown failure shows `error` with its kind in at most three words, or `no reason given`. `Retry`, `Cancel` and, in 1-view, `2-view` act as 7.3 says.
+    - Camera access denied shows `Camera access denied` with `Open Settings`, disables the shutter, path control and torch, and keeps `Close`.
+    - Closing during an estimate leaves the live camera at the next opening.
+    - Model test: the log holds `shutter.fired` or `shutter.blocked` for every tap, `estimate.refused` with the reason and `estimate.failed` with the kind.
+    - Blocked-by: b4jmfgc (Capture session and the live view)
+    - Stream: 1
+    - Requirements: [1.1](requirements.md#1.1), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [1.6](requirements.md#1.6), [1.7](requirements.md#1.7), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5), [2.6](requirements.md#2.6), [2.8](requirements.md#2.8), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [9.6](requirements.md#9.6)
+  - [ ] 17.2. Implement `CapturePage` and its views, and wire the estimator into the app <!-- id:b4jmfgh -->
+    - `Pages/Capture/`: `CapturePage`, the shutter, level, telemetry and status views, `EstimatingOverlay` (frozen photos blurred and dimmed, `EstimatingMark`, `Estimating` and the step), `RefusalOverlay`, with the copy of `capture.md` and `capture-error.md`.
+    - `CapturePage` performs the flow's effects: it runs `Estimator.runModels` and `estimate` off the main actor, cancels on `cancelEstimate`, and calls `AttemptObserver.attemptFinished` after the result is on screen.
+    - `router.setHoldsWork(true, for: .capture)` in `estimating` and `review`. Camera permission is asked when the page first appears.
+    - `Log(category: "Capture")` with the design's codes, all at `info`; telemetry and live segmentation log nothing above `debug`.
+    - `MedataApp.init` decodes `FoodDatabase.json` and `estimate-order.json` once, builds the `ModelProvider`, `StandardVolume` and `Estimator`, and gives About the database's licence records. A food database or model that fails its load checks shows the `error` pair on opening with the shutter disabled.
+    - The `review` state pushes a placeholder until task 18.
+    - Blocked-by: b4jmfgg (Write UI tests for the capture page on the stub build)
+    - Stream: 1
+    - Requirements: [1.1](requirements.md#1.1), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [1.6](requirements.md#1.6), [1.7](requirements.md#1.7), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5), [2.6](requirements.md#2.6), [2.8](requirements.md#2.8), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [9.6](requirements.md#9.6)
+
+## Review, meal detail and settings
+
+- [ ] 18. Meal review page <!-- id:b4jmfgi -->
+  - Blocked-by: b4jmfgf (Capture page)
+  - Stream: 1
+  - Requirements: [5.2](requirements.md#5.2), [6.5](requirements.md#6.5), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [9.6](requirements.md#9.6), [9.7](requirements.md#9.7), [9.8](requirements.md#9.8), [9.9](requirements.md#9.9), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.13](requirements.md#10.13), [10.14](requirements.md#10.14)
+  - [ ] 18.1. Write tests for the review page <!-- id:b4jmfgj -->
+    - Formatter tests: grams and cm³ to the nearest whole number, servings to the nearest half unit (`≈ 2 potatoes · 180 g`), grams alone with no serving; `QuickAddName.make` joins the first two names with ` + `, adds ` +N`, and cuts each name at its first comma.
+    - UI tests on the stub build: record unchanged in 2 interactions from the shutter tap, step one food and record in 3, set the portion and record in 5.
+    - `Record N g` follows the total and is `Record` alone with no total; with no total the total, the pill and the mass line are absent; the mass line adds ` · N g fat` with a fat total.
+    - `Record` closes the cover and the meal is in Records; `Retake` and `Discard` leave no row and no file and show no prompt; a throwing write keeps the review open with `Couldn't save`.
+    - Tapping an outlined area selects that food and dims the rest; tapping elsewhere clears it; rows keep their numbered order after a change.
+    - The stepper never goes below zero; the gram editor takes 0 to 9,999; a changed row shows `estimated N g`.
+    - `Save as quick-add` is filled with the made name, creates the preset, and is disabled with no total or one outside 1 to 999 g.
+    - Layout: at the reference device's size, four foods and every signal show the photo, total, pill, mass line and `Record` without scrolling.
+    - `Record`, `Retake` and `Discard` work with the capture session paused.
+    - Blocked-by: b4jmfgf (Capture page)
+    - Stream: 1
+    - Requirements: [5.2](requirements.md#5.2), [6.5](requirements.md#6.5), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [9.6](requirements.md#9.6), [9.7](requirements.md#9.7), [9.8](requirements.md#9.8), [9.9](requirements.md#9.9), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.13](requirements.md#10.13), [10.14](requirements.md#10.14)
+  - [ ] 18.2. Implement `MealReviewPage` and the shared meal elements <!-- id:b4jmfgk -->
+    - `Shared/Components/`: `TotalBlock` (total, markers, dosing's `DosePill`, mass line; nothing for an absent total), `CorrectedMarker`, `ModelTag`, `OutlinedPhoto` (`Canvas`, stroked paths, badges, tap resolved from the mask), `FoodRow` (number, name, amount, carbohydrate, `Stepper`, `NumberField` for grams), `SignalRow` with the copy of `meal-review.md`. Rounding lives only in `Shared/Formatters`.
+    - `Pages/Capture/MealReview/MealReviewPage`: a `List` of those elements with `SaveButton`; signals and food rows come after `SaveButton` in scroll order.
+    - The tier is passed to `DosePill` and used nowhere else; the page looks the same at every tier.
+    - The menu holds `Portion eaten` as an inline `Picker` showing the fraction in effect, `Save as quick-add`, `Retake`, `Discard`, and a `Weighed mass` slot that training fills while developer mode is on. `Use <model tag>` is added in task 27.
+    - `Record` calls `recordMeal`, sends `recorded` to the flow, calls `AttemptObserver.mealRecorded` and passes the meal's identifier to the closure the app shell supplies, through which dosing opens the insulin sheet.
+    - The page reads nothing from `CaptureSession`. Tapping a row and `Add a food` do nothing until task 19.
+    - Blocked-by: b4jmfgj (Write tests for the review page)
+    - Stream: 1
+    - Requirements: [5.2](requirements.md#5.2), [6.5](requirements.md#6.5), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [9.6](requirements.md#9.6), [9.7](requirements.md#9.7), [9.8](requirements.md#9.8), [9.9](requirements.md#9.9), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.13](requirements.md#10.13), [10.14](requirements.md#10.14)
+
+- [ ] 19. Change-food sheet and `Add a food` <!-- id:b4jmfgl -->
+  - Blocked-by: b4jmfgi (Meal review page)
+  - Stream: 1
+  - Requirements: [9.8](requirements.md#9.8), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7), [10.10](requirements.md#10.10), [10.11](requirements.md#10.11), [10.12](requirements.md#10.12)
+  - [ ] 19.1. Write tests for `Shortlist` and the change-food sheet <!-- id:b4jmfgm -->
+    - `Shortlist.make`: foods the user chose for the same estimated food in recorded meals first, most recent first, then the row's other foods in rank order; repeats, the row's current food and foods of the other kind dropped; five at most; `Recent` when every entry is of the first kind, otherwise `Suggested`; an empty shortlist has no section; an `Unknown food` row lists both kinds.
+    - UI tests: change one food from the shortlist and record in 4 interactions; the sheet lists the shortlist, `All foods` with search, `Not in the database`, `Remove`.
+    - The correction keeps the chosen food's shortlist position and heading, or that it came from `All foods`.
+    - `Not in the database` names the food with the typed text and leaves its amount and carbohydrate as they were.
+    - A changed row offers `Keep <estimated name>` and a removed row `Restore`; a swipe reveals `Remove`; a removed row and its areas stay, dimmed, outside the total.
+    - The `Unknown food` row shows cm³, no carbohydrate and no amount controls until a food is chosen.
+    - `Add a food` lists the solid foods with search and adds a row captioned `added` at one serving or 100 g, with the gram editor open.
+    - Blocked-by: b4jmfgi (Meal review page)
+    - Stream: 1
+    - Requirements: [9.8](requirements.md#9.8), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7), [10.10](requirements.md#10.10), [10.11](requirements.md#10.11), [10.12](requirements.md#10.12)
+  - [ ] 19.2. Implement `Meal/Shortlist` and `Pages/ChangeFood/ChangeFoodSheet` <!-- id:b4jmfgn -->
+    - `Shortlist.make(for:db:)` reads `food` corrections of recorded meals through `MealStore`.
+    - `ChangeFoodSheet` presented with `.pageSheet`, also serving `Add a food`; choosing a shortlist entry closes the sheet.
+    - The food search is reusable: training's weighed-mass page presents it.
+    - Blocked-by: b4jmfgm (Write tests for `Shortlist` and the change-food sheet)
+    - Stream: 1
+    - Requirements: [9.8](requirements.md#9.8), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7), [10.10](requirements.md#10.10), [10.11](requirements.md#10.11), [10.12](requirements.md#10.12)
+
+- [ ] 20. Meal detail page <!-- id:b4jmfgo -->
+  - Blocked-by: b4jmfgl (Change-food sheet and `Add a food`)
+  - Stream: 1
+  - Requirements: [7.5](requirements.md#7.5), [7.6](requirements.md#7.6), [8.4](requirements.md#8.4), [8.7](requirements.md#8.7), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5)
+  - [ ] 20.1. Write UI tests for meal detail <!-- id:b4jmfgp -->
+    - Each correction (change of food, remove and restore, stepper, gram editor, `Add a food`, `Portion eaten`) is written as it is made and changes the Records row without a reload; remove then restore returns the total.
+    - The page shows `estimated N g` only while the estimated total exists and differs; the capture line reads `1-VIEW · depth · 25 Aug 2026, 14:32`, with no method where the meal has none; added foods follow the estimated rows.
+    - The Records row and the Graph day-list row show `corrected` and the model tag exactly as the page does.
+    - A stub capture is recorded with the stub flag and shows `Placeholder estimate` beside the total in meal detail only.
+    - A meal with no photo file shows the placeholder, and one with no mask shows the photo without outlines; neither blocks an action.
+    - A correction whose write fails leaves the state unchanged and shows `Couldn't save` beneath the row.
+    - `Delete` removes the meal's directory and returns to the list it was opened from.
+    - Blocked-by: b4jmfgl (Change-food sheet and `Add a food`)
+    - Stream: 1
+    - Requirements: [7.5](requirements.md#7.5), [7.6](requirements.md#7.6), [8.4](requirements.md#8.4), [8.7](requirements.md#8.7), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5)
+  - [ ] 20.2. Implement `Pages/MealDetail/MealDetailPage` <!-- id:b4jmfgq -->
+    - The review's shared elements over `MealStore.observe`, with a `MealEditor` that writes through `MealStore.append`; the suggested dose is dosing's pill for a recorded meal.
+    - The menu holds `Portion eaten`, `Delete` (`RecordDeletion.delete`, then pop) and the `Weighed mass` slot.
+    - The Records row and the Graph day list push this page in place of Records' placeholder, and their value lines take the markers from the event's `detail` keys.
+    - Blocked-by: b4jmfgp (Write UI tests for meal detail)
+    - Stream: 1
+    - Requirements: [7.5](requirements.md#7.5), [7.6](requirements.md#7.6), [8.4](requirements.md#8.4), [8.7](requirements.md#8.7), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5)
+
+- [ ] 21. Capture settings and developer switches <!-- id:b4jmfgr -->
+  - Blocked-by: b4jmfgf (Capture page)
+  - Stream: 1
+  - Requirements: [1.1](requirements.md#1.1), [4.18](requirements.md#4.18), [4.19](requirements.md#4.19), [13.1](requirements.md#13.1), [13.9](requirements.md#13.9), [13.11](requirements.md#13.11), [13.12](requirements.md#13.12)
+  - [ ] 21.1. Write UI tests for Settings › Capture and the developer switches <!-- id:b4jmfgs -->
+    - The path set in Settings shows on the capture surface and survives a relaunch.
+    - `Estimate order` lists the build's methods in the order in effect; a method dragged to the top is the chosen method of the next stub capture and the meal records that the user set the order; `Reset` removes `estimateOrder` and restores the default.
+    - Model test: the stored order holds method names only and is read at the shutter tap into `CaptureSettings`, so a change applies from the next capture.
+    - `Oblique tilt unlocked` and `Depth sensor off` show in the Developer screen's slot, are off by default, and have no effect while developer mode is off.
+    - Blocked-by: b4jmfgf (Capture page)
+    - Stream: 1
+    - Requirements: [1.1](requirements.md#1.1), [4.18](requirements.md#4.18), [4.19](requirements.md#4.19), [13.1](requirements.md#13.1), [13.9](requirements.md#13.9), [13.11](requirements.md#13.11), [13.12](requirements.md#13.12)
+  - [ ] 21.2. Implement `Pages/Settings/Capture` and the two developer rows <!-- id:b4jmfgt -->
+    - A `Picker` bound to `capturePath`; `Estimate order` as a `List` with `.onMove` and an always-active edit mode, writing the whole list on a move; a `Reset` button.
+    - `obliqueTiltUnlocked` and `depthSensorOff` in the Developer slot; `CapturePage` passes `DeveloperMode.isOn && obliqueTiltUnlocked` to the gate.
+    - Blocked-by: b4jmfgs (Write UI tests for Settings › Capture and the developer switches)
+    - Stream: 1
+    - Requirements: [1.1](requirements.md#1.1), [4.18](requirements.md#4.18), [4.19](requirements.md#4.19), [13.1](requirements.md#13.1), [13.9](requirements.md#13.9), [13.11](requirements.md#13.11), [13.12](requirements.md#13.12)
+
+## 2-view
+
+- [ ] 22. Points placed from two photos <!-- id:b4jmfgu -->
+  - Carries the design's risk that fewer than 20 points are placed on plain or glossy food: the count is recorded on every 2-view meal, and if it proves too low the search is replaced by a learned matcher behind `StereoPoints.place`, with its output in the same blob.
+  - Blocked-by: b4jmffr (`StandardVolume` in 1-view)
+  - Stream: 1
+  - Requirements: [4.21](requirements.md#4.21)
+  - [ ] 22.1. Write tests for `StereoPoints` <!-- id:b4jmfgv -->
+    - Two rendered views of a textured plane and box, 25° apart: at least 20 points, each within 2 mm of its true depth.
+    - A blank scene places none; frames with different session generations place none and give an empty blob.
+    - Corners inside the card's area grown by 15 % are left out.
+    - The same input gives byte-equal output.
+    - Blocked-by: b4jmffr (`StandardVolume` in 1-view)
+    - Stream: 1
+    - Requirements: [4.21](requirements.md#4.21)
+  - [ ] 22.2. Implement `Volume/StereoPoints.place(top:oblique:)` <!-- id:b4jmfgw -->
+    - Steps 1 to 4 of the design: 8-bit grey at 640 pixels wide, the strongest 400 corners at least 8 pixels apart, 256 depths from 200 to 600 mm evenly spaced in inverse depth, 11 × 11 patches compared through the homography of a horizontal plane by zero-mean normalised cross-correlation, acceptance at 0.80 and 0.90, a parabola refinement.
+    - The transform between the two cameras comes from `RigidTransform.between` and nowhere else.
+    - It runs in `prepare`, because it reads photo pixels; its result is each accepted point's top-down pixel and depth in millimetres.
+    - Blocked-by: b4jmfgv (Write tests for `StereoPoints`)
+    - Stream: 1
+    - Requirements: [4.21](requirements.md#4.21)
+
+- [ ] 23. 2-view volume: the card, `stereo` and the oblique carve <!-- id:b4jmfgx -->
+  - Two design risks are verified only by replay of the first 2-view captures, so the fallbacks are stated here and not built. If tracked positions prove too inaccurate, the oblique outline is grown by the measured projection error before the carve. If the `card` factor is spoilt by reading the reconstruction at the blanked card, the factor is read from the surface pixels beside the card.
+  - Blocked-by: b4jmfgu (Points placed from two photos)
+  - Stream: 1
+  - Requirements: [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [4.10](requirements.md#4.10), [4.15](requirements.md#4.15), [4.21](requirements.md#4.21), [6.2](requirements.md#6.2), [7.1](requirements.md#7.1)
+  - [ ] 23.1. Write tests for `CardPose`, the 2-view methods and the carve <!-- id:b4jmfgy -->
+    - `CardPose.solve` recovers a rendered card's plane at 25, 35 and 50 cm and at 20° of tilt to 1 mm; it rejects a square (side ratio more than 6 % from 85.60 ÷ 53.98), a card whose normal is more than 10° from `World.up`, and one with a corner within 8 pixels of the photo's edge.
+    - `card` recovers a known factor from a shrunk reconstruction; `stereo` recovers one from 20 points and is not worked out from 19.
+    - Each 2-view row of the method table: `card` exactly when the request has corners that pass `CardPose`, with or without depth; `stereo` exactly at 20 or more points; `stereoPoints` is recorded and is nil in 1-view. Neither is worked out with no reconstruction.
+    - `noCard` in 2-view when no entry of the order may be chosen.
+    - Carve: a box wider than its oblique outline loses exactly the part outside it; a part that projects onto another food or outside the oblique frame is kept; a food absent from the oblique mask keeps its 1-view volume and is noted `topDownOnly`; a food only in the oblique mask has no row.
+    - Property test over seeded random scenes: the carve never increases a volume, and no space is counted for two foods.
+    - The view factor is 1.00 with every food in both photos and 0.75 with a `topDownOnly` note.
+    - Blocked-by: b4jmfgu (Points placed from two photos)
+    - Stream: 1
+    - Requirements: [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [4.10](requirements.md#4.10), [4.15](requirements.md#4.15), [4.21](requirements.md#4.21), [6.2](requirements.md#6.2), [7.1](requirements.md#7.1)
+  - [ ] 23.2. Implement `Volume/CardPose`, the `card` and `stereo` rows and the carve <!-- id:b4jmfgz -->
+    - `CardPose.solve`: the homography of a planar rectangle decomposed in closed form; the size check uses ‖K⁻¹h₁‖ ÷ ‖K⁻¹h₂‖.
+    - `StandardVolume.prepare` adds the `stereo` blob in 2-view; `measure` adds the two rows and their scales (medians over the card's pixels and over the placed points).
+    - `HeightGrid` step 5: each column cut into 2 mm steps, a step counted when its centre lands on an oblique mask pixel of any food or outside the frame; step 6 for a food seen in one photo.
+    - Blocked-by: b4jmfgy (Write tests for `CardPose`, the 2-view methods and the carve)
+    - Stream: 1
+    - Requirements: [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [4.10](requirements.md#4.10), [4.15](requirements.md#4.15), [4.21](requirements.md#4.21), [6.2](requirements.md#6.2), [7.1](requirements.md#7.1)
+
+- [ ] 24. 2-view capture: card detector, blanking and the photo pair <!-- id:b4jmfh0 -->
+  - Carries the design's risk that Vision misses a card or returns a plate mat (phone check 16): `CardPose` already rejects a wrong rectangle, and a missed card leaves `card` not worked out.
+  - Blocked-by: b4jmfgf (Capture page), b4jmfgx (2-view volume: the card, `stereo` and the oblique carve)
+  - Stream: 1
+  - Requirements: [1.2](requirements.md#1.2), [2.1](requirements.md#2.1), [2.4](requirements.md#2.4), [4.15](requirements.md#4.15), [4.16](requirements.md#4.16), [7.1](requirements.md#7.1), [7.3](requirements.md#7.3), [8.3](requirements.md#8.3)
+  - [ ] 24.1. Write tests for card blanking and the 2-view surface <!-- id:b4jmfh1 -->
+    - Package tests: the encoded top-down photo has one flat grey over the card's quadrilateral grown by 5 %; the oblique photo over the top-down corners placed on the card's plane and projected through both poses, grown by 15 %, and over any quadrilateral found in the oblique frame; with no card found the photo is unchanged.
+    - Package test: the detector's filter keeps the quadrilateral of highest confidence whose longer side is 4 % to 40 % of the frame's width.
+    - UI tests on the stub build: 2-view names the top-down photo first, then `2-VIEW · OBLIQUE` with the `Nadir` thumbnail; the torch stays as set through both photos; the meal is recorded with `oblique.heic`, `oblique.mask.png` and, with a card in the fixed source, `card.json` holding the four top-down corners.
+    - With `Depth sensor off` in 2-view the shutter is blocked with `No card in view` until a card is seen; in 1-view no detector runs.
+    - Tracking lost between the photos gives `tracking lost`, and `Retry` returns to the oblique photo with the top-down kept while its session generation is current.
+    - Blocked-by: b4jmfgf (Capture page), b4jmfgx (2-view volume: the card, `stereo` and the oblique carve)
+    - Stream: 1
+    - Requirements: [1.2](requirements.md#1.2), [2.1](requirements.md#2.1), [2.4](requirements.md#2.4), [4.15](requirements.md#4.15), [4.16](requirements.md#4.16), [7.1](requirements.md#7.1), [7.3](requirements.md#7.3), [8.3](requirements.md#8.3)
+  - [ ] 24.2. Implement `CardDetector`, blanking and the held top-down photo <!-- id:b4jmfh2 -->
+    - `Pages/Capture/CardDetector`: `VNDetectRectanglesRequest` with `minimumAspectRatio` 0.55, `maximumAspectRatio` 0.72, `minimumSize` 0.04, `maximumObservations` 8.
+    - Live, at most four times a second, only on a phone with no depth sensor in 2-view while the top-down photo is awaited, giving `cardSeenAt`. At the photo, on the top-down frame of every 2-view capture; corners go into `CaptureInput.card`.
+    - Blanking is a pure function in `Estimation/Capture/`, called before the one encoding, so the stored photo, the bundle and the remote request hold nothing printed on a card.
+    - `CaptureSession` reports `trackingLost` to the flow while a top-down photo is held.
+    - Blocked-by: b4jmfh1 (Write tests for card blanking and the 2-view surface)
+    - Stream: 1
+    - Requirements: [1.2](requirements.md#1.2), [2.1](requirements.md#2.1), [2.4](requirements.md#2.4), [4.15](requirements.md#4.15), [4.16](requirements.md#4.16), [7.1](requirements.md#7.1), [7.3](requirements.md#7.3), [8.3](requirements.md#8.3)
+
+## Remote estimation and model host
+
+- [ ] 25. Remote request, answer and application <!-- id:b4jmfh3 -->
+  - Blocked-by: b4jmfg6 (Recording a meal)
+  - Stream: 1
+  - Requirements: [6.4](requirements.md#6.4), [7.4](requirements.md#7.4), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [12.6](requirements.md#12.6), [12.8](requirements.md#12.8), [12.12](requirements.md#12.12), [13.4](requirements.md#13.4)
+  - [ ] 25.1. Write tests for `RemoteRequest`, `RemoteAnswer.validate` and `RemoteApplication` <!-- id:b4jmfh4 -->
+    - `remote-models.json` decodes to entries of Anthropic and OpenAI, each with `id`, `provider`, `modelIdentifier`, `displayName` and `tag`, and exactly one `isDefault`.
+    - The request holds the JPEG with no metadata, outlines and badges drawn from the same `Outlines` paths, each numbered food's cm³, the path, `scaleAtSurface` and the food-list names; its encoded form contains no on-device food name, mass or carbohydrate.
+    - After a refusal the request has no volumes and no scale.
+    - `validate`: one case per rejection rule (does not parse; a number not sent, missing or repeated; an empty name; a `closest` outside the food list; grams or carbohydrate not finite, negative, above 9,999, or carbohydrate above grams; an `added` outline of fewer than three points or outside the unit square) and the smallest valid answer.
+    - `RemoteApplication.decide`: applied before the review only with one of the model's entries above the chosen method, in the higher entry's way; held otherwise; `Use` takes the way of the model's highest entry anywhere in the order, or `whole` with none.
+    - `MealDraft.apply` appends one `remote` correction authored by the exact model identifier; the masks, the `VolumeResult`, the confidence value and the degraded mark are unchanged; the tier becomes that of the remote entry's bound, or none.
+    - A valid answer after a refusal builds an estimate with rows of origin `remote`, no volumes, no confidence, no tier and the degraded mark `measurements`; its rows offer no `Keep`.
+    - Blocked-by: b4jmfg6 (Recording a meal)
+    - Stream: 1
+    - Requirements: [6.4](requirements.md#6.4), [7.4](requirements.md#7.4), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [12.6](requirements.md#12.6), [12.8](requirements.md#12.8), [12.12](requirements.md#12.12), [13.4](requirements.md#13.4)
+  - [ ] 25.2. Implement `Remote/` request, answer and application <!-- id:b4jmfh5 -->
+    - `RemoteModelList` and `Resources/remote-models.json`; `RemoteRequest` with its wording version and fixed instructions; `RequestImage.render`; `RemoteAnswer`; `RemoteApplication`; `RemoteRecord`; `MealDraft.apply(answer:way:by:)`.
+    - The request type has no field for a food name, mass or carbohydrate.
+    - Blocked-by: b4jmfh4 (Write tests for `RemoteRequest`, `RemoteAnswer.validate` and `RemoteApplication`)
+    - Stream: 1
+    - Requirements: [6.4](requirements.md#6.4), [7.4](requirements.md#7.4), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [12.6](requirements.md#12.6), [12.8](requirements.md#12.8), [12.12](requirements.md#12.12), [13.4](requirements.md#13.4)
+
+- [ ] 26. Remote runner and provider clients <!-- id:b4jmfh6 -->
+  - Blocked-by: b4jmfh3 (Remote request, answer and application)
+  - Stream: 1
+  - Requirements: [12.1](requirements.md#12.1), [12.7](requirements.md#12.7), [12.9](requirements.md#12.9), [12.10](requirements.md#12.10), [13.5](requirements.md#13.5), [13.10](requirements.md#13.10), [14.2](requirements.md#14.2)
+  - [ ] 26.1. Write tests for `RemoteRunner` and `ProviderClient` <!-- id:b4jmfh7 -->
+    - `due` is false with the switch off, with no key for the selected entry's provider, and after a refusal that does not allow a request; true after an estimate and after a refusal that allows one.
+    - One send per attempt and no retry; a reply after the timeout is dropped and recorded as `timeout`; the timeout is the value read at the shutter tap.
+    - The `RemoteRecord` holds the provider, exact model identifier, tag, wording version, time sent, time taken, token counts, answer text, outcome, and whether and how it was applied.
+    - `ProviderClient` against a stubbed URL protocol, for each provider: each error maps to its outcome, a rejected key and a failed payment to `refused` with the provider's reason; a `reportedModel` different from the entry's identifier is `invalid`; the identifier is sent verbatim; the request carries no device or user identifier; the key never appears in a log line.
+    - Blocked-by: b4jmfh3 (Remote request, answer and application)
+    - Stream: 1
+    - Requirements: [12.1](requirements.md#12.1), [12.7](requirements.md#12.7), [12.9](requirements.md#12.9), [12.10](requirements.md#12.10), [13.5](requirements.md#13.5), [13.10](requirements.md#13.10), [14.2](requirements.md#14.2)
+  - [ ] 26.2. Implement `RemoteRunner`, `RemoteEstimating` and the `RemoteEstimation` module <!-- id:b4jmfh8 -->
+    - `Estimation/Remote/RemoteRunner` races the send against the timeout and cancels the send when it passes; only it holds a `RemoteEstimating`.
+    - Add the `RemoteEstimation` target (`Platform`, `Estimation`) with one `ProviderClient` per provider, each given its key when made and sending to the provider's own endpoint.
+    - `CredentialKey.remoteAnthropic` and `.remoteOpenAI` are added to `Credentials`.
+    - Blocked-by: b4jmfh7 (Write tests for `RemoteRunner` and `ProviderClient`)
+    - Stream: 1
+    - Requirements: [12.1](requirements.md#12.1), [12.7](requirements.md#12.7), [12.9](requirements.md#12.9), [12.10](requirements.md#12.10), [13.5](requirements.md#13.5), [13.10](requirements.md#13.10), [14.2](requirements.md#14.2)
+
+- [ ] 27. Remote estimation in the capture flow and Settings <!-- id:b4jmfh9 -->
+  - Blocked-by: b4jmfgi (Meal review page), b4jmfh6 (Remote runner and provider clients)
+  - Stream: 1
+  - Requirements: [10.13](requirements.md#10.13), [12.1](requirements.md#12.1), [12.4](requirements.md#12.4), [12.7](requirements.md#12.7), [12.11](requirements.md#12.11), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3), [13.6](requirements.md#13.6), [13.7](requirements.md#13.7), [13.8](requirements.md#13.8), [13.10](requirements.md#13.10)
+  - [ ] 27.1. Write tests for the remote wiring and the Remote estimation screen <!-- id:b4jmfha -->
+    - UI tests on the stub build with a `RemoteEstimating` double: an answer placed above the chosen method by a test order shows applied on the review with the tag after each food's name; otherwise the review shows the on-device estimate and the menu holds `Use <model tag>`, which applies it.
+    - The estimating state names the tag while it waits; a timeout, a failure and an invalid answer each show the on-device estimate with no error; a valid answer after an allowed refusal opens the review with `Made without measurements`, and any other result leaves the refusal.
+    - Opening a recorded meal sends nothing.
+    - The screen: one switch, off by default; while on, the model `Picker` over the bundled list, a `SecureField` per provider, and the timeout stepping from 5 to 60 in fives with 15 by default; `A key is needed` shows and clears; a `refused` reply's reason shows until a later request is answered.
+    - Turning the switch off sends nothing from the next capture and leaves recorded tags as they are.
+    - The Settings row shows the selected model's display name while the switch is on, and About names the selected entry's provider and model.
+    - Blocked-by: b4jmfgi (Meal review page), b4jmfh6 (Remote runner and provider clients)
+    - Stream: 1
+    - Requirements: [10.13](requirements.md#10.13), [12.1](requirements.md#12.1), [12.4](requirements.md#12.4), [12.7](requirements.md#12.7), [12.11](requirements.md#12.11), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3), [13.6](requirements.md#13.6), [13.7](requirements.md#13.7), [13.8](requirements.md#13.8), [13.10](requirements.md#13.10)
+  - [ ] 27.2. Implement `Pages/Settings/RemoteEstimation` and the `startRemote` effect <!-- id:b4jmfhb -->
+    - `UserDefaults` keys `remoteEstimation.on`, `.model`, `.timeout` and `.lastRefusal`; the switch, the model and the timeout are read at the shutter tap only. Keys are written with `Credentials.set` when a field is committed.
+    - `CapturePage` performs `startRemote` through `RemoteRunner`, applies or holds the answer by `RemoteApplication.decide`, and sends `remoteFinished`.
+    - `Use <model tag>` in the review's menu while an answer is held unapplied.
+    - `RemoteEstimationStatus` is supplied to the Settings row and About.
+    - Blocked-by: b4jmfha (Write tests for the remote wiring and the Remote estimation screen)
+    - Stream: 1
+    - Requirements: [10.13](requirements.md#10.13), [12.1](requirements.md#12.1), [12.4](requirements.md#12.4), [12.7](requirements.md#12.7), [12.11](requirements.md#12.11), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3), [13.6](requirements.md#13.6), [13.7](requirements.md#13.7), [13.8](requirements.md#13.8), [13.10](requirements.md#13.10)
+
+- [ ] 28. Model host <!-- id:b4jmfhc -->
+  - Blocked-by: b4jmfgr (Capture settings and developer switches), b4jmfh6 (Remote runner and provider clients)
+  - Stream: 1
+  - Requirements: [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.4](requirements.md#15.4), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6)
+  - [ ] 28.1. Write tests for `HostModels` <!-- id:b4jmfhd -->
+    - Against a stubbed URL protocol: one `POST http://<address>/v1/shape` per capture, whose multipart parts are only the photos, the depth with its confidence where captured, and the lens parameters.
+    - An address that resolves to a public address is refused, the bundled models run and `host.refused` is logged; private (10/8, 172.16/12, 192.168/16), link-local and `.local` addresses are allowed.
+    - A late (10 seconds), partial or invalid answer falls back per model: the bundled model runs where the build has one and its source is recorded as `bundled`; with none the capture goes on without that model; `host.failed` is logged with the reason and nothing is shown.
+    - An answered model is recorded with source `host` and the served model's name and version; a served reconstruction carries its own threshold.
+    - The estimate from host outputs equals the one `Estimator.estimate` gives for the same outputs from any other source.
+    - UI test: `Model host` and its address field show in the Developer slot, off by default, and have no effect while developer mode is off.
+    - Blocked-by: b4jmfgr (Capture settings and developer switches), b4jmfh6 (Remote runner and provider clients)
+    - Stream: 1
+    - Requirements: [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.4](requirements.md#15.4), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6)
+  - [ ] 28.2. Implement `RemoteEstimation/HostModels` and the `Model host` rows <!-- id:b4jmfhe -->
+    - `HostModels` is a `ModelProvider` that wraps the bundled models; `Estimation` itself makes no request.
+    - `modelHost.on` and `modelHost.address` in the Developer slot, read at the shutter tap; the app gives the pipeline `HostModels` while `DeveloperMode.isOn` and the switch are both on.
+    - The app's Info.plist sets `NSAllowsLocalNetworking`.
+    - Blocked-by: b4jmfhd (Write tests for `HostModels`)
+    - Stream: 1
+    - Requirements: [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.4](requirements.md#15.4), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6)
+
+## Bundled models and logging
+
+- [ ] 29. Core ML wrappers and load checks <!-- id:b4jmfhf -->
+  - Carries the design's risk that the neural engine does not give identical scores for one photo (phone check 1): compute units are set in one place per model, so the segmenter is set to CPU only there if the check fails, and 14.3 is measured again.
+  - `Segmenter.mlpackage`, `Reconstruction.mlpackage` and `DepthCompletion.mlpackage` are produced by the training task list. Tests here use small models built in the test, or mocked `MLModel` descriptions and outputs.
+  - Blocked-by: b4jmfgf (Capture page)
+  - Stream: 1
+  - Requirements: [3.1](requirements.md#3.1), [4.1](requirements.md#4.1), [4.14](requirements.md#4.14), [4.20](requirements.md#4.20), [14.3](requirements.md#14.3), [14.6](requirements.md#14.6), [15.1](requirements.md#15.1)
+  - [ ] 29.1. Write tests for the three wrappers <!-- id:b4jmfhg -->
+    - `CoreMLSegmenter`: the input side is read from the model's constraint; a row-padded output array is read through its strides; a model with no `medata.modelVersion`, 35 classes, or a food-list version different from `FoodList.version` or the food database's is refused at load.
+    - Reconstruction wrapper: refused with no version, no `medata.scaleThreshold`, or an output that is not one depth channel; metres become millimetres once; the lens parameters are scaled to the output's size; `focal` is given only where the model declares the input; reliability is `1 − |f_model − f_phone| ÷ f_phone`, floored at 0.
+    - Depth-completion wrapper: refused with no version; the prompt is the sensor's depth in metres at its own size, every reading whatever its confidence.
+    - Every wrapper's identity is `bundled` with the version from the metadata.
+    - With `Reconstruction.mlpackage` absent the provider has no reconstruction model and that is not a failure; a segmenter, a depth-completion model or a present reconstruction model that fails its checks disables the shutter with the `error` pair.
+    - Blocked-by: b4jmfgf (Capture page)
+    - Stream: 1
+    - Requirements: [3.1](requirements.md#3.1), [4.1](requirements.md#4.1), [4.14](requirements.md#4.14), [4.20](requirements.md#4.20), [14.3](requirements.md#14.3), [14.6](requirements.md#14.6), [15.1](requirements.md#15.1)
+  - [ ] 29.2. Implement `CoreMLSegmenter` and the two shape-model wrappers <!-- id:b4jmfhh -->
+    - `Segmentation/CoreMLSegmenter` with `configuration` as the one place its compute units are set; the reconstruction and depth-completion wrappers in `Volume/`, each with its own.
+    - Preprocessing for the shape models: the photo scaled to the input size with its aspect kept, bilinear; normalisation is inside the model file.
+    - The app's provider gives these in a build without `MODEL_STUB`, and each wrapper supplies its `medata.licenceRecord` to About.
+    - Blocked-by: b4jmfhg (Write tests for the three wrappers)
+    - Stream: 1
+    - Requirements: [3.1](requirements.md#3.1), [4.1](requirements.md#4.1), [4.14](requirements.md#4.14), [4.20](requirements.md#4.20), [14.3](requirements.md#14.3), [14.6](requirements.md#14.6), [15.1](requirements.md#15.1)
+
+- [ ] 30. Log lines the phone checks read <!-- id:b4jmfhi -->
+  - The phone checks in the design's Testing Strategy are run together at the end and have no task. This task makes sure each quantity they read from the log is there.
+  - Blocked-by: b4jmfh0 (2-view capture: card detector, blanking and the photo pair), b4jmfh9 (Remote estimation in the capture flow and Settings), b4jmfhc (Model host), b4jmfhf (Core ML wrappers and load checks)
+  - Stream: 1
+  - Requirements: [2.8](requirements.md#2.8), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.6](requirements.md#14.6)
+  - [ ] 30.1. Write tests that one capture leaves every line the checks read <!-- id:b4jmfhj -->
+    - A stub 2-view capture with a remote double, run through the flow, leaves in the log, each with the attempt's id: `shutter.fired` per photo; `stage.start` and `stage.end` with `.ms` for `segment.top`, `segment.oblique`, `foods`, `volume.prepare`, `volume.measure`, `nutrients`, `confidence` and `remote` (checks 3 and 8).
+    - Inside `volume.prepare`, a start and an end line with `.ms` for the reconstruction model and for the depth-completion model (check 15).
+    - The least `os_proc_available_memory` seen during the estimate, logged once at its end (check 9).
+    - `host.failed` and `host.refused` with their reasons, and each model's source (check 18).
+    - No line holds a food name, a photo, a key or a carbohydrate value.
+    - Blocked-by: b4jmfh0 (2-view capture: card detector, blanking and the photo pair), b4jmfh9 (Remote estimation in the capture flow and Settings), b4jmfhc (Model host), b4jmfhf (Core ML wrappers and load checks)
+    - Stream: 1
+    - Requirements: [2.8](requirements.md#2.8), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.6](requirements.md#14.6)
+  - [ ] 30.2. Add the missing lines and fix any that the tests find wrong <!-- id:b4jmfhk -->
+    - All at `info` under `Log(category: "Capture")`, within platform 2.5 and 5.3.
+    - Checks 13, 17 and 19 read the estimation log and bundles, which the training task list writes from `AttemptRecord`; this task confirms the record holds each stage's duration, every method's volumes and whether depth was captured.
+    - Blocked-by: b4jmfhj (Write tests that one capture leaves every line the checks read)
+    - Stream: 1
+    - Requirements: [2.8](requirements.md#2.8), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.6](requirements.md#14.6)
