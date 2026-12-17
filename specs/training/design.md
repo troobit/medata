@@ -79,12 +79,12 @@ The entry detail of the Estimation log is pushed from the list and sits inside `
 
 ### Carried from `research`
 
-The first build's segmenter is checkpoint `88d34e27e8bf` (36 output channels, input side 641) with its tooling (decision Q34). `git show research:<path>` is the source; the destination is under `Tools/`.
+The first build's segmenter is trained with the tooling carried from `research`, by the recipe of `research:tools/segmenter/queue/90-r16_size641_seed1.sh` with the defaults of `queue/lib.sh` (combined loss, no class weighting, photometric augmentation, input side 641, seed 1, 12 epochs); it has 36 output channels (decisions Q34, Q47). No checkpoint is carried. On the Mac the run takes about ten hours. `git show research:<path>` is the source of the tooling; the destination is under `Tools/`.
 
 | Source on `research` | Destination | Differences from the source |
 | --- | --- | --- |
 | `tools/segmenter/train.py`, `archs.py`, `loss_config.py` | `Tools/segmenter/` | Reads a prepared set through its description (2.1, 2.2). Writes into a run directory, not a shared path. The resume check covers the class list by name and the mapping versions (3.4). The loss ignores label 255. Runs the evaluation at the end (3.1). The co-occurrence loss and its statistics are left out |
-| `tools/segmenter/lineage.py` | `Tools/segmenter/lineage.py` | One lineage file per run, in the run directory. Records every dataset and the starting weights with licence and attribution, and the licence record (2.5, 3.1). Gains `adopt` |
+| `tools/segmenter/lineage.py` | `Tools/segmenter/lineage.py` | One lineage file per run, in the run directory. Records every dataset and the starting weights with licence and attribution, and the licence record (2.5, 3.1). |
 | `tools/segmenter/export.py` | `Tools/segmenter/export.py` | Core ML only. No option skips the checks. A fixed reference set in place of one image (4.4). Writes the report (4.5). Stamps the food-list version and licence record (4.1). The input side comes from the lineage |
 | `tools/segmenter/run_validation.py`, `validation.py`, `mask_quality.py` | `Tools/segmenter/evaluate.py` and helpers | One command for candidate and incumbent (5.4). The leak check (5.2). Per-class figures only for classes with 20 or more images (5.1). No staple gate, no release override |
 | `tools/segmenter/prepare_dataset.py`, `merge_corpus_foodrec2022.py`, `rasterise_myfoodrepo.py` | `Tools/segmenter/prepare.py` | One command over a list of sources. Checks descriptions and class lists (2.1, 2.2). Writes image hashes and a prepared-set description. Accepts derived corpus labels as a source and leaves out labels by source (15.10) |
@@ -157,10 +157,9 @@ All run with `uv run --project Tools`. A run directory is `$MEDATA_DATA/runs/<na
 | Command | Arguments | Output | Criteria |
 | --- | --- | --- | --- |
 | `segmenter/prepare.py` | `--sources <id>… [--corpus-labels <dir>] [--exclude-label-source <source>…] --split-seed N --out <prepared dir>` | Remapped masks in `train/`, `val/`, `heldout/`; `images.jsonl`; `prepared.json` | 2.1–2.3, 5.2, 15.10 |
-| `segmenter/train.py` | `--data <prepared dir> --evaluation-set <id> --run <dir> [--resume] --arch --target-size --epochs --batch-size --lr --loss --seed --weights <id>` | `checkpoint.pt`, `lineage.json`, `train.log`; `resume.pt` while unfinished | 3.1–3.6 |
+| `segmenter/train.py` | `--data <prepared dir> --evaluation-set <id> --run <dir> [--resume] --arch --target-size --epochs --batch-size --lr --loss --class-weighting --photometric-augment --seed --weights <id>` | `checkpoint.pt`, `lineage.json`, `train.log`; `resume.pt` while unfinished | 3.1–3.6 |
 | `segmenter/evaluate.py` | `--candidate <run dir> [--incumbent <run dir>] --set <id> [--out <file>]` | A table and `evaluation.json` | 5.1–5.4 |
 | `segmenter/export.py` | `--run <dir> --reference-set <id>` | `<run>/export/Segmenter.mlpackage` and `<run>/export/export.json` | 4.1–4.5 |
-| `segmenter/lineage.py adopt` | `--checkpoint <file> --research-lineage <file> --prepared <dir> --run <dir>` | A run directory for a checkpoint trained on `research`, with a lineage in this design's form; a value the source did not record is written `not recorded` | 3.1, Q34 |
 | `bundle.py` | `segmenter <run dir>`, `reconstruction <run dir>`, `depth-completion <run dir>`, `food-database <file>` or `order <file>` | Files in `Medata/Resources/`, `Config/bundled.json` | 2.7, 4.6 |
 
 **Training (section 3).**
@@ -169,7 +168,7 @@ All run with `uv run --project Tools`. A run directory is `$MEDATA_DATA/runs/<na
 - **Version (3.2).** `lineage.model_version(sha)`: the first 12 hexadecimal digits of the checkpoint file's SHA-256.
 - **Resume (3.3–3.5).** After every completed epoch `resume.pt` is written to a temporary name and renamed. It holds the model and optimiser state, the epoch, the class names, the mapping versions, input size, learning rate and batch size. `--resume` compares these with the arguments before building the model and exits naming the first difference. Without `--resume`, an existing `resume.pt` makes the command exit. The lineage records `resumed_from_epoch`. `resume.pt` is deleted after the final save.
 - **Repeatability (3.6).** `--seed` and `--split-seed` are lineage inputs. Two runs with equal lineage inputs are compared with `evaluate.py --candidate A --incumbent B`; every difference is marked against the evaluation set's tolerance.
-- **Carried checkpoint.** `lineage.py adopt` leaves the checkpoint's bytes unchanged, so its version stays `88d34e27e8bf`.
+- **First model.** The first build's segmenter is one run of `train.py` with the recipe named under Carried from `research`. Its version comes from its checkpoint like any other run's.
 
 **Evaluation (section 5).**
 
@@ -196,7 +195,7 @@ The reference set is `Tools/datasets/evaluation/<id>.json` with `"role": "refere
 - `bundle.py food-database <file>` copies it to `Medata/Resources/FoodDatabase.json`.
 - Where the model's metadata or the database has no licence record, it prints `<kind> <version>: licence not recorded`, writes the record `{"sources": [], "strictest": [], "note": "licence not recorded"}` into the copy, and bundles it.
 - It writes the kind, version or edition, weight checksum and strictest licence to `Config/bundled.json`.
-- `Config/print-bundled.sh` runs as a build phase of the app target and prints one line per entry (`bundled segmenter 88d34e27e8bf`). It prints a warning when a file in `Resources/` does not match the checksum in `bundled.json`.
+- `Config/print-bundled.sh` runs as a build phase of the app target and prints one line per entry (`bundled segmenter 3f9c2a71d0be`). It prints a warning when a file in `Resources/` does not match the checksum in `bundled.json`.
 
 ### `Training` module on the phone
 
@@ -242,7 +241,7 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 | --- | --- |
 | Contents (11.2, 11.3) | One Apple Archive file (LZFSE), `developer/bundles/<attempt id>.medatabundle`, with the entries listed in [Data Models](#capture-bundle). It is built from the `AttemptRecord` alone. |
 | Self-contained (11.2) | The food database's bytes and the estimate order are entries, and each model's output is an entry, so replay needs no other file. |
-| Immutable, never seen partly written (11.4) | Written to `developer/tmp/`, hashed, then, in one database write, renamed into `bundles/` and given its `bundle` row with size and checksum; where the attempt's log row has gone because its meal was deleted meanwhile, the temporary file is dropped instead. At launch, `tmp/` is emptied and a bundle file with no row is removed, which also clears the bundle of a meal deleted while the app was not running to remove it. No code path opens an existing bundle for writing. `tmp/` is emptied at launch, and a bundle file with no row is removed then. A pull copies only bundles the manifest lists. |
+| Immutable, never seen partly written (11.4) | Written to `developer/tmp/`, hashed, then, in one database write, renamed into `bundles/` and given its `bundle` row with size and checksum; where the attempt's log row has gone because its meal was deleted meanwhile, the temporary file is dropped instead. At launch, `tmp/` is emptied and a bundle file with no row is removed, which also clears the bundle of a meal deleted while the app was not running to remove it. No code path opens an existing bundle for writing. A pull copies only bundles the manifest lists. |
 | After display, never fatal (11.5) | Started from `record`. `BundleStore` is an actor, so one bundle is written at a time; entries are streamed to the archive one by one from buffers the record already holds. A write still running when the app enters the background continues under a background task; on expiry the temporary file is abandoned and the state is `failed`. |
 | Nothing private (11.7) | `AttemptRecord` has no credential, glucose or insulin field, and photos arrive as estimation stores them, with the card blanked ([estimation 4.16](../estimation/requirements.md#4.16)). |
 
@@ -447,10 +446,10 @@ The split is a function of the attempt identity alone (`CalibrationSplit.side`, 
 
 | Command | Does | Criteria |
 | --- | --- | --- |
-| `shape/prepare.py --sources <id>… [--corpus-pairs <dir>] --split-seed N --out <dir>` | Builds pairs: the top-down photo, for `completion` the coarse depth, and the target, which is the measured depth image, its mask of readings, the food mask and the resting plane. All images of one dish, one scanned object or one corpus capture go to one split. Writes `images.jsonl` with the hashes the leak check reads. | 16.1, 16.5, 16.13 |
+| `shape/prepare.py --sources <id>… [--corpus-pairs <dir>] --split-seed N --out <dir>` | Builds pairs: the top-down photo, for `completion` the coarse depth, and the target, which is the measured depth image, its mask of readings, the food mask and the resting plane. A dataset with no mask of its own (Nutrition5k) takes as food every pixel more than 3 mm above the plane fitted to the plate. All images of one dish, one scanned object or one corpus capture go to one split. Writes `images.jsonl` with the hashes the leak check reads. | 16.1, 16.5, 16.13 |
 | `shape/train.py --data <dir> --run <dir> --start <weights id> …` | Fine-tunes the named starting weights. The loss is the absolute error of height above the target's plane over food pixels with a reading, plus, for `reconstruction`, the absolute error of log distance over all pixels with a reading, which is what teaches scale. Lineage, version, resume and repeatability are the segmenter's code (3.1 to 3.6). | 16.1 |
 | `shape/evaluate.py --candidate <run> [--incumbent <run>] --set <id>` | Writes each model's depth images for the held-out set and calls `medata shape-volumes`, which measures them with the estimator's `HeightGrid` against the target's. Reports mean absolute and mean signed percentage error of food volume, overall and per class with 20 or more samples, at the model's own scale and at the true scale. The leak check and the two-model table are the segmenter's. | 16.4, 16.5 |
-| `shape/export.py --run <dir> --reference-set <id>` or `--published <weights id>` | Writes the Core ML package to the estimation design's contract: inputs `image` and, where the network takes it, `focal`; output `depth` in metres and, for `reconstruction`, `reliability`. Stamps the version, the licence record and, for `reconstruction`, `medata.scaleThreshold`. Reports the weights' size. Fails unless `medata shape-volumes` gives every reference image's food volume within 2 % between checkpoint and package. `--published` exports starting weights as they are. | 16.2, 16.3, 16.13 |
+| `shape/export.py (--run <dir> \| --published <weights id>) --reference-set <id> [--scale-threshold <report>] [--input-size WxH]` | Writes the Core ML package to the estimation design's contract: inputs `image` and, where the network takes it, `focal`; output `depth` in metres and, for `reconstruction`, `reliability`. Stamps the version, the licence record and, for `reconstruction`, `medata.scaleThreshold`. Reports the weights' size. Fails unless `medata shape-volumes` gives every reference image's food volume within 2 % between checkpoint and package. `--published` exports starting weights as they are, with the same reference check against those weights run on the Mac. `--scale-threshold` takes the report `medata scale-threshold` wrote; without it the stamp is 2, which no capture reaches. `--input-size` sets the package's fixed input, for a model too slow or too large at its own. | 16.2, 16.3, 16.13 |
 | `medata scale-threshold --model <run or host name>` | Below. Its result is what `export.py` stamps. | 16.6 |
 | `bundle.py reconstruction <run>`, `bundle.py depth-completion <run>` | As for the segmenter: a passing report is required, and the build prints the version. | 4.6, 4.7 |
 
@@ -725,5 +724,5 @@ Checked on the phone once the app is built:
 - A bundle is written after the review appears, and the review's appearance is not delayed with `Capture bundles` on (11.5).
 - A pull with the phone on a cable and Wi-Fi off; an interrupted pull resumed; `--remove-pulled` frees the space after the next launch (15.4, 15.9).
 - A meal deleted on the phone is removed from the corpus by the next pull (15.8).
-- The carried segmenter, exported and bundled by these commands, reports version `88d34e27e8bf` in the launch line and in a bundle's manifest (4.1, 4.7).
+- The first segmenter, trained, exported and bundled by these commands, reports its version in the launch line and in a bundle's manifest (4.1, 4.7).
 - A run of `train.py` interrupted and resumed on the Mac, and two runs with equal lineage inputs compared against the tolerance (3.3, 3.6).

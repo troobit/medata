@@ -35,12 +35,12 @@ The AR session lives in the app target, in the Capture page's folder, because on
 
 | Folder | Holds |
 | --- | --- |
-| `Capture/` | `CapturedFrame` and its geometry types, `ShutterGate`, `CaptureFlow` |
+| `Capture/` | `CapturedFrame` and its geometry types, `ShutterGate`, `CaptureFlow`, `CardBlanking` (a pure function over the frame's pixels) |
 | `Segmentation/` | `FoodList`, `SegmenterModel`, `CoreMLSegmenter`, `Letterbox`, `FoodFinder` (3.3 to 3.5), `OtherFoods` (3.8), `FoodMask`, `Outlines` |
 | `Volume/` | `VolumeMeasuring` and the value types at its seam, `StandardVolume`, the shape-model protocols and their Core ML wrappers, `DepthUse`, `RestingSurface`, `CardPose`, `StereoPoints`, `HeightGrid`, `EstimateOrder` |
 | `Foods/` | `FoodDatabase` |
 | `Pipeline/` | `Estimator`, `ModelProvider`, `Estimate`, `Refusal`, `Calibrated`, `Confidence`, `StandardConfidence`, `Signals`, `AttemptObserver` |
-| `Meal/` | The schema, `MealStore`, `Correction`, `MealState`, `Shortlist` |
+| `Meal/` | The schema, `MealStore`, `Correction`, `MealState`, `MealEditor`, `Shortlist` |
 | `Remote/` | `RemoteModelList`, `RemoteRequest`, `RemoteAnswer`, `RemoteRunner`, `RemoteApplication`, `RemoteEstimating` |
 
 ### Data flow of one capture
@@ -59,7 +59,7 @@ ARFrame ──CaptureSession──▶ CapturedFrame ──CaptureFlow──▶ C
                                                MealDraft ──Record──▶ MealStore + ArtefactStore
 ```
 
-`CaptureInput` and `ModelOutputs` are `Codable` and hold everything `Estimator.estimate` reads besides the build's data files. A capture bundle is those two values with the versions the estimate records ([training 11.2](../training/requirements.md#11.2)). Replay on the Mac calls the same `Estimator.estimate` with the recorded `ModelOutputs`, or calls `runModels` first when it is given another model ([training 8.1](../training/requirements.md#8.1)).
+`CaptureInput` and `ModelOutputs` are `Codable` and hold everything `Estimator.estimate` reads besides the build's data files. A capture bundle is those two values with the versions the estimate records ([training 11.2](../training/requirements.md#11.2)). `Estimator.run(_:)` composes `runModels` and `estimate` and returns the `AttemptRecord`; the capture flow and training's tool both call it. Replay on the Mac calls the same `Estimator.estimate` with the recorded `ModelOutputs`, or calls `runModels` first when it is given another model ([training 8.1](../training/requirements.md#8.1)).
 
 ### Pipeline stages
 
@@ -132,7 +132,7 @@ The photo is the AR frame's own image, so its pose, lens parameters and depth be
 
 ### Capture surface
 
-`CaptureSession` (app target) is the only type that touches ARKit.
+`CaptureSession` (app target) is the only type that touches ARKit. The page takes its frames through `FrameSource`, a protocol with one stream of `CapturedFrame`s and the torch, tracking and photo calls; `CaptureSession` is its conformer on a phone, and under `MODEL_STUB` on the simulator a `FixedFrameSource` gives one stored frame, so the app's tests can take a photo.
 
 | Criterion | Mechanism |
 | --- | --- |
@@ -204,7 +204,7 @@ Capture-stage refusals are decided by the flow when the oblique photo arrives, b
 
 `CapturePage` calls `router.setHoldsWork(true, for: .capture)` in `estimating` and `review`, and false otherwise ([platform 6.10](../platform/requirements.md#6.10), 9.6).
 
-**Log trail (2.8).** `Log(category: "Capture")`, all at `info`: `shutter.fired` with `.id(attempt)` and `.code(role)`; `shutter.blocked` with `.code(condition)`; `stage.start` with `.id(attempt)` and `.code(stage)`; `stage.end` with the same and `.ms(duration)`; `estimate.refused` with `.code(reason)`; `estimate.failed` with `.code(kind)` (7.2). Telemetry and live segmentation log nothing above `debug` ([platform 5.3](../platform/requirements.md#5.3)).
+**Log trail (2.8).** `Log(category: "Capture")`, all at `info`: `shutter.fired` with `.id(attempt)` and `.code(role)`; `shutter.blocked` with `.code(condition)`; `stage.start` with `.id(attempt)` and `.code(stage)`; `stage.end` with the same and `.ms(duration)`; `estimate.refused` with `.code(reason)`; `estimate.failed` with `.code(kind)` (7.2). Telemetry and live segmentation log nothing above `debug` ([platform 5.3](../platform/requirements.md#5.3)). Inside `volume.prepare`, each shape model logs `model.start` and `model.end` with `.code(role)` and `.ms(duration)` (14.6). After each estimate, `estimate.memory` logs the least memory left to the app during it, from `os_proc_available_memory` (14.4).
 
 ### Segmenter
 
@@ -528,7 +528,7 @@ In 1-view no detector runs and no card is used.
 | Source | Mechanism |
 | --- | --- |
 | `bundled` | The Core ML wrappers above |
-| `stub` | Under `MODEL_STUB` every model is a stub ([platform 4.2](../platform/requirements.md#4.2)). The segmenter stub gives white rice over a disc at the photo's centre with a radius of 20 % of its width, and background elsewhere. The reconstruction stub gives a flat surface 350 mm away with a dome 30 mm high over that disc, and reliability 1 with threshold 0, so `own` may be chosen on any phone. The completion stub gives the sensor's depth resampled to the photo's size. |
+| `stub` | The stub types are always compiled, so package tests use them; under `MODEL_STUB` the app's provider gives a stub for every model ([platform 4.2](../platform/requirements.md#4.2)). The segmenter stub gives white rice over a disc at the photo's centre with a radius of 20 % of its width, and background elsewhere. The reconstruction stub gives a flat surface 350 mm away with a dome 30 mm high over that disc, and reliability 1 with threshold 0, so `own` may be chosen on any phone. The completion stub gives the sensor's depth resampled to the photo's size. |
 | `host` | While `DeveloperMode.isOn` and `Model host` is on, the app gives the pipeline `HostModels`, a `ModelProvider` in `RemoteEstimation` that wraps the bundled models; `Estimation` itself makes no request. One request per capture, `POST http://<address>/v1/shape`, carries the photos, the depth with its confidence where captured, and the lens parameters, as multipart parts (15.3). The answer holds any of `reconstruction` (depth image and reliability, with the served model's threshold), `completion` and `segmentation`, each with the model's name and version, in the bundled models' output form ([training 17.2](../training/requirements.md#17.2)). The app's Info.plist allows plain HTTP to local addresses only (`NSAllowsLocalNetworking`). |
 | Local network only | Before sending, the address is resolved; the request is made only when every resolved address is private (10/8, 172.16/12, 192.168/16), link-local, or a `.local` name on the current interface. Otherwise the bundled models are used and `host.refused` is logged (15.4). |
 | Fallback | For each model the answer lacks, or when no valid answer arrives within 10 seconds, the bundled model runs where the build has one, its source recorded as `bundled`; with none, the capture goes on without that model; and `host.failed` is logged with the reason; nothing is shown (15.6). |

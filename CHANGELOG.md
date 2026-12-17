@@ -10,7 +10,8 @@
 - `Estimate order` on the Capture settings screen, which lets the user rearrange the methods (estimation 13.12).
 - The step in progress on the estimating screen: `Finding food`, `Measuring`, `Working out` (estimation 2.5).
 - Sources E14 to E16 in `docs/references.md`, with what was measured on the `research` captures.
-- The records task list, `specs/records/tasks.md`.
+- Task lists for records, glucose, dosing, estimation and training.
+- The FreeStyle Libre 3+ as the only sensor, with its link and pairing types defined; trend symbols and the age format.
 - Estimation methods `fused` and `stereo`, blends, and an estimate order per capture path decided by a paired test on weighed meals.
 - A confidence tier taken from a bound measured on weighed meals.
 - Remote answers applied whole or by name, held behind `Use <model tag>` until the order places them.
@@ -20,6 +21,7 @@
 
 ### Changed
 
+- The first build's segmenter is retrained with the `research` R16 recipe; no checkpoint is carried and `lineage.py adopt` is gone (training Q47).
 - Deleting a record removes every snapshot that names it, through one deletion entry point; glucose readings have their own table.
 - Settings other specs keep, and the quick-add presets, live in `UserDefaults`; the starting presets are constants in the code.
 - The Lock Screen refresh acts once the phone is unlocked.
@@ -35,6 +37,7 @@
 - Depth Pro as published is the first bundled reconstruction model (estimation Q42).
 - In 2-view a part of a food counts where it falls on any food or outside the oblique frame, and `scaled` is sized by distance (estimation 4.5, Q48).
 - The six designs are approved as a set.
+- The six task lists are approved.
 
 ### Removed
 

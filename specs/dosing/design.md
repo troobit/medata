@@ -26,7 +26,7 @@ The `Dosing` module of `MedataKit` depends on `Platform` and `Records`, and on G
 | `Reminders.swift` | `ReminderPlan`, `ReminderScheduler`, `ReminderActions` | section 12 |
 | `Lows.swift` | `Lows.find` and the `noeat` store | section 15 |
 | `HomeDosing.swift` | The observable model behind Home's cards and lines | 11.8, 15.2, 15.6 |
-| `DosingSchema.swift` | The module's schema function and its seed rows | 11.2, section 13 |
+| `DosingSchema.swift` | The module's schema function | 11.2, section 13 |
 
 ### Data that crosses module boundaries
 
@@ -40,7 +40,7 @@ public struct DoseSources: Sendable {
 }
 ```
 
-Both functions take the `Database` of the read in progress, so one transaction sees one state of the records and a GRDB `ValueObservation` over that read tracks every table they touch. Values that need no transaction cross as plain values: the target range's lower bound is set on `HomeDosing` by `MedataKit`, and a meal's confidence tier and markers are handed to the pill and the working sheet by the page that shows them.
+It takes the `Database` of the read in progress, so one transaction sees one state of the records and a GRDB `ValueObservation` over that read tracks every table they touch. Values that need no transaction cross as plain values: the target range's lower bound is set on `HomeDosing` by `MedataKit`, and a meal's confidence tier and markers are handed to the pill and the working sheet by the page that shows them.
 
 | Dosing needs | From | Form |
 | --- | --- | --- |
@@ -244,7 +244,7 @@ The windows are bounded, so the read does not grow with the number of events sto
 
 ### Working sheet
 
-`WorkingLines.make(_ working: DoseWorking, zone: TimeZone) -> [WorkingLine]` is pure; times are formatted in `en_IE` in the device's current zone. Strings the requirements fix are used verbatim.
+`WorkingLines.make(_ working: DoseWorking, zone: TimeZone, tier: Tier?, markers: [String]) -> [WorkingLine]` is pure; times are formatted in `en_IE` in the device's current zone. Strings the requirements fix are used verbatim.
 
 | Line | Shown | Content | Criteria |
 | --- | --- | --- | --- |
@@ -280,7 +280,7 @@ public struct Opening: Equatable, Sendable {
     public var sourceLine: String
     public var working: DoseWorking?             // present for rows 2, 3 and 4: what a save snapshots
 }
-public func loadInsulinSheetContext(_ db: Database, prefill: InsulinPrefill?, now: LocalInstant) throws -> InsulinSheetContext
+public func loadInsulinSheetContext(_ db: Database, loader: DoseContextLoader, prefill: InsulinPrefill?, now: LocalInstant) throws -> InsulinSheetContext
 ```
 
 The context is loaded once, as the sheet opens (Q7). `carbohydrate` is set only where the stored meal or intake with the latest time is timed from 45 minutes before `now` to `now`, no bolus is timed after it, and its working with `now` as reference suggests 1 U or more (8.3). `opening` is the table of [section 8](requirements.md#8.2) as a pure function, first row that applies:
@@ -297,7 +297,7 @@ The context is loaded once, as the sheet opens (Q7). `carbohydrate` is set only 
 - **Kind switch (8.4).** The form calls `opening(for:)` again on a switch of kind until the user changes the value; from then it shows `U`, keeps the value and holds no `Opening.working`.
 - **Edit (8.5, 9.5).** A stored dose opens with no context and no source line, and is saved by Records' own edit; nothing in Dosing runs.
 - **Correction pill (6.1).** While the form is a new dose, the kind is bolus, `carbohydrate` is nil and `correction` has no absent input, the form shows a `DosePill` fed by a `SuggestedDoseModel` with no subject and `.present`.
-- **Opening by itself (8.6).** After `Record`, the amount form's save or a preset tap succeeds, the page calls `shouldOfferBolus(_ db:, subject: UUID, now:) -> Bool`, true where the subject is timed from 45 minutes before `now` to `now` and its working suggests 1 U or more. On true it clears its held-work flag and calls `router.open(.entry(.insulin))`, which the router runs as the surface closes. An edit of a stored intake does not call it. Dismissing the sheet writes nothing.
+- **Opening by itself (8.6).** After `Record`, the amount form's save or a preset tap succeeds, the page calls `shouldOfferBolus(_ db:, loader:, subject: UUID, now:) -> Bool`, true where the subject is timed from 45 minutes before `now` to `now` and its working suggests 1 U or more. On true it clears its held-work flag and calls `router.open(.entry(.insulin))`, which the router runs as the surface closes. An edit of a stored intake does not call it. Dismissing the sheet writes nothing.
 
 ```swift
 public struct EntryPrefill { public var time: Date?; public var insulin: InsulinPrefill? }
@@ -324,7 +324,7 @@ The Entry page's `SaveButton` calls `save` for every new insulin dose. It is one
 | 3 | Where `adjust` is set and still outstanding, log it: link row and `logged_through`. | 11.6 |
 | 4 | Otherwise run `ScheduleMatcher`. A match under 11.9 is logged in this transaction; a candidate under 11.10 is returned as `.ask` and nothing is written for it. | 11.9, 11.10 |
 
-A throw rolls the whole transaction back, so the occurrence stays outstanding and `SaveButton` shows `Couldn't save` (11.7). After a successful save the reminders are refreshed.
+A throw rolls the whole transaction back, so the occurrence stays outstanding and `SaveButton` shows `Couldn't save` (11.7). `InsulinDoseSaver` and `ScheduledDoseStore` each take an `afterChange` closure, which the app sets to `ReminderScheduler.refresh`, so the reminders are refreshed after a successful save.
 
 ### Scheduled doses
 
@@ -514,8 +514,6 @@ CREATE TABLE low_dismissal (
 
 | Table | Notes | Criteria |
 | --- | --- | --- |
-
-
 | `insulin_schedule_link` | The due time and schedule kept beside an insulin event. `schedule_id` is not a foreign key, so the row outlives its schedule. It goes with its insulin event. | 11.5, 13.1, 13.3 |
 | `dose_snapshot` | `working` is the `DoseWorking` as JSON, written once; no code path updates the table. It holds every item of 9.2: the rule's version, the subject, the reference instant, band, ratio and its default flag, the reading, target and sensitivity, the reduction with its lookback and activities, the two sums with their items, every term, the absent inputs, the assumed items, the result and the suggested dose. | 9.1, 9.2, 9.4, 9.5, 10.5, 14.4 |
 | `dose_snapshot_name` | One row per meal, intake, activity and bolus the snapshot holds the identity of: the subject, the reduction's activities, and the stored items of both sums. Deleting any of them removes the name row by cascade, and the trigger removes the snapshot whole; the insulin event the snapshot belongs to and every other record are untouched. The glucose reading is named by `dose_snapshot.reading_seq`, whose cascade removes the snapshot directly. | 13.1, 13.4 |

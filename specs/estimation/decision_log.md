@@ -198,7 +198,7 @@ One reconstruction serves every phone, so the capture surface, the review and th
 **Negative:**
 
 - A predicted shape can be wrong on unfamiliar food in ways a measured surface is not; the per-food calibration factor (4.8) is the only correction to it, and the weighed benchmark must show whether that is enough.
-- A capture with depth runs three models, two of them allowed up to 10 seconds each (14.6), and every capture stores several volumes per food.
+- A capture with depth runs three models, two of them allowed up to 30 seconds each (14.6), and every capture stores several volumes per food.
 - E1 to E3 use one fixed rig or one sensor's lens parameters, and a single-photo mass model did not carry its gram scale from one dataset to another (E7, abstract only). The scale rules here have no published support, so `own` is trusted only on the user's own captures ([training 16.6](../training/requirements.md#16.6)).
 - `stereo` rests on the tracked camera positions, whose scale error at 25 to 50 cm nobody has measured, and on finding matching points on low-texture, glossy food.
 - 2-view on a phone without depth still asks for a card (2.1); `stereo` does not replace it until weighed captures compare them.

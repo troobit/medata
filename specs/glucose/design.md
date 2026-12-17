@@ -114,6 +114,8 @@ public enum GlucoseRules {
 
 `GlucoseDisplay` turns a `CurrentGlucose?` and a `TargetRange` into what a surface draws: the value text to one decimal place, the provenance text `cgm` or `bgl` as stored (1.5), the reading time for the age, the trend's SF Symbol name and the status. With no reading it is `—` and nothing else (10.3, 11.3). Home and every widget layout draw from this one value (8.3, 11.1). The status maps to `glucoseLow`, `glucoseInRange` or `glucoseHigh` in `Tokens`; nothing else reads the status (9.4, 9.6).
 
+**Trend symbols and age (8.6, 10.1, 11.1).** One SF Symbol per trend state, the same on Home, Glucose settings and the widgets: `arrow.down.to.line` falling fast, `arrow.down` falling, `arrow.down.right` falling slowly, `arrow.right` steady, `arrow.up.right` rising slowly, `arrow.up` rising, `arrow.up.to.line` rising fast. A reading's age is the system's relative date text for its time, so a widget's age moves without a reload.
+
 ### Ingestion (`Glucose`)
 
 ```swift
@@ -277,13 +279,13 @@ public struct RequestGate: Sendable {
 
 #### Sensor
 
-The sensor source is three parts. The first two are designed here; the third is a seam.
+The sensor is the FreeStyle Libre 3+ and no other; nothing here is generalised for a second sensor. The source is three parts. The first two are designed here; the third is a seam, because what the Libre 3+ sends is not yet written down.
 
 | Part | Role |
 | --- | --- |
 | `SensorSource` | Pairing, selection, state, and turning decoded readings into deliveries |
 | `SensorLink` | The Bluetooth central: search, connect, reconnect, restoration. The only file importing CoreBluetooth. |
-| `SensorDecoder` | Turns what the sensor sends into readings. Its conformer is [not yet designed](#not-yet-designed). |
+| `SensorDecoder` | Turns what the sensor sends into readings. Its one conformer, `Libre3Decoder`, is [not yet designed](#not-yet-designed). |
 
 ```swift
 public struct FoundSensor: Sendable, Identifiable { public let id: UUID; public let name: String }
@@ -299,6 +301,20 @@ protocol SensorDecoder: Sendable {
     func session(on channel: SensorChannel, pairing: SensorPairing, since: Date?)
         -> AsyncThrowingStream<SensorEvent, Error>
 }
+enum LinkEvent: Sendable { case bluetooth(BluetoothState), connected(SensorChannel), disconnected }
+enum BluetoothState: Sendable { case poweredOn, poweredOff, unauthorised, unsupported }
+
+/// The open connection to the Libre 3+, as the decoder uses it. Made by `SensorLink`,
+/// so the decoder imports no CoreBluetooth. A characteristic is named by its UUID string.
+protocol SensorChannel: Sendable {
+    func write(_ data: Data, to characteristic: String) async throws
+    func notifications(from characteristic: String) -> AsyncStream<Data>
+}
+
+/// What is kept from pairing a Libre 3+ so that a later session can resume, stored whole
+/// under the `sensorPairing` credential. Its content is `Libre3Decoder`'s to define.
+struct SensorPairing: Codable, Sendable { var content: Data }
+
 enum SensorEvent: Sendable { case readings([GlucosePoint]), ended }
 enum SensorReadFailure: Error, Sendable { case unrecognised, refused }
 ```
@@ -316,6 +332,7 @@ enum SensorReadFailure: Error, Sendable { case unrecognised, refused }
 | Not selected | `stop()` cancels the connection and any pending connect; the identifier and `sensorPairing` stay. | 5.8 |
 | Disconnect | Stop; remove the identifier and `sensorPairing`. | 3.4 |
 | Vendor's app | Nothing in the source calls or needs it. | 6.10 |
+| Until `Libre3Decoder` exists | The app is built with a decoder whose session throws `SensorReadFailure.unrecognised`, so a paired sensor shows `Cannot read sensor` and stores nothing; LibreLinkUp is the working `cgm` connection meanwhile. | 6.7 |
 
 `SensorState.derive` is a pure function of the inputs below; the first matching row applies. Glucose settings evaluates it inside a `TimelineView` ticking every 10 seconds, so `connected` becomes `noSignal` with no event (6.6, 12.3).
 
@@ -342,7 +359,7 @@ public struct GlucoseSettings: Codable, Sendable, Equatable {
 }
 
 @MainActor @Observable public final class GlucoseService {
-    public init(storage: Storage, defaults: UserDefaults, container: URL, reloadWidgets: @escaping @Sendable () -> Void)
+    public init(storage: Storage, eventLog: EventLog, defaults: UserDefaults, container: URL, reloadWidgets: @escaping @Sendable () -> Void)
     public private(set) var recent: [GlucosePoint]       // what current glucose and trend need now
     public private(set) var disputedCount: Int           // 2.3
     public var settings: GlucoseSettings                 // stored in UserDefaults.standard
@@ -458,7 +475,7 @@ The records design owns the `reading` table ([records design](../records/design.
 
 | Table | Columns | Notes |
 | --- | --- | --- |
-| `glucose_reading` | `reading_seq` primary key, references `reading(seq)`, cascade on delete; `health_sample_id` TEXT, unique where not null; `disputed` INTEGER default 0 | A row only for a reading that came from Apple Health or has been marked disputed, so the million sensor readings have none. |
+| `glucose_reading` | `reading_seq` primary key, references `reading(seq)`, cascade on delete; `health_sample_id` TEXT, unique where not null; `disputed` INTEGER default 0 | A row only for a `bgl` reading that came from Apple Health, or a reading that has been marked disputed, so the million sensor readings have none. |
 | `glucose_state` | `id` = 1; `cgm_delivered_through` INTEGER (UTC ms) null; `exempt_next_delivery` INTEGER; `health_anchor` BLOB null | One row. Describes the sources, not any reading (7.4). |
 | `glucose_health_writer` | `bundle_id` primary key; `name`; `provenance` | 4.5 |
 
@@ -470,7 +487,7 @@ In `SchemaCatalogue`, `glucose_reading` is `records`, and `glucose_state` and `g
 | --- | --- | --- |
 | `UserDefaults.standard` | `glucose.settings` (`GlucoseSettings`); `glucose.source.<id>.*` (connected flag, last status); `glucose.sensor.peripheral` | Read by the app alone |
 | App Group container, `glucose/` | `snapshot.json`, `widget-fetched.json`, `gate.json`, `gate.lock` | See above |
-| `Credentials` | `libreLinkUpEmail`, `libreLinkUpPassword`, `libreLinkUpSession`, `sensorPairing` | The content of `sensorPairing` is not yet designed |
+| `Credentials` | `libreLinkUpEmail`, `libreLinkUpPassword`, `libreLinkUpSession`, `sensorPairing` | `sensorPairing` holds one `SensorPairing`; what is inside it waits on the Libre 3+ work |
 
 ## Error Handling
 
@@ -556,4 +573,4 @@ Checked on the phone once the app is built:
 - 6.8: how the sensor signals the end of its life; waits on the capture.
 - 6.10: whether the vendor's app keeps receiving once Medata is paired; waits on the capture and a device check with both apps installed.
 - 6.3: that decode and ingest fit the Bluetooth background wake on the reference device; waits on the decoder.
-- 8.6, 10.1, 11.1: the SF Symbol for each of the seven trend states and the age format; waits on Home, Glucose settings and widget pages in [platform/visual/](../platform/visual/MASTER.md).
+- The failure copy for each read failure, and Home, Glucose settings and widget pages in [platform/visual/](../platform/visual/MASTER.md); the builder writes the lines and lists them for review.

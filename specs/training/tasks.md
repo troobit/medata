@@ -1,0 +1,693 @@
+---
+references:
+    - specs/training/requirements.md
+    - specs/training/design.md
+    - specs/training/decision_log.md
+---
+# Training — Tasks
+
+## What the first build bundles
+
+- [ ] 1. Tools environment, dataset descriptions and licence records <!-- id:t8oa4jw -->
+  - The platform, records and estimation task lists are done first: training needs `DeveloperMode` and its collectors, `RecordDeletion`, `SchemaCatalogue`, `SaveButton`, the router, and from estimation `Estimator`, `ModelProvider`, `AttemptRecord`, `AttemptObserver`, `FoodDatabase`, `FoodList`, `HeightGrid`, `recordMeal` and `RemoteEstimation`.
+  - Streams: 1 is the phone (`Packages/MedataKit/Sources/Training/` and its pages), 2 is Python under `Tools/`, 3 is the Swift tool `Tools/medata`.
+  - Every numbered task ends with `make debug`, `make test` and `make lint` passing, and from this task on `make test` also runs `uv run --project Tools pytest` and `make lint` runs `ruff check Tools`. A test subtask may leave tests failing until the subtask after it.
+  - Licences are recorded as found. No tool checks one or exits on one.
+  - Stream: 2
+  - Requirements: [1.4](requirements.md#1.4), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [2.8](requirements.md#2.8)
+  - [ ] 1.1. Write tests for `datasets.py`, `skips.py` and `licence.py` <!-- id:t8oa4jx -->
+    - `Tools/datasets/tests/`, pytest, against descriptions and files in a temporary `$MEDATA_DATA`.
+    - `require` refuses with no description, with no `verified.json`, with a checksum that differs from the description's, with a file whose size or modification time differs from `verified.json`, and with a class list that differs from `classes` (2.1, 2.2).
+    - `verify` writes `verified.json` and exits non-zero on a mismatch; `status` lists `verified`, `absent`, `not verified` and `checksum mismatch`, and an absent dataset leaves the others listed and the exit status 0 (2.8).
+    - The licence order; a licence not in the order ranks above all of it under its own name; `not recorded` ranks above all (2.4). `record(sources)` over mixed datasets and weights gives every source with licence and attribution, and `strictest` holds every name at the highest rank present (2.5).
+    - `skips.py` prints every reason with its count, zero included (1.4).
+    - Stream: 2
+    - Requirements: [1.4](requirements.md#1.4), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [2.8](requirements.md#2.8)
+  - [ ] 1.2. Implement the Python environment, `datasets.py`, `skips.py`, `licence.py` and the descriptions <!-- id:t8oa4jy -->
+    - `Tools/pyproject.toml`: one uv environment with ruff and pytest settings. `$MEDATA_DATA` defaults to `data/` at the repository root, ignored by git.
+    - `Tools/datasets/datasets.py` with `status`, `verify <id>` and `require(id, classes=…)`; `Tools/datasets/skips.py`; `Tools/datasets/licence.py` with `record(sources)`; `Tools/datasets/licence_order.json` as the design gives it.
+    - `Tools/datasets/<id>/dataset.json` and `classes.txt` in the design's form for `foodseg103`, `foodrec2022`, `nutrition5k`, `metafood3d`, `food101`, `food201`, `vlm_food_benchmark`, `cofid`, `afcd`, `usda_fdc`, `openfoodfacts` and `usda_hg72`. A dataset whose files cannot be downloaded keeps its description and reads as `absent`.
+    - `Tools/datasets/weights/<id>.json` in the same form for the segmenter's starting weights, Depth Pro and Prompt Depth Anything Small.
+    - The Nutrition5k description records the lens parameters every dish takes: fx = fy = 617, cx = 319.5, cy = 239.5 at 640 × 480.
+    - Blocked-by: t8oa4jx (Write tests for `datasets.py`, `skips.py` and `licence.py`)
+    - Stream: 2
+    - Requirements: [1.4](requirements.md#1.4), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [2.8](requirements.md#2.8)
+
+- [ ] 2. The `medata` package with `food-list` and `shape-volumes` <!-- id:t8oa4jz -->
+  - Stream: 3
+  - Requirements: [4.3](requirements.md#4.3), [16.3](requirements.md#16.3), [16.4](requirements.md#16.4)
+  - [ ] 2.1. Write tests for the package, `food-list` and `shape-volumes` <!-- id:t8oa4k0 -->
+    - `swift test --package-path Tools/medata`, Swift Testing; `make test` runs it.
+    - `food-list --out` writes the version and the ordered channel names from `Estimation`'s `FoodList`; a package test fails when the committed `Tools/food_list.json` differs from it.
+    - `shape-volumes --predictions <dir> --targets <dir>`: for a fixture depth image of a box on a plane, with the target's food mask and resting plane, the volume equals `HeightGrid`'s for the same input; a prediction with no target is tallied and skipped.
+    - Every command accepts `--corpus <dir>` and `--out <file>`, and the JSON written holds the same content as the printed table and skip tally.
+    - Stream: 3
+    - Requirements: [4.3](requirements.md#4.3), [16.3](requirements.md#16.3), [16.4](requirements.md#16.4)
+  - [ ] 2.2. Implement `Tools/medata`, `medata food-list` and `medata shape-volumes` <!-- id:t8oa4k1 -->
+    - Swift package: library `MedataTools`, executable `medata`, depending on `MedataKit`. One shared piece prints a table and its skip tally and writes the same as JSON; `--corpus` defaults to `$MEDATA_CORPUS`, then `~/repos/medata-corpus`.
+    - `shape-volumes` reads depth images and targets in the tensor-file format of the design's Data Models and measures each with `HeightGrid.build` and `HeightGrid.volumes`. No Python code integrates a volume (decision Q46).
+    - Commit `Tools/food_list.json` as written by the command.
+    - Blocked-by: t8oa4k0 (Write tests for the package, `food-list` and `shape-volumes`)
+    - Stream: 3
+    - Requirements: [4.3](requirements.md#4.3), [16.3](requirements.md#16.3), [16.4](requirements.md#16.4)
+
+- [ ] 3. Food database build <!-- id:t8oa4k2 -->
+  - Blocked-by: t8oa4jw (Tools environment, dataset descriptions and licence records), t8oa4jz (The `medata` package with `food-list` and `shape-volumes`)
+  - Stream: 3
+  - Requirements: [2.6](requirements.md#2.6), [7.8](requirements.md#7.8), [7.9](requirements.md#7.9), [7.10](requirements.md#7.10), [7.11](requirements.md#7.11)
+  - [ ] 3.1. Write tests for `medata food-db build` <!-- id:t8oa4k3 -->
+    - Two builds from the same inputs are byte-identical with one edition; a changed value changes the edition; the edition is the first 12 hexadecimal digits of the SHA-256 of the file with `edition` empty (7.10, 7.9).
+    - A food list that differs from `FoodList` fails; a calibration whose `lineage` lacks a member of the calibration format fails (7.11).
+    - With a calibration: its lineage is recorded, its licence record is merged into the database's (2.6), and a class whose recorded density differs from the database's has every factor set to 1, `uncalibrated`, and is printed (7.8).
+    - Sources: the first source in the order CoFID, AFCD, USDA Foundation Foods, SR Legacy, Open Food Facts wins; `monosaccharide`, `by_weight` and `by_difference` each convert as the design states and write the `conversion`; a row lacking the parts its rule needs is refused naming the food; a measure gives grams divided by millilitres; a food whose chosen row is not a served form is printed.
+    - A cited source record that the dataset does not hold is reported; an absent dataset is reported and the build goes on (2.8).
+    - Blocked-by: t8oa4jw (Tools environment, dataset descriptions and licence records), t8oa4jz (The `medata` package with `food-list` and `shape-volumes`)
+    - Stream: 3
+    - Requirements: [2.6](requirements.md#2.6), [7.8](requirements.md#7.8), [7.9](requirements.md#7.9), [7.10](requirements.md#7.10), [7.11](requirements.md#7.11)
+  - [ ] 3.2. Implement `medata food-db build` and the source tables <!-- id:t8oa4k4 -->
+    - `--sources Tools/food_db/sources [--calibration <file>] --out <file>`. Output encoded by `Estimation`'s `FoodDatabase`, with `edition`, `food_list_version`, `sources`, `calibration` and `licence`; sorted keys, foods in food-list order, other lists sorted by identifier, shortest round-trip numbers, UTF-8, line feeds, a final newline, and no time, path, host name or tool version.
+    - `Tools/food_db/sources/composition.csv`, `densities.csv` and `servings.csv`, filled for the 25 solids and 8 liquids of the food list, each row naming its food, value, source dataset, source record, carbohydrate convention and form. `research:tools/food_db/generate.py` is not carried.
+    - The licence record comes from the descriptions the rows name, read from `Tools/datasets/`.
+    - Build the first database without a calibration; task 6 bundles it.
+    - Blocked-by: t8oa4k3 (Write tests for `medata food-db build`)
+    - Stream: 3
+    - Requirements: [2.6](requirements.md#2.6), [7.8](requirements.md#7.8), [7.9](requirements.md#7.9), [7.10](requirements.md#7.10), [7.11](requirements.md#7.11)
+
+- [ ] 4. Mappings and segmenter preparation <!-- id:t8oa4k5 -->
+  - Blocked-by: t8oa4jw (Tools environment, dataset descriptions and licence records), t8oa4jz (The `medata` package with `food-list` and `shape-volumes`)
+  - Stream: 2
+  - Requirements: [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [5.2](requirements.md#5.2), [15.10](requirements.md#15.10)
+  - [ ] 4.1. Write tests for the mappings and `segmenter/prepare.py` <!-- id:t8oa4k6 -->
+    - Carried from `research:tools/segmenter/tests/`: `test_prepare_dataset.py`, `test_rasterise_myfoodrepo.py`, `test_class_mapping.py`, `test_class_mapping_foodrec2022.py`, changed to the one command and the description checks.
+    - A source class absent from the map becomes `unknown food` (2.3); a mapping whose source-class checksum differs from the dataset's, or whose food-list version differs from `Tools/food_list.json`, is refused; a source with no description or another class list is refused (2.1, 2.2).
+    - `images.jsonl` holds one line per image with split, file, source, SHA-256 and a 64-bit difference hash; `prepared.json` holds every member the design lists.
+    - Corpus labels: a `label.json` marked `training` reaches `train/` only and one marked `evaluation` reaches `heldout/` only; `--exclude-label-source` sets that source's regions to 255 and records the source in `prepared.json` (15.10).
+    - The same sources and `--split-seed` give the same splits.
+    - Blocked-by: t8oa4jw (Tools environment, dataset descriptions and licence records), t8oa4jz (The `medata` package with `food-list` and `shape-volumes`)
+    - Stream: 2
+    - Requirements: [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [5.2](requirements.md#5.2), [15.10](requirements.md#15.10)
+  - [ ] 4.2. Carry the mappings and implement `segmenter/prepare.py` <!-- id:t8oa4k7 -->
+    - Mappings from `research:tools/segmenter/class_mapping_foodseg103.json`, `class_mapping_foodrec2022.json`, `build_class_mapping.py`, `build_class_mapping_foodrec2022.py`, `research:tools/metafood3d/mapping_metafood3d_to_palette.json` and `build_mapping.py`, `research:tools/nutrition5k/mapping_n5k_to_palette.json`, `mapping.py` and `build_mapping.py`, to `Tools/datasets/<id>/mapping.json`. Each gains `version`, `source_classes_sha256` and `food_list_version`. `food101`, `food201` and `vlm_food_benchmark` get mappings in the same form.
+    - `prepare.py` from `research:tools/segmenter/prepare_dataset.py`, `merge_corpus_foodrec2022.py` and `rasterise_myfoodrepo.py`: one command, `--sources <id>… [--corpus-labels <dir>] [--exclude-label-source <source>…] --split-seed N --out <prepared dir>`, calling `require` for each source and writing remapped masks to `train/`, `val/` and `heldout/`.
+    - `food101` and `food201` are read as image-level evidence for a class and as the source the starting weights name.
+    - `--corpus-labels` reads the form `medata derive` writes (task 23).
+    - Blocked-by: t8oa4k6 (Write tests for the mappings and `segmenter/prepare.py`)
+    - Stream: 2
+    - Requirements: [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [5.2](requirements.md#5.2), [15.10](requirements.md#15.10)
+
+- [ ] 5. Segmenter lineage and export <!-- id:t8oa4k8 -->
+  - Blocked-by: t8oa4k5 (Mappings and segmenter preparation)
+  - Stream: 2
+  - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5)
+  - [ ] 5.1. Write tests for `lineage.py` and `segmenter/export.py` <!-- id:t8oa4k9 -->
+    - Carried from `research:tools/segmenter/tests/`: `test_lineage.py` and `test_export_gates.py`; tests of the TFLite export and of options that skip a check are left out. Tests that need PyTorch skip without it.
+    - The lineage holds every member of 3.1 in the design's form; `model_version` is the first 12 hexadecimal digits of the checkpoint file's SHA-256 (3.2).
+    - Export: the size of the weight file is reported and no size fails (4.2); a channel count that differs from `Tools/food_list.json` fails (4.3); agreement passes above 99 % of pixels with a largest score difference below 0.5 and fails at each boundary (4.4); a failing export still writes `export.json` with `passed` false and its failures (4.5); the package's metadata carries `medata.modelVersion`, `medata.foodListVersion` and `medata.licenceRecord` (4.1).
+    - Blocked-by: t8oa4k5 (Mappings and segmenter preparation)
+    - Stream: 2
+    - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5)
+  - [ ] 5.2. Carry `lineage.py` and `export.py` <!-- id:t8oa4ka -->
+    - `Tools/segmenter/lineage.py` from `research:tools/segmenter/lineage.py`: one `lineage.json` per run directory, every dataset and the starting weights with licence and attribution, and the licence record from `licence.py`.
+    - `Tools/segmenter/export.py` from `research:tools/segmenter/export.py`: Core ML only, 16-bit weights, traced at the lineage's input side; no option skips a check; `--run <dir> --reference-set <id>` writes `<run>/export/Segmenter.mlpackage` and `<run>/export/export.json`, the report last in every case with the weight file's checksum.
+    - `Tools/datasets/evaluation/<id>.json` with `"role": "reference"`: 16 held-out images of the prepared set, named by checksum.
+    - Blocked-by: t8oa4k9 (Write tests for `lineage.py` and `segmenter/export.py`)
+    - Stream: 2
+    - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5)
+
+- [ ] 6. Bundling command and the build's printed versions <!-- id:t8oa4kb -->
+  - Blocked-by: t8oa4k2 (Food database build), t8oa4k8 (Segmenter lineage and export)
+  - Stream: 2
+  - Requirements: [2.6](requirements.md#2.6), [2.7](requirements.md#2.7), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7)
+  - [ ] 6.1. Write tests for `bundle.py` and `print-bundled.sh` <!-- id:t8oa4kc -->
+    - `bundle.py segmenter <run>` refuses with no `export.json`, with `passed` false, and when the report's weight checksum differs from the model's (4.6).
+    - A model or food database with no licence record is bundled, `<kind> <version>: licence not recorded` is printed, and the copy holds `{"sources": [], "strictest": [], "note": "licence not recorded"}` (2.7).
+    - `Config/bundled.json` holds kind, version or edition, checksum and strictest licence for each kind bundled, and keeps the entries of kinds not named in the call.
+    - Shell tests beside the platform's script tests: `print-bundled.sh` prints one line per entry (`bundled segmenter 3f9c2a71d0be`) and a warning when a file in `Resources/` does not match its checksum in `bundled.json` (4.7).
+    - Blocked-by: t8oa4k2 (Food database build), t8oa4k8 (Segmenter lineage and export)
+    - Stream: 2
+    - Requirements: [2.6](requirements.md#2.6), [2.7](requirements.md#2.7), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7)
+  - [ ] 6.2. Implement `bundle.py` and `Config/print-bundled.sh`, and bundle the segmenter and the food database <!-- id:t8oa4kd -->
+    - `Tools/bundle.py segmenter <run dir>`, `reconstruction <run dir>`, `depth-completion <run dir>` and `food-database <file>`, copying to `Medata/Resources/Segmenter.mlpackage`, `Reconstruction.mlpackage`, `DepthCompletion.mlpackage` and `FoodDatabase.json`. `order <file>` is added in task 31.
+    - It reads no comparison and no licence value decides anything (6.3, decision Q14).
+    - `print-bundled.sh` is a build phase of the app target.
+    - Bundle the exported segmenter of task 5 and the food database of task 3, so the app's About reads their `LicenceRecord` (2.6).
+    - Blocked-by: t8oa4kc (Write tests for `bundle.py` and `print-bundled.sh`)
+    - Stream: 2
+    - Requirements: [2.6](requirements.md#2.6), [2.7](requirements.md#2.7), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7)
+
+- [ ] 7. Shape pairs from Nutrition5k, MetaFood3D and the corpus <!-- id:t8oa4ke -->
+  - Blocked-by: t8oa4k5 (Mappings and segmenter preparation)
+  - Stream: 2
+  - Requirements: [2.8](requirements.md#2.8), [16.1](requirements.md#16.1), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
+  - [ ] 7.1. Write tests for the two dataset readers and `shape/prepare.py` <!-- id:t8oa4kf -->
+    - Carried from `research:tools/nutrition5k/tests/` and `research:tools/metafood3d/tests/` for the depth-band check, the unit check and the ray-caster; tests of fixture files and height priors are left out.
+    - A Nutrition5k dish whose median depth is outside 250 to 500 mm is skipped as `depth out of band`; values above 400 mm become no reading. A mesh whose largest extent is outside 10 to 400 mm is skipped as `unit check`. Both are tallied.
+    - A pair's target plane is the one its depth gives; a `completion` pair holds the coarse depth and a `reconstruction` pair does not (16.13).
+    - All images of one dish, one scanned object or one corpus capture fall in one split (16.5); `images.jsonl` holds the hashes the leak check reads.
+    - An absent source is reported and the others are prepared (2.8).
+    - Blocked-by: t8oa4k5 (Mappings and segmenter preparation)
+    - Stream: 2
+    - Requirements: [2.8](requirements.md#2.8), [16.1](requirements.md#16.1), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
+  - [ ] 7.2. Carry the readers and implement `shape/prepare.py` <!-- id:t8oa4kg -->
+    - `Tools/datasets/nutrition5k.py` from `research:tools/nutrition5k/ingest.py`: reads each dish's overhead colour, depth (units of 10⁻⁴ m) and ingredient masses; writes no fixture file.
+    - `Tools/datasets/metafood3d.py` from `research:tools/metafood3d/render.py`, `ingest.py` and `derive_metadata.py`: meshes in millimetres, depth rendered from above at 350 mm onto a flat plane with the mesh's volume as truth; the height priors and the videos are left out.
+    - `shape/prepare.py --kind reconstruction|completion --sources <id>… [--corpus-pairs <dir>] --split-seed N --out <dir>`: each pair is the top-down photo, for `completion` the coarse depth, and the target (measured depth image, its mask of readings, the food mask, the resting plane), targets in the tensor-file format.
+    - `--corpus-pairs` reads `shape/<attempt>/` as `medata derive` writes it (task 23), honouring each capture's use.
+    - A reference set description under `Tools/datasets/evaluation/` for the shape exports of task 8.
+    - The design names no source for a Nutrition5k dish's food mask (the dataset publishes none); MetaFood3D's comes from the render and a corpus pair's from its capture. Nutrition5k pairs wait on that answer and nothing else does.
+    - Blocked-by: t8oa4kf (Write tests for the two dataset readers and `shape/prepare.py`)
+    - Stream: 2
+    - Requirements: [2.8](requirements.md#2.8), [16.1](requirements.md#16.1), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
+
+- [ ] 8. Export and bundle the published shape models <!-- id:t8oa4kh -->
+  - The estimation design's risk applies here: Depth Pro has not been exported or timed. If it cannot run within 30 s or the app's memory on the reference device, the export's input size is reduced; if it still cannot, the build carries no reconstruction model and estimation's rules for that case apply.
+  - Blocked-by: t8oa4jz (The `medata` package with `food-list` and `shape-volumes`), t8oa4kb (Bundling command and the build's printed versions), t8oa4ke (Shape pairs from Nutrition5k, MetaFood3D and the corpus)
+  - Stream: 2
+  - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3), [16.13](requirements.md#16.13)
+  - [ ] 8.1. Write tests for `shape/export.py` <!-- id:t8oa4ki -->
+    - The package has the contract's inputs and outputs: `image` and, where the network takes it, `focal`; `depth` in metres; for `reconstruction`, `reliability`; for `completion`, the `prompt` input of the estimation design.
+    - The export fails when `medata shape-volumes` gives a reference image's food volume more than 2 % apart between checkpoint and package, passes at 2 %, and writes its report either way (16.3).
+    - `--published` stamps `medata.modelVersion` (the first 12 digits of the weights file's SHA-256) and `medata.licenceRecord`; a `reconstruction` package also carries `medata.scaleThreshold`; a `completion` package carries none (16.2, 16.13).
+    - The Depth Pro wrapper gives `reliability` = 1 − |f_model − f_phone| ÷ f_phone, floored at 0, for a focal input equal to, 20 % under and more than 100 % over the model's estimate.
+    - The report holds the size of the exported weights (16.2).
+    - Blocked-by: t8oa4jz (The `medata` package with `food-list` and `shape-volumes`), t8oa4kb (Bundling command and the build's printed versions), t8oa4ke (Shape pairs from Nutrition5k, MetaFood3D and the corpus)
+    - Stream: 2
+    - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3), [16.13](requirements.md#16.13)
+  - [ ] 8.2. Implement `shape/export.py`, then export and bundle Depth Pro and Prompt Depth Anything Small <!-- id:t8oa4kj -->
+    - `shape/export.py --kind reconstruction|completion` with `--run <dir> --reference-set <id>` or `--published <weights id>`, writing `Reconstruction.mlpackage` or `DepthCompletion.mlpackage` and an export report in the segmenter's form with volume agreement in place of pixel agreement. Normalisation is inside the model file.
+    - The scale threshold stamped is the one `medata scale-threshold` reported (task 26); with none it is 2, which no capture reaches (16.6), and that is what the first build carries.
+    - Export Depth Pro with `--kind reconstruction --published` and Prompt Depth Anything Small with `--kind completion --published`, without further training, and bundle both with `bundle.py reconstruction` and `bundle.py depth-completion` (a passing report is required; the build prints each version).
+    - Blocked-by: t8oa4ki (Write tests for `shape/export.py`)
+    - Stream: 2
+    - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3), [16.13](requirements.md#16.13)
+
+## Developer mode on the phone
+
+- [ ] 9. Benchmark arithmetic, verdicts, skip tallies and the calibration split <!-- id:t8oa4kk -->
+  - Stream: 1
+  - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [7.6](requirements.md#7.6), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5), [14.10](requirements.md#14.10)
+  - [ ] 9.1. Write tests for `benchmark()`, `Verdict`, `SkipTally` and `CalibrationSplit` <!-- id:t8oa4kl -->
+    - `Packages/MedataKit/Tests/TrainingTests/`, Swift Testing, run on macOS with `swift test`.
+    - A table of hand-worked cases for every figure of 14.2: count, mean absolute error with ± 1.96 × (sample standard deviation ÷ √n), mean absolute percentage error with its own count, share within ± 10 g (10 g is within).
+    - A meal with truth 0 g is out of the percentage and in every other figure (14.5); one meal gives a count and `nil` error figures (14.4).
+    - A meal with three methods gives three scored rows with the chosen one marked (14.1); keys with different methods group separately; nothing is pooled across paths.
+    - Completion: of the attempts on the path with every model `bundled`, the share in which the method was worked out and could be chosen; a refusal counts as not completed even where a remote model supplied the estimate (14.3).
+    - By tier: `(path, tier)` over the chosen method's scored meals gives count, mean absolute error and share within ± 10 g (14.10).
+    - A sample without truth yields no `ScoredMeal` and enters no sum (1.2). `Verdict.of(candidate:incumbent:n:)` is `notMeasured` below two samples (1.3). `SkipTally` prints every case of its reason enum, zero included (1.4).
+    - `CalibrationSplit.side`: fit when the first byte of SHA-256(`calibration-split-1:` + attempt identity) is even, score otherwise; the same identity always gives the same side; a partial record is on the fit side (7.6).
+    - Stream: 1
+    - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [7.6](requirements.md#7.6), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5), [14.10](requirements.md#14.10)
+  - [ ] 9.2. Implement `Training/Benchmark/` <!-- id:t8oa4km -->
+    - Create the `Training` target in `Packages/MedataKit`, depending on `Estimation`, with no UIKit and no network, and add it to `MedataKit`.
+    - `BenchmarkKey(path:method:)`, `ScoredMeal`, `AttemptOutcome`, `BenchmarkFigures`, `benchmark(meals:attempts:)`, the tier grouping, `Verdict`, `SkipTally<Reason>` and `CalibrationSplit`.
+    - Truth enters only as a `WeighedRecord`'s stored carbohydrate; no type has a member for a stated amount, a correction or a dataset label as truth (1.1). An error is `Double?`.
+    - Blocked-by: t8oa4kl (Write tests for `benchmark`, `Verdict`, `SkipTally` and `CalibrationSplit`)
+    - Stream: 1
+    - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [7.6](requirements.md#7.6), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5), [14.10](requirements.md#14.10)
+
+- [ ] 10. Schema, estimation-log entries and weighed records <!-- id:t8oa4kn -->
+  - Stream: 1
+  - Requirements: [1.5](requirements.md#1.5), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [13.2](requirements.md#13.2), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
+  - [ ] 10.1. Write tests for the schema, `EstimationLogEntry`, `EstimationLogStore` and `WeighedStore` <!-- id:t8oa4ko -->
+    - The tables `estimation_log`, `weighed_record`, `bundle` and `training_meta` exist with the design's columns, the cascading foreign keys and the index on `estimation_log.meal`; all four are `developer` in `SchemaCatalogue`; `training_meta` holds one `database_id` made once.
+    - `EstimationLogEntry(attempt:remote:bundle:)` from a fixture `AttemptRecord` with every field set: every member of 12.2 and 12.3 survives encode and decode, with method names and per-method volumes keyed by string; the type has no `Data` member (12.4).
+    - `modelsBundled` is false when any model's source is `stub` or `host` (1.5).
+    - `WeighedStore.save` replaces the meal's record (13.5); `complete` is derived from the foods, true only when every listed food has grams (13.2); each weighed food stores grams and carbohydrate, with the database edition and the time of entry (13.4); `MealStore.append` of a grams correction changes no weighed row (13.6).
+    - `recordMeal` with a `WeighedRecord` in `extras` writes the weighed row and the attempt's `estimation_log` row with `meal` set in the meal's transaction; a transaction that throws leaves neither.
+    - Deleting the meal's event removes its log row, weighed row and bundle row by cascade.
+    - Stream: 1
+    - Requirements: [1.5](requirements.md#1.5), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [13.2](requirements.md#13.2), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
+  - [ ] 10.2. Implement `Schema.swift`, `Log/` and `Weighed/` <!-- id:t8oa4kp -->
+    - `Training/Schema.swift` registered in `MedataKit`'s schema list. Every identity is bound as `uuidString`.
+    - `EstimationLogEntry`, `EstimationLogStore` (insert, set `meal`, set bundle state, observe the list, fetch an entry), `WeighedRecord`, `WeighedStore.save(_:in:)` and `record(meal:)`.
+    - `recordMeal`'s `extras` is given a closure that calls `WeighedStore.save` and inserts or updates the attempt's log row with `meal` set, so the row exists whichever of this write and the recorder's task runs first.
+    - Blocked-by: t8oa4ko (Write tests for the schema, `EstimationLogEntry`, `EstimationLogStore` and `WeighedStore`)
+    - Stream: 1
+    - Requirements: [1.5](requirements.md#1.5), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [13.2](requirements.md#13.2), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
+
+- [ ] 11. Capture bundle format and store <!-- id:t8oa4kq -->
+  - Design risk, read on the phone at the end: a bundle's model outputs may be too large to write without memory pressure. If so, tensors are streamed from the model's own buffers one at a time, held until the write ends.
+  - Stream: 1
+  - Requirements: [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.7](requirements.md#11.7)
+  - [ ] 11.1. Write tests for `TensorFile`, `CaptureBundle` and `BundleStore` <!-- id:t8oa4kr -->
+    - `TensorFile`: `MDT1`, the header length, the JSON header and little-endian bytes round-trip for `float16`, `float32` and `uint8`.
+    - Write then read gives equal entries for every row of the design's capture-bundle table, including `food-database.json`, `estimate-order.json` and `outputs/volume/<name>`; blobs are byte-equal (11.2).
+    - The manifest carries the attempt identity, each model's role, source and version, the food-list version, the edition and every entry's size and SHA-256 (11.2, 11.3).
+    - A truncated archive and a changed entry are rejected on read.
+    - A second write for the same attempt throws and leaves the first file's bytes unchanged; the file appears in `bundles/` only complete, with its `bundle` row made in the same database write as the rename; where the attempt's log row is gone the temporary file is dropped (11.4).
+    - At launch `tmp/` is emptied and a bundle file with no row is removed.
+    - A bundle from a fixture record with every field set contains no credential, glucose or insulin key (11.7).
+    - Stream: 1
+    - Requirements: [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.7](requirements.md#11.7)
+  - [ ] 11.2. Implement `Bundles/` <!-- id:t8oa4ks -->
+    - `CaptureBundle` reader and writer over Apple Archive (LZFSE), built from the `AttemptRecord` alone, compiled for iOS and macOS; `TensorFile`; `BundleStore`, an actor writing one bundle at a time to `developer/tmp/`, hashing it, then renaming it to `developer/bundles/<attempt id>.medatabundle`.
+    - Entries are streamed to the archive one by one from the buffers the record holds. No code path opens an existing bundle for writing.
+    - The launch clean-up is called from `MedataApp.init`.
+    - Blocked-by: t8oa4kr (Write tests for `TensorFile`, `CaptureBundle` and `BundleStore`)
+    - Stream: 1
+    - Requirements: [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.7](requirements.md#11.7)
+
+- [ ] 12. Recording an attempt <!-- id:t8oa4kt -->
+  - Blocked-by: t8oa4kn (Schema, estimation-log entries and weighed records), t8oa4kq (Capture bundle format and store)
+  - Stream: 1
+  - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.6](requirements.md#9.6), [11.1](requirements.md#11.1), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [12.1](requirements.md#12.1)
+  - [ ] 12.1. Write tests for `AttemptRecorder` <!-- id:t8oa4ku -->
+    - Developer mode off writes nothing. With it on, an estimate, a refusal and an error each give one log entry and one bundle (11.1, 12.1).
+    - `Capture bundles` off gives a log entry with `off` and no bundle (9.2); free capacity below 1,000,000,000 bytes gives `skipped` (11.6); a throwing bundle store gives `failed`, is logged under `training` and does not throw to the caller (9.6).
+    - `record` returns before the bundle is written (11.5).
+    - Where `recordMeal` made the row first, the recorder updates it; where an event with the attempt's identity exists, `meal` is set in the same write.
+    - A row still `pending` at launch becomes `failed`.
+    - `remote` (model tag and identifier, outcome, latency, cost, whether it supplied the estimate) reaches the entry (12.3).
+    - Blocked-by: t8oa4kn (Schema, estimation-log entries and weighed records), t8oa4kq (Capture bundle format and store)
+    - Stream: 1
+    - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.6](requirements.md#9.6), [11.1](requirements.md#11.1), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [12.1](requirements.md#12.1)
+  - [ ] 12.2. Implement `Attempt/AttemptRecorder` and wire it to the capture flow <!-- id:t8oa4kv -->
+    - `AttemptRecorder` conforms to estimation's `AttemptObserver`; `record(_:remote:)` starts a detached utility-priority task that follows the four steps of the design. Free capacity and the `captureBundles` default (`UserDefaults`, default true) are injected.
+    - A write still running when the app enters the background continues under a background task; on expiry the temporary file is abandoned and the state is `failed`.
+    - `MedataApp.init` creates the recorder and gives it to the capture flow as its observer, called after the review or the refusal overlay is on screen. A capture cancelled or refused before the estimator runs gives no record.
+    - Blocked-by: t8oa4ku (Write tests for `AttemptRecorder`)
+    - Stream: 1
+    - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.6](requirements.md#9.6), [11.1](requirements.md#11.1), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [12.1](requirements.md#12.1)
+
+- [ ] 13. Notes store, collectors and the Developer rows <!-- id:t8oa4kw -->
+  - Blocked-by: t8oa4kt (Recording an attempt)
+  - Stream: 1
+  - Requirements: [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8)
+  - [ ] 13.1. Write tests for `NoteStore`, the four collectors and the Developer rows <!-- id:t8oa4kx -->
+    - A saved note decodes with every member of 10.7 and 10.8; `link` is absent without a context and holds exactly one of `attempt` and `refusalReason` with one; a failed write throws; a screenshot without JSON is removed at launch.
+    - `summary()` counts and sizes for each `CollectedKind`: row count and summed JSON length, `bytes` for bundles, files for notes (9.3).
+    - Delete-all empties the four kinds and leaves events, artefacts, presets and settings (9.4).
+    - Deleting a meal through `RecordDeletion.delete` removes its log entry, weighed record and bundle row by cascade, and the collectors remove its bundle file and every note linked to it with their screenshots, leaving other meals' and unlinked ones (9.5).
+    - UI test on the stub build: the `Capture bundles` toggle persists across launches; the four count rows show with developer mode on and off (9.2, 9.3).
+    - Blocked-by: t8oa4kt (Recording an attempt)
+    - Stream: 1
+    - Requirements: [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8)
+  - [ ] 13.2. Implement `Notes/`, `CollectedKindStore` on the four stores and `Settings/Developer/TrainingRows` <!-- id:t8oa4ky -->
+    - `Note`, `NoteStore.save(_:screenshot:)` writing `developer/notes/<id>.png` then `<id>.json`, each by rename.
+    - `CollectedKindStore` conformance for `NoteStore`, `BundleStore`, `EstimationLogStore` and `WeighedStore`, registered with `DeveloperMode` in `MedataApp.init`.
+    - `Pages/Settings/Developer/TrainingRows` in the platform's Developer slot: the `Capture bundles` toggle and one row per kind with its count and size.
+    - Blocked-by: t8oa4kx (Write tests for `NoteStore`, the four collectors and the Developer rows)
+    - Stream: 1
+    - Requirements: [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8)
+
+- [ ] 14. Outbox and inbox <!-- id:t8oa4kz -->
+  - Two design risks are read on the phone at the end. If `devicectl` cannot reach `Library/Application Support/Medata/developer/`, `outbox/` and `inbox/` move to `Documents/`, marked excluded from backup, so their location is one constant. If the snapshot takes longer than the system allows on entering the background, it is written only when the database has changed since the last one and a publish cut short leaves the earlier one in place.
+  - Blocked-by: t8oa4kw (Notes store, collectors and the Developer rows)
+  - Stream: 1
+  - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.9](requirements.md#15.9)
+  - [ ] 14.1. Write tests for `Outbox`, `Inbox` and `PullManifest` <!-- id:t8oa4l0 -->
+    - With developer mode on, the manifest lists exactly the complete notes and the bundles that have rows, with sizes and checksums, the snapshot's checksum, `databaseID` and the build stamp; the snapshot is renamed into `outbox/` before the manifest.
+    - Developer mode off gives a manifest saying so and no snapshot (15.2).
+    - A publish that fails leaves no snapshot and no manifest.
+    - After a deletion's commit the snapshot and manifest are removed, and the next publish writes them again.
+    - `Inbox.process`: a `pulled-<id>.json` without its `.ready` deletes nothing; a listed bundle whose stored checksum differs is kept; a matching one is deleted with its row; both files are then removed; nothing else is deleted (15.9).
+    - The snapshot opens with SQLite and passes `PRAGMA integrity_check`.
+    - Blocked-by: t8oa4kw (Notes store, collectors and the Developer rows)
+    - Stream: 1
+    - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.9](requirements.md#15.9)
+  - [ ] 14.2. Implement `Outbox/` and wire publish and process <!-- id:t8oa4l1 -->
+    - `PullManifest` (format 1), `Outbox.publish()` through GRDB's backup into `developer/tmp/`, `Inbox.process()`.
+    - `publish` runs at launch, on entering the background and when the Developer mode switch changes; `process` at launch and on entering the foreground.
+    - The closure `RecordDeletion` holds for training removes the outbox's snapshot and manifest.
+    - The app has no share, export or network path for notes, bundles or the snapshot (15.1).
+    - Blocked-by: t8oa4l0 (Write tests for `Outbox`, `Inbox` and `PullManifest`)
+    - Stream: 1
+    - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.9](requirements.md#15.9)
+
+- [ ] 15. Note affordance, sheet and dictation <!-- id:t8oa4l2 -->
+  - Design risk, read on the phone at the end: `SpeechTranscriber` may support no locale equivalent to `en_IE`. If so, the first supported English locale is used.
+  - Blocked-by: t8oa4kw (Notes store, collectors and the Developer rows)
+  - Stream: 1
+  - Requirements: [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10)
+  - [ ] 15.1. Write model and UI tests for the note window, sheet and dictation <!-- id:t8oa4l3 -->
+    - Model: a save that throws keeps the sheet's text and sets its failure line (10.9); the screen stored is the `.noteScreen` value at the tap, `Entry/<mode>` for the entry sheet (10.7); a context gives the attempt identity or the refusal's reason and the estimate as displayed, and the stated amount accepts whole grams 0 to 999 and nothing outside (10.8).
+    - Dictation with a fake transcriber: results are appended to the same field and stay editable (10.3); each of access denied, asset unavailable and no supported locale shows its notice and leaves typing working (10.6); no audio file is created (10.4).
+    - Screenshot: the image is taken before the sheet is presented, and a registered `NoteScreenshotSource` image is drawn beneath the hierarchy; a failure saves the note without one (10.2).
+    - UI tests on the stub build: the affordance is present on a tab, a pushed page, the entry sheet and the capture cover, and absent with developer mode off; saving from the entry sheet leaves its typed value in place (10.1, 10.10); the grams field shows only with a context; a link arriving while the sheet is open is deferred.
+    - Blocked-by: t8oa4kw (Notes store, collectors and the Developer rows)
+    - Stream: 1
+    - Requirements: [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10)
+  - [ ] 15.2. Implement `Pages/Note/` <!-- id:t8oa4l4 -->
+    - `NoteWindow`, a second `UIWindow` above the app's while `DeveloperMode.isOn`, passing every touch through except on the affordance; the sheet is presented by it and registered with the router as `Surface.pageSheet("Note")` holding work.
+    - `.noteScreen(_:context:)`, applied by every page with its inventory path; meal review, meal detail and the refusal overlay pass their context. `NoteScreenshotSource`, registered by the capture page.
+    - The sheet: one text field, the grams field with a context, `Save` through `SaveButton` to `NoteStore`.
+    - `Dictation`: `SpeechAnalyzer` with `SpeechTranscriber` for `supportedLocale(equivalentTo: en_IE)`, fed from an `AVAudioEngine` tap; `AssetInventory` installs the language asset; microphone and speech access are asked for on the first use of the dictation control; the three unavailable states through `PermissionNotice`.
+    - Blocked-by: t8oa4l3 (Write model and UI tests for the note window, sheet and dictation)
+    - Stream: 1
+    - Requirements: [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10)
+
+- [ ] 16. Weighed mass sheet <!-- id:t8oa4l5 -->
+  - Blocked-by: t8oa4kn (Schema, estimation-log entries and weighed records)
+  - Stream: 1
+  - Requirements: [13.1](requirements.md#13.1), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
+  - [ ] 16.1. Write model and UI tests for the weighed-mass sheet <!-- id:t8oa4l6 -->
+    - Model: grams accept whole numbers 1 to 5,000; save is disabled until one listed food has a mass and a food may be left without one (13.3); a food can be removed and any food of the food database added (13.2); each weighed food's carbohydrate is its grams multiplied by the build's food database value, stored with the edition (13.4).
+    - From meal review the record is returned to the review and written by `Record`; `Retake` and `Discard` leave no weighed row. From meal detail it is saved at once (13.4).
+    - Opening on a meal with a record shows it filled, and saving replaces it (13.5); changing a food's grams on the review or detail leaves the weighed row unchanged (13.6).
+    - UI tests on the stub build: `Weighed mass` is in the meal's menu on review and detail with developer mode on and absent with it off (13.1); save disabled with no mass; reopening shows the saved record; `Discard` on the review leaves no weighed row.
+    - Blocked-by: t8oa4kn (Schema, estimation-log entries and weighed records)
+    - Stream: 1
+    - Requirements: [13.1](requirements.md#13.1), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
+  - [ ] 16.2. Implement `Pages/WeighedMass/` and its menu items <!-- id:t8oa4l7 -->
+    - The meal's displayed foods, each with an optional `NumberField`; swipe to remove; `Add a food` presents the food search the change-food sheet uses.
+    - The review holds the returned record with its unsaved work and passes it to `recordMeal` through `extras`; meal detail saves through `WeighedStore.save` in its own write.
+    - Add the `WeighedMass/` row to the page inventory.
+    - Blocked-by: t8oa4l6 (Write model and UI tests for the weighed-mass sheet)
+    - Stream: 1
+    - Requirements: [13.1](requirements.md#13.1), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
+
+- [ ] 17. Estimation log pages <!-- id:t8oa4l8 -->
+  - Blocked-by: t8oa4kt (Recording an attempt)
+  - Stream: 1
+  - Requirements: [12.5](requirements.md#12.5), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7)
+  - [ ] 17.1. Write tests for the Estimation log list and detail <!-- id:t8oa4l9 -->
+    - The detail's rows are generated from the entry's own structure: a fixture entry with every member set gives a labelled row for every member, nested ones included (12.6).
+    - UI tests on the stub build: the empty state titled `No estimates`; after a capture, a row with time, result and carbohydrate total, newest first (12.5); a refusal row shows no total; a tap opens the detail; neither page has an edit, swipe or delete control (12.7).
+    - Blocked-by: t8oa4kt (Recording an attempt)
+    - Stream: 1
+    - Requirements: [12.5](requirements.md#12.5), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7)
+  - [ ] 17.2. Implement `Pages/Settings/EstimationLog/` <!-- id:t8oa4la -->
+    - The list from `EstimationLogStore`'s observation ordered by time descending; `ContentUnavailableView` for the empty state; the detail pushed from the list.
+    - Blocked-by: t8oa4l9 (Write tests for the Estimation log list and detail)
+    - Stream: 1
+    - Requirements: [12.5](requirements.md#12.5), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7)
+
+- [ ] 18. Benchmark page <!-- id:t8oa4lb -->
+  - Blocked-by: t8oa4kk (Benchmark arithmetic, verdicts, skip tallies and the calibration split), t8oa4kt (Recording an attempt), t8oa4l5 (Weighed mass sheet)
+  - Stream: 1
+  - Requirements: [1.5](requirements.md#1.5), [1.6](requirements.md#1.6), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5), [14.6](requirements.md#14.6), [14.7](requirements.md#14.7), [14.8](requirements.md#14.8), [14.9](requirements.md#14.9), [14.10](requirements.md#14.10), [17.5](requirements.md#17.5)
+  - [ ] 18.1. Write tests for `BenchmarkModel` and the Benchmark page <!-- id:t8oa4lc -->
+    - Model: only meals on the scoring side with a complete weighed record, an on-device total and every model `bundled` are scored, once per method through `Estimate.total(by:)`; a meal with a `stub` or `host` model, and a fit-side meal, are not scored and their attempts are out of the completion rate (1.5, 17.5, 7.6).
+    - The figures follow a weighed record being saved, replaced and deleted with no call from the page (14.8); partial records are counted and not scored (14.9); the count of complete records on the fit side is given.
+    - UI tests on the stub build with `bundled` fixture rows: the empty state titled `No weighed meals` (14.7); one section per capture path with a row per method, the chosen method's row marked, the completion rate beside the errors; a method with one scored meal shows its count and no error figures (14.4); the figures by tier (14.10); the scored meals newest first with date, estimated and weighed carbohydrate and the signed difference, a row pushing meal detail (14.6); the line `Meals were weighed when the developer chose to, not on days fixed in advance.` (1.6).
+    - Blocked-by: t8oa4kk (Benchmark arithmetic, verdicts, skip tallies and the calibration split), t8oa4kt (Recording an attempt), t8oa4l5 (Weighed mass sheet)
+    - Stream: 1
+    - Requirements: [1.5](requirements.md#1.5), [1.6](requirements.md#1.6), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5), [14.6](requirements.md#14.6), [14.7](requirements.md#14.7), [14.8](requirements.md#14.8), [14.9](requirements.md#14.9), [14.10](requirements.md#14.10), [17.5](requirements.md#17.5)
+  - [ ] 18.2. Implement `Pages/Settings/Benchmark/` and `BenchmarkModel` <!-- id:t8oa4ld -->
+    - `BenchmarkModel` observes the weighed, meal and log tables with one GRDB `ValueObservation`, builds `ScoredMeal` and `AttemptOutcome` values from estimation's per-meal request and the log, and calls `benchmark()`.
+    - Blocked-by: t8oa4lc (Write tests for `BenchmarkModel` and the Benchmark page)
+    - Stream: 1
+    - Requirements: [1.5](requirements.md#1.5), [1.6](requirements.md#1.6), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5), [14.6](requirements.md#14.6), [14.7](requirements.md#14.7), [14.8](requirements.md#14.8), [14.9](requirements.md#14.9), [14.10](requirements.md#14.10), [17.5](requirements.md#17.5)
+
+## Pull, corpus and replay
+
+- [ ] 19. Corpus and pull <!-- id:t8oa4le -->
+  - Design risk, read on the phone at the end: `devicectl` may not reach the outbox's path. The container paths are the constants of task 14, so the move to `Documents/` changes nothing here.
+  - `~/repos/medata-corpus` in the `research` format is moved aside before the first pull; `medata` refuses a directory whose `corpus.json` is missing or names another format.
+  - Blocked-by: t8oa4jz (The `medata` package with `food-list` and `shape-volumes`), t8oa4kk (Benchmark arithmetic, verdicts, skip tallies and the calibration split), t8oa4kz (Outbox and inbox)
+  - Stream: 3
+  - Requirements: [5.3](requirements.md#5.3), [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.4](requirements.md#15.4), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6), [15.7](requirements.md#15.7), [15.8](requirements.md#15.8), [15.9](requirements.md#15.9), [17.5](requirements.md#17.5)
+  - [ ] 19.1. Write tests for `corpus` and `pull` against a fake device <!-- id:t8oa4lf -->
+    - The device is a protocol; the fake is a directory standing in for the phone's container. Corpora are temporary directories.
+    - Developer mode off, or no manifest, copies nothing, prints `developer mode is off on the phone; nothing copied` and exits 1 (15.2).
+    - The file count and total bytes are printed before the first copy, and one line per file after (15.4); a corrupted copy is rejected and, on the next run, it alone is copied again (15.4); bundles are copied only with `--bundles` (15.1).
+    - A snapshot that fails its checksum or `PRAGMA integrity_check`, or whose tables differ from what the tool reads, exits 1 and adds nothing (15.5).
+    - A second pull of the same manifest leaves every corpus file and index row unchanged and reports zero added (15.6).
+    - The `captures` row holds every column of the design, `split` from `CalibrationSplit` set at the first pull and kept when a partial record is later completed, and `host` in the source columns for such an attempt (15.3, 17.5).
+    - A note, weighed record or log entry whose attempt has no bundle is kept with `missing bundle` and counted (15.7).
+    - A recorded capture whose meal is absent from a later snapshot is removed with its notes and rows and printed; an unrecorded attempt stays; a snapshot with another `database_id` removes nothing (15.8).
+    - `--remove-pulled` writes `pulled-<pull id>.json` listing only bundles whose corpus copy passed verification, then the `.ready` file (15.9).
+    - `corpus remove` deletes the capture, its notes and every joined row (15.8); `corpus use` stores `training`, `evaluation` or none (5.3).
+    - Blocked-by: t8oa4jz (The `medata` package with `food-list` and `shape-volumes`), t8oa4kk (Benchmark arithmetic, verdicts, skip tallies and the calibration split), t8oa4kz (Outbox and inbox)
+    - Stream: 3
+    - Requirements: [5.3](requirements.md#5.3), [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.4](requirements.md#15.4), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6), [15.7](requirements.md#15.7), [15.8](requirements.md#15.8), [15.9](requirements.md#15.9), [17.5](requirements.md#17.5)
+  - [ ] 19.2. Implement `corpus init`, `corpus remove`, `corpus use` and `pull` <!-- id:t8oa4lg -->
+    - The corpus layout and `index.sqlite` tables of the design's Data Models, at `$MEDATA_CORPUS`.
+    - The `devicectl` transport from `research:tools/field_loop/field_pull.py`, in Swift: the same `xcrun devicectl device copy from` and `copy to` calls, one file at a time, each landing under a `.partial` name and renamed when complete. Nothing else of `tools/field_loop/` is carried.
+    - `pull [--bundles] [--remove-pulled] [--device <id>]` follows the design's eight steps, with ingest in one index transaction and joins by attempt identity only.
+    - A `devicectl` call that fails or times out fails that file; the pull exits 1 after the remaining files and a second run resumes.
+    - Blocked-by: t8oa4lf (Write tests for `corpus` and `pull` against a fake device)
+    - Stream: 3
+    - Requirements: [5.3](requirements.md#5.3), [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.4](requirements.md#15.4), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6), [15.7](requirements.md#15.7), [15.8](requirements.md#15.8), [15.9](requirements.md#15.9), [17.5](requirements.md#17.5)
+
+- [ ] 20. Replay and parity <!-- id:t8oa4lh -->
+  - Design risk: the estimator's arithmetic may differ between phone and Mac by more than 0.01 g on the same inputs and model outputs. Replay reports every difference, so the first bundles pulled show it; a differing stage is estimation's to make deterministic.
+  - Blocked-by: t8oa4kq (Capture bundle format and store), t8oa4le (Corpus and pull)
+  - Stream: 3
+  - Requirements: [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.11](requirements.md#8.11), [16.12](requirements.md#16.12), [17.5](requirements.md#17.5)
+  - [ ] 20.1. Write tests for `replay` and `parity` <!-- id:t8oa4li -->
+    - A fixture bundle replays with the models, calibration and database it names to its recorded total within 0.01 g, running no model; a bundle whose `result.json` total is changed, or whose kind of result differs, is listed as a mismatch, and the difference is reported for every capture (8.2).
+    - One test per status: `replayed`, `no estimate`, `missing bundle`, `not replayable` (newer format, missing entry, failed entry checksum, model file that cannot be loaded); a failing capture gets its status and the command continues (8.3, 1.4).
+    - The replay's report is an `EstimationLogEntry` with every member (8.1) and volumes under every method the bundle allows, whichever was chosen on the phone (16.12).
+    - `--food-database`, `--calibration` (replacing the factors of the bundle's database) and `--order` change the result; a bundle whose models' source is `host` replays with a model given (17.5).
+    - Parity: identical outputs report zero; a perturbed output reports its largest and mean absolute difference and the change in carbohydrate total, per model and capture and over all (8.11).
+    - Blocked-by: t8oa4kq (Capture bundle format and store), t8oa4le (Corpus and pull)
+    - Stream: 3
+    - Requirements: [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.11](requirements.md#8.11), [16.12](requirements.md#16.12), [17.5](requirements.md#17.5)
+  - [ ] 20.2. Implement `medata replay` and `medata parity` <!-- id:t8oa4lj -->
+    - `replay [<attempt>…] [--segmenter] [--reconstruction] [--depth-completion] [--food-database] [--calibration] [--order]`: each bundle entry is checked against the manifest; a model's recorded output is used when the requested model is the one the bundle names, otherwise the file is compiled and run through `Estimation`'s `ModelProvider`; `Estimator.run` gives the attempt record and `EstimationLogEntry(attempt:remote:bundle:)` the report.
+    - `parity [<attempt>…]` runs each bundle's inputs through the model files in `Medata/Resources/` on the Mac.
+    - Blocked-by: t8oa4li (Write tests for `replay` and `parity`)
+    - Stream: 3
+    - Requirements: [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.11](requirements.md#8.11), [16.12](requirements.md#16.12), [17.5](requirements.md#17.5)
+
+- [ ] 21. Benchmark and comparison on the Mac <!-- id:t8oa4lk -->
+  - 16.9 is met by the comparison accepting a candidate: no command trains a model that predicts mass, carbohydrate or nutrient density directly, and `bundle.py` has no kind for one.
+  - Design risk: one factor for a method covers both capture paths. The figures here are by path; if they differ once both paths have weighed captures, the capture path becomes part of the calibration factor's key (task 27).
+  - Blocked-by: t8oa4lh (Replay and parity)
+  - Stream: 3
+  - Requirements: [1.5](requirements.md#1.5), [1.6](requirements.md#1.6), [5.3](requirements.md#5.3), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.12](requirements.md#8.12), [16.7](requirements.md#16.7), [16.8](requirements.md#16.8), [16.9](requirements.md#16.9)
+  - [ ] 21.1. Write tests for `benchmark` and `compare` <!-- id:t8oa4ll -->
+    - Skips are tallied under `partial weighed record`, `stated amount only`, `stub model`, `used for training`, `missing bundle` and `not replayable`, each printed with zero included (8.5, 1.5, 5.3, 1.4).
+    - A fit-side capture is not scored (7.6); figures are per capture path and method, equal to the phone's `benchmark()` for the same rows, with completion from the corpus's log entries and the figures by tier (8.4); `host` attempts are reported as their own group.
+    - Truth is the carbohydrate stored on the weighed record: replaying with another edition of the food database leaves it unchanged (8.4).
+    - Foods missed: `unknown` under the name the user gave, `merged` and `not detected`, each with captures, weighed grams and carbohydrate, ordered by carbohydrate missed (8.12).
+    - Depth agreement over captures with usable depth: count, median of the recorded scale factor and the share within 10 % of 1 (16.7).
+    - `compare`: the three verdicts `worse`, `not worse` and `not measured` over the captures both sides estimated (6.2); exit status 0 for each (6.3); every figure for both sides with the difference (6.1); a candidate segmenter, reconstruction model, depth-completion model, calibration and food database are each accepted (16.8).
+    - Every report ends with `Meals were weighed when the developer chose to, not on days fixed in advance.` (1.6).
+    - Blocked-by: t8oa4lh (Replay and parity)
+    - Stream: 3
+    - Requirements: [1.5](requirements.md#1.5), [1.6](requirements.md#1.6), [5.3](requirements.md#5.3), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.12](requirements.md#8.12), [16.7](requirements.md#16.7), [16.8](requirements.md#16.8), [16.9](requirements.md#16.9)
+  - [ ] 21.2. Implement `medata benchmark` and `medata compare` <!-- id:t8oa4lm -->
+    - `benchmark` takes the options of `replay`, replays every capture with a complete weighed record, builds `ScoredMeal` and `AttemptOutcome` values and calls `Training`'s `benchmark()`.
+    - `compare` takes `--candidate-segmenter`, `--candidate-reconstruction`, `--candidate-depth-completion`, `--candidate-food-database` and `--candidate-calibration`, and the same with `--incumbent-`, the incumbent defaulting to the files in `Medata/Resources/`. Both sides run their models on the Mac. The verdict is made by `Verdict`.
+    - Blocked-by: t8oa4ll (Write tests for `benchmark` and `compare`)
+    - Stream: 3
+    - Requirements: [1.5](requirements.md#1.5), [1.6](requirements.md#1.6), [5.3](requirements.md#5.3), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.12](requirements.md#8.12), [16.7](requirements.md#16.7), [16.8](requirements.md#16.8), [16.9](requirements.md#16.9)
+
+- [ ] 22. Remote scoring and the outside check <!-- id:t8oa4ln -->
+  - Blocked-by: t8oa4lk (Benchmark and comparison on the Mac)
+  - Stream: 3
+  - Requirements: [2.8](requirements.md#2.8), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [8.8](requirements.md#8.8), [8.9](requirements.md#8.9), [8.10](requirements.md#8.10)
+  - [ ] 22.1. Write tests for `remote-score` and `outside-check` with a stub client <!-- id:t8oa4lo -->
+    - The request is the one `RemoteEstimation` builds from the replayed attempt, carrying the volumes of the method the incumbent order chooses (8.6).
+    - The answer is kept at `remote/<attempt>/<model identifier>/<request checksum>.json` with the request body, latency and reported cost; a second run makes no call (8.8); `--offline` makes none and reports from kept answers.
+    - One kept answer gives a `whole` and a `named` figure through `MealDraft.apply(answer:way:by:)`, each beside the on-device figure for the same captures and each with `eligible`, `not eligible` or `not measured` (8.6, 8.7).
+    - The share of user-relabelled foods named correctly, the share of invalid answers, median latency and cost per call where reported (8.6).
+    - A key set in the environment appears in no kept file, report or index row; with no key the command exits non-zero before any call (8.9).
+    - `remote_scores.method` records whose volumes the request carried; when the order chooses another method for the capture the row is marked `rescore`, listed, and replaced at the next online run (8.10).
+    - `outside-check`: the share of weighed foods the segmenter named, and for a remote model the share it named and its error in grams, each with its count, in a report that holds no corpus figure; an absent dataset is reported (2.8).
+    - Blocked-by: t8oa4lk (Benchmark and comparison on the Mac)
+    - Stream: 3
+    - Requirements: [2.8](requirements.md#2.8), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [8.8](requirements.md#8.8), [8.9](requirements.md#8.9), [8.10](requirements.md#8.10)
+  - [ ] 22.2. Implement `medata remote-score` and `medata outside-check` <!-- id:t8oa4lp -->
+    - `remote-score --model <entry of the bundled list> [--offline] [<attempt>…]`; the key is read from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` and passed to `ProviderClient` as an argument; captures marked `training` are left out.
+    - `outside-check [--model <entry>]` reads `vlm_food_benchmark` through its description and mapping.
+    - Blocked-by: t8oa4lo (Write tests for `remote-score` and `outside-check` with a stub client)
+    - Stream: 3
+    - Requirements: [2.8](requirements.md#2.8), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [8.8](requirements.md#8.8), [8.9](requirements.md#8.9), [8.10](requirements.md#8.10)
+
+- [ ] 23. Derive, dataset samples and the notes report <!-- id:t8oa4lq -->
+  - Blocked-by: t8oa4ke (Shape pairs from Nutrition5k, MetaFood3D and the corpus), t8oa4lh (Replay and parity)
+  - Stream: 3
+  - Requirements: [7.2](requirements.md#7.2), [15.10](requirements.md#15.10), [15.11](requirements.md#15.11), [16.1](requirements.md#16.1)
+  - [ ] 23.1. Write tests for `derive`, `dataset-samples` and `notes report` <!-- id:t8oa4lr -->
+    - A relabel, a kept remote answer and a weighed record each give regions with the source `user`, the remote model's identifier or `weighed`; where two apply `user` wins, then `weighed`; `mask.png` holds the food-list channel of each labelled region and 255 elsewhere (15.10).
+    - A partial weighed record gives `calibration-samples.jsonl` lines for the weighed foods only; each line holds capture, use, source, food, grams, capture path and the volume under every key the log entry recorded.
+    - A refused capture recorded from a remote answer gives labels carrying the refusal's reason.
+    - A capture with usable depth gives `shape/<attempt>/photo` and one tensor file with the sensor's depth, its confidence, the food mask, the resting plane and the lens parameters; one without gives none.
+    - `stub` captures are left out; a capture with a label source and no bundle is tallied `missing bundle`.
+    - `dataset-samples`: a fixture dish gives an input the estimator accepts and one sample line per mapped food, with the dataset's identifier as source; a dish with depth out of band and a mesh failing the unit check are tallied and skipped (7.2).
+    - `notes report`: only notes with no attempt, grouped by screen, each with time, text and the path of its screenshot (15.11).
+    - Blocked-by: t8oa4ke (Shape pairs from Nutrition5k, MetaFood3D and the corpus), t8oa4lh (Replay and parity)
+    - Stream: 3
+    - Requirements: [7.2](requirements.md#7.2), [15.10](requirements.md#15.10), [15.11](requirements.md#15.11), [16.1](requirements.md#16.1)
+  - [ ] 23.2. Implement `medata derive`, `medata dataset-samples` and `medata notes report` <!-- id:t8oa4ls -->
+    - `derive --out <dir>` writes `labels/<attempt>/`, `calibration-samples.jsonl` and `shape/<attempt>/` in the design's forms, read by `segmenter/prepare.py --corpus-labels`, `calibration/fit.py` and `shape/prepare.py --corpus-pairs`.
+    - `dataset-samples <dataset id> --out <dir>` takes each dish or render from the Python readers of task 7, makes the estimator's input (photo, depth with every reading at the highest confidence, lens parameters, a downward pose) and runs the estimator, so every volume is the phone's own.
+    - `notes report [--out <file.md>]`.
+    - Blocked-by: t8oa4lr (Write tests for `derive`, `dataset-samples` and `notes report`)
+    - Stream: 3
+    - Requirements: [7.2](requirements.md#7.2), [15.10](requirements.md#15.10), [15.11](requirements.md#15.11), [16.1](requirements.md#16.1)
+
+## Training, evaluation and calibration
+
+- [ ] 24. Segmenter training and evaluation <!-- id:t8oa4lt -->
+  - Blocked-by: t8oa4k8 (Segmenter lineage and export), t8oa4kb (Bundling command and the build's printed versions)
+  - Stream: 2
+  - Requirements: [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4)
+  - [ ] 24.1. Write tests for `segmenter/train.py` and `segmenter/evaluate.py` <!-- id:t8oa4lu -->
+    - Carried from `research:tools/segmenter/tests/`: `test_train_resume.py`, `test_train_seed.py`, `test_train_boundary.py`, `test_train_repeat_factor.py`, `test_class_weighting.py`, `test_archs.py`, `test_loss_config.py`, `test_validation.py`, `test_validation_target_size.py`, `test_mask_quality.py`, `test_mask_quality_scoring_space.py`. Tests of the co-occurrence loss, the staple gate, the release override, anchors and spikes are left out.
+    - Resume continues from the last completed epoch and the lineage records `resumed_from_epoch` (3.3); a different class name, mapping version, input size, learning rate or batch size exits naming it and trains nothing (3.4); `resume.pt` present without `--resume` refuses (3.5); `resume.pt` is gone after the final save.
+    - The lineage holds the evaluation figures written at the end of training; a leak failure is recorded, the command exits non-zero and the checkpoint is kept (3.1). Label 255 adds no loss.
+    - Evaluation: food-versus-background overlap, mean overlap over classes present, and a row for a class with 20 held-out images and none for one with 19; a class with no held-out image is listed as absent; each figure carries its image count (5.1).
+    - An identical image and one within a Hamming distance of 5 each fail naming both images; a distance of 6 passes (5.2).
+    - With `--incumbent`: both figures, the difference, `within tolerance` below the set's tolerance and `tolerance not stated` where the set gives none; the exit status is 0 whatever the differences (5.4, decision Q10).
+    - Corpus labels marked `training` are in `train/` only and those marked `evaluation` in `heldout/` only (5.3).
+    - Blocked-by: t8oa4k8 (Segmenter lineage and export), t8oa4kb (Bundling command and the build's printed versions)
+    - Stream: 2
+    - Requirements: [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4)
+  - [ ] 24.2. Carry `train.py` and the evaluation, and train, export and bundle the first segmenter <!-- id:t8oa4lv -->
+    - `train.py`, `archs.py` and `loss_config.py` from `research:tools/segmenter/`: reads a prepared set through its description, writes `checkpoint.pt`, `lineage.json`, `train.log` and `resume.pt` into `--run`, checks the class list by name and the mapping versions on resume, ignores label 255, and runs the evaluation on `--evaluation-set` at the end. The co-occurrence loss and its statistics are left out.
+    - `evaluate.py` from `research:tools/segmenter/run_validation.py`, `validation.py` and `mask_quality.py`: `--candidate <run dir> [--incumbent <run dir>] --set <id> [--out <file>]`, with the leak check against the training images of the prepared set the lineage names. No staple gate, no release override.
+    - The held-out set description, `"role": "heldout"` with `tolerance.mean_iou` 0.025.
+    - `--seed` and `--split-seed` are lineage inputs; two runs with equal inputs are compared with `evaluate.py --candidate A --incumbent B` (3.6).
+    - Train the first build's segmenter into `$MEDATA_DATA/runs/` by the recipe of `research:tools/segmenter/queue/90-r16_size641_seed1.sh` with the defaults of `queue/lib.sh` (combined loss, no class weighting, photometric augmentation, input side 641, seed 1, 12 epochs), about ten hours on the Mac; then `export.py` and `bundle.py segmenter` (decisions Q34, Q47).
+    - Blocked-by: t8oa4lu (Write tests for `segmenter/train.py` and `segmenter/evaluate.py`)
+    - Stream: 2
+    - Requirements: [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4)
+
+- [ ] 25. Shape model training and evaluation <!-- id:t8oa4lw -->
+  - Design risk: the published datasets' depth may not teach shape that carries to a phone over a real plate. `shape/evaluate.py` reports corpus pairs held out from training beside the dataset figures; if they are worse, corpus pairs are weighted up in training as they accumulate.
+  - Blocked-by: t8oa4kh (Export and bundle the published shape models), t8oa4lq (Derive, dataset samples and the notes report), t8oa4lt (Segmenter training and evaluation)
+  - Stream: 2
+  - Requirements: [16.1](requirements.md#16.1), [16.4](requirements.md#16.4), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
+  - [ ] 25.1. Write tests for `shape/train.py` and `shape/evaluate.py` <!-- id:t8oa4lx -->
+    - The loss is the absolute error of height above the target's plane over food pixels with a reading; `reconstruction` adds the absolute error of log distance over all pixels with a reading, and `completion` does not; pixels with no reading add nothing.
+    - A `reconstruction` model has a reliability head whose target is the scale term's own error, giving `e^(−predicted |ln(scale error)|)`; a `completion` model has none and no own scale (16.13).
+    - Lineage, version, resume refusals and seeds behave as the segmenter's (3.1 to 3.6), through the same code.
+    - Evaluation: mean absolute and mean signed percentage error of food volume against measured volume, overall and for a class with 20 samples and not one with 19, at the model's own scale and at the true scale, with volumes from `medata shape-volumes` (16.4); for `completion` the own-scale figures are left out.
+    - The leak check and the two-model table with tolerance marks apply (16.5); figures for corpus pairs are reported apart from each dataset's.
+    - Blocked-by: t8oa4kh (Export and bundle the published shape models), t8oa4lq (Derive, dataset samples and the notes report), t8oa4lt (Segmenter training and evaluation)
+    - Stream: 2
+    - Requirements: [16.1](requirements.md#16.1), [16.4](requirements.md#16.4), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
+  - [ ] 25.2. Implement `shape/train.py` and `shape/evaluate.py` <!-- id:t8oa4ly -->
+    - `shape/train.py --kind reconstruction|completion --data <dir> --run <dir> --start <weights id> …` fine-tunes the named starting weights, using the segmenter's lineage, version and resume code.
+    - `shape/evaluate.py --candidate <run> [--incumbent <run>] --set <id>` writes each model's depth images for the held-out set and calls `medata shape-volumes`.
+    - `shape/export.py --run` exports a trained model through the checks of task 8.
+    - Blocked-by: t8oa4lx (Write tests for `shape/train.py` and `shape/evaluate.py`)
+    - Stream: 2
+    - Requirements: [16.1](requirements.md#16.1), [16.4](requirements.md#16.4), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
+
+- [ ] 26. Scale threshold <!-- id:t8oa4lz -->
+  - Design risk: a reliability value from a model with no trained head may predict nothing about scale. The report's share of captures that reach the threshold shows it; the threshold is then 2 and `own` is never chosen with that model.
+  - Blocked-by: t8oa4lh (Replay and parity)
+  - Stream: 3
+  - Requirements: [16.6](requirements.md#16.6)
+  - [ ] 26.1. Write tests for `medata scale-threshold` <!-- id:t8oa4m0 -->
+    - 22 captures with none out give the lowest reliability present; 21 give 2; one out of 38 passes and one out of 37 does not (16.6).
+    - A capture is out when the ratio of its `own` volume to its `scaled` volume, summed over foods, is outside 0.8 to 1.2; exactly 0.8 and 1.2 are in.
+    - Captures marked `training`, and captures without usable depth, are left out and tallied.
+    - The report gives the threshold, `n` and the share of captures that reach it.
+    - Blocked-by: t8oa4lh (Replay and parity)
+    - Stream: 3
+    - Requirements: [16.6](requirements.md#16.6)
+  - [ ] 26.2. Implement `medata scale-threshold` <!-- id:t8oa4m1 -->
+    - `--model <run or host name>`: replays each corpus capture with usable depth with the model, takes its reliability and volume ratio, and for each distinct reliability value ascending takes the first whose exact one-sided 90 % Clopper-Pearson upper bound on `k ÷ n` is 0.10 or less.
+    - Its `--out` JSON is what `shape/export.py` stamps as `medata.scaleThreshold`.
+    - Blocked-by: t8oa4m0 (Write tests for `medata scale-threshold`)
+    - Stream: 3
+    - Requirements: [16.6](requirements.md#16.6)
+
+- [ ] 27. Calibration fit <!-- id:t8oa4m2 -->
+  - Design risk: the fixed penalty widths may shrink a well-sampled class too much or a thin one too little. The offset report gives the scoring-side mass error with each width halved and doubled; if another width does better, the widths are changed and recorded in the calibration's lineage.
+  - Calibration is not cross-fitted (decision Q41).
+  - Blocked-by: t8oa4lq (Derive, dataset samples and the notes report)
+  - Stream: 2
+  - Requirements: [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [7.4](requirements.md#7.4), [7.5](requirements.md#7.5), [7.6](requirements.md#7.6), [7.7](requirements.md#7.7), [7.12](requirements.md#7.12), [7.13](requirements.md#7.13), [7.14](requirements.md#7.14)
+  - [ ] 27.1. Write tests for `calibration/fit.py` <!-- id:t8oa4m3 -->
+    - Synthetic samples with known method, class and class-and-method effects are recovered within their standard errors (7.3); a class with two samples is pulled toward its method's effect and marked `uncalibrated` with its fitted value kept (7.5).
+    - Status is `calibrated` at a standard error of the logarithm of 0.15 and `uncalibrated` above it (7.5).
+    - A total-mass sample moves its classes' factors (7.4); a dataset line has no method or class-and-method term in its row of the system and carries a dataset-and-method effect (7.14); a method with no line has no factors and no blend has one (7.1).
+    - The same samples in another order give byte-equal output (7.12).
+    - Only fit-side lines are read: a scoring-side line changes nothing, and a line from a partial record is used (7.6).
+    - Device-verified needs a `calibrated` factor, five weighed corpus captures with the class and method (four fails), and `e^(difference ± 1.645 × the corpus-only standard error)` within 0.90 to 1.10, tested at both bounds (7.7).
+    - The offset form's mean absolute mass error on the scoring side is reported beside the factor's alone, and the calibration file holds no offset (7.13).
+    - Each factor row holds samples, standard error, contributing datasets and the density it was fitted with (7.1); the file's lineage and licence record are complete, so `medata food-db build --calibration` accepts it. No carbohydrate or energy value is read from a line (7.3).
+    - Blocked-by: t8oa4lq (Derive, dataset samples and the notes report)
+    - Stream: 2
+    - Requirements: [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [7.4](requirements.md#7.4), [7.5](requirements.md#7.5), [7.6](requirements.md#7.6), [7.7](requirements.md#7.7), [7.12](requirements.md#7.12), [7.13](requirements.md#7.13), [7.14](requirements.md#7.14)
+  - [ ] 27.2. Implement `Tools/calibration/fit.py` <!-- id:t8oa4m4 -->
+    - `--samples <file>… --densities Tools/food_db/sources/densities.csv --out <calibration.json>`, NumPy, 64-bit, no random numbers; lines sorted by source and identity.
+    - Penalised least squares with σ² = 0.09 and widths 0.5 (method), 0.5 (class), 0.25 (class and method), 1 (dataset and method); totals linearised about the current effects and solved 20 times from zero; standard error √(lᵀ H⁻¹ l).
+    - The corpus-only fit for device verification; the offset fit `M = f × ρ × (V + o)` by 20 Gauss-Newton steps with `o` penalised at 20 cm³, reported only.
+    - The calibration file in the design's form, with the licence record of the datasets that contributed (2.5).
+    - Blocked-by: t8oa4m3 (Write tests for `calibration/fit.py`)
+    - Stream: 2
+    - Requirements: [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [7.4](requirements.md#7.4), [7.5](requirements.md#7.5), [7.6](requirements.md#7.6), [7.7](requirements.md#7.7), [7.12](requirements.md#7.12), [7.13](requirements.md#7.13), [7.14](requirements.md#7.14)
+
+- [ ] 28. Model host <!-- id:t8oa4m5 -->
+  - Blocked-by: t8oa4kh (Export and bundle the published shape models), t8oa4kq (Capture bundle format and store)
+  - Stream: 2
+  - Requirements: [17.1](requirements.md#17.1), [17.2](requirements.md#17.2), [17.3](requirements.md#17.3), [17.4](requirements.md#17.4)
+  - [ ] 28.1. Write tests for `host/serve.py` <!-- id:t8oa4m6 -->
+    - A `POST /v1/shape` request in the estimation design's multipart form returns a JSON part naming each served model's role, name and version and, for the reconstruction, its reliability and scale threshold, and one tensor file per output in the `MDT1` format, depth in metres at the model's output size (17.1, 17.2).
+    - A run directory's version is its lineage's; published weights take the first 12 digits of their file's SHA-256 (17.2).
+    - With `--completion` and `--segmenter` the answer holds those roles too; without them it holds the reconstruction alone (17.1).
+    - Nothing is written to disk during a request, and the access log holds the time, the sizes and the duration only (17.4).
+    - A model with no licence record is served and `<name>: licence not recorded` is printed at start; one with a record prints its strictest licence (17.3).
+    - The server binds to private addresses only and prints the address to type into the phone.
+    - Blocked-by: t8oa4kh (Export and bundle the published shape models), t8oa4kq (Capture bundle format and store)
+    - Stream: 2
+    - Requirements: [17.1](requirements.md#17.1), [17.2](requirements.md#17.2), [17.3](requirements.md#17.3), [17.4](requirements.md#17.4)
+  - [ ] 28.2. Implement `Tools/host/serve.py` <!-- id:t8oa4m7 -->
+    - `--reconstruction <run dir or weights id> [--completion <run dir or weights id>] [--segmenter <run dir>] [--port 8791]`, running each named model on the request's top-down photo, depth and lens parameters.
+    - A Python writer of the tensor-file format, checked against a file `TensorFile` wrote.
+    - For Depth Pro the reliability is the same value the exported package gives (task 8).
+    - Blocked-by: t8oa4m6 (Write tests for `host/serve.py`)
+    - Stream: 2
+    - Requirements: [17.1](requirements.md#17.1), [17.2](requirements.md#17.2), [17.3](requirements.md#17.3), [17.4](requirements.md#17.4)
+
+- [ ] 29. Logging for the checks on the phone <!-- id:t8oa4m8 -->
+  - The device checks in the design's Testing Strategy are run together on the phone at the end and have no task. This task makes sure each quantity they read is logged.
+  - Blocked-by: t8oa4kz (Outbox and inbox), t8oa4l2 (Note affordance, sheet and dictation), t8oa4lb (Benchmark page), t8oa4le (Corpus and pull)
+  - Stream: 1
+  - Requirements: [4.7](requirements.md#4.7), [9.6](requirements.md#9.6), [11.5](requirements.md#11.5), [15.4](requirements.md#15.4)
+  - [ ] 29.1. Write tests that each quantity is logged <!-- id:t8oa4m9 -->
+    - With a capturing log sink, under category `training`: the time from the result being shown to the bundle write starting, the bundle's size and write duration, and peak memory during the write; the snapshot's size and the duration of each `Outbox.publish`; each `Inbox.process` with the number and bytes of bundles removed; the dictation locale chosen, each access outcome and the asset's state; a screenshot failure.
+    - The launch line holds each bundled model's version, and a bundle's manifest holds the same version.
+    - `medata pull` prints the duration and bytes of each file copied and of the whole pull, and `medata replay` the largest difference found.
+    - Blocked-by: t8oa4kz (Outbox and inbox), t8oa4l2 (Note affordance, sheet and dictation), t8oa4lb (Benchmark page), t8oa4le (Corpus and pull)
+    - Stream: 1
+    - Requirements: [4.7](requirements.md#4.7), [9.6](requirements.md#9.6), [11.5](requirements.md#11.5), [15.4](requirements.md#15.4)
+  - [ ] 29.2. Add the log lines and the launch line <!-- id:t8oa4ma -->
+    - `Log(category: "training")` with `Log.info`, durations as `ms` and sizes as bytes.
+    - The launch line reads the versions from each model's metadata keys.
+    - Blocked-by: t8oa4m9 (Write tests that each quantity is logged)
+    - Stream: 1
+    - Requirements: [4.7](requirements.md#4.7), [9.6](requirements.md#9.6), [11.5](requirements.md#11.5), [15.4](requirements.md#15.4)
+
+## After the first working build
+
+- [ ] 30. Estimate order: scores, promotion and report <!-- id:t8oa4mb -->
+  - Built after the first working build (decision Q42); until an order is bundled the phone uses the default order or the user's own.
+  - Blocked-by: t8oa4ln (Remote scoring and the outside check)
+  - Stream: 3
+  - Requirements: [8.10](requirements.md#8.10), [16.10](requirements.md#16.10), [16.11](requirements.md#16.11)
+  - [ ] 30.1. Write tests for `medata order build` <!-- id:t8oa4mc -->
+    - With fewer than 30 shared captures every pair is `unresolved` and the starting order is returned; 30 is enough (16.10).
+    - A clearly better lower entry moves up one place at a time and is tried against each new neighbour until its first failure; a noisy one does not move (decision Q45).
+    - The test: `d` is the lower entry's error minus the higher's; 10,000 sign flips from SplitMix64 started from seed 0 for every pair; p is the share of means at or below the observed one, counting the observed; the entry moves only when p < 0.05.
+    - The start is `--previous`'s order for the path, or the default order `depth`, `fused`, `scaled`, `card`, `stereo`, `own`; entries it lacks are appended in the estimation design's method order, then remote entries by model identifier.
+    - Only weighed captures on the scoring side, on the path, are used; a remote answer marked `rescore` is left out (8.10); each model `remote-score` has scored gives two entries, `whole` and `named`.
+    - The same corpus gives byte-equal files.
+    - The report holds, per path and entry, its place, n and mean absolute error with the 95 % interval, and per pair tested the shared captures, mean difference, p and `moved` or `unresolved` (16.11).
+    - Blocked-by: t8oa4ln (Remote scoring and the outside check)
+    - Stream: 3
+    - Requirements: [8.10](requirements.md#8.10), [16.10](requirements.md#16.10), [16.11](requirements.md#16.11)
+  - [ ] 30.2. Implement `medata order build` <!-- id:t8oa4md -->
+    - `--previous <estimate-order.json> --out <file>`, writing the file the estimation design defines, one order per capture path, from replays that work out every method (16.12) and the kept remote answers.
+    - Blocked-by: t8oa4mc (Write tests for `medata order build`)
+    - Stream: 3
+    - Requirements: [8.10](requirements.md#8.10), [16.10](requirements.md#16.10), [16.11](requirements.md#16.11)
+
+- [ ] 31. Blends, measured bounds and bundling the order <!-- id:t8oa4me -->
+  - Blocked-by: t8oa4kb (Bundling command and the build's printed versions), t8oa4mb (Estimate order: scores, promotion and report)
+  - Stream: 3
+  - Requirements: [16.11](requirements.md#16.11), [16.14](requirements.md#16.14), [16.15](requirements.md#16.15)
+  - [ ] 31.1. Write tests for blends, bounds and `bundle.py order` <!-- id:t8oa4mf -->
+    - For each pair of methods with 30 or more shared captures on a path, a blend entry with the weight, in steps of 0.05, of lowest mean absolute carbohydrate error; weights are from 0 to 1 and sum to 1; a pair with 29 gets none (16.14).
+    - A blend's reported error on each capture uses the weight fitted without that capture (16.14).
+    - Blends are appended after the methods and before the remote entries, and are tested for promotion like any entry.
+    - The bound is the ⌈0.9 × (n + 1)⌉-th smallest of |error| ÷ estimated total over captures with an estimated total above 0 g: the largest ratio at n = 9, absent at n = 8, and reported with its n (16.15).
+    - The order file carries each blend's weights and each entry's bound, and decodes with `Estimation`'s `EstimateOrder`.
+    - `bundle.py order <file>` copies it to `Medata/Resources/estimate-order.json` and records `version` and `sha256` in `Config/bundled.json`; `print-bundled.sh` prints `bundled order <version>` and each path's entries (16.11).
+    - Blocked-by: t8oa4kb (Bundling command and the build's printed versions), t8oa4mb (Estimate order: scores, promotion and report)
+    - Stream: 3
+    - Requirements: [16.11](requirements.md#16.11), [16.14](requirements.md#16.14), [16.15](requirements.md#16.15)
+  - [ ] 31.2. Add blends and bounds to `order build`, and `order` to `bundle.py` and `print-bundled.sh` <!-- id:t8oa4mg -->
+    - Blends and bounds are fitted and scored on weighed captures kept out of calibration only.
+    - The bundled file is the one the app decodes at launch in place of the default order.
+    - Blocked-by: t8oa4mf (Write tests for blends, bounds and `bundle.py order`)
+    - Stream: 3
+    - Requirements: [16.11](requirements.md#16.11), [16.14](requirements.md#16.14), [16.15](requirements.md#16.15)

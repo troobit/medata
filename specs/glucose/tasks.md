@@ -1,0 +1,406 @@
+---
+references:
+    - specs/glucose/requirements.md
+    - specs/glucose/design.md
+    - specs/glucose/decision_log.md
+---
+# Glucose — Tasks
+
+## Rules and ingestion
+
+- [ ] 1. Add the `LibreLinkUp` and `Glucose` modules, the capabilities and the network lint rule <!-- id:51ldd6d -->
+  - Starts after the platform and records task lists: it needs `Storage`, `Credentials`, `Log`, `PermissionNotice`, `Tokens`, the router, the `MedataWidgets` target, the `WidgetShared` module, the `reading` table, the one `EventLog` and `RecordDeletion`.
+  - Every numbered task ends with `make debug`, `make test` and `make lint` passing. A test subtask may leave tests failing until the subtask after it.
+  - `Packages/MedataKit/Package.swift`: targets `LibreLinkUp` (depends on `Platform`, `WidgetShared`) and `Glucose` (depends on `Platform`, `Records`, `WidgetShared`, `LibreLinkUp`), each with `Tests/<module>Tests`; `MedataKit` depends on both. `WidgetShared` imports Foundation only.
+  - `MedataWidgets` links `WidgetShared`, `LibreLinkUp` and `Platform`, and nothing that reaches `Storage`.
+  - App entitlements: HealthKit and HealthKit background delivery. `UIBackgroundModes`: `fetch`, `bluetooth-central`. `BGTaskSchedulerPermittedIdentifiers`: `rtob.MeData.glucose.refresh`.
+  - Lint: the network rule permits `LibreLinkUp` and `RemoteEstimation` only; the fixture for `URLSession` in `Glucose` fails, and one in `LibreLinkUp` passes.
+  - Configuration and wiring only, so no test pair beyond the lint fixtures.
+  - Stream: 1
+  - Requirements: [6.2](requirements.md#6.2), [11.5](requirements.md#11.5)
+
+- [ ] 2. Glucose types and rules <!-- id:51ldd6e -->
+  - Blocked-by: 51ldd6d (Add the `LibreLinkUp` and `Glucose` modules, the capabilities and the network lint rule)
+  - Stream: 1
+  - Requirements: [1.3](requirements.md#1.3), [2.1](requirements.md#2.1), [8.1](requirements.md#8.1), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.6](requirements.md#8.6), [9.3](requirements.md#9.3)
+  - [ ] 2.1. Write tests for `GlucoseRules`, including property tests <!-- id:51ldd6f -->
+    - `Packages/MedataKit/Tests/WidgetSharedTests/`, Swift Testing; no database, network or simulator.
+    - `minute` and `mmol(fromMgPerDl:)`: table tests at the half-minute boundary (a reading exactly between two minutes belongs to the later) and at rounding boundaries of the divisor 18.0182.
+    - `current`: one test per clause of 8.1. `bgl` inside and just outside the hold window at each setting from 5 to 30 minutes; a later `cgm` during a hold; a reading timed after the instant; none. Property: the result is never timed after the instant, and adding a point timed after the instant never alters it.
+    - `trend`: each threshold of 8.6 (0.056, 0.111, 0.166) on both sides and both signs; fewer than two points; a span under 10 minutes; `cgm` insufficient with `bgl` sufficient; provenances never mixed. Property: a constant offset added to every value leaves the trend the same.
+    - `status`: a value equal to either bound is in range.
+    - Blocked-by: 51ldd6d (Add the `LibreLinkUp` and `Glucose` modules, the capabilities and the network lint rule)
+    - Stream: 1
+    - Requirements: [1.3](requirements.md#1.3), [2.1](requirements.md#2.1), [8.1](requirements.md#8.1), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.6](requirements.md#8.6), [9.3](requirements.md#9.3)
+  - [ ] 2.2. Implement `GlucosePoint.swift` and `GlucoseRules.swift` in `WidgetShared` <!-- id:51ldd6g -->
+    - `GlucosePoint`, `Provenance`, `Trend`, `GlucoseStatus`, `TargetRange`, `CurrentGlucose` and `GlucoseRules`, signatures as in the design.
+    - Mechanisms are the rows of the design's rule table: rounding `.toNearestOrAwayFromZero`; minute as `floor((ms + 30 000) / 60 000)`; trend by ordinary least squares of mmol/L on minutes over `instant − 30 min ≤ time ≤ instant`.
+    - Blocked-by: 51ldd6f (Write tests for `GlucoseRules`, including property tests)
+    - Stream: 1
+    - Requirements: [1.3](requirements.md#1.3), [2.1](requirements.md#2.1), [8.1](requirements.md#8.1), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.6](requirements.md#8.6), [9.3](requirements.md#9.3)
+
+- [ ] 3. Glucose display and the widget timeline plan <!-- id:51ldd6h -->
+  - Blocked-by: 51ldd6e (Glucose types and rules)
+  - Stream: 1
+  - Requirements: [1.5](requirements.md#1.5), [8.3](requirements.md#8.3), [8.6](requirements.md#8.6), [10.1](requirements.md#10.1), [10.3](requirements.md#10.3), [11.1](requirements.md#11.1), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4)
+  - [ ] 3.1. Write tests for `GlucoseDisplay` and `TimelinePlan` <!-- id:51ldd6i -->
+    - `GlucoseDisplay`: no reading gives `—` alone; a reading of any age keeps value, provenance and status; the value text has one decimal place; the provenance text is `cgm` or `bgl` as stored; each of the seven trend states has a symbol name and an absent trend has none.
+    - `TimelinePlan.entries(points:settings:now:chart:)`: an entry at the hold window's end switching `bgl` to the later `cgm`; an entry where the trend becomes absent; no entries after 31 minutes except the chart's, which has one every 5 minutes for 3 hours; the display at each entry equals `GlucoseRules` evaluated at that date.
+    - Blocked-by: 51ldd6e (Glucose types and rules)
+    - Stream: 1
+    - Requirements: [1.5](requirements.md#1.5), [8.3](requirements.md#8.3), [8.6](requirements.md#8.6), [10.1](requirements.md#10.1), [10.3](requirements.md#10.3), [11.1](requirements.md#11.1), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4)
+  - [ ] 3.2. Implement `GlucoseDisplay.swift` in `WidgetShared` <!-- id:51ldd6j -->
+    - `GlucoseDisplay` is built from a `CurrentGlucose?` and a `TargetRange`; Home and every widget layout draw from it. It carries the reading time, not a formatted age.
+    - The seven trend symbols are the design's (`arrow.down.to.line`, `arrow.down`, `arrow.down.right`, `arrow.right`, `arrow.up.right`, `arrow.up`, `arrow.up.to.line`), kept in one table in this file; check each name against the system catalogue when it is first drawn.
+    - `TimelinePlan` evaluates `GlucoseRules` at `now` and at each following whole minute for 31 minutes, emitting an entry wherever the result differs from the entry before.
+    - Design risk: the age is drawn with the system's self-updating relative date text. If the phone check shows it cannot give the age format the visual page asks for, `TimelinePlan` emits an entry every minute for 60 minutes and every 5 minutes after, and `GlucoseDisplay` formats the age.
+    - Blocked-by: 51ldd6i (Write tests for `GlucoseDisplay` and `TimelinePlan`)
+    - Stream: 1
+    - Requirements: [1.5](requirements.md#1.5), [8.3](requirements.md#8.3), [8.6](requirements.md#8.6), [10.1](requirements.md#10.1), [10.3](requirements.md#10.3), [11.1](requirements.md#11.1), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4)
+
+- [ ] 4. Glucose schema and the ingestor <!-- id:51ldd6k -->
+  - Blocked-by: 51ldd6e (Glucose types and rules)
+  - Stream: 1
+  - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.4](requirements.md#1.4), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [3.3](requirements.md#3.3), [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.4](requirements.md#7.4)
+  - [ ] 4.1. Write tests for `GlucoseSchema` and `GlucoseIngestor`, including the ingest properties <!-- id:51ldd6l -->
+    - `Tests/GlucoseTests/`, against a temporary database with Records' schema and the app's kind of `EventLog`.
+    - Schema: `glucose_reading`, `glucose_state` (one row, `id` = 1) and `glucose_health_writer` exist; `SchemaCatalogue` marks the first `records` and the other two `internal`.
+    - The first reading for a minute is stored with kind, value, time and its `SourceID` raw value as `mark`; a second for that minute is refused with the first unaltered, whichever source sent it; a second reading for one minute inside the same delivery meets the first as a stored one.
+    - A refused reading 0.3 mmol/L away does not mark the stored one disputed, and 0.4 does; values compare in whole tenths.
+    - `bgl` is never matched against `cgm`; an Apple Health `bgl` reading is stored once per `health_sample_id`.
+    - For `libreLinkUp` and `sensor`: readings at or before `cgm_delivered_through` are dropped and not compared; an exempt delivery stores older readings and clears `exempt_next_delivery`; `cgm_delivered_through` moves to the latest time in the delivery as it arrived.
+    - One reading with a value not finite or not above 0 throws `unrecognised` and stores nothing. A throw part-way rolls back readings, health anchor, writers and delivered-through together.
+    - Deleting a reading through `RecordDeletion.delete` removes its `glucose_reading` row and lowers the disputed count.
+    - Properties, with seeded random deliveries from the three sources interleaved with deletions: at most one `cgm` row per minute; no stored reading's value, time, provenance or source ever differs from when it was stored; ingesting a delivery twice equals ingesting it once; after a deletion, no non-exempt `libreLinkUp` or `sensor` delivery restores a reading at or before the delivered-through time.
+    - Blocked-by: 51ldd6e (Glucose types and rules)
+    - Stream: 1
+    - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.4](requirements.md#1.4), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [3.3](requirements.md#3.3), [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.4](requirements.md#7.4)
+  - [ ] 4.2. Implement `GlucoseSchema.swift` and `GlucoseIngestor.swift` <!-- id:51ldd6m -->
+    - The schema function creates the three tables of the design's Data Models and is added to `MedataKit`'s schema list and to `SchemaCatalogue`. `glucose_reading.reading_seq` references `reading(seq)` with `ON DELETE CASCADE`.
+    - `SourceID`, `IncomingReading`, `Delivery`, `HealthWriter` and `IngestResult` as in the design; `SourceID` sits in `GlucoseSource.swift`.
+    - `GlucoseIngestor(storage:eventLog:)` takes the app's one `EventLog`. `ingest` is steps 1 to 6 of the design in one write transaction, inserting through `EventLog.insert(_: [ReadingDraft], in:)` and looking for a stored `cgm` reading of the same minute with `EventLog.readings(kind:from:to:in:)` over the two minutes either side.
+    - The ingestor has no update or delete of a reading, and stores nothing about a refused reading. A reading's minute is stored nowhere.
+    - Blocked-by: 51ldd6l (Write tests for `GlucoseSchema` and `GlucoseIngestor`, including the ingest properties)
+    - Stream: 1
+    - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.4](requirements.md#1.4), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [3.3](requirements.md#3.3), [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.4](requirements.md#7.4)
+
+- [ ] 5. Snapshot and merge <!-- id:51ldd6n -->
+  - Blocked-by: 51ldd6k (Glucose schema and the ingestor)
+  - Stream: 1
+  - Requirements: [7.5](requirements.md#7.5), [8.3](requirements.md#8.3), [11.5](requirements.md#11.5)
+  - [ ] 5.1. Write tests for `GlucoseSnapshot` <!-- id:51ldd6o -->
+    - Fetched points after `cgmDeliveredThrough` are added; at or before it they are ignored; a minute that already holds a `cgm` point keeps the snapshot's point. The cases are those of `GlucoseSnapshotMergeTests` on the `research` branch.
+    - Property, in `GlucoseTests` with seeded inputs: for any snapshot and fetched set, `merged` equals what `GlucoseIngestor` stores from the same inputs as a non-exempt `libreLinkUp` delivery.
+    - A snapshot whose `version` is not the build's decodes as no reading. A write is an atomic replace.
+    - Blocked-by: 51ldd6k (Glucose schema and the ingestor)
+    - Stream: 1
+    - Requirements: [7.5](requirements.md#7.5), [8.3](requirements.md#8.3), [11.5](requirements.md#11.5)
+  - [ ] 5.2. Implement `GlucoseSnapshot.swift` in `WidgetShared` <!-- id:51ldd6p -->
+    - `GlucoseSnapshot`, `merged(with:)` and `SharedContainer`, whose `glucose` is the `glucose/` directory of the App Group container `group.rtob.MeData`, with the paths of `snapshot.json`, `widget-fetched.json`, `gate.json` and `gate.lock`.
+    - Read and write functions for `snapshot.json`: JSON, atomic replace, file protection `completeUntilFirstUserAuthentication` on iOS.
+    - Blocked-by: 51ldd6o (Write tests for `GlucoseSnapshot`)
+    - Stream: 1
+    - Requirements: [7.5](requirements.md#7.5), [8.3](requirements.md#8.3), [11.5](requirements.md#11.5)
+
+- [ ] 6. Glucose settings and the glucose service <!-- id:51ldd6q -->
+  - Blocked-by: 51ldd6n (Snapshot and merge)
+  - Stream: 1
+  - Requirements: [2.3](requirements.md#2.3), [7.5](requirements.md#7.5), [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [10.2](requirements.md#10.2), [11.2](requirements.md#11.2)
+  - [ ] 6.1. Write tests for `GlucoseSettings` and `GlucoseService` <!-- id:51ldd6r -->
+    - Settings: defaults are 15 minutes and 3.9 to 10.0; the hold window clamps to 5 to 30 in steps of 5; the lower bound clamps to 3.0 to 6.0 and the upper to 6.1 to 15.0, each to one decimal place; the value survives a new instance over the same `UserDefaults`.
+    - Service, against a temporary database and container with a counting `reloadWidgets`: a stored, an edited and a deleted reading each produce a new `snapshot.json` and one reload call; a settings change does the same and alters no row of `reading`.
+    - `current(at:)` and `current(at:in:)` give the same answer as `GlucoseRules` over the stored readings, for now and for a past instant; after a deletion the answer is what it would be had the reading never been stored.
+    - `disputedCount` follows a mark being set and a marked reading being deleted.
+    - The snapshot holds the last 3 hours, the latest `cgm` and the latest `bgl` of any age, `libreLinkUpSelected` and `cgmDeliveredThrough`.
+    - A failed snapshot write leaves the previous file in place and is logged.
+    - Blocked-by: 51ldd6n (Snapshot and merge)
+    - Stream: 1
+    - Requirements: [2.3](requirements.md#2.3), [7.5](requirements.md#7.5), [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [10.2](requirements.md#10.2), [11.2](requirements.md#11.2)
+  - [ ] 6.2. Implement `GlucoseSettings.swift` and `GlucoseService.swift`, and create the service in `MedataApp.init` <!-- id:51ldd6s -->
+    - `GlucoseSettings` is stored under `glucose.settings` in `UserDefaults.standard`. It supplies the hold window and target range to the export as `ExportSetting` rows.
+    - `GlucoseService` holds one `ValueObservation` over the readings of the last 3 hours, the latest `cgm` and `bgl` of any age, the disputed count and `cgm_delivered_through`. On every observation change and every settings change it builds and writes the snapshot, then calls `reloadWidgets`.
+    - `current(at:in:)` loads the readings of the 30 minutes before the instant and the latest reading at or before it, then calls `GlucoseRules`; it is the function `MedataKit` calls for dosing. No other code selects a current reading.
+    - `MedataApp.init` creates the service with `WidgetCenter.shared.reloadAllTimelines`, so the snapshot is published on a background launch with no scene.
+    - The app passes `settings.target` to the Graph's `GraphSeries.build` in place of the absent range records left.
+    - Blocked-by: 51ldd6r (Write tests for `GlucoseSettings` and `GlucoseService`)
+    - Stream: 1
+    - Requirements: [2.3](requirements.md#2.3), [7.5](requirements.md#7.5), [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [10.2](requirements.md#10.2), [11.2](requirements.md#11.2)
+
+## Apple Health and LibreLinkUp
+
+- [ ] 7. Source protocol, states and failures <!-- id:51ldd6t -->
+  - `Sources/Glucose/GlucoseSource.swift`: `GlucoseSource`, `SourceState`, `SourceStatus`, `SourceFailure` and `CgmConnection` as in the design. `SourceFailure` is a closed enum with the ten cases of the design's table.
+  - `SourceState` has no case for connected without a verdict.
+  - A helper keeps a source's last `SourceStatus` and connected flag in `UserDefaults.standard` under `glucose.source.<id>.*`.
+  - Each `SourceFailure` case has one line of copy. `platform/visual/` holds none yet: write the shortest line that names the failure, keep the lines in one table in the app target, and list them under this task for review.
+  - Types only, so no test pair; the sources' tests exercise them.
+  - Blocked-by: 51ldd6k (Glucose schema and the ingestor)
+  - Stream: 1
+  - Requirements: [3.2](requirements.md#3.2)
+
+- [ ] 8. Apple Health source <!-- id:51ldd6u -->
+  - Blocked-by: 51ldd6t (Source protocol, states and failures)
+  - Stream: 1
+  - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [7.3](requirements.md#7.3)
+  - [ ] 8.1. Write tests for `AppleHealthSource` against a fake `HealthStore` <!-- id:51ldd6v -->
+    - Connect requests read access to blood glucose and shares nothing; the first read asks for samples starting in the previous 90 days with no anchor; later reads use the stored anchor and no date predicate.
+    - The anchor is stored only with the readings: an `ingest` that throws leaves the old anchor, the state is `notWorking`, and the same samples are delivered at the next read.
+    - A query failing with `errorDatabaseInaccessible` leaves anchor and state as they were; the read runs again on the protected-data signal and at app open, and no sample is skipped.
+    - The observer's completion handler is called after `ingest` returns and after it throws.
+    - A writer first seen is added as `cgm`; a writer set to `bgl` applies to samples read afterwards and leaves stored readings as they are. A sample's time is its start date and its value is HealthKit's mmol/L rounded to one decimal place.
+    - The state is `noReadingsReceived` until a sample has ever been delivered and `working` after. A query failing for another reason gives `notWorking(.healthUnavailable)`.
+    - The anchored query's deleted objects are ignored.
+    - Disconnect stops the queries, disables background delivery and clears the connected flag and the anchor; writers and readings stay. Reconnect reads the previous 90 days again.
+    - Blocked-by: 51ldd6t (Source protocol, states and failures)
+    - Stream: 1
+    - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [7.3](requirements.md#7.3)
+  - [ ] 8.2. Implement `AppleHealthSource.swift` and `HealthStore.swift` <!-- id:51ldd6w -->
+    - `HealthStore` is a protocol over four calls: request read authorisation, enable background delivery, run an observer query, run an anchored query. Its conformer over `HKHealthStore` is the only file importing HealthKit, compiled for iOS only.
+    - `enableBackgroundDelivery(for: bloodGlucose, frequency: .immediate)`. Reads are run by the observer's update handler, by `start()`, and on `protectedDataDidBecomeAvailable`.
+    - Each read is one `Delivery` carrying the new anchor and the writers seen, keyed by the bundle identifier of `sourceRevision.source` and shown by name.
+    - HealthKit does not reveal read denial, so there is no denied state; `PermissionNotice` shows the `noReadingsReceived` line.
+    - Blocked-by: 51ldd6v (Write tests for `AppleHealthSource` against a fake `HealthStore`)
+    - Stream: 1
+    - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [7.3](requirements.md#7.3)
+
+- [ ] 9. LibreLinkUp client and session <!-- id:51ldd6x -->
+  - Blocked-by: 51ldd6e (Glucose types and rules)
+  - Stream: 1
+  - Requirements: [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [3.3](requirements.md#3.3), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.6](requirements.md#5.6), [5.7](requirements.md#5.7)
+  - [ ] 9.1. Write tests for `LibreLinkUpClient` and `LibreLinkUpSession` through a stub transport <!-- id:51ldd6y -->
+    - `Tests/LibreLinkUpTests/`, with recorded responses in the form the `research` branch records (`docs/agent-notes/research-branch-evidence.md`).
+    - Sign-in: success gives token, expiry and user identifier; a redirect to a regional host repeats once there and keeps the host; status 4 gives `accountStepPending`; a rejection gives `signInRejected`.
+    - `connections` with 0, 1 and 2 people gives `followsNoOne`, the patient identifier and `followsSeveral`.
+    - `graph`: the latest measurement and every history entry become `cgm` points, time from `FactoryTimestamp` parsed as UTC with `en_US_POSIX`, value from `ValueInMgPerDl` through `mmol(fromMgPerDl:)`; one malformed entry fails the whole response as `unrecognised`.
+    - Each row of the design's response table: 429, 430 and a Cloudflare 1015 page give `tooFrequent`; 401 on `graph` is reported as a forced sign-in; 403 with status 920 gives `updateRequired`; any other status or undecodable body gives `unrecognised`; a transport error or a 15 s timeout gives `unreachable`.
+    - Every request carries `product` and `version`, and when signed in `Authorization` and `account-id` (the SHA-256 of the user identifier), and nothing else.
+    - The session round-trips through `Credentials` as one JSON string; a `Credentials.get` that throws gives `credentialsUnavailable`.
+    - Blocked-by: 51ldd6e (Glucose types and rules)
+    - Stream: 1
+    - Requirements: [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [3.3](requirements.md#3.3), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.6](requirements.md#5.6), [5.7](requirements.md#5.7)
+  - [ ] 9.2. Implement `LibreLinkUpClient.swift` and `LibreLinkUpSession.swift` <!-- id:51ldd6z -->
+    - `LibreLinkUpClient` is a stateless struct over an injected transport, `URLSession` in production. The header values and the first host are constants in its file.
+    - `CredentialKey` gains `libreLinkUpEmail`, `libreLinkUpPassword`, `libreLinkUpSession` and `sensorPairing`. The session holds token, expiry, host, hashed account identifier and patient identifier; nothing about the account is kept outside `Credentials`.
+    - `LibreLinkUpError` carries the cases the `Glucose` module maps to `SourceFailure`.
+    - Blocked-by: 51ldd6y (Write tests for `LibreLinkUpClient` and `LibreLinkUpSession` through a stub transport)
+    - Stream: 1
+    - Requirements: [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [3.3](requirements.md#3.3), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.6](requirements.md#5.6), [5.7](requirements.md#5.7)
+
+- [ ] 10. Request gate <!-- id:51ldd70 -->
+  - Blocked-by: 51ldd6n (Snapshot and merge)
+  - Stream: 1
+  - Requirements: [5.4](requirements.md#5.4), [5.5](requirements.md#5.5), [11.5](requirements.md#11.5)
+  - [ ] 10.1. Write tests for `RequestGate` <!-- id:51ldd71 -->
+    - Two claims 299 s apart: the second is refused; 300 s apart: granted. A claimed slot is spent whether or not a request follows.
+    - Slow mode (900 s) after one `recordTooFrequent`, and after two `recordForcedSignIn` within an hour, and not after two 61 minutes apart; only `reset` restores 300 s.
+    - A `lastRequestAt` in the future refuses. `gate.lock` that cannot be opened makes `claim` return false.
+    - `nextOpening(now:)` is `lastRequestAt + interval`, or `now` when open.
+    - Two processes claiming at once get one grant: a test helper executable in the package, run twice by the test against one directory.
+    - Blocked-by: 51ldd6n (Snapshot and merge)
+    - Stream: 1
+    - Requirements: [5.4](requirements.md#5.4), [5.5](requirements.md#5.5), [11.5](requirements.md#11.5)
+  - [ ] 10.2. Implement `RequestGate.swift` in `LibreLinkUp` <!-- id:51ldd72 -->
+    - State is `gate.json` in `SharedContainer.glucose`: `lastRequestAt`, `interval` and the forced sign-in times of the last hour.
+    - `claim` takes an exclusive `flock` on `gate.lock` for the read and write only, never across a request.
+    - Design risk: holding the lock at the instant the app is suspended may get it terminated. If the phone check shows that, the app calls `claim` inside a background-task assertion; the widget extension stays as it is.
+    - Blocked-by: 51ldd71 (Write tests for `RequestGate`)
+    - Stream: 1
+    - Requirements: [5.4](requirements.md#5.4), [5.5](requirements.md#5.5), [11.5](requirements.md#11.5)
+
+- [ ] 11. LibreLinkUp fetcher and the widget-fetched file <!-- id:51ldd73 -->
+  - Blocked-by: 51ldd6x (LibreLinkUp client and session), 51ldd70 (Request gate)
+  - Stream: 1
+  - Requirements: [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [11.5](requirements.md#11.5)
+  - [ ] 11.1. Write tests for `LibreLinkUpFetcher` and `WidgetFetchedStore` <!-- id:51ldd74 -->
+    - With the gate refusing, `fetch()` sends no request. With it open, one `graph` request is sent with the stored session and its points returned.
+    - A 401 calls `recordForcedSignIn` and a rate signal calls `recordTooFrequent`; neither sends a second request.
+    - With no session stored, no request is sent.
+    - `WidgetFetchedStore`: written points are each timed after the snapshot's `cgmDeliveredThrough`; points at or before it are left out at the next write; the file reads back equal; `remove` deletes it.
+    - Blocked-by: 51ldd6x (LibreLinkUp client and session), 51ldd70 (Request gate)
+    - Stream: 1
+    - Requirements: [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [11.5](requirements.md#11.5)
+  - [ ] 11.2. Implement `LibreLinkUpFetcher.swift` and `WidgetFetchedStore.swift` <!-- id:51ldd75 -->
+    - `fetch()` is: claim the gate, read the session, request `graph`, return the points. The app and the widget extension call the same function.
+    - The fetcher never signs in; signing in again after a forced sign-in is the app's `LibreLinkUpSource`.
+    - `widget-fetched.json` is JSON in `SharedContainer.glucose`, atomic replace, file protection `completeUntilFirstUserAuthentication`. Widgets write it; the app reads it.
+    - Blocked-by: 51ldd74 (Write tests for `LibreLinkUpFetcher` and `WidgetFetchedStore`)
+    - Stream: 1
+    - Requirements: [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [11.5](requirements.md#11.5)
+
+- [ ] 12. LibreLinkUp source <!-- id:51ldd76 -->
+  - Blocked-by: 51ldd6t (Source protocol, states and failures), 51ldd73 (LibreLinkUp fetcher and the widget-fetched file)
+  - Stream: 1
+  - Requirements: [3.2](requirements.md#3.2), [3.4](requirements.md#3.4), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3), [5.5](requirements.md#5.5), [5.6](requirements.md#5.6), [5.7](requirements.md#5.7), [5.8](requirements.md#5.8), [7.2](requirements.md#7.2), [11.5](requirements.md#11.5)
+  - [ ] 12.1. Write tests for `LibreLinkUpSource` <!-- id:51ldd77 -->
+    - Connect signs in, then calls `connections`, and makes no readings request. Only when both succeed are email, password and session stored and the state `working`; on any failure nothing is stored. Connecting calls `RequestGate.reset` and sets `exempt_next_delivery`.
+    - A fetch passes its points to `ingest` as one `libreLinkUp` delivery of `cgm` readings, history included.
+    - A failed fetch leaves stored readings alone, keeps `lastSuccessAt`, takes the failure as the state, and the next scheduled fetch is attempted.
+    - After a 401 the source signs in again with the stored email and password and stores the session, and requests readings only at the next gate opening. A rejected re-sign-in deletes the session, sets `signInRejected` and stops fetching until the user connects again.
+    - The widget-fetched file is drained before a fetch, at app open and in the background task: its points go to `ingest` as a `libreLinkUp` delivery.
+    - `stop()` cancels the foreground task and the background task request, keeps the three credentials and gives `notSelected`; `disconnect()` deletes the three credential keys, the widget-fetched file and slow mode, and keeps every reading.
+    - Blocked-by: 51ldd6t (Source protocol, states and failures), 51ldd73 (LibreLinkUp fetcher and the widget-fetched file)
+    - Stream: 1
+    - Requirements: [3.2](requirements.md#3.2), [3.4](requirements.md#3.4), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3), [5.5](requirements.md#5.5), [5.6](requirements.md#5.6), [5.7](requirements.md#5.7), [5.8](requirements.md#5.8), [7.2](requirements.md#7.2), [11.5](requirements.md#11.5)
+  - [ ] 12.2. Implement `LibreLinkUpSource.swift` and register the background refresh task <!-- id:51ldd78 -->
+    - Foreground: one task sleeps until `gate.nextOpening`, fetches, and repeats. `start()` also fetches at once if the gate is open.
+    - Background: `BGAppRefreshTask` `rtob.MeData.glucose.refresh`, registered from `MedataApp.init`, earliest begin date set to the gate's next opening. The scheduler is reached through a protocol so the source builds and tests on macOS.
+    - Each `LibreLinkUpError` maps to its `SourceFailure` case.
+    - Blocked-by: 51ldd77 (Write tests for `LibreLinkUpSource`)
+    - Stream: 1
+    - Requirements: [3.2](requirements.md#3.2), [3.4](requirements.md#3.4), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3), [5.5](requirements.md#5.5), [5.6](requirements.md#5.6), [5.7](requirements.md#5.7), [5.8](requirements.md#5.8), [7.2](requirements.md#7.2), [11.5](requirements.md#11.5)
+
+## Sensor and selection
+
+- [ ] 13. Sensor state <!-- id:51ldd79 -->
+  - Blocked-by: 51ldd6t (Source protocol, states and failures)
+  - Stream: 1
+  - Requirements: [5.8](requirements.md#5.8), [6.6](requirements.md#6.6)
+  - [ ] 13.1. Write tests for `SensorState.derive` <!-- id:51ldd7a -->
+    - One test per row of the design's order table, and one for each adjacent pair of rows with both conditions true, to fix the order.
+    - A reading read exactly 3 minutes ago is `Connected`; one millisecond more is `No signal`.
+    - Blocked-by: 51ldd6t (Source protocol, states and failures)
+    - Stream: 1
+    - Requirements: [5.8](requirements.md#5.8), [6.6](requirements.md#6.6)
+  - [ ] 13.2. Implement `SensorState.swift` <!-- id:51ldd7b -->
+    - `SensorState` has the nine states of the table in requirements section 6. `derive` is a pure function of: search running, identifier stored, `cgm` connection, Bluetooth authorisation and power, `ended`, the latest session's failure, the time of the last reading read, connected since launch, and the instant.
+    - The first matching row applies.
+    - Blocked-by: 51ldd7a (Write tests for `SensorState.derive`)
+    - Stream: 1
+    - Requirements: [5.8](requirements.md#5.8), [6.6](requirements.md#6.6)
+
+- [ ] 14. Sensor source, Bluetooth link and decoder seam <!-- id:51ldd7c -->
+  - The sensor source is built to the point the design reaches. The `SensorDecoder` conformer, the content of `sensorPairing`, the announced name the search matches, the mapping of the sensor's clock, the request for held readings, the reasons shown with `Cannot read sensor` and the end-of-life signal are under the design's Not yet designed and are filled in when the design covers them.
+  - Blocked-by: 51ldd6x (LibreLinkUp client and session), 51ldd79 (Sensor state)
+  - Stream: 1
+  - Requirements: [1.2](requirements.md#1.2), [3.4](requirements.md#3.4), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9), [6.10](requirements.md#6.10), [7.2](requirements.md#7.2)
+  - [ ] 14.1. Write tests for `SensorSource` against a fake link and a fake decoder <!-- id:51ldd7d -->
+    - Each `.readings` batch is ingested as it arrives, as one `sensor` delivery of `cgm` readings, with no timer, batch or queue before `ingest`.
+    - A session that throws stores nothing and gives `cannotRead` with the failure; the link stays up and a new session starts at the next connection.
+    - `.ended` sets `ended` for the paired identifier and stops reconnection; pairing a new sensor clears it.
+    - Each session starts with `since:` set to the last reading time read from the sensor, and nil before any.
+    - After every `.disconnected`, `connect` is issued again for the stored identifier.
+    - `confirm(_:)` stores the peripheral identifier under `glucose.sensor.peripheral`, replaces an earlier pairing and its `sensorPairing` credential, sets `exempt_next_delivery` and connects.
+    - `stop()` cancels the connection and any pending connect and keeps the identifier and `sensorPairing`; `disconnect()` removes both and keeps every reading.
+    - Blocked-by: 51ldd6x (LibreLinkUp client and session), 51ldd79 (Sensor state)
+    - Stream: 1
+    - Requirements: [1.2](requirements.md#1.2), [3.4](requirements.md#3.4), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9), [6.10](requirements.md#6.10), [7.2](requirements.md#7.2)
+  - [ ] 14.2. Implement `SensorSource.swift`, `SensorLink.swift` and `SensorDecoder.swift` <!-- id:51ldd7e -->
+    - `SensorLink`, `SensorDecoder`, `FoundSensor`, `LinkEvent`, `SensorEvent` and `SensorReadFailure` as in the design. `LinkEvent`, `BluetoothState`, `SensorChannel` and `SensorPairing` are as the design defines them, for the FreeStyle Libre 3+ only: the link's channel writes and gives notifications by characteristic UUID string, and `SensorPairing` is one `content` value stored under the `sensorPairing` credential.
+    - The `SensorLink` conformer is the only file importing CoreBluetooth, compiled for iOS only: a central created with a restore identifier; `search()` scans with no service filter and publishes each peripheral whose announced name matches; `willRestoreState` yields the peripheral so the session starts again.
+    - The name match is one predicate in `SensorLink.swift`. Until the capture gives the Libre 3+ name, it uses the Libre 3 name the `research` branch records.
+    - Until the decoder is designed, the app is built with a `SensorDecoder` whose session throws `SensorReadFailure.unrecognised`, so a paired sensor shows `Cannot read sensor` and stores nothing.
+    - Nothing in the source calls or needs the vendor's app, and `Glucose` imports no networking API.
+    - Blocked-by: 51ldd7d (Write tests for `SensorSource` against a fake link and a fake decoder)
+    - Stream: 1
+    - Requirements: [1.2](requirements.md#1.2), [3.4](requirements.md#3.4), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9), [6.10](requirements.md#6.10), [7.2](requirements.md#7.2)
+
+- [ ] 15. Source selection and app wiring <!-- id:51ldd7f -->
+  - Blocked-by: 51ldd6u (Apple Health source), 51ldd76 (LibreLinkUp source), 51ldd7c (Sensor source, Bluetooth link and decoder seam)
+  - Stream: 1
+  - Requirements: [3.1](requirements.md#3.1), [3.5](requirements.md#3.5), [5.3](requirements.md#5.3), [5.8](requirements.md#5.8), [6.4](requirements.md#6.4), [7.2](requirements.md#7.2)
+  - [ ] 15.1. Write tests for `GlucoseSources` <!-- id:51ldd7g -->
+    - With fake sources: at launch `start` is called only on the selected one of LibreLinkUp and the sensor, and on Apple Health whenever it is connected. Every source is not connected at first use.
+    - `select` stops the source that loses the selection, sets `exempt_next_delivery`, starts the other if it is set up, and stores the choice in `GlucoseSettings.cgmConnection`. The one not selected shows `notSelected` and keeps its credentials or pairing.
+    - No failure of any source alters `cgmConnection`.
+    - One source failing, or its `ingest` throwing, leaves the others' status as it was and does not delay their deliveries.
+    - `sceneBecameActive` runs Apple Health's anchored read, drains the widget-fetched file and fetches LibreLinkUp if the gate is open, and reconnects the sensor if not connected, each only where the schedule table allows.
+    - Blocked-by: 51ldd6u (Apple Health source), 51ldd76 (LibreLinkUp source), 51ldd7c (Sensor source, Bluetooth link and decoder seam)
+    - Stream: 1
+    - Requirements: [3.1](requirements.md#3.1), [3.5](requirements.md#3.5), [5.3](requirements.md#5.3), [5.8](requirements.md#5.8), [6.4](requirements.md#6.4), [7.2](requirements.md#7.2)
+  - [ ] 15.2. Implement `GlucoseSources.swift` and create it in `MedataApp.init` <!-- id:51ldd7h -->
+    - `@MainActor @Observable`; `status` gathers each source's `statuses` stream. Each source runs in its own task.
+    - `MedataApp.init` creates the `GlucoseIngestor` with the app's one `EventLog`, the three sources and `GlucoseSources`, and creates the sensor's central when a sensor is paired and selected, so all three sources work on a background launch with no scene. If `Storage.init` threw, no source is started.
+    - The root scene calls `sceneBecameActive` each time it becomes active.
+    - `GlucoseService` publishes `libreLinkUpSelected` in the snapshot from the selection.
+    - Blocked-by: 51ldd7g (Write tests for `GlucoseSources`)
+    - Stream: 1
+    - Requirements: [3.1](requirements.md#3.1), [3.5](requirements.md#3.5), [5.3](requirements.md#5.3), [5.8](requirements.md#5.8), [6.4](requirements.md#6.4), [7.2](requirements.md#7.2)
+
+## Surfaces
+
+- [ ] 16. Home and the glucose value element <!-- id:51ldd7i -->
+  - Blocked-by: 51ldd6q (Glucose settings and the glucose service)
+  - Stream: 1
+  - Requirements: [1.5](requirements.md#1.5), [8.3](requirements.md#8.3), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.4](requirements.md#9.4), [9.6](requirements.md#9.6), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7)
+  - [ ] 16.1. Write tests for `GlucoseValueText` and UI tests for Home <!-- id:51ldd7j -->
+    - `GlucoseValueText` takes `glucoseLow`, `glucoseInRange` or `glucoseHigh` from `Tokens` by the display's status, for a reading of any age, and adds no glyph or label.
+    - UI, on the stub build with a seeded database: with no reading, `—` and the grid only; with a reading, value, age, provenance and arrow; each of the four grid buttons opens its entry mode; tapping the value selects the Graph tab.
+    - Home shows no chart, total, source state or summary. A changed target range recolours the value with no further action.
+    - A glucose row in Records draws its value in the status colour, and a run row in none.
+    - Blocked-by: 51ldd6q (Glucose settings and the glucose service)
+    - Stream: 1
+    - Requirements: [1.5](requirements.md#1.5), [8.3](requirements.md#8.3), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.4](requirements.md#9.4), [9.6](requirements.md#9.6), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7)
+  - [ ] 16.2. Implement `Pages/Home/` and `Shared/Components/GlucoseValueText` <!-- id:51ldd7k -->
+    - `HomePage`, top to bottom: the glucose header from `GlucoseDisplay`, as the topmost and largest content; a slot for the views dosing's design supplies, empty until dosing; the 2 × 2 grid `Carbs`, `Insulin`, `Glucose`, `Activity` calling `router.open(.entry(.intake))`, `.entry(.insulin)`, `.entry(.glucose)`, `.entry(.activity)`; a developer-mode slot, empty unless `DeveloperMode.isOn`.
+    - The header is wrapped in `TimelineView(.everyMinute)`; each tick calls `service.current(at:)` with the tick's date. It is a button calling `router.select(.graph)`.
+    - The app passes `GlucoseValueText` to Records' `RecordRow` through the closure records left for the status-colour element.
+    - Blocked-by: 51ldd7j (Write tests for `GlucoseValueText` and UI tests for Home)
+    - Stream: 1
+    - Requirements: [1.5](requirements.md#1.5), [8.3](requirements.md#8.3), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.4](requirements.md#9.4), [9.6](requirements.md#9.6), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7)
+
+- [ ] 17. Glucose settings, the sign-in sheet and the pairing sheet <!-- id:51ldd7l -->
+  - Blocked-by: 51ldd7f (Source selection and app wiring), 51ldd7i (Home and the glucose value element)
+  - Stream: 1
+  - Requirements: [2.3](requirements.md#2.3), [3.2](requirements.md#3.2), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.8](requirements.md#5.8), [6.1](requirements.md#6.1), [6.6](requirements.md#6.6), [8.2](requirements.md#8.2), [9.2](requirements.md#9.2), [12.1](requirements.md#12.1), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4)
+  - [ ] 17.1. Write UI tests for Glucose settings and its two sheets <!-- id:51ldd7m -->
+    - On the stub build with fake sources: the form holds the `cgm` connection picker, Apple Health, LibreLinkUp, Sensor, Apple Health writers, the hold window, the target range and the disputed count, and no other section or copy.
+    - Each source section shows its state, its last reading time and one connect or disconnect action; LibreLinkUp adds its last successful fetch; a not-working state shows its reason.
+    - The hold window steps from 5 to 30 by 5; the target bounds keep to 3.0 to 6.0 and 6.1 to 15.0; the disputed count follows a seeded database.
+    - A writer's `cgm` or `bgl` setting can be set and persists.
+    - A status sent by a fake source appears while the page shows, with no touch; a sensor's `Connected` becomes `No signal` with no event.
+    - Sign-in sheet: closes on success; on `followsNoOne` and `followsSeveral` stays open and says which. Pairing sheet: lists found sensors by name as they arrive, tapping one confirms it, closing ends the search.
+    - Blocked-by: 51ldd7f (Source selection and app wiring), 51ldd7i (Home and the glucose value element)
+    - Stream: 1
+    - Requirements: [2.3](requirements.md#2.3), [3.2](requirements.md#3.2), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.8](requirements.md#5.8), [6.1](requirements.md#6.1), [6.6](requirements.md#6.6), [8.2](requirements.md#8.2), [9.2](requirements.md#9.2), [12.1](requirements.md#12.1), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4)
+  - [ ] 17.2. Implement `Pages/Settings/Glucose`, `Glucose/LibreLinkUpSignIn` and `Glucose/SensorPairing` <!-- id:51ldd7n -->
+    - One `Form` reading `GlucoseSources.status` and `GlucoseService`. The picker calls `GlucoseSources.select`.
+    - The sensor section evaluates `SensorState.derive` inside a `TimelineView` ticking every 10 seconds. Bluetooth access denied and Apple Health's `noReadingsReceived` are shown through `PermissionNotice`.
+    - The sign-in sheet passes its fields to `libreLinkUp.connect(email:password:)` and keeps neither. The pairing sheet calls `sensor.startPairing()` and `sensor.confirm(_:)`.
+    - Both sheets use `.pageSheet`. The page replaces the empty Glucose page platform left under `Pages/Settings/`.
+    - Blocked-by: 51ldd7m (Write UI tests for Glucose settings and its two sheets)
+    - Stream: 1
+    - Requirements: [2.3](requirements.md#2.3), [3.2](requirements.md#3.2), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.8](requirements.md#5.8), [6.1](requirements.md#6.1), [6.6](requirements.md#6.6), [8.2](requirements.md#8.2), [9.2](requirements.md#9.2), [12.1](requirements.md#12.1), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4)
+
+- [ ] 18. Glucose widgets <!-- id:51ldd7o -->
+  - Blocked-by: 51ldd6h (Glucose display and the widget timeline plan), 51ldd73 (LibreLinkUp fetcher and the widget-fetched file), 51ldd7i (Home and the glucose value element)
+  - Stream: 1
+  - Requirements: [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.7](requirements.md#11.7)
+  - [ ] 18.1. Write tests for `GlucoseTimelineProvider` and snapshot tests of the layouts <!-- id:51ldd7p -->
+    - Provider, with a stub fetcher and a temporary container: it reads `snapshot.json`; only when `libreLinkUpSelected` does it call `fetch()`, write the points to `widget-fetched.json` and merge; a failed or refused fetch leaves the entries as the snapshot alone gives them.
+    - The reload policy is `.after(gate.nextOpening)` while LibreLinkUp is selected and `.atEnd` otherwise. With no snapshot the entry is `—`.
+    - The provider reads only `libreLinkUpSession` from `Credentials`, and makes no request but the fetcher's.
+    - Snapshot tests of the four layouts in full-colour, accented and vibrant modes, with and without a reading and a trend: the value takes the status token only in full colour and nothing is added otherwise; every layout carries the refresh control; with no reading `—` alone and the control; the views hold no text but value, age, provenance and button labels.
+    - Blocked-by: 51ldd6h (Glucose display and the widget timeline plan), 51ldd73 (LibreLinkUp fetcher and the widget-fetched file), 51ldd7i (Home and the glucose value element)
+    - Stream: 1
+    - Requirements: [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.7](requirements.md#11.7)
+  - [ ] 18.2. Implement `GlucoseWidget`, `GlucoseChartWidget`, `GlucoseTimelineProvider` and `RefreshGlucoseIntent` in `MedataWidgets` <!-- id:51ldd7q -->
+    - `GlucoseWidget`, kind `rtob.MeData.widget.glucose`, families `accessoryCircular`, `accessoryRectangular` and `systemSmall`; `GlucoseChartWidget`, kind `rtob.MeData.widget.glucose.chart`, family `accessoryRectangular`, drawing the `cgm` points of the 3 hours before the entry as a line.
+    - One entry type carrying a `GlucoseDisplay`; entries come from `TimelinePlan`. The age is the system's self-updating relative date text from the reading time.
+    - Refresh control: `Button(intent: RefreshGlucoseIntent())` labelled with `Image(systemName: "arrow.clockwise")` only; in `accessoryCircular` the button wraps the whole content. The intent runs in the extension and returns at once.
+    - A layout uses `widgetURL(medata://graph)` and no button behind one constant per family, set only if the phone check shows that family cannot carry the button.
+    - `systemSmall` adds three `Button(intent:)` controls, `Carbs`, `Insulin` and `Capture`, over `LogCarbsIntent`, `LogDoseIntent` and `CaptureIntent` of `Launchers`.
+    - The widget views build the status-coloured value from `GlucoseDisplay` themselves.
+    - Blocked-by: 51ldd7p (Write tests for `GlucoseTimelineProvider` and snapshot tests of the layouts)
+    - Stream: 1
+    - Requirements: [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.7](requirements.md#11.7)
+
+## Logging
+
+- [ ] 19. Logged quantities for the phone checks <!-- id:51ldd7r -->
+  - Blocked-by: 51ldd7l (Glucose settings, the sign-in sheet and the pairing sheet), 51ldd7o (Glucose widgets)
+  - Stream: 1
+  - Requirements: [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [7.5](requirements.md#7.5), [11.2](requirements.md#11.2), [11.5](requirements.md#11.5)
+  - [ ] 19.1. Write tests for the `glucose` log lines <!-- id:51ldd7s -->
+    - Each line below is rendered from `LogField` cases only (`count`, `ms`, `flag`, `code`) and holds no reading, no time of a reading and no account detail.
+    - The lines exist at these points: an `ingest` with source, stored, refused and disputed counts and its duration; an Apple Health read with its trigger (observer, app open, protected data) and sample count; a gate claim with granted or refused and the caller (app or widget); a LibreLinkUp fetch with its caller, trigger (foreground, app open, background task, widget) and result code; a drain of the widget-fetched file with its count.
+    - For the sensor: connect, disconnect and restoration events, and for each delivery the interval from the reading's time to the commit as `ms`.
+    - A snapshot write and reload request with its duration; a widget timeline build.
+    - Blocked-by: 51ldd7l (Glucose settings, the sign-in sheet and the pairing sheet), 51ldd7o (Glucose widgets)
+    - Stream: 1
+    - Requirements: [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [7.5](requirements.md#7.5), [11.2](requirements.md#11.2), [11.5](requirements.md#11.5)
+  - [ ] 19.2. Log each quantity under the category `glucose`, from the app and the widget extension <!-- id:51ldd7t -->
+    - These are what the design's phone checks read: counts of Apple Health samples stored after unlock and on a background wake, the day's count of background and widget fetches, one request sent when app and widget claim together, sensor reconnection, the sensor's time to store, and a deletion reaching the snapshot.
+    - `Log.info` for each; `debug` for anything emitted more than once a second.
+    - Blocked-by: 51ldd7s (Write tests for the `glucose` log lines)
+    - Stream: 1
+    - Requirements: [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [7.5](requirements.md#7.5), [11.2](requirements.md#11.2), [11.5](requirements.md#11.5)
