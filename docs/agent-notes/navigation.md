@@ -29,3 +29,4 @@ How the router, the tab bar, the surfaces and links fit together. The rules are 
 - `XCUIDevice.shared.appearance` accepts `.light` and `.dark`; `.unspecified` fails.
 - `xcodebuild -quiet` prints nothing about a failing test. Read the exit status, or run without `-quiet` and search for `Test Case`.
 - With a cover or sheet presented, the tab bar's buttons are still in the hierarchy but not hittable.
+- Every worktree's `make test` installs the same bundle identifier on the simulator named by `SIMULATOR`. Two runs at once on one simulator replace each other's build mid-test: tabs lose their identifiers, or a screen from the other build shows. Give a run its own device: `xcrun simctl create <name> "iPhone 18 Pro" <runtime>`, then `make test SIMULATOR=<name>`.

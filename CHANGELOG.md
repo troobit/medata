@@ -4,6 +4,13 @@
 
 ### Added
 
+- `Storage`: one SQLite database at `Application Support/Medata/medata.sqlite`, opened in WAL mode with foreign keys and `secure_delete` on. A build whose schema differs from the stored one starts empty, and empties `meals/` and `developer/` with it (platform 1.1, 1.4, 1.5).
+- `ArtefactStore`: a meal's files at `meals/<meal id>/`, each written once and never replaced (platform 1.2, 1.3).
+- `DeveloperMode` and `DeveloperCollector`: the developer switch, off by default and kept under `developerMode`, with the size and deletion of what collectors hold available whether it is on or off. `developer/` is excluded from device backups (platform 2.6, 4.4, 4.7, 4.8).
+- `Credentials`: Keychain generic passwords in the access group shared with the widgets, readable after the first unlock, on this device only (platform 3.1 to 3.3).
+- `Log` and `LogField`: diagnostic lines of `event=<name>` and `key=value` fields from a closed set, and a launch line with the stamp, configuration, model source and developer mode (platform 2.5, 5.2, 5.3).
+- App start-up creates the storage, the artefact store and developer mode and logs the launch line; a database that cannot be opened shows `Medata's data could not be opened.` and nothing else.
+
 - The navigation shell: a tab bar with Home, Graph, Records and Settings and Capture as the prominent tab, the capture cover, the entry sheet, and the `.pageSheet` modifier for a page's own sheets, all driven by one `AppRouter` in the `Navigation` module (platform 6.1 to 6.6, 6.10 to 6.12).
 - The links `medata://capture`, `medata://entry/carbohydrate`, `medata://entry/insulin`, `medata://entry/glucose`, `medata://entry/activity` and `medata://graph` (platform 6.7 to 6.9).
 - The app renders dark whatever the device's appearance, with a neutral global tint (platform 9.4, 9.5).

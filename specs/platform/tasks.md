@@ -156,17 +156,17 @@ references:
 
 ## Platform module
 
-- [ ] 9. Storage <!-- id:5wh8xss -->
+- [x] 9. Storage <!-- id:5wh8xss -->
   - Blocked-by: 5wh8xs5 (Create the Xcode project, the MedataKit package and the Makefile)
   - Stream: 1
   - Requirements: [1.1](requirements.md#1.1), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2)
-  - [ ] 9.1. Write tests for `Storage` <!-- id:5wh8xst -->
+  - [x] 9.1. Write tests for `Storage` <!-- id:5wh8xst -->
     - Against temporary directories: a fresh create; a reopen keeps rows; a changed schema gives an empty database and empty `meals/` and `developer/`; an unchanged schema leaves both directories alone.
     - The file opens and reads with the `sqlite3` command-line tool.
     - Blocked-by: 5wh8xs5 (Create the Xcode project, the MedataKit package and the Makefile)
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.4](requirements.md#1.4)
-  - [ ] 9.2. Implement `Storage` in `Platform` <!-- id:5wh8xsu -->
+  - [x] 9.2. Implement `Storage` in `Platform` <!-- id:5wh8xsu -->
     - `Application Support/Medata/medata.sqlite`, WAL through `DatabasePool` with foreign keys on and `secure_delete` on for every connection, no encryption. The schema list is one GRDB migration with `eraseDatabaseOnSchemaChange` on; no incremental migrations.
     - File protection `completeUntilFirstUserAuthentication` is set on the `Medata/` directory and on the database file at creation (iOS only).
     - `init` throws when the database cannot be opened, and erases nothing in that case.
@@ -174,33 +174,33 @@ references:
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2)
 
-- [ ] 10. Artefact store <!-- id:5wh8xsv -->
+- [x] 10. Artefact store <!-- id:5wh8xsv -->
   - Blocked-by: 5wh8xss (Storage)
   - Stream: 1
   - Requirements: [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [2.1](requirements.md#2.1)
-  - [ ] 10.1. Write tests for `ArtefactStore` <!-- id:5wh8xsw -->
+  - [x] 10.1. Write tests for `ArtefactStore` <!-- id:5wh8xsw -->
     - A second write to the same name throws and leaves the first file's bytes unchanged. `url` is nil for a missing file. `deleteAll(meal:)` removes that meal's folder and no other. `mealsWithFiles()` lists the meals that have a folder.
     - Blocked-by: 5wh8xss (Storage)
     - Stream: 1
     - Requirements: [1.2](requirements.md#1.2), [1.3](requirements.md#1.3)
-  - [ ] 10.2. Implement `ArtefactStore` in `Platform` <!-- id:5wh8xsx -->
+  - [x] 10.2. Implement `ArtefactStore` in `Platform` <!-- id:5wh8xsx -->
     - Files at `Application Support/Medata/meals/<meal id>/`, written atomically. No overwrite or append call.
     - Blocked-by: 5wh8xsw (Write tests for `ArtefactStore`)
     - Stream: 1
     - Requirements: [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [2.1](requirements.md#2.1)
 
-- [ ] 11. Developer mode <!-- id:5wh8xsy -->
+- [x] 11. Developer mode <!-- id:5wh8xsy -->
   - Blocked-by: 5wh8xss (Storage)
   - Stream: 1
   - Requirements: [2.6](requirements.md#2.6), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7), [4.8](requirements.md#4.8), [4.9](requirements.md#4.9)
-  - [ ] 11.1. Write tests for `DeveloperMode` <!-- id:5wh8xsz -->
+  - [x] 11.1. Write tests for `DeveloperMode` <!-- id:5wh8xsz -->
     - Off by default; the value persists under the `developerMode` key.
     - `collectedBytes`, `deleteCollected` and `deleteCollected(meal:)` reach every registered collector with the switch on and off. Turning the switch off calls no collector.
     - The `developer/` directory carries the backup-exclusion flag once created.
     - Blocked-by: 5wh8xss (Storage)
     - Stream: 1
     - Requirements: [2.6](requirements.md#2.6), [4.4](requirements.md#4.4), [4.7](requirements.md#4.7), [4.8](requirements.md#4.8)
-  - [ ] 11.2. Implement `DeveloperMode` and `DeveloperCollector` in `Platform` <!-- id:5wh8xt0 -->
+  - [x] 11.2. Implement `DeveloperMode` and `DeveloperCollector` in `Platform` <!-- id:5wh8xt0 -->
     - Signatures as in the design. `isOn` is read from `UserDefaults` each time; nothing caches it.
     - `Platform` creates `Application Support/Medata/developer/` and marks it excluded from backup. Collectors are owned by training and estimation; none is written here.
     - `DeveloperCollector` gives a collector no way to hand a value back to the code it observes.
@@ -208,52 +208,52 @@ references:
     - Stream: 1
     - Requirements: [2.6](requirements.md#2.6), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7), [4.8](requirements.md#4.8), [4.9](requirements.md#4.9)
 
-- [ ] 12. Credentials <!-- id:5wh8xt1 -->
+- [x] 12. Credentials <!-- id:5wh8xt1 -->
   - Blocked-by: 5wh8xs5 (Create the Xcode project, the MedataKit package and the Makefile)
   - Stream: 1
   - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3)
-  - [ ] 12.1. Write tests for `Credentials` <!-- id:5wh8xt2 -->
+  - [x] 12.1. Write tests for `Credentials` <!-- id:5wh8xt2 -->
     - Package test: the Keychain query carries the shared access group, `afterFirstUnlockThisDeviceOnly` and not synchronisable.
     - App test on the simulator: set, get, overwrite and delete; get of a missing key gives nil.
     - `CredentialKey` has no case until a later spec adds one, so the tests reach the store through an internal entry point that takes the account name.
     - Blocked-by: 5wh8xs5 (Create the Xcode project, the MedataKit package and the Makefile)
     - Stream: 1
     - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3)
-  - [ ] 12.2. Implement `Credentials` and `CredentialKey` in `Platform` <!-- id:5wh8xt3 -->
+  - [x] 12.2. Implement `Credentials` and `CredentialKey` in `Platform` <!-- id:5wh8xt3 -->
     - Keychain generic passwords, signatures as in the design. `CredentialKey` is a closed enum with no cases yet.
     - No other type in `Platform` has a field for a secret.
     - Blocked-by: 5wh8xt2 (Write tests for `Credentials`)
     - Stream: 1
     - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3)
 
-- [ ] 13. Logging <!-- id:5wh8xt4 -->
+- [x] 13. Logging <!-- id:5wh8xt4 -->
   - Blocked-by: 5wh8xs6 (Build stamp)
   - Stream: 1
   - Requirements: [2.5](requirements.md#2.5), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3)
-  - [ ] 13.1. Write tests for `Log` <!-- id:5wh8xt5 -->
+  - [x] 13.1. Write tests for `Log` <!-- id:5wh8xt5 -->
     - The launch line is `event=launch` with the stamp, configuration, model source and developer mode.
     - Each `LogField` case renders as `key=value`. Test the rendered line, not the system log.
     - Blocked-by: 5wh8xs6 (Build stamp)
     - Stream: 1
     - Requirements: [5.2](requirements.md#5.2)
-  - [ ] 13.2. Implement `Log` and `LogField` in `Platform` <!-- id:5wh8xt6 -->
+  - [x] 13.2. Implement `Log` and `LogField` in `Platform` <!-- id:5wh8xt6 -->
     - `Log` wraps `os.Logger`. `LogField` is `id`, `count`, `ms`, `flag`, `code` and nothing else.
     - `debug` is the level for anything emitted more than once a second.
     - Blocked-by: 5wh8xt5 (Write tests for `Log`)
     - Stream: 1
     - Requirements: [2.5](requirements.md#2.5), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3)
 
-- [ ] 14. App start-up <!-- id:5wh8xt7 -->
+- [x] 14. App start-up <!-- id:5wh8xt7 -->
   - Blocked-by: 5wh8xsm (Shell: tabs and the capture cover), 5wh8xss (Storage), 5wh8xsy (Developer mode), 5wh8xt4 (Logging)
   - Stream: 1
   - Requirements: [1.1](requirements.md#1.1), [1.4](requirements.md#1.4), [5.2](requirements.md#5.2)
-  - [ ] 14.1. Write tests for start-up <!-- id:5wh8xt8 -->
+  - [x] 14.1. Write tests for start-up <!-- id:5wh8xt8 -->
     - App test: with a `Storage` that failed to open, the root shows `Medata's data could not be opened.` and nothing else.
     - Package test: `MedataKit`'s schema list opens a `Storage`.
     - Blocked-by: 5wh8xsm (Shell: tabs and the capture cover), 5wh8xss (Storage), 5wh8xsy (Developer mode), 5wh8xt4 (Logging)
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.4](requirements.md#1.4)
-  - [ ] 14.2. Create storage, developer mode and the launch log line in `MedataApp.init` <!-- id:5wh8xt9 -->
+  - [x] 14.2. Create storage, developer mode and the launch log line in `MedataApp.init` <!-- id:5wh8xt9 -->
     - `MedataKit` holds the list of every module's schema function; it is empty until records adds the first. Operations that span modules, such as meal deletion, belong to the specs that own them.
     - `MedataApp.init` creates the one `Storage`, `ArtefactStore` and `DeveloperMode`, so they exist for background launches with no scene. If `Storage.init` throws in the background, nothing is written.
     - Log the launch line once per launch. The app target supplies the model source: `stub` when built with `MODEL_STUB`, otherwise `model`.
