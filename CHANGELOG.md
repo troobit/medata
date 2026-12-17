@@ -4,6 +4,10 @@
 
 ### Added
 
+- The Settings tab: rows for Glucose, Capture, Insulin, Remote estimation, Export, About and Developer, with Estimation log and Benchmark while developer mode is on. Export is disabled until records supplies its action, and the pages other specs own are empty (platform 8.1).
+- The Developer page: the Developer mode switch, the size of what developer mode has collected and `Delete collected data`, with the switch on or off (platform 4.4, 4.7, 4.8).
+- The About page: an attribution for each source in the build's licence records, the method paragraph, `Not a medical device`, the processing line and the build stamp. `LicenceRecord` and `RemoteEstimationStatus` are in `Platform` (platform 8.2 to 8.4).
+
 - The `Tokens` module: the colours, the 4 to 48 pt spacing scale, the motion animations and the text styles of `visual/MASTER.md`, with `onAccent` added for a label on the accent (platform 9.1).
 - `SaveButton`, the one control that saves a record and the only one in the accent: disabled while its write runs, success feedback and dismissal only after the write returns, `Couldn't save` beneath it when the write throws (platform 6.14 to 6.16, 9.5).
 - The `largeGlass` and `largeGlassProminent` button styles, whose whole visible area responds to touch (platform 9.8).

@@ -26,17 +26,23 @@ final class ShellTests: XCTestCase {
 
         for tab in Self.tabs {
             app.buttons["tab.\(tab)"].tap()
-            XCTAssertTrue(app.staticTexts["page.\(tab)"].waitForExistence(timeout: 5), tab)
+            XCTAssertTrue(page(tab, in: app).waitForExistence(timeout: 5), tab)
 
             app.buttons["tab.capture"].tap()
             XCTAssertTrue(app.staticTexts["page.capture"].waitForExistence(timeout: 5), tab)
             XCTAssertFalse(app.buttons["tab.\(tab)"].isHittable, "the tab bar is hidden under the cover")
 
             app.buttons["close"].tap()
-            XCTAssertTrue(app.staticTexts["page.\(tab)"].waitForExistence(timeout: 5), tab)
+            XCTAssertTrue(page(tab, in: app).waitForExistence(timeout: 5), tab)
             XCTAssertTrue(app.buttons["tab.\(tab)"].isSelected, tab)
             XCTAssertFalse(app.buttons["tab.capture"].isSelected, tab)
         }
+    }
+
+    /// A tab's page by its identifier. An empty page is a text; Settings is a list.
+    @MainActor
+    private func page(_ tab: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "page.\(tab)").firstMatch
     }
 
     @MainActor

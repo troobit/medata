@@ -20,7 +20,7 @@ How the router, the tab bar, the surfaces and links fit together. The rules are 
 - `.pageSheet(name, isPresented:)` in `Shared/Components/PageSheet` is for a page's own sheets. The page's `isPresented` state plays the part of that flag. No page uses it yet.
 - `CloseButton` calls the environment's `dismiss`, so it works in any sheet or cover.
 - The asset catalogue's `AccentColor` is white: the neutral global tint. `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME` in the project file names it.
-- The empty pages show their name as text with an identifier `page.<name>`; `EntryPage` shows its mode's name under `page.entry`.
+- The empty pages show their name as text with an identifier `page.<name>`; `EntryPage` shows its mode's name under `page.entry`. Settings is a list with that identifier, so a test that looks for any tab's page matches any element type.
 
 ## UI tests
 

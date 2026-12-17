@@ -20,6 +20,12 @@ struct MedataApp: App {
         let directory = Self.directory
         storage = try? Storage(directory: directory, schema: moduleSchemas)
         artefacts = ArtefactStore(directory: directory)
+        #if DEBUG
+        // A UI test starts from the defaults of a first launch.
+        if UserDefaults.standard.bool(forKey: "freshDefaults"), let domain = Bundle.main.bundleIdentifier {
+            UserDefaults.standard.removePersistentDomain(forName: domain)
+        }
+        #endif
         let developerMode = DeveloperMode()
         _developerMode = State(initialValue: developerMode)
 

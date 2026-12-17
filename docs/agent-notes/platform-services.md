@@ -43,4 +43,5 @@ Storage, the artefact store, developer mode, credentials and logging in `Package
 
 - `init` creates the router, `Storage`, `ArtefactStore` and `DeveloperMode`, then logs the launch line. A `Storage` that threw is held as nil and the scene shows `Medata's data could not be opened.` in place of `RootTabs`.
 - `DeveloperMode` is in the environment of `RootTabs`. `Storage` and `ArtefactStore` are held by the app; nothing reads them yet.
+- In Debug builds the launch argument `-freshDefaults YES` removes the stored defaults before anything reads them (see `settings-about.md`).
 - In Debug builds the launch argument `-storageDirectory <path>` replaces the directory. `StartUpTests` passes `/dev/null/Medata`, which cannot be created, to see the failure screen.
