@@ -1,0 +1,55 @@
+# SwiftLint (specs/platform/design.md, Build: Lint). Run by the app's Lint build phase and by
+# `make lint`; Config/scripts/tests/lint_test.sh checks the rules against fixtures.
+#
+# Only the custom rules below run, and each is an error, so a match fails the build. Comments
+# and strings are not matched. `excluded` is matched anywhere in a file's path, so the fixtures,
+# which mirror the linted folders, are scoped as the real code is.
+
+only_rules:
+  - custom_rules
+
+included:
+  - Medata
+  - MedataWidgets
+  - Packages/MedataKit/Sources
+
+custom_rules:
+  # Requirements 9.1, 9.2. `clear` is not treated as a colour; `.clear` is also a glass variant.
+  colour_outside_tokens:
+    name: Colour outside Tokens
+    message: Colours come from the Tokens module (platform 9.1)
+    excluded: /Sources/Tokens/
+    excluded_match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field, string]
+    severity: error
+    regex: '(?x)
+      \#colorLiteral\s*\(
+      | \b(?:Color|UIColor|NSColor|CGColor)\s*(?:\.init\s*)?\(
+      | \b(?:Color|UIColor|NSColor)\.(?:black|white|gray|grey|red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|primary|secondary|accentColor|system[A-Z]\w*|label|secondaryLabel|tertiaryLabel|quaternaryLabel|separator|opaqueSeparator|link|placeholderText|darkText|lightText|darkGray|lightGray|magenta|tintColor)\b
+      | (?<![\w)\]?!])\.(?:black|white|gray|grey|red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|primary|secondary|accentColor|system[A-Z]\w*)\b'
+
+  # Requirement 2.3. A regular expression cannot tell a remote URL from a file URL, so
+  # `Data(contentsOf:)` is flagged when its URL is made from a string, as a remote URL is.
+  network_outside_clients:
+    name: Network request outside LibreLinkUp and RemoteEstimation
+    message: Only LibreLinkUp and RemoteEstimation make network requests (platform 2.3)
+    excluded: /Sources/(?:LibreLinkUp|RemoteEstimation)/
+    excluded_match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field, string]
+    severity: error
+    regex: '(?x)
+      \bURLSession\b
+      | \bAsyncImage\b
+      | \bimport\s+(?:\w+\s+)?(?:Network|WebKit)\b
+      | \bData\s*\(\s*contentsOf:\s*URL\s*\(\s*string:'
+
+  # Requirement 2.4: no device identifier or location, anywhere.
+  device_identity_or_location:
+    name: Device identifier or location
+    message: Medata uses no device identifier, advertising identifier or location (platform 2.4)
+    excluded_match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field, string]
+    severity: error
+    regex: '(?x)
+      \bidentifierForVendor\b
+      | \badvertisingIdentifier\b
+      | \bASIdentifierManager\b
+      | \bimport\s+(?:\w+\s+)?(?:AdSupport|CoreLocation)\b
+      | \bCLLocation\w*'

@@ -4,6 +4,13 @@
 
 ### Added
 
+- The `Medata` Xcode project with the app, unit-test and UI-test targets in synchronised folders, Debug and Release xcconfigs, Info.plists and entitlements in `Config/`, and an app that launches to an empty window.
+- The `MedataKit` package for iOS 27 and macOS 27 with the `Platform` (GRDB), `Tokens`, `Navigation`, `Launchers`, `WidgetShared` and `MedataKit` modules and their test targets.
+- A `Makefile` with `debug`, `debug-stub`, `release`, `test` and `lint`.
+- The build stamp `<sha>[-dirty]-<YYYYMMDD-HHMMSS>` in the app's Info.plist and `BuildInfo` in `Platform` (platform 5.1).
+- Release build checks: `MODEL_STUB` fails a Release build, and so does a model that `Config/bundled.json` lists but `Resources/` lacks (platform 4.2, 4.3).
+- SwiftLint rules, run as a build phase, for colours outside `Tokens`, network use outside `LibreLinkUp` and `RemoteEstimation`, and device identifiers or location; `make lint` also scans the tracked files for secrets with gitleaks (platform 2.3, 2.4, 3.1, 9.2).
+- Shell tests for the build scripts and lint fixtures, run by `make test`.
 - A root `README.md` with the coloured logo and the app's name.
 - Design drafts for records, glucose, dosing, estimation and training.
 - The design of estimation's volume step: the shape-model contracts, the resting surface, the six methods as a depth image, a scale and a plane, the card, points placed from two photos, the estimate order, confidence, remote application and model sources (estimation Decision 7, Q42 to Q47).

@@ -8,7 +8,7 @@ references:
 
 ## Skeleton and build checks
 
-- [ ] 1. Create the Xcode project, the MedataKit package and the Makefile <!-- id:5wh8xs5 -->
+- [x] 1. Create the Xcode project, the MedataKit package and the Makefile <!-- id:5wh8xs5 -->
   - `Medata.xcodeproj` with file-system-synchronised groups. Targets: `Medata` (SwiftUI app), `MedataTests`, `MedataUITests`. `MedataWidgets` is added in task 21.3.
   - `Medata/` holds `App/`, `Pages/`, `Shared/Components/`, `Shared/Formatters/` and `Resources/`. `Pages/` holds page folders and nothing else.
   - `Packages/MedataKit/Package.swift` for iOS and macOS. Targets: `Platform` (GRDB), `Tokens`, `Navigation`, `Launchers` (depends on `Navigation`), `WidgetShared`, `MedataKit` (depends on all), each with `Tests/<module>Tests`. Modules owned by later specs are not created.
@@ -21,53 +21,53 @@ references:
   - Stream: 1
   - Requirements: [4.1](requirements.md#4.1), [6.13](requirements.md#6.13), [10.4](requirements.md#10.4)
 
-- [ ] 2. Build stamp <!-- id:5wh8xs6 -->
+- [x] 2. Build stamp <!-- id:5wh8xs6 -->
   - Blocked-by: 5wh8xs5 (Create the Xcode project, the MedataKit package and the Makefile)
   - Stream: 1
   - Requirements: [5.1](requirements.md#5.1)
-  - [ ] 2.1. Write tests for the stamp script <!-- id:5wh8xs7 -->
+  - [x] 2.1. Write tests for the stamp script <!-- id:5wh8xs7 -->
     - Shell tests under `Config/scripts/tests/`, run by `make test`. Build scripts take their inputs from the environment variables Xcode sets, so tests call them directly.
     - In a temporary git repository: a clean tree gives `<short sha>-<YYYYMMDD-HHMMSS>`; a changed tracked file adds `-dirty`; an untracked file does not; `git status` is unchanged after the script runs.
     - App test: `BuildInfo.stamp` matches the format in a simulator build.
     - Blocked-by: 5wh8xs5 (Create the Xcode project, the MedataKit package and the Makefile)
     - Stream: 1
     - Requirements: [5.1](requirements.md#5.1)
-  - [ ] 2.2. Implement the stamp script, its build phase and `BuildInfo` <!-- id:5wh8xs8 -->
+  - [x] 2.2. Implement the stamp script, its build phase and `BuildInfo` <!-- id:5wh8xs8 -->
     - `Config/scripts/stamp.sh` writes `Stamp.h` to the derived-files directory as a declared output. Info.plist preprocessing is on with that header as its prefix and fills `MedataBuildStamp`. No tracked file changes.
     - `BuildInfo` in `Platform`: `stamp` from the Info.plist key, `configuration` as `Debug` or `Release`.
     - Blocked-by: 5wh8xs7 (Write tests for the stamp script)
     - Stream: 1
     - Requirements: [5.1](requirements.md#5.1)
 
-- [ ] 3. Release build guards <!-- id:5wh8xs9 -->
+- [x] 3. Release build guards <!-- id:5wh8xs9 -->
   - Blocked-by: 5wh8xs6 (Build stamp)
   - Stream: 1
   - Requirements: [4.2](requirements.md#4.2), [4.3](requirements.md#4.3)
-  - [ ] 3.1. Write tests for the stub and model checks <!-- id:5wh8xsa -->
+  - [x] 3.1. Write tests for the stub and model checks <!-- id:5wh8xsa -->
     - Shell tests beside the stamp tests.
     - Release with a model that `Config/bundled.json` lists absent from `Resources/` exits non-zero and prints `error: bundled model <name> missing`; a model the file does not list is not looked for.
     - Release with `MODEL_STUB` among the compilation conditions exits non-zero. Debug passes both checks, with and without `MODEL_STUB`.
     - Blocked-by: 5wh8xs6 (Build stamp)
     - Stream: 1
     - Requirements: [4.2](requirements.md#4.2), [4.3](requirements.md#4.3)
-  - [ ] 3.2. Implement the two checks as build phases and add `make debug-stub` <!-- id:5wh8xsb -->
+  - [x] 3.2. Implement the two checks as build phases and add `make debug-stub` <!-- id:5wh8xsb -->
     - `MODEL_STUB` is defined only by `make debug-stub`.
     - The check reads the models from `Config/bundled.json`, which training's bundling command writes; with no such file, `make release` fails naming it. That is the required behaviour, not a defect.
     - Blocked-by: 5wh8xsa (Write tests for the stub and model checks)
     - Stream: 1
     - Requirements: [4.2](requirements.md#4.2), [4.3](requirements.md#4.3)
 
-- [ ] 4. Lint <!-- id:5wh8xsc -->
+- [x] 4. Lint <!-- id:5wh8xsc -->
   - Blocked-by: 5wh8xs5 (Create the Xcode project, the MedataKit package and the Makefile)
   - Stream: 1
   - Requirements: [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [3.1](requirements.md#3.1), [9.2](requirements.md#9.2)
-  - [ ] 4.1. Write lint fixtures and their test <!-- id:5wh8xsd -->
+  - [x] 4.1. Write lint fixtures and their test <!-- id:5wh8xsd -->
     - Fixtures sit outside the linted folders, at paths that mirror them, and are linted with the project configuration by a script `make test` runs.
     - Each fails on its own rule: a colour literal in an app view; `URLSession` in a package module other than `LibreLinkUp` and `RemoteEstimation`; `identifierForVendor`. A clean fixture passes.
     - Blocked-by: 5wh8xs5 (Create the Xcode project, the MedataKit package and the Makefile)
     - Stream: 1
     - Requirements: [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [9.2](requirements.md#9.2)
-  - [ ] 4.2. Implement the SwiftLint rules, the lint build phase and `make lint` <!-- id:5wh8xse -->
+  - [x] 4.2. Implement the SwiftLint rules, the lint build phase and `make lint` <!-- id:5wh8xse -->
     - SwiftLint runs as a build phase over `Medata/`, `MedataWidgets/` and `Packages/MedataKit/Sources/`; errors fail the build.
     - Custom rules: no colour literal or system colour outside `Tokens`; no `URLSession`, `Network`, `Data(contentsOf:)` with a remote URL, `AsyncImage` or WebKit outside `LibreLinkUp` and `RemoteEstimation` (`LibreLinkUp` is created by the glucose task list); no `identifierForVendor`, advertising identifier or `CoreLocation` anywhere.
     - `make lint` runs SwiftLint and a secret scan over tracked files. The design names no scanner: pick one, and record it in the Makefile.
