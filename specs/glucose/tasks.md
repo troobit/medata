@@ -126,7 +126,7 @@ references:
     - Stream: 1
     - Requirements: [2.3](requirements.md#2.3), [7.5](requirements.md#7.5), [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [10.2](requirements.md#10.2), [11.2](requirements.md#11.2)
 
-## Apple Health and LibreLinkUp
+## Sensor
 
 - [ ] 7. Source protocol, states and failures <!-- id:51ldd6t -->
   - `Sources/Glucose/GlucoseSource.swift`: `GlucoseSource`, `SourceState`, `SourceStatus`, `SourceFailure` and `CgmConnection` as in the design. `SourceFailure` is a closed enum with the ten cases of the design's table.
@@ -138,11 +138,56 @@ references:
   - Stream: 1
   - Requirements: [3.2](requirements.md#3.2)
 
-- [ ] 8. Apple Health source <!-- id:51ldd6u -->
+- [ ] 8. Sensor state <!-- id:51ldd79 -->
+  - Blocked-by: 51ldd6t (Source protocol, states and failures)
+  - Stream: 1
+  - Requirements: [5.8](requirements.md#5.8), [6.6](requirements.md#6.6)
+  - [ ] 8.1. Write tests for `SensorState.derive` <!-- id:51ldd7a -->
+    - One test per row of the design's order table, and one for each adjacent pair of rows with both conditions true, to fix the order.
+    - A reading read exactly 3 minutes ago is `Connected`; one millisecond more is `No signal`.
+    - Blocked-by: 51ldd6t (Source protocol, states and failures)
+    - Stream: 1
+    - Requirements: [5.8](requirements.md#5.8), [6.6](requirements.md#6.6)
+  - [ ] 8.2. Implement `SensorState.swift` <!-- id:51ldd7b -->
+    - `SensorState` has the nine states of the table in requirements section 6. `derive` is a pure function of: search running, identifier stored, `cgm` connection, Bluetooth authorisation and power, `ended`, the latest session's failure, the time of the last reading read, connected since launch, and the instant.
+    - The first matching row applies.
+    - Blocked-by: 51ldd7a (Write tests for `SensorState.derive`)
+    - Stream: 1
+    - Requirements: [5.8](requirements.md#5.8), [6.6](requirements.md#6.6)
+
+- [ ] 9. Sensor source, Bluetooth link and decoder seam <!-- id:51ldd7c -->
+  - The sensor source is built to the point the design reaches. The `SensorDecoder` conformer, the content of `sensorPairing`, the announced name the search matches, the mapping of the sensor's clock, the request for held readings, the reasons shown with `Cannot read sensor` and the end-of-life signal are under the design's Not yet designed and are filled in when the design covers them.
+  - Blocked-by: 51ldd79 (Sensor state)
+  - Stream: 1
+  - Requirements: [1.2](requirements.md#1.2), [3.4](requirements.md#3.4), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9), [6.10](requirements.md#6.10), [7.2](requirements.md#7.2)
+  - [ ] 9.1. Write tests for `SensorSource` against a fake link and a fake decoder <!-- id:51ldd7d -->
+    - Each `.readings` batch is ingested as it arrives, as one `sensor` delivery of `cgm` readings, with no timer, batch or queue before `ingest`.
+    - A session that throws stores nothing and gives `cannotRead` with the failure; the link stays up and a new session starts at the next connection.
+    - `.ended` sets `ended` for the paired identifier and stops reconnection; pairing a new sensor clears it.
+    - Each session starts with `since:` set to the last reading time read from the sensor, and nil before any.
+    - After every `.disconnected`, `connect` is issued again for the stored identifier.
+    - `confirm(_:)` stores the peripheral identifier under `glucose.sensor.peripheral`, replaces an earlier pairing and its `sensorPairing` credential, sets `exempt_next_delivery` and connects.
+    - `stop()` cancels the connection and any pending connect and keeps the identifier and `sensorPairing`; `disconnect()` removes both and keeps every reading.
+    - Blocked-by: 51ldd79 (Sensor state)
+    - Stream: 1
+    - Requirements: [1.2](requirements.md#1.2), [3.4](requirements.md#3.4), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9), [6.10](requirements.md#6.10), [7.2](requirements.md#7.2)
+  - [ ] 9.2. Implement `SensorSource.swift`, `SensorLink.swift` and `SensorDecoder.swift` <!-- id:51ldd7e -->
+    - `SensorLink`, `SensorDecoder`, `FoundSensor`, `LinkEvent`, `SensorEvent` and `SensorReadFailure` as in the design. `LinkEvent`, `BluetoothState`, `SensorChannel` and `SensorPairing` are as the design defines them, for the FreeStyle Libre 3+ only: the link's channel writes and gives notifications by characteristic UUID string, and `SensorPairing` is one `content` value stored under the `sensorPairing` credential. `CredentialKey` gains `sensorPairing`.
+    - The `SensorLink` conformer is the only file importing CoreBluetooth, compiled for iOS only: a central created with a restore identifier; `search()` scans with no service filter and publishes each peripheral whose announced name matches; `willRestoreState` yields the peripheral so the session starts again.
+    - The name match is one predicate in `SensorLink.swift`. Until the capture gives the Libre 3+ name, it uses the Libre 3 name the `research` branch records.
+    - Until the decoder is designed, the app is built with a `SensorDecoder` whose session throws `SensorReadFailure.unrecognised`, so a paired sensor shows `Cannot read sensor` and stores nothing.
+    - Nothing in the source calls or needs the vendor's app, and `Glucose` imports no networking API.
+    - Blocked-by: 51ldd7d (Write tests for `SensorSource` against a fake link and a fake decoder)
+    - Stream: 1
+    - Requirements: [1.2](requirements.md#1.2), [3.4](requirements.md#3.4), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9), [6.10](requirements.md#6.10), [7.2](requirements.md#7.2)
+
+## Apple Health and LibreLinkUp
+
+- [ ] 10. Apple Health source <!-- id:51ldd6u -->
   - Blocked-by: 51ldd6t (Source protocol, states and failures)
   - Stream: 1
   - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [7.3](requirements.md#7.3)
-  - [ ] 8.1. Write tests for `AppleHealthSource` against a fake `HealthStore` <!-- id:51ldd6v -->
+  - [ ] 10.1. Write tests for `AppleHealthSource` against a fake `HealthStore` <!-- id:51ldd6v -->
     - Connect requests read access to blood glucose and shares nothing; the first read asks for samples starting in the previous 90 days with no anchor; later reads use the stored anchor and no date predicate.
     - The anchor is stored only with the readings: an `ingest` that throws leaves the old anchor, the state is `notWorking`, and the same samples are delivered at the next read.
     - A query failing with `errorDatabaseInaccessible` leaves anchor and state as they were; the read runs again on the protected-data signal and at app open, and no sample is skipped.
@@ -154,7 +199,7 @@ references:
     - Blocked-by: 51ldd6t (Source protocol, states and failures)
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [7.3](requirements.md#7.3)
-  - [ ] 8.2. Implement `AppleHealthSource.swift` and `HealthStore.swift` <!-- id:51ldd6w -->
+  - [ ] 10.2. Implement `AppleHealthSource.swift` and `HealthStore.swift` <!-- id:51ldd6w -->
     - `HealthStore` is a protocol over four calls: request read authorisation, enable background delivery, run an observer query, run an anchored query. Its conformer over `HKHealthStore` is the only file importing HealthKit, compiled for iOS only.
     - `enableBackgroundDelivery(for: bloodGlucose, frequency: .immediate)`. Reads are run by the observer's update handler, by `start()`, and on `protectedDataDidBecomeAvailable`.
     - Each read is one `Delivery` carrying the new anchor and the writers seen, keyed by the bundle identifier of `sourceRevision.source` and shown by name.
@@ -163,11 +208,11 @@ references:
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [7.3](requirements.md#7.3)
 
-- [ ] 9. LibreLinkUp client and session <!-- id:51ldd6x -->
+- [ ] 11. LibreLinkUp client and session <!-- id:51ldd6x -->
   - Blocked-by: 51ldd6e (Glucose types and rules)
   - Stream: 1
   - Requirements: [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [3.3](requirements.md#3.3), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.6](requirements.md#5.6), [5.7](requirements.md#5.7)
-  - [ ] 9.1. Write tests for `LibreLinkUpClient` and `LibreLinkUpSession` through a stub transport <!-- id:51ldd6y -->
+  - [ ] 11.1. Write tests for `LibreLinkUpClient` and `LibreLinkUpSession` through a stub transport <!-- id:51ldd6y -->
     - `Tests/LibreLinkUpTests/`, with recorded responses in the form the `research` branch records (`docs/agent-notes/research-branch-evidence.md`).
     - Sign-in: success gives token, expiry and user identifier; a redirect to a regional host repeats once there and keeps the host; status 4 gives `accountStepPending`; a rejection gives `signInRejected`.
     - `connections` with 0, 1 and 2 people gives `followsNoOne`, the patient identifier and `followsSeveral`.
@@ -178,19 +223,19 @@ references:
     - Blocked-by: 51ldd6e (Glucose types and rules)
     - Stream: 1
     - Requirements: [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [3.3](requirements.md#3.3), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.6](requirements.md#5.6), [5.7](requirements.md#5.7)
-  - [ ] 9.2. Implement `LibreLinkUpClient.swift` and `LibreLinkUpSession.swift` <!-- id:51ldd6z -->
+  - [ ] 11.2. Implement `LibreLinkUpClient.swift` and `LibreLinkUpSession.swift` <!-- id:51ldd6z -->
     - `LibreLinkUpClient` is a stateless struct over an injected transport, `URLSession` in production. The header values and the first host are constants in its file.
-    - `CredentialKey` gains `libreLinkUpEmail`, `libreLinkUpPassword`, `libreLinkUpSession` and `sensorPairing`. The session holds token, expiry, host, hashed account identifier and patient identifier; nothing about the account is kept outside `Credentials`.
+    - `CredentialKey` gains `libreLinkUpEmail`, `libreLinkUpPassword` and `libreLinkUpSession`. The session holds token, expiry, host, hashed account identifier and patient identifier; nothing about the account is kept outside `Credentials`.
     - `LibreLinkUpError` carries the cases the `Glucose` module maps to `SourceFailure`.
     - Blocked-by: 51ldd6y (Write tests for `LibreLinkUpClient` and `LibreLinkUpSession` through a stub transport)
     - Stream: 1
     - Requirements: [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [3.3](requirements.md#3.3), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.6](requirements.md#5.6), [5.7](requirements.md#5.7)
 
-- [ ] 10. Request gate <!-- id:51ldd70 -->
+- [ ] 12. Request gate <!-- id:51ldd70 -->
   - Blocked-by: 51ldd6n (Snapshot and merge)
   - Stream: 1
   - Requirements: [5.4](requirements.md#5.4), [5.5](requirements.md#5.5), [11.5](requirements.md#11.5)
-  - [ ] 10.1. Write tests for `RequestGate` <!-- id:51ldd71 -->
+  - [ ] 12.1. Write tests for `RequestGate` <!-- id:51ldd71 -->
     - Two claims 299 s apart: the second is refused; 300 s apart: granted. A claimed slot is spent whether or not a request follows.
     - Slow mode (900 s) after one `recordTooFrequent`, and after two `recordForcedSignIn` within an hour, and not after two 61 minutes apart; only `reset` restores 300 s.
     - A `lastRequestAt` in the future refuses. `gate.lock` that cannot be opened makes `claim` return false.
@@ -199,7 +244,7 @@ references:
     - Blocked-by: 51ldd6n (Snapshot and merge)
     - Stream: 1
     - Requirements: [5.4](requirements.md#5.4), [5.5](requirements.md#5.5), [11.5](requirements.md#11.5)
-  - [ ] 10.2. Implement `RequestGate.swift` in `LibreLinkUp` <!-- id:51ldd72 -->
+  - [ ] 12.2. Implement `RequestGate.swift` in `LibreLinkUp` <!-- id:51ldd72 -->
     - State is `gate.json` in `SharedContainer.glucose`: `lastRequestAt`, `interval` and the forced sign-in times of the last hour.
     - `claim` takes an exclusive `flock` on `gate.lock` for the read and write only, never across a request.
     - Design risk: holding the lock at the instant the app is suspended may get it terminated. If the phone check shows that, the app calls `claim` inside a background-task assertion; the widget extension stays as it is.
@@ -207,11 +252,11 @@ references:
     - Stream: 1
     - Requirements: [5.4](requirements.md#5.4), [5.5](requirements.md#5.5), [11.5](requirements.md#11.5)
 
-- [ ] 11. LibreLinkUp fetcher and the widget-fetched file <!-- id:51ldd73 -->
+- [ ] 13. LibreLinkUp fetcher and the widget-fetched file <!-- id:51ldd73 -->
   - Blocked-by: 51ldd6x (LibreLinkUp client and session), 51ldd70 (Request gate)
   - Stream: 1
   - Requirements: [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [11.5](requirements.md#11.5)
-  - [ ] 11.1. Write tests for `LibreLinkUpFetcher` and `WidgetFetchedStore` <!-- id:51ldd74 -->
+  - [ ] 13.1. Write tests for `LibreLinkUpFetcher` and `WidgetFetchedStore` <!-- id:51ldd74 -->
     - With the gate refusing, `fetch()` sends no request. With it open, one `graph` request is sent with the stored session and its points returned.
     - A 401 calls `recordForcedSignIn` and a rate signal calls `recordTooFrequent`; neither sends a second request.
     - With no session stored, no request is sent.
@@ -219,7 +264,7 @@ references:
     - Blocked-by: 51ldd6x (LibreLinkUp client and session), 51ldd70 (Request gate)
     - Stream: 1
     - Requirements: [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [11.5](requirements.md#11.5)
-  - [ ] 11.2. Implement `LibreLinkUpFetcher.swift` and `WidgetFetchedStore.swift` <!-- id:51ldd75 -->
+  - [ ] 13.2. Implement `LibreLinkUpFetcher.swift` and `WidgetFetchedStore.swift` <!-- id:51ldd75 -->
     - `fetch()` is: claim the gate, read the session, request `graph`, return the points. The app and the widget extension call the same function.
     - The fetcher never signs in; signing in again after a forced sign-in is the app's `LibreLinkUpSource`.
     - `widget-fetched.json` is JSON in `SharedContainer.glucose`, atomic replace, file protection `completeUntilFirstUserAuthentication`. Widgets write it; the app reads it.
@@ -227,11 +272,11 @@ references:
     - Stream: 1
     - Requirements: [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [11.5](requirements.md#11.5)
 
-- [ ] 12. LibreLinkUp source <!-- id:51ldd76 -->
+- [ ] 14. LibreLinkUp source <!-- id:51ldd76 -->
   - Blocked-by: 51ldd6t (Source protocol, states and failures), 51ldd73 (LibreLinkUp fetcher and the widget-fetched file)
   - Stream: 1
   - Requirements: [3.2](requirements.md#3.2), [3.4](requirements.md#3.4), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3), [5.5](requirements.md#5.5), [5.6](requirements.md#5.6), [5.7](requirements.md#5.7), [5.8](requirements.md#5.8), [7.2](requirements.md#7.2), [11.5](requirements.md#11.5)
-  - [ ] 12.1. Write tests for `LibreLinkUpSource` <!-- id:51ldd77 -->
+  - [ ] 14.1. Write tests for `LibreLinkUpSource` <!-- id:51ldd77 -->
     - Connect signs in, then calls `connections`, and makes no readings request. Only when both succeed are email, password and session stored and the state `working`; on any failure nothing is stored. Connecting calls `RequestGate.reset` and sets `exempt_next_delivery`.
     - A fetch passes its points to `ingest` as one `libreLinkUp` delivery of `cgm` readings, history included.
     - A failed fetch leaves stored readings alone, keeps `lastSuccessAt`, takes the failure as the state, and the next scheduled fetch is attempted.
@@ -241,7 +286,7 @@ references:
     - Blocked-by: 51ldd6t (Source protocol, states and failures), 51ldd73 (LibreLinkUp fetcher and the widget-fetched file)
     - Stream: 1
     - Requirements: [3.2](requirements.md#3.2), [3.4](requirements.md#3.4), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3), [5.5](requirements.md#5.5), [5.6](requirements.md#5.6), [5.7](requirements.md#5.7), [5.8](requirements.md#5.8), [7.2](requirements.md#7.2), [11.5](requirements.md#11.5)
-  - [ ] 12.2. Implement `LibreLinkUpSource.swift` and register the background refresh task <!-- id:51ldd78 -->
+  - [ ] 14.2. Implement `LibreLinkUpSource.swift` and register the background refresh task <!-- id:51ldd78 -->
     - Foreground: one task sleeps until `gate.nextOpening`, fetches, and repeats. `start()` also fetches at once if the gate is open.
     - Background: `BGAppRefreshTask` `rtob.MeData.glucose.refresh`, registered from `MedataApp.init`, earliest begin date set to the gate's next opening. The scheduler is reached through a protocol so the source builds and tests on macOS.
     - Each `LibreLinkUpError` maps to its `SourceFailure` case.
@@ -249,50 +294,7 @@ references:
     - Stream: 1
     - Requirements: [3.2](requirements.md#3.2), [3.4](requirements.md#3.4), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3), [5.5](requirements.md#5.5), [5.6](requirements.md#5.6), [5.7](requirements.md#5.7), [5.8](requirements.md#5.8), [7.2](requirements.md#7.2), [11.5](requirements.md#11.5)
 
-## Sensor and selection
-
-- [ ] 13. Sensor state <!-- id:51ldd79 -->
-  - Blocked-by: 51ldd6t (Source protocol, states and failures)
-  - Stream: 1
-  - Requirements: [5.8](requirements.md#5.8), [6.6](requirements.md#6.6)
-  - [ ] 13.1. Write tests for `SensorState.derive` <!-- id:51ldd7a -->
-    - One test per row of the design's order table, and one for each adjacent pair of rows with both conditions true, to fix the order.
-    - A reading read exactly 3 minutes ago is `Connected`; one millisecond more is `No signal`.
-    - Blocked-by: 51ldd6t (Source protocol, states and failures)
-    - Stream: 1
-    - Requirements: [5.8](requirements.md#5.8), [6.6](requirements.md#6.6)
-  - [ ] 13.2. Implement `SensorState.swift` <!-- id:51ldd7b -->
-    - `SensorState` has the nine states of the table in requirements section 6. `derive` is a pure function of: search running, identifier stored, `cgm` connection, Bluetooth authorisation and power, `ended`, the latest session's failure, the time of the last reading read, connected since launch, and the instant.
-    - The first matching row applies.
-    - Blocked-by: 51ldd7a (Write tests for `SensorState.derive`)
-    - Stream: 1
-    - Requirements: [5.8](requirements.md#5.8), [6.6](requirements.md#6.6)
-
-- [ ] 14. Sensor source, Bluetooth link and decoder seam <!-- id:51ldd7c -->
-  - The sensor source is built to the point the design reaches. The `SensorDecoder` conformer, the content of `sensorPairing`, the announced name the search matches, the mapping of the sensor's clock, the request for held readings, the reasons shown with `Cannot read sensor` and the end-of-life signal are under the design's Not yet designed and are filled in when the design covers them.
-  - Blocked-by: 51ldd6x (LibreLinkUp client and session), 51ldd79 (Sensor state)
-  - Stream: 1
-  - Requirements: [1.2](requirements.md#1.2), [3.4](requirements.md#3.4), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9), [6.10](requirements.md#6.10), [7.2](requirements.md#7.2)
-  - [ ] 14.1. Write tests for `SensorSource` against a fake link and a fake decoder <!-- id:51ldd7d -->
-    - Each `.readings` batch is ingested as it arrives, as one `sensor` delivery of `cgm` readings, with no timer, batch or queue before `ingest`.
-    - A session that throws stores nothing and gives `cannotRead` with the failure; the link stays up and a new session starts at the next connection.
-    - `.ended` sets `ended` for the paired identifier and stops reconnection; pairing a new sensor clears it.
-    - Each session starts with `since:` set to the last reading time read from the sensor, and nil before any.
-    - After every `.disconnected`, `connect` is issued again for the stored identifier.
-    - `confirm(_:)` stores the peripheral identifier under `glucose.sensor.peripheral`, replaces an earlier pairing and its `sensorPairing` credential, sets `exempt_next_delivery` and connects.
-    - `stop()` cancels the connection and any pending connect and keeps the identifier and `sensorPairing`; `disconnect()` removes both and keeps every reading.
-    - Blocked-by: 51ldd6x (LibreLinkUp client and session), 51ldd79 (Sensor state)
-    - Stream: 1
-    - Requirements: [1.2](requirements.md#1.2), [3.4](requirements.md#3.4), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9), [6.10](requirements.md#6.10), [7.2](requirements.md#7.2)
-  - [ ] 14.2. Implement `SensorSource.swift`, `SensorLink.swift` and `SensorDecoder.swift` <!-- id:51ldd7e -->
-    - `SensorLink`, `SensorDecoder`, `FoundSensor`, `LinkEvent`, `SensorEvent` and `SensorReadFailure` as in the design. `LinkEvent`, `BluetoothState`, `SensorChannel` and `SensorPairing` are as the design defines them, for the FreeStyle Libre 3+ only: the link's channel writes and gives notifications by characteristic UUID string, and `SensorPairing` is one `content` value stored under the `sensorPairing` credential.
-    - The `SensorLink` conformer is the only file importing CoreBluetooth, compiled for iOS only: a central created with a restore identifier; `search()` scans with no service filter and publishes each peripheral whose announced name matches; `willRestoreState` yields the peripheral so the session starts again.
-    - The name match is one predicate in `SensorLink.swift`. Until the capture gives the Libre 3+ name, it uses the Libre 3 name the `research` branch records.
-    - Until the decoder is designed, the app is built with a `SensorDecoder` whose session throws `SensorReadFailure.unrecognised`, so a paired sensor shows `Cannot read sensor` and stores nothing.
-    - Nothing in the source calls or needs the vendor's app, and `Glucose` imports no networking API.
-    - Blocked-by: 51ldd7d (Write tests for `SensorSource` against a fake link and a fake decoder)
-    - Stream: 1
-    - Requirements: [1.2](requirements.md#1.2), [3.4](requirements.md#3.4), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9), [6.10](requirements.md#6.10), [7.2](requirements.md#7.2)
+## Selection
 
 - [ ] 15. Source selection and app wiring <!-- id:51ldd7f -->
   - Blocked-by: 51ldd6u (Apple Health source), 51ldd76 (LibreLinkUp source), 51ldd7c (Sensor source, Bluetooth link and decoder seam)
