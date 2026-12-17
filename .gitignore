@@ -45,3 +45,6 @@ __pycache__/
 MeData/MeData.xcodeproj/project.xcworkspace/
 *.xcworkspace/xcuserdata/
 data/**
+
+# Git worktrees
+.worktrees/
