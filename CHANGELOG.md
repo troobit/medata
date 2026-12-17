@@ -4,6 +4,7 @@
 
 ### Added
 
+- A root `README.md` with the coloured logo and the app's name.
 - Design drafts for records, glucose, dosing, estimation and training.
 - The design of estimation's volume step: the shape-model contracts, the resting surface, the six methods as a depth image, a scale and a plane, the card, points placed from two photos, the estimate order, confidence, remote application and model sources (estimation Decision 7, Q42 to Q47).
 - The rest of the training design: further datasets, the calibration fit, the benchmark by method and tier, shape-model tooling with the scale threshold, the estimate-order command and the model host (training Q41 to Q46).
@@ -17,7 +18,6 @@
 - Remote answers applied whole or by name, held behind `Use <model tag>` until the order places them.
 - Training rules for the pooled calibration fit, the measured bound, replay parity and the report of what estimates missed.
 - A ledger of sources for estimation and training in `docs/references.md`.
-- The source documents the specs were written from, under `specs/_source/`.
 
 ### Changed
 
@@ -28,7 +28,6 @@
 - Record bounds are 1,000,000 glucose readings and 20,000 other events.
 - Model size is reported, not limited; each shape model has 30 s, and no time is set for the whole wait.
 - One estimate has no memory figure; it must complete without the system ending the app (estimation 14.4).
-- The six designs are reconciled to one data layer: readings in Records' `reading` table, cascading foreign keys, one deletion path with a file sweep at launch, a meal identified by its attempt, and one set of bundled file names.
 - The platform design names the `LibreLinkUp` module, the widget's `LogCarbsIntent`, three bundled models, and foreign keys and secure delete on the database.
 - The dose rules carry no allowance, guard or prompt for incomplete records (dosing Q44).
 - Estimation and training requirements are approved.
@@ -39,6 +38,3 @@
 - The six designs are approved as a set.
 - The six task lists are approved.
 
-### Removed
-
-- The `volume-smoke-test` spec.
