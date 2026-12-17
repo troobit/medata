@@ -26,7 +26,10 @@ let package = Package(
         .target(name: "WidgetShared"),
         .target(
             name: "MedataKit",
-            dependencies: ["Platform", "Tokens", "Navigation", "Launchers", "WidgetShared"]
+            dependencies: [
+                "Platform", "Tokens", "Navigation", "Launchers", "WidgetShared",
+                .product(name: "GRDB", package: "GRDB.swift"),
+            ]
         ),
         .testTarget(name: "PlatformTests", dependencies: ["Platform"]),
         .testTarget(name: "TokensTests", dependencies: ["Tokens"]),

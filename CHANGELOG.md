@@ -4,6 +4,15 @@
 
 ### Added
 
+- `Storage` in `Platform`: the one SQLite database at `Application Support/Medata/medata.sqlite`, in WAL mode with foreign keys and `secure_delete` on for every connection, protected until first unlock on iOS. Every module's schema runs as one GRDB migration; when it changes, the database is erased and `meals/` and `developer/` are emptied. A database that cannot be opened throws and erases nothing (platform 1.1, 1.4, 1.5).
+- `developer/` is created excluded from device backups (platform 2.6).
+- `ArtefactStore` in `Platform`: a meal's files in `meals/<meal id>/`, written atomically; writing a name that exists throws and leaves the file as it was (platform 1.2, 1.3).
+- `DeveloperMode` and `DeveloperCollector` in `Platform`: the switch, stored under `developerMode` and off by default, and the collected size and deletion, which reach every collector with the switch on or off (platform 4.4–4.8).
+- `Credentials` and `CredentialKey` in `Platform`: Keychain generic passwords in the access group shared with the widgets, readable after first unlock and kept to this device (platform 3.1–3.3).
+- `Log` and `LogField` in `Platform`: `event=<event> key=value` lines in the system log, from a closed set of fields, and the launch line with the build stamp, configuration, model source and developer mode (platform 2.5, 5.2, 5.3).
+- App start-up: `MedataApp.init` logs the launch line and creates the storage, artefact store and developer mode; when the database cannot be opened the app shows only `Medata's data could not be opened.`
+- `Schema.all` in `MedataKit`, the list of every module's schema, empty until records adds the first.
+- Tests for each of these, including a Keychain round-trip and the start-up failure screen on the simulator.
 - `Destination(url:)` in `Navigation`: the six `medata://` links for capture, carbohydrate, insulin, glucose and activity entry and the Graph; a carbohydrate link opens the preset list, and query items and further path components are ignored (platform 6.7–6.9).
 - `AppRouter` in `Navigation`, the one record of the selected tab and of every sheet and cover. A link to another destination closes what is presented, top-down, and then opens; behind a surface that holds work, it waits until that surface closes, and the latest such link wins; the same link again changes nothing (platform 6.2–6.6, 6.10–6.12). It has unit tests for each row of the design's `open` table and a seeded property test.
 - The app shell: a tab bar with Home, Graph, Records and Settings and Capture as the prominent tab; Capture opens a full-screen cover with `Close` and returns to the earlier tab; the app is dark whatever the device's appearance, with a neutral accent colour (platform 6.1–6.3, 9.4, 9.5).

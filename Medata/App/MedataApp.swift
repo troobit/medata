@@ -1,28 +1,78 @@
 import AppIntents
+import Foundation
+import MedataKit
 import Navigation
+import Platform
 import SwiftUI
 
 @main
 struct MedataApp: App {
     /// The one router, shared by the views (environment) and the launcher intents (dependency).
     private let router = AppRouter()
+    private let developerMode: DeveloperMode
+    /// Nil when the database could not be opened. Nothing is then written, and the app shows only
+    /// that it could not open its data (platform design, Error Handling).
+    private let storage: Storage?
+    private let artefacts: ArtefactStore
 
+    /// Everything is created here, not in a scene, so it exists for background launches.
     init() {
+        let log = Log(category: "app")
+        let developerMode = DeveloperMode()
+        log.launch(stubModels: Self.stubModels, developerMode: developerMode.isOn)
+
+        let directory = Self.dataDirectory
+        do {
+            storage = try Storage(directory: directory, schema: Schema.all)
+        } catch {
+            let error = error as NSError
+            log.error("storage_open_failed", .code("\(error.domain).\(error.code)"))
+            storage = nil
+        }
+        artefacts = ArtefactStore(directory: directory)
+        self.developerMode = developerMode
+
         let router = router
         AppDependencyManager.shared.add(dependency: router)
     }
 
     var body: some Scene {
         WindowGroup {
-            RootTabs()
-                .environment(router)
-                .preferredColorScheme(.dark)
-                .onOpenURL { url in
-                    // A link only opens its destination; it writes nothing (6.9). Unknown links are dropped.
-                    if let destination = Destination(url: url) {
-                        router.open(destination)
-                    }
+            Group {
+                if storage != nil {
+                    RootTabs()
+                        .environment(router)
+                        .onOpenURL { url in
+                            // A link only opens its destination; it writes nothing (6.9). Unknown links are dropped.
+                            if let destination = Destination(url: url) {
+                                router.open(destination)
+                            }
+                        }
+                } else {
+                    Text("Medata's data could not be opened.")
                 }
+            }
+            .preferredColorScheme(.dark)
         }
+    }
+
+    /// `Application Support/Medata/`. A Debug build takes another from `MEDATA_DIRECTORY`, so the
+    /// UI tests can give it one that cannot be opened.
+    private static var dataDirectory: URL {
+        #if DEBUG
+        if let path = ProcessInfo.processInfo.environment["MEDATA_DIRECTORY"] {
+            return URL(filePath: path, directoryHint: .isDirectory)
+        }
+        #endif
+        return .medataDirectory
+    }
+
+    /// Whether this build replaces the bundled models with stubs (`make debug-stub`).
+    private static var stubModels: Bool {
+        #if MODEL_STUB
+        true
+        #else
+        false
+        #endif
     }
 }

@@ -161,11 +161,12 @@ public struct Log: Sendable {
     public func info(_ event: StaticString, _ fields: LogField...)
     public func debug(_ event: StaticString, _ fields: LogField...)
     public func error(_ event: StaticString, _ fields: LogField...)
+    public func launch(stubModels: Bool, developerMode: Bool)   // the launch line (5.2)
 }
 public enum LogField { case id(UUID), count(Int), ms(Int), flag(Bool), code(String) }
 ```
 
-`Log` wraps `os.Logger`. `LogField` has no case for a measured quantity, a free string or data, so logging a health value, image or credential needs a deliberate change to this type (2.5). Anything emitted more than once a second uses `debug` (5.3). The launch line is `event=launch` with stamp, configuration, model source and developer mode (5.2).
+`Log` wraps `os.Logger`. A line is `event=<event>` followed by each field as `id=`, `count=`, `ms=`, `flag=` or `code=`. `LogField` has no case for a measured quantity, a free string or data, so logging a health value, image or credential needs a deliberate change to this type (2.5). Anything emitted more than once a second uses `debug` (5.3). The launch line is `event=launch stamp=<stamp> configuration=<Debug|Release> model_source=<model|stub> developer_mode=<true|false>` (5.2); its keys are not `LogField` cases, so `launch` writes it.
 
 ### Build
 
