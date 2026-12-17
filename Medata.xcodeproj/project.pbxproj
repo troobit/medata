@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		AA0000000000000000000101 /* MedataKit in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000B02 /* MedataKit */; };
+		AA0000000000000000000102 /* Launchers in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000B03 /* Launchers */; };
+		AA0000000000000000000103 /* MedataWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA000000000000000000030B /* MedataWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -25,7 +27,28 @@
 			remoteGlobalIDString = AA0000000000000000000601;
 			remoteInfo = Medata;
 		};
+		AA0000000000000000000203 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA0000000000000000000604;
+			remoteInfo = MedataWidgets;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AA0000000000000000000731 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				AA0000000000000000000103 /* MedataWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		AA0000000000000000000301 /* Medata.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Medata.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -38,6 +61,9 @@
 		AA0000000000000000000308 /* MedataUITests-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "MedataUITests-Info.plist"; sourceTree = "<group>"; };
 		AA0000000000000000000309 /* Medata.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Medata.entitlements; sourceTree = "<group>"; };
 		AA000000000000000000030A /* scripts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = scripts; sourceTree = "<group>"; };
+		AA000000000000000000030B /* MedataWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MedataWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA000000000000000000030C /* MedataWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "MedataWidgets-Info.plist"; sourceTree = "<group>"; };
+		AA000000000000000000030D /* MedataWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MedataWidgets.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -69,6 +95,11 @@
 			path = MedataUITests;
 			sourceTree = "<group>";
 		};
+		AA0000000000000000000404 /* MedataWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MedataWidgets;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -94,6 +125,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA0000000000000000000704 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000000000000000000102 /* Launchers in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -103,6 +142,7 @@
 				AA0000000000000000000401 /* Medata */,
 				AA0000000000000000000402 /* MedataTests */,
 				AA0000000000000000000403 /* MedataUITests */,
+				AA0000000000000000000404 /* MedataWidgets */,
 				AA0000000000000000000502 /* Config */,
 				AA0000000000000000000503 /* Products */,
 			);
@@ -117,6 +157,8 @@
 				AA0000000000000000000307 /* MedataTests-Info.plist */,
 				AA0000000000000000000308 /* MedataUITests-Info.plist */,
 				AA0000000000000000000309 /* Medata.entitlements */,
+				AA000000000000000000030C /* MedataWidgets-Info.plist */,
+				AA000000000000000000030D /* MedataWidgets.entitlements */,
 				AA000000000000000000030A /* scripts */,
 			);
 			path = Config;
@@ -128,6 +170,7 @@
 				AA0000000000000000000301 /* Medata.app */,
 				AA0000000000000000000302 /* MedataTests.xctest */,
 				AA0000000000000000000303 /* MedataUITests.xctest */,
+				AA000000000000000000030B /* MedataWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -146,10 +189,12 @@
 				AA0000000000000000000711 /* Sources */,
 				AA0000000000000000000701 /* Frameworks */,
 				AA0000000000000000000721 /* Resources */,
+				AA0000000000000000000731 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				AA0000000000000000000903 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				AA0000000000000000000401 /* Medata */,
@@ -204,6 +249,31 @@
 			productReference = AA0000000000000000000303 /* MedataUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		AA0000000000000000000604 /* MedataWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000000000000000000A05 /* Build configuration list for PBXNativeTarget "MedataWidgets" */;
+			buildPhases = (
+				AA0000000000000000000805 /* Lint */,
+				AA0000000000000000000806 /* Stamp */,
+				AA0000000000000000000714 /* Sources */,
+				AA0000000000000000000704 /* Frameworks */,
+				AA0000000000000000000724 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				AA0000000000000000000404 /* MedataWidgets */,
+			);
+			name = MedataWidgets;
+			packageProductDependencies = (
+				AA0000000000000000000B03 /* Launchers */,
+			);
+			productName = MedataWidgets;
+			productReference = AA000000000000000000030B /* MedataWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -224,6 +294,9 @@
 					AA0000000000000000000603 = {
 						CreatedOnToolsVersion = 27.3;
 						TestTargetID = AA0000000000000000000601;
+					};
+					AA0000000000000000000604 = {
+						CreatedOnToolsVersion = 27.3;
 					};
 				};
 			};
@@ -247,6 +320,7 @@
 				AA0000000000000000000601 /* Medata */,
 				AA0000000000000000000602 /* MedataTests */,
 				AA0000000000000000000603 /* MedataUITests */,
+				AA0000000000000000000604 /* MedataWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -267,6 +341,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AA0000000000000000000723 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000724 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -337,6 +418,37 @@
 			shellPath = /bin/sh;
 			shellScript = "\"$SRCROOT/Config/scripts/stamp.sh\"\n";
 		};
+		AA0000000000000000000805 /* Lint */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = Lint;
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/Config/scripts/lint.sh\"\n";
+		};
+		AA0000000000000000000806 /* Stamp */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = Stamp;
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Stamp.h",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/Config/scripts/stamp.sh\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -361,6 +473,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA0000000000000000000714 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -373,6 +492,11 @@
 			isa = PBXTargetDependency;
 			target = AA0000000000000000000601 /* Medata */;
 			targetProxy = AA0000000000000000000202 /* PBXContainerItemProxy */;
+		};
+		AA0000000000000000000903 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA0000000000000000000604 /* MedataWidgets */;
+			targetProxy = AA0000000000000000000203 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -455,6 +579,32 @@
 			};
 			name = Release;
 		};
+		AA0000000000000000000C09 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/MedataWidgets.entitlements;
+				INFOPLIST_FILE = "Config/MedataWidgets-Info.plist";
+				INFOPLIST_PREFIX_HEADER = "$(DERIVED_FILE_DIR)/Stamp.h";
+				INFOPLIST_PREPROCESS = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = rtob.MeData.MeDataWidgets;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		AA0000000000000000000C0A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/MedataWidgets.entitlements;
+				INFOPLIST_FILE = "Config/MedataWidgets-Info.plist";
+				INFOPLIST_PREFIX_HEADER = "$(DERIVED_FILE_DIR)/Stamp.h";
+				INFOPLIST_PREPROCESS = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = rtob.MeData.MeDataWidgets;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -494,6 +644,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		AA0000000000000000000A05 /* Build configuration list for PBXNativeTarget "MedataWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000000000000000000C09 /* Debug */,
+				AA0000000000000000000C0A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -507,6 +666,10 @@
 		AA0000000000000000000B02 /* MedataKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = MedataKit;
+		};
+		AA0000000000000000000B03 /* Launchers */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Launchers;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

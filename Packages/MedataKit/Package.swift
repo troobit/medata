@@ -9,7 +9,9 @@ let package = Package(
     name: "MedataKit",
     platforms: [.iOS("27.3"), .macOS("26.0")],
     products: [
-        .library(name: "MedataKit", targets: ["MedataKit"])
+        .library(name: "MedataKit", targets: ["MedataKit"]),
+        // What the widgets link: they take the intents without the app's storage.
+        .library(name: "Launchers", targets: ["Launchers"])
     ],
     dependencies: [
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.11.1")

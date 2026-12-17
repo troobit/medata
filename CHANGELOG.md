@@ -4,6 +4,9 @@
 
 ### Added
 
+- The launchers Capture and Log dose as App Intents in the `Launchers` module, offered to Siri, Spotlight and Shortcuts and as app-icon quick actions; each opens its destination as a link does. `LogCarbsIntent` opens the preset list for the glucose widget's `Carbs` button (platform 7.1, 7.2).
+- The `MedataWidgets` extension target with a Control Centre and Lock Screen control for each intent, its own Info.plist, the stamp and lint build phases, and the app's App Group and Keychain access group.
+
 - The Settings tab: rows for Glucose, Capture, Insulin, Remote estimation, Export, About and Developer, with Estimation log and Benchmark while developer mode is on. Export is disabled until records supplies its action, and the pages other specs own are empty (platform 8.1).
 - The Developer page: the Developer mode switch, the size of what developer mode has collected and `Delete collected data`, with the switch on or off (platform 4.4, 4.7, 4.8).
 - The About page: an attribution for each source in the build's licence records, the method paragraph, `Not a medical device`, the processing line and the build stamp. `LicenceRecord` and `RemoteEstimationStatus` are in `Platform` (platform 8.2 to 8.4).

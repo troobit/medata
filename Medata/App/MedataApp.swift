@@ -4,6 +4,7 @@ import SwiftUI
 
 @main
 struct MedataApp: App {
+    @UIApplicationDelegateAdaptor private var appDelegate: AppDelegate
     @State private var router: AppRouter
     @State private var developerMode: DeveloperMode
     /// Nil when the database could not be opened; nothing is written in that case.
@@ -12,10 +13,11 @@ struct MedataApp: App {
 
     /// Runs for every launch, including background launches that never show a scene.
     init() {
-        // The one router, shared by views and intents.
+        // The one router, shared by views, intents and quick actions.
         let router = AppRouter()
         AppDependencyManager.shared.add(dependency: router)
         _router = State(initialValue: router)
+        SceneDelegate.router = router
 
         let directory = Self.directory
         storage = try? Storage(directory: directory, schema: moduleSchemas)

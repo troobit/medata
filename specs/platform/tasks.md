@@ -358,25 +358,25 @@ references:
 
 ## Launchers
 
-- [ ] 21. Launchers <!-- id:5wh8xto -->
+- [x] 21. Launchers <!-- id:5wh8xto -->
   - Blocked-by: 5wh8xsp (Links, the entry sheet and page sheets)
   - Stream: 1
   - Requirements: [7.1](requirements.md#7.1), [7.2](requirements.md#7.2)
-  - [ ] 21.1. Write tests for the launchers <!-- id:5wh8xtp -->
+  - [x] 21.1. Write tests for the launchers <!-- id:5wh8xtp -->
     - Package test: Capture maps to `.capture`, Log dose to `.entry(.insulin)`.
     - UI test: each app-icon quick action opens its destination from a cold start and a warm start.
     - Blocked-by: 5wh8xsp (Links, the entry sheet and page sheets)
     - Stream: 1
     - Requirements: [7.1](requirements.md#7.1), [7.2](requirements.md#7.2)
-  - [ ] 21.2. Implement the three intents, the shortcuts provider and the quick actions <!-- id:5wh8xtq -->
+  - [x] 21.2. Implement the three intents, the shortcuts provider and the quick actions <!-- id:5wh8xtq -->
     - `CaptureIntent` and `LogDoseIntent` in `Launchers`, with `LogCarbsIntent`, which opens the preset list and is used only by the glucose widget's `Carbs` button; the module declares an `AppIntentsPackage`. Each sets `allowedExecutionTargets = .main` and `supportedModes = .foreground`, takes the router as an `@Dependency` and calls `router.open`.
     - An `AppShortcutsProvider` in the app exposes them to Siri, Spotlight and Shortcuts.
     - Quick actions are static Info.plist items. An app delegate adaptor names `App/SceneDelegate`, which maps the chosen item to its `Destination` from the connection options and from `performActionFor`.
     - Blocked-by: 5wh8xtp (Write tests for the launchers)
     - Stream: 1
     - Requirements: [7.1](requirements.md#7.1), [7.2](requirements.md#7.2)
-  - [ ] 21.3. Add the `MedataWidgets` target with the three controls <!-- id:5wh8xtr -->
-    - Widget extension target with its own Info.plist in `Config/`, the stamp and lint build phases, and the App Group and Keychain access group entitlements the design's Build table gives. It lists the `Launchers` intents package.
+  - [x] 21.3. Add the `MedataWidgets` target with the three controls <!-- id:5wh8xtr -->
+    - Widget extension target with its own Info.plist in `Config/`, the stamp and lint build phases, and the App Group and Keychain access group entitlements the design's Build table gives. It links the `Launchers` product statically, which puts the module's intents in its metadata, so it lists no intents package.
     - One `ControlWidget` per intent, for Control Centre and the Lock Screen. Glucose widgets belong to the glucose spec.
     - Target and wiring only; no device check is part of this ledger.
     - Blocked-by: 5wh8xtq (Implement the three intents, the shortcuts provider and the quick actions)
