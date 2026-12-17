@@ -27,6 +27,7 @@ Read this file first for any view, then `components.md`, then `pages/<screen>.md
 extension Color {
     // Brand: only the control that saves a record, and the brand mark
     static let medataAccent       = Color(red: 0x63/255, green: 0xFF/255, blue: 0x00/255) // #63FF00
+    static let onAccent           = Color.black                 // a label on the accent
 
     // Capture and photo surfaces (OLED)
     static let captureBackground  = Color.black
