@@ -43,9 +43,6 @@
 		A00000000000000000000411 /* Exceptions for "Medata" folder in "Medata" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Pages/.gitkeep,
-				Resources/.gitkeep,
-				Shared/Components/.gitkeep,
 				Shared/Formatters/.gitkeep,
 			);
 			target = A00000000000000000000101 /* Medata */;
@@ -415,6 +412,7 @@
 		A00000000000000000000821 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/Medata.entitlements;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -434,6 +432,7 @@
 		A00000000000000000000822 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/Medata.entitlements;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;

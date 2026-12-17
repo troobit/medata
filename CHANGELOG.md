@@ -4,6 +4,13 @@
 
 ### Added
 
+- `Destination(url:)` in `Navigation`: the six `medata://` links for capture, carbohydrate, insulin, glucose and activity entry and the Graph; a carbohydrate link opens the preset list, and query items and further path components are ignored (platform 6.7–6.9).
+- `AppRouter` in `Navigation`, the one record of the selected tab and of every sheet and cover. A link to another destination closes what is presented, top-down, and then opens; behind a surface that holds work, it waits until that surface closes, and the latest such link wins; the same link again changes nothing (platform 6.2–6.6, 6.10–6.12). It has unit tests for each row of the design's `open` table and a seeded property test.
+- The app shell: a tab bar with Home, Graph, Records and Settings and Capture as the prominent tab; Capture opens a full-screen cover with `Close` and returns to the earlier tab; the app is dark whatever the device's appearance, with a neutral accent colour (platform 6.1–6.3, 9.4, 9.5).
+- The `medata` URL scheme: links open their destination from a cold or warm start, entry links open the entry sheet in their mode, and unknown links are dropped.
+- The `.pageSheet` modifier, through which a page presents its own sheets so the router can close them.
+- Empty Home, Graph, Records, Settings, Capture and entry pages at their inventory paths, filled later by the specs that own them.
+- UI tests for the tab bar, the capture cover, dark rendering and links.
 - The `Medata` Xcode project with the app, unit-test and UI-test targets in synchronised folders, Debug and Release xcconfigs, Info.plists and entitlements in `Config/`, and an app that launches to an empty window.
 - The `MedataKit` package for iOS 27 and macOS 27 with the `Platform` (GRDB), `Tokens`, `Navigation`, `Launchers`, `WidgetShared` and `MedataKit` modules and their test targets.
 - A `Makefile` with `debug`, `debug-stub`, `release`, `test` and `lint`.
@@ -28,6 +35,7 @@
 
 ### Changed
 
+- The platform design's Capture tab keeps its own selection: its empty tab view opens the cover, and the earlier tab is selected again as the cover starts to close. On the iOS 27.3 simulator, a selection setter that refused Capture showed Capture selected for about 130 ms at the tap.
 - The first build's segmenter is retrained with the `research` R16 recipe; no checkpoint is carried and `lineage.py adopt` is gone (training Q47).
 - Deleting a record removes every snapshot that names it, through one deletion entry point; glucose readings have their own table.
 - Settings other specs keep, and the quick-add presets, live in `UserDefaults`; the starting presets are constants in the code.

@@ -221,7 +221,7 @@ Every sheet and cover in the app is in `surfaces`: `RootTabs` binds one `fullScr
 - **One at a time (6.5).** `surfaces` can hold `capture` or one `entry`, never both, and a `pageSheet` only above the page that presents it.
 - **Top-down dismissal.** A surface leaves `surfaces` only in its `didDismiss`. Surfaces close one at a time, so a presentation is never requested while another is still closing.
 - **Graph.** `open(.graph)` selects the Graph tab and leaves its navigation stack as it is.
-- **Capture tab (6.1, 6.3).** `RootTabs` has its own selection type, `tab(AppTab)` or `capture`, because every `Tab` needs a selection value. Its binding's setter calls `open(.capture)` for Capture and `select` otherwise, so `router.tab` never becomes Capture and closing the cover leaves the earlier tab showing.
+- **Capture tab (6.1, 6.3).** `RootTabs` keeps its own selection, `tab(AppTab)` or `capture`, because every `Tab` needs a selection value. Only `tab` values reach the router, through `select`, so `router.tab` never becomes Capture. Capture's tab content is an empty view that calls `open(.capture)` on appear. As the cover starts to close, `RootTabs` selects `router.tab` again, so the earlier tab is showing when the tab bar is uncovered.
 - **Cold start (6.2, 6.6).** `tab` starts at Home; a pending destination presents over it.
 - **Holding work.** A surface calls `setHoldsWork(true, …)` while it has unsaved input or an estimate in progress. The flag is cleared when the surface is removed.
 - **Links carry nothing (6.9).** `Destination(url:)` reads only the host and first path component, and returns nil for anything but the six links of 6.7. Query items and further path components are ignored.
@@ -269,7 +269,7 @@ This table is every place Medata writes (2.1); anything else that leaves the dev
 
 ## Risks and Assumptions
 
-- Risk: the Capture tab's selection cannot be intercepted without the tab bar briefly showing Capture as selected | Verify: the first shell task builds `RootTabs` on the iOS 27 simulator | If wrong: Capture's tab content is an empty view that calls `open(.capture)` on appear, and `RootTabs` restores its own selection when the cover closes; `router.tab` is not touched.
+- Risk: the Capture tab's selection cannot be intercepted without the tab bar briefly showing Capture as selected | Verify: the first shell task builds `RootTabs` on the iOS 27 simulator; a setter that refuses Capture shows Capture selected for about 130 ms at the tap | If wrong: Capture's tab content is an empty view that calls `open(.capture)` on appear, and `RootTabs` restores its own selection as the cover starts to close; `router.tab` is not touched. `RootTabs` is built this way (Capture tab, above).
 - Risk: a Control Centre control used while the app is not running runs its intent before `MedataApp.init` has registered the router | Verify: device test in the launcher task | If wrong: the intent writes its destination to the App Group defaults and `MedataApp` reads it once at launch.
 
 ## Testing Strategy

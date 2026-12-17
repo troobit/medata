@@ -1,0 +1,42 @@
+// Navigation: AppRouter and the values it routes, without SwiftUI (platform decision Q5).
+// Depends on nothing. Design: specs/platform/design.md, Navigation module.
+
+import Foundation
+
+/// The four tabs. Capture is not one of them: it is a surface the tab bar opens.
+public enum AppTab: Sendable {
+    case home, graph, records, settings
+}
+
+/// The entry sheet's modes. `intake` is carbohydrate mode showing the preset list, `carbohydrate`
+/// is carbohydrate mode showing the amount form (records design, Entry sheet).
+public enum EntryMode: Sendable {
+    case intake, carbohydrate, insulin, glucose, activity
+}
+
+/// Where a link, a launcher or an in-app button can take the user (platform 6.7).
+public enum Destination: Equatable, Sendable {
+    case capture, entry(EntryMode), graph
+
+    /// Reads only the host and the first path component, so query items and further path
+    /// components carry nothing (6.9). A carbohydrate link opens the preset list (records 3.1).
+    public init?(url: URL) {
+        let first = url.pathComponents.first { $0 != "/" }
+        switch (url.host(), first) {
+        case ("capture", _): self = .capture
+        case ("graph", _): self = .graph
+        case ("entry", "carbohydrate"): self = .entry(.intake)
+        case ("entry", "insulin"): self = .entry(.insulin)
+        case ("entry", "glucose"): self = .entry(.glucose)
+        case ("entry", "activity"): self = .entry(.activity)
+        default: return nil
+        }
+    }
+}
+
+/// A sheet or cover. `RootTabs` presents capture and entry; a page presents its own sheets,
+/// named by the page, through `.pageSheet`.
+public enum Surface: Equatable, Sendable {
+    case capture, entry(EntryMode)
+    case pageSheet(String)
+}
