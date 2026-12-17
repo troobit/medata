@@ -1,0 +1,27 @@
+// Toolchain: the newest the installed Xcode offers (specs/platform/design.md, Build).
+SDKROOT = iphoneos
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator
+TARGETED_DEVICE_FAMILY = 1
+IPHONEOS_DEPLOYMENT_TARGET = 27.3
+SWIFT_VERSION = 6.0
+SWIFT_STRICT_CONCURRENCY = complete
+
+// Signing
+DEVELOPMENT_TEAM = 6G974YC4Z2
+CODE_SIGN_STYLE = Automatic
+
+// The lint and stamp scripts read the source tree and .git.
+ENABLE_USER_SCRIPT_SANDBOXING = NO
+
+GENERATE_INFOPLIST_FILE = NO
+PRODUCT_NAME = $(TARGET_NAME)
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
+ALWAYS_SEARCH_USER_PATHS = NO
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks @loader_path/Frameworks
+
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG
+SWIFT_OPTIMIZATION_LEVEL = -Onone
+ONLY_ACTIVE_ARCH = YES
+ENABLE_TESTABILITY = YES
+DEBUG_INFORMATION_FORMAT = dwarf

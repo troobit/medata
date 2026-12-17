@@ -4,6 +4,10 @@
 
 ### Added
 
+- The app skeleton: `Medata.xcodeproj` with the `Medata`, `MedataTests` and `MedataUITests` targets, the `MedataKit` package with its `Platform`, `Tokens`, `Navigation`, `Launchers`, `WidgetShared` and `MedataKit` modules, and a `Makefile` with `debug`, `debug-stub`, `release`, `test` and `lint`.
+- The build stamp `<short sha>[-dirty]-<YYYYMMDD-HHMMSS>` in the app's Info.plist, read as `BuildInfo.stamp` (platform 5.1).
+- Release build checks: a build with `MODEL_STUB` defined fails, and so does one missing a model that `Config/bundled.json` lists (platform 4.2, 4.3).
+- SwiftLint rules for colours outside `Tokens`, network use outside `LibreLinkUp` and `RemoteEstimation`, and device identifiers or location, with a gitleaks secret scan in `make lint` (platform 2.3, 2.4, 9.2).
 - A root `README.md` with the coloured logo and the app's name.
 - Design drafts for records, glucose, dosing, estimation and training.
 - The design of estimation's volume step: the shape-model contracts, the resting surface, the six methods as a depth image, a scale and a plane, the card, points placed from two photos, the estimate order, confidence, remote application and model sources (estimation Decision 7, Q42 to Q47).

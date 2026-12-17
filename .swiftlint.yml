@@ -1,0 +1,25 @@
+# Config/scripts/lint.sh names the folders that are linted.
+# The custom rules are the build checks of specs/platform/design.md (Build, Lint).
+# A rule exempts a module by its path, so the fixtures in Config/scripts/tests/lint-fixtures mirror these paths.
+
+custom_rules:
+  colour_outside_tokens:
+    name: "Colour outside Tokens"
+    message: "Colours are tokens defined in the Tokens module (platform 9.1, 9.2)."
+    regex: '#colorLiteral|\b(UI|NS|CG)Color\b|\bColor\s*\(\s*(\.|red:|white:|hue:|uiColor:|nsColor:|cgColor:|hex:|#)|(\bColor|[(,:?\s])\.(red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|gray|black|white)\b'
+    excluded: 'Packages/MedataKit/Sources/Tokens/'
+    excluded_match_kinds: [comment, doccomment, string]
+    severity: error
+  network_outside_network_modules:
+    name: "Network outside LibreLinkUp and RemoteEstimation"
+    message: "Only LibreLinkUp and RemoteEstimation make network requests (platform 2.3)."
+    regex: '\bURLSession\b|\bimport\s+(Network|WebKit)\b|\bNW(Connection|Listener|Browser)\b|\bAsyncImage\b|\bWK(WebView|WebsiteDataStore)\b|\b(Data|String)\s*\(\s*contentsOf:\s*URL\s*\(\s*string:'
+    excluded: 'Packages/MedataKit/Sources/(LibreLinkUp|RemoteEstimation)/'
+    excluded_match_kinds: [comment, doccomment, string]
+    severity: error
+  device_identity:
+    name: "Device identifier or location"
+    message: "Nothing reads a device identifier, an advertising identifier or the location (platform 2.4)."
+    regex: '\bidentifierForVendor\b|\badvertisingIdentifier\b|\bASIdentifierManager\b|\bimport\s+(AdSupport|CoreLocation)\b|\bCL(LocationManager|Location|Geocoder)\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    severity: error

@@ -171,7 +171,7 @@ public enum LogField { case id(UUID), count(Int), ms(Int), flag(Bool), code(Stri
 
 | Item | Design |
 | --- | --- |
-| Toolchain | The newest released Xcode and the Swift compiler it ships, at every build (Xcode 27.2 and Swift 6.4.2 on 2026-12-04). `swift-tools-version`, the Swift language mode and the deployment target are set to the newest that toolchain offers, in the app, the widgets and the package alike. Complete strict-concurrency checking is on; the app target defaults to `MainActor` isolation. A new toolchain is adopted in one change that raises all of these together. |
+| Toolchain | The newest released Xcode and the Swift compiler it ships, at every build (Xcode 27.2 and Swift 6.4.2 on 2026-12-04). `swift-tools-version`, the Swift language mode and the deployment target are set to the newest that toolchain offers, in the app, the widgets and the package alike. The package's macOS target is the release the build Mac runs, so `swift test` runs there. Complete strict-concurrency checking is on; the app target defaults to `MainActor` isolation. A new toolchain is adopted in one change that raises all of these together. |
 | Configurations (4.1) | `Config/Debug.xcconfig`, `Config/Release.xcconfig`; no others. Distribution archives use Release. Both set `ENABLE_USER_SCRIPT_SANDBOXING = NO`, because the lint and stamp scripts read the source tree and `.git`. |
 | Stub models (4.2) | Compilation condition `MODEL_STUB`, defined only by `make debug-stub`. A build script fails a Release build in which it is defined. |
 | Model check (4.3) | A Release build phase fails with `error: bundled model <name> missing` when a model that `Config/bundled.json` lists ([training design](../training/design.md)) is absent from `Resources/`. |
