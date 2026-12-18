@@ -4,6 +4,11 @@
 
 ### Added
 
+- The Capture and Log dose launchers, App Intents in `Launchers` that run in the app in the foreground and open their destination as the matching link does; and `LogCarbsIntent`, which opens the intake presets for the glucose widget's `Carbs` button and is not offered to Shortcuts or Spotlight (platform 7.1, 7.2).
+- Capture and Log dose in Siri, Spotlight and Shortcuts, through an `AppShortcutsProvider`.
+- App-icon quick actions for Capture and Log dose; `SceneDelegate` opens them from a cold start and with the app running.
+- The `MedataWidgets` extension with Capture and Log dose controls for Control Centre and the Lock Screen. It has its own Info.plist with the build stamp, the lint phase, and the app's App Group and Keychain access group.
+- Package tests for each launcher's destination, unit tests that every intent runs in the app in the foreground, and UI tests for each quick action from a cold and a warm start.
 - The Settings list: Glucose, Capture, Insulin, Remote estimation, Export, About and Developer, with Estimation log and Benchmark while developer mode is on; the rows follow the switch without a relaunch. Export is disabled until records supplies it, and the pages other specs own are empty at their inventory paths (platform 8.1).
 - The Developer page: the Developer mode switch, the size of what developer mode has collected and `Delete collected data` behind a confirmation, shown with the switch on or off, and an empty slot for training's and estimation's developer settings (platform 4.4–4.8).
 - The About page: one attribution per data source, taken only from the licence records supplied and shown in full, with `Model — licence not recorded` or `Food database — licence not recorded` for a record without a licence; the method paragraph; `Not a medical device`; the processing line, on-device or naming the remote provider and model; and the build stamp (platform 8.2–8.4).
@@ -57,6 +62,9 @@
 
 ### Changed
 
+- `MedataApp` holds the one router as a static, which `SceneDelegate` reads; the views and intents share the same router as before.
+- Copy-phase stripping is off in both configurations, so embedding the signed widget extension builds without warnings.
+- The link and quick-action UI tests share one set of helpers for checking and closing a destination.
 - The shell and link UI tests find Settings by its list now that it is built.
 - The platform design's Capture tab keeps its own selection: its empty tab view opens the cover, and the earlier tab is selected again as the cover starts to close. On the iOS 27.3 simulator, a selection setter that refused Capture showed Capture selected for about 130 ms at the tap.
 - The first build's segmenter is retrained with the `research` R16 recipe; no checkpoint is carried and `lineage.py adopt` is gone (training Q47).

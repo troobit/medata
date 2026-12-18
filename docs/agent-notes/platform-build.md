@@ -11,18 +11,18 @@ How the skeleton from `specs/platform/tasks.md` tasks 1–4 is put together, and
 
 ## Xcode project
 
-- `Medata.xcodeproj/project.pbxproj` is written by hand with fixed IDs (`A000…0101` targets, `…05xx` build phases, `…08xx` configurations). `Medata/`, `MedataTests/` and `MedataUITests/` are file-system-synchronised groups; `Config/` is a plain group so the xcconfigs can be `baseConfigurationReference`s.
+- `Medata.xcodeproj/project.pbxproj` is written by hand with fixed IDs (`A000…0101` targets, `…05xx` build phases, `…08xx` configurations). `Medata/`, `MedataTests/`, `MedataUITests/` and `MedataWidgets/` are file-system-synchronised groups; `Config/` is a plain group so the xcconfigs can be `baseConfigurationReference`s.
 - A synchronised group copies every non-Swift file into the bundle, dotfiles included. A `.gitkeep` that keeps an empty folder in git (now only `Shared/Formatters/`) is excluded from the `Medata` target by a `PBXFileSystemSynchronizedBuildFileExceptionSet`; without it the build fails with "Multiple commands produce …/.gitkeep". When a folder gets real files, delete its `.gitkeep` and its entry in that set.
 - `Resources/Assets.xcassets` holds `AccentColor` (white, the neutral tint of platform 9.5); the app target's `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME` names it. The `#63FF00` accent is never the global tint (`visual/MASTER.md`).
-- Two xcconfigs only (`Config/Debug.xcconfig`, `Config/Release.xcconfig`). The shared settings at the top of each are repeated in the other; change both together. `MEDATA_BUNDLE_ID` there feeds each target's `PRODUCT_BUNDLE_IDENTIFIER`.
-- Info.plists are complete files in `Config/` (`GENERATE_INFOPLIST_FILE = NO`). Entitlements (App Group, Keychain group) are in `Config/Medata.entitlements`; simulator builds carry them in the binary's simulated entitlements, not the signature.
+- Two xcconfigs only (`Config/Debug.xcconfig`, `Config/Release.xcconfig`). The shared settings at the top of each are repeated in the other; change both together. `MEDATA_BUNDLE_ID` there feeds each target's `PRODUCT_BUNDLE_IDENTIFIER`. `COPY_PHASE_STRIP = NO` (Xcode's templates set it; the default YES warns when the signed extension is embedded).
+- Info.plists are complete files in `Config/` (`GENERATE_INFOPLIST_FILE = NO`). Entitlements (App Group, Keychain group) are in `Config/Medata.entitlements` and, the same for the widgets, `Config/MedataWidgets.entitlements`; simulator builds carry them in the binary's simulated entitlements, not the signature.
 - `MedataTests` imports `Platform` without a package dependency of its own: the module resolves because the app links the `MedataKit` product. The package declares one library product per module so a target can link a module explicitly when it needs to.
 - `#if DEBUG` in package code follows the Xcode configuration, so `BuildInfo.configuration` is right in both.
 - Shared scheme `Medata` tests `MedataTests` and `MedataUITests`, not parallelised. `xcodebuild -quiet` hides test results: read them with `xcrun xcresulttool get test-results summary --path <latest .build/DerivedData/Logs/Test/*.xcresult>`.
 
 ## Build phases (app target, in order)
 
-`Check stub`, `Check models`, `Stamp`, `Lint`, then Sources. All run on every build (`alwaysOutOfDate`). Each calls a script in `Config/scripts/` that reads the variables Xcode sets, so the shell tests in `Config/scripts/tests/` call the scripts directly; `make test` runs every `*_test.sh` there.
+`Check stub`, `Check models`, `Stamp`, `Lint`, then Sources, and last `Embed Foundation Extensions` (`MedataWidgets.appex`). The widget target has `Stamp` and `Lint` only (`platform-launchers.md`). All run on every build (`alwaysOutOfDate`). Each calls a script in `Config/scripts/` that reads the variables Xcode sets, so the shell tests in `Config/scripts/tests/` call the scripts directly; `make test` runs every `*_test.sh` there.
 
 - **Stamp.** `stamp.sh` writes `#define MEDATA_BUILD_STAMP <sha>[-dirty]-<YYYYMMDD-HHMMSS>` (local time) to `$(DERIVED_FILE_DIR)/Stamp.h`; `INFOPLIST_PREPROCESS` with that prefix header fills `MedataBuildStamp`. Dirty is `git diff --quiet HEAD`: tracked files only. The Info.plist is reprocessed on every build.
 - **Info.plist preprocessing runs the C preprocessor.** A `//` in a plist value (a URL) starts a comment, the plist becomes unreadable and the build fails. Any token equal to a macro name is also replaced.

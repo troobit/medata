@@ -52,6 +52,25 @@
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
 	</dict>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>camera</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Capture</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>capture</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>syringe</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Log dose</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>logDose</string>
+		</dict>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

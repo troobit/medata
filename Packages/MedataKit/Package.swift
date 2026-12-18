@@ -34,7 +34,7 @@ let package = Package(
         .testTarget(name: "PlatformTests", dependencies: ["Platform"]),
         .testTarget(name: "TokensTests", dependencies: ["Tokens"]),
         .testTarget(name: "NavigationTests", dependencies: ["Navigation"]),
-        .testTarget(name: "LaunchersTests", dependencies: ["Launchers"]),
+        .testTarget(name: "LaunchersTests", dependencies: ["Launchers", "Navigation"]),
         .testTarget(name: "WidgetSharedTests", dependencies: ["WidgetShared"]),
         .testTarget(name: "MedataKitTests", dependencies: ["MedataKit"]),
     ],

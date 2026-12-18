@@ -5,7 +5,7 @@ How `specs/platform/tasks.md` tasks 5–8 fit together, and what is not obvious 
 ## Where things are
 
 - `Packages/MedataKit/Sources/Navigation/`: `Destination.swift` (`AppTab`, `EntryMode`, `Destination(url:)`, `Surface`) and `AppRouter.swift`. No SwiftUI.
-- `Medata/App/MedataApp.swift`: creates the one `AppRouter`, registers it with `AppDependencyManager`, puts it in the environment, handles `onOpenURL`.
+- `Medata/App/MedataApp.swift`: holds the one `AppRouter` as the static `MedataApp.router`, registers it with `AppDependencyManager`, puts it in the environment, handles `onOpenURL`. Quick actions and intents: `platform-launchers.md`.
 - `Medata/App/RootTabs.swift`: the tab bar, the capture cover and the entry sheet.
 - `Medata/Shared/Components/PageSheet.swift`: `.pageSheet(_:isPresented:content:)`, for a page's own sheets.
 - `Medata/Pages/<Name>/<Name>Page.swift`: one page per tab or surface. Each empty page shows its name with accessibility identifier `<Name>Page`; `EntryPage` shows its mode's case name (`intake`, `insulin` …). Settings is built (`platform-settings.md`); its identifier is on its `List`, a collection view. The UI tests rely on these identifiers and find a page with `app.descendants(matching: .any)["<Name>Page"]` where it may not be a static text.
@@ -37,7 +37,9 @@ How `specs/platform/tasks.md` tasks 5–8 fit together, and what is not obvious 
 - A swipe on a small label inside a sheet does not dismiss it. Drag from 15 % to 98 % of the screen height with `press(forDuration:thenDragTo:)`.
 - The dark test sets `XCUIDevice.shared.appearance = .light` and checks the screenshot's mean brightness is below 0.3 (about 0.99 without `.preferredColorScheme(.dark)`).
 - `.pageSheet` has no UI test yet: no page presents a sheet until the owning specs fill their pages.
+- `MedataUITests/Destinations.swift` has `Shown` and `XCUIApplication.expect(_:after:)` / `close(_:)`, shared by `LinkTests` and `QuickActionTests`.
 
 ## Simulators shared between worktrees
 
 - Several worktrees (for example the orbit implementations under `specs/platform/.orbit/worktrees/`) build the same bundle identifier. When two run UI tests on the same simulator at once, one session's app replaces the other's mid-test, and failures show screens from the other branch. Run `make test SIMULATOR='<a device only this worktree uses>'` (create one with `xcrun simctl create "<name>" "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-3`).
+- Look for the worktree's simulator before creating one (`xcrun simctl list devices | grep -i impl`; `Medata impl-2` and `Medata orbit-impl-2` exist). Two devices with the same name make `name=<name>` match nothing, and xcodebuild reports it cannot find a device.

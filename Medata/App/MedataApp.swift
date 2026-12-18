@@ -7,8 +7,12 @@ import SwiftUI
 
 @main
 struct MedataApp: App {
-    /// The one router, shared by the views (environment) and the launcher intents (dependency).
-    private let router = AppRouter()
+    /// Names `SceneDelegate`, which opens the app-icon quick actions.
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    /// The one router, shared by the views (environment), the launcher intents (dependency) and
+    /// `SceneDelegate`. UIKit creates the scene delegate, and an intent's dependency resolves only
+    /// while the system runs that intent, so the delegate reads it here.
+    static let router = AppRouter()
     private let developerMode: DeveloperMode
     /// Nil when the database could not be opened. Nothing is then written, and the app shows only
     /// that it could not open its data (platform design, Error Handling).
@@ -33,7 +37,7 @@ struct MedataApp: App {
         artefacts = ArtefactStore(directory: directory)
         self.developerMode = developerMode
 
-        let router = router
+        let router = Self.router
         AppDependencyManager.shared.add(dependency: router)
     }
 
@@ -42,12 +46,12 @@ struct MedataApp: App {
             Group {
                 if storage != nil {
                     RootTabs()
-                        .environment(router)
+                        .environment(Self.router)
                         .environment(developerMode)
                         .onOpenURL { url in
                             // A link only opens its destination; it writes nothing (6.9). Unknown links are dropped.
                             if let destination = Destination(url: url) {
-                                router.open(destination)
+                                Self.router.open(destination)
                             }
                         }
                 } else {
