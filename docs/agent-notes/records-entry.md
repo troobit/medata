@@ -38,7 +38,7 @@ How `specs/records/tasks.md` tasks 2–5 are built, and what is not obvious from
 - `Save and add preset` checks the name before it writes anything; the alert's `Save` is disabled for a name that is not a preset's. The intake is written first and the preset after its commit.
 - The carbohydrate amount form focuses its carbohydrate field as it appears, which is what makes a typed entry "digits + 1".
 - Identifiers: each form's `List` is `EntryPage.<mode>` (`intake`, `carbohydrate`, `insulin`, `glucose`, `activity`), a collection view; `EntryModeMenu`, `EntrySave`, `EntrySaveAndAddPreset`, `EntryTime`, `Preset.<name>`, `EnterAmount`, `PresetsEdit`, `PresetsAdd`, `PresetEditorPage`, `PresetName`, `PresetSave`. `MedataUITests/Destinations.swift` has `entryPage` and `entryPage(_:)`.
-- The editor (`EntryConfiguration(editing:)`) is built and model-tested, but nothing presents it until the Records page; its UI tests are in task 7.1.
+- The editor (`EntryConfiguration(editing:)`) is presented by the Records page (`records-timeline.md`); its UI tests are in `MedataUITests/RecordsTests`.
 - `xcrun simctl openurl` shows an `Open in "Medata"?` prompt; `XCUIDevice.shared.system.open` does not. To look at a screen, write `app.screenshot().pngRepresentation` to `/tmp` from a UI test for the moment.
 
 ## Tests

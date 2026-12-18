@@ -1,0 +1,96 @@
+import Records
+import SwiftUI
+import UIKit
+
+/// The timeline's list: a `UICollectionView` list whose rows are SwiftUI views (records 9.5).
+///
+/// A SwiftUI `List` moves its visible rows down by the height of rows inserted above them. This
+/// list puts the topmost visible row back where it was in the same update, so a record that
+/// arrives while the list is scrolled away from its top moves nothing on screen.
+///
+/// The rows do not inherit the SwiftUI environment, so a row acts through the closures it is given.
+struct TimelineList<RowContent: View>: UIViewRepresentable {
+    let rows: [TimelineRow]
+    /// Called as the last row comes on screen.
+    let reachedEnd: () -> Void
+    @ViewBuilder let content: (TimelineRow) -> RowContent
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+
+    func makeUIView(context: Context) -> UICollectionView {
+        let layout = UICollectionViewCompositionalLayout.list(using: UICollectionLayoutListConfiguration(appearance: .plain))
+        let view = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        view.accessibilityIdentifier = "RecordsPage"
+        view.allowsSelection = false
+        context.coordinator.attach(to: view)
+        return view
+    }
+
+    func updateUIView(_ view: UICollectionView, context: Context) {
+        context.coordinator.show(self, in: view)
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, UICollectionViewDelegate {
+        private var list: TimelineList
+        private var shown: [TimelineRow.ID: TimelineRow] = [:]
+        private var source: UICollectionViewDiffableDataSource<Int, TimelineRow.ID>?
+
+        init(_ list: TimelineList) {
+            self.list = list
+        }
+
+        func attach(to view: UICollectionView) {
+            let cell = UICollectionView.CellRegistration<UICollectionViewListCell, TimelineRow.ID> { [weak self] cell, _, id in
+                guard let self, let row = shown[id] else { return }
+                cell.contentConfiguration = UIHostingConfiguration { self.list.content(row) }
+            }
+            source = UICollectionViewDiffableDataSource(collectionView: view) { view, indexPath, id in
+                view.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: id)
+            }
+            view.delegate = self
+        }
+
+        func show(_ list: TimelineList, in view: UICollectionView) {
+            self.list = list
+            guard let source, list.rows != source.snapshot().itemIdentifiers.compactMap({ shown[$0] }) else { return }
+            let top = topRow(in: view)
+            let changed = list.rows.filter { row in shown[row.id].map { $0 != row } ?? false }.map(\.id)
+            shown = Dictionary(list.rows.map { ($0.id, $0) }) { first, _ in first }
+
+            var snapshot = NSDiffableDataSourceSnapshot<Int, TimelineRow.ID>()
+            snapshot.appendSections([0])
+            snapshot.appendItems(list.rows.map(\.id))
+            snapshot.reconfigureItems(changed)
+            source.apply(snapshot, animatingDifferences: false)
+
+            // The topmost visible row goes back to where it was, unless it was removed (9.5).
+            guard let top, let indexPath = source.indexPath(for: top.id) else { return }
+            view.layoutIfNeeded()
+            if let frame = view.layoutAttributesForItem(at: indexPath)?.frame {
+                view.contentOffset.y = frame.minY - top.offset
+            }
+        }
+
+        /// The topmost visible row and how far its top is below the content offset; nil while the
+        /// list is at its top, where a new record takes the first place in view.
+        private func topRow(in view: UICollectionView) -> (id: TimelineRow.ID, offset: CGFloat)? {
+            let visibleTop = view.contentOffset.y + view.adjustedContentInset.top
+            guard visibleTop > 0 else { return nil }
+            let visible = view.indexPathsForVisibleItems.compactMap { view.layoutAttributesForItem(at: $0) }
+            guard
+                let top = visible.filter({ $0.frame.maxY > visibleTop }).min(by: { $0.frame.minY < $1.frame.minY }),
+                let id = source?.itemIdentifier(for: top.indexPath)
+            else { return nil }
+            return (id, top.frame.minY - view.contentOffset.y)
+        }
+
+        func collectionView(_ view: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
+            if indexPath.item == list.rows.count - 1 {
+                list.reachedEnd()
+            }
+        }
+    }
+}

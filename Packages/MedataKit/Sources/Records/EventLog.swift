@@ -241,7 +241,7 @@ public struct EventLog: Sendable {
     }
 }
 
-private extension Event {
+extension Event {
     init(row: Row) throws {
         // Identities are stored as `uuidString` text (records design, Data flow).
         guard let id = UUID(uuidString: row["id"]) else { throw EventLogError.notFound }
@@ -253,7 +253,7 @@ private extension Event {
     }
 }
 
-private extension Reading {
+extension Reading {
     init(row: Row) {
         self.init(
             seq: row["seq"], time: Date(milliseconds: row["time"]), value: row["value"], kind: row["kind"],

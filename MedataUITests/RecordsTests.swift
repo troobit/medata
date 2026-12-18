@@ -1,0 +1,251 @@
+import XCTest
+
+/// The Records page (records 8.1, 8.5, 9.1–9.7). Each test has a data directory of its own, and
+/// a Debug build given `MEDATA_SEED` fills it at launch: `timeline` holds one record of each kind
+/// and a run of 31 `cgm` readings on 25 August 2026, `long` sixty intakes.
+final class RecordsTests: XCTestCase {
+    private let directory = "/tmp/medata-ui-\(UUID().uuidString)"
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(atPath: directory)
+    }
+
+    @MainActor
+    func testEachTypeShowsItsValueLineAndItsDateAndTime() {
+        let app = launch(seed: "timeline")
+        let rows = [
+            ("meal", "47 g carbs · ≈ 214 g, 25 Aug 2026, 14:32"),
+            ("intake", "30 g, manual, 25 Aug 2026, 14:00"),
+            ("intake", "17 g · 2.2 std, quick add, 25 Aug 2026, 13:50"),
+            ("insulin", "12 U, Bolus, 25 Aug 2026, 13:40"),
+            ("run", "cgm · 31 readings, 25 Aug 2026, 11:10 – 11:40"),
+            ("bgl", "6.2 mmol/L, bgl, 25 Aug 2026, 11:00"),
+            ("activity", "Walk 45 min, 25 Aug 2026, 10:50"),
+            ("cgm", "5.5 mmol/L, cgm, 25 Aug 2026, 10:40"),
+            ("insulin", "20 U, Basal, 25 Aug 2026, 10:30"),
+            ("bgl", "7.1 mmol/L, bgl, 25 Aug 2026, 10:20"),
+        ]
+        for (kind, label) in rows {
+            XCTAssertTrue(row(kind, label, in: app).exists, label)
+        }
+        // Newest first: each row is below the one before it.
+        let tops = rows.map { row($0.0, $0.1, in: app).frame.minY }
+        XCTAssertEqual(tops, tops.sorted())
+        XCTAssertEqual(rowCount(in: app), rows.count)
+    }
+
+    @MainActor
+    func testTheFilterSurvivesARelaunchAndChangesItsControl() {
+        var app = launch(seed: "timeline")
+        let filter = app.buttons["RecordsFilter"]
+        XCTAssertEqual(filter.label, "Filter")
+
+        toggle(["cgm", "Carbs"], in: app)
+
+        XCTAssertEqual(filter.label, "Filter, on")
+        XCTAssertTrue(row("run", in: app).waitForNonExistence(timeout: 5))
+        XCTAssertFalse(row("intake", in: app).exists)
+        XCTAssertFalse(row("cgm", in: app).exists)
+        XCTAssertEqual(rowCount(in: app), 6)
+
+        app.terminate()
+        app = launch(seed: nil, firstLaunch: false)
+        XCTAssertEqual(app.buttons["RecordsFilter"].label, "Filter, on")
+        XCTAssertEqual(rowCount(in: app), 6)
+        XCTAssertFalse(row("run", in: app).exists)
+
+        toggle(["cgm", "Carbs"], in: app)
+        XCTAssertEqual(app.buttons["RecordsFilter"].label, "Filter")
+        XCTAssertTrue(row("run", in: app).waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testARunOpensAndCloses() {
+        let app = launch(seed: "timeline")
+        let run = row("run", in: app)
+        XCTAssertEqual(run.value as? String, "Collapsed")
+
+        run.tap()
+        XCTAssertTrue(row("cgm", "8.0 mmol/L, cgm, 25 Aug 2026, 11:40", in: app).waitForExistence(timeout: 5))
+        XCTAssertEqual(run.value as? String, "Open")
+        XCTAssertTrue(row("cgm", "7.9 mmol/L, cgm, 25 Aug 2026, 11:39", in: app).exists, "listed in place under it")
+
+        run.tap()
+        XCTAssertTrue(row("cgm", "8.0 mmol/L, cgm, 25 Aug 2026, 11:40", in: app).waitForNonExistence(timeout: 5))
+        XCTAssertEqual(run.value as? String, "Collapsed")
+    }
+
+    @MainActor
+    func testWithNothingRecordedThePageShowsNoRecords() {
+        let app = launch(seed: nil)
+        XCTAssertTrue(app.staticTexts["No records"].waitForExistence(timeout: 5))
+        XCTAssertEqual(rowCount(in: app), 0)
+    }
+
+    @MainActor
+    func testWithEveryTypeOfRecordSwitchedOffThePageShowsNoRecords() {
+        let app = launch(seed: "long")
+        toggle(["Carbs"], in: app)
+        XCTAssertTrue(app.staticTexts["No records"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAMealRowPushesMealDetailAndAnUneditableRowOpensNothing() {
+        let app = launch(seed: "timeline")
+        // A `cgm` reading and a reading from a meter are not editable (8.1).
+        for label in ["5.5 mmol/L, cgm, 25 Aug 2026, 10:40", "7.1 mmol/L, bgl, 25 Aug 2026, 10:20"] {
+            app.staticTexts[label].firstMatch.tap()
+            XCTAssertFalse(app.entryPage.waitForExistence(timeout: 1), label)
+        }
+
+        row("meal", in: app).tap()
+        XCTAssertTrue(app.staticTexts["MealDetailPage"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(row("meal", in: app).waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAnEditableRowOpensItsEditorAndClosingItChangesNothing() {
+        let app = launch(seed: "timeline")
+        let editable = [
+            ("intake", "30 g, manual, 25 Aug 2026, 14:00", "carbohydrate"),
+            ("insulin", "12 U, Bolus, 25 Aug 2026, 13:40", "insulin"),
+            ("bgl", "6.2 mmol/L, bgl, 25 Aug 2026, 11:00", "glucose"),
+            ("activity", "Walk 45 min, 25 Aug 2026, 10:50", "activity"),
+        ]
+        for (kind, label, mode) in editable {
+            row(kind, label, in: app).tap()
+            XCTAssertTrue(app.entryPage(mode).waitForExistence(timeout: 5), label)
+            XCTAssertFalse(app.buttons["EntryModeMenu"].exists, "\(mode): no mode menu")
+            XCTAssertFalse(app.buttons["Preset.Chips"].exists, "\(mode): no preset list")
+            XCTAssertFalse(app.buttons["EnterAmount"].exists, "\(mode): no preset list")
+            XCTAssertFalse(app.buttons["EntrySaveAndAddPreset"].exists, "\(mode): no preset action")
+            app.buttons["EntryClose"].tap()
+            XCTAssertTrue(app.entryPage.waitForNonExistence(timeout: 5))
+        }
+
+        // Changed in the editor and closed without saving (8.5).
+        row("insulin", "12 U, Bolus, 25 Aug 2026, 13:40", in: app).tap()
+        XCTAssertTrue(app.keyboards.keys["7"].waitForExistence(timeout: 5))
+        app.keyboards.keys["7"].tap()
+        XCTAssertEqual(app.buttons["EntrySave"].label, "Save 7 U bolus")
+        app.buttons["EntryClose"].tap()
+        XCTAssertTrue(app.entryPage.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(row("insulin", "12 U, Bolus, 25 Aug 2026, 13:40", in: app).exists)
+        XCTAssertEqual(rowCount(in: app), 10)
+    }
+
+    @MainActor
+    func testASavedEditShowsOnItsRowWithNoFurtherAction() {
+        let app = launch(seed: "timeline")
+        row("insulin", "12 U, Bolus, 25 Aug 2026, 13:40", in: app).tap()
+        XCTAssertTrue(app.keyboards.keys["7"].waitForExistence(timeout: 5))
+        app.keyboards.keys["7"].tap()
+        app.buttons["EntrySave"].tap()
+        XCTAssertTrue(app.entryPage.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(row("insulin", "7 U, Bolus, 25 Aug 2026, 13:40", in: app).waitForExistence(timeout: 5))
+        XCTAssertEqual(rowCount(in: app), 10)
+    }
+
+    /// With the list scrolled, a record that arrives above leaves the top row where it is (9.5).
+    @MainActor
+    func testARecordInsertedAboveLeavesTheScrolledListWhereItIs() throws {
+        let app = launch(seed: "long")
+        let list = app.descendants(matching: .any)["RecordsPage"]
+        list.swipeUp()
+        list.swipeUp()
+        // Rows are found by their own text, so each frame is that record's and not a reused cell's.
+        let middle = (1...60).map { intake($0, in: app) }.filter { $0.exists && $0.frame.minY > 250 && $0.frame.maxY < 650 }
+        let top = try XCTUnwrap(middle.first, "a row is showing")
+        let bottom = try XCTUnwrap(middle.last)
+        XCTAssertFalse(intake(1, in: app).isHittableIfExists, "the list is scrolled away from its top")
+        let (topFrame, bottomFrame) = (top.frame, bottom.frame)
+
+        // A preset tap writes an intake at this instant, which is newer than every row.
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "medata://entry/carbohydrate")))
+        XCTAssertTrue(app.buttons["Preset.Chips"].waitForExistence(timeout: 5))
+        app.buttons["Preset.Chips"].tap()
+        XCTAssertTrue(app.entryPage.waitForNonExistence(timeout: 5))
+        sleep(1)
+
+        XCTAssertEqual(top.frame, topFrame)
+        XCTAssertEqual(bottom.frame, bottomFrame)
+
+        // The record did arrive: it is the first row once the list is back at its top.
+        let arrived = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '40 g, quick add'")).firstMatch
+        for _ in 0..<6 where !arrived.isHittableIfExists {
+            list.swipeDown(velocity: .fast)
+        }
+        XCTAssertTrue(arrived.exists)
+        XCTAssertLessThan(arrived.frame.minY, intake(1, in: app).frame.minY)
+    }
+
+    // MARK: Helpers
+
+    /// Launches on the Records tab. A first launch clears the stored settings, the filter with them.
+    @MainActor
+    private func launch(seed: String?, firstLaunch: Bool = true) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["MEDATA_DIRECTORY"] = directory
+        app.launchEnvironment["MEDATA_SEED"] = seed
+        app.launchEnvironment["MEDATA_RESET_DEFAULTS"] = firstLaunch ? "1" : nil
+        app.launch()
+        app.tabBars.buttons["Records"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["RecordsPage"].waitForExistence(timeout: 10))
+        return app
+    }
+
+    /// The row of one kind (`meal`, `intake`, `insulin`, `activity`, `bgl`, `cgm` or `run`), with
+    /// this label where one is given.
+    @MainActor
+    private func row(_ kind: String, _ label: String? = nil, in app: XCUIApplication) -> XCUIElement {
+        let rows = app.descendants(matching: .any).matching(identifier: "RecordRow.\(kind)")
+        guard let label else { return rows.firstMatch }
+        return rows.matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    /// The `long` set's intake of `grams`.
+    @MainActor
+    private func intake(_ grams: Int, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(grams) g, manual")).firstMatch
+    }
+
+    @MainActor
+    private func rowCount(in app: XCUIApplication) -> Int {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'RecordRow.'")).count
+    }
+
+    /// Switches filter items on or off. The menu lists all six; a tap outside closes it. A tap
+    /// made while the menu is still opening can land on another item, so each waits for it to settle.
+    @MainActor
+    private func toggle(_ titles: [String], in app: XCUIApplication) {
+        for title in titles {
+            if !app.buttons[title].exists {
+                app.buttons["RecordsFilter"].tap()
+            }
+            for item in ["Meals", "Carbs", "Insulin", "bgl", "cgm", "Activity"] {
+                XCTAssertTrue(app.buttons[item].waitForExistence(timeout: 5), item)
+            }
+            let item = app.buttons[title]
+            var frame = CGRect.null
+            while item.frame != frame {
+                frame = item.frame
+                Thread.sleep(forTimeInterval: 0.3)
+            }
+            item.tap()
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        if app.buttons["Activity"].exists {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65)).tap()
+        }
+        XCTAssertTrue(app.buttons["Activity"].waitForNonExistence(timeout: 5))
+    }
+}
+
+private extension XCUIElement {
+    @MainActor var isHittableIfExists: Bool { exists && isHittable }
+}

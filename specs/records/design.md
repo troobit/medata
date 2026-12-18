@@ -261,10 +261,10 @@ public enum Timeline {
 | Open runs | `RecordsModel.opened` is a set of reading `seq`s, in memory only. Opening a run inserts every reading in it; closing removes every reading in it. A run is open when any of its readings is in the set, so it stays open as readings join it and each part stays open when it splits. | 9.4 |
 | Row identity | A row is identified by its table and `seq`; a run by the `seq` of its oldest reading, which does not change as newer readings join. | 9.4, 9.5 |
 | Changes | On an `EventChange`, the model reloads each loaded day the span touches, and loads a touched day that lies between its newest and oldest loaded days or is newer than all of them. Rows are rebuilt for those days only. | 1.4, 9.5 |
-| Scroll position | The list is a SwiftUI `List` with a bound `ScrollPosition`. When rows are inserted above the topmost visible row, the model re-applies that row's id at the top anchor in the same update, without animation. A removed top row is not restored. | 9.5 |
+| Scroll position | The list is `Records/TimelineList`, a `UICollectionView` list in a representable whose cells host the SwiftUI rows; a SwiftUI `List` moves its visible rows down by the height of rows inserted above them. Before it applies new rows, the list notes the topmost visible row and how far it is below the content offset; after applying them without animation it sets the content offset so that row is where it was. At the top of the list, and where the top row was removed, nothing is restored. The cells do not inherit the SwiftUI environment, so a row acts through closures. | 9.5 |
 | Filter | `UserDefaults` key `records.filterOff` holds the streams switched off, so the first use has all six on. A change rebuilds every day page. The filter control uses the filled variant of its symbol while the set is not empty. | 9.2 |
 | Rows | `RecordRow` takes `EventText.valueLine(event)` and the date and time. A meal's carbohydrate total is the event's `value`; its plate mass and markers are the `detail` keys estimation writes. A reading's value uses glucose's shared status-colour element; a run row uses none. | 9.1, 9.9 |
-| Taps | By row case: a meal pushes `MealDetail/`; an event or reading with `isEditable` opens the editor; a run toggles; anything else has no action. | 9.6 |
+| Taps | By row case: a meal appends its id to the page's navigation path, which pushes `MealDetail/`; an event or reading with `isEditable` opens the editor; a run toggles; anything else has no action. | 9.6 |
 | Empty | `ContentUnavailableView` titled `No records` when the first load builds no row. | 9.7 |
 
 ### Deletion
@@ -299,7 +299,7 @@ Every deletion in the app, of one record or of all, is `RecordDeletion.delete`; 
 
 | Topic | Design | Criteria |
 | --- | --- | --- |
-| Swipe | `.swipeActions(allowsFullSwipe: false)` with a destructive `Delete` on `record` and `reading` rows; none on `run` rows. The tap deletes `.rows` holding that one `seq`. | 10.1 |
+| Swipe | The list configuration's trailing swipe actions, with `performsFirstActionWithFullSwipe` false: a destructive `Delete` on `record` and `reading` rows; none on `run` rows. The tap deletes `.rows` holding that one `seq`. | 10.1 |
 | Marks | `RecordsModel.marks` is `[Stream: Set<Int64>]`; the stream says which table a `seq` is in. Marking a run inserts the `seq`s it holds at that moment. `Select All` reads the `seq`s of each listed stream from its index. Switching a stream off removes its entry. `Delete (n)` shows the total and deletes `.rows` of the union. | 10.2, 10.3 |
 | Date count | `DeleteByDate` turns the two dates into `[start of the first day, start of the day after the last)` with the Medata calendar, reads `highWater`, and shows `count(.dates(from:to:upTo:))`. Each date change cancels the count in flight. | 10.4, 10.12 |
 | All | `Delete All Records…` reads `highWater` and shows `count(.all(upTo:))`. | 10.5 |
@@ -470,7 +470,6 @@ The schema function creates the two tables and three indices. Presets are not in
 
 ## Risks and Assumptions
 
-- Risk: `List` does not hold the topmost visible row in place when rows are inserted above it, and re-applying `ScrollPosition` shifts it by part of a row | Verify: the first timeline task inserts rows above a scrolled list on the simulator | If wrong: the timeline's list is a `UICollectionView` list in a representable, which corrects its content offset by the inserted height.
 - Risk: deleting 1,000,000 readings and 20,000 events through their cascades, with freed pages overwritten, takes more than 3 seconds on the phone. A model of this schema took 1.5 to 1.65 s on two Macs, about 1.0 s of it the readings | Verify: the delete-all device check below | If wrong: the bound of 10.12 is put to the owner with the measured time; no second delete path is added.
 - Risk: drawing a 45,000-element `Path` and the chart beneath it exceeds 300 ms on the phone | Verify: the Graph device check below | If wrong: the path is rendered once per data change into a `Canvas` with `drawingGroup`, still one element per reading.
 - Risk: `NSFileCoordinator` cannot produce an archive above 4 GB, or takes minutes for a large `meals/` | Verify: a package test zips a 5 GB staging folder on the Mac and opens it with `unzip` | If wrong: the archive is written by a zip library added to `MedataKit` in the platform design's module table.

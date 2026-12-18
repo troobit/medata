@@ -4,6 +4,13 @@
 
 ### Added
 
+- Timeline day pages in `Records`: `Calendar.medata(zone:)`, `EventLog.latestListedTime` and `timelineDay`, and `Timeline.rows`, which lists a local day newest first and collapses each stretch of two or more `cgm` readings into a run that stays open while any reading the user opened is in it (records 1.6, 9.1, 9.3, 9.4).
+- `EventText.valueLine` for each record type, a reading and a run, and `EventText.dateTime` in `en_IE` (`25 Aug 2026, 14:32`).
+- The Records page: every record newest first with its symbol, value line and date and time; a filter menu by type kept under `records.filterOff`; runs that open and close in place; the empty state `No records`; a meal row pushes meal detail, a placeholder until estimation, and an editable row opens its editor (records 8.1, 9.1–9.7).
+- A record that arrives or changes shows on Records with no action, and the topmost visible row stays where it is while the list is scrolled away from its top. The list is a `UICollectionView` list, since a SwiftUI `List` moved the visible rows (records 1.4, 9.5).
+- `RecordRow` in `Shared/Components`, for Records and the Graph's Day list.
+- `MEDATA_SEED` for Debug builds, which writes a set of records at launch for the UI tests.
+- Package tests for day pages, paging, runs and their query plans; model tests for `RecordsModel`; UI tests for the Records page, the editor and the scroll position.
 - `HandEntry` in `Records`: the one place the ranges of hand entry are checked. It builds the draft for a carbohydrate intake, an insulin dose, a glucose reading and an activity, and refuses a value outside its range or a time later than the present moment (records 2.2, 3.2, 5.1, 6.1, 7.1–7.4).
 - `HandEntry.edit`, `isEditable` on events and readings, and `EventLog.lastManualActivityKind`: an edit keeps a record's identity, mark and other modules' `detail` keys, and an insulin dose keeps its product name unless its kind changes (records 7.2, 8.1–8.4).
 - `NumberEntry` in `Records` and `NumberField` in `Shared/Components`: digits enter from the right against fixed decimal places, an empty field is not a typed `0`, the first key replaces a prefilled value and a digit past the maximum is discarded (records 2.3–2.5).
@@ -11,7 +18,7 @@
 - `ExportSetting` in `Platform`, so each module can supply the settings it keeps outside the database to the export.
 - The entry sheet: the preset list, the carbohydrate, insulin, glucose and activity forms and the menu that switches between them, each with the record's time and a save control labelled with what it writes (`Save 62 g`, `Save 12 U bolus`, `Save 6.2 mmol/L`, `Save Walk 45 min`) and disabled until the values can be stored (records 2.1, 2.6, 2.7, 3.1, 3.3, 5.3).
 - A tap on a preset writes a `quick add` intake and closes the sheet; `Save 62 g and add preset` asks for a name and saves both; presets are added, changed and deleted from the list through the preset editor (records 3.4, 4.3, 4.4).
-- The entry sheet's editor of a stored record, with no mode menu, preset list or preset action; the Records page will open it (records 8.1).
+- The entry sheet's editor of a stored record, with no mode menu, preset list or preset action (records 8.1).
 - Package tests for hand entry, editing, number entry (with a seeded property test) and presets; model tests and UI tests for the entry sheet.
 - The `Records` module with the `event` and `reading` tables and their three indices, registered as the first schema in `MedataKit` (records 1.1, 1.2).
 - `EventLog` in `Records`: inserts, updates and reads of events and readings inside the caller's transaction, with times floored to the millisecond, the device's time zone and offset kept from the write, identities stored as text, and `detail` keys it does not know kept through an update (records 1.3, 1.7).

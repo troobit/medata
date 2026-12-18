@@ -32,13 +32,13 @@ final class QuickActionTests: XCTestCase {
         app.launch()
         for (action, shown) in actions {
             app.tabBars.buttons["Records"].tap()
-            XCTAssertTrue(app.staticTexts["RecordsPage"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.descendants(matching: .any)["RecordsPage"].waitForExistence(timeout: 5))
             choose(action)
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), action)
             app.expect(shown, after: action)
             app.close(shown)
             XCTAssertTrue(app.tabBars.buttons["Records"].isSelected, "after \(action) the tab is Records")
-            XCTAssertTrue(app.staticTexts["RecordsPage"].exists)
+            XCTAssertTrue(app.descendants(matching: .any)["RecordsPage"].exists)
         }
     }
 

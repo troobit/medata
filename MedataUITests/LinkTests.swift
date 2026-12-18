@@ -36,13 +36,13 @@ final class LinkTests: XCTestCase {
         app.launch()
         for (link, shown) in links {
             app.tabBars.buttons["Records"].tap()
-            XCTAssertTrue(app.staticTexts["RecordsPage"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.descendants(matching: .any)["RecordsPage"].waitForExistence(timeout: 5))
             try open(link, whileRunning: app)
             app.expect(shown, after: link)
             app.close(shown)
             let tab = shown == .graph ? "Graph" : "Records"
             XCTAssertTrue(app.tabBars.buttons[tab].isSelected, "after \(link) the tab is \(tab)")
-            XCTAssertTrue(app.staticTexts["\(tab)Page"].exists)
+            XCTAssertTrue(app.descendants(matching: .any)["\(tab)Page"].exists)
         }
     }
 
@@ -65,7 +65,7 @@ final class LinkTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         app.tabBars.buttons["Records"].tap()
-        XCTAssertTrue(app.staticTexts["RecordsPage"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["RecordsPage"].waitForExistence(timeout: 5))
 
         try open("medata://capture", whileRunning: app)
         app.expect(.capture, after: "capture")

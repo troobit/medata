@@ -35,7 +35,7 @@ The starting point for every UI element: the [Apple iOS 27 UI Kit](https://www.s
 | Food search (`All foods`) | `Toolbars/Search - Bottom`, `Text Fields` | `.searchable` |
 | Number entry (glucose, insulin, carbohydrate, grams) | `Keyboard/iPhone/Key Pad` | `TextField` with the number pad and fixed-decimal formatting |
 | Back-dating, `Delete by Date…` | `Date and Time Pickers/Compact Picker` | `DatePicker` with `.compact` |
-| Lists (Records, Settings, About, change-food sheet, Graph options, Intake presets) | `Lists/Rows`, `Header`, `Footer`, `Rows with Swipe Actions` | `List`, `Section`, `.swipeActions` |
+| Lists (Settings, About, change-food sheet, Graph options, Intake presets) | `Lists/Rows`, `Header`, `Footer`, `Rows with Swipe Actions` | `List`, `Section`, `.swipeActions` |
 | Food rows (review, meal detail) | `Lists/Rows`, `Stepper`, `Rows with Swipe Actions` | `List` row: tap opens the change-food sheet; `Stepper`; swipe to `Remove` |
 | Accessory signals (calibration, liquid, unknown region, degraded) | `Lists/Rows` (symbol + label) | `Label` rows in their own `Section` |
 | Dose pill | `Buttons/Small/Glass Prominent`, tinted by tier | `.buttonStyle(.glassProminent)` with `.tint` |
@@ -65,6 +65,7 @@ The kit's text styles only; the role-to-style map is in `MASTER.md`. Big numbers
 | Photo outlines and numbered badges | `Canvas` / `Path` | No kit equivalent |
 | Estimating mark | The brand's three-stroke mark, animated ([platform 9.6](../requirements.md#9.6)) | Brand; every other wait uses the system spinner |
 | Graph chart | Swift Charts | Apple framework; the kit has no charts |
+| Records timeline list | `UICollectionView` list (plain) hosting SwiftUI rows | A SwiftUI `List` moves the visible rows when a record arrives above them ([records 9.5](../../records/requirements.md#9.5)); it looks and behaves as `Lists/Rows` |
 
 ## Shared elements
 

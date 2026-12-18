@@ -35,10 +35,71 @@ public enum EventText {
 
     /// An activity kind as it is shown: `Walk`, `Water polo`.
     public static func activityKind(_ kind: String) -> String {
-        kind.prefix(1).uppercased() + kind.dropFirst()
+        capitalised(kind)
+    }
+
+    /// What a row shows for a record: its value, and the word beside it where the type has one.
+    public struct ValueLine: Equatable, Sendable {
+        public let value: String
+        public let note: String?
+    }
+
+    /// An event's value line (records 9.1): `47 g carbs · ≈ 214 g`, `30 g` with `manual`,
+    /// `12 U` with `Bolus`, `Walk 45 min`. A meal's markers are estimation's to draw.
+    public static func valueLine(_ event: Event) -> ValueLine {
+        let whole = event.value.map { String(Int($0)) }
+        switch event.type {
+        case .meal:
+            var parts = whole.map { ["\($0) g carbs"] } ?? []
+            if case .number(let plate) = event.detail["plate_g"] {
+                parts.append("≈ \(Int(plate)) g")
+            }
+            return ValueLine(value: parts.isEmpty ? "Meal" : parts.joined(separator: " · "), note: nil)
+        case .intake:
+            return ValueLine(value: intakeAmount(carbs: Int(event.value ?? 0), alcohol: event.alcohol), note: event.mark)
+        case .insulin:
+            return ValueLine(value: "\(whole ?? "0") U", note: event.kind.map(capitalised))
+        case .activity:
+            let kind = capitalised(event.kind ?? "")
+            return ValueLine(value: whole.map { "\(kind) \($0) min" } ?? kind, note: nil)
+        default:
+            return ValueLine(value: whole ?? "", note: event.kind)
+        }
+    }
+
+    /// A reading's value line: `6.2 mmol/L` with `cgm` or `bgl`.
+    public static func valueLine(_ reading: Reading) -> ValueLine {
+        ValueLine(value: "\(oneDecimal(reading.value)) mmol/L", note: reading.kind)
+    }
+
+    /// A collapsed run's line: `cgm · 31 readings`.
+    public static func valueLine(_ run: Run) -> ValueLine {
+        ValueLine(value: "cgm · \(run.count) readings", note: nil)
+    }
+
+    /// A date and time as every surface shows one: `25 Aug 2026, 14:32` (records 1.3).
+    public static func dateTime(_ date: Date, zone: TimeZone = .current) -> String {
+        let style = Date.FormatStyle(locale: locale, timeZone: zone)
+        return "\(date.formatted(style.day().month(.abbreviated).year())), \(time(date, zone: zone))"
+    }
+
+    /// A time of day: `14:32`.
+    static func time(_ date: Date, zone: TimeZone = .current) -> String {
+        date.formatted(Date.FormatStyle(locale: locale, timeZone: zone).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+    }
+
+    /// A run's date with its first and last times: `25 Aug 2026, 11:10 – 13:35`.
+    public static func dateTimes(of run: Run, zone: TimeZone = .current) -> String {
+        "\(dateTime(run.first, zone: zone)) – \(time(run.last, zone: zone))"
+    }
+
+    private static let locale = Locale(identifier: "en_IE")
+
+    private static func capitalised(_ word: String) -> String {
+        word.prefix(1).uppercased() + word.dropFirst()
     }
 
     private static func oneDecimal(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "en_IE")))
+        value.formatted(.number.precision(.fractionLength(1)).locale(locale))
     }
 }

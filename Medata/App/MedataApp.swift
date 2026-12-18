@@ -39,6 +39,11 @@ struct MedataApp: App {
             storage = nil
         }
         eventLog = storage.map { EventLog(storage: $0) }
+        #if DEBUG
+        if let storage, let eventLog, let seed = ProcessInfo.processInfo.environment["MEDATA_SEED"] {
+            DebugSeed.run(seed, storage: storage, log: eventLog)
+        }
+        #endif
         artefacts = ArtefactStore(directory: directory)
         self.developerMode = developerMode
 

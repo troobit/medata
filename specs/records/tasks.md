@@ -106,36 +106,36 @@ references:
 
 ## Timeline
 
-- [ ] 6. Timeline days and runs <!-- id:j3fc19x -->
+- [x] 6. Timeline days and runs <!-- id:j3fc19x -->
   - Blocked-by: j3fc19i (Schema and the event log)
   - Stream: 1
   - Requirements: [1.6](requirements.md#1.6), [9.1](requirements.md#9.1), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.8](requirements.md#9.8)
-  - [ ] 6.1. Write tests for day pages and `Timeline.rows` <!-- id:j3fc19y -->
+  - [x] 6.1. Write tests for day pages and `Timeline.rows` <!-- id:j3fc19y -->
     - Runs are `cgm` only: they break at any other listed record, at a `bgl` reading and at midnight; the same data with that record's stream off gives one run; a lone reading is not a run.
     - Same-instant ordering; open state follows readings through a join and a split; paging skips days with nothing listed; a clock-change day.
     - `EXPLAIN QUERY PLAN` for the paging seek and both day reads names `event_stream_time` and `reading_kind_time`, with no table scan and no temporary b-tree.
     - Blocked-by: j3fc19i (Schema and the event log)
     - Stream: 1
     - Requirements: [1.6](requirements.md#1.6), [9.1](requirements.md#9.1), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.8](requirements.md#9.8)
-  - [ ] 6.2. Implement `latestListedTime`, `timelineDay` and `Timeline.rows` <!-- id:j3fc19z -->
+  - [x] 6.2. Implement `latestListedTime`, `timelineDay` and `Timeline.rows` <!-- id:j3fc19z -->
     - `Calendar.medata(zone:)` is added here, as the only calendar Records uses.
     - Blocked-by: j3fc19y (Write tests for day pages and `Timeline.rows`)
     - Stream: 1
     - Requirements: [1.6](requirements.md#1.6), [9.1](requirements.md#9.1), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.8](requirements.md#9.8)
 
-- [ ] 7. Records page <!-- id:j3fc1a0 -->
+- [x] 7. Records page <!-- id:j3fc1a0 -->
   - Resolves the design's risk that `List` does not hold the topmost visible row: the scroll-position test below is written first, and a `UICollectionView` list in a representable replaces `List` if it fails.
   - Blocked-by: j3fc19u (Entry sheet), j3fc19x (Timeline days and runs)
   - Stream: 1
   - Requirements: [1.4](requirements.md#1.4), [9.2](requirements.md#9.2), [9.5](requirements.md#9.5), [9.6](requirements.md#9.6), [9.7](requirements.md#9.7), [9.9](requirements.md#9.9)
-  - [ ] 7.1. Write tests for `RecordsModel` and the Records page <!-- id:j3fc1a1 -->
+  - [x] 7.1. Write tests for `RecordsModel` and the Records page <!-- id:j3fc1a1 -->
     - Model: an `EventChange` reloads only the loaded days its span touches; the filter persists under `records.filterOff` and rebuilds every day page.
     - UI: rows and value lines per type; the filter survives a relaunch and changes the control's symbol; a run opens and closes; the empty state `No records`; a meal row pushes meal detail (a placeholder until estimation); an editable row opens the editor, which shows no mode menu, preset list or preset action; closing it changes nothing.
     - Scroll position: with the list scrolled, a record inserted above leaves the top row's frame unchanged.
     - Blocked-by: j3fc19u (Entry sheet), j3fc19x (Timeline days and runs)
     - Stream: 1
     - Requirements: [1.4](requirements.md#1.4), [9.2](requirements.md#9.2), [9.5](requirements.md#9.5), [9.6](requirements.md#9.6), [9.7](requirements.md#9.7), [9.9](requirements.md#9.9)
-  - [ ] 7.2. Implement `Records/`, `RecordsModel` and `RecordRow` <!-- id:j3fc1a2 -->
+  - [x] 7.2. Implement `Records/`, `RecordsModel` and `RecordRow` <!-- id:j3fc1a2 -->
     - `RecordRow` in `Shared/Components/`, taking `EventText.valueLine` and the date and time; a reading's value takes glucose's status-colour element through a closure, uncoloured until glucose exists.
     - Blocked-by: j3fc1a1 (Write tests for `RecordsModel` and the Records page)
     - Stream: 1
