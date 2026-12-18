@@ -4,6 +4,7 @@
 
 ### Added
 
+- `docs/running-in-xcode.md`: how to open, run, test and compare the tagged builds of a spec (`<spec>-<model>`, `<spec>-merge`) in Xcode.
 - The Capture and Log dose launchers, App Intents in `Launchers` that run in the app in the foreground and open their destination as the matching link does; and `LogCarbsIntent`, which opens the intake presets for the glucose widget's `Carbs` button and is not offered to Shortcuts or Spotlight (platform 7.1, 7.2).
 - Capture and Log dose in Siri, Spotlight and Shortcuts, through an `AppShortcutsProvider`.
 - App-icon quick actions for Capture and Log dose; `SceneDelegate` opens them from a cold start and with the app running.
