@@ -4,6 +4,11 @@
 
 ### Added
 
+- The `Records` module with the `event` and `reading` tables and their three indices, registered as the first schema in `MedataKit` (records 1.1, 1.2).
+- `EventLog` in `Records`: inserts, updates and reads of events and readings inside the caller's transaction, with times floored to the millisecond, the device's time zone and offset kept from the write, identities stored as text, and `detail` keys it does not know kept through an update (records 1.3, 1.7).
+- `EventLog.changes()`: one `EventChange` per committed transaction, naming the streams and the span of times it touched; a rolled-back transaction sends none (records 1.4, 1.5).
+- `MedataApp` creates the one `EventLog` at start-up.
+- Package tests for the Records schema, `EventLog` and its changes.
 - `docs/running-in-xcode.md`: how to open, run, test and compare the tagged builds of a spec (`<spec>-<model>`, `<spec>-merge`) in Xcode.
 - The Capture and Log dose launchers, App Intents in `Launchers` that run in the app in the foreground and open their destination as the matching link does; and `LogCarbsIntent`, which opens the intake presets for the glucose widget's `Carbs` button and is not offered to Shortcuts or Spotlight (platform 7.1, 7.2).
 - Capture and Log dose in Siri, Spotlight and Shortcuts, through an `AppShortcutsProvider`.

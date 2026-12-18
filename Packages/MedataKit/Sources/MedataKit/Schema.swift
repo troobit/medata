@@ -1,7 +1,8 @@
 import GRDB
+import Records
 
 /// Every module's schema function, which `Storage` runs as its one migration (platform design,
-/// Storage). Each module that defines tables adds its function here; records adds the first.
+/// Storage). Each module that defines tables adds its function here.
 public enum Schema {
-    public static let all: [@Sendable (Database) throws -> Void] = []
+    public static let all: [@Sendable (Database) throws -> Void] = [EventLog.schema]
 }

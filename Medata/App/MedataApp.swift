@@ -3,6 +3,7 @@ import Foundation
 import MedataKit
 import Navigation
 import Platform
+import Records
 import SwiftUI
 
 @main
@@ -17,6 +18,9 @@ struct MedataApp: App {
     /// Nil when the database could not be opened. Nothing is then written, and the app shows only
     /// that it could not open its data (platform design, Error Handling).
     private let storage: Storage?
+    /// The one event log, given to every writer of events and readings (records design, Data flow).
+    /// Nil when `storage` is.
+    private let eventLog: EventLog?
     private let artefacts: ArtefactStore
 
     /// Everything is created here, not in a scene, so it exists for background launches.
@@ -34,6 +38,7 @@ struct MedataApp: App {
             log.error("storage_open_failed", .code("\(error.domain).\(error.code)"))
             storage = nil
         }
+        eventLog = storage.map { EventLog(storage: $0) }
         artefacts = ArtefactStore(directory: directory)
         self.developerMode = developerMode
 

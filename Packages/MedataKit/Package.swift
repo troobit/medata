@@ -9,6 +9,7 @@ let package = Package(
     platforms: [.iOS(.v27), .macOS(.v27)],
     products: [
         .library(name: "Platform", targets: ["Platform"]),
+        .library(name: "Records", targets: ["Records"]),
         .library(name: "Tokens", targets: ["Tokens"]),
         .library(name: "Navigation", targets: ["Navigation"]),
         .library(name: "Launchers", targets: ["Launchers"]),
@@ -20,6 +21,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "Platform", dependencies: [.product(name: "GRDB", package: "GRDB.swift")]),
+        .target(name: "Records", dependencies: ["Platform", .product(name: "GRDB", package: "GRDB.swift")]),
         .target(name: "Tokens"),
         .target(name: "Navigation"),
         .target(name: "Launchers", dependencies: ["Navigation"]),
@@ -27,11 +29,12 @@ let package = Package(
         .target(
             name: "MedataKit",
             dependencies: [
-                "Platform", "Tokens", "Navigation", "Launchers", "WidgetShared",
+                "Platform", "Records", "Tokens", "Navigation", "Launchers", "WidgetShared",
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
         .testTarget(name: "PlatformTests", dependencies: ["Platform"]),
+        .testTarget(name: "RecordsTests", dependencies: ["Records", "Platform"]),
         .testTarget(name: "TokensTests", dependencies: ["Tokens"]),
         .testTarget(name: "NavigationTests", dependencies: ["Navigation"]),
         .testTarget(name: "LaunchersTests", dependencies: ["Launchers", "Navigation"]),
