@@ -1,0 +1,79 @@
+import Platform
+import SwiftUI
+
+/// Settings' top level (platform 8.1): rows that open a page, and Export, which performs one action.
+struct SettingsPage: View {
+    @Environment(DeveloperMode.self) private var developerMode
+
+    var body: some View {
+        NavigationStack {
+            List(Row.shown(developerMode: developerMode.isOn), id: \.self, rowContent: row)
+                .accessibilityIdentifier("SettingsPage")
+                .navigationTitle("Settings")
+                .navigationDestination(for: Row.self) { $0.page }
+        }
+    }
+
+    private func row(_ row: Row) -> some View {
+        Group {
+            if row == .export {
+                // The records spec supplies the export; until then the row does nothing.
+                Button(row.title) {}
+                    .disabled(true)
+            } else {
+                NavigationLink(row.title, value: row)
+            }
+        }
+        .accessibilityIdentifier(row.identifier)
+    }
+
+    /// The table of rows, in the order shown.
+    enum Row: String, CaseIterable, Hashable {
+        case glucose, capture, insulin, remoteEstimation, export, about, developer, estimationLog, benchmark
+
+        /// The row's accessibility identifier, `SettingsRow.<case>`, which the UI tests find it by.
+        var identifier: String {
+            "SettingsRow.\(rawValue)"
+        }
+
+        /// The rows shown; Estimation log and Benchmark only while developer mode is on (4.5, 4.6).
+        static func shown(developerMode: Bool) -> [Row] {
+            allCases.filter { developerMode || !$0.isDeveloperTool }
+        }
+
+        var title: String {
+            switch self {
+            case .glucose: "Glucose"
+            case .capture: "Capture"
+            case .insulin: "Insulin"
+            case .remoteEstimation: "Remote estimation"
+            case .export: "Export"
+            case .about: "About"
+            case .developer: "Developer"
+            case .estimationLog: "Estimation log"
+            case .benchmark: "Benchmark"
+            }
+        }
+
+        private var isDeveloperTool: Bool {
+            self == .estimationLog || self == .benchmark
+        }
+
+        @ViewBuilder
+        var page: some View {
+            switch self {
+            case .glucose: GlucoseSettingsPage()
+            case .capture: CaptureSettingsPage()
+            case .insulin: InsulinSettingsPage()
+            case .remoteEstimation: RemoteEstimationSettingsPage()
+            case .export: EmptyView()
+            // Training and estimation supply the licence records and the remote status; until then
+            // there are none and remote estimation is off.
+            case .about: AboutPage(modelLicences: [], foodDatabaseLicences: [], remoteEstimation: .off)
+            case .developer: DeveloperPage()
+            case .estimationLog: EstimationLogPage()
+            case .benchmark: BenchmarkPage()
+            }
+        }
+    }
+}

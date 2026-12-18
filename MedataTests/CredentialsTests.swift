@@ -1,0 +1,29 @@
+import Foundation
+import Testing
+@testable import Platform
+
+/// `Credentials` against the simulator's Keychain, with the app's entitlements (platform 3.1–3.3).
+/// `CredentialKey` has no case yet, so the tests use the entry points that take an account name.
+struct CredentialsTests {
+    private let credentials = Credentials()
+    private let account = "CredentialsTests-\(UUID())"
+
+    @Test func setGetOverwriteAndDelete() throws {
+        try credentials.set("first", account: account)
+        #expect(try credentials.get(account: account) == "first")
+
+        try credentials.set("second", account: account)
+        #expect(try credentials.get(account: account) == "second")
+
+        try credentials.delete(account: account)
+        #expect(try credentials.get(account: account) == nil)
+    }
+
+    @Test func getOfAMissingKeyGivesNil() throws {
+        #expect(try credentials.get(account: account) == nil)
+    }
+
+    @Test func deleteOfAMissingKeySucceeds() throws {
+        try credentials.delete(account: account)
+    }
+}

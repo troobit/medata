@@ -1,0 +1,29 @@
+// Debug: simulator and interface work (specs/platform/design.md, Build).
+// The shared settings at the top are repeated in Release.xcconfig; change both together.
+
+// Toolchain: the newest the current Xcode offers, as in Packages/MedataKit/Package.swift
+SDKROOT = iphoneos
+IPHONEOS_DEPLOYMENT_TARGET = 27.0
+TARGETED_DEVICE_FAMILY = 1
+SWIFT_VERSION = 6.0
+SWIFT_STRICT_CONCURRENCY = complete
+ALWAYS_SEARCH_USER_PATHS = NO
+
+// The widget extension is signed before it is copied into the app, so the copy cannot strip it
+COPY_PHASE_STRIP = NO
+
+// The lint and stamp scripts read the source tree and .git
+ENABLE_USER_SCRIPT_SANDBOXING = NO
+
+// Signing and identifiers
+DEVELOPMENT_TEAM = 6G974YC4Z2
+CODE_SIGN_STYLE = Automatic
+MEDATA_BUNDLE_ID = rtob.MeData
+
+// Debug only
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG $(inherited)
+SWIFT_OPTIMIZATION_LEVEL = -Onone
+GCC_OPTIMIZATION_LEVEL = 0
+ONLY_ACTIVE_ARCH = YES
+ENABLE_TESTABILITY = YES
+DEBUG_INFORMATION_FORMAT = dwarf

@@ -1,0 +1,39 @@
+import Foundation
+import Testing
+@testable import Platform
+
+/// The lines `Log` writes to the system log (platform 2.5, 5.2). The rendered line is tested, not
+/// the system log.
+struct LogTests {
+    private static let id = UUID(uuidString: "6F9619FF-8B86-D011-B42D-00C04FC964FF")!
+
+    @Test(arguments: [
+        (LogField.id(id), "id=6F9619FF-8B86-D011-B42D-00C04FC964FF"),
+        (.count(3), "count=3"),
+        (.ms(1250), "ms=1250"),
+        (.flag(true), "flag=true"),
+        (.flag(false), "flag=false"),
+        (.code("healthKit"), "code=healthKit"),
+    ])
+    func eachFieldRendersAsKeyEqualsValue(field: LogField, rendered: String) {
+        #expect(Log.line("ingest", [field]) == "event=ingest \(rendered)")
+    }
+
+    @Test func fieldsFollowTheEventInOrder() {
+        #expect(Log.line("ingest", [.code("sensor"), .count(2), .ms(40)]) == "event=ingest code=sensor count=2 ms=40")
+    }
+
+    @Test func anEventWithNoFieldsIsTheEventAlone() {
+        #expect(Log.line("dose_read_failed", []) == "event=dose_read_failed")
+    }
+
+    @Test func theLaunchLineCarriesTheStampConfigurationModelSourceAndDeveloperMode() {
+        let line = Log.launchLine(stamp: "1237df8-dirty-20261217-093000", configuration: "Debug", stubModels: true, developerMode: false)
+        #expect(line == "event=launch stamp=1237df8-dirty-20261217-093000 configuration=Debug model_source=stub developer_mode=false")
+    }
+
+    @Test func theLaunchLineNamesBundledModelsModel() {
+        let line = Log.launchLine(stamp: "1237df8-20261217-093000", configuration: "Release", stubModels: false, developerMode: true)
+        #expect(line == "event=launch stamp=1237df8-20261217-093000 configuration=Release model_source=model developer_mode=true")
+    }
+}

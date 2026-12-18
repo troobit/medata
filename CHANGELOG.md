@@ -4,6 +4,48 @@
 
 ### Added
 
+- `docs/running-in-xcode.md`: how to open, run, test and compare the tagged builds of a spec (`<spec>-<model>`, `<spec>-merge`) in Xcode.
+- The Capture and Log dose launchers, App Intents in `Launchers` that run in the app in the foreground and open their destination as the matching link does; and `LogCarbsIntent`, which opens the intake presets for the glucose widget's `Carbs` button and is not offered to Shortcuts or Spotlight (platform 7.1, 7.2).
+- Capture and Log dose in Siri, Spotlight and Shortcuts, through an `AppShortcutsProvider`.
+- App-icon quick actions for Capture and Log dose; `SceneDelegate` opens them from a cold start and with the app running.
+- The `MedataWidgets` extension with Capture and Log dose controls for Control Centre and the Lock Screen. It has its own Info.plist with the build stamp, the lint phase, and the app's App Group and Keychain access group.
+- Package tests for each launcher's destination, unit tests that every intent runs in the app in the foreground, and UI tests for each quick action from a cold and a warm start.
+- The Settings list: Glucose, Capture, Insulin, Remote estimation, Export, About and Developer, with Estimation log and Benchmark while developer mode is on; the rows follow the switch without a relaunch. Export is disabled until records supplies it, and the pages other specs own are empty at their inventory paths (platform 8.1).
+- The Developer page: the Developer mode switch, the size of what developer mode has collected and `Delete collected data` behind a confirmation, shown with the switch on or off, and an empty slot for training's and estimation's developer settings (platform 4.4–4.8).
+- The About page: one attribution per data source, taken only from the licence records supplied and shown in full, with `Model — licence not recorded` or `Food database — licence not recorded` for a record without a licence; the method paragraph; `Not a medical device`; the processing line, on-device or naming the remote provider and model; and the build stamp (platform 8.2–8.4).
+- `LicenceRecord` and `RemoteEstimationStatus` in `Platform`. `LicenceRecord` decodes the record training's tools write; About gets no records and remote estimation off until training and estimation supply them.
+- `MEDATA_RESET_DEFAULTS`, which makes a Debug build start with no stored settings, as on a first launch, for the UI tests.
+- UI tests for the Settings rows, the Developer page and About, unit tests for About's wording, and package tests for decoding licence records.
+- The `Tokens` module, mirroring `visual/MASTER.md`: colour tokens, text styles by role, the 4–48 pt spacing scale and the motion durations; tokens built on UIKit system colours build for iOS only (platform 9.1).
+- `SaveButton` in `Shared/Components`: prominent glass tinted with the accent, disabled from the press until the surface has closed, success feedback and then dismissal only once the write returns, and `Couldn't save` beneath it when the write throws (platform 6.14–6.16, 9.5).
+- The shared `.wide` and `.wideProminent` button styles, whose width and hit shape are on the label so the whole visible button responds (platform 9.8).
+- `PermissionState` in `Platform` and `PermissionNotice` in `Shared/Components`: a denied feature shows its line with `Open Settings`; undetermined with no data shows `No data received`; granted shows nothing; the notice never asks for access (platform 3.6, 3.7).
+- Info.plist usage lines for camera, Health read, Bluetooth, speech, microphone and the local network; none for the photo library, which nothing asks for (platform 3.4).
+- `EstimatingMark` in `Shared/Components`: the brand mark's three strokes drawn in turn in the accent and repeated, its motion awaiting review (platform 9.6).
+- Tests for `SaveButton`, `PermissionNotice` and the usage lines, and a UI test that launching raises no permission request.
+- `Storage` in `Platform`: the one SQLite database at `Application Support/Medata/medata.sqlite`, in WAL mode with foreign keys and `secure_delete` on for every connection, protected until first unlock on iOS. Every module's schema runs as one GRDB migration; when it changes, the database is erased and `meals/` and `developer/` are emptied. A database that cannot be opened throws and erases nothing (platform 1.1, 1.4, 1.5).
+- `developer/` is created excluded from device backups (platform 2.6).
+- `ArtefactStore` in `Platform`: a meal's files in `meals/<meal id>/`, written atomically; writing a name that exists throws and leaves the file as it was (platform 1.2, 1.3).
+- `DeveloperMode` and `DeveloperCollector` in `Platform`: the switch, stored under `developerMode` and off by default, and the collected size and deletion, which reach every collector with the switch on or off (platform 4.4–4.8).
+- `Credentials` and `CredentialKey` in `Platform`: Keychain generic passwords in the access group shared with the widgets, readable after first unlock and kept to this device (platform 3.1–3.3).
+- `Log` and `LogField` in `Platform`: `event=<event> key=value` lines in the system log, from a closed set of fields, and the launch line with the build stamp, configuration, model source and developer mode (platform 2.5, 5.2, 5.3).
+- App start-up: `MedataApp.init` logs the launch line and creates the storage, artefact store and developer mode; when the database cannot be opened the app shows only `Medata's data could not be opened.`
+- `Schema.all` in `MedataKit`, the list of every module's schema, empty until records adds the first.
+- Tests for each of these, including a Keychain round-trip and the start-up failure screen on the simulator.
+- `Destination(url:)` in `Navigation`: the six `medata://` links for capture, carbohydrate, insulin, glucose and activity entry and the Graph; a carbohydrate link opens the preset list, any other scheme gives nil, and query items and further path components are ignored (platform 6.7–6.9).
+- `AppRouter` in `Navigation`, the one record of the selected tab and of every sheet and cover. A link to another destination closes what is presented, top-down, and then opens; behind a surface that holds work, it waits until that surface closes, and the latest such link wins; the same link again changes nothing (platform 6.2–6.6, 6.10–6.12). It has unit tests for each row of the design's `open` table and a seeded property test.
+- The app shell: a tab bar with Home, Graph, Records and Settings and Capture as the prominent tab; Capture opens a full-screen cover with `Close` and returns to the earlier tab; the app is dark whatever the device's appearance, with a neutral accent colour (platform 6.1–6.3, 9.4, 9.5).
+- The `medata` URL scheme: links open their destination from a cold or warm start, entry links open the entry sheet in their mode, and unknown links are dropped.
+- The `.pageSheet` modifier, through which a page presents its own sheets so the router can close them.
+- Empty Home, Graph, Records, Settings, Capture and entry pages at their inventory paths, filled later by the specs that own them.
+- UI tests for the tab bar, the capture cover, dark rendering and links.
+- The `Medata` Xcode project with the app, unit-test and UI-test targets in synchronised folders, Debug and Release xcconfigs, Info.plists and entitlements in `Config/`, and an app that launches to an empty window.
+- The `MedataKit` package for iOS 27 and macOS 27 with the `Platform` (GRDB), `Tokens`, `Navigation`, `Launchers`, `WidgetShared` and `MedataKit` modules and their test targets.
+- A `Makefile` with `debug`, `debug-stub`, `release`, `test` and `lint`.
+- The build stamp `<sha>[-dirty]-<YYYYMMDD-HHMMSS>` in the app's Info.plist and `BuildInfo` in `Platform` (platform 5.1).
+- Release build checks: `MODEL_STUB` fails a Release build, and so does a model that `Config/bundled.json` lists but `Resources/` lacks (platform 4.2, 4.3).
+- SwiftLint rules, run as a build phase, for colours outside `Tokens`, network use outside `LibreLinkUp` and `RemoteEstimation`, and device identifiers or location; `make lint` also scans the tracked files for secrets with gitleaks (platform 2.3, 2.4, 3.1, 9.2).
+- Shell tests for the build scripts and lint fixtures, run by `make test`.
 - A root `README.md` with the coloured logo and the app's name.
 - Design drafts for records, glucose, dosing, estimation and training.
 - The design of estimation's volume step: the shape-model contracts, the resting surface, the six methods as a depth image, a scale and a plane, the card, points placed from two photos, the estimate order, confidence, remote application and model sources (estimation Decision 7, Q42 to Q47).
@@ -21,6 +63,11 @@
 
 ### Changed
 
+- `MedataApp` holds the one router as a static, which `SceneDelegate` reads; the views and intents share the same router as before.
+- Copy-phase stripping is off in both configurations, so embedding the signed widget extension builds without warnings.
+- The link and quick-action UI tests share one set of helpers for checking and closing a destination.
+- The shell and link UI tests find Settings by its list now that it is built.
+- The platform design's Capture tab keeps its own selection: its empty tab view opens the cover, and the earlier tab is selected again as the cover starts to close. On the iOS 27.3 simulator, a selection setter that refused Capture showed Capture selected for about 130 ms at the tap.
 - The first build's segmenter is retrained with the `research` R16 recipe; no checkpoint is carried and `lineage.py adopt` is gone (training Q47).
 - Deleting a record removes every snapshot that names it, through one deletion entry point; glucose readings have their own table.
 - Settings other specs keep, and the quick-add presets, live in `UserDefaults`; the starting presets are constants in the code.

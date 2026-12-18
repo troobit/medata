@@ -1,0 +1,88 @@
+import Navigation
+import SwiftUI
+
+/// The tab bar, the capture cover and the entry sheet (platform 6.1–6.6). Which tab shows and what
+/// is presented is the router's state; this view reflects it and reports each close with `didDismiss`.
+struct RootTabs: View {
+    @Environment(AppRouter.self) private var router
+    @State private var selection: Selection = .tab(.home)
+    @State private var showsCapture = false
+    @State private var showsEntry = false
+
+    /// Every `Tab` needs a selection value, so Capture has one here. It never reaches the router:
+    /// `router.tab` is never Capture.
+    private enum Selection: Hashable {
+        case tab(AppTab)
+        case capture
+    }
+
+    var body: some View {
+        TabView(selection: $selection) {
+            Tab("Home", systemImage: "house", value: Selection.tab(.home)) { HomePage() }
+            Tab("Graph", systemImage: "chart.xyaxis.line", value: Selection.tab(.graph)) { GraphPage() }
+            Tab("Records", systemImage: "list.bullet", value: Selection.tab(.records)) { RecordsPage() }
+            Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage() }
+            Tab("Capture", systemImage: "camera", value: Selection.capture, role: .prominent) {
+                Color.clear.onAppear { router.open(.capture) }
+            }
+        }
+        .fullScreenCover(isPresented: $showsCapture, onDismiss: { router.didDismiss(.capture) }) {
+            NavigationStack {
+                CapturePage()
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            CloseButton()
+                                .accessibilityIdentifier("CaptureClose")
+                        }
+                    }
+            }
+        }
+        .sheet(isPresented: $showsEntry, onDismiss: entryDidDismiss) {
+            if let entryMode {
+                NavigationStack {
+                    EntryPage(mode: entryMode)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                CloseButton()
+                                    .accessibilityIdentifier("EntryClose")
+                            }
+                        }
+                }
+            }
+        }
+        .onChange(of: selection) {
+            if case .tab(let tab) = selection { router.select(tab) }
+        }
+        .onChange(of: router.tab, initial: true) { selection = .tab(router.tab) }
+        .onChange(of: capturePresented, initial: true) { showsCapture = capturePresented }
+        .onChange(of: entryPresented, initial: true) { showsEntry = entryPresented }
+        .onChange(of: showsCapture) {
+            // The earlier tab is selected again as the cover starts to close, so it is already
+            // showing when the tab bar is uncovered.
+            if !showsCapture { selection = .tab(router.tab) }
+        }
+    }
+
+    private var capturePresented: Bool {
+        router.surfaces.contains(.capture) && router.dismissing != .capture
+    }
+
+    private func entryDidDismiss() {
+        if let entryMode {
+            router.didDismiss(.entry(entryMode))
+        }
+    }
+
+    /// The mode of the entry surface, while there is one.
+    private var entryMode: EntryMode? {
+        for case .entry(let mode) in router.surfaces {
+            return mode
+        }
+        return nil
+    }
+
+    private var entryPresented: Bool {
+        guard let entryMode else { return false }
+        return router.dismissing != .entry(entryMode)
+    }
+}
