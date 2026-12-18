@@ -22,6 +22,8 @@ struct MedataApp: App {
     /// Nil when `storage` is.
     private let eventLog: EventLog?
     private let artefacts: ArtefactStore
+    /// Every deletion of records goes through this (records design, Deletion). Nil when `storage` is.
+    private let deletion: RecordDeletion?
 
     /// Everything is created here, not in a scene, so it exists for background launches.
     init() {
@@ -43,9 +45,21 @@ struct MedataApp: App {
         if let storage, let eventLog, let seed = ProcessInfo.processInfo.environment["MEDATA_SEED"] {
             DebugSeed.run(seed, storage: storage, log: eventLog)
         }
+        if let storage, ProcessInfo.processInfo.environment["MEDATA_REFUSE_DELETES"] != nil {
+            DebugSeed.refuseDeletes(storage)
+        }
         #endif
-        artefacts = ArtefactStore(directory: directory)
+        let artefacts = ArtefactStore(directory: directory)
+        self.artefacts = artefacts
         self.developerMode = developerMode
+        if let storage, let eventLog {
+            deletion = RecordDeletion(storage: storage, log: eventLog, artefacts: artefacts, developerMode: developerMode)
+            // Files a deletion could not remove, or did not reach before the app stopped (records 10.9).
+            let sweep = FileSweep(storage: storage, log: eventLog, artefacts: artefacts)
+            Task.detached(priority: .utility) { await sweep.run() }
+        } else {
+            deletion = nil
+        }
 
         let router = Self.router
         AppDependencyManager.shared.add(dependency: router)
@@ -54,8 +68,8 @@ struct MedataApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let storage, let eventLog {
-                    RootTabs(entry: EntryServices(database: storage.database, log: eventLog, presets: Presets()))
+                if let storage, let eventLog, let deletion {
+                    RootTabs(entry: EntryServices(database: storage.database, log: eventLog, presets: Presets()), deletion: deletion)
                         .environment(Self.router)
                         .environment(developerMode)
                         .onOpenURL { url in

@@ -77,6 +77,11 @@ public enum EventText {
         ValueLine(value: "cgm · \(run.count) readings", note: nil)
     }
 
+    /// The action of a delete confirmation: `Delete 1 Record`, `Delete 31 Records` (records 10.6).
+    public static func deleteLabel(count: Int) -> String {
+        count == 1 ? "Delete 1 Record" : "Delete \(count) Records"
+    }
+
     /// A date and time as every surface shows one: `25 Aug 2026, 14:32` (records 1.3).
     public static func dateTime(_ date: Date, zone: TimeZone = .current) -> String {
         let style = Date.FormatStyle(locale: locale, timeZone: zone)

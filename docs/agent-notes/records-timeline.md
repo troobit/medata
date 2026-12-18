@@ -21,6 +21,7 @@ How `specs/records/tasks.md` tasks 6–7 are built, and what is not obvious from
 - `days` (newest first) is the state; `rows` is rebuilt from it in `didSet`.
 - Every read goes through `read(_:then:)`, which waits for the read before it, takes the model's state as a `Reader`, runs in one database snapshot off the main actor, and applies the result on the main actor. So `load`, `loadMore` and `apply` never interleave.
 - `apply(_:)` reloads the days from the start of the span's first day to the end of its last, bounded below by the oldest loaded day while older days are still to be paged. Once history has ended (`reachedEnd`) there is no lower bound, since nothing would page the older day in. Within the range it seeks day by day with `latestListedTime`, so a day that lost its last record drops out.
+- After a change is applied, the model loads afresh if no day is left and pages on if fewer than `pageRows` rows are left. A deletion can empty the loaded days while older records exist, and an empty list never asks for more.
 - A change whose streams are all switched off is ignored. A nil span, or a change while no day is loaded, is a first load.
 - `setListed` changes `filterOff` and writes `records.filterOff` at once and returns the task that reloads. With the change made inside a `Task`, the menu's `Toggle` read back the old value and the menu sometimes closed after one tap.
 - `observe()` subscribes to `changes()` before the first load. The page also reloads on `NSCalendarDayChanged` and `NSSystemTimeZoneDidChange`.
@@ -33,7 +34,7 @@ How `specs/records/tasks.md` tasks 6–7 are built, and what is not obvious from
 - A row whose content changed under the same id (an edited value, a run's count or open state) is passed to `reconfigureItems`.
 - Hosted cells do not inherit the SwiftUI environment: `NavigationLink(value:)` and `@Environment` do not work in a row. A meal row is a `Button` that appends the meal's id to the page's navigation path.
 - `.ignoresSafeArea()` on the representable lets the collection view run under the bars; the large title collapses and the tab bar insets work as for a `List`.
-- Deletion's swipe (task 9) goes on the list configuration's `trailingSwipeActionsConfigurationProvider`, not `.swipeActions`.
+- The swipe is the list configuration's `trailingSwipeActionsConfigurationProvider`, not `.swipeActions`; see `records-deletion.md`.
 
 ## The page
 

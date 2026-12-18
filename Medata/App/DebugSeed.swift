@@ -32,6 +32,14 @@ enum DebugSeed {
         case "long":
             // `1 g` is the newest and `60 g` the oldest, ten minutes apart.
             events = (1...60).map { EventDraft(type: .intake, time: at(23, 0) - Double($0) * 600, value: Double($0), mark: "manual") }
+        case "dates":
+            // One record today, two on the 16th of last month and one on its 14th, for `Delete by Date…`.
+            let today = calendar.startOfDay(for: .now)
+            let month = calendar.date(byAdding: .month, value: -1, to: calendar.dateInterval(of: .month, for: today)?.start ?? today) ?? today
+            events = [(today, 1.0), (month + 15 * 86_400 + 43_200, 2), (month + 13 * 86_400 + 43_200, 4)].map {
+                EventDraft(type: .intake, time: $0.0, value: $0.1, mark: "manual")
+            }
+            readings = [ReadingDraft(time: month + 15 * 86_400 + 43_200, value: 6.2, kind: "bgl", mark: "meter")]
         default:
             return
         }
@@ -41,6 +49,16 @@ enum DebugSeed {
             }
             try log.insert(events, in: db)
             try log.insert(readings, in: db)
+        }
+    }
+
+    /// Makes every deletion of a record throw, for the UI test of a failed delete (records 10.11).
+    /// The trigger lives on the writer's connection and is in no file.
+    static func refuseDeletes(_ storage: Storage) {
+        try? storage.database.writeWithoutTransaction { db in
+            for table in ["event", "reading"] {
+                try db.execute(sql: "CREATE TEMP TRIGGER refuse_\(table) BEFORE DELETE ON \(table) BEGIN SELECT RAISE(ABORT, 'refused'); END")
+            }
         }
     }
 }

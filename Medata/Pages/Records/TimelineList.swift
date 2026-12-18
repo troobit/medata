@@ -13,6 +13,8 @@ struct TimelineList<RowContent: View>: UIViewRepresentable {
     let rows: [TimelineRow]
     /// Called as the last row comes on screen.
     let reachedEnd: () -> Void
+    /// Deletes a single record's row from its swipe; nil while no swipe is offered.
+    let delete: ((TimelineRow) -> Void)?
     @ViewBuilder let content: (TimelineRow) -> RowContent
 
     func makeCoordinator() -> Coordinator {
@@ -20,7 +22,11 @@ struct TimelineList<RowContent: View>: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> UICollectionView {
-        let layout = UICollectionViewCompositionalLayout.list(using: UICollectionLayoutListConfiguration(appearance: .plain))
+        var configuration = UICollectionLayoutListConfiguration(appearance: .plain)
+        configuration.trailingSwipeActionsConfigurationProvider = { [coordinator = context.coordinator] indexPath in
+            coordinator.swipeActions(at: indexPath)
+        }
+        let layout = UICollectionViewCompositionalLayout.list(using: configuration)
         let view = UICollectionView(frame: .zero, collectionViewLayout: layout)
         view.accessibilityIdentifier = "RecordsPage"
         view.allowsSelection = false
@@ -72,6 +78,20 @@ struct TimelineList<RowContent: View>: UIViewRepresentable {
             if let frame = view.layoutAttributesForItem(at: indexPath)?.frame {
                 view.contentOffset.y = frame.minY - top.offset
             }
+        }
+
+        /// A swipe reveals `Delete` on a single record's row and never deletes by itself; a run
+        /// offers none (records 10.1).
+        func swipeActions(at indexPath: IndexPath) -> UISwipeActionsConfiguration? {
+            guard let delete = list.delete, let id = source?.itemIdentifier(for: indexPath), let row = shown[id] else { return nil }
+            if case .run = row { return nil }
+            let action = UIContextualAction(style: .destructive, title: "Delete") { _, _, done in
+                delete(row)
+                done(true)
+            }
+            let actions = UISwipeActionsConfiguration(actions: [action])
+            actions.performsFirstActionWithFullSwipe = false
+            return actions
         }
 
         /// The topmost visible row and how far its top is below the content offset; nil while the

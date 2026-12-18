@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import MedataKit
 import Observation
 import Platform
 import Records
@@ -32,6 +33,15 @@ final class RecordsModel {
     /// False until the first load has returned, so the empty state does not flash before it.
     private(set) var isLoaded = false
 
+    /// Whether `Select` is on: a tap then marks a row (10.2).
+    private(set) var isSelecting = false
+    /// The marked rows by stream; the stream says which table a `seq` is in (10.2).
+    private(set) var marks: [Records.Stream: Set<Int64>] = [:]
+    /// True while a deletion runs.
+    private(set) var isDeleting = false
+    /// Set when a deletion threw; the page then says `Delete failed` (10.11).
+    var deleteFailed = false
+
     /// Readings of runs the user opened and has not closed since; in memory only (9.4).
     private var opened: Set<Int64> = []
     /// Whether the oldest listed record is in a loaded day.
@@ -40,16 +50,18 @@ final class RecordsModel {
 
     private let database: any DatabaseReader
     private let eventLog: EventLog
+    private let deletion: RecordDeletion
     private let defaults: UserDefaults
     private let zone: () -> TimeZone
     private let log = Log(category: "records")
 
     init(
-        database: any DatabaseReader, log: EventLog, defaults: UserDefaults = .standard,
+        database: any DatabaseReader, log: EventLog, deletion: RecordDeletion, defaults: UserDefaults = .standard,
         zone: @escaping () -> TimeZone = { .current }
     ) {
         self.database = database
         eventLog = log
+        self.deletion = deletion
         self.defaults = defaults
         self.zone = zone
         filterOff = Set((defaults.stringArray(forKey: Self.filterKey) ?? []).map(Records.Stream.init(rawValue:)))
@@ -123,6 +135,12 @@ final class RecordsModel {
             let kept = model.days.filter { keeping.contains($0.page.interval.start) }
             model.days = (kept + read.days).sorted { $0.page.interval.start > $1.page.interval.start }
         }
+        // A deletion can leave fewer rows than fill the list, which would then never ask for more.
+        if days.isEmpty {
+            await load()
+        } else if rows.count < Self.pageRows {
+            await loadMore()
+        }
     }
 
     // MARK: Filter and runs
@@ -135,6 +153,7 @@ final class RecordsModel {
             filterOff.remove(stream)
         } else {
             filterOff.insert(stream)
+            marks[stream] = nil
         }
         defaults.set(filterOff.map(\.rawValue).sorted(), forKey: Self.filterKey)
         return Task { await load() }
@@ -149,6 +168,107 @@ final class RecordsModel {
         }
         guard let index = days.firstIndex(where: { $0.page.interval.contains(run.first) }) else { return }
         days[index].rows = Timeline.rows(days[index].page, opened: opened)
+    }
+
+    // MARK: Marks and deletion
+
+    var markedCount: Int {
+        marks.values.reduce(0) { $0 + $1.count }
+    }
+
+    /// The marked rows as a deletion names them.
+    var markedScope: DeletionScope {
+        var events: Set<Int64> = []
+        var readings: Set<Int64> = []
+        for (stream, seqs) in marks {
+            if stream.isReading {
+                readings.formUnion(seqs)
+            } else {
+                events.formUnion(seqs)
+            }
+        }
+        return .rows(events: events, readings: readings)
+    }
+
+    /// Turns `Select` on or off; turning it off clears the marks.
+    func setSelecting(_ isSelecting: Bool) {
+        self.isSelecting = isSelecting
+        marks = [:]
+    }
+
+    /// A run is marked while every reading in it is.
+    func isMarked(_ row: TimelineRow) -> Bool {
+        switch row {
+        case .record(let event): marks[event.stream]?.contains(event.seq) ?? false
+        case .reading(let reading, _): marks[reading.stream]?.contains(reading.seq) ?? false
+        case .run(let run): marks[.cgm]?.isSuperset(of: run.seqs) ?? false
+        }
+    }
+
+    /// Marks a row, or clears its mark. A run stands for the readings it holds at this moment (10.2).
+    func toggleMark(_ row: TimelineRow) {
+        let (stream, seqs): (Records.Stream, [Int64]) = switch row {
+        case .record(let event): (event.stream, [event.seq])
+        case .reading(let reading, _): (reading.stream, [reading.seq])
+        case .run(let run): (.cgm, run.seqs)
+        }
+        if isMarked(row) {
+            marks[stream]?.subtract(seqs)
+        } else {
+            marks[stream, default: []].formUnion(seqs)
+        }
+    }
+
+    /// Marks every record of the listed streams, read from each stream's index (10.2).
+    func selectAll() async {
+        let (eventLog, streams) = (eventLog, listed)
+        do {
+            let all = try await database.read { db in
+                try Dictionary(uniqueKeysWithValues: streams.map { ($0, try eventLog.seqs(in: $0, in: db)) })
+            }
+            // A stream switched off while the read ran keeps no marks.
+            marks = all.filter { listed.contains($0.key) && !$0.value.isEmpty }
+        } catch {
+            logFailure("select_all_failed", error)
+        }
+    }
+
+    func deselectAll() {
+        marks = [:]
+    }
+
+    /// Every record stored at this moment, and how many there are (10.5).
+    func everyRecord() async -> (scope: DeletionScope, count: Int)? {
+        let eventLog = eventLog
+        do {
+            return try await database.read { db in
+                let scope = DeletionScope.all(upTo: try eventLog.highWater(in: db))
+                return (scope, try eventLog.count(scope, in: db))
+            }
+        } catch {
+            logFailure("count_failed", error)
+            return nil
+        }
+    }
+
+    /// Deletes the scope's records. A throw removes nothing and sets `deleteFailed` (10.11).
+    func delete(_ scope: DeletionScope) async {
+        isDeleting = true
+        defer { isDeleting = false }
+        do {
+            try await deletion.delete(scope)
+            // No swipe is offered in `Select`, so a deletion made there is of the marks or of everything.
+            marks = [:]
+            isSelecting = false
+        } catch {
+            logFailure("delete_failed", error)
+            deleteFailed = true
+        }
+    }
+
+    private func logFailure(_ event: StaticString, _ error: any Error) {
+        let error = error as NSError
+        log.error(event, .code("\(error.domain).\(error.code)"))
     }
 
     // MARK: Reading
@@ -227,8 +347,7 @@ final class RecordsModel {
                     then(self, pages)
                 }
             } catch {
-                let error = error as NSError
-                log.error("timeline_read_failed", .code("\(error.domain).\(error.code)"))
+                logFailure("timeline_read_failed", error)
             }
         }
         lastRead = task

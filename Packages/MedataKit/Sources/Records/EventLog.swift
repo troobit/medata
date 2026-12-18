@@ -11,7 +11,7 @@ import Synchronization
 public struct EventLog: Sendable {
     let storage: Storage
     private let zone: @Sendable () -> TimeZone
-    private let announcer = Announcer()
+    let announcer = Announcer()
 
     /// `zone` gives the device's time zone at each write (1.7).
     public init(storage: Storage, zone: @escaping @Sendable () -> TimeZone = { .current }) {
@@ -226,7 +226,7 @@ public struct EventLog: Sendable {
 
     /// Every kind a reading is stored with, found by one index seek per kind. A read of every
     /// kind then names each, so it is answered from `reading_kind_time` and never scans the table.
-    private func storedKinds(in db: Database) throws -> [String] {
+    func storedKinds(in db: Database) throws -> [String] {
         var kinds: [String] = []
         var next = try String.fetchOne(db, sql: "SELECT min(kind) FROM reading")
         while let kind = next {
@@ -236,7 +236,7 @@ public struct EventLog: Sendable {
         return kinds
     }
 
-    private static func marks(_ count: Int) -> String {
+    static func marks(_ count: Int) -> String {
         Array(repeating: "?", count: count).joined(separator: ", ")
     }
 }
@@ -281,7 +281,7 @@ struct Touched {
 /// transaction commits (records design, Event log: Changes).
 ///
 /// The database has one writer at a time, so one pending change is enough.
-private final class Announcer: Sendable {
+final class Announcer: Sendable {
     private struct State {
         var pending: Touched?
         var subscribers: [UUID: AsyncStream<EventChange>.Continuation] = [:]

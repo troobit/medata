@@ -4,6 +4,13 @@
 
 ### Added
 
+- Deletion in `Records`: `DeletionScope` (rows by `seq`, a date range, or all, each of the last two bounded by the `HighWater` read with the count), and `EventLog.highWater`, `count` and `delete`, which removes the scope's rows from both tables in the caller's transaction and announces one change (records 1.5, 10.7, 10.12).
+- `RecordDeletion` in `MedataKit`, the one deletion in the app: one transaction, then in the background a checkpoint that empties the write-ahead log, the removal of each deleted meal's files and developer collections and of `tmp/export/`, and a closure for training's outbox (records 10.8, 10.9, 10.11).
+- `FileSweep`, run at every launch, which removes the files of meals no longer in the database (records 10.9).
+- `SchemaCatalogue` in `MedataKit`: every table as `records`, `settings`, `developer` or `internal`, checked against the schema by a test (records 10.10).
+- Deleting from the Records page: a swipe that reveals `Delete` on a single record's row; `Select` with marks, `Select All`, `Deselect All` and `Delete (n)`; `Delete by Date…` with a count that follows its dates; `Delete All Records…`; a confirmation that holds only `Delete 1 Record` or `Delete 31 Records`; the progress indicator while a deletion runs and `Delete failed` when it throws (records 10.1–10.6, 10.11).
+- `MEDATA_REFUSE_DELETES` for Debug builds, which makes every deletion throw for the UI test, and the `dates` seed.
+- Package tests for each scope, the high water, dependents, rollback, the change a deletion sends, the count's query plans, file removal and the sweep; model tests for marks and the date count; UI tests for the swipe, marks, both bulk deletions and a failed deletion.
 - Timeline day pages in `Records`: `Calendar.medata(zone:)`, `EventLog.latestListedTime` and `timelineDay`, and `Timeline.rows`, which lists a local day newest first and collapses each stretch of two or more `cgm` readings into a run that stays open while any reading the user opened is in it (records 1.6, 9.1, 9.3, 9.4).
 - `EventText.valueLine` for each record type, a reading and a run, and `EventText.dateTime` in `en_IE` (`25 Aug 2026, 14:32`).
 - The Records page: every record newest first with its symbol, value line and date and time; a filter menu by type kept under `records.filterOff`; runs that open and close in place; the empty state `No records`; a meal row pushes meal detail, a placeholder until estimation, and an editable row opens its editor (records 8.1, 9.1–9.7).

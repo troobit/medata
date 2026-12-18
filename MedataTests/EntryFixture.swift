@@ -20,13 +20,19 @@ final class EntryFixture {
     let storage: Storage
     let log: EventLog
     let presets: Presets
+    let deletion: RecordDeletion
     private let directory = FileManager.default.temporaryDirectory.appending(path: "EntryTests-\(UUID())")
     private let suite = "EntryTests-\(UUID())"
 
     init() throws {
         storage = try Storage(directory: directory, schema: Schema.all)
         log = EventLog(storage: storage)
-        presets = Presets(defaults: UserDefaults(suiteName: suite) ?? .standard)
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        presets = Presets(defaults: defaults)
+        deletion = RecordDeletion(
+            storage: storage, log: log, artefacts: ArtefactStore(directory: directory),
+            developerMode: DeveloperMode(defaults: defaults), exportDirectory: directory.appending(path: "export")
+        )
     }
 
     deinit {
@@ -53,6 +59,13 @@ final class EntryFixture {
     @discardableResult
     func insert(_ draft: EventDraft) throws -> Event {
         try storage.database.write { try log.insert(draft, in: $0) }
+    }
+
+    /// Makes every later deletion of an event throw.
+    func refuseDeletes() throws {
+        try storage.database.writeWithoutTransaction { db in
+            try db.execute(sql: "CREATE TEMP TRIGGER refuse BEFORE DELETE ON event BEGIN SELECT RAISE(ABORT, 'refused'); END")
+        }
     }
 
     /// Makes every later write throw, as a full disk or a locked device would.

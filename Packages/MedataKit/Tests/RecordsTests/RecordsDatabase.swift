@@ -10,9 +10,12 @@ final class RecordsDatabase {
     let directory = FileManager.default.temporaryDirectory.appending(path: "RecordsTests-\(UUID())")
     private(set) var storage: Storage
     let log: EventLog
+    private let schema: [@Sendable (Database) throws -> Void]
 
-    init() throws {
-        let storage = try Storage(directory: directory, schema: [EventLog.schema])
+    /// `extra` creates the tables a test gives another module, after the Records schema.
+    init(extra: [@Sendable (Database) throws -> Void] = []) throws {
+        schema = [EventLog.schema] + extra
+        let storage = try Storage(directory: directory, schema: schema)
         self.storage = storage
         log = EventLog(storage: storage, zone: { Self.zone })
     }
@@ -26,7 +29,7 @@ final class RecordsDatabase {
     /// Closes the database and opens it again, as a relaunch would.
     func reopen() throws {
         try storage.database.close()
-        storage = try Storage(directory: directory, schema: [EventLog.schema])
+        storage = try Storage(directory: directory, schema: schema)
     }
 
     /// The synchronous write, which an asynchronous test can call with a closure that is not sendable.

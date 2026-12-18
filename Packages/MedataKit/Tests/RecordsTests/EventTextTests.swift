@@ -10,6 +10,12 @@ struct EventTextTests {
         records = try RecordsDatabase()
     }
 
+    @Test func aDeleteConfirmationNamesTheCountWithTheNounSingularForOne() {
+        #expect(EventText.deleteLabel(count: 1) == "Delete 1 Record")
+        #expect(EventText.deleteLabel(count: 0) == "Delete 0 Records")
+        #expect(EventText.deleteLabel(count: 31) == "Delete 31 Records")
+    }
+
     @Test func eachTypeHasItsValueLine() throws {
         let lines: [(EventDraft, String, String?)] = [
             (draft(.meal, value: 47, detail: ["plate_g": .number(214), "foods": .array([.string("Rice")])]), "47 g carbs · ≈ 214 g", nil),

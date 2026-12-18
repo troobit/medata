@@ -60,7 +60,7 @@ struct RecordsModelTests {
         try insert(.intake, at: start + 14.5 * 3600, value: 2)
         let sydney = try #require(TimeZone(identifier: "Australia/Sydney"))
         let utc = model()
-        let east = RecordsModel(database: fixture.storage.database, log: fixture.log, defaults: defaults, zone: { sydney })
+        let east = RecordsModel(database: fixture.storage.database, log: fixture.log, deletion: fixture.deletion, defaults: defaults, zone: { sydney })
 
         await utc.load()
         await east.load()
@@ -225,10 +225,144 @@ struct RecordsModelTests {
         #expect(model.rows.first?.run?.isOpen == false)
     }
 
+    // MARK: Marks and deletion (10.2, 10.3, 10.11)
+
+    @Test func markingARunTakesTheReadingsItHoldsAtThatMoment() async throws {
+        try insert(readings: (0..<3).map { start + Double($0) * 60 })
+        let model = model()
+        await model.load()
+        model.setSelecting(true)
+
+        model.toggleMark(try #require(model.rows.first))
+        #expect(model.markedCount == 3)
+
+        // A reading that joins the run afterwards is not marked, so the run no longer is.
+        await model.apply(try await change { try insert(readings: [start + 180]) })
+        #expect(model.markedCount == 3)
+        #expect(!model.isMarked(try #require(model.rows.first)))
+
+        model.toggleMark(try #require(model.rows.first))
+        #expect(model.markedCount == 4)
+        model.toggleMark(try #require(model.rows.first))
+        #expect(model.markedCount == 0)
+    }
+
+    @Test func selectAllMarksTheListedStreamsAndSwitchingOneOffDropsItsMarks() async throws {
+        try insert(.intake, at: start, value: 1)
+        try insert(.insulin, at: start - 90 * day, value: 2)
+        try insert(readings: [start, start + 60])
+        let model = model()
+        await model.setListed(.insulin, false).value
+        model.setSelecting(true)
+
+        await model.selectAll()
+        #expect(model.markedCount == 3, "every record of the listed types, loaded or not")
+
+        await model.setListed(.cgm, false).value
+        #expect(model.markedCount == 1)
+        model.deselectAll()
+        #expect(model.markedCount == 0)
+    }
+
+    @Test func deletingTheMarksRemovesThemAndEndsSelect() async throws {
+        try insert(.intake, at: start, value: 1)
+        try insert(.insulin, at: start + 60, value: 2)
+        try insert(readings: [start + 120, start + 180])
+        let model = model()
+        let observing = Task { await model.observe() }
+        defer { observing.cancel() }
+        try await wait { model.rows.count == 3 }
+        model.setSelecting(true)
+        // The run of two readings and the dose.
+        model.toggleMark(model.rows[0])
+        model.toggleMark(model.rows[1])
+        #expect(model.markedCount == 3)
+
+        await model.delete(model.markedScope)
+
+        #expect(!model.isSelecting)
+        #expect(model.markedCount == 0)
+        try await wait { model.rows.count == 1 }
+        #expect(model.rows.map(\.value) == [1])
+    }
+
+    @Test func everyRecordCountsBothTablesWhateverTheFilter() async throws {
+        try insert(.intake, at: start, value: 1)
+        try insert(readings: [start, start + 60])
+        let model = model()
+        await model.setListed(.cgm, false).value
+
+        let every = try #require(await model.everyRecord())
+        #expect(every.count == 3)
+        // A record that arrives after the count is not deleted (10.7).
+        try insert(.intake, at: start + 120, value: 9)
+        await model.delete(every.scope)
+
+        await model.setListed(.cgm, true).value
+        #expect(model.rows.map(\.value) == [9])
+    }
+
+    @Test func aDeletionThatThrowsSaysSoAndKeepsTheRowsAndTheMarks() async throws {
+        try insert(.intake, at: start, value: 1)
+        let model = model()
+        await model.load()
+        model.setSelecting(true)
+        model.toggleMark(model.rows[0])
+        try fixture.refuseDeletes()
+
+        await model.delete(model.markedScope)
+
+        #expect(model.deleteFailed)
+        #expect(!model.isDeleting)
+        #expect(model.isSelecting && model.markedCount == 1)
+        #expect(try fixture.events(.intake).count == 1)
+    }
+
+    /// After a deletion empties the loaded days, older records are paged in.
+    @Test func aDeletionThatEmptiesTheLoadedDaysLoadsOlderOnes() async throws {
+        for index in 0..<60 {
+            try insert(.intake, at: start - Double(index) * day, value: Double(index))
+        }
+        let model = model()
+        await model.load()
+        #expect(model.days.count == 50)
+        let newest = Set(try fixture.events(.intake).filter { $0.value ?? 0 < 50 }.map(\.seq))
+
+        let change = try await change {
+            try fixture.storage.database.write { _ = try fixture.log.delete(.rows(events: newest, readings: []), in: $0) }
+        }
+        await model.apply(change)
+
+        #expect(model.rows.count == 10)
+    }
+
+    // MARK: Delete by date (10.4)
+
+    @Test func theDateCountFollowsTheDatesFromTheStartOfTheFirstDayToTheEndOfTheLast() async throws {
+        try insert(.intake, at: start, value: 1)
+        try insert(.intake, at: start - 2 * day, value: 2)
+        try insert(readings: [start - 2 * day, start - 3 * day])
+        let model = DeleteByDateModel(database: fixture.storage.database, log: fixture.log, now: start, zone: { .gmt })
+        await model.counting?.value
+        #expect(model.counted?.count == 1)
+        #expect(model.interval == DateInterval(start: start - 8 * 3600, duration: day))
+
+        model.from = start - 2 * day
+        await model.counting?.value
+        #expect(model.counted?.count == 3)
+
+        // The to date is no earlier than the from date.
+        model.to = start - 3 * day
+        model.from = start - 2 * day
+        await model.counting?.value
+        #expect(model.to == model.from)
+        #expect(model.counted?.count == 2)
+    }
+
     // MARK: Helpers
 
     private func model() -> RecordsModel {
-        RecordsModel(database: fixture.storage.database, log: fixture.log, defaults: defaults, zone: { .gmt })
+        RecordsModel(database: fixture.storage.database, log: fixture.log, deletion: fixture.deletion, defaults: defaults, zone: { .gmt })
     }
 
     @discardableResult

@@ -1,8 +1,9 @@
 import XCTest
 
-/// The Records page (records 8.1, 8.5, 9.1–9.7). Each test has a data directory of its own, and
-/// a Debug build given `MEDATA_SEED` fills it at launch: `timeline` holds one record of each kind
-/// and a run of 31 `cgm` readings on 25 August 2026, `long` sixty intakes.
+/// The Records page (records 8.1, 8.5, 9.1–9.7, 10.1–10.6, 10.11). Each test has a data directory
+/// of its own, and a Debug build given `MEDATA_SEED` fills it at launch: `timeline` holds one
+/// record of each kind and a run of 31 `cgm` readings on 25 August 2026, `long` sixty intakes, and
+/// `dates` one record today, two on the 16th of last month and one on its 14th.
 final class RecordsTests: XCTestCase {
     private let directory = "/tmp/medata-ui-\(UUID().uuidString)"
 
@@ -184,14 +185,166 @@ final class RecordsTests: XCTestCase {
         XCTAssertLessThan(arrived.frame.minY, intake(1, in: app).frame.minY)
     }
 
+    // MARK: Deletion (10.1–10.6, 10.11)
+
+    @MainActor
+    func testASwipeShowsDeleteAndOnlyItsTapDeletes() {
+        let app = launch(seed: "timeline")
+        let intake = row("intake", "30 g, manual, 25 Aug 2026, 14:00", in: app)
+
+        // A full swipe, from one edge of the row to the other, deletes nothing.
+        intake.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: intake.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5)))
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(intake.exists)
+
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(intake.waitForNonExistence(timeout: 5), "deleted with no confirmation")
+        XCTAssertEqual(rowCount(in: app), 9)
+
+        // A reading has the swipe as well.
+        let reading = row("bgl", "7.1 mmol/L, bgl, 25 Aug 2026, 10:20", in: app)
+        reading.swipeLeft()
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(reading.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(rowCount(in: app), 8)
+
+        // A collapsed row offers no swipe. The drag ends inside the row, which takes it as a tap.
+        row("run", in: app).swipeLeft()
+        XCTAssertFalse(app.buttons["Delete"].waitForExistence(timeout: 2))
+    }
+
+    @MainActor
+    func testMarkedRowsAreCountedAndDeletedAfterAConfirmationNamingTheirNumber() {
+        let app = launch(seed: "timeline")
+        let delete = app.buttons["RecordsDeleteMarked"]
+        let intake = row("intake", "30 g, manual, 25 Aug 2026, 14:00", in: app)
+        app.buttons["Select"].tap()
+        XCTAssertEqual(delete.label, "Delete (0)")
+        XCTAssertFalse(delete.isEnabled)
+
+        // A collapsed row stands for every reading in it; a tap in Select opens nothing.
+        row("run", in: app).tap()
+        XCTAssertEqual(delete.label, "Delete (31)")
+        XCTAssertEqual(row("run", in: app).value as? String, "Collapsed, Marked")
+        intake.tap()
+        XCTAssertEqual(delete.label, "Delete (32)")
+        XCTAssertFalse(app.entryPage.exists)
+
+        // Switching a type off clears the marks on its records.
+        toggle(["cgm"], in: app)
+        XCTAssertEqual(delete.label, "Delete (1)")
+        toggle(["cgm"], in: app)
+        XCTAssertEqual(row("run", in: app).value as? String, "Collapsed, Not marked")
+
+        app.buttons["Select All"].tap()
+        XCTAssertTrue(delete.wait(for: \.label, toEqual: "Delete (40)", timeout: 5))
+        app.buttons["Deselect All"].tap()
+        XCTAssertEqual(delete.label, "Delete (0)")
+
+        // One record: the noun is singular. The system shows the dialog as a popover with no
+        // Cancel button; a tap outside it cancels, and deletes nothing.
+        intake.tap()
+        delete.tap()
+        XCTAssertTrue(confirmation("Delete 1 Record", in: app).waitForExistence(timeout: 5))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(confirmation("Delete 1 Record", in: app).waitForNonExistence(timeout: 5))
+        XCTAssertEqual(delete.label, "Delete (1)")
+        XCTAssertEqual(rowCount(in: app), 10)
+        delete.tap()
+        confirmation("Delete 1 Record", in: app).tap()
+        XCTAssertTrue(intake.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Select"].waitForExistence(timeout: 5), "Select ends with the deletion")
+        XCTAssertEqual(rowCount(in: app), 9)
+
+        // Several: Select All marks only the types switched on.
+        toggle(["Insulin"], in: app)
+        app.buttons["Select"].tap()
+        app.buttons["Select All"].tap()
+        XCTAssertTrue(delete.wait(for: \.label, toEqual: "Delete (37)", timeout: 5))
+        delete.tap()
+        confirmation("Delete 37 Records", in: app).tap()
+        XCTAssertTrue(app.staticTexts["No records"].waitForExistence(timeout: 5))
+        toggle(["Insulin"], in: app)
+        XCTAssertEqual(rowCount(in: app), 2, "the two doses were not marked")
+    }
+
+    @MainActor
+    func testDeleteByDateCountsTheRecordsOfItsDatesAndDeletesThem() throws {
+        let app = launch(seed: "dates")
+        XCTAssertEqual(rowCount(in: app), 4)
+        // Every type is counted whatever the filter.
+        toggle(["bgl"], in: app)
+        app.buttons["RecordsMenu"].tap()
+        app.buttons["Delete by Date…"].tap()
+        let count = app.buttons["DeleteByDateCount"]
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        XCTAssertTrue(count.wait(for: \.label, toEqual: "Delete 1 Record", timeout: 5), "today alone")
+
+        // From the 15th of last month: the two records of its 16th join the count.
+        app.datePickers["DeleteFrom"].tap()
+        app.buttons["Previous Month"].tap()
+        let day = app.buttons.matching(NSPredicate(format: "label CONTAINS ' 15' OR label BEGINSWITH '15 '")).firstMatch
+        XCTAssertTrue(day.waitForExistence(timeout: 5))
+        day.tap()
+        XCTAssertTrue(count.wait(for: \.label, toEqual: "Delete 3 Records", timeout: 5))
+        // Closes the calendar.
+        app.navigationBars["Delete by Date"].tap()
+        XCTAssertTrue(app.buttons["Previous Month"].waitForNonExistence(timeout: 5))
+
+        count.tap()
+        let confirm = confirmation("Delete 3 Records", in: app)
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(count.waitForNonExistence(timeout: 5), "the sheet closes")
+        toggle(["bgl"], in: app)
+        XCTAssertEqual(rowCount(in: app), 1)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '4 g, manual'")).firstMatch.exists)
+    }
+
+    @MainActor
+    func testDeleteAllRecordsDeletesEveryTypeWhateverTheFilter() {
+        let app = launch(seed: "timeline")
+        toggle(["Carbs", "cgm"], in: app)
+        app.buttons["RecordsMenu"].tap()
+        app.buttons["Delete All Records…"].tap()
+        XCTAssertTrue(confirmation("Delete 40 Records", in: app).waitForExistence(timeout: 5))
+        confirmation("Delete 40 Records", in: app).tap()
+        XCTAssertTrue(app.staticTexts["No records"].waitForExistence(timeout: 5))
+        toggle(["Carbs", "cgm"], in: app)
+        XCTAssertTrue(app.staticTexts["No records"].exists)
+        XCTAssertEqual(rowCount(in: app), 0)
+    }
+
+    @MainActor
+    func testAFailedDeleteSaysSoAndRemovesNothing() {
+        let app = launch(seed: "timeline", refusingDeletes: true)
+        row("intake", "30 g, manual, 25 Aug 2026, 14:00", in: app).swipeLeft()
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(app.alerts["Delete failed"].waitForExistence(timeout: 5))
+        app.alerts.buttons.firstMatch.tap()
+        XCTAssertTrue(row("intake", "30 g, manual, 25 Aug 2026, 14:00", in: app).exists)
+        XCTAssertEqual(rowCount(in: app), 10)
+
+        app.buttons["RecordsMenu"].tap()
+        app.buttons["Delete All Records…"].tap()
+        confirmation("Delete 40 Records", in: app).tap()
+        XCTAssertTrue(app.alerts["Delete failed"].waitForExistence(timeout: 5))
+        app.alerts.buttons.firstMatch.tap()
+        XCTAssertEqual(rowCount(in: app), 10)
+    }
+
     // MARK: Helpers
 
     /// Launches on the Records tab. A first launch clears the stored settings, the filter with them.
     @MainActor
-    private func launch(seed: String?, firstLaunch: Bool = true) -> XCUIApplication {
+    private func launch(seed: String?, firstLaunch: Bool = true, refusingDeletes: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["MEDATA_DIRECTORY"] = directory
         app.launchEnvironment["MEDATA_SEED"] = seed
+        app.launchEnvironment["MEDATA_REFUSE_DELETES"] = refusingDeletes ? "1" : nil
         app.launchEnvironment["MEDATA_RESET_DEFAULTS"] = firstLaunch ? "1" : nil
         app.launch()
         app.tabBars.buttons["Records"].tap()
@@ -206,6 +359,13 @@ final class RecordsTests: XCTestCase {
         let rows = app.descendants(matching: .any).matching(identifier: "RecordRow.\(kind)")
         guard let label else { return rows.firstMatch }
         return rows.matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    /// The action of a delete confirmation. The dialog holds its button twice, and `Delete by
+    /// Date…` has a control of the same label.
+    @MainActor
+    private func confirmation(_ label: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != 'DeleteByDateCount'", label)).firstMatch
     }
 
     /// The `long` set's intake of `grams`.

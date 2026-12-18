@@ -59,7 +59,7 @@ public enum TimelineRow: Identifiable, Equatable, Sendable {
 
 extension Stream {
     /// Whether records of this stream are rows of `reading`; every other stream is an event type.
-    var isReading: Bool { self == .bgl || self == .cgm }
+    public var isReading: Bool { self == .bgl || self == .cgm }
 }
 
 extension EventLog {
