@@ -15,6 +15,10 @@ Run from the spec's worktree (`.worktrees/<spec>`, branch `<spec>`), which must 
 ## Things that are not obvious
 
 - There is no resume flag. Running the same `orbit run` command again finds the existing run and asks `[c/n/q]` on standard input; `c` skips completed variants and restarts a failed one at its first unfinished phase, keeping its worktree. It could not resume the interrupted agent session and started a new one for the phase, which picks up uncommitted files from disk.
+- Start the run in its own `tmux` session (`tmux new -s orbit`), not in a pane that is also used for typing. One Ctrl+C in orbit's pane stops both variants after their current phase; a second kills the agents and what they started. A variant killed this way is recorded as `failed` with `phase <name>: signal: killed`, its second session log shows no cost and no turns, and the phase's uncommitted work stays in the variant worktree.
+- A phase prints nothing between `starting phase` and `finished phase`, often for 40 minutes or more. To see whether a variant is working, look at the newest `phase-<k>-run-<r>-transcript.md` in its log directory or at `git status` in its worktree.
+- `Variant <n>: session resume failed, starting fresh session` on a continued run is expected, not a failure.
+- If a variant was killed, check for a leftover `make test` or `xcodebuild` on its simulator (`ps -eo pid,etime,command | grep orbit-impl`) before continuing; it holds the variant's simulator and `.build/DerivedData`.
 - A variant that stops on the account's usage limit is recorded as `failed` with `exit status 1`, and the comparison report shows it with no cost and no turns. The real cause is in `logs/variant-<n>/phase-<k>-session.txt`. Parallel variants on one login share the limit.
 - After a continued run, the report's cost and duration for that variant cover the continued run only.
 - `orbit finalize` deletes the variant branches, so the `<spec>-<model>` tags are what keeps the builds that were not chosen. Tag before finalizing.
