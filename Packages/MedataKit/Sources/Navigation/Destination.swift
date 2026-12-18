@@ -18,9 +18,11 @@ public enum EntryMode: Sendable {
 public enum Destination: Equatable, Sendable {
     case capture, entry(EntryMode), graph
 
-    /// Reads only the host and the first path component, so query items and further path
-    /// components carry nothing (6.9). A carbohydrate link opens the preset list (records 3.1).
+    /// Reads only the scheme, the host and the first path component, so query items and further
+    /// path components carry nothing (6.9). Anything but a `medata` link is nil. A carbohydrate
+    /// link opens the preset list (records 3.1).
     public init?(url: URL) {
+        guard url.scheme?.lowercased() == "medata" else { return nil }
         let first = url.pathComponents.first { $0 != "/" }
         switch (url.host(), first) {
         case ("capture", _): self = .capture

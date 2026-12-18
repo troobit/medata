@@ -5,6 +5,7 @@ How `specs/platform/tasks.md` tasks 5–8 fit together, and what is not obvious 
 ## Where things are
 
 - `Packages/MedataKit/Sources/Navigation/`: `Destination.swift` (`AppTab`, `EntryMode`, `Destination(url:)`, `Surface`) and `AppRouter.swift`. No SwiftUI.
+- `Destination(url:)` checks the scheme as well as the host, so `https://capture` is nil. Only `medata` URLs reach `onOpenURL` today (no associated domains), but the parser does not rely on that.
 - `Medata/App/MedataApp.swift`: holds the one `AppRouter` as the static `MedataApp.router`, registers it with `AppDependencyManager`, puts it in the environment, handles `onOpenURL`. Quick actions and intents: `platform-launchers.md`.
 - `Medata/App/RootTabs.swift`: the tab bar, the capture cover and the entry sheet.
 - `Medata/Shared/Components/PageSheet.swift`: `.pageSheet(_:isPresented:content:)`, for a page's own sheets.

@@ -23,6 +23,8 @@ struct DestinationTests {
         "medata://settings",
         "medata://home",
         "medata:capture",
+        "https://capture",
+        "other://entry/insulin",
     ])
     func linkIsRejected(_ link: String) throws {
         #expect(Destination(url: try #require(URL(string: link))) == nil)
