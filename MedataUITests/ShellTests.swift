@@ -1,7 +1,7 @@
 import XCTest
 
 /// The tab bar and the capture cover (platform 6.1–6.3, 9.4). Pages are found by their
-/// accessibility identifiers; tab bar items by their titles, which are their identifiers.
+/// accessibility identifiers, whatever kind of element carries them; tab bar items by their titles.
 final class ShellTests: XCTestCase {
     private let tabs = ["Home", "Graph", "Records", "Settings"]
 
@@ -41,7 +41,7 @@ final class ShellTests: XCTestCase {
 
         for name in tabs {
             tabBar.buttons[name].tap()
-            XCTAssertTrue(app.staticTexts["\(name)Page"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.descendants(matching: .any)["\(name)Page"].waitForExistence(timeout: 5))
 
             tabBar.buttons["Capture"].tap()
             XCTAssertTrue(app.staticTexts["CapturePage"].waitForExistence(timeout: 5), "cover from \(name)")
@@ -49,7 +49,7 @@ final class ShellTests: XCTestCase {
 
             app.buttons["CaptureClose"].tap()
             XCTAssertTrue(app.staticTexts["CapturePage"].waitForNonExistence(timeout: 5))
-            XCTAssertTrue(app.staticTexts["\(name)Page"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.descendants(matching: .any)["\(name)Page"].waitForExistence(timeout: 5))
             XCTAssertTrue(tabBar.buttons[name].isSelected, "back on \(name)")
             XCTAssertFalse(tabBar.buttons["Capture"].isSelected, "Capture is never shown selected")
         }
@@ -70,6 +70,7 @@ final class ShellTests: XCTestCase {
     }
 
     /// Mean of the red, green and blue channels over the screen, from 0 (black) to 1 (white).
+    @MainActor
     private func meanBrightness(of screenshot: XCUIScreenshot) -> Double {
         guard let image = screenshot.image.cgImage else { return 1 }
         let side = 32

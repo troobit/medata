@@ -59,7 +59,7 @@ final class LinkTests: XCTestCase {
         app.tabBars.buttons["Settings"].tap()
         for link in ["medata://entry/intake", "medata://settings", "medata://entry"] {
             try open(link, whileRunning: app)
-            XCTAssertTrue(app.staticTexts["SettingsPage"].waitForExistence(timeout: 5), link)
+            XCTAssertTrue(app.collectionViews["SettingsPage"].waitForExistence(timeout: 5), link)
             XCTAssertTrue(app.tabBars.buttons["Settings"].isSelected, link)
             XCTAssertFalse(app.staticTexts["CapturePage"].exists, link)
             XCTAssertFalse(app.staticTexts["EntryPage"].exists, link)

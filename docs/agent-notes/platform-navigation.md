@@ -8,7 +8,7 @@ How `specs/platform/tasks.md` tasks 5–8 fit together, and what is not obvious 
 - `Medata/App/MedataApp.swift`: creates the one `AppRouter`, registers it with `AppDependencyManager`, puts it in the environment, handles `onOpenURL`.
 - `Medata/App/RootTabs.swift`: the tab bar, the capture cover and the entry sheet.
 - `Medata/Shared/Components/PageSheet.swift`: `.pageSheet(_:isPresented:content:)`, for a page's own sheets.
-- `Medata/Pages/<Name>/<Name>Page.swift`: empty pages. Each shows its name with accessibility identifier `<Name>Page`; `EntryPage` shows its mode's case name (`intake`, `insulin` …). The UI tests rely on these identifiers.
+- `Medata/Pages/<Name>/<Name>Page.swift`: one page per tab or surface. Each empty page shows its name with accessibility identifier `<Name>Page`; `EntryPage` shows its mode's case name (`intake`, `insulin` …). Settings is built (`platform-settings.md`); its identifier is on its `List`, a collection view. The UI tests rely on these identifiers and find a page with `app.descendants(matching: .any)["<Name>Page"]` where it may not be a static text.
 
 ## AppRouter
 

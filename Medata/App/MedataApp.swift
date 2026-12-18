@@ -18,6 +18,7 @@ struct MedataApp: App {
     /// Everything is created here, not in a scene, so it exists for background launches.
     init() {
         let log = Log(category: "app")
+        Self.resetDefaultsIfAsked()
         let developerMode = DeveloperMode()
         log.launch(stubModels: Self.stubModels, developerMode: developerMode.isOn)
 
@@ -42,6 +43,7 @@ struct MedataApp: App {
                 if storage != nil {
                     RootTabs()
                         .environment(router)
+                        .environment(developerMode)
                         .onOpenURL { url in
                             // A link only opens its destination; it writes nothing (6.9). Unknown links are dropped.
                             if let destination = Destination(url: url) {
@@ -65,6 +67,16 @@ struct MedataApp: App {
         }
         #endif
         return .medataDirectory
+    }
+
+    /// A Debug build given `MEDATA_RESET_DEFAULTS` starts with no stored settings, as on a first
+    /// launch, so the UI tests can check what a setting starts as.
+    private static func resetDefaultsIfAsked() {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["MEDATA_RESET_DEFAULTS"] != nil, let domain = Bundle.main.bundleIdentifier {
+            UserDefaults.standard.removePersistentDomain(forName: domain)
+        }
+        #endif
     }
 
     /// Whether this build replaces the bundled models with stubs (`make debug-stub`).

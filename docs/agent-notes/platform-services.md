@@ -28,6 +28,7 @@ How `specs/platform/tasks.md` tasks 9–14 are built, and what is not obvious fr
 - `@MainActor @Observable`, but `isOn` is a computed property over `UserDefaults` (key `developerMode`) with manual `access(keyPath:)` / `withMutation(keyPath:)`, so views still observe it and nothing caches it. A change made straight to `UserDefaults` is read on the next access but does not notify observers.
 - `deleteCollected` and `deleteCollected(meal:)` call every collector even when one throws, then throw the first error.
 - Collectors need the `developer/` location; nothing exposes it yet. Training adds that when it writes the first collector.
+- `MedataApp` puts the one `DeveloperMode` in the environment on `RootTabs`; pages read it with `@Environment(DeveloperMode.self)`.
 
 ## Credentials
 
@@ -44,5 +45,6 @@ How `specs/platform/tasks.md` tasks 9–14 are built, and what is not obvious fr
 ## Start-up (`Medata/App/MedataApp.swift`)
 
 - `init` logs the launch line, opens `Storage` with `Schema.all`, and creates `ArtefactStore` and `DeveloperMode`, so all exist on a background launch with no scene. If `Storage` throws, `storage` is nil, the error's domain and code are logged as `event=storage_open_failed`, and the window shows only `Medata's data could not be opened.`
+- In a Debug build `MEDATA_RESET_DEFAULTS` in the launch environment removes the app's `UserDefaults` persistent domain before `DeveloperMode` is made, as on a first launch.
 - In a Debug build `MEDATA_DIRECTORY` in the launch environment replaces the data directory; `StartupTests` sets it to `/dev/null/Medata`, under which nothing can be created.
 - Model source is `stub` when the app is compiled with `MODEL_STUB` (`make debug-stub`).

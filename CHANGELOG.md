@@ -4,6 +4,12 @@
 
 ### Added
 
+- The Settings list: Glucose, Capture, Insulin, Remote estimation, Export, About and Developer, with Estimation log and Benchmark while developer mode is on; the rows follow the switch without a relaunch. Export is disabled until records supplies it, and the pages other specs own are empty at their inventory paths (platform 8.1).
+- The Developer page: the Developer mode switch, the size of what developer mode has collected and `Delete collected data` behind a confirmation, shown with the switch on or off, and an empty slot for training's and estimation's developer settings (platform 4.4–4.8).
+- The About page: one attribution per data source, taken only from the licence records supplied and shown in full, with `Model — licence not recorded` or `Food database — licence not recorded` for a record without a licence; the method paragraph; `Not a medical device`; the processing line, on-device or naming the remote provider and model; and the build stamp (platform 8.2–8.4).
+- `LicenceRecord` and `RemoteEstimationStatus` in `Platform`. `LicenceRecord` decodes the record training's tools write; About gets no records and remote estimation off until training and estimation supply them.
+- `MEDATA_RESET_DEFAULTS`, which makes a Debug build start with no stored settings, as on a first launch, for the UI tests.
+- UI tests for the Settings rows, the Developer page and About, unit tests for About's wording, and package tests for decoding licence records.
 - The `Tokens` module, mirroring `visual/MASTER.md`: colour tokens, text styles by role, the 4–48 pt spacing scale and the motion durations; tokens built on UIKit system colours build for iOS only (platform 9.1).
 - `SaveButton` in `Shared/Components`: prominent glass tinted with the accent, disabled while its write runs, success feedback and then dismissal only once the write returns, and `Couldn't save` beneath it when the write throws (platform 6.14–6.16, 9.5).
 - The shared `.wide` and `.wideProminent` button styles, whose width and hit shape are on the label so the whole visible button responds (platform 9.8).
@@ -51,6 +57,7 @@
 
 ### Changed
 
+- The shell and link UI tests find Settings by its list now that it is built.
 - The platform design's Capture tab keeps its own selection: its empty tab view opens the cover, and the earlier tab is selected again as the cover starts to close. On the iOS 27.3 simulator, a selection setter that refused Capture showed Capture selected for about 130 ms at the tap.
 - The first build's segmenter is retrained with the `research` R16 recipe; no checkpoint is carried and `lineage.py adopt` is gone (training Q47).
 - Deleting a record removes every snapshot that names it, through one deletion entry point; glucose readings have their own table.

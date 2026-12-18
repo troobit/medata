@@ -321,17 +321,17 @@ references:
 
 ## Settings and About
 
-- [ ] 19. Settings and Developer pages <!-- id:5wh8xti -->
+- [x] 19. Settings and Developer pages <!-- id:5wh8xti -->
   - Blocked-by: 5wh8xsp (Links, the entry sheet and page sheets), 5wh8xt7 (App start-up), 5wh8xtb (Save button and shared button styles)
   - Stream: 1
   - Requirements: [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7), [4.8](requirements.md#4.8), [8.1](requirements.md#8.1), [9.3](requirements.md#9.3), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2)
-  - [ ] 19.1. Write UI tests for Settings and Developer <!-- id:5wh8xtj -->
+  - [x] 19.1. Write UI tests for Settings and Developer <!-- id:5wh8xtj -->
     - Developer mode off: the rows are Glucose, Capture, Insulin, Remote estimation, Export, About, Developer, in that order. On: Estimation log and Benchmark are added, and go again when it is turned off, with no relaunch.
     - The Developer page shows the switch (off on first launch), the collected size and `Delete collected data`, with the switch on and off.
     - Blocked-by: 5wh8xsp (Links, the entry sheet and page sheets), 5wh8xt7 (App start-up), 5wh8xtb (Save button and shared button styles)
     - Stream: 1
     - Requirements: [4.4](requirements.md#4.4), [4.6](requirements.md#4.6), [4.8](requirements.md#4.8), [8.1](requirements.md#8.1)
-  - [ ] 19.2. Implement `SettingsPage` and the Developer page <!-- id:5wh8xtk -->
+  - [x] 19.2. Implement `SettingsPage` and the Developer page <!-- id:5wh8xtk -->
     - `Pages/Settings/SettingsPage` builds a `List` from one static table of rows; the two developer rows are included while `DeveloperMode.isOn`.
     - Rows whose page belongs to a later spec (Glucose, Capture, Insulin, Remote estimation, Estimation log, Benchmark) push an empty page at its inventory path under `Pages/Settings/`. Export is a row with an action records supplies; until then it is disabled.
     - `Pages/Settings/Developer`: the switch, the size from `collectedBytes()`, `Delete collected data` behind a `.confirmationDialog`, and an empty slot for the developer settings of training and estimation. Turning the switch off deletes nothing.
@@ -339,18 +339,18 @@ references:
     - Stream: 1
     - Requirements: [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7), [4.8](requirements.md#4.8), [8.1](requirements.md#8.1), [9.3](requirements.md#9.3), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2)
 
-- [ ] 20. About page <!-- id:5wh8xtl -->
+- [x] 20. About page <!-- id:5wh8xtl -->
   - Blocked-by: 5wh8xti (Settings and Developer pages)
   - Stream: 1
   - Requirements: [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4), [9.3](requirements.md#9.3), [10.1](requirements.md#10.1)
-  - [ ] 20.1. Write tests for About <!-- id:5wh8xtm -->
+  - [x] 20.1. Write tests for About <!-- id:5wh8xtm -->
     - Given licence records, About shows one attribution per record, in full, and none that was not supplied.
     - Remote estimation off: `All processing is on-device. Nothing leaves the phone.` On: `Meal photos are sent to <provider> (<model tag>) when estimating.` and the on-device line is absent.
     - `Not a medical device`, the method paragraph and `BuildInfo.stamp` are shown.
     - Blocked-by: 5wh8xti (Settings and Developer pages)
     - Stream: 1
     - Requirements: [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4)
-  - [ ] 20.2. Implement `Pages/Settings/About` <!-- id:5wh8xtn -->
+  - [x] 20.2. Implement `Pages/Settings/About` <!-- id:5wh8xtn -->
     - Copy from `visual/pages/about.md`. Attributions come only from `[LicenceRecord]`; none is written in the view. The list is empty until the model and food database supply their records.
     - `LicenceRecord` and `RemoteEstimationStatus` are value types in `Platform`; training and estimation supply the values. Until then the status is off.
     - The method paragraph is written from the Method line of `about.md`; the remote sentence shows only while the status is on.
