@@ -24,7 +24,8 @@ struct RootTabs: View {
     var body: some View {
         TabView(selection: $selection) {
             Tab("Home", systemImage: "house", value: Selection.tab(.home)) { HomePage() }
-            Tab("Graph", systemImage: "chart.xyaxis.line", value: Selection.tab(.graph)) { GraphPage() }
+            // Glucose's target range will be passed to the Graph here; until glucose exists there is none.
+            Tab("Graph", systemImage: "chart.xyaxis.line", value: Selection.tab(.graph)) { GraphPage(log: entry.log) }
             Tab("Records", systemImage: "list.bullet", value: Selection.tab(.records)) { RecordsPage(entry: entry, deletion: deletion) }
             Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage() }
             Tab("Capture", systemImage: "camera", value: Selection.capture, role: .prominent) {

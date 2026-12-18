@@ -331,7 +331,7 @@ extension EventLog {
     public func graphData(for period: Period, withDayList: Bool, in db: Database) throws -> GraphData
 }
 public enum GraphSeries {
-    public static func build(_ data: GraphData, period: Period, axis: GlucoseAxis, target: ClosedRange<Double>) -> GraphSeries.Output
+    public static func build(_ data: GraphData, period: Period, axis: GlucoseAxis, target: ClosedRange<Double>?) -> GraphSeries.Output   // target nil until glucose exists
 }
 ```
 
@@ -347,7 +347,7 @@ public enum GraphSeries {
 | Insulin | One marker per dose with its colour by kind, in a strip above the plot that shares its time axis; in the Day range each carries `EventText` units as an annotation. | 11.5 |
 | Activity | A span from `time − minutes` to `time`, clipped to the period, drawn first; an activity with NULL `value` is a marker at `time`. A span with nothing inside the period after clipping is dropped. | 11.6 |
 | Target range | The app passes glucose's target range to `build`; it is one rectangle in `bandTarget`, shown while its option is on. | 11.7, 11.8 |
-| Glucose axis | Automatic: the greater of the highest reading and the target's upper bound, rounded up to the next even whole number. Fixed: the stored maximum; `build` sets each plotted value to `min(value, maximum)`. | 11.8, 11.9 |
+| Glucose axis | Automatic: the greater of the highest reading and the target's upper bound, rounded up to an even whole number (10.0 stays 10); with neither, 10, the upper bound of glucose's default range. Fixed: the stored maximum; `build` sets each plotted value to `min(value, maximum)`. | 11.8, 11.9 |
 | Drawing | Swift Charts draws the axes, the target rectangle, activity, bars, `bgl` and insulin. The `cgm` path is drawn in the chart's overlay, mapped to the plot area with one affine transform from `ChartProxy`. Bars are scaled to the glucose axis and labelled by a second axis in grams. | 11.1–11.6, 11.14 |
 | Options | `UserDefaults` keys `graph.carbs`, `graph.glucose`, `graph.insulin`, `graph.targetBand` (all true at first use) and `graph.glucoseAxisMax` (absent for automatic, else 8–25). The three buttons and `Graph/GraphOptions` bind to the same keys. | 11.8 |
 | Stepping | `period.previous`, `period.next` and `Period(range, containing: .now, …)`; next and `Today` are disabled while `period.isCurrent(at: .now)`. Changing the range keeps the period containing the start of the one showing, or the present moment where the current period shows. | 11.10 |

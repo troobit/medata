@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import Records
 
-/// The save labels of the entry sheet and the rows of Records (3.3, 3.4, 5.3, 9.1, 9.3; records
-/// design, Entry sheet and Timeline).
+/// The save labels of the entry sheet, the rows of Records and the Graph's words (3.3, 3.4, 5.3,
+/// 9.1, 9.3, 11.5, 11.10; records design, Entry sheet, Timeline and Graph).
 struct EventTextTests {
     @Test func carbohydrateLabels() {
         #expect(EventText.saveLabel(carbs: 62, alcohol: nil) == "Save 62 g")
@@ -90,5 +90,26 @@ struct EventTextTests {
         #expect(EventText.dateTime(instant - 120, zone: dublin) == "25 Aug 2026, 14:00")
         // The minute is padded and the hour is not, as en_IE's short time writes it.
         #expect(EventText.dateTime(Date(timeIntervalSince1970: 1_767_229_500), zone: dublin) == "1 Jan 2026, 1:05")
+    }
+
+    // MARK: Graph (11.5, 11.8, 11.10)
+
+    @Test func theGraphsUnitsAndTargetRange() {
+        #expect(EventText.units(12) == "12 U")
+        #expect(EventText.glucoseRange(3.9 ... 10.0) == "3.9–10.0 mmol/L")
+    }
+
+    /// The period showing: `en_IE` in the period's calendar.
+    @Test func eachPeriodHasATitle() throws {
+        let calendar = Calendar.medata(zone: try #require(TimeZone(identifier: "Europe/Dublin")))
+        let wednesday = try #require(calendar.date(from: DateComponents(year: 2026, month: 1, day: 14, hour: 12)))
+        #expect(EventText.title(Period(.day, containing: wednesday, calendar: calendar)) == "Wed 14 Jan 2026")
+        #expect(EventText.title(Period(.week, containing: wednesday, calendar: calendar)) == "12 Jan – 18 Jan 2026")
+        #expect(EventText.title(Period(.month, containing: wednesday, calendar: calendar)) == "January 2026")
+
+        let yearEnd = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 31)))
+        #expect(EventText.title(Period(.week, containing: yearEnd, calendar: calendar)) == "28 Dec – 3 Jan 2027")
+        let midnight = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 29)))
+        #expect(EventText.title(Period(.day, containing: midnight, calendar: calendar)) == "Sun 29 Mar 2026")
     }
 }

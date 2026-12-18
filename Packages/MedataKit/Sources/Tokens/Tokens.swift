@@ -20,6 +20,9 @@ extension Color {
     public static let captureChromeText = Color.white
     public static let captureScrim = Color.black.opacity(0.45) // dims everything outside a selection
 
+    // A label on neutral prominent glass, whose tint is the app's white: the Graph's series buttons while on
+    public static let labelOnNeutralProminent = Color.black
+
     // Confidence tier below 0.20
     public static let confidenceVeryLow = Color(white: 0.35)
 

@@ -20,7 +20,7 @@ extension XCUIApplication {
             XCTAssertTrue(entryPage(mode).waitForExistence(timeout: 5), "\(cause) shows the \(mode) form")
             XCTAssertFalse(staticTexts["CapturePage"].exists, cause)
         case .graph:
-            XCTAssertTrue(staticTexts["GraphPage"].waitForExistence(timeout: 5), cause)
+            XCTAssertTrue(descendants(matching: .any)["GraphPage"].waitForExistence(timeout: 5), cause)
             XCTAssertTrue(staticTexts["CapturePage"].waitForNonExistence(timeout: 5), cause)
             XCTAssertFalse(entryPage.exists, cause)
             XCTAssertTrue(tabBars.buttons["Graph"].isSelected, cause)

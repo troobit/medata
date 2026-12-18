@@ -73,7 +73,7 @@ public enum EventText {
             let amount = event.value.map { amount(carbs: Int($0.rounded()), alcohol: event.detail["alcohol_std"]?.number) }
             parts = [amount, event.mark]
         case .insulin:
-            parts = [event.value.map { "\(whole($0)) U" }, event.kind.map(insulinKind)]
+            parts = [event.value.map(units), event.kind.map(insulinKind)]
         case .activity:
             let name = event.kind.map { ActivityKind(rawValue: $0).map(name) ?? $0 }
             return [name, event.value.map { "\(whole($0)) min" }].compactMap(\.self).joined(separator: " ")
@@ -112,6 +112,35 @@ public enum EventText {
     /// crosses midnight, so one date serves both.
     public static func timeSpan(first: Date, last: Date, zone: TimeZone = .current) -> String {
         "\(first.formatted(dateStyle(zone))), \(first.formatted(timeStyle(zone))) – \(last.formatted(timeStyle(zone)))"
+    }
+
+    // MARK: Graph (11.5, 11.8, 11.10)
+
+    /// `12 U`: a dose's units on its marker in the Day range and in its row.
+    public static func units(_ value: Double) -> String {
+        "\(whole(value)) U"
+    }
+
+    /// `3.9–10.0 mmol/L`: the target range beside its switch in the Graph's options.
+    public static func glucoseRange(_ range: ClosedRange<Double>) -> String {
+        "\(tenths(range.lowerBound))–\(tenths(range.upperBound)) mmol/L"
+    }
+
+    /// The period showing, in its own calendar: `Wed 14 Jan 2026`, `12 Jan – 18 Jan 2026` or
+    /// `January 2026`.
+    public static func title(_ period: Period) -> String {
+        let style = Date.FormatStyle(locale: locale, calendar: period.calendar, timeZone: period.calendar.timeZone)
+        let start = period.interval.start
+        switch period.range {
+        case .day:
+            return start.formatted(style.weekday(.abbreviated).day().month(.abbreviated).year())
+        case .week:
+            // The last instant before the next Monday is on Sunday.
+            let sunday = period.interval.end - 0.001
+            return "\(start.formatted(style.day().month(.abbreviated))) – \(sunday.formatted(style.day().month(.abbreviated).year()))"
+        case .month:
+            return start.formatted(style.month(.wide).year())
+        }
     }
 
     // MARK: Formats

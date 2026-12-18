@@ -33,6 +33,9 @@ extension Color {
     static let captureChromeText  = Color.white
     static let captureScrim       = Color.black.opacity(0.45)   // dims everything outside a selection
 
+    // A label on neutral prominent glass, whose tint is the app's white: the Graph's series buttons while on
+    static let labelOnNeutralProminent = Color.black
+
     // Grouped surfaces. Adaptive, so a light theme stays a small revert;
     // under the dark root they resolve to #000000 and #1C1C1E.
     static let surfacePrimary     = Color(uiColor: .systemGroupedBackground)
