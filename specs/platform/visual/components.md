@@ -15,6 +15,7 @@ The starting point for every UI element: the [Apple iOS 27 UI Kit](https://www.s
 | `⋯` menus | `Menus` | `Menu` |
 | Delete confirmations | `Alerts`, `Action Sheets` | `.confirmationDialog`, `.alert` |
 | Empty states (`No records`) | `Examples/Empty State`, title only | `ContentUnavailableView` |
+| Permission notice (`Camera access denied` with `Open Settings`, `No data received`) | `Examples/Empty State`, title with a neutral glass button | `ContentUnavailableView` with actions |
 | Loading, except while estimating | `Progress Indicators` (Indeterminate Spinner) | `ProgressView` |
 | Scroll edges | `Scroll Edge Effect` | system default |
 

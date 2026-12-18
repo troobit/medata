@@ -264,7 +264,7 @@ references:
 
 ## Design system and shared elements
 
-- [ ] 15. Add the `Tokens` module mirroring `visual/MASTER.md` <!-- id:5wh8xta -->
+- [x] 15. Add the `Tokens` module mirroring `visual/MASTER.md` <!-- id:5wh8xta -->
   - Colour tokens as MASTER.md lists them, the 4 / 8 / 16 / 24 / 32 / 48 pt spacing scale, the motion table's durations and springs, and the text-style map.
   - MASTER.md's colour code uses `UIColor`, which macOS lacks, and the package must build on macOS: guard those definitions with `#if canImport(UIKit)`.
   - Skip MASTER.md's Dynamic Type, Reduce Motion, Reduce Transparency, contrast and hit-region lines; they are non-goals.
@@ -273,45 +273,48 @@ references:
   - Stream: 1
   - Requirements: [9.1](requirements.md#9.1)
 
-- [ ] 16. Save button and shared button styles <!-- id:5wh8xtb -->
+- [x] 16. Save button and shared button styles <!-- id:5wh8xtb -->
   - Blocked-by: 5wh8xsm (Shell: tabs and the capture cover), 5wh8xta (Add the `Tokens` module mirroring `visual/MASTER.md`)
   - Stream: 1
   - Requirements: [6.14](requirements.md#6.14), [6.15](requirements.md#6.15), [6.16](requirements.md#6.16), [9.5](requirements.md#9.5), [9.7](requirements.md#9.7), [9.8](requirements.md#9.8), [10.3](requirements.md#10.3)
-  - [ ] 16.1. Write tests for `SaveButton` <!-- id:5wh8xtc -->
+  - [x] 16.1. Write tests for `SaveButton` <!-- id:5wh8xtc -->
     - App tests on the simulator. While the write runs the button is disabled. A write that returns gives success feedback and dismisses, in that order, and neither happens before it returns.
     - A throwing write leaves the surface open with its values and shows `Couldn't save` beneath the button.
     - Blocked-by: 5wh8xsm (Shell: tabs and the capture cover), 5wh8xta (Add the `Tokens` module mirroring `visual/MASTER.md`)
     - Stream: 1
     - Requirements: [6.15](requirements.md#6.15), [6.16](requirements.md#6.16)
-  - [ ] 16.2. Implement `SaveButton` and the shared button styles in `Shared/Components` <!-- id:5wh8xtd -->
+  - [x] 16.2. Implement `SaveButton` and the shared button styles in `Shared/Components` <!-- id:5wh8xtd -->
     - `SaveButton` takes a label and an `async throws` write; `.glassProminent`, tinted `Color.medataAccent`. The accent is used nowhere else but the brand mark.
     - Shared button styles put padding, background and `contentShape` inside the label, so the whole visible area responds.
     - Blocked-by: 5wh8xtc (Write tests for `SaveButton`)
     - Stream: 1
     - Requirements: [6.14](requirements.md#6.14), [6.15](requirements.md#6.15), [6.16](requirements.md#6.16), [9.5](requirements.md#9.5), [9.7](requirements.md#9.7), [9.8](requirements.md#9.8), [10.3](requirements.md#10.3)
 
-- [ ] 17. Permission notice and usage strings <!-- id:5wh8xte -->
+- [x] 17. Permission notice and usage strings <!-- id:5wh8xte -->
   - Blocked-by: 5wh8xsm (Shell: tabs and the capture cover), 5wh8xta (Add the `Tokens` module mirroring `visual/MASTER.md`)
   - Stream: 1
   - Requirements: [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [3.7](requirements.md#3.7), [9.7](requirements.md#9.7)
-  - [ ] 17.1. Write tests for `PermissionNotice` <!-- id:5wh8xtf -->
+  - [x] 17.1. Write tests for `PermissionNotice` <!-- id:5wh8xtf -->
     - Denied: the notice shows with `Open Settings`. Undetermined with no data: `No data received`, with no claim that access was granted or denied. Granted: nothing shows.
     - UI test: launching the app raises no permission request.
     - Blocked-by: 5wh8xsm (Shell: tabs and the capture cover), 5wh8xta (Add the `Tokens` module mirroring `visual/MASTER.md`)
     - Stream: 1
     - Requirements: [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [3.7](requirements.md#3.7)
-  - [ ] 17.2. Implement `PermissionNotice`, the permission state type and the usage strings <!-- id:5wh8xtg -->
+  - [x] 17.2. Implement `PermissionNotice`, the permission state type and the usage strings <!-- id:5wh8xtg -->
     - A three-case state (`granted`, `denied`, `undetermined`) in `Platform`, so every owning module can report it. `Shared/Components/PermissionNotice` renders it; `Open Settings` opens the app's page in system settings. The notice never re-requests.
     - Info.plist usage strings, one line each, for camera, photo-library add, Health read, Bluetooth, speech and microphone. The specs give no wording: write the shortest line that says what the access is used for, and list the six lines under this task for review.
     - Requests themselves belong to the modules that own each feature; none is made here.
+    - Usage lines, for review: camera `Photographs meals to estimate their carbohydrate.`; Health read `Reads glucose from Apple Health.`; Bluetooth `Reads glucose from your Libre sensor.`; speech `Turns dictated notes into text.`; microphone `Listens while you dictate a note.`; local network (model host, as the design's Permissions row lists it) `Sends captures to the model host on your Mac.`
+    - Photo-library add has no line: no feature asks for it ([estimation Decision 2](../estimation/decision_log.md)). The lines hold no apostrophe, which Info.plist preprocessing warns on (`missing terminating ' character`), and no `//`, which it cuts the value at.
     - Blocked-by: 5wh8xtf (Write tests for `PermissionNotice`)
     - Stream: 1
     - Requirements: [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [3.7](requirements.md#3.7), [9.7](requirements.md#9.7)
 
-- [ ] 18. Add `EstimatingMark` to `Shared/Components` <!-- id:5wh8xth -->
+- [x] 18. Add `EstimatingMark` to `Shared/Components` <!-- id:5wh8xth -->
   - The brand's three-stroke mark from `visual/brand/icon.svg`, animated, in `Color.medataAccent`. Every other wait uses `ProgressView`.
   - The specs do not describe the animation. Build a plain repeating draw of the three strokes with the motion tokens, and note under this task that the motion awaits review.
   - Drawing only, so no test task.
+  - The motion awaits review: the bowl, the stem and the dot appear in turn with `Motion.presentEnter` (the dot fades in, having no length to draw), then all three clear with `Motion.presentExit`, and the cycle repeats.
   - Blocked-by: 5wh8xta (Add the `Tokens` module mirroring `visual/MASTER.md`)
   - Stream: 1
   - Requirements: [9.6](requirements.md#9.6), [9.7](requirements.md#9.7)

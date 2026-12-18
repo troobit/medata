@@ -4,6 +4,13 @@
 
 ### Added
 
+- The `Tokens` module, mirroring `visual/MASTER.md`: colour tokens, text styles by role, the 4–48 pt spacing scale and the motion durations; tokens built on UIKit system colours build for iOS only (platform 9.1).
+- `SaveButton` in `Shared/Components`: prominent glass tinted with the accent, disabled while its write runs, success feedback and then dismissal only once the write returns, and `Couldn't save` beneath it when the write throws (platform 6.14–6.16, 9.5).
+- The shared `.wide` and `.wideProminent` button styles, whose width and hit shape are on the label so the whole visible button responds (platform 9.8).
+- `PermissionState` in `Platform` and `PermissionNotice` in `Shared/Components`: a denied feature shows its line with `Open Settings`; undetermined with no data shows `No data received`; granted shows nothing; the notice never asks for access (platform 3.6, 3.7).
+- Info.plist usage lines for camera, Health read, Bluetooth, speech, microphone and the local network; none for the photo library, which nothing asks for (platform 3.4).
+- `EstimatingMark` in `Shared/Components`: the brand mark's three strokes drawn in turn in the accent and repeated, its motion awaiting review (platform 9.6).
+- Tests for `SaveButton`, `PermissionNotice` and the usage lines, and a UI test that launching raises no permission request.
 - `Storage` in `Platform`: the one SQLite database at `Application Support/Medata/medata.sqlite`, in WAL mode with foreign keys and `secure_delete` on for every connection, protected until first unlock on iOS. Every module's schema runs as one GRDB migration; when it changes, the database is erased and `meals/` and `developer/` are emptied. A database that cannot be opened throws and erases nothing (platform 1.1, 1.4, 1.5).
 - `developer/` is created excluded from device backups (platform 2.6).
 - `ArtefactStore` in `Platform`: a meal's files in `meals/<meal id>/`, written atomically; writing a name that exists throws and leaves the file as it was (platform 1.2, 1.3).

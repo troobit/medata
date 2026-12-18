@@ -1,0 +1,34 @@
+# Platform design system: tokens and shared elements
+
+How `specs/platform/tasks.md` tasks 15–18 are built, and what is not obvious from the code.
+
+## Tokens (`Packages/MedataKit/Sources/Tokens/Tokens.swift`)
+
+- Mirrors `specs/platform/visual/MASTER.md`: `Color` tokens, `Font` roles (`largeNumber`, `row`, `metadata` …), `Spacing` (4 / 8 / 16 / 24 / 32 / 48) and `Motion` (`press`, `shutterPulse`, `presentEnter`, `presentExit`). MASTER.md's `system` motion rows have no token; they use the control's own animation.
+- Tokens built on `UIColor` system colours are inside `#if canImport(UIKit)`, so the package still builds for macOS. On the Mac only `medataAccent`, the capture colours, `confidenceVeryLow` and `placeholderFG` exist.
+- This is the only file the `colour_outside_tokens` lint rule exempts. A new or changed token also goes into MASTER.md.
+
+## SaveButton and the shared button styles (`Medata/Shared/Components/`)
+
+- `SaveButton(label, write:)` runs a `SaveAction`, an `@Observable` class kept apart from the view so `MedataTests/SaveButtonTests` can drive it without a UI test: `isSaving` disables the button, `successes` triggers `.sensoryFeedback(.success)`, then `dismiss` runs; a throw sets `failed` and `Couldn't save` shows beneath the button. A second press while a write runs does nothing.
+- `WideButtonStyle` (`.wide`, `.wideProminent`) is a `PrimitiveButtonStyle` that rebuilds the button with the label at `frame(maxWidth: .infinity)` and `contentShape(.rect)`, inside the system `.glass` / `.glassProminent` style, so the whole visible button responds (9.8). `SaveButton` uses `.wideProminent` tinted `Color.medataAccent`; nothing else may use the accent.
+
+## PermissionNotice
+
+- `PermissionState` (`granted`, `denied`, `undetermined`) is in `Platform`, so every owning module reports the same type; dosing's design already names it.
+- `PermissionNotice(state, receivedData:, deniedLine:)`. The denied line comes from the caller because each feature words it differently (`Camera access denied`, Bluetooth access denied …); `No data received` and `Open Settings` are fixed. Undetermined with data, and granted, show nothing.
+- Built from `ContentUnavailableView` with an `Open Settings` `.glass` button (recorded in `visual/components.md`). `Open Settings` opens `UIApplication.openSettingsURLString`. The notice never requests access.
+- Tests check the pure `PermissionNotice.notice(for:receivedData:deniedLine:)`. `MedataUITests/PermissionTests` resets camera, microphone, photos, Bluetooth, Health and local-network access, launches, and fails on a SpringBoard alert or anything covering Home. A temporary microphone request on Home made it fail, so it does catch a request at launch.
+- Glucose's design wants its Apple Health line to read `No readings received` (glucose 4.4) where the platform line is `No data received`; the glucose task that places the notice will need a way to pass its own line.
+
+## Usage strings (`Config/Medata-Info.plist`)
+
+- Camera, Health read, Bluetooth (always), speech, microphone and local network. `MedataTests/InfoPlistTests` checks each is present and ends with a full stop.
+- No photo-library string: estimation Decision 2 says Medata saves nothing to the photo library and asks for no photo-library permission.
+- Info.plist preprocessing runs the C preprocessor: an apostrophe in a value survives but gives `warning: missing terminating ' character`, and `//` cuts the value. Write usage lines without either.
+
+## EstimatingMark
+
+- The three subpaths of `specs/platform/visual/brand/icon.svg` (bowl, stem, dot) in its 128-unit square, scaled to fit and stroked at 24 units with round caps. `PhaseAnimator` draws bowl, then stem, then dot with `Motion.presentEnter` and clears them with `Motion.presentExit`, repeating. The motion awaits review.
+- The dot is a zero-length line. `trimmedPath(from: 0, to: t)` of it strokes to the whole dot for any `t > 0` and to nothing at 0, so trimming makes it pop; it fades in with opacity instead.
+- `MarkStroke` is declared `nonisolated` because `Shape.path(in:)` is a nonisolated requirement and the app target defaults to `MainActor`.
