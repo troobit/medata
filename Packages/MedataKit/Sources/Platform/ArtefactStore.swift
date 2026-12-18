@@ -15,15 +15,13 @@ public struct ArtefactStore: Sendable {
     public func write(_ data: Data, meal: UUID, name: String) throws {
         let folder = folder(meal)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let partial = FileManager.default.temporaryDirectory.appending(path: "artefact-\(UUID())")
+        // The bytes go to a hidden name in the same folder, so the file takes the folder's
+        // protection, then link(2) gives them the real name. link(2) fails when the name exists
+        // and never replaces it, in one step.
+        let partial = folder.appending(path: ".\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: partial) }
         try data.write(to: partial)
-        do {
-            // Fails when the destination exists; it never replaces it.
-            try FileManager.default.moveItem(at: partial, to: folder.appending(path: name))
-        } catch {
-            try? FileManager.default.removeItem(at: partial)
-            throw error
-        }
+        try FileManager.default.linkItem(at: partial, to: folder.appending(path: name))
     }
 
     /// The file's location, or nil when the meal has no file of that name.

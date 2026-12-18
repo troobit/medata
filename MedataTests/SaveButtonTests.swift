@@ -14,12 +14,22 @@ struct SaveButtonTests {
             disabledDuringWrite = action.isSaving
             writes += 1
             // A second press while the write runs does nothing.
-            await action.run({ writes += 1 }, dismiss: {})
-        }, dismiss: {})
+            await action.run({ writes += 1 }, feedback: {}, dismiss: {})
+        }, feedback: {}, dismiss: {})
 
         #expect(disabledDuringWrite)
         #expect(writes == 1)
-        #expect(!action.isSaving)
+    }
+
+    @Test func theButtonStaysDisabledWhileTheSurfaceCloses() async {
+        let action = SaveAction()
+        var writes = 0
+        await action.run({ writes += 1 }, feedback: {}, dismiss: {})
+        // A press during the dismiss animation writes nothing.
+        await action.run({ writes += 1 }, feedback: {}, dismiss: {})
+
+        #expect(action.isSaving)
+        #expect(writes == 1)
     }
 
     @Test func aWriteThatReturnsGivesFeedbackThenDismissesAndNeitherBeforeItReturns() async {
@@ -27,24 +37,26 @@ struct SaveButtonTests {
         var steps: [String] = []
         await action.run({
             await Task.yield()
-            steps.append("write returns, feedback given \(action.successes) times")
+            steps.append("write returns")
+        }, feedback: {
+            steps.append("feedback")
         }, dismiss: {
-            steps.append("dismiss, feedback given \(action.successes) times")
+            steps.append("dismiss")
         })
 
-        #expect(steps == [
-            "write returns, feedback given 0 times",
-            "dismiss, feedback given 1 times",
-        ])
+        #expect(steps == ["write returns", "feedback", "dismiss"])
     }
 
     @Test func aThrowingWriteKeepsTheSurfaceOpenAndShowsCouldntSave() async {
         let action = SaveAction()
-        var dismissed = false
-        await action.run({ throw WriteFailed() }, dismiss: { dismissed = true })
+        var steps: [String] = []
+        await action.run({ throw WriteFailed() }, feedback: {
+            steps.append("feedback")
+        }, dismiss: {
+            steps.append("dismiss")
+        })
 
-        #expect(!dismissed)
-        #expect(action.successes == 0)
+        #expect(steps.isEmpty)
         #expect(action.failed)
         #expect(!action.isSaving)
         #expect(SaveButton.failureLine == "Couldn't save")

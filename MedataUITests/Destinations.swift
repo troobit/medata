@@ -39,8 +39,7 @@ extension XCUIApplication {
             buttons["CaptureClose"].tap()
             XCTAssertTrue(staticTexts["CapturePage"].waitForNonExistence(timeout: 5))
         case .entry:
-            let top = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
-            top.press(forDuration: 0.1, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+            buttons["EntryClose"].tap()
             XCTAssertTrue(staticTexts["EntryPage"].waitForNonExistence(timeout: 5))
         case .graph:
             break

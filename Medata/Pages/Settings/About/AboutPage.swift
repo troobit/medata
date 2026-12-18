@@ -27,6 +27,7 @@ struct AboutPage: View {
                 LabeledContent("Build", value: BuildInfo.stamp)
             }
         }
+        .accessibilityIdentifier("AboutPage")
         .navigationTitle("About")
     }
 

@@ -14,20 +14,27 @@ struct SettingsPage: View {
         }
     }
 
-    @ViewBuilder
     private func row(_ row: Row) -> some View {
-        if row == .export {
-            // The records spec supplies the export; until then the row does nothing.
-            Button(row.title) {}
-                .disabled(true)
-        } else {
-            NavigationLink(row.title, value: row)
+        Group {
+            if row == .export {
+                // The records spec supplies the export; until then the row does nothing.
+                Button(row.title) {}
+                    .disabled(true)
+            } else {
+                NavigationLink(row.title, value: row)
+            }
         }
+        .accessibilityIdentifier(row.identifier)
     }
 
     /// The table of rows, in the order shown.
-    enum Row: CaseIterable, Hashable {
+    enum Row: String, CaseIterable, Hashable {
         case glucose, capture, insulin, remoteEstimation, export, about, developer, estimationLog, benchmark
+
+        /// The row's accessibility identifier, `SettingsRow.<case>`, which the UI tests find it by.
+        var identifier: String {
+            "SettingsRow.\(rawValue)"
+        }
 
         /// The rows shown; Estimation log and Benchmark only while developer mode is on (4.5, 4.6).
         static func shown(developerMode: Bool) -> [Row] {

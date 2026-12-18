@@ -20,7 +20,9 @@ How `specs/platform/tasks.md` tasks 9–14 are built, and what is not obvious fr
 
 ## ArtefactStore
 
-- `write` writes to `tmp/` and moves the file into `meals/<id>/`. `FileManager.moveItem` refuses an existing destination, which gives "throws and leaves the first file" (1.3) and "a reader sees all or nothing" in one step. `Data.write(options: [.atomic, .withoutOverwriting])` cannot be used: Foundation traps with `withoutOverwriting is not supported with atomic`.
+- `write` writes the bytes to a hidden name (`.<uuid>`) in `meals/<id>/`, then `FileManager.linkItem` (link(2)) gives them the real name, and a `defer` removes the hidden name. link(2) fails with EEXIST and never replaces a file, so "throws and leaves the first file" (1.3) and "a reader sees all or nothing" hold in one atomic step. Staging in the same folder keeps the file on one volume with the folder's protection class.
+- `FileManager.moveItem` was not used: it checks that the destination exists before the rename, which is two steps, and rename(2) itself replaces. `Data.write(options: [.atomic, .withoutOverwriting])` cannot be used: Foundation traps with `withoutOverwriting is not supported with atomic`.
+- A crash between the write and the `defer` can leave a hidden `.<uuid>` file in a meal folder; `deleteAll(meal:)` removes it with the folder.
 - Folder names are `UUID.uuidString` (upper case). `mealsWithFiles` ignores names that are not UUIDs. `deleteAll` of a meal with no folder succeeds.
 
 ## DeveloperMode

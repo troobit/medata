@@ -10,7 +10,9 @@ How `specs/platform/tasks.md` tasks 15–18 are built, and what is not obvious f
 
 ## SaveButton and the shared button styles (`Medata/Shared/Components/`)
 
-- `SaveButton(label, write:)` runs a `SaveAction`, an `@Observable` class kept apart from the view so `MedataTests/SaveButtonTests` can drive it without a UI test: `isSaving` disables the button, `successes` triggers `.sensoryFeedback(.success)`, then `dismiss` runs; a throw sets `failed` and `Couldn't save` shows beneath the button. A second press while a write runs does nothing.
+- `SaveButton(label, write:)` runs a `SaveAction`, an `@Observable` class kept apart from the view so `MedataTests/SaveButtonTests` can drive it without a UI test: `isSaving` disables the button from the press; when the write returns, the injected `feedback` closure (`UINotificationFeedbackGenerator` `.success`) runs and then `dismiss`; a throw sets `failed`, clears `isSaving` and `Couldn't save` shows beneath the button.
+- `isSaving` stays true after a write that returns, because the surface is still on screen during the dismiss animation; clearing it there would let a quick second press write the same record twice. Feedback and dismiss are closures rather than `.sensoryFeedback(trigger:)` so their order is explicit and the tests check it.
+- `CloseButton` (`Shared/Components`) is the Close of the capture cover and the entry sheet: `Button(role: .close)` calling `@Environment(\.dismiss)`, placed in `ToolbarItem(placement: .cancellationAction)`. `dismiss` sets the presentation's binding to false, as a swipe does, so `RootTabs`' `onChange` and `onDismiss` run the same way. Callers set the identifier (`CaptureClose`, `EntryClose`). The entry sheet is wrapped in a `NavigationStack` so its toolbar shows.
 - `WideButtonStyle` (`.wide`, `.wideProminent`) is a `PrimitiveButtonStyle` that rebuilds the button with the label at `frame(maxWidth: .infinity)` and `contentShape(.rect)`, inside the system `.glass` / `.glassProminent` style, so the whole visible button responds (9.8). `SaveButton` uses `.wideProminent` tinted `Color.medataAccent`; nothing else may use the accent.
 
 ## PermissionNotice

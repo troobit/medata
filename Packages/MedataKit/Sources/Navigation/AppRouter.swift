@@ -53,9 +53,13 @@ import Observation
     }
 
     /// The entry sheet's own mode menu. The new mode is what a later link is compared with (6.12).
+    /// A close already asked of the entry surface names the new mode, so it still matches.
     public func setEntryMode(_ mode: EntryMode) {
         guard let index = surfaces.firstIndex(where: \.isEntry) else { return }
         presented[index].surface = .entry(mode)
+        if dismissing?.isEntry == true {
+            dismissing = .entry(mode)
+        }
     }
 
     /// Called by the view when `surface` has closed. This is the only call that removes a surface.

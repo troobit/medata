@@ -4,7 +4,7 @@ How `specs/platform/tasks.md` tasks 19–20 are built, and what is not obvious f
 
 ## Settings list (`SettingsPage.swift`)
 
-- `SettingsPage.Row` is the one table of rows: its `CaseIterable` order is the order shown, `Row.shown(developerMode:)` drops Estimation log and Benchmark while developer mode is off, and `Row.page` maps each row to the page it pushes. `SettingsPage` has its own `NavigationStack`, and the `List` carries the accessibility identifier `SettingsPage`, so in UI tests the page is `app.collectionViews["SettingsPage"]`, not a static text.
+- `SettingsPage.Row` is the one table of rows: its `CaseIterable` order is the order shown, `Row.shown(developerMode:)` drops Estimation log and Benchmark while developer mode is off, and `Row.page` maps each row to the page it pushes. `SettingsPage` has its own `NavigationStack`, and the `List` carries the accessibility identifier `SettingsPage`, so in UI tests the page is `app.collectionViews["SettingsPage"]`, not a static text. Each row carries `Row.identifier`, `SettingsRow.<case>` from the enum's raw value, so the UI tests find rows by identifier and adding a row means one enum case and one entry in the tests' lists.
 - `DeveloperMode` reaches the pages through the environment (`MedataApp` puts it on `RootTabs`). The list re-reads `isOn` on every render, so the developer rows come and go without a relaunch.
 - Export is a disabled `Button` with no action. Records' design replaces it with `Pages/Settings/ExportRow.swift`.
 - The pages owned by later specs (`Glucose/GlucoseSettingsPage`, `Capture/CaptureSettingsPage`, `Insulin/InsulinSettingsPage`, `RemoteEstimation/RemoteEstimationSettingsPage`, `EstimationLog/EstimationLogPage`, `Benchmark/BenchmarkPage`) are empty: each shows its name with its type name as the accessibility identifier. Type names carry `Settings` where the bare name would clash with another page (`CapturePage`).
@@ -12,6 +12,7 @@ How `specs/platform/tasks.md` tasks 19–20 are built, and what is not obvious f
 ## Developer (`Developer/DeveloperPage.swift`)
 
 - The switch binds straight to `DeveloperMode.isOn` (`@Bindable` in `body`). Turning it off calls nothing.
+- Identifiers: the `List` is `DeveloperPage`, the switch `DeveloperModeSwitch`, the size `CollectedData`, the delete button `DeleteCollectedData`. About's `List` is `AboutPage`.
 - `Collected data` shows `collectedBytes()` formatted with `.byteCount(style: .file)` (`Zero KB` with no collectors). The value is read on appear and after a delete, not observed: collectors are not observable.
 - `Delete collected data` asks through a `.confirmationDialog` (the task and `components.md` name it). A throw is logged as `event=delete_collected_failed code=<domain>.<code>`, and the size is read again, so what a failed collector kept stays visible.
 - `developerSettings` is the empty slot for training's `TrainingRows` and estimation's developer switches.
@@ -31,6 +32,7 @@ How `specs/platform/tasks.md` tasks 19–20 are built, and what is not obvious f
 ## UI tests
 
 - `MEDATA_RESET_DEFAULTS` in the launch environment makes a Debug build remove its `UserDefaults` persistent domain before anything reads it, so a test starts as a first launch. Launch arguments (`-developerMode NO`) cannot do this: the argument domain overrides the value the switch then writes.
-- A `Toggle` in a list row is toggled with `app.switches["Developer mode"].switches.firstMatch.tap()`, the switch itself rather than the middle of the row.
+- A `Toggle` in a list row is toggled with `app.switches["DeveloperModeSwitch"].switches.firstMatch.tap()`, the switch itself rather than the middle of the row.
+- Elements are found by identifier. About's legal lines and method are found by their text, because that copy is what the test checks.
 - `LabeledContent("Build", value: stamp)` reaches XCUITest as one static text labelled `Build, <stamp>`.
-- Rows are read in order by sorting `collectionViews["SettingsPage"].buttons` by `frame.minY`. A `List` builds only the rows on screen, so this works while every row fits.
+- Rows are read in order by sorting the `SettingsRow.` buttons of `collectionViews["SettingsPage"]` by `frame.minY`. `testEachRowOpensItsPage` taps every row but Export with developer mode on and waits for the page's identifier. A `List` builds only the rows on screen, so this works while every row fits.

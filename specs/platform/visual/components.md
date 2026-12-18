@@ -73,6 +73,7 @@ Elements that appear on more than one surface ([platform 9.7](../requirements.md
 | Element | Surfaces | Owner |
 |---|---|---|
 | Save button | Entry (every mode), Meal review (`Record 47 g`) | [platform](../) |
+| Close button | The capture cover, the entry sheet | [platform](../) |
 | Permission notice | Capture, Settings › Glucose, and any other surface whose feature needs a permission | [platform](../) |
 | Estimating mark | Capture (estimating state) | [platform](../) |
 | Number field | Entry (carbohydrate, insulin, glucose, activity), the gram editor on Meal review and Meal detail | [records](../../records/) |

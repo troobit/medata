@@ -177,6 +177,19 @@ struct AppRouterTests {
         #expect(router.dismissing == .entry(.insulin))
     }
 
+    @Test func setEntryModeDuringACloseKeepsTheCloseOnTheEntrySurface() {
+        let router = AppRouter()
+        router.open(.entry(.intake))
+        router.open(.capture)
+        #expect(router.dismissing == .entry(.intake))
+
+        router.setEntryMode(.insulin)
+        #expect(router.dismissing == .entry(.insulin))
+        router.didDismiss(.entry(.insulin))
+        #expect(router.dismissing == nil)
+        #expect(router.surfaces == [.capture])
+    }
+
     @Test func setEntryModeKeepsTheHoldsWorkFlag() {
         let router = AppRouter()
         router.open(.entry(.carbohydrate))

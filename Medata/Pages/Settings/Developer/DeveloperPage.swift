@@ -15,15 +15,19 @@ struct DeveloperPage: View {
         @Bindable var developerMode = developerMode
         List {
             Toggle("Developer mode", isOn: $developerMode.isOn)
+                .accessibilityIdentifier("DeveloperModeSwitch")
             Section {
                 LabeledContent("Collected data", value: collectedBytes.formatted(.byteCount(style: .file)))
+                    .accessibilityIdentifier("CollectedData")
                 Button("Delete collected data", role: .destructive) { confirmsDelete = true }
+                    .accessibilityIdentifier("DeleteCollectedData")
                     .confirmationDialog("Delete collected data?", isPresented: $confirmsDelete, titleVisibility: .visible) {
                         Button("Delete collected data", role: .destructive, action: deleteCollected)
                     }
             }
             developerSettings
         }
+        .accessibilityIdentifier("DeveloperPage")
         .navigationTitle("Developer")
         .onAppear { collectedBytes = developerMode.collectedBytes() }
     }

@@ -31,7 +31,7 @@ struct RootTabs: View {
                 CapturePage()
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button(role: .close) { showsCapture = false }
+                            CloseButton()
                                 .accessibilityIdentifier("CaptureClose")
                         }
                     }
@@ -39,7 +39,15 @@ struct RootTabs: View {
         }
         .sheet(isPresented: $showsEntry, onDismiss: entryDidDismiss) {
             if let entryMode {
-                EntryPage(mode: entryMode)
+                NavigationStack {
+                    EntryPage(mode: entryMode)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                CloseButton()
+                                    .accessibilityIdentifier("EntryClose")
+                            }
+                        }
+                }
             }
         }
         .onChange(of: selection) {
