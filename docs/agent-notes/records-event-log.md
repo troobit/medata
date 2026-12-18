@@ -5,7 +5,7 @@ How `specs/records/tasks.md` task 1 is built, and what is not obvious from the c
 ## Module
 
 - `Records` is its own library product and target, depending on `Platform` and GRDB. `MedataKit` depends on it and lists `RecordsSchema.create` first in `Schema.all`; the app imports `Records` through the `MedataKit` product, as it does `Platform`.
-- `MedataApp.init` makes the one `EventLog` from the opened `Storage` and keeps it as `eventLog` (nil when `Storage` failed). Nothing reads it yet; the first writer passes it on.
+- `MedataApp.init` makes the one `EventLog` from the opened `Storage` and keeps it as `eventLog` (nil when `Storage` failed). The body builds `RootTabs` only when it exists and hands it to the entry sheet inside `EntryContext` (`records-entry.md`).
 - The filter-class type is `RecordStream` (records Q21). A `public struct Stream` would be ambiguous with Foundation's `Stream` in every client that imports both; inside `Records` itself it compiles, so the clash shows only in another module.
 
 ## Instants

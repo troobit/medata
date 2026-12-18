@@ -4,6 +4,8 @@ import SwiftUI
 /// The tab bar, the capture cover and the entry sheet (platform 6.1–6.6). Which tab shows and what
 /// is presented is the router's state; this view reflects it and reports each close with `didDismiss`.
 struct RootTabs: View {
+    /// What the entry sheet writes with.
+    let entry: EntryContext
     @Environment(AppRouter.self) private var router
     @State private var selection: Selection = .tab(.home)
     @State private var showsCapture = false
@@ -40,7 +42,8 @@ struct RootTabs: View {
         .sheet(isPresented: $showsEntry, onDismiss: entryDidDismiss) {
             if let entryMode {
                 NavigationStack {
-                    EntryPage(mode: entryMode)
+                    // Dosing's `EntryPrefill` will set the time here; until it exists there is none.
+                    EntryPage(configuration: EntryConfiguration(mode: entryMode), context: entry, surface: .entry(entryMode))
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {
                                 CloseButton()

@@ -159,6 +159,18 @@ public enum DetailValue: Equatable, Sendable, Codable {
     }
 }
 
+extension DetailValue {
+    /// The number, where this is one.
+    public var number: Double? {
+        if case .number(let number) = self { number } else { nil }
+    }
+
+    /// The string, where this is one.
+    public var string: String? {
+        if case .string(let string) = self { string } else { nil }
+    }
+}
+
 extension Date {
     /// Whole milliseconds since 1970 UTC, floored (1.3). A `Date` holds seconds as a `Double`, so one
     /// built from a whole millisecond can read a fraction below it; the microsecond's allowance

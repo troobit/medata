@@ -25,6 +25,7 @@
 | Q19 | 2026-12-06 | Every event keeps the time zone it was written in (name and offset); it is stored and exported, never shown | Travel shifts meals, sleep and basal timing against the body's clock. With UTC alone a later analysis cannot tell a dose at local 07:30 from one taken mid-afternoon body time |
 | Q20 | 2026-12-07 | Alcohol is an optional field on a carbohydrate entry and on a preset, in standard drinks (10 g of alcohol each) to one decimal; carbohydrate may be 0 g when alcohol is entered. It is not its own record type. The seeded `A pint` holds 2.2 | A pint has both, and one tap on a preset records both at one time. Alcohol changes how glucose and a long-acting dose behave overnight, so it is recorded from the start; a separate type would need two entries per drink and more screens. Standard drinks are what the label on the drink gives |
 | Q21 | 2026-12-18 | The type for the filter classes of 9.2 is `RecordStream` | `Stream` is ambiguous with Foundation's `Stream` in every module that imports both, so each use would have to be written `Records.Stream` |
+| Q22 | 2026-12-18 | A stored preset's JSON keys are `id`, `name`, `carbs_g`, `protein_g`, `fat_g` and `alcohol_std` | The same names as an intake's `detail`, so the presets in the export's `exported_setting` read the same as the intakes in `event` |
 
 ## Decision 1: `cgm` readings collapse into runs in the Records timeline
 

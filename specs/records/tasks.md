@@ -32,11 +32,11 @@ references:
 
 ## Hand entry
 
-- [ ] 2. Hand entry rules <!-- id:j3fc19l -->
+- [x] 2. Hand entry rules <!-- id:j3fc19l -->
   - Blocked-by: j3fc19i (Schema and the event log)
   - Stream: 1
   - Requirements: [2.2](requirements.md#2.2), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [7.4](requirements.md#7.4), [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4)
-  - [ ] 2.1. Write tests for `HandEntry` <!-- id:j3fc19m -->
+  - [x] 2.1. Write tests for `HandEntry` <!-- id:j3fc19m -->
     - One parameterised test per row of the design's Hand entry table at each boundary, inside and outside.
     - Carbohydrate 0 is accepted only with alcohol; an empty macro and a typed `0` are stored differently; a time one millisecond after the present moment is refused.
     - Glucose gives a `ReadingDraft` with kind `bgl` and mark `manual`.
@@ -45,33 +45,33 @@ references:
     - Blocked-by: j3fc19i (Schema and the event log)
     - Stream: 1
     - Requirements: [2.2](requirements.md#2.2), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [7.4](requirements.md#7.4), [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4)
-  - [ ] 2.2. Implement `HandEntry`, `EntryError` and `ActivityKind` <!-- id:j3fc19n -->
+  - [x] 2.2. Implement `HandEntry`, `EntryError` and `ActivityKind` <!-- id:j3fc19n -->
     - `Sources/Records/HandEntry.swift`. It is the one place ranges are checked.
     - Blocked-by: j3fc19m (Write tests for `HandEntry`)
     - Stream: 1
     - Requirements: [2.2](requirements.md#2.2), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [7.4](requirements.md#7.4), [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4)
 
-- [ ] 3. Number entry <!-- id:j3fc19o -->
+- [x] 3. Number entry <!-- id:j3fc19o -->
   - Blocked-by: j3fc19i (Schema and the event log)
   - Stream: 1
   - Requirements: [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [2.6](requirements.md#2.6)
-  - [ ] 3.1. Write tests for `NumberEntry`, including a property test <!-- id:j3fc19p -->
+  - [x] 3.1. Write tests for `NumberEntry`, including a property test <!-- id:j3fc19p -->
     - `1`, `2`, `1` at one decimal reads `12.1`; delete to empty; `0` is not empty; a prefilled value is replaced by the first digit and emptied by the first delete; a digit past the maximum is discarded.
     - Property test with seeded random keys: the value never exceeds the maximum and always equals a replay of the accepted keys.
     - Blocked-by: j3fc19i (Schema and the event log)
     - Stream: 1
     - Requirements: [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [2.6](requirements.md#2.6)
-  - [ ] 3.2. Implement `NumberEntry` and `NumberField` <!-- id:j3fc19q -->
+  - [x] 3.2. Implement `NumberEntry` and `NumberField` <!-- id:j3fc19q -->
     - `NumberEntry` in `Sources/Records/`; `NumberField` in `Medata/Shared/Components/`, a hidden number-pad `TextField` that forwards each keystroke.
     - Blocked-by: j3fc19p (Write tests for `NumberEntry`, including a property test)
     - Stream: 1
     - Requirements: [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [2.6](requirements.md#2.6)
 
-- [ ] 4. Presets <!-- id:j3fc19r -->
+- [x] 4. Presets <!-- id:j3fc19r -->
   - Blocked-by: j3fc19l (Hand entry rules)
   - Stream: 1
   - Requirements: [3.4](requirements.md#3.4), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7)
-  - [ ] 4.1. Write tests for `Presets` <!-- id:j3fc19s -->
+  - [x] 4.1. Write tests for `Presets` <!-- id:j3fc19s -->
     - Name bounds including one emoji and 41 characters; duplicate names kept; order with mixed case, digits and emoji.
     - Changing or deleting a preset leaves an intake written from it unchanged.
     - The three starting presets are present at first use; deleting one, or all three, and making a new `Presets` leaves them deleted.
@@ -79,24 +79,24 @@ references:
     - Blocked-by: j3fc19l (Hand entry rules)
     - Stream: 1
     - Requirements: [3.4](requirements.md#3.4), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7)
-  - [ ] 4.2. Implement `Presets` over `UserDefaults` <!-- id:j3fc19t -->
+  - [x] 4.2. Implement `Presets` over `UserDefaults` <!-- id:j3fc19t -->
     - Key `records.presets`, one JSON array; `Presets.starting` written only when the key is absent.
     - `ExportSetting` rows for the presets, for the export task.
     - Blocked-by: j3fc19s (Write tests for `Presets`)
     - Stream: 1
     - Requirements: [3.4](requirements.md#3.4), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7)
 
-- [ ] 5. Entry sheet <!-- id:j3fc19u -->
+- [x] 5. Entry sheet <!-- id:j3fc19u -->
   - Blocked-by: j3fc19l (Hand entry rules), j3fc19o (Number entry), j3fc19r (Presets)
   - Stream: 1
   - Requirements: [2.1](requirements.md#2.1), [2.7](requirements.md#2.7), [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [5.3](requirements.md#5.3), [8.1](requirements.md#8.1), [8.5](requirements.md#8.5)
-  - [ ] 5.1. Write model and UI tests for the entry sheet <!-- id:j3fc19v -->
+  - [x] 5.1. Write model and UI tests for the entry sheet <!-- id:j3fc19v -->
     - Model tests: for each row of the save-label table, the listed interactions leave the save enabled or the write made (2.7); `Save and add preset` with a failing intake write saves no preset; a new record with an untouched time is stamped inside the save action.
     - UI tests on the stub build: each mode opens from its link; the mode menu switches; insulin and glucose show the number pad; glucose saves in four interactions; a preset tap writes and closes; the editor shows no menu, preset list or preset action; closing an edit changes nothing.
     - Blocked-by: j3fc19l (Hand entry rules), j3fc19o (Number entry), j3fc19r (Presets)
     - Stream: 1
     - Requirements: [2.1](requirements.md#2.1), [2.7](requirements.md#2.7), [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [5.3](requirements.md#5.3), [8.1](requirements.md#8.1), [8.5](requirements.md#8.5)
-  - [ ] 5.2. Implement `Entry/`, `Entry/Intake` and `Entry/PresetEditor` <!-- id:j3fc19w -->
+  - [x] 5.2. Implement `Entry/`, `Entry/Intake` and `Entry/PresetEditor` <!-- id:j3fc19w -->
     - `EntryConfiguration` built by `RootTabs` from the router's entry mode and from dosing's `EntryPrefill` where one is set; until dosing exists the prefill is absent.
     - The four forms, `CarbohydrateAmountForm` shared with the preset editor, `EventText.saveLabel`, `SaveButton`, and `router.setHoldsWork` once a field differs from its opening state.
     - After a carbohydrate save the form hands the written event to a closure the app shell supplies; dosing fills it later.
@@ -132,6 +132,7 @@ references:
     - Model: an `EventChange` reloads only the loaded days its span touches; the filter persists under `records.filterOff` and rebuilds every day page.
     - UI: rows and value lines per type; the filter survives a relaunch and changes the control's symbol; a run opens and closes; the empty state `No records`; a meal row pushes meal detail (a placeholder until estimation); an editable row opens the editor.
     - Scroll position: with the list scrolled, a record inserted above leaves the top row's frame unchanged.
+    - Editor (the UI half of 5.1's editor check, which needs a row to open the editor from): the editor shows no menu, preset list or preset action; closing an edit changes nothing.
     - Blocked-by: j3fc19u (Entry sheet), j3fc19x (Timeline days and runs)
     - Stream: 1
     - Requirements: [1.4](requirements.md#1.4), [9.2](requirements.md#9.2), [9.5](requirements.md#9.5), [9.6](requirements.md#9.6), [9.7](requirements.md#9.7), [9.9](requirements.md#9.9)
