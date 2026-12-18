@@ -4,6 +4,15 @@
 
 ### Added
 
+- `Period` in `Records`: one day, week or month of a calendar, with `previous`, `next` and `isCurrent`. With `Calendar.medata` a week starts on Monday and a clock-change day is 23 or 25 hours (records 1.6, 11.10).
+- `EventLog.graphData`, which reads a period's readings, meals, intakes, doses and activities in one snapshot, both glucose series from `reading_kind_time` alone, and an activity that ends up to 999 minutes after the period (records 11.1, 11.6, 11.14).
+- `GraphSeries.build`: the `cgm` line as segments broken where readings are more than 15 minutes apart, the `bgl` markers and whether they are joined, a bar for each meal or intake with a total, the grams axis, insulin markers, activity spans cut at the period's edges, and the glucose axis as automatic or fixed, where a fixed axis plots a higher reading at its top (records 11.2–11.6, 11.9).
+- The Graph page: the `Day` / `Week` / `Month` control, previous, next and `Today` with the last two disabled on the current period, the three series buttons, one chart with the target band, activity, carbohydrate bars against a grams axis, the `cgm` line as one path with an element for each reading, `bgl` markers and an insulin strip, `no glucose data`, and in the Day range the day's meals, intakes and doses with `No records` when there are none (records 11.1–11.13).
+- The Graph's options sheet: the series switches, the target band, and the glucose axis as `Auto` or `Fixed` with a maximum from 8 to 25 mmol/L, kept under `graph.carbs`, `graph.glucose`, `graph.insulin`, `graph.targetBand` and `graph.glucoseAxisMax` (records 11.8).
+- `GraphModel`, which reads and builds a period off the main actor once per change of period, glucose axis or data, and reads again only for a change that can reach the period (records 1.4, 11.14).
+- `EventText.units` and `EventText.targetRange`.
+- The `graph` seed for Debug builds, which writes today's records.
+- Package tests for periods, the graph reads with their query plan, and the series; model tests for `GraphModel`; UI tests for the Graph page.
 - Deletion in `Records`: `DeletionScope` (rows by `seq`, a date range, or all, each of the last two bounded by the `HighWater` read with the count), and `EventLog.highWater`, `count` and `delete`, which removes the scope's rows from both tables in the caller's transaction and announces one change (records 1.5, 10.7, 10.12).
 - `RecordDeletion` in `MedataKit`, the one deletion in the app: one transaction, then in the background a checkpoint that empties the write-ahead log, the removal of each deleted meal's files and developer collections and of `tmp/export/`, and a closure for training's outbox (records 10.8, 10.9, 10.11).
 - `FileSweep`, run at every launch, which removes the files of meals no longer in the database (records 10.9).
@@ -91,6 +100,8 @@
 
 ### Changed
 
+- `GraphSeries.build` takes the target range as an optional, since the app has none to give until glucose is built; the automatic axis then follows the readings alone (records design, Graph).
+- The UI tests' `close` waits for a sheet's Close button to stop moving before it taps it. A tap made while the sheet was still sliding in from a cold start left the sheet open.
 - `MedataApp` holds the one router as a static, which `SceneDelegate` reads; the views and intents share the same router as before.
 - Copy-phase stripping is off in both configurations, so embedding the signed widget extension builds without warnings.
 - The link and quick-action UI tests share one set of helpers for checking and closing a destination.

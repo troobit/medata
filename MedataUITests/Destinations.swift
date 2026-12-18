@@ -20,7 +20,7 @@ extension XCUIApplication {
             XCTAssertTrue(entryPage(mode).waitForExistence(timeout: 5), "\(cause) shows \(mode)")
             XCTAssertFalse(staticTexts["CapturePage"].exists, cause)
         case .graph:
-            XCTAssertTrue(staticTexts["GraphPage"].waitForExistence(timeout: 5), cause)
+            XCTAssertTrue(descendants(matching: .any)["GraphPage"].waitForExistence(timeout: 5), cause)
             XCTAssertTrue(staticTexts["CapturePage"].waitForNonExistence(timeout: 5), cause)
             XCTAssertFalse(entryPage.exists, cause)
             XCTAssertTrue(tabBars.buttons["Graph"].isSelected, cause)
@@ -44,13 +44,26 @@ extension XCUIApplication {
     func close(_ shown: Shown) {
         switch shown {
         case .capture:
-            buttons["CaptureClose"].tap()
+            tapOnceSettled(buttons["CaptureClose"])
             XCTAssertTrue(staticTexts["CapturePage"].waitForNonExistence(timeout: 5))
         case .entry:
-            buttons["EntryClose"].tap()
+            tapOnceSettled(buttons["EntryClose"])
             XCTAssertTrue(entryPage.waitForNonExistence(timeout: 5))
         case .graph:
             break
         }
+    }
+
+    /// Taps a control once it has stopped moving. A sheet takes a tap on its Close button while it
+    /// is still sliding in, from a cold start, and then stays open.
+    @MainActor
+    private func tapOnceSettled(_ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5))
+        var frame = CGRect.null
+        while element.frame != frame {
+            frame = element.frame
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        element.tap()
     }
 }

@@ -24,7 +24,7 @@ struct RootTabs: View {
     var body: some View {
         TabView(selection: $selection) {
             Tab("Home", systemImage: "house", value: Selection.tab(.home)) { HomePage() }
-            Tab("Graph", systemImage: "chart.xyaxis.line", value: Selection.tab(.graph)) { GraphPage() }
+            Tab("Graph", systemImage: "chart.xyaxis.line", value: Selection.tab(.graph)) { GraphPage(services: entry) }
             Tab("Records", systemImage: "list.bullet", value: Selection.tab(.records)) { RecordsPage(services: entry, deletion: deletion) }
             Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage() }
             Tab("Capture", systemImage: "camera", value: Selection.capture, role: .prominent) {

@@ -40,6 +40,18 @@ enum DebugSeed {
                 EventDraft(type: .intake, time: $0.0, value: $0.1, mark: "manual")
             }
             readings = [ReadingDraft(time: month + 15 * 86_400 + 43_200, value: 6.2, kind: "bgl", mark: "meter")]
+        case "graph":
+            // Today's records, for the Graph: a meal, an intake, a dose, an activity and glucose.
+            let today = calendar.startOfDay(for: .now)
+            events = [
+                EventDraft(type: .meal, time: today + 600, value: 47, detail: ["plate_g": .number(214)]),
+                EventDraft(type: .insulin, time: today + 420, value: 12, kind: "bolus", mark: "manual"),
+                EventDraft(type: .intake, time: today + 300, value: 30, mark: "manual"),
+                EventDraft(type: .activity, time: today + 3000, value: 45, kind: "walk", mark: "manual"),
+            ]
+            readings = (0..<20).map { ReadingDraft(time: today + Double($0) * 60, value: 5.0 + Double($0) / 10, kind: "cgm", mark: "sensor") } + [
+                ReadingDraft(time: today + 180, value: 6.2, kind: "bgl", mark: "manual"),
+            ]
         default:
             return
         }

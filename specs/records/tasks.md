@@ -182,49 +182,49 @@ references:
 
 ## Graph
 
-- [ ] 10. Periods <!-- id:j3fc1a9 -->
+- [x] 10. Periods <!-- id:j3fc1a9 -->
   - Blocked-by: j3fc19x (Timeline days and runs)
   - Stream: 1
   - Requirements: [1.6](requirements.md#1.6), [11.10](requirements.md#11.10)
-  - [ ] 10.1. Write tests for `Period` <!-- id:j3fc1aa -->
+  - [x] 10.1. Write tests for `Period` <!-- id:j3fc1aa -->
     - Day, week and month intervals in `Europe/Dublin` across both clock changes and a year end; weeks start on Monday with a device region of `en_US`; `previous` and `next` are inverses; `isCurrent`.
     - Blocked-by: j3fc19x (Timeline days and runs)
     - Stream: 1
     - Requirements: [1.6](requirements.md#1.6), [11.10](requirements.md#11.10)
-  - [ ] 10.2. Implement `Period` <!-- id:j3fc1ab -->
+  - [x] 10.2. Implement `Period` <!-- id:j3fc1ab -->
     - `Sources/Records/Period.swift`.
     - Blocked-by: j3fc1aa (Write tests for `Period`)
     - Stream: 1
     - Requirements: [1.6](requirements.md#1.6), [11.10](requirements.md#11.10)
 
-- [ ] 11. Graph data and series <!-- id:j3fc1ac -->
+- [x] 11. Graph data and series <!-- id:j3fc1ac -->
   - Blocked-by: j3fc1a9 (Periods)
   - Stream: 1
   - Requirements: [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.7](requirements.md#11.7), [11.9](requirements.md#11.9)
-  - [ ] 11.1. Write tests for `graphData` and `GraphSeries.build` <!-- id:j3fc1ad -->
+  - [x] 11.1. Write tests for `graphData` and `GraphSeries.build` <!-- id:j3fc1ad -->
     - A gap of exactly 15 minutes joins and 15 minutes 1 millisecond breaks; an isolated reading is a point; the output holds as many `cgm` elements as input readings.
     - `bgl` dashed line only with two or more; a meal with NULL `value` gives no bar; activity clipped at both edges and found when it ends after the period; fixed axis clamps; the automatic axis rule.
     - The plan for both glucose reads names `reading_kind_time` as a covering index.
     - Blocked-by: j3fc1a9 (Periods)
     - Stream: 1
     - Requirements: [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.7](requirements.md#11.7), [11.9](requirements.md#11.9)
-  - [ ] 11.2. Implement `EventLog.graphData` and `GraphSeries` <!-- id:j3fc1ae -->
+  - [x] 11.2. Implement `EventLog.graphData` and `GraphSeries` <!-- id:j3fc1ae -->
     - Every reading is returned; no query aggregates or samples.
     - Blocked-by: j3fc1ad (Write tests for `graphData` and `GraphSeries.build`)
     - Stream: 1
     - Requirements: [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.7](requirements.md#11.7), [11.9](requirements.md#11.9)
 
-- [ ] 12. Graph page <!-- id:j3fc1af -->
+- [x] 12. Graph page <!-- id:j3fc1af -->
   - Blocked-by: j3fc1a0 (Records page), j3fc1ac (Graph data and series)
   - Stream: 1
   - Requirements: [1.4](requirements.md#1.4), [11.8](requirements.md#11.8), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11), [11.12](requirements.md#11.12), [11.13](requirements.md#11.13), [11.14](requirements.md#11.14)
-  - [ ] 12.1. Write tests for `GraphModel` and the Graph page <!-- id:j3fc1ag -->
+  - [x] 12.1. Write tests for `GraphModel` and the Graph page <!-- id:j3fc1ag -->
     - Model: series are built once per change of period, options or data; a change whose span misses the period (extended by 999 minutes) reloads nothing.
     - UI: range control, stepping and disabled states; options persist across a relaunch; `no glucose data`; the Day list and its empty state; no delete or entry control exists.
     - Blocked-by: j3fc1a0 (Records page), j3fc1ac (Graph data and series)
     - Stream: 1
     - Requirements: [1.4](requirements.md#1.4), [11.8](requirements.md#11.8), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11), [11.12](requirements.md#11.12), [11.13](requirements.md#11.13), [11.14](requirements.md#11.14)
-  - [ ] 12.2. Implement `Graph/` and `Graph/GraphOptions` <!-- id:j3fc1ah -->
+  - [x] 12.2. Implement `Graph/` and `Graph/GraphOptions` <!-- id:j3fc1ah -->
     - Swift Charts for axes, target rectangle, activity, bars, `bgl` and insulin; the `cgm` path drawn in the chart overlay through one affine transform; the target range passed in by the app, absent until glucose exists.
     - If the 45,000-element path misses 300 ms on the phone, it is rendered once per data change into a `Canvas` with `drawingGroup` (design risk).
     - Blocked-by: j3fc1ag (Write tests for `GraphModel` and the Graph page)

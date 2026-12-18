@@ -58,13 +58,23 @@ public enum EventText {
         case .intake:
             return ValueLine(value: intakeAmount(carbs: Int(event.value ?? 0), alcohol: event.alcohol), note: event.mark)
         case .insulin:
-            return ValueLine(value: "\(whole ?? "0") U", note: event.kind.map(capitalised))
+            return ValueLine(value: units(event.value ?? 0), note: event.kind.map(capitalised))
         case .activity:
             let kind = capitalised(event.kind ?? "")
             return ValueLine(value: whole.map { "\(kind) \($0) min" } ?? kind, note: nil)
         default:
             return ValueLine(value: whole ?? "", note: event.kind)
         }
+    }
+
+    /// A dose's units: `12 U`.
+    public static func units(_ units: Double) -> String {
+        "\(Int(units)) U"
+    }
+
+    /// A target range as the Graph's options name it: `3.9–10.0 mmol/L`.
+    public static func targetRange(_ range: ClosedRange<Double>) -> String {
+        "\(oneDecimal(range.lowerBound))–\(oneDecimal(range.upperBound)) mmol/L"
     }
 
     /// A reading's value line: `6.2 mmol/L` with `cgm` or `bgl`.

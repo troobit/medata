@@ -59,4 +59,9 @@ struct EventTextTests {
         #expect(EventText.dateTime(base + 6 * 3600, zone: dublin) == "15 Jan 2027, 14:00")
         #expect(EventText.dateTime(base - 8 * 3600 + 5 * 60, zone: dublin) == "15 Jan 2027, 00:05")
     }
+
+    @Test func theGraphsWords() {
+        #expect(EventText.units(12) == "12 U")
+        #expect(EventText.targetRange(3.9...10) == "3.9–10.0 mmol/L")
+    }
 }

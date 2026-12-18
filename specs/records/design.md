@@ -331,7 +331,7 @@ extension EventLog {
     public func graphData(for period: Period, withDayList: Bool, in db: Database) throws -> GraphData
 }
 public enum GraphSeries {
-    public static func build(_ data: GraphData, period: Period, axis: GlucoseAxis, target: ClosedRange<Double>) -> GraphSeries.Output
+    public static func build(_ data: GraphData, period: Period, axis: GlucoseAxis, target: ClosedRange<Double>?) -> GraphSeries.Output
 }
 ```
 
@@ -344,10 +344,10 @@ public enum GraphSeries {
 | `cgm` line | `build` walks the readings in time order and starts a new segment where the gap to the previous reading exceeds 15 minutes. A segment of one reading is a point. `GraphModel` turns the segments into one `Path` in data coordinates, one line element per reading. | 11.2 |
 | `bgl` | Markers, and one dashed segment through them in time order when there are two or more. Never part of the `cgm` path. | 11.3 |
 | Carbohydrate | One bar per meal or intake with a non-NULL `value`. The grams axis maximum is the tallest bar rounded up to the next 10 g, and 50 g at least. | 11.4 |
-| Insulin | One marker per dose with its colour by kind, in a strip above the plot that shares its time axis; in the Day range each carries `EventText` units as an annotation. | 11.5 |
+| Insulin | One marker per dose with its colour by kind, in a strip above the top of the glucose axis, in the same chart and so on the same time axis; in the Day range each carries `EventText` units as an annotation. | 11.5 |
 | Activity | A span from `time − minutes` to `time`, clipped to the period, drawn first; an activity with NULL `value` is a marker at `time`. A span with nothing inside the period after clipping is dropped. | 11.6 |
-| Target range | The app passes glucose's target range to `build`; it is one rectangle in `bandTarget`, shown while its option is on. | 11.7, 11.8 |
-| Glucose axis | Automatic: the greater of the highest reading and the target's upper bound, rounded up to the next even whole number. Fixed: the stored maximum; `build` sets each plotted value to `min(value, maximum)`. | 11.8, 11.9 |
+| Target range | The app passes glucose's target range to `build`, or nil while it has none to give; it is one rectangle in `bandTarget`, shown while its option is on. | 11.7, 11.8 |
+| Glucose axis | Automatic: the greater of the highest reading and the target's upper bound, rounded up to the next even whole number, and 2 with neither. Fixed: the stored maximum; `build` sets each plotted value to `min(value, maximum)`. | 11.8, 11.9 |
 | Drawing | Swift Charts draws the axes, the target rectangle, activity, bars, `bgl` and insulin. The `cgm` path is drawn in the chart's overlay, mapped to the plot area with one affine transform from `ChartProxy`. Bars are scaled to the glucose axis and labelled by a second axis in grams. | 11.1–11.6, 11.14 |
 | Options | `UserDefaults` keys `graph.carbs`, `graph.glucose`, `graph.insulin`, `graph.targetBand` (all true at first use) and `graph.glucoseAxisMax` (absent for automatic, else 8–25). The three buttons and `Graph/GraphOptions` bind to the same keys. | 11.8 |
 | Stepping | `period.previous`, `period.next` and `Period(range, containing: .now, …)`; next and `Today` are disabled while `period.isCurrent(at: .now)`. Changing the range keeps the period containing the start of the one showing, or the present moment where the current period shows. | 11.10 |
