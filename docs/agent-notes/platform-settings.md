@@ -21,7 +21,7 @@ How `specs/platform/tasks.md` tasks 19–20 are built, and what is not obvious f
 
 - Inputs: `modelLicences`, `foodDatabaseLicences` (both `[LicenceRecord]`) and `remoteEstimation` (`RemoteEstimationStatus`). Two lists rather than one so that a record with `note` gives `Model — licence not recorded` or `Food database — licence not recorded` (`visual/pages/about.md`): the record's JSON does not say what carries it. `SettingsPage` passes `[]`, `[]`, `.off` until training and estimation supply them.
 - `attributions` gives one line per source, the source's `attribution` as recorded, in the order supplied. A line repeated across records (a dataset behind both a model and the calibration in the food database) shows once. A source with an empty `attribution` shows `<name> — <licence>`, which is about.md's rule for a licence outside its list.
-- `legalLines` and `method` are static, so `AboutPageTests` checks the wording without a UI test. The processing line follows requirement 8.3 and about.md: `All processing is on-device where possible.` Task 20.1's text (`All processing is on-device. Nothing leaves the phone.`) differs from both; the requirement wins (`visual/MASTER.md`).
+- `legalLines` and `method` are static, so `AboutPageTests` checks the wording without a UI test. The processing line is requirement 8.3's and about.md's: `All processing is on-device where possible.`
 - The method paragraph is prose written from the Method line of about.md. While remote estimation is on, one sentence naming the provider and model tag is appended.
 
 ## Platform types

@@ -16,7 +16,7 @@
 - `MEDATA_RESET_DEFAULTS`, which makes a Debug build start with no stored settings, as on a first launch, for the UI tests.
 - UI tests for the Settings rows, the Developer page and About, unit tests for About's wording, and package tests for decoding licence records.
 - The `Tokens` module, mirroring `visual/MASTER.md`: colour tokens, text styles by role, the 4–48 pt spacing scale and the motion durations; tokens built on UIKit system colours build for iOS only (platform 9.1).
-- `SaveButton` in `Shared/Components`: prominent glass tinted with the accent, disabled while its write runs, success feedback and then dismissal only once the write returns, and `Couldn't save` beneath it when the write throws (platform 6.14–6.16, 9.5).
+- `SaveButton` in `Shared/Components`: prominent glass tinted with the accent, disabled from the press until the surface has closed, success feedback and then dismissal only once the write returns, and `Couldn't save` beneath it when the write throws (platform 6.14–6.16, 9.5).
 - The shared `.wide` and `.wideProminent` button styles, whose width and hit shape are on the label so the whole visible button responds (platform 9.8).
 - `PermissionState` in `Platform` and `PermissionNotice` in `Shared/Components`: a denied feature shows its line with `Open Settings`; undetermined with no data shows `No data received`; granted shows nothing; the notice never asks for access (platform 3.6, 3.7).
 - Info.plist usage lines for camera, Health read, Bluetooth, speech, microphone and the local network; none for the photo library, which nothing asks for (platform 3.4).

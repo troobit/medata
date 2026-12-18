@@ -345,7 +345,7 @@ references:
   - Requirements: [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4), [9.3](requirements.md#9.3), [10.1](requirements.md#10.1)
   - [x] 20.1. Write tests for About <!-- id:5wh8xtm -->
     - Given licence records, About shows one attribution per record, in full, and none that was not supplied.
-    - Remote estimation off: `All processing is on-device. Nothing leaves the phone.` On: `Meal photos are sent to <provider> (<model tag>) when estimating.` and the on-device line is absent.
+    - Remote estimation off: `All processing is on-device where possible.` On: `Meal photos are sent to <provider> (<model tag>) when estimating.` and the on-device line is absent.
     - `Not a medical device`, the method paragraph and `BuildInfo.stamp` are shown.
     - Blocked-by: 5wh8xti (Settings and Developer pages)
     - Stream: 1
