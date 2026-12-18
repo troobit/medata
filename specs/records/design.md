@@ -131,7 +131,7 @@ public struct EventLog: Sendable {
 
 ### Hand entry
 
-`HandEntry` builds the `EventDraft` for each mode and is the one place ranges are checked. Each function throws `EntryError.outOfRange` for a value outside its range or a time later than the present moment, so no caller can store one (2.2, 8.3).
+`HandEntry` builds the `EventDraft` for each mode and is the one place ranges are checked. Each function throws `EntryError.outOfRange` for a value outside its range or a time later than the present moment, so no caller can store one (2.2, 8.3). Each takes a last argument `now`, which is the clock unless a caller gives its own.
 
 | Mode | Function | Required | Optional | Draft written | Criteria |
 | --- | --- | --- | --- | --- | --- |
@@ -143,7 +143,7 @@ public struct EventLog: Sendable {
 - An optional field left empty is no key in `detail` (or NULL in `value`); an entered `0` is stored as `0` (3.2, 7.3, [product rule 10](../README.md#product-rules)).
 - `Event.isEditable` is true for every intake and insulin event and for an activity event whose `mark` is `manual`; `Reading.isEditable` is true where its `mark` is `manual` (8.1).
 - `ActivityKind` is `swim`, `water polo`, `cycle`, `run`, `walk`, `gym`, `other`, stored as those strings. `EventLog.lastManualActivityKind(in:)` reads the newest `activity` row with `mark = 'manual'`, and gives `walk` when there is none (7.2).
-- The product name is passed in by the insulin form, which reads it from the insulin settings for the kind ([dosing 10.2](../dosing/requirements.md#10.2)). On an edit the form passes a new name only when the kind differs from the stored one (8.4).
+- The product name is passed in by the insulin form, which reads it from the insulin settings for the kind ([dosing 10.2](../dosing/requirements.md#10.2)). On an edit the form passes the name for the kind it holds, and `HandEntry.edit(_:to:)`, which puts a draft's values on the stored record for `update`, takes it only when the kind differs from the stored one (8.4).
 
 ```swift
 public struct NumberEntry: Equatable, Sendable {
@@ -365,7 +365,7 @@ public struct ExportArchive: Sendable {
     public func remove(_ archive: URL)
     public func sweep()                          // called at every launch
 }
-public struct ExportSetting: Sendable { public let owner: String, key: String, value: String }
+public struct ExportSetting: Sendable { public let owner: String, key: String, value: String }   // in Platform, so every module can supply its own
 ```
 
 `build` works in `FileManager.default.temporaryDirectory/export/`, in the app's own container:

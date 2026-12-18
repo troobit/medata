@@ -2,7 +2,7 @@ import XCTest
 
 /// Links (platform 6.2, 6.4–6.8, 6.11, 6.12). A cold start uses `XCUIApplication.open`, which
 /// relaunches the app with the link; with the app running, the system opens the link, as another
-/// app would. The empty entry page shows its mode's name.
+/// app would. The entry page is found by its mode.
 final class LinkTests: XCTestCase {
     private let links: [(String, Shown)] = [
         ("medata://capture", .capture),
@@ -56,7 +56,7 @@ final class LinkTests: XCTestCase {
             XCTAssertTrue(app.collectionViews["SettingsPage"].waitForExistence(timeout: 5), link)
             XCTAssertTrue(app.tabBars.buttons["Settings"].isSelected, link)
             XCTAssertFalse(app.staticTexts["CapturePage"].exists, link)
-            XCTAssertFalse(app.staticTexts["EntryPage"].exists, link)
+            XCTAssertFalse(app.entryPage.exists, link)
         }
     }
 

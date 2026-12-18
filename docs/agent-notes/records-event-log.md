@@ -29,7 +29,7 @@ How `specs/records/tasks.md` task 1 is built, and what is not obvious from the c
 ## Detail
 
 - `Detail` wraps `[String: Detail.Value]`, where `Value` is any JSON value, so keys this build does not know are kept whole through a read and an update. An empty object is stored as NULL; keys are written sorted.
-- Numbers are `Double`. Typed accessors for a type's own keys (`event.intake`, `event.insulin`) are not written yet; hand entry adds them.
+- Numbers are `Double`. The typed readers for hand entry's keys (`event.protein`, `event.product` …) are in `HandEntry.swift`; see `records-entry.md`.
 
 ## Tests
 

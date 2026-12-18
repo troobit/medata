@@ -49,8 +49,8 @@ struct MedataApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if storage != nil {
-                    RootTabs()
+                if let storage, let eventLog {
+                    RootTabs(entry: EntryServices(database: storage.database, log: eventLog, presets: Presets()))
                         .environment(Self.router)
                         .environment(developerMode)
                         .onOpenURL { url in

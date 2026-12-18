@@ -5,6 +5,8 @@ import SwiftUI
 /// is presented is the router's state; this view reflects it and reports each close with `didDismiss`.
 struct RootTabs: View {
     @Environment(AppRouter.self) private var router
+    /// What the entry sheet writes through.
+    let entry: EntryServices
     @State private var selection: Selection = .tab(.home)
     @State private var showsCapture = false
     @State private var showsEntry = false
@@ -40,7 +42,11 @@ struct RootTabs: View {
         .sheet(isPresented: $showsEntry, onDismiss: entryDidDismiss) {
             if let entryMode {
                 NavigationStack {
-                    EntryPage(mode: entryMode)
+                    // Dosing's `EntryPrefill` joins the configuration here once it exists.
+                    EntryPage(
+                        configuration: EntryConfiguration(mode: entryMode), services: entry,
+                        setMode: router.setEntryMode, holdsWork: setEntryHoldsWork
+                    )
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {
                                 CloseButton()
@@ -70,6 +76,12 @@ struct RootTabs: View {
     private func entryDidDismiss() {
         if let entryMode {
             router.didDismiss(.entry(entryMode))
+        }
+    }
+
+    private func setEntryHoldsWork(_ holds: Bool) {
+        if let entryMode {
+            router.setHoldsWork(holds, for: .entry(entryMode))
         }
     }
 

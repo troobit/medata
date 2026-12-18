@@ -1,0 +1,69 @@
+import Foundation
+import GRDB
+@testable import Medata
+import MedataKit
+import Platform
+import Records
+
+/// A database, presets and a clock of the test's own, for the entry sheet's models.
+@MainActor
+final class EntryFixture {
+    /// 2027-01-15 08:00:00 UTC.
+    static let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @MainActor
+    final class Clock {
+        var now = EntryFixture.start
+    }
+
+    let clock = Clock()
+    let storage: Storage
+    let log: EventLog
+    let presets: Presets
+    private let directory = FileManager.default.temporaryDirectory.appending(path: "EntryTests-\(UUID())")
+    private let suite = "EntryTests-\(UUID())"
+
+    init() throws {
+        storage = try Storage(directory: directory, schema: Schema.all)
+        log = EventLog(storage: storage)
+        presets = Presets(defaults: UserDefaults(suiteName: suite) ?? .standard)
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: directory)
+        UserDefaults.standard.removePersistentDomain(forName: suite)
+    }
+
+    var services: EntryServices {
+        let clock = clock
+        return EntryServices(database: storage.database, log: log, presets: presets, now: { clock.now })
+    }
+
+    /// Every stored event of a type, oldest first.
+    func events(_ type: EventType) throws -> [Event] {
+        try storage.database.read { db in
+            try log.events(in: [Records.Stream(rawValue: type.rawValue)], from: .distantPast, to: .distantFuture, in: db)
+        }
+    }
+
+    func readings() throws -> [Reading] {
+        try storage.database.read { try log.readings(kind: nil, from: .distantPast, to: .distantFuture, in: $0) }
+    }
+
+    @discardableResult
+    func insert(_ draft: EventDraft) throws -> Event {
+        try storage.database.write { try log.insert(draft, in: $0) }
+    }
+
+    /// Makes every later write throw, as a full disk or a locked device would.
+    func breakWrites() throws {
+        try storage.database.close()
+    }
+}
+
+extension NumberEntry {
+    /// Types the digits of `keys`, one key each.
+    mutating func type(keys: String) {
+        keys.compactMap(\.wholeNumberValue).forEach { type($0) }
+    }
+}

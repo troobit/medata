@@ -4,6 +4,15 @@
 
 ### Added
 
+- `HandEntry` in `Records`: the one place the ranges of hand entry are checked. It builds the draft for a carbohydrate intake, an insulin dose, a glucose reading and an activity, and refuses a value outside its range or a time later than the present moment (records 2.2, 3.2, 5.1, 6.1, 7.1–7.4).
+- `HandEntry.edit`, `isEditable` on events and readings, and `EventLog.lastManualActivityKind`: an edit keeps a record's identity, mark and other modules' `detail` keys, and an insulin dose keeps its product name unless its kind changes (records 7.2, 8.1–8.4).
+- `NumberEntry` in `Records` and `NumberField` in `Shared/Components`: digits enter from the right against fixed decimal places, an empty field is not a typed `0`, the first key replaces a prefilled value and a digit past the maximum is discarded (records 2.3–2.5).
+- `Presets` in `Records`: quick-add presets as one JSON array under `records.presets` in `UserDefaults`, in alphabetical order, with the three starting presets written once so a deleted one does not return; and the row that hands them to the export (records 4.1, 4.2, 4.6).
+- `ExportSetting` in `Platform`, so each module can supply the settings it keeps outside the database to the export.
+- The entry sheet: the preset list, the carbohydrate, insulin, glucose and activity forms and the menu that switches between them, each with the record's time and a save control labelled with what it writes (`Save 62 g`, `Save 12 U bolus`, `Save 6.2 mmol/L`, `Save Walk 45 min`) and disabled until the values can be stored (records 2.1, 2.6, 2.7, 3.1, 3.3, 5.3).
+- A tap on a preset writes a `quick add` intake and closes the sheet; `Save 62 g and add preset` asks for a name and saves both; presets are added, changed and deleted from the list through the preset editor (records 3.4, 4.3, 4.4).
+- The entry sheet's editor of a stored record, with no mode menu, preset list or preset action; the Records page will open it (records 8.1).
+- Package tests for hand entry, editing, number entry (with a seeded property test) and presets; model tests and UI tests for the entry sheet.
 - The `Records` module with the `event` and `reading` tables and their three indices, registered as the first schema in `MedataKit` (records 1.1, 1.2).
 - `EventLog` in `Records`: inserts, updates and reads of events and readings inside the caller's transaction, with times floored to the millisecond, the device's time zone and offset kept from the write, identities stored as text, and `detail` keys it does not know kept through an update (records 1.3, 1.7).
 - `EventLog.changes()`: one `EventChange` per committed transaction, naming the streams and the span of times it touched; a rolled-back transaction sends none (records 1.4, 1.5).
