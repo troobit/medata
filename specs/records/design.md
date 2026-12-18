@@ -63,8 +63,8 @@ The bounded surfaces never read a whole table. The bounds are stated for 1,000,0
 public struct EventType: RawRepresentable, Hashable, Sendable {      // stored as text
     public static let meal, intake, insulin, activity: EventType       // a glucose reading is a `Reading`, not an `Event`
 }
-public struct Stream: RawRepresentable, Hashable, Sendable {         // the filter classes of 9.2
-    public static let meal, intake, insulin, bgl, cgm, activity: Stream
+public struct RecordStream: RawRepresentable, Hashable, Sendable {   // the filter classes of 9.2
+    public static let meal, intake, insulin, bgl, cgm, activity: RecordStream
 }
 
 public struct Event: Identifiable, Equatable, Sendable {
@@ -96,7 +96,7 @@ public struct EventDraft: Sendable {   // what a writer supplies; EventLog adds 
 }
 
 public struct EventChange: Sendable {
-    public let streams: Set<Stream>
+    public let streams: Set<RecordStream>
     public let span: ClosedRange<Date>?          // nil: everything
 }
 
@@ -114,8 +114,8 @@ public struct EventLog: Sendable {
     public func latestReading(kind: String?, before: Date, in db: Database) throws -> Reading?
 
     public func event(_ id: UUID, in db: Database) throws -> Event?
-    public func events(in streams: Set<Stream>, from: Date, to: Date, in db: Database) throws -> [Event]
-    public func latest(in stream: Stream, before: Date, in db: Database) throws -> Event?
+    public func events(in streams: Set<RecordStream>, from: Date, to: Date, in db: Database) throws -> [Event]
+    public func latest(in stream: RecordStream, before: Date, in db: Database) throws -> Event?
     public func changes() -> AsyncStream<EventChange>
 }
 ```
@@ -245,8 +245,8 @@ public enum TimelineRow: Identifiable, Sendable {
     case run(Run)                           // count, first and last time, its readings' seqs, isOpen
 }
 extension EventLog {
-    public func latestListedTime(before: Date, streams: Set<Stream>, in db: Database) throws -> Date?
-    public func timelineDay(containing: Date, streams: Set<Stream>, calendar: Calendar, in db: Database) throws -> TimelineDay
+    public func latestListedTime(before: Date, streams: Set<RecordStream>, in db: Database) throws -> Date?
+    public func timelineDay(containing: Date, streams: Set<RecordStream>, calendar: Calendar, in db: Database) throws -> TimelineDay
 }
 public enum Timeline {
     public static func rows(_ day: TimelineDay, opened: Set<Int64>) -> [TimelineRow]
@@ -300,7 +300,7 @@ Every deletion in the app, of one record or of all, is `RecordDeletion.delete`; 
 | Topic | Design | Criteria |
 | --- | --- | --- |
 | Swipe | `.swipeActions(allowsFullSwipe: false)` with a destructive `Delete` on `record` and `reading` rows; none on `run` rows. The tap deletes `.rows` holding that one `seq`. | 10.1 |
-| Marks | `RecordsModel.marks` is `[Stream: Set<Int64>]`; the stream says which table a `seq` is in. Marking a run inserts the `seq`s it holds at that moment. `Select All` reads the `seq`s of each listed stream from its index. Switching a stream off removes its entry. `Delete (n)` shows the total and deletes `.rows` of the union. | 10.2, 10.3 |
+| Marks | `RecordsModel.marks` is `[RecordStream: Set<Int64>]`; the stream says which table a `seq` is in. Marking a run inserts the `seq`s it holds at that moment. `Select All` reads the `seq`s of each listed stream from its index. Switching a stream off removes its entry. `Delete (n)` shows the total and deletes `.rows` of the union. | 10.2, 10.3 |
 | Date count | `DeleteByDate` turns the two dates into `[start of the first day, start of the day after the last)` with the Medata calendar, reads `highWater`, and shows `count(.dates(from:to:upTo:))`. Each date change cancels the count in flight. | 10.4, 10.12 |
 | All | `Delete All Records…` reads `highWater` and shows `count(.all(upTo:))`. | 10.5 |
 | What a bulk delete removes | The scope shown in the confirmation is the scope deleted. `.rows` names rows by `seq`; a row already gone is skipped. For the other two, `seq` only grows (`AUTOINCREMENT`), so a record written after the count is above `upTo` and outside the scope; nothing is set aside and put back. The confirmation is modal and background writers only insert ([glucose 1.4](../glucose/requirements.md#1.4), [dosing 11.5](../dosing/requirements.md#11.5)), so no counted row's time moves before the delete runs. | 10.7 |

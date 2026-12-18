@@ -13,6 +13,7 @@ let package = Package(
         .library(name: "Navigation", targets: ["Navigation"]),
         .library(name: "Launchers", targets: ["Launchers"]),
         .library(name: "WidgetShared", targets: ["WidgetShared"]),
+        .library(name: "Records", targets: ["Records"]),
         .library(name: "MedataKit", targets: ["MedataKit"]),
     ],
     dependencies: [
@@ -24,10 +25,11 @@ let package = Package(
         .target(name: "Navigation"),
         .target(name: "Launchers", dependencies: ["Navigation"]),
         .target(name: "WidgetShared"),
+        .target(name: "Records", dependencies: ["Platform", .product(name: "GRDB", package: "GRDB.swift")]),
         .target(
             name: "MedataKit",
             dependencies: [
-                "Platform", "Tokens", "Navigation", "Launchers", "WidgetShared",
+                "Platform", "Tokens", "Navigation", "Launchers", "WidgetShared", "Records",
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
@@ -36,6 +38,7 @@ let package = Package(
         .testTarget(name: "NavigationTests", dependencies: ["Navigation"]),
         .testTarget(name: "LaunchersTests", dependencies: ["Launchers", "Navigation"]),
         .testTarget(name: "WidgetSharedTests", dependencies: ["WidgetShared"]),
+        .testTarget(name: "RecordsTests", dependencies: ["Records", "Platform"]),
         .testTarget(name: "MedataKitTests", dependencies: ["MedataKit"]),
     ],
     swiftLanguageModes: [.v6]

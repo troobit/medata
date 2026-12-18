@@ -8,12 +8,12 @@ references:
 
 ## Event log
 
-- [ ] 1. Schema and the event log <!-- id:j3fc19i -->
+- [x] 1. Schema and the event log <!-- id:j3fc19i -->
   - Starts after the platform task list: it needs `Storage`, `ArtefactStore`, `DeveloperMode`, `SaveButton` and the router.
   - Every numbered task ends with `make debug`, `make test` and `make lint` passing. A test subtask may leave tests failing until the subtask after it.
   - Stream: 1
   - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [1.7](requirements.md#1.7)
-  - [ ] 1.1. Write tests for the schema and `EventLog` <!-- id:j3fc19j -->
+  - [x] 1.1. Write tests for the schema and `EventLog` <!-- id:j3fc19j -->
     - `Packages/MedataKit/Tests/RecordsTests/`, Swift Testing, against a database in a temporary directory.
     - The tables `event` and `reading` and the indices `event_stream_time`, `event_time` and `reading_kind_time` exist; foreign keys and secure delete are on for every connection.
     - An event with an unknown type, kind and `detail` key is stored and survives reopening (1.2).
@@ -22,7 +22,7 @@ references:
     - A transaction of several writes yields one `EventChange` covering their streams and span; a rollback yields none.
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [1.7](requirements.md#1.7)
-  - [ ] 1.2. Implement the Records schema, `Event`, `Reading` and `EventLog` <!-- id:j3fc19k -->
+  - [x] 1.2. Implement the Records schema, `Event`, `Reading` and `EventLog` <!-- id:j3fc19k -->
     - `Packages/MedataKit/Sources/Records/`: the schema function with the SQL of the design's Data Models, registered in `MedataKit`'s schema list.
     - `EventLog`: `insert`, `update`, `touch`, `event`, `events(in:from:to:in:)`, `latest`, the reading functions `insert`, `update`, `readings`, `latestReading`, and `changes()` sent from `afterNextTransaction(onCommit:)`.
     - `MedataApp.init` creates the one `EventLog` and keeps it for every writer.

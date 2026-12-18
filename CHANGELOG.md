@@ -4,6 +4,10 @@
 
 ### Added
 
+- The `Records` module with the `event` and `reading` tables and the `event_stream_time`, `event_time` and `reading_kind_time` indices, listed first in `Schema.all`. Event types, kinds, marks and `detail` keys are open text, so a build that adds an event type opens the stored database untouched (records 1.1, 1.2).
+- `EventLog` in `Records`: inserts, updates and reads of events and glucose readings inside the caller's transaction. Times are stored in whole milliseconds UTC; each record keeps the device's zone name and offset at the write, which an update cannot change; an update changes only an event's time, value, kind and `detail`, or a reading's time and value; records at one instant read in insertion order. `changes()` sends one `EventChange`, with the streams and time span written, per committed transaction and none for a rollback (records 1.3–1.5, 1.7, 8.2).
+- `MedataApp.init` creates the one `EventLog`.
+- Package tests for the schema and `EventLog`, including a seeded round trip of whole milliseconds through insert, read and update.
 - `docs/running-in-xcode.md`: how to open, run, test and compare the tagged builds of a spec (`<spec>-<model>`, `<spec>-merge`) in Xcode.
 - The Capture and Log dose launchers, App Intents in `Launchers` that run in the app in the foreground and open their destination as the matching link does; and `LogCarbsIntent`, which opens the intake presets for the glucose widget's `Carbs` button and is not offered to Shortcuts or Spotlight (platform 7.1, 7.2).
 - Capture and Log dose in Siri, Spotlight and Shortcuts, through an `AppShortcutsProvider`.
@@ -63,6 +67,7 @@
 
 ### Changed
 
+- The records design names the filter-class type `RecordStream`, since `Stream` is ambiguous with Foundation's `Stream` (records Q21).
 - `MedataApp` holds the one router as a static, which `SceneDelegate` reads; the views and intents share the same router as before.
 - Copy-phase stripping is off in both configurations, so embedding the signed widget extension builds without warnings.
 - The link and quick-action UI tests share one set of helpers for checking and closing a destination.

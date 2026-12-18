@@ -11,7 +11,7 @@ How `specs/platform/tasks.md` tasks 9–14 are built, and what is not obvious fr
 
 ## Storage
 
-- One GRDB migration named `schema` that runs every function in `Schema.all` (`MedataKit/Schema.swift`, empty until records adds the first). `eraseDatabaseOnSchemaChange` is on. GRDB does not report whether it erased, so `Storage` calls `migrator.hasSchemaChanges` first (the same check GRDB repeats inside `migrate`) and empties the folders when it was true.
+- One GRDB migration named `schema` that runs every function in `Schema.all` (`MedataKit/Schema.swift`; Records' comes first, see `records-event-log.md`). `eraseDatabaseOnSchemaChange` is on. GRDB does not report whether it erased, so `Storage` calls `migrator.hasSchemaChanges` first (the same check GRDB repeats inside `migrate`) and empties the folders when it was true.
 - `hasSchemaChanges` is false for a fresh file (no migration applied yet), so a first launch empties nothing.
 - `secure_delete` is set in `prepareDatabase`, which runs on every connection, readers included; foreign keys are GRDB's default and are set explicitly too. Both are tested on a reader and the writer.
 - A file of garbage bytes makes `DatabasePool.init` throw (SQLITE_NOTADB when it sets WAL). The test uses that to stand in for "cannot be opened".
