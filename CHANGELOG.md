@@ -15,7 +15,7 @@
 - `SaveButton`, the one control that saves a record and the only one in the accent: disabled while its write runs, success feedback and dismissal only after the write returns, `Couldn't save` beneath it when the write throws (platform 6.14 to 6.16, 9.5).
 - The `largeGlass` and `largeGlassProminent` button styles, whose whole visible area responds to touch (platform 9.8).
 - `PermissionState` and `PermissionNotice`: a denied permission shown with `Open Settings`, and `No data received` where the system does not reveal a denial (platform 3.5 to 3.7).
-- Usage strings for camera, photo-library add, Health read, Bluetooth, speech and microphone (platform 3.4).
+- Usage strings for camera, photo-library add, Health read, Bluetooth, speech, microphone and the local network (platform 3.4).
 - `EstimatingMark`, the brand mark drawn stroke by stroke while an estimate is computed (platform 9.6).
 
 - `Storage`: one SQLite database at `Application Support/Medata/medata.sqlite`, opened in WAL mode with foreign keys and `secure_delete` on. A build whose schema differs from the stored one starts empty, and empties `meals/` and `developer/` with it (platform 1.1, 1.4, 1.5).

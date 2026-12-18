@@ -40,6 +40,8 @@
 	<string>Photographs your meal to estimate its carbohydrate.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Reads your glucose readings from Apple Health.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Sends a capture to the model host on your Mac.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Hears the note you dictate.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

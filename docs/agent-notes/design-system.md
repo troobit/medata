@@ -29,6 +29,7 @@ The tokens in `Packages/MedataKit/Sources/Tokens` and the shared elements in `Me
 - `PermissionNotice(state:hasData:denied:)`. The owner passes the denied wording (`Camera access denied`, `Bluetooth access denied`). `content` is nil when nothing shows, and is what the tests read.
 - Denied shows whether or not data was received. `No data received` shows only for `undetermined` without data.
 - `PermissionState` is in `Platform`. Nothing in the platform requests a permission.
+- The usage strings are in `Config/Medata-Info.plist`, one per access the design's Permissions row names: camera, photo-library add, Health read, Bluetooth, speech, microphone and the local network (the model host).
 - `MedataUITests/PermissionTests` checks that no alert is up on SpringBoard after launch.
 
 ## EstimatingMark

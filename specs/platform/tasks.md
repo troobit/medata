@@ -303,7 +303,7 @@ references:
     - A three-case state (`granted`, `denied`, `undetermined`) in `Platform`, so every owning module can report it. `Shared/Components/PermissionNotice` renders it; `Open Settings` opens the app's page in system settings. The notice never re-requests.
     - Info.plist usage strings, one line each, for camera, photo-library add, Health read, Bluetooth, speech and microphone. The specs give no wording: write the shortest line that says what the access is used for, and list the six lines under this task for review.
     - Requests themselves belong to the modules that own each feature; none is made here.
-    - The six lines as written, not yet reviewed. Camera: `Photographs your meal to estimate its carbohydrate.` Photo-library add: `Saves photos to your photo library.` Health read: `Reads your glucose readings from Apple Health.` Bluetooth: `Reads glucose from your Libre sensor.` Speech: `Turns the note you dictate into text.` Microphone: `Hears the note you dictate.`
+    - The six lines as written, not yet reviewed. Camera: `Photographs your meal to estimate its carbohydrate.` Photo-library add: `Saves photos to your photo library.` Health read: `Reads your glucose readings from Apple Health.` Bluetooth: `Reads glucose from your Libre sensor.` Speech: `Turns the note you dictate into text.` Microphone: `Hears the note you dictate.` The design also names the local network, for the model host: `Sends a capture to the model host on your Mac.`
     - Blocked-by: 5wh8xtf (Write tests for `PermissionNotice`)
     - Stream: 1
     - Requirements: [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [3.7](requirements.md#3.7), [9.7](requirements.md#9.7)
