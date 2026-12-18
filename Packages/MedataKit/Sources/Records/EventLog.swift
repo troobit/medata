@@ -183,6 +183,12 @@ public struct EventLog: Sendable {
 
     // MARK: Internals
 
+    /// Adds `change` to what the open transaction announces when it commits. Called before the
+    /// write it describes.
+    func announce(_ change: EventChange, in db: Database) {
+        announcer.add(change, in: db)
+    }
+
     static let eventColumns = "seq, id, type, time, zone, zone_offset, value, kind, mark, detail"
     static let readingColumns = "seq, time, value, kind, mark, zone, zone_offset"
 

@@ -29,6 +29,14 @@ struct EventTextTests {
         #expect(EventText.insulinKind("bolus") == "Bolus" && EventText.insulinKind("basal") == "Basal")
     }
 
+    /// A deletion's confirmation: the action and the count, singular for one (10.6).
+    @Test func theDeleteLabelNamesTheCount() {
+        #expect(EventText.deleteLabel(count: 1) == "Delete 1 Record")
+        #expect(EventText.deleteLabel(count: 31) == "Delete 31 Records")
+        #expect(EventText.deleteLabel(count: 0) == "Delete 0 Records")
+        #expect(EventText.deleteLabel(count: 1_020_000) == "Delete 1,020,000 Records")
+    }
+
     // MARK: Rows (9.1, 9.3)
 
     private func event(_ type: EventType, value: Double?, kind: String? = nil, mark: String? = nil, detail: Detail = [:]) -> Event {

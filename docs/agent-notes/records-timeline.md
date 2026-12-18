@@ -13,6 +13,8 @@ How `specs/records/tasks.md` tasks 6 and 7 are built, and what is not obvious fr
 
 ## RecordsModel
 
+- Marks, `Select` and deletion are in `records-deletion.md`.
+
 - `@MainActor @Observable`. Operations that read (`load`, `loadMore`, `apply`, `reload`) go through `serially`, which chains each on the previous one's `Task`, so a change arriving during a load is applied after it.
 - `start()` subscribes to `EventLog.changes()` before the first load and keeps one task following changes for the model's life, not the view's: a tab's `.task` is cancelled when the tab is left, and an `AsyncStream` cannot be iterated again after its consumer was cancelled. `RecordsPage.init` builds throwaway models on every `RootTabs` render; they never call `start()`, so they never subscribe.
 - `apply(change)` reads again every day in `[day of span.lower, day after span.upper)`, clamped below to the oldest loaded day unless history has been read to its end. One snapshot seeks down through that window, then the loaded days in it are replaced. That one path covers reloading a touched day, adding a day between loaded days or newer than all of them, and dropping a day that is now empty. A nil span (everything) uses the whole loaded range.
@@ -22,6 +24,8 @@ How `specs/records/tasks.md` tasks 6 and 7 are built, and what is not obvious fr
 - The app target has `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, so `DayReader`, which runs inside a pool read, is declared `nonisolated`, and so is `RecordRow.plainGlucose`, a default argument.
 
 ## The list
+
+- The swipe action and the redraw on a change of marks are in `records-deletion.md`.
 
 - `TimelineList` is a `UICollectionView` list in a representable, not a SwiftUI `List`: on iOS 27 a `List` moves the rows on screen down when rows are inserted above them (the design's risk, recorded in the swift guide). Before each snapshot it notes the topmost visible row's distance below the content offset, applies with no animation, lays out and restores that distance; at the top of the list it does nothing, so a new record shows at the top.
 - Hosted cells get no SwiftUI environment, so rows act through the page's `action(row)` closure: a meal appends `MealDetailLink` to the stack's path, an editable record or reading opens the editor, a run calls `model.toggle`. A row with no action does not highlight.

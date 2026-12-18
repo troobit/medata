@@ -22,6 +22,8 @@ struct MedataApp: App {
     /// (records design, Data flow). Nil when `storage` is.
     private let eventLog: EventLog?
     private let artefacts: ArtefactStore
+    /// Every deletion in the app (records design, Deletion). Nil when `storage` is.
+    private let deletion: RecordDeletion?
 
     /// Everything is created here, not in a scene, so it exists for background launches.
     init() {
@@ -38,9 +40,17 @@ struct MedataApp: App {
             log.error("storage_open_failed", .code("\(error.domain).\(error.code)"))
             storage = nil
         }
-        eventLog = storage.map { EventLog(storage: $0) }
-        artefacts = ArtefactStore(directory: directory)
+        let eventLog = storage.map { EventLog(storage: $0) }
+        let artefacts = ArtefactStore(directory: directory)
+        self.eventLog = eventLog
+        self.artefacts = artefacts
+        deletion = eventLog.map { RecordDeletion(log: $0, artefacts: artefacts, developerMode: developerMode) }
         self.developerMode = developerMode
+        if let eventLog {
+            // Files a deletion could not remove, or did not reach before the app stopped (10.9).
+            let sweep = FileSweep(log: eventLog, artefacts: artefacts)
+            Task { await sweep.run() }
+        }
 
         let router = Self.router
         AppDependencyManager.shared.add(dependency: router)
@@ -53,14 +63,17 @@ struct MedataApp: App {
                 log.error("seed_records_failed")
             }
         }
+        if let storage {
+            SeedRecords.refuseDeletionIfAsked(storage)
+        }
         #endif
     }
 
     var body: some Scene {
         WindowGroup {
             Group {
-                if let eventLog {
-                    RootTabs(entry: EntryContext(log: eventLog, presets: Presets()))
+                if let eventLog, let deletion {
+                    RootTabs(entry: EntryContext(log: eventLog, presets: Presets()), deletion: deletion)
                         .environment(Self.router)
                         .environment(developerMode)
                         .onOpenURL { url in

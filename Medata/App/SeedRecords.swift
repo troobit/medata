@@ -1,6 +1,7 @@
 #if DEBUG
 import Foundation
 import GRDB
+import Platform
 import Records
 
 /// A Debug build given `MEDATA_RECORDS` starts from an empty data directory of its own and stores
@@ -27,6 +28,19 @@ enum SeedRecords {
         let directory = FileManager.default.temporaryDirectory.appending(path: "MedataSeeded", directoryHint: .isDirectory)
         try? FileManager.default.removeItem(at: directory)
         return directory
+    }
+
+    /// Given `MEDATA_REFUSE_DELETE`, every deletion fails, so a UI test can see what Records says
+    /// then (records 10.11). The triggers are `TEMP`, on the pool's one writer connection, so the
+    /// stored schema is unchanged.
+    static func refuseDeletionIfAsked(_ storage: Storage) {
+        guard ProcessInfo.processInfo.environment["MEDATA_REFUSE_DELETE"] != nil else { return }
+        try? storage.database.write { db in
+            try db.execute(sql: """
+                CREATE TEMP TRIGGER refuse_event BEFORE DELETE ON main.event BEGIN SELECT RAISE(ABORT, 'refused'); END;
+                CREATE TEMP TRIGGER refuse_reading BEFORE DELETE ON main.reading BEGIN SELECT RAISE(ABORT, 'refused'); END;
+                """)
+        }
     }
 
     static func store(_ json: String, in log: EventLog) throws {

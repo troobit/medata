@@ -144,11 +144,11 @@ references:
 
 ## Deletion
 
-- [ ] 8. Deleting records <!-- id:j3fc1a3 -->
+- [x] 8. Deleting records <!-- id:j3fc1a3 -->
   - Blocked-by: j3fc19i (Schema and the event log)
   - Stream: 1
   - Requirements: [1.5](requirements.md#1.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10), [10.11](requirements.md#10.11), [10.12](requirements.md#10.12)
-  - [ ] 8.1. Write tests for `EventLog.delete`, `RecordDeletion` and `FileSweep` <!-- id:j3fc1a4 -->
+  - [x] 8.1. Write tests for `EventLog.delete`, `RecordDeletion` and `FileSweep` <!-- id:j3fc1a4 -->
     - Each `DeletionScope` deletes exactly its rows in both tables; a row inserted after `highWater` survives `.dates` and `.all` with its dependents; a row already gone is skipped; a failing statement leaves every table unchanged.
     - A deletion yields one `EventChange`.
     - Presets and every `settings` table are unchanged, and none has a foreign key to `event` or `reading`; after `.all` every `records` table in `SchemaCatalogue` is empty; `SchemaCatalogue` lists exactly the tables in `sqlite_master`.
@@ -158,24 +158,24 @@ references:
     - Blocked-by: j3fc19i (Schema and the event log)
     - Stream: 1
     - Requirements: [1.5](requirements.md#1.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10), [10.11](requirements.md#10.11), [10.12](requirements.md#10.12)
-  - [ ] 8.2. Implement `DeletionScope`, `EventLog.delete` and `count`, `RecordDeletion`, `FileSweep` and `SchemaCatalogue` <!-- id:j3fc1a5 -->
+  - [x] 8.2. Implement `DeletionScope`, `EventLog.delete` and `count`, `RecordDeletion`, `FileSweep` and `SchemaCatalogue` <!-- id:j3fc1a5 -->
     - `RecordDeletion` and `FileSweep` in `Sources/MedataKit/`. After the commit, in the background: `wal_checkpoint(TRUNCATE)`, `ArtefactStore.deleteAll(meal:)`, `DeveloperMode.deleteCollected(meal:)`, removal of `tmp/export/`, and a closure through which training later drops its outbox snapshot.
     - `FileSweep.run` at every launch.
     - Blocked-by: j3fc1a4 (Write tests for `EventLog.delete`, `RecordDeletion` and `FileSweep`)
     - Stream: 1
     - Requirements: [1.5](requirements.md#1.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10), [10.11](requirements.md#10.11), [10.12](requirements.md#10.12)
 
-- [ ] 9. Deletion controls <!-- id:j3fc1a6 -->
+- [x] 9. Deletion controls <!-- id:j3fc1a6 -->
   - Blocked-by: j3fc1a0 (Records page), j3fc1a3 (Deleting records)
   - Stream: 1
   - Requirements: [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [10.6](requirements.md#10.6)
-  - [ ] 9.1. Write UI tests for swipe, marks and the two bulk deletes <!-- id:j3fc1a7 -->
+  - [x] 9.1. Write UI tests for swipe, marks and the two bulk deletes <!-- id:j3fc1a7 -->
     - Swipe shows `Delete` and a full swipe deletes nothing; `Select`, `Select All` and `Delete (n)`; marking a run takes the readings it holds at that moment; switching a stream off drops its marks.
     - `Delete by Date…` shows a count that follows a date change; `Delete All Records…`; the confirmation copy for one and for several; `Delete failed` on a throw with the rows unchanged.
     - Blocked-by: j3fc1a0 (Records page), j3fc1a3 (Deleting records)
     - Stream: 1
     - Requirements: [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [10.6](requirements.md#10.6)
-  - [ ] 9.2. Implement the swipe action, marks, `Records/DeleteByDate` and the menu items <!-- id:j3fc1a8 -->
+  - [x] 9.2. Implement the swipe action, marks, `Records/DeleteByDate` and the menu items <!-- id:j3fc1a8 -->
     - `EventText.deleteLabel(count:)`; the system progress indicator over the list while `delete` runs.
     - Blocked-by: j3fc1a7 (Write UI tests for swipe, marks and the two bulk deletes)
     - Stream: 1

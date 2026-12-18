@@ -98,6 +98,11 @@ public enum EventText {
         "cgm · \(count) readings"
     }
 
+    /// A deletion's confirming action, `Delete 1 Record` or `Delete 31 Records` (10.3–10.6).
+    public static func deleteLabel(count: Int) -> String {
+        "Delete \(count.formatted(.number.locale(locale))) \(count == 1 ? "Record" : "Records")"
+    }
+
     /// `25 Aug 2026, 14:32`: `en_IE`, medium date and short time, in `zone` (1.3).
     public static func dateTime(_ date: Date, zone: TimeZone = .current) -> String {
         "\(date.formatted(dateStyle(zone))), \(date.formatted(timeStyle(zone)))"

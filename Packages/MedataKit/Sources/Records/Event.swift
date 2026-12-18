@@ -54,7 +54,7 @@ public struct Event: Identifiable, Equatable, Sendable {
     /// are kept on update.
     public var detail: Detail
 
-    var stream: RecordStream { RecordStream(rawValue: type.rawValue) }
+    public var stream: RecordStream { RecordStream(rawValue: type.rawValue) }
 }
 
 /// What a writer supplies for a new event; `EventLog` adds `seq` and the zone.
@@ -98,7 +98,7 @@ public struct Reading: Identifiable, Equatable, Sendable {
 
     public var id: Int64 { seq }
 
-    var stream: RecordStream { RecordStream(rawValue: kind) }
+    public var stream: RecordStream { RecordStream(rawValue: kind) }
 }
 
 /// What a writer supplies for a new reading; `EventLog` adds `seq` and the zone.

@@ -1,3 +1,4 @@
+import MedataKit
 import Navigation
 import SwiftUI
 
@@ -6,6 +7,8 @@ import SwiftUI
 struct RootTabs: View {
     /// What the entry sheet writes with.
     let entry: EntryContext
+    /// What Records deletes with.
+    let deletion: RecordDeletion
     @Environment(AppRouter.self) private var router
     @State private var selection: Selection = .tab(.home)
     @State private var showsCapture = false
@@ -22,7 +25,7 @@ struct RootTabs: View {
         TabView(selection: $selection) {
             Tab("Home", systemImage: "house", value: Selection.tab(.home)) { HomePage() }
             Tab("Graph", systemImage: "chart.xyaxis.line", value: Selection.tab(.graph)) { GraphPage() }
-            Tab("Records", systemImage: "list.bullet", value: Selection.tab(.records)) { RecordsPage(entry: entry) }
+            Tab("Records", systemImage: "list.bullet", value: Selection.tab(.records)) { RecordsPage(entry: entry, deletion: deletion) }
             Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage() }
             Tab("Capture", systemImage: "camera", value: Selection.capture, role: .prominent) {
                 Color.clear.onAppear { router.open(.capture) }

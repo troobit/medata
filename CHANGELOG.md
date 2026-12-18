@@ -4,6 +4,13 @@
 
 ### Added
 
+- Deleting from Records. A swipe on a single record's row shows `Delete`, which deletes it with no confirmation; a full swipe deletes nothing and a run has no swipe (records 10.1). `Select` marks rows, a run marking the readings it holds at that moment; `Select All` marks every stored record of the listed types, `Deselect All` clears the marks, and switching a type off drops its marks; `Delete (n)` deletes the marks after a confirmation (records 10.2, 10.3). The `⋯` menu holds `Delete by Date…`, a sheet with a from and a to date whose count of every type, from the first day's midnight to the midnight after the last, follows each change of date, and `Delete All Records…`; both act on every type whatever the filter (records 10.4–10.6). Each confirmation holds only `Delete 1 Record` or `Delete 31 Records`. The system progress indicator shows over the list while a deletion runs, and `Delete failed` when one throws, with no record removed (records 10.11).
+- `DeletionScope` (`.rows`, `.dates`, `.all`), `HighWater`, `EventLog.highWater`, `count` and `delete` in `Records`. A bulk scope deletes only rows at or below the high water read with its count, so a record written after the count stays (records 10.7). Rows are named through one JSON array, so `Select All` can delete more rows than a statement takes arguments. A deletion is announced as one `EventChange`; the date counts are answered from `event_time` and `reading_kind_time` as covering indices (records 10.12).
+- `RecordDeletion` in `MedataKit`, every deletion in the app, in one transaction; what belongs to a record goes by its owner's `ON DELETE CASCADE` (records 1.5, 10.8). After the commit it checkpoints the write-ahead log, so a deleted record's text is gone from the database file and its log, removes each deleted meal's files and what developer mode collected about it, removes `tmp/export/`, and calls a closure through which training will drop its outbox snapshot. `FileSweep`, run at every launch, removes the files of any meal no longer stored (records 10.9).
+- `SchemaCatalogue` in `MedataKit`, the role of every table: `records`, `settings`, `developer` or `internal` (records 10.10).
+- `EventText.deleteLabel(count:)`; `Event.stream`, `Reading.stream` and `RecordStream.isReading` are public.
+- `MEDATA_REFUSE_DELETE`, which makes every deletion fail in a Debug build, for the UI tests.
+- Package tests for each scope, the high water, a skipped row, a failed statement, one change per deletion, the deleted text in the database and its log, the file removal and sweep, the catalogue and the count plans; app tests for marks, `Select All`, the counts and a failed deletion; UI tests for the swipe, `Select`, runs, `Delete by Date…`, `Delete All Records…` and `Delete failed`.
 - The Records page: every meal, intake, insulin dose, glucose reading and activity, newest first, each row with its type's symbol, its value line (`47 g carbs · ≈ 214 g`, `17 g · 2.2 std · quick add`, `12 U · Bolus`, `6.2 mmol/L · cgm`, `Walk 45 min`) and its date and time in `en_IE` (records 9.1). Two or more `cgm` readings with no other listed record between them show as one row, `cgm · 31 readings` with the first and last times, which opens in place and stays open as readings join or split it (records 9.3, 9.4).
 - The Records filter menu, `Meals`, `Carbs`, `Insulin`, `bgl`, `cgm` and `Activity`, kept under `records.filterOff`; its symbol is filled while any type is off (records 9.2). `No records` when nothing matches (records 9.7).
 - A meal row pushes meal detail, an empty page until estimation fills it; an editable row opens its editor, with no mode menu, preset list or preset action (records 8.1, 9.6).
@@ -83,6 +90,7 @@
 
 ### Changed
 
+- The Records rows UI test accepts a one-digit hour, as the `en_IE` short time writes before 10:00; it failed when run between midnight and 10:00.
 - The records design names the filter-class type `RecordStream`, since `Stream` is ambiguous with Foundation's `Stream` (records Q21).
 - `MedataApp` holds the one router as a static, which `SceneDelegate` reads; the views and intents share the same router as before.
 - Copy-phase stripping is off in both configurations, so embedding the signed widget extension builds without warnings.

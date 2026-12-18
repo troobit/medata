@@ -36,7 +36,16 @@ final class RecordsModelTests {
 
     private func model() -> RecordsModel {
         let dublin = dublin
-        return RecordsModel(log: log, defaults: defaults, zone: { dublin })
+        let deletion = RecordDeletion(
+            log: log, artefacts: ArtefactStore(directory: directory), developerMode: DeveloperMode(defaults: defaults),
+            exportDirectory: directory.appending(path: "export")
+        )
+        return RecordsModel(log: log, deletion: deletion, defaults: defaults, zone: { dublin })
+    }
+
+    /// The rows of the model's events and readings, as their streams and `seq`s.
+    private func listed(_ model: RecordsModel) -> [TimelineRow.ID] {
+        model.rows.map(\.id)
     }
 
     /// GRDB's synchronous `write`, which an `async` test would otherwise not reach.
@@ -183,5 +192,129 @@ final class RecordsModelTests {
 
         model.toggle(open)
         #expect(model.rows.count == 1 && model.opened.isEmpty)
+    }
+
+    // MARK: Select (10.2, 10.3)
+
+    /// Marking a run takes the readings it holds then: a reading that joins it later is not marked,
+    /// and the run no longer shows as marked.
+    @Test func markingARunTakesTheReadingsItHoldsAtThatMoment() async throws {
+        try cgmRun(on: 12)
+        let model = model()
+        await model.load()
+        model.setSelecting(true)
+        let run = try #require(runs(model).first)
+        model.toggleMark(.run(run))
+        #expect(model.markCount == 3 && model.isMarked(.run(run)))
+
+        let changes = log.changes()
+        var received = changes.makeAsyncIterator()
+        let later = try noon(12) - 3 * 3600 + 180
+        try write { db in try log.insert([ReadingDraft(time: later, value: 6.4, kind: "cgm", mark: "libre")], in: db) }
+        await model.apply(try #require(await received.next()))
+        let joined = try #require(runs(model).first)
+        #expect(joined.count == 4 && model.markCount == 3)
+        #expect(!model.isMarked(.run(joined)))
+
+        model.toggleMark(.run(joined))
+        #expect(model.markCount == 4)
+        model.toggleMark(.run(joined))
+        #expect(model.markCount == 0)
+    }
+
+    @Test func switchingAStreamOffDropsItsMarks() async throws {
+        try cgmRun(on: 12)
+        try intake(30, on: 12)
+        let model = model()
+        await model.load()
+        model.setSelecting(true)
+        for row in model.rows {
+            model.toggleMark(row)
+        }
+        #expect(model.markCount == 4)
+
+        await model.setListed(.cgm, false).value
+        #expect(model.markCount == 1 && model.marks[.cgm] == nil)
+        await model.setListed(.cgm, true).value
+        #expect(model.markCount == 1, "the marks do not come back")
+    }
+
+    /// `Select All` marks every stored record of the listed streams, including days not loaded.
+    @Test func selectAllMarksEveryListedRecordLoadedOrNot() async throws {
+        try write { db in
+            for day in 1 ... 60 {
+                _ = try intake(Double(day), at: try noon(day), in: db)
+            }
+        }
+        try cgmRun(on: 3)
+        let model = model()
+        await model.load()
+        #expect(model.rows.count == 50)
+        model.setSelecting(true)
+
+        await model.markAll()
+        #expect(model.markCount == 63)
+        model.deselectAll()
+        #expect(model.markCount == 0)
+
+        await model.setListed(.intake, false).value
+        await model.markAll()
+        #expect(model.markCount == 3 && model.marks.keys.allSatisfy { $0 == .cgm })
+    }
+
+    /// `Delete (n)` deletes the marked records that still exist and ends `Select`.
+    @Test func deletingTheMarksDeletesThemAndEndsSelect() async throws {
+        let kept = try intake(10, on: 12)
+        let gone = try intake(20, on: 13)
+        try cgmRun(on: 13)
+        let model = model()
+        await model.load()
+        let changes = log.changes()
+        var received = changes.makeAsyncIterator()
+        model.setSelecting(true)
+        model.toggleMark(.record(gone))
+        model.toggleMark(try #require(model.rows.first { if case .run = $0 { true } else { false } }))
+        #expect(model.markCount == 4)
+
+        await model.delete(model.markedScope)
+        await model.apply(try #require(await received.next()))
+        #expect(listed(model) == [.event(kept.seq)])
+        #expect(!model.isSelecting && model.markCount == 0 && !model.deleteFailed)
+    }
+
+    // MARK: Counts and failure (10.4–10.6, 10.11)
+
+    /// The counts take every type whatever the filter, and `Delete by Date…` takes whole days.
+    @Test func theBulkCountsTakeEveryTypeWhateverTheFilter() async throws {
+        try intake(10, on: 12)
+        try intake(20, on: 13)
+        try cgmRun(on: 13)
+        try intake(30, on: 14)
+        let model = model()
+        await model.setListed(.cgm, false).value
+
+        #expect(await model.countAll()?.count == 6)
+        let thirteenth = try #require(await model.countDays(from: try noon(13) - 11 * 3600, through: try noon(13) + 11 * 3600))
+        #expect(thirteenth.count == 4)
+        #expect(await model.countDays(from: try noon(12), through: try noon(14))?.count == 6)
+    }
+
+    @Test func aFailedDeletionChangesNothingAndSaysSo() async throws {
+        let event = try intake(10, on: 12)
+        try write { db in
+            try db.execute(sql: "CREATE TEMP TRIGGER refuse BEFORE DELETE ON main.event BEGIN SELECT RAISE(ABORT, 'refused'); END")
+        }
+        let model = model()
+        await model.load()
+
+        await model.delete(.rows(events: [event.seq], readings: []))
+        #expect(model.deleteFailed && !model.isDeleting)
+        #expect(listed(model) == [.event(event.seq)])
+        #expect(try eventCount() == 1)
+    }
+
+    /// GRDB's synchronous `read`, which an `async` test would otherwise not reach.
+    private func eventCount() throws -> Int? {
+        try storage.database.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM event") }
     }
 }

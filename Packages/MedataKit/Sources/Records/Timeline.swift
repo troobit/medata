@@ -167,7 +167,7 @@ extension EventLog {
 
 extension RecordStream {
     /// `bgl` and `cgm` are kinds of reading; every other stream is an event type.
-    var isReading: Bool {
+    public var isReading: Bool {
         self == .bgl || self == .cgm
     }
 }
