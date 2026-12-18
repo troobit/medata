@@ -28,14 +28,14 @@ How `specs/records/tasks.md` tasks 2–5 are built, and what is not obvious from
 
 ## Entry sheet
 
-- `EntryPage(configuration:context:surface:)`. `RootTabs` builds `EntryConfiguration(mode:)` from the router and passes `.entry(mode)` as the surface; Records will present it with `EntryConfiguration(editing:)` and its own page-sheet surface. `EntryConfiguration.Record` is nested so it cannot clash with GRDB's `Record`.
+- `EntryPage(configuration:context:surface:)`. `RootTabs` builds `EntryConfiguration(mode:)` from the router and passes `.entry(mode)` as the surface; Records presents it with `EntryConfiguration(editing:)` and the page-sheet surface `RecordEditor`. `EntryConfiguration.Record` is nested so it cannot clash with GRDB's `Record`.
 - `EntryContext` carries the `EventLog`, `Presets`, and three closures: `product` (nil until dosing), `carbohydrateSaved` (called after a new intake from the preset list, the amount form or `Save and add preset`, never after an edit; empty until dosing), and `now`. `MedataApp` builds it only when `eventLog` exists.
 - Each form owns an `@Observable` model (`CarbohydrateEntry`, `InsulinEntry`, `GlucoseEntry`, `ActivityEntry`, `PresetList`, `PresetEditor`) that `MedataTests/EntryModelTests` drives without the view. Models read `context.now()` when they open and again inside `save`; `EntryTime` keeps `touched` and the fixed time (an edited record's or the opener's).
 - Holding work: each form reports `holdsWork` with `.onChange(initial: true)`, so a form that appears after a mode switch clears the flag the previous form set. The preset editor reports for `.pageSheet("PresetEditor")`.
 - The mode menu is a `Menu` holding a `Picker` in the principal toolbar slot (identifier `EntryModeMenu`); its carbohydrate item is `.intake`, and the amount form maps back to it for the checkmark. `Enter amount` is `router.setEntryMode(.carbohydrate)`.
 - A preset tap and `Save and add preset` run through their own `SaveAction`, so they get the same disable-while-writing, feedback, dismiss and `Couldn't save` as `SaveButton`.
 - Save controls sit in `entrySaveBar`, a bottom `safeAreaInset`, so they stay above the number pad.
-- Editor UI tests wait for the Records page (task 7.1 lists them); the editor's rules are covered in `EntryModelTests` meanwhile.
+- The editor's UI tests open it from a Records row (`RecordsTests`, `records-timeline.md`); its rules are also covered in `EntryModelTests`.
 
 ## Tests
 

@@ -231,7 +231,7 @@ public struct Presets: Sendable {
 
 ### Timeline
 
-The timeline is built from day pages. A day page is one local day (1.6): the listed events, the day's `bgl` readings, and the day's `cgm` readings as `(seq, time, value)`.
+The timeline is built from day pages. A day page is one local day (1.6): the day's events and readings of the listed streams.
 
 ```swift
 public struct TimelineDay: Sendable {
@@ -256,7 +256,7 @@ public enum Timeline {
 | Topic | Design | Criteria |
 | --- | --- | --- |
 | Paging | `RecordsModel` holds loaded days, newest first. To extend, it calls `latestListedTime(before:)` with the start of its oldest day, which runs `SELECT time … WHERE stream = ? AND time < ? ORDER BY time DESC LIMIT 1` once per listed stream, and loads the day holding the latest result. Days with nothing listed are never loaded. The first load repeats until 50 rows exist or history ends; later loads run as the list nears its end. | 9.1, 9.8 |
-| Day read | Two reads in one snapshot: the day's events for the listed streams from `event`, and `SELECT seq, time, value, kind` from `reading_kind_time` for whichever of `bgl` and `cgm` is listed. | 9.1, 9.8 |
+| Day read | Two reads in one snapshot, one statement per listed stream so that each is answered in index order with no temporary b-tree: the day's events through `event_stream_time`, and the day's readings of whichever of `bgl` and `cgm` is listed through `reading_kind_time`. A reading is read with every column, so a `bgl` row carries the mark that decides whether it opens the editor (8.1); that is at most 1,440 lookups by `seq` a day. | 9.1, 9.8 |
 | Runs | `Timeline.rows` merges the lists by `(time, seq)` descending. Each maximal stretch of two or more consecutive `cgm` readings becomes a `run`; a lone `cgm` reading is a `reading` row, and a `bgl` reading is always its own row and ends a run like any other record. A day page never spans midnight, so no run does. | 9.3 |
 | Open runs | `RecordsModel.opened` is a set of reading `seq`s, in memory only. Opening a run inserts every reading in it; closing removes every reading in it. A run is open when any of its readings is in the set, so it stays open as readings join it and each part stays open when it splits. | 9.4 |
 | Row identity | A row is identified by its table and `seq`; a run by the `seq` of its oldest reading, which does not change as newer readings join. | 9.4, 9.5 |

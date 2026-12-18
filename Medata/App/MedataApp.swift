@@ -44,6 +44,16 @@ struct MedataApp: App {
 
         let router = Self.router
         AppDependencyManager.shared.add(dependency: router)
+
+        #if DEBUG
+        if let json = SeedRecords.json, let eventLog {
+            do {
+                try SeedRecords.store(json, in: eventLog)
+            } catch {
+                log.error("seed_records_failed")
+            }
+        }
+        #endif
     }
 
     var body: some Scene {
@@ -68,9 +78,13 @@ struct MedataApp: App {
     }
 
     /// `Application Support/Medata/`. A Debug build takes another from `MEDATA_DIRECTORY`, so the
-    /// UI tests can give it one that cannot be opened.
+    /// UI tests can give it one that cannot be opened, and an empty one of its own when it is given
+    /// records to store (`SeedRecords`).
     private static var dataDirectory: URL {
         #if DEBUG
+        if SeedRecords.json != nil {
+            return SeedRecords.emptyDirectory()
+        }
         if let path = ProcessInfo.processInfo.environment["MEDATA_DIRECTORY"] {
             return URL(filePath: path, directoryHint: .isDirectory)
         }

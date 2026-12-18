@@ -55,4 +55,9 @@ extension XCUIApplication {
     var entryPage: XCUIElement {
         descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'EntryPage-'")).firstMatch
     }
+
+    /// The Records timeline, with rows or without.
+    var recordsPage: XCUIElement {
+        descendants(matching: .any)["RecordsPage"]
+    }
 }

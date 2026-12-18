@@ -22,7 +22,7 @@ struct RootTabs: View {
         TabView(selection: $selection) {
             Tab("Home", systemImage: "house", value: Selection.tab(.home)) { HomePage() }
             Tab("Graph", systemImage: "chart.xyaxis.line", value: Selection.tab(.graph)) { GraphPage() }
-            Tab("Records", systemImage: "list.bullet", value: Selection.tab(.records)) { RecordsPage() }
+            Tab("Records", systemImage: "list.bullet", value: Selection.tab(.records)) { RecordsPage(entry: entry) }
             Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage() }
             Tab("Capture", systemImage: "camera", value: Selection.capture, role: .prominent) {
                 Color.clear.onAppear { router.open(.capture) }

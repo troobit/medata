@@ -60,8 +60,74 @@ public enum EventText {
         kind.prefix(1).uppercased() + kind.dropFirst()
     }
 
+    // MARK: Rows (9.1, 9.3)
+
+    /// The line under an event's symbol in Records and the Graph's Day list (9.1). A meal shows its
+    /// total and plate mass where it has them, and no figure in place of one it lacks (estimation 5.7).
+    public static func valueLine(_ event: Event) -> String {
+        let parts: [String?]
+        switch event.type {
+        case .meal:
+            parts = [event.value.map { "\(whole($0)) g carbs" }, event.detail["plate_g"]?.number.map { "≈ \(whole($0)) g" }]
+        case .intake:
+            let amount = event.value.map { amount(carbs: Int($0.rounded()), alcohol: event.detail["alcohol_std"]?.number) }
+            parts = [amount, event.mark]
+        case .insulin:
+            parts = [event.value.map { "\(whole($0)) U" }, event.kind.map(insulinKind)]
+        case .activity:
+            let name = event.kind.map { ActivityKind(rawValue: $0).map(name) ?? $0 }
+            return [name, event.value.map { "\(whole($0)) min" }].compactMap(\.self).joined(separator: " ")
+        default:
+            parts = []
+        }
+        return parts.compactMap(\.self).joined(separator: " · ")
+    }
+
+    /// `6.2 mmol/L · cgm`.
+    public static func valueLine(_ reading: Reading) -> String {
+        "\(glucose(reading.value)) · \(reading.kind)"
+    }
+
+    /// `6.2 mmol/L`.
+    public static func glucose(_ value: Double) -> String {
+        "\(tenths(value)) mmol/L"
+    }
+
+    /// A collapsed run: `cgm · 31 readings` (`visual/pages/records.md`).
+    public static func runLine(count: Int) -> String {
+        "cgm · \(count) readings"
+    }
+
+    /// `25 Aug 2026, 14:32`: `en_IE`, medium date and short time, in `zone` (1.3).
+    public static func dateTime(_ date: Date, zone: TimeZone = .current) -> String {
+        "\(date.formatted(dateStyle(zone))), \(date.formatted(timeStyle(zone)))"
+    }
+
+    /// A run's day and its first and last times, `25 Aug 2026, 11:10 – 13:35`. A run never
+    /// crosses midnight, so one date serves both.
+    public static func timeSpan(first: Date, last: Date, zone: TimeZone = .current) -> String {
+        "\(first.formatted(dateStyle(zone))), \(first.formatted(timeStyle(zone))) – \(last.formatted(timeStyle(zone)))"
+    }
+
+    // MARK: Formats
+
+    private static let locale = Locale(identifier: "en_IE")
+
+    private static func dateStyle(_ zone: TimeZone) -> Date.FormatStyle {
+        Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale, calendar: .medata(zone: zone), timeZone: zone)
+    }
+
+    private static func timeStyle(_ zone: TimeZone) -> Date.FormatStyle {
+        Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: .medata(zone: zone), timeZone: zone)
+    }
+
     /// One decimal place: `2.2`, `12.0`.
     private static func tenths(_ value: Double) -> String {
         String(format: "%.1f", value)
+    }
+
+    /// No decimal places: `47`.
+    private static func whole(_ value: Double) -> String {
+        String(format: "%.0f", value)
     }
 }
