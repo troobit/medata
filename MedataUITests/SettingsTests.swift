@@ -56,6 +56,18 @@ final class SettingsTests: XCTestCase {
         }
     }
 
+    /// Export builds the archive and hands it to the system share sheet (records 12.1, 12.8).
+    @MainActor
+    func testExportOpensTheShareSheet() {
+        let app = launchFresh()
+        let row = app.collectionViews["SettingsPage"].buttons["SettingsRow.export"]
+        XCTAssertTrue(row.isEnabled)
+        row.tap()
+
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 15), "the share sheet")
+        XCTAssertFalse(app.staticTexts["Export failed"].exists)
+    }
+
     @MainActor
     func testTheDeveloperPageShowsTheSizeAndDeleteWithTheSwitchOffAndOn() {
         let app = launchFresh()

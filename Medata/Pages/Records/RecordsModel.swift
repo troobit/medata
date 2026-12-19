@@ -86,12 +86,15 @@ final class RecordsModel {
     /// Reads the newest days afresh, replacing every loaded day. Also what a change of zone or of
     /// the filter needs, since both move every day's contents.
     func load() async {
+        let start = ContinuousClock.now
         await read { reader in
             try Self.pages(before: .distantFuture, reader)
         } then: { model, read in
             model.days = read.days
             model.reachedEnd = read.reachedEnd
             model.isLoaded = true
+            // The first rows' bound (9.8).
+            model.log.info("timeline_loaded", .ms(since: start), .count(model.rows.count))
         }
     }
 
@@ -256,7 +259,10 @@ final class RecordsModel {
         isDeleting = true
         defer { isDeleting = false }
         do {
-            try await deletion.delete(scope)
+            let start = ContinuousClock.now
+            let count = try await deletion.delete(scope)
+            // The bound of `Delete All Records…` (10.12).
+            log.info("records_deleted", .ms(since: start), .count(count))
             // No swipe is offered in `Select`, so a deletion made there is of the marks or of everything.
             marks = [:]
             isSelecting = false

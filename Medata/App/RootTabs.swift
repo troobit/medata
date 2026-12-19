@@ -10,6 +10,8 @@ struct RootTabs: View {
     let entry: EntryServices
     /// What Records deletes through.
     let deletion: RecordDeletion
+    /// What Settings' Export row builds.
+    let export: ExportArchive
     @State private var selection: Selection = .tab(.home)
     @State private var showsCapture = false
     @State private var showsEntry = false
@@ -26,7 +28,7 @@ struct RootTabs: View {
             Tab("Home", systemImage: "house", value: Selection.tab(.home)) { HomePage() }
             Tab("Graph", systemImage: "chart.xyaxis.line", value: Selection.tab(.graph)) { GraphPage(services: entry) }
             Tab("Records", systemImage: "list.bullet", value: Selection.tab(.records)) { RecordsPage(services: entry, deletion: deletion) }
-            Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage() }
+            Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage(export: export) }
             Tab("Capture", systemImage: "camera", value: Selection.capture, role: .prominent) {
                 Color.clear.onAppear { router.open(.capture) }
             }

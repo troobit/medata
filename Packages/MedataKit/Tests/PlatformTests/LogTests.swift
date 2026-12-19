@@ -23,6 +23,13 @@ struct LogTests {
         #expect(Log.line("ingest", [.code("sensor"), .count(2), .ms(40)]) == "event=ingest code=sensor count=2 ms=40")
     }
 
+    @Test func theTimeSinceAStartIsWholeMilliseconds() throws {
+        let field = LogField.ms(since: ContinuousClock.now - .milliseconds(1250))
+        let ms = try #require(Int(field.rendered.dropFirst("ms=".count)))
+        #expect(field.rendered.hasPrefix("ms="))
+        #expect(1250...1350 ~= ms)
+    }
+
     @Test func anEventWithNoFieldsIsTheEventAlone() {
         #expect(Log.line("dose_read_failed", []) == "event=dose_read_failed")
     }

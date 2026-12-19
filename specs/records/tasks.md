@@ -233,12 +233,12 @@ references:
 
 ## Export and size
 
-- [ ] 13. Export archive <!-- id:j3fc1ai -->
+- [x] 13. Export archive <!-- id:j3fc1ai -->
   - Resolves two design risks first: `VACUUM INTO` outside a transaction on a read-only connection (else the backup API), and `NSFileCoordinator` above 4 GB (else a zip library in `MedataKit`).
   - Blocked-by: j3fc19r (Presets), j3fc1a3 (Deleting records)
   - Stream: 1
   - Requirements: [12.1](requirements.md#12.1), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [12.5](requirements.md#12.5), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7), [12.8](requirements.md#12.8)
-  - [ ] 13.1. Write tests for `ExportArchive` <!-- id:j3fc1aj -->
+  - [x] 13.1. Write tests for `ExportArchive` <!-- id:j3fc1aj -->
     - The archive opens with `/usr/bin/unzip` and its database with `/usr/bin/sqlite3`; the manifest holds the format and stamp.
     - A deleted event's distinctive text is found nowhere in the archive's bytes; `developer` and `internal` tables are absent; each setting 12.1 names is present in `exported_setting`.
     - A meal deleted between steps 1 and 4 is absent with its files; an event inserted during the build is whole or absent; a write issued during step 1 returns before step 1 ends.
@@ -247,23 +247,23 @@ references:
     - Blocked-by: j3fc19r (Presets), j3fc1a3 (Deleting records)
     - Stream: 1
     - Requirements: [12.1](requirements.md#12.1), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [12.5](requirements.md#12.5), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7), [12.8](requirements.md#12.8)
-  - [ ] 13.2. Implement `ExportArchive`, `ExportSetting` and the Settings export row <!-- id:j3fc1ak -->
+  - [x] 13.2. Implement `ExportArchive`, `ExportSetting` and the Settings export row <!-- id:j3fc1ak -->
     - Steps 1 to 7 of the design; `ExportRow` shows the progress indicator while building and `Export failed` on a throw; `sweep` at launch.
     - Blocked-by: j3fc1aj (Write tests for `ExportArchive`)
     - Stream: 1
     - Requirements: [12.1](requirements.md#12.1), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [12.5](requirements.md#12.5), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7), [12.8](requirements.md#12.8)
 
-- [ ] 14. Size tests <!-- id:j3fc1al -->
+- [x] 14. Size tests <!-- id:j3fc1al -->
   - Blocked-by: j3fc1a0 (Records page), j3fc1a3 (Deleting records), j3fc1af (Graph page)
   - Stream: 1
   - Requirements: [9.8](requirements.md#9.8), [10.12](requirements.md#10.12), [11.14](requirements.md#11.14)
-  - [ ] 14.1. Write `EventSeeder` and the size tests <!-- id:j3fc1am -->
+  - [x] 14.1. Write `EventSeeder` and the size tests <!-- id:j3fc1am -->
     - Test support: 1,000,000 `cgm` readings, one a minute back from now, 20,000 other records with the dependents each module's schema gives them, and one month padded to 45,000 readings.
     - First 50 timeline rows within 500 ms with all streams on and with only `Meals` on; the whole-span count within 150 ms; `delete(.all)` with three rows above `upTo` within 2 s, the three remaining with their `seq` and dependents; `graphData` and `GraphSeries.build` for the padded month within 150 ms together.
     - Blocked-by: j3fc1a0 (Records page), j3fc1a3 (Deleting records), j3fc1af (Graph page)
     - Stream: 1
     - Requirements: [9.8](requirements.md#9.8), [10.12](requirements.md#10.12), [11.14](requirements.md#11.14)
-  - [ ] 14.2. Make the size tests pass, and log each timed interval <!-- id:j3fc1an -->
+  - [x] 14.2. Make the size tests pass, and log each timed interval <!-- id:j3fc1an -->
     - Each timed operation logs its duration with `Log.info` as `ms`, for the phone checks in the design's Testing Strategy.
     - Blocked-by: j3fc1am (Write `EventSeeder` and the size tests)
     - Stream: 1

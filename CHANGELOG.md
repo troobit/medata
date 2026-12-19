@@ -4,6 +4,11 @@
 
 ### Added
 
+- `ExportArchive` in `MedataKit`: one zip of a copy of the database as it stood at one moment, every meal's files and a manifest with the format version and build stamp. The copy leaves out developer and internal tables and anything deleted, holds the settings kept outside the database in `exported_setting`, and no write waits for it. The archive unpacks to one folder, `medata-export-<stamp>/` (records 12.1–12.5, 12.8).
+- Settings' Export row: builds the archive, shows the progress indicator while it does, hands it to the share sheet, removes it when the share completes or is cancelled, and shows `Export failed` when the build throws. A leftover archive is removed at launch (records 12.6–12.8).
+- `ArtefactStore.files(meal:)`.
+- Log lines with the time taken, as `ms`, for the first Records rows, the `Delete by Date…` count, a deletion and a Graph load (`timeline_loaded`, `dates_counted`, `records_deleted`, `graph_loaded`), and `LogField.ms(since:)`.
+- Package tests for the archive, opened with `unzip` and `sqlite3`, and size tests against 1,000,000 readings and 20,000 other records built by `EventSeeder` (records 9.8, 10.12, 11.14). A 5 GB zip test runs with `MEDATA_LARGE_EXPORT=1`.
 - `Period` in `Records`: one day, week or month of a calendar, with `previous`, `next` and `isCurrent`. With `Calendar.medata` a week starts on Monday and a clock-change day is 23 or 25 hours (records 1.6, 11.10).
 - `EventLog.graphData`, which reads a period's readings, meals, intakes, doses and activities in one snapshot, both glucose series from `reading_kind_time` alone, and an activity that ends up to 999 minutes after the period (records 11.1, 11.6, 11.14).
 - `GraphSeries.build`: the `cgm` line as segments broken where readings are more than 15 minutes apart, the `bgl` markers and whether they are joined, a bar for each meal or intake with a total, the grams axis, insulin markers, activity spans cut at the period's edges, and the glucose axis as automatic or fixed, where a fixed axis plots a higher reading at its top (records 11.2–11.6, 11.9).

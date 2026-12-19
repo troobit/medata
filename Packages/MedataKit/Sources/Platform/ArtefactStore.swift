@@ -30,6 +30,12 @@ public struct ArtefactStore: Sendable {
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
+    /// Every file of the meal, for the export archive (records design, Export). Empty for a meal
+    /// with no folder. A file still being written has a hidden name and is not listed.
+    public func files(meal: UUID) -> [URL] {
+        (try? FileManager.default.contentsOfDirectory(at: folder(meal), includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
+    }
+
     /// Removes the meal's folder and every file in it. A meal with no folder is not an error.
     public func deleteAll(meal: UUID) throws {
         let folder = folder(meal)

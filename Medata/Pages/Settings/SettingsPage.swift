@@ -1,9 +1,12 @@
+import MedataKit
 import Platform
 import SwiftUI
 
 /// Settings' top level (platform 8.1): rows that open a page, and Export, which performs one action.
 struct SettingsPage: View {
     @Environment(DeveloperMode.self) private var developerMode
+    /// What the Export row builds.
+    let export: ExportArchive
 
     var body: some View {
         NavigationStack {
@@ -14,17 +17,14 @@ struct SettingsPage: View {
         }
     }
 
+    @ViewBuilder
     private func row(_ row: Row) -> some View {
-        Group {
-            if row == .export {
-                // The records spec supplies the export; until then the row does nothing.
-                Button(row.title) {}
-                    .disabled(true)
-            } else {
-                NavigationLink(row.title, value: row)
-            }
+        if row == .export {
+            ExportRow(archive: export)
+        } else {
+            NavigationLink(row.title, value: row)
+                .accessibilityIdentifier(row.identifier)
         }
-        .accessibilityIdentifier(row.identifier)
     }
 
     /// The table of rows, in the order shown.

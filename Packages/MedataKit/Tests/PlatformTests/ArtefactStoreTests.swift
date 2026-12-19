@@ -37,6 +37,14 @@ final class ArtefactStoreTests {
         #expect(store.url(meal: meal, name: "mask.png") == nil)
     }
 
+    @Test func filesListsTheMealsWrittenFilesAndNothingForAMealWithNone() throws {
+        try store.write(Data([1]), meal: meal, name: "photo.heic")
+        try store.write(Data([2]), meal: meal, name: "mask.png")
+        try Data([3]).write(to: directory.appending(path: "meals/\(meal)/.partial"))
+        #expect(store.files(meal: meal).map(\.lastPathComponent).sorted() == ["mask.png", "photo.heic"])
+        #expect(store.files(meal: UUID()).isEmpty)
+    }
+
     @Test func deleteAllRemovesThatMealsFolderAndNoOther() throws {
         let other = UUID()
         try store.write(Data([1]), meal: meal, name: "photo.heic")

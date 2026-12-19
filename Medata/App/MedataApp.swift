@@ -24,6 +24,8 @@ struct MedataApp: App {
     private let artefacts: ArtefactStore
     /// Every deletion of records goes through this (records design, Deletion). Nil when `storage` is.
     private let deletion: RecordDeletion?
+    /// Builds the export archive (records design, Export). Nil when `storage` is.
+    private let export: ExportArchive?
 
     /// Everything is created here, not in a scene, so it exists for background launches.
     init() {
@@ -57,8 +59,13 @@ struct MedataApp: App {
             // Files a deletion could not remove, or did not reach before the app stopped (records 10.9).
             let sweep = FileSweep(storage: storage, log: eventLog, artefacts: artefacts)
             Task.detached(priority: .utility) { await sweep.run() }
+            let export = ExportArchive(storage: storage, artefacts: artefacts, settings: { Presets().exportSettings() })
+            // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
+            export.sweep()
+            self.export = export
         } else {
             deletion = nil
+            export = nil
         }
 
         let router = Self.router
@@ -68,8 +75,11 @@ struct MedataApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let storage, let eventLog, let deletion {
-                    RootTabs(entry: EntryServices(database: storage.database, log: eventLog, presets: Presets()), deletion: deletion)
+                if let storage, let eventLog, let deletion, let export {
+                    RootTabs(
+                        entry: EntryServices(database: storage.database, log: eventLog, presets: Presets()), deletion: deletion,
+                        export: export
+                    )
                         .environment(Self.router)
                         .environment(developerMode)
                         .onOpenURL { url in

@@ -48,7 +48,7 @@ The bounded surfaces never read a whole table. The bounds are stated for 1,000,0
 
 | Criterion | Operation | Query shape | Rows read |
 | --- | --- | --- | --- |
-| 9.8 | First Records rows | Day pages: one seek per listed stream for the latest day holding a record, then that day's events from `event_stream_time` and its readings from `reading_kind_time`; repeated until 50 rows are built | At most 1,440 reading index entries and that day's events, per day page |
+| 9.8 | First Records rows | Day pages: one seek per listed stream for the latest day holding a record, then that day's events from `event_stream_time` and its readings from `reading_kind_time`; repeated until 50 rows are built | At most 1,440 readings, found through the index, and that day's events, per day page |
 | 10.12 | Count in `Delete by Date…` | `SELECT COUNT(*) … WHERE time >= ? AND time < ? AND seq <= ?` on `event`, answered from `event_time`, and the same on `reading` with `kind IN ('cgm', 'bgl')`, answered from `reading_kind_time` | The index entries in the date range |
 | 10.12 | `Delete All Records…` | `DELETE FROM reading WHERE seq <= ?` and `DELETE FROM event WHERE seq <= ?`; the cascades remove what belongs to each row | Every row and its dependents |
 | 11.14 | Graph period | `SELECT time, value FROM reading WHERE kind = 'cgm' AND time >= ? AND time < ? ORDER BY time`, answered from `reading_kind_time` alone; the other series from `event_stream_time` | 45,000 index entries for the month, plus the month's other records |
@@ -256,7 +256,7 @@ public enum Timeline {
 | Topic | Design | Criteria |
 | --- | --- | --- |
 | Paging | `RecordsModel` holds loaded days, newest first. To extend, it calls `latestListedTime(before:)` with the start of its oldest day, which runs `SELECT time … WHERE stream = ? AND time < ? ORDER BY time DESC LIMIT 1` once per listed stream, and loads the day holding the latest result. Days with nothing listed are never loaded. The first load repeats until 50 rows exist or history ends; later loads run as the list nears its end. | 9.1, 9.8 |
-| Day read | Two reads in one snapshot: the day's events for the listed streams from `event`, and `SELECT seq, time, value, kind` from `reading_kind_time` for whichever of `bgl` and `cgm` is listed. | 9.1, 9.8 |
+| Day read | Two reads in one snapshot: the day's events for the listed streams from `event`, and the day's readings, one statement per listed stream of `bgl` and `cgm`, each found through `reading_kind_time` and read whole, since a row needs the reading's `mark` to know whether it is editable. | 9.1, 9.8 |
 | Runs | `Timeline.rows` merges the lists by `(time, seq)` descending. Each maximal stretch of two or more consecutive `cgm` readings becomes a `run`; a lone `cgm` reading is a `reading` row, and a `bgl` reading is always its own row and ends a run like any other record. A day page never spans midnight, so no run does. | 9.3 |
 | Open runs | `RecordsModel.opened` is a set of reading `seq`s, in memory only. Opening a run inserts every reading in it; closing removes every reading in it. A run is open when any of its readings is in the set, so it stays open as readings join it and each part stays open when it splits. | 9.4 |
 | Row identity | A row is identified by its table and `seq`; a run by the `seq` of its oldest reading, which does not change as newer readings join. | 9.4, 9.5 |
@@ -368,24 +368,25 @@ public struct ExportArchive: Sendable {
 public struct ExportSetting: Sendable { public let owner: String, key: String, value: String }   // in Platform, so every module can supply its own
 ```
 
-`build` works in `FileManager.default.temporaryDirectory/export/`, in the app's own container:
+`build` works in `FileManager.default.temporaryDirectory/export/`, in the app's own container. Its staging folder is `export/medata-export-<stamp>/`, written `stage/` below:
 
 | Step | Action | Criteria |
 | --- | --- | --- |
-| 1 | Open a separate read-only connection to `medata.sqlite` and, outside any transaction, run `VACUUM INTO 'export/stage/medata.sqlite'`. The copy is the database at one read snapshot, holds no free pages and no write-ahead log, and is made without the writer connection. | 12.1, 12.4, 12.5 |
+| 1 | Open a separate read-only connection to `medata.sqlite` and, outside any transaction, run `VACUUM INTO 'stage/medata.sqlite'`. The copy is the database at one read snapshot, holds no free pages and no write-ahead log, and is made without the writer connection. | 12.1, 12.4, 12.5 |
 | 2 | On the copy: drop every table `SchemaCatalogue` marks `developer` or `internal`. | 12.4 |
 | 3 | On the copy: create `exported_setting(owner, key, value)` and insert each module's `ExportSetting`s. A module that keeps the settings 12.1 names in a `settings` table supplies none, since the table is already in the copy; one that keeps them in `UserDefaults` supplies them here. `Records` supplies the presets this way, one row for `records.presets`. No module has a credential to supply ([platform 3.1](../platform/requirements.md#3.1)). | 12.1 |
-| 4 | For each meal event in the copy, hard-link the files of `meals/<id>/` into `export/stage/meals/<id>/`, then read the live database: if the event is gone, or a link failed, delete the meal's event from the copy, where the same cascades run, and remove its staged folder. Files never change once written ([platform 1.3](../platform/requirements.md#1.3)) and a deletion removes the event before the files, so a meal that still exists after its files are linked has all of them. | 12.1, 12.5 |
+| 4 | For each meal event in the copy, hard-link the files of `meals/<id>/` into `stage/meals/<id>/`, then read the live database: if the event is gone, or a link failed, delete the meal's event from the copy, where the same cascades run, and remove its staged folder. Files never change once written ([platform 1.3](../platform/requirements.md#1.3)) and a deletion removes the event before the files, so a meal that still exists after its files are linked has all of them. | 12.1, 12.5 |
 | 5 | On the copy: `PRAGMA journal_mode = DELETE`, then `VACUUM`, so content dropped in steps 2 and 4 is not in the file. | 12.2, 12.4 |
-| 6 | Write `export/stage/manifest.json`: `{"format": 1, "build": "<BuildInfo.stamp>", "created": "<ISO 8601 UTC>"}`. | 12.3 |
-| 7 | Zip `stage/` with `NSFileCoordinator` (`.forUploading`), move the result to `export/medata-export-<stamp>.zip`, delete `stage/`. | 12.2 |
+| 6 | Write `stage/manifest.json`: `{"format": 1, "build": "<BuildInfo.stamp>", "created": "<ISO 8601 UTC>"}`. | 12.3 |
+| 7 | Zip `stage/` with `NSFileCoordinator` (`.forUploading`), move the result to `export/medata-export-<stamp>.zip`, delete `stage/`. The system's zip holds a folder under its name, so the archive unpacks to one folder, `medata-export-<stamp>/`. | 12.2 |
 
 Archive layout:
 
 ```text
-manifest.json
-medata.sqlite
-meals/<meal id>/<artefact files>
+medata-export-<stamp>/
+    manifest.json
+    medata.sqlite
+    meals/<meal id>/<artefact files>
 ```
 
 | Topic | Design | Criteria |

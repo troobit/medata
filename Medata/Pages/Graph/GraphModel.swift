@@ -96,6 +96,7 @@ final class GraphModel {
     func reload() async {
         generation += 1
         let asked = generation
+        let start = ContinuousClock.now
         let (eventLog, period, axis, target) = (eventLog, period, options.axis, target)
         do {
             let built = try await database.read { db in
@@ -109,6 +110,8 @@ final class GraphModel {
             dayList = built.dayList
             isLoaded = true
             builds += 1
+            // The bound of a change of period or data (11.14).
+            log.info("graph_loaded", .ms(since: start), .count(built.series.cgm.reduce(0) { $0 + $1.count }))
         } catch {
             let error = error as NSError
             log.error("graph_read_failed", .code("\(error.domain).\(error.code)"))

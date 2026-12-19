@@ -50,6 +50,7 @@ final class DeleteByDateModel {
         counted = nil
         let (eventLog, interval) = (eventLog, interval)
         counting = Task {
+            let start = ContinuousClock.now
             do {
                 let counted = try await database.read { db in
                     let scope = DeletionScope.dates(from: interval.start, to: interval.end, upTo: try eventLog.highWater(in: db))
@@ -57,6 +58,8 @@ final class DeleteByDateModel {
                 }
                 if !Task.isCancelled {
                     self.counted = counted
+                    // The count's bound (10.12).
+                    log.info("dates_counted", .ms(since: start), .count(counted.1))
                 }
             } catch {
                 let error = error as NSError
