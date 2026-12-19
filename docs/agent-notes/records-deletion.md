@@ -36,7 +36,7 @@ How `specs/records/tasks.md` tasks 8 and 9 are built, and what is not obvious fr
 - Confirmations are `confirmationDialog` with a hidden title, holding `EventText.deleteLabel(count:)` and `Cancel`. On iOS 27 the dialog is a popover and `Cancel` is not drawn. The Delete by Date dialog is attached to its `Delete…` button; attached to the sheet's `NavigationStack` it did not present.
 - `TimelineList` takes `marked` (nil outside `Select`): a change reconfigures every row, and while it is set the swipe provider returns nil. The swipe is `trailingSwipeActionsConfigurationProvider` with `performsFirstActionWithFullSwipe = false`.
 - `ProgressView` overlays the list while `isDeleting`; a swipe delete shows it briefly too.
-- `Delete failed` is an alert bound to `model.deleteFailed`.
+- `Delete failed` is an alert bound to `model.deleteFailed`. A failure after `Delete All Records…`'s confirmation or after the Delete by Date sheet closes still shows it: SwiftUI presents the alert once the dismissal ends. Only the swipe path has a UI test; the other two were checked once with UI tests under `MEDATA_REFUSE_DELETE` that were not kept.
 
 ## UI tests
 
