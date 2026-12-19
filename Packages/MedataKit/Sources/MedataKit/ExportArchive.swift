@@ -15,6 +15,7 @@ public struct ExportArchive: Sendable {
     private let tables: [String: SchemaCatalogue.Category]
     private let exportDirectory: URL
     private let stamp: String
+    private let log = Log(category: "export")
     /// Where a test steps in between the steps of a build.
     var hooks = Hooks()
 
@@ -40,10 +41,15 @@ public struct ExportArchive: Sendable {
     }
 
     /// Builds `<export directory>/medata-export-<YYYYMMDD-HHMMSS>.zip`, which unpacks to one
-    /// folder of that name. Any throw removes the export directory, so no partial archive is
-    /// left (12.8). No write waits for it (12.5).
+    /// folder of that name. The export directory is emptied first, and any throw removes it, so
+    /// no partial archive is left (12.8). No write waits for it (12.5).
+    ///
+    /// Only the staging folder is made with its parent. Every folder after it is made without, so
+    /// a deletion that removes the export directory during the build makes the build throw rather
+    /// than fill a new one.
     public func build() async throws -> URL {
         do {
+            sweep()
             let name = "medata-export-\(Self.fileStamp(.now))"
             let stage = exportDirectory.appending(path: name, directoryHint: .isDirectory)
             try FileManager.default.createDirectory(at: stage, withIntermediateDirectories: true)
@@ -61,12 +67,23 @@ public struct ExportArchive: Sendable {
 
     /// Removes an archive once its share has completed or been cancelled (12.7).
     public func remove(_ archive: URL) {
-        try? FileManager.default.removeItem(at: archive)
+        removeItem(at: archive)
     }
 
     /// Removes the export directory whole: what an interrupted export left. Called at every launch (12.7).
     public func sweep() {
-        try? FileManager.default.removeItem(at: exportDirectory)
+        removeItem(at: exportDirectory)
+    }
+
+    /// Removes `url` where it exists. A failure is logged; the sweep at the next launch tries again.
+    private func removeItem(at url: URL) {
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        do {
+            try FileManager.default.removeItem(at: url)
+        } catch {
+            let error = error as NSError
+            log.error("export_not_removed", .code("\(error.domain).\(error.code)"))
+        }
     }
 
     // MARK: Steps
@@ -85,6 +102,9 @@ public struct ExportArchive: Sendable {
             for (table, category) in tables where category == .developer || category == .internal {
                 try db.execute(sql: "DROP TABLE IF EXISTS \"\(table)\"")
             }
+            // The greatest `seq` ever issued would show that records were deleted (12.4). SQLite
+            // does not let this table be dropped; emptied, it holds nothing.
+            try db.execute(sql: "DELETE FROM sqlite_sequence")
             try db.execute(sql: "CREATE TABLE exported_setting (owner TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL)")
             for setting in settings {
                 try db.execute(
@@ -130,12 +150,19 @@ public struct ExportArchive: Sendable {
     /// folders are removed.
     private func linkFiles(of meals: [UUID], in stage: URL) async throws -> [UUID] {
         var failed: Set<UUID> = []
+        var hasMealsFolder = false
         for meal in meals {
             let files = artefacts.files(meal: meal)
             guard !files.isEmpty else { continue }
+            if !hasMealsFolder {
+                try FileManager.default.createDirectory(
+                    at: stage.appending(path: "meals", directoryHint: .isDirectory), withIntermediateDirectories: false
+                )
+                hasMealsFolder = true
+            }
             do {
                 let folder = Self.folder(of: meal, in: stage)
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
                 for file in files {
                     try FileManager.default.linkItem(at: file, to: folder.appending(path: file.lastPathComponent))
                 }

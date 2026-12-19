@@ -6,16 +6,16 @@ import Records
 
 /// The database the size tests run against (records design, Testing Strategy): 1,000,000 `cgm`
 /// readings, one a minute back from the present moment, 20,000 other records spread across the
-/// same span, and the calendar month before this one padded to 45,000 readings.
-///
-/// No module but Records has a schema yet, so `note` and `reading_note` stand for the tables
-/// other modules keep about a record: every event has a note and every hundredth reading one.
+/// same span, and the calendar month before this one padded to 45,000 readings. It has the app's
+/// schema and nothing else, so the app opens a copy of it on the phone without erasing it.
 enum EventSeeder {
     static let readings = 1_000_000
     static let events = 20_000
     static let monthReadings = 45_000
 
-    static let schema = Schema.all + [dependents]
+    /// Where each run leaves a copy of its database for the checks on the phone (records design,
+    /// Testing Strategy): `$TMPDIR/MedataSizeTests/seeded/medata.sqlite`, replaced by the next run.
+    static let kept = FileManager.default.temporaryDirectory.appending(path: "MedataSizeTests/seeded", directoryHint: .isDirectory)
 
     struct Seeded: Sendable {
         /// The directory a `Storage` opens.
@@ -27,25 +27,31 @@ enum EventSeeder {
         let month: Period
     }
 
-    /// The database, built the first time it is asked for and removed when the tests end. A test
-    /// works on a copy of its directory, which the file system makes without copying the bytes.
+    /// The database, built the first time it is asked for in a folder of this process, which is
+    /// removed when the tests end; a run beside this one cannot remove it. A test works on a copy
+    /// of its directory, which the file system makes without copying the bytes.
     static let seeded = Result { try seed() }
 
     private static var directory: URL {
         FileManager.default.temporaryDirectory.appending(path: "MedataSizeTests-\(getpid())", directoryHint: .isDirectory)
     }
 
-    @Sendable private static func dependents(_ db: Database) throws {
+    /// No module but Records has tables yet, so `note` and `reading_note` stand for what other
+    /// modules keep about a record: every event has a note and every hundredth reading one. A test
+    /// that deletes adds them to its own copy, after `Storage` has opened it.
+    static func addDependents(_ db: Database) throws {
         try db.execute(sql: """
             CREATE TABLE note (event TEXT PRIMARY KEY REFERENCES event(id) ON DELETE CASCADE, text TEXT NOT NULL);
             CREATE TABLE reading_note (reading_seq INTEGER PRIMARY KEY REFERENCES reading(seq) ON DELETE CASCADE, text TEXT NOT NULL);
+            INSERT INTO note (event, text) SELECT id, 'note' FROM event;
+            INSERT INTO reading_note (reading_seq, text) SELECT seq, 'note' FROM reading WHERE seq % 100 = 0;
             """)
     }
 
     private static func seed() throws -> Seeded {
         try? FileManager.default.removeItem(at: directory)
         atexit { try? FileManager.default.removeItem(at: EventSeeder.directory) }
-        let storage = try Storage(directory: directory, schema: schema)
+        let storage = try Storage(directory: directory, schema: Schema.all)
         let calendar = Calendar.medata(zone: TimeZone(identifier: "Europe/Dublin") ?? .gmt)
         // A whole minute, so every reading is on one.
         let nowMs = Int64(Date.now.timeIntervalSince1970 / 60) * 60_000
@@ -68,7 +74,6 @@ enum EventSeeder {
                 WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < \(monthReadings - inMonth - 1))
                 SELECT \(monthStart) + 30000 + i * 60000, 6.0, 'cgm', 'sensor', 'Europe/Dublin', 0 FROM n
                 """)
-            try db.execute(sql: "INSERT INTO reading_note (reading_seq, text) SELECT seq, 'note' FROM reading WHERE seq % 100 = 0")
 
             // Meals, intakes, doses and activities in turn, evenly across the readings' span.
             let step = Int64(readings) * 60_000 / Int64(events)
@@ -84,9 +89,22 @@ enum EventSeeder {
                     CASE i % 4 WHEN 0 THEN '{"plate_g":214}' END
                 FROM n
                 """)
-            try db.execute(sql: "INSERT INTO note (event, text) SELECT id, 'note' FROM event")
         }
         try storage.database.close()
+        try keep()
         return Seeded(directory: directory, now: now, calendar: calendar, month: month)
+    }
+
+    /// Copies the database to `kept` and moves its write-ahead log into `medata.sqlite` there, so
+    /// that one file is whole. The tests' own copies keep the log: opening one reads it, which
+    /// leaves the pages the timed reads use in memory. With the log moved in, the count of 10.12
+    /// read them from disk and took about 350 ms on the Mac rather than 50 ms.
+    private static func keep() throws {
+        try? FileManager.default.removeItem(at: kept)
+        try FileManager.default.createDirectory(at: kept.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: directory, to: kept)
+        let copy = try DatabaseQueue(path: kept.appending(path: "medata.sqlite").path)
+        try copy.writeWithoutTransaction { _ = try $0.checkpoint(.truncate) }
+        try copy.close()
     }
 }

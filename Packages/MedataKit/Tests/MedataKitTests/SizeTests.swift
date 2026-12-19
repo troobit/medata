@@ -20,7 +20,7 @@ final class SizeTests {
     init() throws {
         seeded = try EventSeeder.seeded.get()
         try FileManager.default.copyItem(at: seeded.directory, to: directory)
-        storage = try Storage(directory: directory, schema: EventSeeder.schema)
+        storage = try Storage(directory: directory, schema: Schema.all)
         log = EventLog(storage: storage)
     }
 
@@ -35,23 +35,20 @@ final class SizeTests {
         let counts = try read { db in
             try Row.fetchOne(db, sql: """
                 SELECT (SELECT count(*) FROM reading WHERE kind = 'cgm') AS readings, (SELECT count(*) FROM event) AS events,
-                    (SELECT count(*) FROM reading WHERE time >= ? AND time < ?) AS month,
-                    (SELECT count(*) FROM note) AS notes, (SELECT count(*) FROM reading_note) AS readingNotes
+                    (SELECT count(*) FROM reading WHERE time >= ? AND time < ?) AS month
                 """, arguments: [Int64(month.start.timeIntervalSince1970 * 1000), Int64(month.end.timeIntervalSince1970 * 1000)])
         }
         let row = try #require(counts)
         #expect(row["readings"] as Int >= EventSeeder.readings)
         #expect(row["events"] as Int == EventSeeder.events)
         #expect(row["month"] as Int == EventSeeder.monthReadings)
-        #expect(row["notes"] as Int == EventSeeder.events)
-        #expect(row["readingNotes"] as Int >= EventSeeder.readings / 100)
         #expect(try read { try self.log.latestReading(kind: "cgm", before: .distantFuture, in: $0) }?.time == seeded.now)
     }
 
     // MARK: 9.8
 
-    @Test(arguments: [Set<Records.Stream>([.meal, .intake, .insulin, .bgl, .cgm, .activity]), [.meal]])
-    func theFirstFiftyTimelineRowsAreBuiltWithin500Milliseconds(streams: Set<Records.Stream>) throws {
+    @Test(arguments: [Set<RecordStream>([.meal, .intake, .insulin, .bgl, .cgm, .activity]), [.meal]])
+    func theFirstFiftyTimelineRowsAreBuiltWithin500Milliseconds(streams: Set<RecordStream>) throws {
         var rows: [TimelineRow] = []
         let time = try clock.measure { rows = try firstRows(streams) }
 
@@ -80,6 +77,9 @@ final class SizeTests {
             storage: storage, log: log, artefacts: ArtefactStore(directory: directory), developerMode: developerMode,
             exportDirectory: directory.appending(path: "export", directoryHint: .isDirectory)
         )
+        try write { try EventSeeder.addDependents($0) }
+        #expect(try read { try Int.fetchOne($0, sql: "SELECT count(*) FROM note") } == EventSeeder.events)
+        #expect((try read { try Int.fetchOne($0, sql: "SELECT count(*) FROM reading_note") } ?? 0) >= EventSeeder.readings / 100)
         let upTo = try read { try self.log.highWater(in: $0) }
         // Three records that arrive after the count, each with what another module keeps about it.
         let (meal, dose, reading) = try write { db in
@@ -129,19 +129,15 @@ final class SizeTests {
         Int(seeded.month.interval.duration / 60)
     }
 
-    /// What the Records page first loads: day pages, newest first, until 50 rows are built or
-    /// history ends (records design, Timeline).
-    private func firstRows(_ streams: Set<Records.Stream>) throws -> [TimelineRow] {
-        try read { db in
-            var rows: [TimelineRow] = []
-            var before = Date.distantFuture
-            while rows.count < 50, let time = try self.log.latestListedTime(before: before, streams: streams, in: db) {
-                let day = try self.log.timelineDay(containing: time, streams: streams, calendar: seeded.calendar, in: db)
-                rows += Timeline.rows(day, opened: [])
-                before = day.interval.start
-            }
-            return rows
+    /// What the Records page first loads, as `RecordsModel` reads it: day pages, newest first,
+    /// until 50 rows are built or history ends, and their rows.
+    private func firstRows(_ streams: Set<RecordStream>) throws -> [TimelineRow] {
+        let read = try read { db in
+            try self.log.timelineDays(
+                before: .distantFuture, stop: nil, rows: 50, streams: streams, calendar: seeded.calendar, opened: [], in: db
+            )
         }
+        return read.days.flatMap { Timeline.rows($0, opened: []) }
     }
 
     /// The synchronous read and write, which an asynchronous test would otherwise have to await.

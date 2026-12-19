@@ -24,16 +24,33 @@ public enum HandEntry {
     /// The mark of an intake written by a tap on a preset.
     public static let quickAdd = "quick add"
 
-    /// Carbohydrate in whole grams, 1–999, or from 0 where alcohol is given; protein and fat
-    /// 0–999 g; alcohol 0.1–30.0 standard drinks (3.2). A field left nil is no key in `detail`.
+    // The ranges, each written once. The entry forms take their upper bounds as the field's
+    // maximum, so a field cannot accept what the save refuses. A one-decimal value is in tenths,
+    // as `NumberEntry` holds it.
+
+    /// Carbohydrate in whole grams; from 0 where alcohol is given (3.2).
+    public static let carbs = 1...999
+    /// Protein and fat in whole grams (3.2).
+    public static let macro = 0...999
+    /// Standard drinks in tenths: 1 is 0.1 and 300 is 30.0 (3.2).
+    public static let alcoholTenths = 1...300
+    /// Whole units (5.1).
+    public static let units = 1...60
+    /// mmol/L in tenths: 10 is 1.0 and 300 is 30.0 (6.1).
+    public static let glucoseTenths = 10...300
+    /// Whole minutes (7.1).
+    public static let minutes = 1...999
+
+    /// Carbohydrate, protein and fat in whole grams and alcohol in standard drinks, each in its
+    /// range above. A field left nil is no key in `detail`.
     public static func intake(
         carbs: Int, protein: Int? = nil, fat: Int? = nil, alcohol: Double? = nil, mark: String = manual, time: Date,
         now: Date = .now
     ) throws -> EventDraft {
-        try check((alcohol == nil ? 1 : 0)...999 ~= carbs, time, now)
-        try check(protein.map { 0...999 ~= $0 } ?? true, time, now)
-        try check(fat.map { 0...999 ~= $0 } ?? true, time, now)
-        try check(alcohol.map { 0.1...30 ~= $0 } ?? true, time, now)
+        try check((alcohol == nil ? Self.carbs.lowerBound : 0)...Self.carbs.upperBound ~= carbs, time, now)
+        try check(protein.map { macro ~= $0 } ?? true, time, now)
+        try check(fat.map { macro ~= $0 } ?? true, time, now)
+        try check(alcohol.map { inTenths(alcoholTenths) ~= $0 } ?? true, time, now)
 
         var detail = Detail()
         detail[Key.protein] = protein.map { .number(Double($0)) }
@@ -42,12 +59,12 @@ public enum HandEntry {
         return EventDraft(type: .intake, time: time, value: Double(carbs), mark: mark, detail: detail)
     }
 
-    /// Whole units, 1–60 (5.1). `product` is the name set for the kind in the insulin settings;
-    /// nil where none is set.
+    /// Whole units (5.1). `product` is the name set for the kind in the insulin settings; nil
+    /// where none is set.
     public static func insulin(
         units: Int, kind: InsulinKind, product: String?, time: Date, now: Date = .now
     ) throws -> EventDraft {
-        try check(1...60 ~= units, time, now)
+        try check(Self.units ~= units, time, now)
         var detail = Detail()
         detail[Key.product] = product.map { .string($0) }
         return EventDraft(
@@ -55,15 +72,15 @@ public enum HandEntry {
         )
     }
 
-    /// 1.0–30.0 mmol/L (6.1), as a `bgl` reading marked `manual` (6.2).
+    /// mmol/L (6.1), as a `bgl` reading marked `manual` (6.2).
     public static func glucose(value: Double, time: Date, now: Date = .now) throws -> ReadingDraft {
-        try check(1...30 ~= value, time, now)
+        try check(inTenths(glucoseTenths) ~= value, time, now)
         return ReadingDraft(time: time, value: value, kind: "bgl", mark: manual)
     }
 
-    /// A kind and, where recorded, whole minutes from 1 to 999 (7.1). `time` is when it ended (7.4).
+    /// A kind and, where recorded, whole minutes (7.1). `time` is when it ended (7.4).
     public static func activity(kind: ActivityKind, minutes: Int?, time: Date, now: Date = .now) throws -> EventDraft {
-        try check(minutes.map { 1...999 ~= $0 } ?? true, time, now)
+        try check(minutes.map { Self.minutes ~= $0 } ?? true, time, now)
         return EventDraft(
             type: .activity, time: time, value: minutes.map(Double.init), kind: kind.rawValue, mark: manual
         )
@@ -111,6 +128,11 @@ public enum HandEntry {
 
     private static func check(_ inRange: Bool, _ time: Date, _ now: Date) throws {
         guard inRange, time <= now else { throw EntryError.outOfRange }
+    }
+
+    /// A range in tenths as the values it holds: `1...300` is 0.1–30.0.
+    private static func inTenths(_ range: ClosedRange<Int>) -> ClosedRange<Double> {
+        Double(range.lowerBound) / 10...Double(range.upperBound) / 10
     }
 }
 

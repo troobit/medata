@@ -6,7 +6,7 @@ How `specs/records/tasks.md` task 1 is built, and what is not obvious from the c
 
 - `Records` depends on `Platform` and GRDB. `MedataKit` depends on it and lists `EventLog.schema` in `Schema.all`. The app imports `Records` without a package dependency of its own, as it does `Platform`.
 - `EventLog.schema` is a static function holding the SQL of the design's Data Models. No column has a `CHECK`, so a new event type or reading kind needs no schema change (1.2).
-- `Records.Stream` has the name of Foundation's `Stream`. Inside the module it wins; a file elsewhere that imports both must write `Records.Stream` where it names the type. Implicit members (`[.cgm, .bgl]`) need nothing.
+- The filter class is `RecordStream`, not `Stream`: Foundation has a `Stream`, and every file that imports both would have to write `Records.Stream` (decision Q22).
 
 ## Time
 

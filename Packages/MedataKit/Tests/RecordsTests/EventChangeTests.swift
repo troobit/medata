@@ -104,7 +104,7 @@ struct EventChangeTests {
             try log.insert(draft(EventType(rawValue: "sleep")), in: db)
             try log.insert([reading("ketone")], in: db)
         }
-        #expect(await changes.next()?.streams == [Records.Stream(rawValue: "sleep"), Records.Stream(rawValue: "ketone")])
+        #expect(await changes.next()?.streams == [RecordStream(rawValue: "sleep"), RecordStream(rawValue: "ketone")])
     }
 
     @Test func everySubscriberReceivesEachChange() async throws {

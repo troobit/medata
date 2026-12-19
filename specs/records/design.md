@@ -63,8 +63,8 @@ The bounded surfaces never read a whole table. The bounds are stated for 1,000,0
 public struct EventType: RawRepresentable, Hashable, Sendable {      // stored as text
     public static let meal, intake, insulin, activity: EventType       // a glucose reading is a `Reading`, not an `Event`
 }
-public struct Stream: RawRepresentable, Hashable, Sendable {         // the filter classes of 9.2
-    public static let meal, intake, insulin, bgl, cgm, activity: Stream
+public struct RecordStream: RawRepresentable, Hashable, Sendable {   // the filter classes of 9.2; not `Stream`, which Foundation names (Q22)
+    public static let meal, intake, insulin, bgl, cgm, activity: RecordStream
 }
 
 public struct Event: Identifiable, Equatable, Sendable {
@@ -96,7 +96,7 @@ public struct EventDraft: Sendable {   // what a writer supplies; EventLog adds 
 }
 
 public struct EventChange: Sendable {
-    public let streams: Set<Stream>
+    public let streams: Set<RecordStream>
     public let span: ClosedRange<Date>?          // nil: everything
 }
 
@@ -114,8 +114,8 @@ public struct EventLog: Sendable {
     public func latestReading(kind: String?, before: Date, in db: Database) throws -> Reading?
 
     public func event(_ id: UUID, in db: Database) throws -> Event?
-    public func events(in streams: Set<Stream>, from: Date, to: Date, in db: Database) throws -> [Event]
-    public func latest(in stream: Stream, before: Date, in db: Database) throws -> Event?
+    public func events(in streams: Set<RecordStream>, from: Date, to: Date, in db: Database) throws -> [Event]
+    public func latest(in stream: RecordStream, before: Date, in db: Database) throws -> Event?
     public func changes() -> AsyncStream<EventChange>
 }
 ```
@@ -131,7 +131,7 @@ public struct EventLog: Sendable {
 
 ### Hand entry
 
-`HandEntry` builds the `EventDraft` for each mode and is the one place ranges are checked. Each function throws `EntryError.outOfRange` for a value outside its range or a time later than the present moment, so no caller can store one (2.2, 8.3). Each takes a last argument `now`, which is the clock unless a caller gives its own.
+`HandEntry` builds the `EventDraft` for each mode and is the one place ranges are checked. Each range is a named constant of `HandEntry` (`carbs`, `macro`, `alcoholTenths`, `units`, `glucoseTenths`, `minutes`; a one-decimal value in tenths, as `NumberEntry` holds it), and each form's `NumberEntry.maximum` is that range's upper bound, so a field cannot accept what the save refuses. Each function throws `EntryError.outOfRange` for a value outside its range or a time later than the present moment, so no caller can store one (2.2, 8.3). Each takes a last argument `now`, which is the clock unless a caller gives its own.
 
 | Mode | Function | Required | Optional | Draft written | Criteria |
 | --- | --- | --- | --- | --- | --- |
@@ -245,8 +245,10 @@ public enum TimelineRow: Identifiable, Sendable {
     case run(Run)                           // count, first and last time, its readings' seqs, isOpen
 }
 extension EventLog {
-    public func latestListedTime(before: Date, streams: Set<Stream>, in db: Database) throws -> Date?
-    public func timelineDay(containing: Date, streams: Set<Stream>, calendar: Calendar, in db: Database) throws -> TimelineDay
+    public func latestListedTime(before: Date, streams: Set<RecordStream>, in db: Database) throws -> Date?
+    public func timelineDay(containing: Date, streams: Set<RecordStream>, calendar: Calendar, in db: Database) throws -> TimelineDay
+    public func timelineDays(before: Date, stop: Date?, rows: Int?, streams: Set<RecordStream>, calendar: Calendar,
+                             opened: Set<Int64>, in db: Database) throws -> (days: [TimelineDay], ended: Bool)
 }
 public enum Timeline {
     public static func rows(_ day: TimelineDay, opened: Set<Int64>) -> [TimelineRow]
@@ -255,7 +257,7 @@ public enum Timeline {
 
 | Topic | Design | Criteria |
 | --- | --- | --- |
-| Paging | `RecordsModel` holds loaded days, newest first. To extend, it calls `latestListedTime(before:)` with the start of its oldest day, which runs `SELECT time … WHERE stream = ? AND time < ? ORDER BY time DESC LIMIT 1` once per listed stream, and loads the day holding the latest result. Days with nothing listed are never loaded. The first load repeats until 50 rows exist or history ends; later loads run as the list nears its end. | 9.1, 9.8 |
+| Paging | `RecordsModel` holds loaded days, newest first. Every read of days is `timelineDays`, the one paging loop, which the 9.8 size test also times: it calls `latestListedTime(before:)` with the start of the oldest day read so far, which runs `SELECT time … WHERE stream = ? AND time < ? ORDER BY time DESC LIMIT 1` once per listed stream, and loads the day holding the latest result. Days with nothing listed are never loaded. With `rows` it stops once the days hold that many rows; with `stop` (a change's span) it reads every day down to `stop`; `ended` says no older day holds a listed record. The first load asks for 50 rows; later loads run as the list nears its end. | 9.1, 9.8 |
 | Day read | Two reads in one snapshot: the day's events for the listed streams from `event`, and the day's readings, one statement per listed stream of `bgl` and `cgm`, each found through `reading_kind_time` and read whole, since a row needs the reading's `mark` to know whether it is editable. | 9.1, 9.8 |
 | Runs | `Timeline.rows` merges the lists by `(time, seq)` descending. Each maximal stretch of two or more consecutive `cgm` readings becomes a `run`; a lone `cgm` reading is a `reading` row, and a `bgl` reading is always its own row and ends a run like any other record. A day page never spans midnight, so no run does. | 9.3 |
 | Open runs | `RecordsModel.opened` is a set of reading `seq`s, in memory only. Opening a run inserts every reading in it; closing removes every reading in it. A run is open when any of its readings is in the set, so it stays open as readings join it and each part stays open when it splits. | 9.4 |
@@ -300,10 +302,10 @@ Every deletion in the app, of one record or of all, is `RecordDeletion.delete`; 
 | Topic | Design | Criteria |
 | --- | --- | --- |
 | Swipe | The list configuration's trailing swipe actions, with `performsFirstActionWithFullSwipe` false: a destructive `Delete` on `record` and `reading` rows; none on `run` rows. The tap deletes `.rows` holding that one `seq`. | 10.1 |
-| Marks | `RecordsModel.marks` is `[Stream: Set<Int64>]`; the stream says which table a `seq` is in. Marking a run inserts the `seq`s it holds at that moment. `Select All` reads the `seq`s of each listed stream from its index. Switching a stream off removes its entry. `Delete (n)` shows the total and deletes `.rows` of the union. | 10.2, 10.3 |
+| Marks | `RecordsModel.marks` is `[RecordStream: Set<Int64>]`; the stream says which table a `seq` is in. Marking a run inserts the `seq`s it holds at that moment. `Select All` reads the `seq`s of each listed stream from its index. Switching a stream off removes its entry. `Delete (n)` shows the total and deletes `.rows` of the union. | 10.2, 10.3 |
 | Date count | `DeleteByDate` turns the two dates into `[start of the first day, start of the day after the last)` with the Medata calendar, reads `highWater`, and shows `count(.dates(from:to:upTo:))`. Each date change cancels the count in flight. | 10.4, 10.12 |
 | All | `Delete All Records…` reads `highWater` and shows `count(.all(upTo:))`. | 10.5 |
-| What a bulk delete removes | The scope shown in the confirmation is the scope deleted. `.rows` names rows by `seq`; a row already gone is skipped. For the other two, `seq` only grows (`AUTOINCREMENT`), so a record written after the count is above `upTo` and outside the scope; nothing is set aside and put back. The confirmation is modal and background writers only insert ([glucose 1.4](../glucose/requirements.md#1.4), [dosing 11.5](../dosing/requirements.md#11.5)), so no counted row's time moves before the delete runs. | 10.7 |
+| What a bulk delete removes | The scope shown in the confirmation is the scope deleted. `.rows` names rows by `seq`, bound as one JSON array (`seq IN (SELECT value FROM json_each(?))`), so a statement takes one argument however many rows `Select All` marks; a row already gone is skipped. For the other two, `seq` only grows (`AUTOINCREMENT`), so a record written after the count is above `upTo` and outside the scope; nothing is set aside and put back. The confirmation is modal and background writers only insert ([glucose 1.4](../glucose/requirements.md#1.4), [dosing 11.5](../dosing/requirements.md#11.5)), so no counted row's time moves before the delete runs. | 10.7 |
 | Filter | `.dates` and `.all` carry no stream. | 10.6 |
 | Confirmation copy | `EventText.deleteLabel(count:)` gives `Delete 1 Record` or `Delete 31 Records`; the dialog holds that action and `Cancel`. | 10.3–10.6 |
 | Dependents | Step 2's cascades, in the same transaction as the rows themselves. | 10.8, 1.5 |
@@ -344,7 +346,7 @@ public enum GraphSeries {
 | `cgm` line | `build` walks the readings in time order and starts a new segment where the gap to the previous reading exceeds 15 minutes. A segment of one reading is a point. `GraphModel` turns the segments into one `Path` in data coordinates, one line element per reading. | 11.2 |
 | `bgl` | Markers, and one dashed segment through them in time order when there are two or more. Never part of the `cgm` path. | 11.3 |
 | Carbohydrate | One bar per meal or intake with a non-NULL `value`. The grams axis maximum is the tallest bar rounded up to the next 10 g, and 50 g at least. | 11.4 |
-| Insulin | One marker per dose with its colour by kind, in a strip above the top of the glucose axis, in the same chart and so on the same time axis; in the Day range each carries `EventText` units as an annotation. | 11.5 |
+| Insulin | One marker per dose with its colour by kind, in a strip above the top of the glucose axis, in the same chart and so on the same time axis; in the Day range each carries `EventText` units as an annotation. A dose stored with no value has its marker and no units: `GraphData.Dose.units` is optional, never read as 0. | 11.5 |
 | Activity | A span from `time − minutes` to `time`, clipped to the period, drawn first; an activity with NULL `value` is a marker at `time`. A span with nothing inside the period after clipping is dropped. | 11.6 |
 | Target range | The app passes glucose's target range to `build`, or nil while it has none to give; it is one rectangle in `bandTarget`, shown while its option is on. | 11.7, 11.8 |
 | Glucose axis | Automatic: the greater of the highest reading and the target's upper bound, rounded up to the next even whole number, and 2 with neither. Fixed: the stored maximum; `build` sets each plotted value to `min(value, maximum)`. | 11.8, 11.9 |
@@ -368,12 +370,12 @@ public struct ExportArchive: Sendable {
 public struct ExportSetting: Sendable { public let owner: String, key: String, value: String }   // in Platform, so every module can supply its own
 ```
 
-`build` works in `FileManager.default.temporaryDirectory/export/`, in the app's own container. Its staging folder is `export/medata-export-<stamp>/`, written `stage/` below:
+`build` works in `FileManager.default.temporaryDirectory/export/`, in the app's own container, and empties it first. Its staging folder is `export/medata-export-<stamp>/`, written `stage/` below, and is the only folder made with its parent: every folder inside it is made without, so a deletion that removes `export/` during the build makes the build throw rather than fill a new folder.
 
 | Step | Action | Criteria |
 | --- | --- | --- |
 | 1 | Open a separate read-only connection to `medata.sqlite` and, outside any transaction, run `VACUUM INTO 'stage/medata.sqlite'`. The copy is the database at one read snapshot, holds no free pages and no write-ahead log, and is made without the writer connection. | 12.1, 12.4, 12.5 |
-| 2 | On the copy: drop every table `SchemaCatalogue` marks `developer` or `internal`. | 12.4 |
+| 2 | On the copy: drop every table `SchemaCatalogue` marks `developer` or `internal`, and empty `sqlite_sequence`, which SQLite does not let be dropped. Its greatest `seq` ever issued would show that records were deleted. | 12.4 |
 | 3 | On the copy: create `exported_setting(owner, key, value)` and insert each module's `ExportSetting`s. A module that keeps the settings 12.1 names in a `settings` table supplies none, since the table is already in the copy; one that keeps them in `UserDefaults` supplies them here. `Records` supplies the presets this way, one row for `records.presets`. No module has a credential to supply ([platform 3.1](../platform/requirements.md#3.1)). | 12.1 |
 | 4 | For each meal event in the copy, hard-link the files of `meals/<id>/` into `stage/meals/<id>/`, then read the live database: if the event is gone, or a link failed, delete the meal's event from the copy, where the same cascades run, and remove its staged folder. Files never change once written ([platform 1.3](../platform/requirements.md#1.3)) and a deletion removes the event before the files, so a meal that still exists after its files are linked has all of them. | 12.1, 12.5 |
 | 5 | On the copy: `PRAGMA journal_mode = DELETE`, then `VACUUM`, so content dropped in steps 2 and 4 is not in the file. | 12.2, 12.4 |
@@ -393,9 +395,9 @@ medata-export-<stamp>/
 | --- | --- | --- |
 | Row | `ExportRow` runs `build` in a task. While it runs the row shows the system progress indicator and is disabled. | 12.6 |
 | Share | The archive's URL is given to `UIActivityViewController`; its completion handler, called for both completion and cancellation, calls `remove`. | 12.1, 12.7 |
-| Leftovers | `sweep` deletes `tmp/export/` whole. | 12.7 |
+| Leftovers | `sweep` deletes `tmp/export/` whole. A file `sweep` or `remove` cannot delete is logged as `export_not_removed` with its error code; the next launch sweeps again. | 12.7 |
 | A deletion during sharing | `RecordDeletion` removes `tmp/export/` after its commit, so an archive made before a record was deleted is gone from the app's storage; a share already handed to another app is outside Medata's reach. | 10.9 |
-| Failure | Any throw deletes `tmp/export/` and the row shows `Export failed` beneath itself. | 12.8 |
+| Failure | Any throw deletes `tmp/export/` and the row shows `Export failed` beneath itself. `ExportAction` logs `export_failed` with the error code, and `export_built` with its `ms` when a build returns. | 12.8 |
 | Writes during a build | Step 1 is a reader in write-ahead-log mode and steps 2 to 7 touch only the copy. | 12.5 |
 
 ## Data Models
@@ -495,9 +497,9 @@ Package tests use Swift Testing and run on macOS with `swift test`, against data
 | `Period` | Day, week and month intervals in `Europe/Dublin` across both clock changes and a year end; weeks start on Monday with a device region of `en_US`; `previous` and `next` are inverses (1.6, 11.10). |
 | `GraphSeries` | Gap of exactly 15 minutes joins and 15 minutes 1 millisecond breaks; an isolated reading is a point; output holds as many `cgm` elements as input readings; `bgl` dashed line only with two or more; a meal with NULL `value` gives no bar; activity clipped at both edges and found when it ends after the period; fixed axis clamps; automatic axis rule (11.1–11.6, 11.9). |
 | Deletion | Each scope deletes exactly its rows in both tables; a row inserted after `highWater` survives `.dates` and `.all`, with its dependents; a row already gone is skipped; a failing statement leaves every table unchanged; the presets and every `settings` table are unchanged, and none has a foreign key to `event` or `reading`; after `.all` every `records` table in `SchemaCatalogue` is empty, which proves each names its owner; `SchemaCatalogue` lists exactly the tables in `sqlite_master`; a deleted record's distinctive text is absent from the database file's bytes; a file removal that fails is completed by `FileSweep`, which also removes a folder written for a record already deleted; `tmp/export/` is gone after a deletion (10.2–10.11). |
-| Export | The archive opens with `/usr/bin/unzip` and its database with `/usr/bin/sqlite3`; the manifest holds the format and stamp; a deleted event's distinctive text is found nowhere in the archive's bytes; `developer` and `internal` tables are absent; each of the settings 12.1 names is present; a meal deleted between steps 1 and 4 is absent with its files; an event inserted during the build is whole or absent; a write issued during step 1 returns before step 1 ends; a forced failure leaves `tmp/export/` empty; `sweep` clears a leftover (12.1–12.8). |
+| Export | The archive opens with `/usr/bin/unzip` and its database with `/usr/bin/sqlite3`; the manifest holds the format and stamp; a deleted event's distinctive text is found nowhere in the archive's bytes; `developer` and `internal` tables are absent and `sqlite_sequence` is empty; a leftover in `tmp/export/` is gone after a build; a build whose `tmp/export/` is removed mid-build throws and leaves nothing; each of the settings 12.1 names is present; a meal deleted between steps 1 and 4 is absent with its files; an event inserted during the build is whole or absent; a write issued during step 1 returns before step 1 ends; a forced failure leaves `tmp/export/` empty; `sweep` clears a leftover (12.1–12.8). |
 
-Size tests run in the same suite against one database built once by `EventSeeder` (test support): 1,000,000 `cgm` readings, one a minute back from the present moment, 20,000 other records spread across the same span with the dependents each module's schema gives them, and one calendar month padded to 45,000 readings.
+Size tests run in the same suite against one database built once by `EventSeeder` (test support): 1,000,000 `cgm` readings, one a minute back from the present moment, 20,000 other records spread across the same span, and one calendar month padded to 45,000 readings. It has the app's schema and nothing else, so the app opens it without erasing it. Each run keeps a copy, with its write-ahead log moved into it, at `$TMPDIR/MedataSizeTests/seeded/medata.sqlite` until the next run: the file the phone checks below use. The delete-all test adds to its own copy a dependent table for events and one for readings, each with a cascading key on its owner, in place of the tables other modules will add. Each test times the operation as the app calls it: `timelineDays` and `Timeline.rows`, `count`, `RecordDeletion.delete`, `graphData` with `GraphSeries.build`.
 
 | Criterion | Test on the Mac |
 | --- | --- |
@@ -515,7 +517,7 @@ App tests run on the simulator with a Debug stub build.
 | Scroll position | With the list scrolled, a record inserted above leaves the top row's frame unchanged (9.5). |
 | Graph (UI test) | Range control, stepping and disabled states; options persist across relaunch; `no glucose data`; the Day list and its empty state; no delete or entry control exists (11.8, 11.10–11.13). |
 
-Checked on the phone once the app is built, with the size-test database copied into the app's container by `devicectl`. Each timed check reads the interval in Instruments from the touch to the first frame showing the new state, and the same interval is logged with `Log.info` as `ms`.
+Checked on the phone once the app is built, with the size-test database copied into the app's container while the app is not running: `xcrun devicectl device copy to --device <id> --domain-type appDataContainer --domain-identifier rtob.MeData --source $TMPDIR/MedataSizeTests/seeded/medata.sqlite --destination 'Library/Application Support/Medata/medata.sqlite'`. Each timed check reads the interval in Instruments from the touch to the first frame showing the new state. The app logs the operation inside it with `Log.info` as `ms`: `timeline_loaded` (category `records`, with the row count), `dates_counted` (`records`), `records_deleted` (`records`, to the commit), `graph_loaded` (`graph`) and `export_built` (`export`).
 
 - Records shows its first rows within 1 second of the tab being selected, from a cold launch and from another tab (9.8).
 - The `Delete by Date…` count follows a date change within 300 ms across the whole span (10.12).

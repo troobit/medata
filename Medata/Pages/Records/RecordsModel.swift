@@ -13,7 +13,7 @@ final class RecordsModel {
     /// The `UserDefaults` key holding the streams switched off (9.2).
     static let filterKey = "records.filterOff"
     /// The filter's items, in the order shown.
-    static let streams: [(title: String, stream: Records.Stream)] = [
+    static let streams: [(title: String, stream: RecordStream)] = [
         ("Meals", .meal), ("Carbs", .intake), ("Insulin", .insulin), ("bgl", .bgl), ("cgm", .cgm), ("Activity", .activity),
     ]
     /// The first load, and each later one, reads days until it has built this many rows (9.8).
@@ -29,14 +29,14 @@ final class RecordsModel {
     }
     private(set) var rows: [TimelineRow] = []
     /// The streams switched off in the filter; none at first use (9.2).
-    private(set) var filterOff: Set<Records.Stream>
+    private(set) var filterOff: Set<RecordStream>
     /// False until the first load has returned, so the empty state does not flash before it.
     private(set) var isLoaded = false
 
     /// Whether `Select` is on: a tap then marks a row (10.2).
     private(set) var isSelecting = false
     /// The marked rows by stream; the stream says which table a `seq` is in (10.2).
-    private(set) var marks: [Records.Stream: Set<Int64>] = [:]
+    private(set) var marks: [RecordStream: Set<Int64>] = [:]
     /// True while a deletion runs.
     private(set) var isDeleting = false
     /// Set when a deletion threw; the page then says `Delete failed` (10.11).
@@ -64,10 +64,10 @@ final class RecordsModel {
         self.deletion = deletion
         self.defaults = defaults
         self.zone = zone
-        filterOff = Set((defaults.stringArray(forKey: Self.filterKey) ?? []).map(Records.Stream.init(rawValue:)))
+        filterOff = Set((defaults.stringArray(forKey: Self.filterKey) ?? []).map(RecordStream.init(rawValue:)))
     }
 
-    var listed: Set<Records.Stream> {
+    var listed: Set<RecordStream> {
         Set(Self.streams.map(\.stream)).subtracting(filterOff)
     }
 
@@ -88,7 +88,7 @@ final class RecordsModel {
     func load() async {
         let start = ContinuousClock.now
         await read { reader in
-            try Self.pages(before: .distantFuture, reader)
+            try reader.pages(before: .distantFuture, rows: Self.pageRows)
         } then: { model, read in
             model.days = read.days
             model.reachedEnd = read.reachedEnd
@@ -102,7 +102,7 @@ final class RecordsModel {
     func loadMore() async {
         await read { reader in
             guard !reader.reachedEnd, let oldest = reader.oldest else { return nil }
-            return try Self.pages(before: oldest, reader)
+            return try reader.pages(before: oldest, rows: Self.pageRows)
         } then: { model, read in
             model.days += read.days
             model.reachedEnd = read.reachedEnd
@@ -115,20 +115,15 @@ final class RecordsModel {
         guard !change.streams.isDisjoint(with: listed) else { return }
         guard let span = change.span else { return await load() }
         await read { reader in
-            guard let oldest = reader.oldest else { return try Self.pages(before: .distantFuture, reader) }
+            guard let oldest = reader.oldest else { return try reader.pages(before: .distantFuture, rows: Self.pageRows) }
             let calendar = reader.calendar
             let from = calendar.startOfDay(for: reader.reachedEnd ? span.lowerBound : max(span.lowerBound, oldest))
             let to = calendar.dateInterval(of: .day, for: span.upperBound)?.end ?? span.upperBound
             guard from < to else { return nil }
-            var touched: [Day] = []
-            var before = to
-            while let time = try reader.latestListedTime(before: before), time >= from {
-                let day = try reader.day(containing: time)
-                touched.append(day)
-                before = day.page.interval.start
-            }
-            let kept = reader.loaded.filter { $0 < from || $0 >= to }
-            return Pages(days: touched, reachedEnd: reader.reachedEnd, keeping: Set(kept))
+            var touched = try reader.pages(before: to, stop: from)
+            touched.reachedEnd = reader.reachedEnd
+            touched.keeping = Set(reader.loaded.filter { $0 < from || $0 >= to })
+            return touched
         } then: { model, read in
             guard let keeping = read.keeping else {
                 model.days = read.days
@@ -151,7 +146,7 @@ final class RecordsModel {
     /// Switches a stream on or off and keeps the choice, at once; the task it returns rebuilds
     /// every day page (9.2).
     @discardableResult
-    func setListed(_ stream: Records.Stream, _ isListed: Bool) -> Task<Void, Never> {
+    func setListed(_ stream: RecordStream, _ isListed: Bool) -> Task<Void, Never> {
         if isListed {
             filterOff.remove(stream)
         } else {
@@ -210,7 +205,7 @@ final class RecordsModel {
 
     /// Marks a row, or clears its mark. A run stands for the readings it holds at this moment (10.2).
     func toggleMark(_ row: TimelineRow) {
-        let (stream, seqs): (Records.Stream, [Int64]) = switch row {
+        let (stream, seqs): (RecordStream, [Int64]) = switch row {
         case .record(let event): (event.stream, [event.seq])
         case .reading(let reading, _): (reading.stream, [reading.seq])
         case .run(let run): (.cgm, run.seqs)
@@ -290,7 +285,7 @@ final class RecordsModel {
     private nonisolated struct Reader {
         let db: Database
         let eventLog: EventLog
-        let streams: Set<Records.Stream>
+        let streams: Set<RecordStream>
         let calendar: Calendar
         let opened: Set<Int64>
         /// The starts of the loaded days, newest first.
@@ -299,32 +294,15 @@ final class RecordsModel {
 
         var oldest: Date? { loaded.last }
 
-        func latestListedTime(before: Date) throws -> Date? {
-            try eventLog.latestListedTime(before: before, streams: streams, in: db)
+        /// Days older than `before`, newest first, with their rows: down to `stop` where it is
+        /// given, else until they hold `rows` rows or history ends (`EventLog.timelineDays`).
+        func pages(before: Date, stop: Date? = nil, rows: Int? = nil) throws -> Pages {
+            let read = try eventLog.timelineDays(
+                before: before, stop: stop, rows: rows, streams: streams, calendar: calendar, opened: opened, in: db
+            )
+            let days = read.days.map { Day(page: $0, rows: Timeline.rows($0, opened: opened)) }
+            return Pages(days: days, reachedEnd: read.ended)
         }
-
-        func day(containing time: Date) throws -> Day {
-            let page = try eventLog.timelineDay(containing: time, streams: streams, calendar: calendar, in: db)
-            return Day(page: page, rows: Timeline.rows(page, opened: opened))
-        }
-    }
-
-    /// Days older than `before`, newest first, until `pageRows` rows are built or history ends.
-    /// Paging seeks the latest day holding a listed record, so empty days are never read.
-    private nonisolated static func pages(before: Date, _ reader: Reader) throws -> Pages {
-        var days: [Day] = []
-        var count = 0
-        var before = before
-        while count < pageRows {
-            guard let time = try reader.latestListedTime(before: before) else {
-                return Pages(days: days, reachedEnd: true)
-            }
-            let day = try reader.day(containing: time)
-            days.append(day)
-            count += day.rows.count
-            before = day.page.interval.start
-        }
-        return Pages(days: days, reachedEnd: false)
     }
 
     /// Runs one read after any read already asked for, in one database snapshot, and hands its

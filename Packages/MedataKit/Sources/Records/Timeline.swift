@@ -57,7 +57,7 @@ public enum TimelineRow: Identifiable, Equatable, Sendable {
     }
 }
 
-extension Stream {
+extension RecordStream {
     /// Whether records of this stream are rows of `reading`; every other stream is an event type.
     public var isReading: Bool { self == .bgl || self == .cgm }
 }
@@ -70,7 +70,7 @@ extension EventLog {
 
     /// The time of the newest record of `streams` with `time < before`, by one index seek per
     /// stream (records 9.8). The timeline pages with it, so a day with nothing listed is never read.
-    public func latestListedTime(before: Date, streams: Set<Stream>, in db: Database) throws -> Date? {
+    public func latestListedTime(before: Date, streams: Set<RecordStream>, in db: Database) throws -> Date? {
         try streams.compactMap { stream in
             try Int64.fetchOne(
                 db,
@@ -83,7 +83,7 @@ extension EventLog {
     /// The local day holding `containing`, with its records of `streams`. Each stream is read in
     /// order from its index and the streams are merged here, so no read sorts (records 9.8).
     public func timelineDay(
-        containing: Date, streams: Set<Stream>, calendar: Calendar, in db: Database
+        containing: Date, streams: Set<RecordStream>, calendar: Calendar, in db: Database
     ) throws -> TimelineDay {
         let start = calendar.startOfDay(for: containing)
         // A day's length is not fixed (1.6); a calendar that cannot name the next day does not exist.
@@ -104,6 +104,31 @@ extension EventLog {
             records: records.sorted { ($0.time, $0.seq) > ($1.time, $1.seq) },
             readings: readings.sorted { ($0.time, $0.seq) > ($1.time, $1.seq) }
         )
+    }
+
+    /// Day pages before `before`, newest first, each found by seeking the latest listed time
+    /// before the oldest page read so far: every day holding a record at or after `stop` where it
+    /// is given, else days until their rows (with `opened`) number `rows`. `ended` is true when no
+    /// older day holds a record of `streams`. The Records page and the 9.8 size test both page
+    /// through this; call it inside one read, so every page is of one snapshot.
+    public func timelineDays(
+        before: Date, stop: Date?, rows: Int?, streams: Set<RecordStream>, calendar: Calendar, opened: Set<Int64>,
+        in db: Database
+    ) throws -> (days: [TimelineDay], ended: Bool) {
+        var days: [TimelineDay] = []
+        var count = 0
+        var before = before
+        while true {
+            guard let time = try latestListedTime(before: before, streams: streams, in: db) else { return (days, true) }
+            if let stop, time < stop { return (days, false) }
+            let day = try timelineDay(containing: time, streams: streams, calendar: calendar, in: db)
+            days.append(day)
+            before = day.interval.start
+            if let rows {
+                count += Timeline.rows(day, opened: opened).count
+                if count >= rows { return (days, false) }
+            }
+        }
     }
 }
 

@@ -100,7 +100,7 @@ public struct EventLog: Sendable {
 
     /// The events of `streams` with `from <= time < to`, oldest first; same-instant events in
     /// `seq` order.
-    public func events(in streams: Set<Stream>, from: Date, to: Date, in db: Database) throws -> [Event] {
+    public func events(in streams: Set<RecordStream>, from: Date, to: Date, in db: Database) throws -> [Event] {
         guard !streams.isEmpty else { return [] }
         let types = streams.map(\.rawValue)
         return try Row.fetchAll(
@@ -114,7 +114,7 @@ public struct EventLog: Sendable {
     }
 
     /// The newest event of `stream` with `time < before`.
-    public func latest(in stream: Stream, before: Date, in db: Database) throws -> Event? {
+    public func latest(in stream: RecordStream, before: Date, in db: Database) throws -> Event? {
         try Row.fetchOne(
             db,
             sql: "SELECT * FROM event WHERE type = ? AND time < ? ORDER BY time DESC, seq DESC LIMIT 1",
@@ -155,7 +155,7 @@ public struct EventLog: Sendable {
         let storedTime: Int64 = stored["time"]
         let time = reading.time.milliseconds
         try db.execute(sql: "UPDATE reading SET time = ?, value = ? WHERE seq = ?", arguments: [time, reading.value, reading.seq])
-        announcer.note([Stream(rawValue: stored["kind"])], min(storedTime, time)...max(storedTime, time), in: db)
+        announcer.note([RecordStream(rawValue: stored["kind"])], min(storedTime, time)...max(storedTime, time), in: db)
     }
 
     /// The readings of `kind`, or of every kind for nil, with `from <= time < to`, oldest first;
@@ -217,11 +217,11 @@ public struct EventLog: Sendable {
         )
     }
 
-    private func storedEvent(_ id: UUID, in db: Database) throws -> (stream: Stream, time: Int64) {
+    private func storedEvent(_ id: UUID, in db: Database) throws -> (stream: RecordStream, time: Int64) {
         guard let row = try Row.fetchOne(db, sql: "SELECT type, time FROM event WHERE id = ?", arguments: [id.uuidString]) else {
             throw EventLogError.notFound
         }
-        return (Stream(rawValue: row["type"]), row["time"])
+        return (RecordStream(rawValue: row["type"]), row["time"])
     }
 
     /// Every kind a reading is stored with, found by one index seek per kind. A read of every
@@ -264,14 +264,14 @@ extension Reading {
 
 /// The streams and the span of times that writes have touched, in stored milliseconds.
 struct Touched {
-    private(set) var streams: Set<Stream> = []
+    private(set) var streams: Set<RecordStream> = []
     private(set) var span: ClosedRange<Int64>?
 
-    mutating func add(_ stream: Stream, _ time: Int64) {
+    mutating func add(_ stream: RecordStream, _ time: Int64) {
         add([stream], time...time)
     }
 
-    mutating func add(_ streams: Set<Stream>, _ times: ClosedRange<Int64>) {
+    mutating func add(_ streams: Set<RecordStream>, _ times: ClosedRange<Int64>) {
         self.streams.formUnion(streams)
         span = span.map { min($0.lowerBound, times.lowerBound)...max($0.upperBound, times.upperBound) } ?? times
     }
@@ -289,7 +289,7 @@ final class Announcer: Sendable {
 
     private let state = Mutex(State())
 
-    func note(_ streams: Set<Stream>, _ times: ClosedRange<Int64>, in db: Database) {
+    func note(_ streams: Set<RecordStream>, _ times: ClosedRange<Int64>, in db: Database) {
         var touched = Touched()
         touched.add(streams, times)
         note(touched, in: db)

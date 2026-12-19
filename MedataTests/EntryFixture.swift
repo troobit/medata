@@ -48,7 +48,7 @@ final class EntryFixture {
     /// Every stored event of a type, oldest first.
     func events(_ type: EventType) throws -> [Event] {
         try storage.database.read { db in
-            try log.events(in: [Records.Stream(rawValue: type.rawValue)], from: .distantPast, to: .distantFuture, in: db)
+            try log.events(in: [RecordStream(rawValue: type.rawValue)], from: .distantPast, to: .distantFuture, in: db)
         }
     }
 

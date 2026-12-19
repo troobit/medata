@@ -52,10 +52,13 @@ struct GraphTests {
         try records.insert(draft(.insulin, at: base + 60, value: 20, kind: "basal", mark: "manual"))
         try records.insert(draft(.insulin, at: base, value: 12, kind: "bolus", mark: "manual"))
         try records.insert(draft(.insulin, at: start - 1, value: 3, kind: "bolus", mark: "manual"))
+        // Another module may store a dose with no value; it is not read as 0 units.
+        try records.insert(draft(.insulin, at: base + 120, kind: "bolus"))
 
         #expect(try data().insulin == [
             GraphData.Dose(time: base, units: 12, kind: "bolus"),
             GraphData.Dose(time: base + 60, units: 20, kind: "basal"),
+            GraphData.Dose(time: base + 120, units: nil, kind: "bolus"),
         ])
     }
 

@@ -5,10 +5,10 @@ How `specs/records/tasks.md` tasks 8–9 are built, and what is not obvious from
 ## Scopes and the event log
 
 - A `DeletionScope` becomes a list of `Filter`s (table, `WHERE` condition, arguments). `count`, `delete` and `ids(of:in:)` all read through the same filters, so what is counted is what is deleted.
-- `.rows` is split into statements of 1,000 `seq`s. `.dates` names every stored reading kind (`kind IN (…)`), because `reading_kind_time` starts with `kind`; without it the count scans the table. `.dates` with no reading stored has an event filter only.
+- `.rows` is one filter per table, `seq IN (SELECT value FROM json_each(?))` with the `seq`s bound as one JSON array, so `Select All` over every `cgm` reading is one statement with one argument and never reaches SQLite's limit on bound arguments. `.dates` names every stored reading kind (`kind IN (…)`), because `reading_kind_time` starts with `kind`; without it the count scans the table. `.dates` with no reading stored has an event filter only.
 - `highWater` reads `sqlite_sequence`, the greatest `seq` ever issued, not `max(seq)`. It is 0 for a table never written to.
 - `delete` reads the streams and the span of what it is about to delete (one grouped query per filter) before deleting, and announces them as one change. A deletion of nothing announces nothing.
-- `seqs(in:)` is what `Select All` marks. `Stream.isReading` is public so the app can tell which table a mark's `seq` is in.
+- `seqs(in:)` is what `Select All` marks. `RecordStream.isReading` is public so the app can tell which table a mark's `seq` is in.
 
 ## RecordDeletion and FileSweep
 
@@ -26,7 +26,7 @@ How `specs/records/tasks.md` tasks 8–9 are built, and what is not obvious from
 
 ## The page
 
-- `RecordsModel.marks` is `[Stream: Set<Int64>]`. A run is marked while every reading in it is; marking it takes the `seq`s it holds then, so a reading that joins later leaves the run unmarked. Switching a stream off drops its entry. `setSelecting` clears the marks either way.
+- `RecordsModel.marks` is `[RecordStream: Set<Int64>]`. A run is marked while every reading in it is; marking it takes the `seq`s it holds then, so a reading that joins later leaves the run unmarked. Switching a stream off drops its entry. `setSelecting` clears the marks either way.
 - A row reads `model.isSelecting` and `model.isMarked` in its own `body`, so `Select` and marks redraw rows through Observation without the list applying a snapshot. In `Select` every row is a button that marks; its accessibility value is `Marked` or `Not marked` (after `Open` or `Collapsed` on a run).
 - The swipe is offered only outside `Select` (`TimelineList.delete` is nil in it), with `performsFirstActionWithFullSwipe` false, and not on a run. It deletes `.rows` of the one `seq` with no confirmation.
 - `Select All` is in the top bar while selecting; `Deselect All` and `Delete (n)` are in the bottom bar, with the tab bar hidden. Three buttons in the bottom bar put the third in the system's overflow menu.

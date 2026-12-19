@@ -5,6 +5,7 @@ How `specs/records/tasks.md` tasks 2–5 are built, and what is not obvious from
 ## HandEntry
 
 - The one place ranges are checked. Each function takes a last argument `now` (default `.now`) and refuses a time later than it, so a test can name the present moment.
+- Each range is a named constant: `carbs`, `macro` (protein and fat), `alcoholTenths`, `units`, `glucoseTenths`, `minutes`. A one-decimal range is in tenths, as `NumberEntry` holds the value, and `inTenths` turns it back into the `Double` range the check uses (`1...300` is exactly `0.1...30.0`). Every form's `NumberEntry.maximum` is the range's `upperBound`, and `EventLog.longestActivity` is `minutes.upperBound`, so no number is written twice.
 - `InsulinKind` (`bolus`, `basal`) is defined here; dosing's design uses the same name and depends on `Records`.
 - `HandEntry.edit(_:to:)` puts a draft's values on a stored `Event` or `Reading` for `EventLog.update`. For an intake it replaces `protein_g`, `fat_g` and `alcohol_std` (an absent one is removed) and keeps every other `detail` key. For insulin it takes the draft's `product` only when the kind changed, and removes the name when the new kind has none; the form always passes the name for the kind it holds.
 - `event.protein`, `event.fat`, `event.alcohol` and `event.product` read the typed keys. The draft's `mark` is ignored on an edit, since `update` cannot change it.

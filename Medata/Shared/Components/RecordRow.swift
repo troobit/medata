@@ -64,7 +64,7 @@ struct RecordSymbol {
 
     /// A reading's, or a run's with `cgm`.
     init(readingKind kind: String) {
-        self.init(name: "drop", tint: kind == Records.Stream.bgl.rawValue ? .seriesGlucoseBgl : .seriesGlucose)
+        self.init(name: "drop", tint: kind == RecordStream.bgl.rawValue ? .seriesGlucoseBgl : .seriesGlucose)
     }
 
     private init(name: String, tint: Color) {

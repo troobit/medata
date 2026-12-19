@@ -48,7 +48,7 @@ extension EventLog {
                 arguments: filter.arguments
             )
             for row in streams {
-                touched.add([Stream(rawValue: row["stream"])], (row["first"] as Int64)...(row["last"] as Int64))
+                touched.add([RecordStream(rawValue: row["stream"])], (row["first"] as Int64)...(row["last"] as Int64))
             }
             try db.execute(sql: "DELETE FROM \(filter.table) WHERE \(filter.condition)", arguments: filter.arguments)
             count += db.changesCount
@@ -69,7 +69,7 @@ extension EventLog {
     }
 
     /// The `seq` of every record of a stream, read from its index; what `Select All` marks (10.2).
-    public func seqs(in stream: Stream, in db: Database) throws -> Set<Int64> {
+    public func seqs(in stream: RecordStream, in db: Database) throws -> Set<Int64> {
         let sql = stream.isReading ? "SELECT seq FROM reading WHERE kind = ?" : "SELECT seq FROM event WHERE type = ?"
         return try Int64.fetchSet(db, sql: sql, arguments: [stream.rawValue])
     }
@@ -118,12 +118,11 @@ extension EventLog {
         }
     }
 
-    /// Rows by `seq`, in as many statements as their number needs.
+    /// Rows by `seq`, bound as one JSON array: `Select All` can mark more rows than a statement
+    /// takes arguments.
     private static func filters(_ table: String, seqs: Set<Int64>) -> [Filter] {
-        let seqs = seqs.sorted()
-        return stride(from: 0, to: seqs.count, by: 1000).map { start in
-            let chunk = Array(seqs[start..<min(start + 1000, seqs.count)])
-            return Filter(table: table, condition: "seq IN (\(marks(chunk.count)))", arguments: StatementArguments(chunk))
-        }
+        guard !seqs.isEmpty else { return [] }
+        let array = "[" + seqs.map(String.init).joined(separator: ",") + "]"
+        return [Filter(table: table, condition: "seq IN (SELECT value FROM json_each(?))", arguments: [array])]
     }
 }

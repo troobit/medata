@@ -372,7 +372,7 @@ struct RecordsModelTests {
 
     private func insert(readings times: [Date]) throws {
         let drafts = times.map { ReadingDraft(time: $0, value: 6.2, kind: "cgm", mark: "sensor") }
-        try fixture.storage.database.write { try fixture.log.insert(drafts, in: $0) }
+        _ = try fixture.storage.database.write { try fixture.log.insert(drafts, in: $0) }
     }
 
     /// A write that does not go through the log, so nothing is announced; what is shown is then

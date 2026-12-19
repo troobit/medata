@@ -11,7 +11,8 @@ How `specs/records/tasks.md` tasks 10–12 are built, and what is not obvious fr
 ## graphData and GraphSeries (`Graph.swift`)
 
 - `graphData` runs one statement per series on the caller's snapshot. Both glucose reads are `graphReadingsSQL`, which names only `kind`, `time`, `seq` and `value` and so is answered from `reading_kind_time` with no table lookup. The four event reads share `graphEventsSQL`, one type each; meals and intakes are merged in Swift.
-- Activities are read with `time` in `[start, end + 999 min)`: an activity's time is its end. `EventLog.longestActivity` is that 999, and `GraphModel` uses it too.
+- Activities are read with `time` in `[start, end + 999 min)`: an activity's time is its end. `EventLog.longestActivity` is that 999, taken from `HandEntry.minutes`, and `GraphModel` uses it too.
+- `GraphData.Dose.units` is optional. A dose another module stores with no value is plotted as a marker with no units label, not as 0 U.
 - The day list is `events(in:from:to:)` reversed, which is `time DESC, seq DESC`.
 - `GraphSeries.build` takes the target as an optional. The automatic axis is the greater of the highest reading and the target's upper bound, rounded up to an even number, and 2 with neither.
 - A fixed axis clamps the plotted values of `cgm` and `bgl`; the automatic axis changes no value.

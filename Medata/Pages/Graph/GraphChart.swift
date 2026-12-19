@@ -66,8 +66,8 @@ struct GraphChart: View {
                         .foregroundStyle(dose.kind == InsulinKind.basal.rawValue ? Color.seriesInsulinBasal : Color.seriesInsulinBolus)
                         .annotation(position: .trailing, spacing: 2) {
                             // In the Day range each marker carries its units (11.5).
-                            if model.period.range == .day {
-                                Text(EventText.units(dose.units))
+                            if model.period.range == .day, let units = dose.units {
+                                Text(EventText.units(units))
                                     .font(.tag)
                                     .foregroundStyle(Color.textSecondary)
                             }

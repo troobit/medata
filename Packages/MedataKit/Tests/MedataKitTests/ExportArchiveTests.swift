@@ -113,6 +113,7 @@ final class ExportArchiveTests {
         #expect(!everything.contains(collected))
         #expect(!everything.contains("grdb_migrations"))
         #expect(everything.contains("zq-kept"))
+        #expect(try sqlite3(root, "SELECT count(*) FROM sqlite_sequence") == "0", "no seq ever issued is left to count")
     }
 
     @Test func eachSuppliedSettingIsInExportedSetting() async throws {
@@ -208,6 +209,30 @@ final class ExportArchiveTests {
         }
 
         #expect(!FileManager.default.fileExists(atPath: export.path))
+    }
+
+    /// A deletion removes the export directory after its commit. One that does so mid-build makes
+    /// the build throw, and nothing is left.
+    @Test func aBuildWhoseExportDirectoryIsRemovedMidBuildThrows() async throws {
+        let export = export
+        archive.hooks.copyDidEnd = { try FileManager.default.removeItem(at: export) }
+
+        let archive = archive
+        await #expect(throws: (any Error).self) {
+            _ = try await archive.build()
+        }
+
+        #expect(!FileManager.default.fileExists(atPath: export.path))
+    }
+
+    @Test func aBuildEmptiesTheExportDirectoryFirst() async throws {
+        let leftover = export.appending(path: "medata-export-20261219-101500.zip")
+        try FileManager.default.createDirectory(at: export, withIntermediateDirectories: true)
+        try Data("archive".utf8).write(to: leftover)
+
+        let url = try await archive.build()
+
+        #expect(try FileManager.default.contentsOfDirectory(atPath: export.path) == [url.lastPathComponent])
     }
 
     @Test func removeDeletesTheArchiveAndSweepClearsALeftover() async throws {

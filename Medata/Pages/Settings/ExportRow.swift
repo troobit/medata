@@ -66,7 +66,9 @@ final class ExportAction {
         failed = false
         defer { isBuilding = false }
         do {
+            let start = ContinuousClock.now
             archive = try await build()
+            log.info("export_built", .ms(since: start))
         } catch {
             let error = error as NSError
             log.error("export_failed", .code("\(error.domain).\(error.code)"))

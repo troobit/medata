@@ -19,7 +19,8 @@ public struct GraphData: Equatable, Sendable {
 
     public struct Dose: Equatable, Sendable {
         public let time: Date
-        public let units: Double
+        /// Nil for a dose stored with no value, which is drawn without a units label.
+        public let units: Double?
         /// `bolus` or `basal`.
         public let kind: String?
     }
@@ -50,7 +51,7 @@ public enum GlucoseAxis: Equatable, Sendable {
 
 extension EventLog {
     /// The longest an activity can last, in minutes (7.1).
-    public static let longestActivity = 999.0
+    public static let longestActivity = Double(HandEntry.minutes.upperBound)
 
     /// Answered from `reading_kind_time` alone, with no table lookup (records 11.14).
     static let graphReadingsSQL = "SELECT time, value FROM reading WHERE kind = ? AND time >= ? AND time < ? ORDER BY time, seq"
@@ -61,7 +62,7 @@ extension EventLog {
     public func graphData(for period: Period, withDayList: Bool, in db: Database) throws -> GraphData {
         let (start, end) = (period.interval.start, period.interval.end)
 
-        func readings(_ stream: Stream) throws -> [GraphData.Point] {
+        func readings(_ stream: RecordStream) throws -> [GraphData.Point] {
             try Row.fetchAll(db, sql: Self.graphReadingsSQL, arguments: [stream.rawValue, start.milliseconds, end.milliseconds])
                 .map { GraphData.Point(time: Date(milliseconds: $0["time"]), value: $0["value"]) }
         }
@@ -77,7 +78,7 @@ extension EventLog {
             bgl: try readings(.bgl),
             carbohydrates: carbohydrates.sorted { $0.time < $1.time },
             insulin: try events(.insulin).map {
-                GraphData.Dose(time: Date(milliseconds: $0["time"]), units: $0["value"] ?? 0, kind: $0["kind"])
+                GraphData.Dose(time: Date(milliseconds: $0["time"]), units: $0["value"], kind: $0["kind"])
             },
             // An activity's time is its end, so one that reaches into the period may end after it.
             activities: try events(.activity, to: end + Self.longestActivity * 60).map {

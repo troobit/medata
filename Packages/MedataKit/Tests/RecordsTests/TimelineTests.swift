@@ -5,7 +5,7 @@ import Testing
 
 /// Day pages, paging and runs (records 1.6, 9.1, 9.3, 9.4, 9.8).
 struct TimelineTests {
-    private static let all: Set<Records.Stream> = [.meal, .intake, .insulin, .bgl, .cgm, .activity]
+    private static let all: Set<RecordStream> = [.meal, .intake, .insulin, .bgl, .cgm, .activity]
     private static let dublin = Calendar.medata(zone: TimeZone(identifier: "Europe/Dublin")!)
     private static let utc = Calendar.medata(zone: TimeZone(identifier: "UTC")!)
 
@@ -86,7 +86,7 @@ struct TimelineTests {
         try records.insert(draft(.insulin, at: base - 3 * day))
         try records.insert([reading(at: base - 9 * day), reading("bgl", at: base - 20 * day)])
 
-        func latest(before: Date, _ streams: Set<Records.Stream> = Self.all) throws -> Date? {
+        func latest(before: Date, _ streams: Set<RecordStream> = Self.all) throws -> Date? {
             try records.read { try log.latestListedTime(before: before, streams: streams, in: $0) }
         }
 
@@ -98,6 +98,34 @@ struct TimelineTests {
         // A day whose only records are switched off is skipped too.
         #expect(try latest(before: base, [.intake, .bgl]) == base - 20 * day)
         #expect(try latest(before: .distantFuture, []) == nil)
+    }
+
+    /// Day pages are read newest first until they hold the rows asked for, down to a stop where
+    /// one is given, or until history ends; a day with nothing listed is never read.
+    @Test func dayPagesAreReadUntilTheyHoldTheRowsOrReachTheStopOrHistoryEnds() throws {
+        let day = 86_400.0
+        for offset in [0.0, 2, 3] {
+            try records.insert(draft(.intake, at: base - offset * day))
+            try records.insert(draft(.meal, at: base - offset * day + 60))
+        }
+        try records.insert([reading(at: base - day), reading(at: base - day + 60)])
+
+        func pages(before: Date = .distantFuture, stop: Date? = nil, rows: Int?) throws -> (days: [Date], ended: Bool) {
+            let read = try records.read { db in
+                try log.timelineDays(
+                    before: before, stop: stop, rows: rows, streams: [.meal, .intake], calendar: Self.utc, opened: [], in: db
+                )
+            }
+            return (read.days.map(\.interval.start), read.ended)
+        }
+        let midnight = base - 8 * 3600
+
+        #expect(try pages(rows: 3) == ([midnight, midnight - 2 * day], false), "two rows a day: the second day reaches three")
+        #expect(try pages(rows: 2) == ([midnight], false))
+        #expect(try pages(rows: 50) == ([midnight, midnight - 2 * day, midnight - 3 * day], true), "the day of readings is skipped")
+        #expect(try pages(before: midnight, stop: midnight - 2 * day, rows: nil) == ([midnight - 2 * day], false))
+        #expect(try pages(before: midnight, stop: midnight - 3 * day, rows: nil) == ([midnight - 2 * day, midnight - 3 * day], true))
+        #expect(try pages(before: midnight - 3 * day, rows: 50) == ([], true))
     }
 
     // MARK: Runs (9.3)
@@ -135,7 +163,7 @@ struct TimelineTests {
 
         #expect(rows.map(\.shape) == ["run 3", stream, "run 2"])
         // The same data with that record's stream off is one run.
-        let without = try self.rows(streams: Self.all.subtracting([Records.Stream(rawValue: stream)]))
+        let without = try self.rows(streams: Self.all.subtracting([RecordStream(rawValue: stream)]))
         #expect(without.map(\.shape) == ["run 5"])
     }
 
@@ -274,13 +302,13 @@ struct TimelineTests {
     }
 
     private func day(
-        _ time: Date, streams: Set<Records.Stream> = Self.all, calendar: Calendar = Self.utc
+        _ time: Date, streams: Set<RecordStream> = Self.all, calendar: Calendar = Self.utc
     ) throws -> TimelineDay {
         try records.read { try log.timelineDay(containing: time, streams: streams, calendar: calendar, in: $0) }
     }
 
     private func rows(
-        containing time: Date = base, streams: Set<Records.Stream> = Self.all, opened: Set<Int64> = []
+        containing time: Date = base, streams: Set<RecordStream> = Self.all, opened: Set<Int64> = []
     ) throws -> [TimelineRow] {
         Timeline.rows(try day(time, streams: streams), opened: opened)
     }

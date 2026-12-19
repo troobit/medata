@@ -18,23 +18,21 @@ public struct EventType: RawRepresentable, Hashable, Sendable {
 }
 
 /// A class of record that is listed, filtered and announced together (records 9.2). An event's
-/// stream is its type and a reading's is its kind.
-///
-/// Foundation has a `Stream` too, so a file that imports both writes `Records.Stream` where it
-/// names the type.
-public struct Stream: RawRepresentable, Hashable, Sendable {
+/// stream is its type and a reading's is its kind. Not `Stream`, which Foundation already names
+/// (decision Q22).
+public struct RecordStream: RawRepresentable, Hashable, Sendable {
     public let rawValue: String
 
     public init(rawValue: String) {
         self.rawValue = rawValue
     }
 
-    public static let meal = Stream(rawValue: "meal")
-    public static let intake = Stream(rawValue: "intake")
-    public static let insulin = Stream(rawValue: "insulin")
-    public static let bgl = Stream(rawValue: "bgl")
-    public static let cgm = Stream(rawValue: "cgm")
-    public static let activity = Stream(rawValue: "activity")
+    public static let meal = RecordStream(rawValue: "meal")
+    public static let intake = RecordStream(rawValue: "intake")
+    public static let insulin = RecordStream(rawValue: "insulin")
+    public static let bgl = RecordStream(rawValue: "bgl")
+    public static let cgm = RecordStream(rawValue: "cgm")
+    public static let activity = RecordStream(rawValue: "activity")
 }
 
 /// One stored event (records 1.1). The constants are what `EventLog.update` cannot change (8.2).
@@ -54,7 +52,7 @@ public struct Event: Identifiable, Equatable, Sendable {
     public let mark: String?
     public var detail: Detail
 
-    public var stream: Stream { Stream(rawValue: type.rawValue) }
+    public var stream: RecordStream { RecordStream(rawValue: type.rawValue) }
 }
 
 /// What a writer supplies for a new event; `EventLog` adds `seq` and the zone.
@@ -97,7 +95,7 @@ public struct Reading: Identifiable, Equatable, Sendable {
     public let zoneOffset: Int
 
     public var id: Int64 { seq }
-    public var stream: Stream { Stream(rawValue: kind) }
+    public var stream: RecordStream { RecordStream(rawValue: kind) }
 }
 
 /// What a writer supplies for a new reading; `EventLog` adds `seq` and the zone.
@@ -117,7 +115,7 @@ public struct ReadingDraft: Sendable {
 
 /// What one committed transaction wrote, changed or touched (records 1.4).
 public struct EventChange: Equatable, Sendable {
-    public let streams: Set<Stream>
+    public let streams: Set<RecordStream>
     /// From the earliest to the latest time of the records concerned, counting both the time a
     /// record left and the time it moved to. Nil means everything.
     public let span: ClosedRange<Date>?

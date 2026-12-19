@@ -33,6 +33,7 @@ final class RecordsDatabase {
     }
 
     /// The synchronous write, which an asynchronous test can call with a closure that is not sendable.
+    @discardableResult
     func write<T>(_ updates: (Database) throws -> T) throws -> T {
         try database.write(updates)
     }

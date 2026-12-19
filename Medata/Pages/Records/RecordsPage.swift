@@ -243,7 +243,7 @@ private struct TimelineRowView: View {
             .padding(.leading, inRun ? Spacing.l : 0)
         case .run(let run):
             RecordRow(
-                symbol: RecordSymbol(readingKind: Records.Stream.cgm.rawValue), line: EventText.valueLine(run),
+                symbol: RecordSymbol(readingKind: RecordStream.cgm.rawValue), line: EventText.valueLine(run),
                 time: EventText.dateTimes(of: run)
             )
         }

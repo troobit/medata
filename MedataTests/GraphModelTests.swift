@@ -322,7 +322,7 @@ struct GraphModelTests {
 
     private func insert(readings times: [Date], value: Double = 6.2) throws {
         let drafts = times.map { ReadingDraft(time: $0, value: value, kind: "cgm", mark: "sensor") }
-        try fixture.storage.database.write { try fixture.log.insert(drafts, in: $0) }
+        _ = try fixture.storage.database.write { try fixture.log.insert(drafts, in: $0) }
     }
 
     /// The change the log announces for `write`.

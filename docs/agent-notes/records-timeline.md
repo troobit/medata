@@ -7,9 +7,10 @@ How `specs/records/tasks.md` tasks 6–7 are built, and what is not obvious from
 - `Calendar.medata(zone:)` is the only calendar Records uses. A day's end is `date(byAdding: .day)` from its start, so a clock-change day is 23 or 25 hours.
 - `timelineDay` reads each listed stream with its own statement (`WHERE type = ? … ORDER BY time DESC, seq DESC`) and merges the streams in Swift. One statement with `type IN (…)` and `ORDER BY time` needs a temporary b-tree, which the query-plan test forbids. `EventLog.events(in:from:to:)` is that shape and is not used by the timeline.
 - The day read is `SELECT *`, not a covering read of `(seq, time, value)`, because a row needs the reading's `mark` to know whether it is editable. The plan is still a search of `reading_kind_time` with no scan. The 9.8 size test builds the first 50 rows in about 30 ms on the Mac with these row lookups.
-- `Stream.isReading` (`bgl`, `cgm`) says which table a stream is in; every other stream, known or not, is an event type.
+- `RecordStream.isReading` (`bgl`, `cgm`) says which table a stream is in; every other stream, known or not, is an event type.
 - `Timeline.rows` puts events before readings at one instant. `TimelineRow.ID` carries the table (`event`, `reading`, `run`), because an event, a reading and a run can share a `seq`. A run's id is its oldest reading's `seq`.
 - `TimelineDay.records` and `readings` are newest first, unlike `EventLog.events` and `readings`, which are oldest first.
+- `timelineDays(before:stop:rows:streams:calendar:opened:in:)` is the one paging loop. With `rows` it reads days until their rows (built with `opened`, to count them) reach that number; with `stop` it reads every day holding a record at or after `stop`. `ended` is true once no older listed record exists. `RecordsModel` and the 9.8 size test both call it, so the size test times the app's own loop. The model builds the rows of the days it returns a second time, which keeps the package function free of the model's `Day` type.
 
 ## EventText
 
@@ -19,7 +20,7 @@ How `specs/records/tasks.md` tasks 6–7 are built, and what is not obvious from
 ## RecordsModel
 
 - `days` (newest first) is the state; `rows` is rebuilt from it in `didSet`.
-- Every read goes through `read(_:then:)`, which waits for the read before it, takes the model's state as a `Reader`, runs in one database snapshot off the main actor, and applies the result on the main actor. So `load`, `loadMore` and `apply` never interleave.
+- Every read goes through `read(_:then:)`, which waits for the read before it, takes the model's state as a `Reader`, runs in one database snapshot off the main actor, and applies the result on the main actor. So `load`, `loadMore` and `apply` never interleave. Each reads its days with `Reader.pages`, which calls `timelineDays`: `load` and `loadMore` with `rows: pageRows`, `apply` with `stop`.
 - `apply(_:)` reloads the days from the start of the span's first day to the end of its last, bounded below by the oldest loaded day while older days are still to be paged. Once history has ended (`reachedEnd`) there is no lower bound, since nothing would page the older day in. Within the range it seeks day by day with `latestListedTime`, so a day that lost its last record drops out.
 - After a change is applied, the model loads afresh if no day is left and pages on if fewer than `pageRows` rows are left. A deletion can empty the loaded days while older records exist, and an empty list never asks for more.
 - A change whose streams are all switched off is ignored. A nil span, or a change while no day is loaded, is a first load.

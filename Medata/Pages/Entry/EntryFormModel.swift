@@ -156,7 +156,7 @@ extension EntryFormModel where Fields == InsulinFields {
             units = event.value.map { Int($0) }
             kind = event.kind.flatMap(InsulinKind.init(rawValue:)) ?? .bolus
         }
-        let fields = InsulinFields(units: NumberEntry(decimals: 0, maximum: 60, prefilled: units), kind: kind)
+        let fields = InsulinFields(units: NumberEntry(decimals: 0, maximum: HandEntry.units.upperBound, prefilled: units), kind: kind)
         let product = services.product
         self.init(fields: fields, configuration: configuration, services: services) { fields, time, now in
             guard let units = fields.units.scaled else { throw EntryError.outOfRange }
@@ -174,7 +174,7 @@ extension EntryFormModel where Fields == NumberEntry {
         if case .reading(let reading) = configuration.editing {
             tenths = Int((reading.value * 10).rounded())
         }
-        let fields = NumberEntry(decimals: 1, maximum: 300, prefilled: tenths)
+        let fields = NumberEntry(decimals: 1, maximum: HandEntry.glucoseTenths.upperBound, prefilled: tenths)
         self.init(fields: fields, configuration: configuration, services: services) { fields, time, now in
             guard let value = fields.value else { throw EntryError.outOfRange }
             return .reading(try HandEntry.glucose(value: value, time: time, now: now))
@@ -192,7 +192,7 @@ extension EntryFormModel where Fields == ActivityFields {
             kind = event.kind.flatMap(ActivityKind.init(rawValue:)) ?? .other
             minutes = event.value.map { Int($0) }
         }
-        let fields = ActivityFields(kind: kind, minutes: NumberEntry(decimals: 0, maximum: 999, prefilled: minutes))
+        let fields = ActivityFields(kind: kind, minutes: NumberEntry(decimals: 0, maximum: HandEntry.minutes.upperBound, prefilled: minutes))
         self.init(fields: fields, configuration: configuration, services: services) { fields, time, now in
             .event(try HandEntry.activity(kind: fields.kind, minutes: fields.minutes.scaled, time: time, now: now))
         }
