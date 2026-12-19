@@ -1,6 +1,6 @@
 # Records: timeline and the Records page
 
-How `specs/records/tasks.md` tasks 6 and 7 are built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Records/Timeline.swift` (`Calendar.medata`, `TimelineDay`, `Run`, `TimelineRow`, `Timeline.rows`, `latestListedTime`, `timelineDay`) and the row text in `EventText.swift`. App sources: `Medata/Pages/Records/` (`RecordsPage`, `RecordsModel`, `TimelineList`), `Medata/Shared/Components/RecordRow.swift`, the meal-detail placeholder in `Medata/Pages/MealDetail/`, and `Medata/App/SeedRecords.swift`.
+How `specs/records/tasks.md` tasks 6 and 7 are built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Records/Timeline.swift` (`Calendar.medata`, `TimelineDay`, `Run`, `TimelineRow`, `Timeline.rows`, `latestListedTime`, `timelineDay`, `timelineDays`) and the row text in `EventText.swift`. App sources: `Medata/Pages/Records/` (`RecordsPage`, `RecordsModel`, `TimelineList`), `Medata/Shared/Components/RecordRow.swift`, the meal-detail placeholder in `Medata/Pages/MealDetail/`, and `Medata/App/SeedRecords.swift`.
 
 ## Day pages and runs
 
@@ -21,7 +21,8 @@ How `specs/records/tasks.md` tasks 6 and 7 are built, and what is not obvious fr
 - After a refresh the model tops the rows back up to 50 when history continues, so a deletion does not leave a short list with nothing to trigger a later load.
 - `setListed` changes `filterOff` and writes `records.filterOff` synchronously and returns the reload task; a toggle whose state changes later makes the menu misbehave (swift guide, Toggles in a Menu). Tests `await model.setListed(…).value`.
 - Day and zone changes (`NSCalendarDayChanged`, `NSSystemTimeZoneDidChange`) reach the model through `.onReceive` on the page and run `reload()` with a new `Calendar.medata(zone: .current)`.
-- The app target has `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, so `DayReader`, which runs inside a pool read, is declared `nonisolated`, and so is `RecordRow.plainGlucose`, a default argument.
+- Paging is `EventLog.timelineDays` in the package, so the size test times the same loop the page runs (`records-size-tests.md`). `RecordsModel.read` copies the filter, calendar and open runs into locals before the `@Sendable` read closure.
+- The app target has `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, so `RecordRow.plainGlucose`, a default argument, is declared `nonisolated`.
 
 ## The list
 

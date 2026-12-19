@@ -62,4 +62,19 @@ final class ArtefactStoreTests {
         try store.deleteAll(meal: other)
         #expect(store.mealsWithFiles() == [meal])
     }
+
+    /// The export links each file of a meal into its archive (records design, Export).
+    @Test func filesListsTheMealsFilesAndNoHiddenName() throws {
+        #expect(store.files(meal: meal).isEmpty)
+        try store.write(Data([1]), meal: meal, name: "photo.heic")
+        try store.write(Data([2]), meal: meal, name: "mask.png")
+        try store.write(Data([3]), meal: UUID(), name: "photo.heic")
+        // What a write interrupted between its bytes and its link leaves behind.
+        try Data([4]).write(to: directory.appending(path: "meals/\(meal)/.\(UUID())"))
+
+        let folder = directory.appending(path: "meals/\(meal)", directoryHint: .isDirectory)
+        #expect(Set(store.files(meal: meal).map(\.standardizedFileURL)) == [
+            folder.appending(path: "photo.heic").standardizedFileURL, folder.appending(path: "mask.png").standardizedFileURL,
+        ])
+    }
 }

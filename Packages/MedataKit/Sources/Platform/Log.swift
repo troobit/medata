@@ -57,6 +57,11 @@ public enum LogField: Sendable {
     case flag(Bool)
     case code(String)
 
+    /// The whole milliseconds from `start` to now: how long an operation took.
+    public static func ms(since start: ContinuousClock.Instant) -> LogField {
+        .ms(Int((ContinuousClock.now - start) / .milliseconds(1)))
+    }
+
     var rendered: String {
         switch self {
         case .id(let id): "id=\(id.uuidString)"

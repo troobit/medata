@@ -112,6 +112,7 @@ public struct ArtefactStore: Sendable {
     public func write(_ data: Data, meal: UUID, name: String) throws   // throws if the file exists (1.3)
     public func url(meal: UUID, name: String) -> URL?
     public func deleteAll(meal: UUID) throws
+    public func files(meal: UUID) -> [URL]      // for the export archive (records design)
     public func mealsWithFiles() -> [UUID]      // for the launch sweep (records design)
 }
 ```

@@ -24,6 +24,8 @@ struct MedataApp: App {
     private let artefacts: ArtefactStore
     /// Every deletion in the app (records design, Deletion). Nil when `storage` is.
     private let deletion: RecordDeletion?
+    /// The export archive Settings builds (records design, Export). Nil when `storage` is.
+    private let export: ExportArchive?
 
     /// Everything is created here, not in a scene, so it exists for background launches.
     init() {
@@ -45,6 +47,12 @@ struct MedataApp: App {
         self.eventLog = eventLog
         self.artefacts = artefacts
         deletion = eventLog.map { RecordDeletion(log: $0, artefacts: artefacts, developerMode: developerMode) }
+        let presets = Presets()
+        // Each module's settings kept outside the database (records 12.1); dosing and glucose add theirs.
+        let export = eventLog.map { ExportArchive(log: $0, artefacts: artefacts, settings: { presets.exportSettings }) }
+        // An archive an interrupted export left behind (12.7).
+        export?.sweep()
+        self.export = export
         self.developerMode = developerMode
         if let eventLog {
             // Files a deletion could not remove, or did not reach before the app stopped (10.9).
@@ -72,8 +80,8 @@ struct MedataApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let eventLog, let deletion {
-                    RootTabs(entry: EntryContext(log: eventLog, presets: Presets()), deletion: deletion)
+                if let eventLog, let deletion, let export {
+                    RootTabs(entry: EntryContext(log: eventLog, presets: Presets()), deletion: deletion, export: export)
                         .environment(Self.router)
                         .environment(developerMode)
                         .onOpenURL { url in

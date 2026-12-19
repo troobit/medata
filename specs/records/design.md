@@ -247,6 +247,8 @@ public enum TimelineRow: Identifiable, Sendable {
 extension EventLog {
     public func latestListedTime(before: Date, streams: Set<RecordStream>, in db: Database) throws -> Date?
     public func timelineDay(containing: Date, streams: Set<RecordStream>, calendar: Calendar, in db: Database) throws -> TimelineDay
+    public func timelineDays(before: Date, stop: Date?, rows: Int?, streams: Set<RecordStream>, calendar: Calendar,
+                             opened: Set<Int64>, in db: Database) throws -> (days: [TimelineDay], ended: Bool)
 }
 public enum Timeline {
     public static func rows(_ day: TimelineDay, opened: Set<Int64>) -> [TimelineRow]
@@ -255,7 +257,7 @@ public enum Timeline {
 
 | Topic | Design | Criteria |
 | --- | --- | --- |
-| Paging | `RecordsModel` holds loaded days, newest first. To extend, it calls `latestListedTime(before:)` with the start of its oldest day, which runs `SELECT time … WHERE stream = ? AND time < ? ORDER BY time DESC LIMIT 1` once per listed stream, and loads the day holding the latest result. Days with nothing listed are never loaded. The first load repeats until 50 rows exist or history ends; later loads run as the list nears its end. | 9.1, 9.8 |
+| Paging | `RecordsModel` holds loaded days, newest first. To extend, it calls `timelineDays`, which calls `latestListedTime(before:)` with the start of its oldest day, which runs `SELECT time … WHERE stream = ? AND time < ? ORDER BY time DESC LIMIT 1` once per listed stream, and loads the day holding the latest result. Days with nothing listed are never loaded. The first load repeats until 50 rows exist or history ends; later loads run as the list nears its end. | 9.1, 9.8 |
 | Day read | Two reads in one snapshot, one statement per listed stream so that each is answered in index order with no temporary b-tree: the day's events through `event_stream_time`, and the day's readings of whichever of `bgl` and `cgm` is listed through `reading_kind_time`. A reading is read with every column, so a `bgl` row carries the mark that decides whether it opens the editor (8.1); that is at most 1,440 lookups by `seq` a day. | 9.1, 9.8 |
 | Runs | `Timeline.rows` merges the lists by `(time, seq)` descending. Each maximal stretch of two or more consecutive `cgm` readings becomes a `run`; a lone `cgm` reading is a `reading` row, and a `bgl` reading is always its own row and ends a run like any other record. A day page never spans midnight, so no run does. | 9.3 |
 | Open runs | `RecordsModel.opened` is a set of reading `seq`s, in memory only. Opening a run inserts every reading in it; closing removes every reading in it. A run is open when any of its readings is in the set, so it stays open as readings join it and each part stays open when it splits. | 9.4 |
@@ -372,20 +374,23 @@ public struct ExportSetting: Sendable { public let owner: String, key: String, v
 
 | Step | Action | Criteria |
 | --- | --- | --- |
-| 1 | Open a separate read-only connection to `medata.sqlite` and, outside any transaction, run `VACUUM INTO 'export/stage/medata.sqlite'`. The copy is the database at one read snapshot, holds no free pages and no write-ahead log, and is made without the writer connection. | 12.1, 12.4, 12.5 |
-| 2 | On the copy: drop every table `SchemaCatalogue` marks `developer` or `internal`. | 12.4 |
+| 1 | Open a separate read-only connection to `medata.sqlite` and, outside any transaction (SQLite refuses `VACUUM` inside one, and GRDB's `read` opens one), run `VACUUM INTO 'export/<name>/medata.sqlite'`, where `<name>` is `medata-export-<YYYYMMDD-HHMMSS>`. The copy is the database at one read snapshot, holds no free pages and no write-ahead log, and is made without the writer connection. | 12.1, 12.4, 12.5 |
+| 2 | On the copy: drop every table `SchemaCatalogue` marks `developer` or `internal`, except `sqlite_sequence`, which SQLite does not let be dropped and which is emptied. | 12.4 |
 | 3 | On the copy: create `exported_setting(owner, key, value)` and insert each module's `ExportSetting`s. A module that keeps the settings 12.1 names in a `settings` table supplies none, since the table is already in the copy; one that keeps them in `UserDefaults` supplies them here. `Records` supplies the presets this way, one row for `records.presets`. No module has a credential to supply ([platform 3.1](../platform/requirements.md#3.1)). | 12.1 |
-| 4 | For each meal event in the copy, hard-link the files of `meals/<id>/` into `export/stage/meals/<id>/`, then read the live database: if the event is gone, or a link failed, delete the meal's event from the copy, where the same cascades run, and remove its staged folder. Files never change once written ([platform 1.3](../platform/requirements.md#1.3)) and a deletion removes the event before the files, so a meal that still exists after its files are linked has all of them. | 12.1, 12.5 |
-| 5 | On the copy: `PRAGMA journal_mode = DELETE`, then `VACUUM`, so content dropped in steps 2 and 4 is not in the file. | 12.2, 12.4 |
-| 6 | Write `export/stage/manifest.json`: `{"format": 1, "build": "<BuildInfo.stamp>", "created": "<ISO 8601 UTC>"}`. | 12.3 |
-| 7 | Zip `stage/` with `NSFileCoordinator` (`.forUploading`), move the result to `export/medata-export-<stamp>.zip`, delete `stage/`. | 12.2 |
+| 4 | For each meal event in the copy, hard-link the files of `meals/<id>/` (`ArtefactStore.files(meal:)`) into `export/<name>/meals/<id>/`, then read the live database: if the event is gone, or a link failed, delete the meal's event from the copy, where the same cascades run, and remove its staged folder. Files never change once written ([platform 1.3](../platform/requirements.md#1.3)) and a deletion removes the event before the files, so a meal that still exists after its files are linked has all of them. | 12.1, 12.5 |
+| 5 | On the copy: `PRAGMA journal_mode = DELETE`, then `VACUUM`, so content dropped in steps 2 and 4 is not in the file. SQLite's default `secure_delete = FAST` does not overwrite whole pages put on the free list, so this step is what removes them. | 12.2, 12.4 |
+| 6 | Write `export/<name>/manifest.json`: `{"format": 1, "build": "<BuildInfo.stamp>", "created": "<ISO 8601 UTC>"}`. | 12.3 |
+| 7 | Zip `export/<name>/` with `NSFileCoordinator` (`.forUploading`), move the result to `export/<name>.zip`, delete `export/<name>/`. The system's zip writes Zip64, so an archive above 4 GB opens with `unzip`. | 12.2 |
 
-Archive layout:
+`build` empties `export/` before step 1, and after step 1 no step creates a missing parent folder: a deletion that removes `tmp/export/` during the build makes the build throw rather than leave a partial archive.
+
+Archive layout (`NSFileCoordinator` zips the folder as the archive's one top-level folder):
 
 ```text
-manifest.json
-medata.sqlite
-meals/<meal id>/<artefact files>
+medata-export-<YYYYMMDD-HHMMSS>/
+    manifest.json
+    medata.sqlite
+    meals/<meal id>/<artefact files>
 ```
 
 | Topic | Design | Criteria |
@@ -471,10 +476,8 @@ The schema function creates the two tables and three indices. Presets are not in
 ## Risks and Assumptions
 
 - Risk: `List` does not hold the topmost visible row in place when rows are inserted above it, and re-applying `ScrollPosition` shifts it by part of a row | Verify: the first timeline task inserts rows above a scrolled list on the simulator | If wrong: the timeline's list is a `UICollectionView` list in a representable, which corrects its content offset by the inserted height.
-- Risk: deleting 1,000,000 readings and 20,000 events through their cascades, with freed pages overwritten, takes more than 3 seconds on the phone. A model of this schema took 1.5 to 1.65 s on two Macs, about 1.0 s of it the readings | Verify: the delete-all device check below | If wrong: the bound of 10.12 is put to the owner with the measured time; no second delete path is added.
+- Risk: deleting 1,000,000 readings and 20,000 events through their cascades, with freed pages overwritten, takes more than 3 seconds on the phone. The size test takes about 0.9 s on the Mac with one dependent row per event | Verify: the delete-all device check below | If wrong: the bound of 10.12 is put to the owner with the measured time; no second delete path is added.
 - Risk: drawing a 45,000-element `Path` and the chart beneath it exceeds 300 ms on the phone | Verify: the Graph device check below | If wrong: the path is rendered once per data change into a `Canvas` with `drawingGroup`, still one element per reading.
-- Risk: `NSFileCoordinator` cannot produce an archive above 4 GB, or takes minutes for a large `meals/` | Verify: a package test zips a 5 GB staging folder on the Mac and opens it with `unzip` | If wrong: the archive is written by a zip library added to `MedataKit` in the platform design's module table.
-- Risk: `VACUUM INTO` cannot run inside a transaction, and GRDB's `read` opens one | Verify: the first export test | If wrong: step 1 uses the SQLite backup API, as training's outbox does; step 5 already vacuums the copy.
 - Assumption: estimation writes every artefact file of a meal before the transaction that inserts its event commits, and adds none afterwards. Export step 4 depends on it.
 - Assumption: no writer other than the entry sheet's editor changes a stored record's `time`. Deletion's date scope depends on it.
 
@@ -495,15 +498,15 @@ Package tests use Swift Testing and run on macOS with `swift test`, against data
 | `Period` | Day, week and month intervals in `Europe/Dublin` across both clock changes and a year end; weeks start on Monday with a device region of `en_US`; `previous` and `next` are inverses (1.6, 11.10). |
 | `GraphSeries` | Gap of exactly 15 minutes joins and 15 minutes 1 millisecond breaks; an isolated reading is a point; output holds as many `cgm` elements as input readings; `bgl` dashed line only with two or more; a meal with NULL `value` gives no bar; activity clipped at both edges and found when it ends after the period; fixed axis clamps; automatic axis rule (11.1–11.6, 11.9). |
 | Deletion | Each scope deletes exactly its rows in both tables; a row inserted after `highWater` survives `.dates` and `.all`, with its dependents; a row already gone is skipped; a failing statement leaves every table unchanged; the presets and every `settings` table are unchanged, and none has a foreign key to `event` or `reading`; after `.all` every `records` table in `SchemaCatalogue` is empty, which proves each names its owner; `SchemaCatalogue` lists exactly the tables in `sqlite_master`; a deleted record's distinctive text is absent from the database file's bytes; a file removal that fails is completed by `FileSweep`, which also removes a folder written for a record already deleted; `tmp/export/` is gone after a deletion (10.2–10.11). |
-| Export | The archive opens with `/usr/bin/unzip` and its database with `/usr/bin/sqlite3`; the manifest holds the format and stamp; a deleted event's distinctive text is found nowhere in the archive's bytes; `developer` and `internal` tables are absent; each of the settings 12.1 names is present; a meal deleted between steps 1 and 4 is absent with its files; an event inserted during the build is whole or absent; a write issued during step 1 returns before step 1 ends; a forced failure leaves `tmp/export/` empty; `sweep` clears a leftover (12.1–12.8). |
+| Export | The archive opens with `/usr/bin/unzip` and its database with `/usr/bin/sqlite3`; the manifest holds the format and stamp; a deleted event's distinctive text is found nowhere in the archive's bytes; `developer` and `internal` tables are absent; each of the settings 12.1 names is present; a meal deleted between steps 1 and 4 is absent with its files; an event inserted during the build is whole or absent; a write issued during step 1 returns before step 1 ends; a forced failure leaves `tmp/export/` empty; `sweep` clears a leftover; a 5 GB staging folder zips (about 9 s on the Mac) and passes `unzip -t` (12.1–12.8). |
 
-Size tests run in the same suite against one database built once by `EventSeeder` (test support): 1,000,000 `cgm` readings, one a minute back from the present moment, 20,000 other records spread across the same span with the dependents each module's schema gives them, and one calendar month padded to 45,000 readings.
+Size tests run in one serialized suite against one database built once by `EventSeeder` (in `MedataKitTests`): 1,000,000 `cgm` readings, one a minute back from the present moment, 20,000 other records spread across the same span with the dependents each module's schema gives them, and one calendar month padded to 45,000 readings. It has the app's schema and is kept at `$TMPDIR/MedataSizeTests/seeded/` until the next run, which is the file copied to the phone. Each test times one run of the operation as the app calls it (`timelineDays`, `count`, `RecordDeletion`, `graphData` and `GraphSeries.build`); the delete-all test works on its own copy, with a table of one dependent row per event added to it.
 
 | Criterion | Test on the Mac |
 | --- | --- |
 | 9.8 | `EXPLAIN QUERY PLAN` for the paging seek and both day reads names `event_stream_time` and `reading_kind_time` and holds no table scan and no temporary b-tree; the first 50 rows are built within 500 ms, with all streams on and with only `Meals` on. |
 | 10.12 count | The plans name `event_time` and `reading_kind_time` as covering indices; the count for the whole span returns within 150 ms. |
-| 10.12 delete all | With three rows above `upTo`, `RecordDeletion.delete(.all)` returns within 2 s (it took 1.5 to 1.65 s on a model of this schema), the three rows remain with their `seq` and dependents, and the first timeline load afterwards builds them. |
+| 10.12 delete all | With three rows above `upTo`, `RecordDeletion.delete(.all)` returns within 2 s (about 0.9 s), the three rows remain with their `seq` and dependents, and the first timeline load afterwards builds them. |
 | 11.14 | The plan for both glucose reads names `reading_kind_time` as a covering index; `graphData` and `GraphSeries.build` for the padded month return within 150 ms together. |
 
 App tests run on the simulator with a Debug stub build.
@@ -515,7 +518,7 @@ App tests run on the simulator with a Debug stub build.
 | Scroll position | With the list scrolled, a record inserted above leaves the top row's frame unchanged (9.5). |
 | Graph (UI test) | Range control, stepping and disabled states; options persist across relaunch; `no glucose data`; the Day list and its empty state; no delete or entry control exists (11.8, 11.10–11.13). |
 
-Checked on the phone once the app is built, with the size-test database copied into the app's container by `devicectl`. Each timed check reads the interval in Instruments from the touch to the first frame showing the new state, and the same interval is logged with `Log.info` as `ms`.
+Checked on the phone once the app is built, with the size-test database copied into the app's container by `devicectl`. Each timed check reads the interval in Instruments from the touch to the first frame showing the new state, and the app logs the operation inside it with `Log.info` as `ms`: `records_first_rows`, `records_counted`, `records_deleted`, `graph_loaded` and `export_built`.
 
 - Records shows its first rows within 1 second of the tab being selected, from a cold launch and from another tab (9.8).
 - The `Delete by Date…` count follows a date change within 300 ms across the whole span (10.12).

@@ -17,6 +17,7 @@ How `specs/records/tasks.md` tasks 2–5 are built, and what is not obvious from
 - `NumberField` follows the swift guide's "Forwarding Keystrokes from a SwiftUI TextField": the hidden `TextField` starts as 500 zero-width spaces, is never written while focused, and each `onChange(old, new)` is read as deletes for the characters removed after the common prefix, then digits added. The padding is restored when focus leaves. Resetting the text after each key loses keys typed before the reset reaches the `UITextField`; the UI test types a digit straight after a delete to catch that.
 - The hidden field sits between the value and the unit with `.foregroundStyle(.clear)` and a 2 pt frame, so its caret marks the field that has the number pad. The row is one accessibility element whose value is `"<text> <unit>"`, empty when empty.
 - `focusOnAppear` is set on the insulin units, the glucose value and the amount form's carbohydrate. The last is not in 2.3 but is what makes "digits + 1" true for typed carbohydrate (design, Entry sheet).
+- `EntryTests.testTypedCarbohydrateSavesWithItsAmountOnTheButton` waits 5 s for the number pad after `Enter amount` pushes the amount form. With the Mac under load (a full `make test` while another worktree's tests run) the pad came later than that in 3 of 8 runs on 2026-12-19; alone it passed every time, and the code was unchanged. Rerun before looking for a cause.
 
 ## Presets
 

@@ -9,6 +9,8 @@ struct RootTabs: View {
     let entry: EntryContext
     /// What Records deletes with.
     let deletion: RecordDeletion
+    /// What Settings' Export row builds.
+    let export: ExportArchive
     @Environment(AppRouter.self) private var router
     @State private var selection: Selection = .tab(.home)
     @State private var showsCapture = false
@@ -27,7 +29,7 @@ struct RootTabs: View {
             // Glucose's target range will be passed to the Graph here; until glucose exists there is none.
             Tab("Graph", systemImage: "chart.xyaxis.line", value: Selection.tab(.graph)) { GraphPage(log: entry.log) }
             Tab("Records", systemImage: "list.bullet", value: Selection.tab(.records)) { RecordsPage(entry: entry, deletion: deletion) }
-            Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage() }
+            Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage(export: export) }
             Tab("Capture", systemImage: "camera", value: Selection.capture, role: .prominent) {
                 Color.clear.onAppear { router.open(.capture) }
             }

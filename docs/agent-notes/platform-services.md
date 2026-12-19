@@ -24,6 +24,7 @@ How `specs/platform/tasks.md` tasks 9–14 are built, and what is not obvious fr
 - `FileManager.moveItem` was not used: it checks that the destination exists before the rename, which is two steps, and rename(2) itself replaces. `Data.write(options: [.atomic, .withoutOverwriting])` cannot be used: Foundation traps with `withoutOverwriting is not supported with atomic`.
 - A crash between the write and the `defer` can leave a hidden `.<uuid>` file in a meal folder; `deleteAll(meal:)` removes it with the folder.
 - Folder names are `UUID.uuidString` (upper case). `mealsWithFiles` ignores names that are not UUIDs. `deleteAll` of a meal with no folder succeeds.
+- `files(meal:)` lists a meal's files for the export, leaving out hidden names (an interrupted write's `.<uuid>`).
 
 ## DeveloperMode
 

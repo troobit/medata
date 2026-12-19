@@ -26,6 +26,7 @@
 | Q20 | 2026-12-07 | Alcohol is an optional field on a carbohydrate entry and on a preset, in standard drinks (10 g of alcohol each) to one decimal; carbohydrate may be 0 g when alcohol is entered. It is not its own record type. The seeded `A pint` holds 2.2 | A pint has both, and one tap on a preset records both at one time. Alcohol changes how glucose and a long-acting dose behave overnight, so it is recorded from the start; a separate type would need two entries per drink and more screens. Standard drinks are what the label on the drink gives |
 | Q21 | 2026-12-18 | The type for the filter classes of 9.2 is `RecordStream` | `Stream` is ambiguous with Foundation's `Stream` in every module that imports both, so each use would have to be written `Records.Stream` |
 | Q22 | 2026-12-18 | A stored preset's JSON keys are `id`, `name`, `carbs_g`, `protein_g`, `fat_g` and `alcohol_std` | The same names as an intake's `detail`, so the presets in the export's `exported_setting` read the same as the intakes in `event` |
+| Q23 | 2026-12-19 | The export archive holds one top-level folder, `medata-export-<YYYYMMDD-HHMMSS>/`, with `manifest.json`, `medata.sqlite` and `meals/` inside it | The system's zip (`NSFileCoordinator`, which writes Zip64 above 4 GB) always zips a folder as the archive's root; naming that folder after the archive makes it unzip to a folder that says what it is |
 
 ## Decision 1: `cgm` readings collapse into runs in the Records timeline
 

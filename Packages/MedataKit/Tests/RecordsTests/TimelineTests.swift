@@ -239,6 +239,31 @@ final class TimelineTests {
         #expect(try latest(before: .distantFuture, []) == nil)
     }
 
+    /// Day pages are read newest first until they hold the rows asked for, down to a stop day where
+    /// one is given, or until history ends; a day with nothing listed is never read.
+    @Test func dayPagesAreReadUntilTheyHoldTheRowsOrReachTheStopOrHistoryEnds() throws {
+        for day in [10, 12, 13] {
+            try event(.intake, at: try at(9, 0, day: day))
+            try event(.meal, at: try at(12, 0, day: day))
+        }
+        try cgm(from: 9, 0, count: 3, day: 11)                      // only readings
+
+        func pages(before: Date = .distantFuture, stop: Date? = nil, rows: Int?) throws -> (days: [Int], ended: Bool) {
+            let read = try read { db in
+                try log.timelineDays(
+                    before: before, stop: stop, rows: rows, streams: [.meal, .intake], calendar: calendar, opened: [], in: db
+                )
+            }
+            return (read.days.map { calendar.component(.day, from: $0.interval.start) }, read.ended)
+        }
+        #expect(try pages(rows: 3) == ([13, 12], false), "two rows a day: the second day reaches three")
+        #expect(try pages(rows: 2) == ([13], false))
+        #expect(try pages(rows: 50) == ([13, 12, 10], true), "the day of readings is skipped and history ends")
+        #expect(try pages(before: at(0, 0, day: 13), stop: at(0, 0, day: 11), rows: nil) == ([12], false))
+        #expect(try pages(before: at(0, 0, day: 13), stop: at(0, 0, day: 10), rows: nil) == ([12, 10], true))
+        #expect(try pages(before: at(0, 0, day: 10), rows: 50) == ([], true))
+    }
+
     // MARK: Clock changes (1.6)
 
     /// Dublin's clocks go forward at 01:00 on 29 March 2026 and back at 02:00 on 25 October 2026.

@@ -97,16 +97,19 @@ final class GraphModel {
         }
     }
 
-    /// Reads the period and builds its series.
+    /// Reads the period and builds its series. Logs how long it took and how many `cgm` readings
+    /// it plots, for the check on the phone.
     func load() async {
         generation += 1
         let current = generation
         let loader = GraphLoader(log: log, period: period, axis: axis, target: target)
+        let start = ContinuousClock.now
         do {
             let shown = try await log.storage.database.read { db in try loader.load(in: db) }
             guard current == generation else { return }
             self.shown = shown
             builds += 1
+            logger.info("graph_loaded", .ms(since: start), .count(shown.series.cgm.reduce(0) { $0 + $1.count }))
         } catch {
             // The chart keeps what it shows and reads again at the next change (design, Error Handling).
             logger.error("graph_read_failed")

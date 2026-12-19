@@ -93,10 +93,13 @@ final class RecordsModel {
     }
 
     /// The first load: day pages from the newest until 50 rows are built or history ends (9.8).
+    /// Logs how long it took, for the check on the phone.
     func load() async {
         await serially {
+            let start = ContinuousClock.now
             await self.extend(to: Self.pageRows)
             self.isLoaded = true
+            self.logger.info("records_first_rows", .ms(since: start), .count(self.rows.count))
         }
     }
 
@@ -235,8 +238,10 @@ final class RecordsModel {
     func delete(_ scope: DeletionScope) async {
         isDeleting = true
         defer { isDeleting = false }
+        let start = ContinuousClock.now
         do {
-            try await deletion.delete(scope)
+            let count = try await deletion.delete(scope)
+            logger.info("records_deleted", .ms(since: start), .count(count))
             if isSelecting {
                 setSelecting(false)
             }
@@ -257,14 +262,18 @@ final class RecordsModel {
         }
     }
 
-    /// Reads the scope `make` gives and counts it, in one snapshot.
+    /// Reads the scope `make` gives and counts it, in one snapshot. Logs how long it took, for the
+    /// check on the phone.
     private func count(_ make: @escaping @Sendable (EventLog, Database) throws -> DeletionScope) async -> PendingDeletion? {
         let log = log
+        let start = ContinuousClock.now
         do {
-            return try await log.storage.database.read { db in
+            let pending = try await log.storage.database.read { db in
                 let scope = try make(log, db)
                 return PendingDeletion(scope: scope, count: try log.count(scope, in: db))
             }
+            logger.info("records_counted", .ms(since: start), .count(pending.count))
+            return pending
         } catch {
             logger.error("records_read_failed")
             return nil
@@ -318,10 +327,11 @@ final class RecordsModel {
     /// is given, else until they hold `rows` rows. Nil when the read throws; the page then keeps
     /// what it shows and reads again at the next change (design, Error Handling).
     private func read(before: Date, stop: Date?, rows: Int?) async -> (days: [TimelineDay], ended: Bool)? {
-        let reader = DayReader(log: log, streams: listed, calendar: calendar, opened: opened)
+        let log = log
+        let (streams, calendar, opened) = (listed, calendar, opened)
         do {
             return try await log.storage.database.read { db in
-                try reader.days(before: before, stop: stop, rows: rows, in: db)
+                try log.timelineDays(before: before, stop: stop, rows: rows, streams: streams, calendar: calendar, opened: opened, in: db)
             }
         } catch {
             logger.error("records_read_failed")
@@ -343,29 +353,4 @@ final class RecordsModel {
 struct PendingDeletion: Equatable, Sendable {
     let scope: DeletionScope
     let count: Int
-}
-
-/// Reads day pages newest first by seeking each listed stream's latest time before the oldest day
-/// read so far (records design, Timeline: Paging). Nonisolated, as it runs on a pool reader.
-private nonisolated struct DayReader: Sendable {
-    let log: EventLog
-    let streams: Set<RecordStream>
-    let calendar: Calendar
-    let opened: Set<Int64>
-
-    /// `ended` is true when no older day holds a listed record.
-    func days(before: Date, stop: Date?, rows: Int?, in db: Database) throws -> (days: [TimelineDay], ended: Bool) {
-        var days: [TimelineDay] = []
-        var count = 0
-        var before = before
-        while true {
-            guard let time = try log.latestListedTime(before: before, streams: streams, in: db) else { return (days, true) }
-            if let stop, time < stop { return (days, false) }
-            let day = try log.timelineDay(containing: time, streams: streams, calendar: calendar, in: db)
-            days.append(day)
-            before = day.interval.start
-            count += Timeline.rows(day, opened: opened).count
-            if let rows, count >= rows { return (days, false) }
-        }
-    }
 }

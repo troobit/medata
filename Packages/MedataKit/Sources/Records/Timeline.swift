@@ -157,6 +157,27 @@ extension EventLog {
         )
     }
 
+    /// Day pages before `before`, newest first, found by seeking each stream's latest time before
+    /// the oldest day read so far (records design, Timeline: Paging): every day down to `stop` where
+    /// it is given, else until they hold `rows` rows. `ended` is true when no older day holds a
+    /// record of `streams`. Call it inside one read, so every page is read at one snapshot.
+    public func timelineDays(
+        before: Date, stop: Date?, rows: Int?, streams: Set<RecordStream>, calendar: Calendar, opened: Set<Int64>, in db: Database
+    ) throws -> (days: [TimelineDay], ended: Bool) {
+        var days: [TimelineDay] = []
+        var count = 0
+        var before = before
+        while true {
+            guard let time = try latestListedTime(before: before, streams: streams, in: db) else { return (days, true) }
+            if let stop, time < stop { return (days, false) }
+            let day = try timelineDay(containing: time, streams: streams, calendar: calendar, in: db)
+            days.append(day)
+            before = day.interval.start
+            count += Timeline.rows(day, opened: opened).count
+            if let rows, count >= rows { return (days, false) }
+        }
+    }
+
     // One statement per stream, so each is answered in index order with no temporary b-tree.
     static let latestEventTimeSQL = "SELECT time FROM event WHERE type = ? AND time < ? ORDER BY time DESC LIMIT 1"
     static let latestReadingTimeSQL = "SELECT time FROM reading WHERE kind = ? AND time < ? ORDER BY time DESC LIMIT 1"

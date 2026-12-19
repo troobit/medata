@@ -24,7 +24,7 @@ How `specs/records/tasks.md` tasks 8 and 9 are built, and what is not obvious fr
 ## SchemaCatalogue
 
 - Lists every table in `sqlite_master`, including `sqlite_sequence` and `grdb_migrations` as `internal`; a test compares it with the database `Schema.all` creates. A module that adds tables adds them to both lists.
-- `sqlite_sequence` cannot be dropped (`DROP TABLE` refuses it), so the export (task 13) must skip it or empty it rather than drop every `internal` table.
+- `sqlite_sequence` cannot be dropped (`DROP TABLE` refuses it); the export empties it instead (`records-export.md`).
 - The `.all` test fills `event` and `reading` only; a module adding a `records` table should seed a row in it there.
 
 ## The page

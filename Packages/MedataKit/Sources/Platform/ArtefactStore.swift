@@ -37,6 +37,14 @@ public struct ArtefactStore: Sendable {
         try FileManager.default.removeItem(at: folder)
     }
 
+    /// Every file of the meal, for the export archive (records design, Export). A hidden name left
+    /// by an interrupted `write` is not a file of the meal.
+    public func files(meal: UUID) -> [URL] {
+        let folder = folder(meal)
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return names.filter { !$0.hasPrefix(".") }.map { folder.appending(path: $0) }
+    }
+
     /// Every meal that has a folder, for the launch sweep (records design, `FileSweep`).
     public func mealsWithFiles() -> [UUID] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: meals.path)) ?? []
