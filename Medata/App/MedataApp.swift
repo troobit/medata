@@ -1,6 +1,7 @@
 import AppIntents
 import Foundation
 import Glucose
+import LibreLinkUp
 import MedataKit
 import Navigation
 import Platform
@@ -41,6 +42,9 @@ struct MedataApp: App {
     init() {
         let log = Log(category: "app")
         Self.resetDefaultsIfAsked()
+        #if DEBUG
+        DebugSources.storeSettingsIfAsked()
+        #endif
         let developerMode = DeveloperMode()
         log.launch(stubModels: Self.stubModels, developerMode: developerMode.isOn)
 
@@ -76,7 +80,14 @@ struct MedataApp: App {
             export.sweep()
             self.export = export
             // Made here, so the snapshot is published when a reading is stored with no scene (glucose 11.2).
-            let container = SharedContainer.glucose ?? directory.appending(path: "glucose", directoryHint: .isDirectory)
+            var container = SharedContainer.glucose ?? directory.appending(path: "glucose", directoryHint: .isDirectory)
+            #if DEBUG
+            // A launch given its own data directory keeps its snapshot and request gate there too,
+            // so one UI test's requests do not close the gate for the next.
+            if ProcessInfo.processInfo.environment["MEDATA_DIRECTORY"] != nil {
+                container = directory.appending(path: "glucose", directoryHint: .isDirectory)
+            }
+            #endif
             let glucose = GlucoseService(
                 storage: storage, eventLog: eventLog, defaults: .standard, container: container,
                 reloadWidgets: { WidgetCenter.shared.reloadAllTimelines() }
@@ -129,22 +140,33 @@ struct MedataApp: App {
     /// so each works when the system launches the app in the background (glucose 4.2, 5.3, 6.4).
     private static func startSources(storage: Storage, eventLog: EventLog, glucose: GlucoseService, container: URL) -> GlucoseSources {
         let ingestor = GlucoseIngestor(storage: storage, eventLog: eventLog)
+        var health: any HealthStore = HealthKitStore()
+        var client = LibreLinkUpClient()
+        var credentials: any CredentialStore = Credentials()
+        var decoder: any SensorDecoder = PendingSensorDecoder()
+        let bluetooth = BluetoothSensorLink()
+        var link: any SensorLink = bluetooth
+        var real = true
+        #if DEBUG
+        if let fakes = DebugSources() {
+            (health, client, credentials, decoder, link, real) = (fakes.health, fakes.client, fakes.credentials, fakes.decoder, fakes.link, false)
+        }
+        #endif
         let libreLinkUp = LibreLinkUpSource(
-            ingestor: ingestor, container: container, credentials: Credentials(), scheduler: GlucoseRefresh(), defaults: .standard
+            ingestor: ingestor, client: client, container: container, credentials: credentials, scheduler: GlucoseRefresh(), defaults: .standard
         )
         // The background refresh task's handler has to be registered before launch finishes (glucose 5.3).
         GlucoseRefresh.register(libreLinkUp)
-        let link = BluetoothSensorLink()
         // A launch the system makes for the sensor has to find the central before launch finishes.
         // Otherwise the central waits for the first search or connection, which is when the
         // system asks for Bluetooth access.
-        if glucose.settings.cgmConnection == .sensor, SensorSource.isPaired(in: .standard) {
-            link.createCentral()
+        if real, glucose.settings.cgmConnection == .sensor, SensorSource.isPaired(in: .standard) {
+            bluetooth.createCentral()
         }
         let sources = GlucoseSources(
-            appleHealth: AppleHealthSource(ingestor: ingestor, health: HealthKitStore(), defaults: .standard),
+            appleHealth: AppleHealthSource(ingestor: ingestor, health: health, defaults: .standard),
             libreLinkUp: libreLinkUp,
-            sensor: SensorSource(ingestor: ingestor, link: link, decoder: PendingSensorDecoder(), credentials: Credentials(), defaults: .standard),
+            sensor: SensorSource(ingestor: ingestor, link: link, decoder: decoder, credentials: credentials, defaults: .standard),
             ingestor: ingestor, service: glucose, defaults: .standard
         )
         Task { await sources.start() }

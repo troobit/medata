@@ -18,10 +18,10 @@ How `specs/platform/tasks.md` tasks 15–18 are built, and what is not obvious f
 ## PermissionNotice
 
 - `PermissionState` (`granted`, `denied`, `undetermined`) is in `Platform`, so every owning module reports the same type; dosing's design already names it.
-- `PermissionNotice(state, receivedData:, deniedLine:)`. The denied line comes from the caller because each feature words it differently (`Camera access denied`, Bluetooth access denied …); `No data received` and `Open Settings` are fixed. Undetermined with data, and granted, show nothing.
+- `PermissionNotice(state, receivedData:, deniedLine:, noDataLine:)`. The denied line comes from the caller because each feature words it differently (`Camera access denied`, Bluetooth access denied …); `No data received` and `Open Settings` are fixed. Undetermined with data, and granted, show nothing.
 - Built from `ContentUnavailableView` with an `Open Settings` `.glass` button (recorded in `visual/components.md`). `Open Settings` opens `UIApplication.openSettingsURLString`. The notice never requests access.
 - Tests check the pure `PermissionNotice.notice(for:receivedData:deniedLine:)`. `MedataUITests/PermissionTests` resets camera, microphone, photos, Bluetooth, Health and local-network access, launches, and fails on a SpringBoard alert or anything covering Home. A temporary microphone request on Home made it fail, so it does catch a request at launch.
-- Glucose's design wants its Apple Health line to read `No readings received` (glucose 4.4) where the platform line is `No data received`; the glucose task that places the notice will need a way to pass its own line.
+- `noDataLine` lets a feature word what it has not received: Apple Health passes `No readings received` (glucose 4.4). The default is `No data received`.
 
 ## Usage strings (`Config/Medata-Info.plist`)
 

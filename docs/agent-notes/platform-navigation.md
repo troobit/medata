@@ -9,7 +9,7 @@ How `specs/platform/tasks.md` tasks 5–8 fit together, and what is not obvious 
 - `Medata/App/MedataApp.swift`: holds the one `AppRouter` as the static `MedataApp.router`, registers it with `AppDependencyManager`, puts it in the environment, handles `onOpenURL`. Quick actions and intents: `platform-launchers.md`.
 - `Medata/App/RootTabs.swift`: the tab bar, the capture cover and the entry sheet.
 - `Medata/Shared/Components/PageSheet.swift`: `.pageSheet(_:isPresented:content:)`, for a page's own sheets.
-- `Medata/Pages/<Name>/<Name>Page.swift`: one page per tab or surface. Each empty page shows its name with accessibility identifier `<Name>Page`. The entry sheet is built (`records-entry.md`); its form's `List` carries `EntryPage.<mode>` (`intake`, `insulin` …). Settings is built (`platform-settings.md`); its identifier is on its `List`, a collection view. The UI tests rely on these identifiers and find a page with `app.descendants(matching: .any)["<Name>Page"]` where it may not be a static text.
+- `Medata/Pages/<Name>/<Name>Page.swift`: one page per tab or surface. Each empty page shows its name with accessibility identifier `<Name>Page`. Home is built (`glucose-surfaces.md`); its identifier is on a container. The entry sheet is built (`records-entry.md`); its form's `List` carries `EntryPage.<mode>` (`intake`, `insulin` …). Settings is built (`platform-settings.md`); its identifier is on its `List`, a collection view. The UI tests rely on these identifiers and find a page with `app.descendants(matching: .any)["<Name>Page"]` where it may not be a static text.
 
 ## AppRouter
 
@@ -37,7 +37,7 @@ How `specs/platform/tasks.md` tasks 5–8 fit together, and what is not obvious 
 - `XCUIApplication.open(url)` relaunches the app with the URL: it is a cold start every time. To hand a link to the running app, use `XCUIDevice.shared.system.open(url)`; it shows no confirmation for the `medata` scheme. `LinkTests` checks the app kept its tab across a chain of such links.
 - A swipe on a small label inside a sheet does not dismiss it. Drag from 15 % to 98 % of the screen height with `press(forDuration:thenDragTo:)`.
 - The dark test sets `XCUIDevice.shared.appearance = .light` and checks the screenshot's mean brightness is below 0.3 (about 0.99 without `.preferredColorScheme(.dark)`).
-- `.pageSheet` has no UI test yet: no page presents a sheet until the owning specs fill their pages.
+- `.pageSheet` is exercised by the Records editor and by Glucose settings' two sheets.
 - `MedataUITests/Destinations.swift` has `Shown` and `XCUIApplication.expect(_:after:)` / `close(_:)`, shared by `LinkTests` and `QuickActionTests`.
 
 ## Simulators shared between worktrees

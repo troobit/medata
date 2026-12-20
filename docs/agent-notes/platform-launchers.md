@@ -9,7 +9,7 @@ How `specs/platform/tasks.md` task 21 is built, and what is not obvious from the
 - `Medata/App/MedataShortcuts.swift`: the `AppShortcutsProvider` (Capture, Log dose).
 - `Medata/App/SceneDelegate.swift`: `AppDelegate` (named by `@UIApplicationDelegateAdaptor` in `MedataApp`) returns a scene configuration whose `delegateClass` is `SceneDelegate`, which opens quick actions.
 - `Config/Medata-Info.plist`: `UIApplicationShortcutItems`; each item's type is a `Launcher` raw value.
-- `MedataWidgets/`: `MedataWidgetsBundle` (`@main`) and `LauncherControls.swift` (`CaptureControl`, `LogDoseControl`).
+- `MedataWidgets/`: `MedataWidgetsBundle` (`@main`) and `LauncherControls.swift` (`CaptureControl`, `LogDoseControl`), and the glucose widgets (`glucose-surfaces.md`).
 
 ## Intents
 
@@ -31,7 +31,7 @@ How `specs/platform/tasks.md` task 21 is built, and what is not obvious from the
 
 ## MedataWidgets target
 
-- Links the `Launchers`, `WidgetShared`, `LibreLinkUp` and `Platform` products, and nothing that reaches `Storage`.
+- Links the `Launchers`, `WidgetShared`, `LibreLinkUp`, `Platform` and `Tokens` products, and nothing that reaches `Storage`.
 - Hand-written in `project.pbxproj` with the same fixed IDs: target `…0104`, product `…0204`, synchronised group `…0404`, phases `…0514` Sources, `…0524` Frameworks, `…0534` Resources, `…0545` Stamp, `…0546` Lint, app's embed phase `…0551`, `Launchers` product `…0602`, dependency `…0703`/`…0713`, configurations `…0805`/`…0851`/`…0852`.
 - Phases: Stamp then Lint, then Sources, Frameworks, Resources. Info.plist preprocessing with the stamp header, as in the app; `MedataBuildStamp` is in `Config/MedataWidgets-Info.plist`. Lint runs the same whole-tree SwiftLint as the app's phase.
 - Default actor isolation is `MainActor`, as in the app. Entitlements in `Config/MedataWidgets.entitlements` are the app's (App Group, Keychain access group); check with `plutil -p` on `MedataWidgets.appex-Simulated.xcent` in DerivedData.

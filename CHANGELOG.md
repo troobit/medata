@@ -4,6 +4,19 @@
 
 ### Added
 
+- Home: the current glucose in its status colour with its trend arrow, provenance and age, worked out again each minute, and `—` alone with no reading; a tap selects the Graph. Below it a 2 × 2 grid, `Carbs`, `Insulin`, `Glucose` and `Activity`, each opening the entry sheet in that mode, and empty slots for dosing and developer mode (glucose 10.1–10.7).
+- `GlucoseValueText`, the glucose value in its status colour, used by Home and by each glucose row in Records; a changed target range recolours both (glucose 9.2, 9.4, 9.6).
+- Glucose settings: the `cgm` connection choice, Apple Health, LibreLinkUp and the sensor each with its state, reason, last reading time and one connect or disconnect action, LibreLinkUp's last fetch, the Apple Health writers as `cgm` or `bgl`, the hold window, the target range and the count of disputed readings. The states follow the sources while the page shows, and the sensor's state is worked out again every 10 seconds (glucose 12.1–12.4).
+- The LibreLinkUp sign-in sheet, which closes on success and says why otherwise, and the sensor pairing sheet, which lists sensors as they are found and ends the search when it closes (glucose 5.1, 5.2, 6.1).
+- `GlucoseWidget` (Lock Screen circular and rectangular, Home Screen small) and `GlucoseChartWidget` (Lock Screen rectangular with the last 3 hours of `cgm` readings as a line), built from the app's snapshot. While LibreLinkUp is selected a timeline build fetches under the shared gate, keeps the points for the app and shows them. Each layout has the refresh control, the small layout has `Carbs`, `Insulin` and `Capture`, and the value takes its status colour only in full colour (glucose 9.4, 9.5, 11.1–11.7).
+- `RefreshGlucoseIntent`, which refreshes a widget in place without opening the app (glucose 11.6).
+- `GlucoseDisplay.trend` and `trendName`, the name VoiceOver reads for the trend arrow.
+- `GlucoseSources.healthWriters()` and `setProvenance(_:ofHealthWriter:)` for Glucose settings.
+- `PermissionNotice` takes the line for what a feature has not received; Apple Health's is `No readings received` (glucose 4.4).
+- The copy and states of Home, Glucose settings and the glucose widget in `specs/platform/visual/pages/`.
+- Debug-only fake sources (`MEDATA_FAKE_SOURCES`), stored glucose settings (`MEDATA_GLUCOSE_SETTINGS`) and the `home` and `disputed` seeds for the UI tests.
+- UI tests for Home and Glucose settings, and unit tests for the value's colour, the widget timeline builder and the rendered widget layouts. The unit-test target compiles the widget sources.
+
 - `GlucoseSources`: the three sources and the `cgm` connection choice. At launch and at every app open, Apple Health reads when it is connected and the selected one of LibreLinkUp and the sensor reads when it is set up; the other shows `Not selected` and keeps its credentials or pairing. Changing the connection stops the one that loses the selection, exempts the next delivery and starts the other, and nothing a source does or fails at changes the selection. Each source's status is followed in its own task (glucose 3.1, 3.5, 5.3, 5.8, 6.4, 7.2).
 - The app makes the ingestor, the three sources and `GlucoseSources` at launch and starts the sources, so each works on a background launch; with no database none is started. The sensor's Bluetooth central is created at launch when a sensor is paired and selected. Apple Health is read again when the phone is unlocked (glucose 4.3, 6.4).
 - Package tests for `GlucoseSources` over the three sources and their fakes.
@@ -129,6 +142,9 @@
 
 ### Changed
 
+- The widget extension links `Tokens` for the status colours.
+- A launch given its own data directory keeps the glucose snapshot and request gate there.
+
 - `make test` gives each app test 180 seconds and runs a failed test once more, so a UI test that stops at XCTest's idle wait costs three minutes and a retry, not the run. `docs/agent-notes/platform-build.md` (Test limits) records the failure and where the limits depart from good practice.
 - The specs and agent notes no longer point at `specs/tasks.md` or `specs/_source/`. The open question on dosing 15.3 (the best default time for carbohydrate entered after a low) is stated in the dosing design's Not yet designed table with what closes it, and task 17.2 and decision Q43 point there. The glucose design names the earlier Libre 3+ work on the `research` branch as the sensor work's starting point.
 - `.gitignore` ignores `Medata.xcodeproj/project.xcworkspace`, the workspace Xcode regenerates, in place of two rules that matched nothing (`MeData/MeData.xcodeproj/project.xcworkspace/`) or repeated `xcuserdata/` (`*.xcworkspace/xcuserdata/`).
@@ -157,6 +173,10 @@
 - The six designs are approved as a set.
 - The six task lists are approved.
 
+
+### Fixed
+
+- LibreLinkUp selected again inside the request interval kept showing `Not selected` until its next fetch; it now publishes its state when it starts (glucose 5.8).
 
 ### Removed
 

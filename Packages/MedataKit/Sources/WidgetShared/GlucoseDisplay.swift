@@ -13,8 +13,8 @@ public struct GlucoseDisplay: Sendable, Equatable {
     /// When the reading was taken. The surface draws the age from it, so the age moves without a
     /// new display (8.4, 11.4).
     public let time: Date?
-    /// The SF Symbol of the trend; nil when the trend is absent (8.6).
-    public let trendSymbol: String?
+    /// Nil when the trend is absent (8.6).
+    public let trend: Trend?
     /// Decides the value's colour and nothing else (9.4, 9.6).
     public let status: GlucoseStatus?
 
@@ -23,15 +23,33 @@ public struct GlucoseDisplay: Sendable, Equatable {
             value = Self.noReading
             provenance = nil
             time = nil
-            trendSymbol = nil
+            trend = nil
             status = nil
             return
         }
         value = String(format: "%.1f", current.point.mmol)
         provenance = current.point.provenance.rawValue
         time = current.point.time
-        trendSymbol = current.trend.map(Self.symbol(for:))
+        trend = current.trend
         status = GlucoseRules.status(current.point.mmol, in: target)
+    }
+
+    /// The SF Symbol of the trend; nil when the trend is absent.
+    public var trendSymbol: String? { trend.map(Self.symbol(for:)) }
+
+    /// What VoiceOver reads for the trend arrow, which has no words of its own: the state's name in 8.6.
+    public var trendName: String? { trend.map(Self.name(for:)) }
+
+    public static func name(for trend: Trend) -> String {
+        switch trend {
+        case .fallingFast: "Falling fast"
+        case .falling: "Falling"
+        case .fallingSlowly: "Falling slowly"
+        case .steady: "Steady"
+        case .risingSlowly: "Rising slowly"
+        case .rising: "Rising"
+        case .risingFast: "Rising fast"
+        }
     }
 
     /// The one table of trend symbols, the same on Home, Glucose settings and the widgets (8.6).

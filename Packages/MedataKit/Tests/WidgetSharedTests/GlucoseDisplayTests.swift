@@ -60,3 +60,17 @@ struct GlucoseDisplayTests {
         #expect(GlucoseDisplay(CurrentGlucose(point: cgm(6.0, at: base), trend: nil), target: target).trendSymbol == nil)
     }
 }
+
+/// The arrow has no words, so VoiceOver reads the state's name from requirement 8.6.
+struct GlucoseDisplayTrendNameTests {
+    @Test func eachTrendStateHasItsNameAndAnAbsentTrendHasNone() {
+        let names = Trend.allCases.map(GlucoseDisplay.name(for:))
+        #expect(names == ["Falling fast", "Falling", "Falling slowly", "Steady", "Rising slowly", "Rising", "Rising fast"])
+
+        let point = GlucosePoint(time: Date(timeIntervalSince1970: 1_800_000_000), mmol: 6.0, provenance: .cgm, seq: 1)
+        let target = TargetRange(lower: 3.9, upper: 10.0)
+        #expect(GlucoseDisplay(CurrentGlucose(point: point, trend: .rising), target: target).trendName == "Rising")
+        #expect(GlucoseDisplay(CurrentGlucose(point: point, trend: nil), target: target).trendName == nil)
+        #expect(GlucoseDisplay(nil, target: target).trendName == nil)
+    }
+}

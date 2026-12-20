@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import Platform
+import WidgetShared
 
 /// The three sources and the `cgm` connection choice (glucose design, Sources). Of LibreLinkUp and
 /// the sensor only the selected one reads; Apple Health reads whenever it is connected (3.1). The
@@ -89,6 +90,30 @@ public final class GlucoseSources {
             log.error("exemption_not_set", .code("\(error.domain).\(error.code)"))
         }
         await selected.start()
+    }
+
+    // MARK: Apple Health writers (4.5)
+
+    /// Every app or device whose Apple Health samples have been read, by name; none when they
+    /// cannot be read.
+    public func healthWriters() -> [HealthWriter] {
+        do {
+            return try ingestor.healthWriters()
+        } catch {
+            let error = error as NSError
+            log.error("writers_not_read", .code("\(error.domain).\(error.code)"))
+            return []
+        }
+    }
+
+    /// What a writer's samples are stored as from now on; stored readings stay as they are.
+    public func setProvenance(_ provenance: Provenance, ofHealthWriter bundleID: String) {
+        do {
+            try ingestor.setProvenance(provenance, ofHealthWriter: bundleID)
+        } catch {
+            let error = error as NSError
+            log.error("writer_not_set", .code("\(error.domain).\(error.code)"))
+        }
     }
 
     private var selected: any GlucoseSource {

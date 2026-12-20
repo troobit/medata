@@ -21,12 +21,15 @@ struct PermissionNotice: View {
     @Environment(\.openURL) private var openURL
 
     /// `receivedData` is whether the feature has ever received data; `deniedLine` names the
-    /// feature, as `Camera access denied`.
-    init(_ state: PermissionState, receivedData: Bool, deniedLine: String) {
-        notice = Self.notice(for: state, receivedData: receivedData, deniedLine: deniedLine)
+    /// feature, as `Camera access denied`. `noDataLine` is for a feature that words what it has
+    /// not received, as Apple Health's `No readings received` (glucose 4.4).
+    init(_ state: PermissionState, receivedData: Bool, deniedLine: String, noDataLine: String = PermissionNotice.noDataLine) {
+        notice = Self.notice(for: state, receivedData: receivedData, deniedLine: deniedLine, noDataLine: noDataLine)
     }
 
-    static func notice(for state: PermissionState, receivedData: Bool, deniedLine: String) -> Notice? {
+    static func notice(
+        for state: PermissionState, receivedData: Bool, deniedLine: String, noDataLine: String = PermissionNotice.noDataLine
+    ) -> Notice? {
         switch state {
         case .denied: Notice(line: deniedLine, opensSettings: true)
         case .undetermined where !receivedData: Notice(line: noDataLine, opensSettings: false)

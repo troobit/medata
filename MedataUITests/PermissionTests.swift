@@ -15,7 +15,7 @@ final class PermissionTests: XCTestCase {
         }
         app.launch()
 
-        let home = app.staticTexts["HomePage"]
+        let home = app.descendants(matching: .any)["HomePage"]
         XCTAssertTrue(home.waitForExistence(timeout: 10))
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         XCTAssertFalse(springboard.alerts.firstMatch.waitForExistence(timeout: 3), "no system permission alert")

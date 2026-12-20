@@ -322,11 +322,11 @@ references:
 
 ## Surfaces
 
-- [ ] 16. Home and the glucose value element <!-- id:51ldd7i -->
+- [x] 16. Home and the glucose value element <!-- id:51ldd7i -->
   - Blocked-by: 51ldd6q (Glucose settings and the glucose service)
   - Stream: 1
   - Requirements: [1.5](requirements.md#1.5), [8.3](requirements.md#8.3), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.4](requirements.md#9.4), [9.6](requirements.md#9.6), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7)
-  - [ ] 16.1. Write tests for `GlucoseValueText` and UI tests for Home <!-- id:51ldd7j -->
+  - [x] 16.1. Write tests for `GlucoseValueText` and UI tests for Home <!-- id:51ldd7j -->
     - `GlucoseValueText` takes `glucoseLow`, `glucoseInRange` or `glucoseHigh` from `Tokens` by the display's status, for a reading of any age, and adds no glyph or label.
     - UI, on the stub build with a seeded database: with no reading, `—` and the grid only; with a reading, value, age, provenance and arrow; each of the four grid buttons opens its entry mode; tapping the value selects the Graph tab.
     - Home shows no chart, total, source state or summary. A changed target range recolours the value with no further action.
@@ -334,7 +334,7 @@ references:
     - Blocked-by: 51ldd6q (Glucose settings and the glucose service)
     - Stream: 1
     - Requirements: [1.5](requirements.md#1.5), [8.3](requirements.md#8.3), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.4](requirements.md#9.4), [9.6](requirements.md#9.6), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7)
-  - [ ] 16.2. Implement `Pages/Home/` and `Shared/Components/GlucoseValueText` <!-- id:51ldd7k -->
+  - [x] 16.2. Implement `Pages/Home/` and `Shared/Components/GlucoseValueText` <!-- id:51ldd7k -->
     - `HomePage`, top to bottom: the glucose header from `GlucoseDisplay`, as the topmost and largest content; a slot for the views dosing's design supplies, empty until dosing; the 2 × 2 grid `Carbs`, `Insulin`, `Glucose`, `Activity` calling `router.open(.entry(.intake))`, `.entry(.insulin)`, `.entry(.glucose)`, `.entry(.activity)`; a developer-mode slot, empty unless `DeveloperMode.isOn`.
     - The header is wrapped in `TimelineView(.everyMinute)`; each tick calls `service.current(at:)` with the tick's date. It is a button calling `router.select(.graph)`.
     - The app passes `GlucoseValueText` to Records' `RecordRow` through the closure records left for the status-colour element.
@@ -342,11 +342,11 @@ references:
     - Stream: 1
     - Requirements: [1.5](requirements.md#1.5), [8.3](requirements.md#8.3), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.4](requirements.md#9.4), [9.6](requirements.md#9.6), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7)
 
-- [ ] 17. Glucose settings, the sign-in sheet and the pairing sheet <!-- id:51ldd7l -->
+- [x] 17. Glucose settings, the sign-in sheet and the pairing sheet <!-- id:51ldd7l -->
   - Blocked-by: 51ldd7f (Source selection and app wiring), 51ldd7i (Home and the glucose value element)
   - Stream: 1
   - Requirements: [2.3](requirements.md#2.3), [3.2](requirements.md#3.2), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.8](requirements.md#5.8), [6.1](requirements.md#6.1), [6.6](requirements.md#6.6), [8.2](requirements.md#8.2), [9.2](requirements.md#9.2), [12.1](requirements.md#12.1), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4)
-  - [ ] 17.1. Write UI tests for Glucose settings and its two sheets <!-- id:51ldd7m -->
+  - [x] 17.1. Write UI tests for Glucose settings and its two sheets <!-- id:51ldd7m -->
     - On the stub build with fake sources: the form holds the `cgm` connection picker, Apple Health, LibreLinkUp, Sensor, Apple Health writers, the hold window, the target range and the disputed count, and no other section or copy.
     - Each source section shows its state, its last reading time and one connect or disconnect action; LibreLinkUp adds its last successful fetch; a not-working state shows its reason.
     - The hold window steps from 5 to 30 by 5; the target bounds keep to 3.0 to 6.0 and 6.1 to 15.0; the disputed count follows a seeded database.
@@ -356,7 +356,7 @@ references:
     - Blocked-by: 51ldd7f (Source selection and app wiring), 51ldd7i (Home and the glucose value element)
     - Stream: 1
     - Requirements: [2.3](requirements.md#2.3), [3.2](requirements.md#3.2), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.8](requirements.md#5.8), [6.1](requirements.md#6.1), [6.6](requirements.md#6.6), [8.2](requirements.md#8.2), [9.2](requirements.md#9.2), [12.1](requirements.md#12.1), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4)
-  - [ ] 17.2. Implement `Pages/Settings/Glucose`, `Glucose/LibreLinkUpSignIn` and `Glucose/SensorPairing` <!-- id:51ldd7n -->
+  - [x] 17.2. Implement `Pages/Settings/Glucose`, `Glucose/LibreLinkUpSignIn` and `Glucose/SensorPairing` <!-- id:51ldd7n -->
     - One `Form` reading `GlucoseSources.status` and `GlucoseService`. The picker calls `GlucoseSources.select`.
     - The sensor section evaluates `SensorState.derive` inside a `TimelineView` ticking every 10 seconds. Bluetooth access denied and Apple Health's `noReadingsReceived` are shown through `PermissionNotice`.
     - The sign-in sheet passes its fields to `libreLinkUp.connect(email:password:)` and keeps neither. The pairing sheet calls `sensor.startPairing()` and `sensor.confirm(_:)`.
@@ -365,11 +365,11 @@ references:
     - Stream: 1
     - Requirements: [2.3](requirements.md#2.3), [3.2](requirements.md#3.2), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.8](requirements.md#5.8), [6.1](requirements.md#6.1), [6.6](requirements.md#6.6), [8.2](requirements.md#8.2), [9.2](requirements.md#9.2), [12.1](requirements.md#12.1), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4)
 
-- [ ] 18. Glucose widgets <!-- id:51ldd7o -->
+- [x] 18. Glucose widgets <!-- id:51ldd7o -->
   - Blocked-by: 51ldd6h (Glucose display and the widget timeline plan), 51ldd73 (LibreLinkUp fetcher and the widget-fetched file), 51ldd7i (Home and the glucose value element)
   - Stream: 1
   - Requirements: [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.7](requirements.md#11.7)
-  - [ ] 18.1. Write tests for `GlucoseTimelineProvider` and snapshot tests of the layouts <!-- id:51ldd7p -->
+  - [x] 18.1. Write tests for `GlucoseTimelineProvider` and snapshot tests of the layouts <!-- id:51ldd7p -->
     - Provider, with a stub fetcher and a temporary container: it reads `snapshot.json`; only when `libreLinkUpSelected` does it call `fetch()`, write the points to `widget-fetched.json` and merge; a failed or refused fetch leaves the entries as the snapshot alone gives them.
     - The reload policy is `.after(gate.nextOpening)` while LibreLinkUp is selected and `.atEnd` otherwise. With no snapshot the entry is `—`.
     - The provider reads only `libreLinkUpSession` from `Credentials`, and makes no request but the fetcher's.
@@ -377,7 +377,7 @@ references:
     - Blocked-by: 51ldd6h (Glucose display and the widget timeline plan), 51ldd73 (LibreLinkUp fetcher and the widget-fetched file), 51ldd7i (Home and the glucose value element)
     - Stream: 1
     - Requirements: [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.7](requirements.md#11.7)
-  - [ ] 18.2. Implement `GlucoseWidget`, `GlucoseChartWidget`, `GlucoseTimelineProvider` and `RefreshGlucoseIntent` in `MedataWidgets` <!-- id:51ldd7q -->
+  - [x] 18.2. Implement `GlucoseWidget`, `GlucoseChartWidget`, `GlucoseTimelineProvider` and `RefreshGlucoseIntent` in `MedataWidgets` <!-- id:51ldd7q -->
     - `GlucoseWidget`, kind `rtob.MeData.widget.glucose`, families `accessoryCircular`, `accessoryRectangular` and `systemSmall`; `GlucoseChartWidget`, kind `rtob.MeData.widget.glucose.chart`, family `accessoryRectangular`, drawing the `cgm` points of the 3 hours before the entry as a line.
     - One entry type carrying a `GlucoseDisplay`; entries come from `TimelinePlan`. The age is the system's self-updating relative date text from the reading time.
     - Refresh control: `Button(intent: RefreshGlucoseIntent())` labelled with `Image(systemName: "arrow.clockwise")` only; in `accessoryCircular` the button wraps the whole content. The intent runs in the extension and returns at once.

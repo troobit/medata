@@ -19,7 +19,7 @@ The LibreLinkUp client is the platform's `LibreLinkUp` module, so that the widge
 | `Glucose` | Schema, ingestor, the source protocol and the three sources, source selection, settings, the glucose service that derives and publishes | `Platform`, `Records`, `WidgetShared`, `LibreLinkUp` | app |
 
 - `WidgetShared` imports Foundation only. Its tests need no database, network or simulator.
-- The widget extension links `Platform` for `Credentials` and `Log` only. It never constructs `Storage`.
+- The widget extension links `Platform` for `Credentials` and `Log` only, and `Tokens` for the status colours. It never constructs `Storage`.
 - Network requests are made only in `LibreLinkUp`. `Glucose` itself imports no networking API.
 - `HealthKit` and `CoreBluetooth` are imported only in `Glucose`, each in one file, behind a protocol so the rest compiles and tests on macOS.
 
@@ -573,4 +573,4 @@ Checked on the phone once the app is built:
 - 6.8: how the sensor signals the end of its life; waits on the capture.
 - 6.10: whether the vendor's app keeps receiving once Medata is paired; waits on the capture and a device check with both apps installed.
 - 6.3: that decode and ingest fit the Bluetooth background wake on the reference device; waits on the decoder.
-- The failure copy for each read failure, and Home, Glucose settings and widget pages in [platform/visual/](../platform/visual/MASTER.md); the builder writes the lines and lists them for review.
+- 6.7: the failure copy for each sensor read failure beyond the two in [visual/pages/glucose-settings.md](../platform/visual/pages/glucose-settings.md); waits on the capture.

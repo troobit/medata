@@ -14,6 +14,7 @@ How `specs/glucose/tasks.md` task 15 is built, and what is not obvious from the 
 - `sceneBecameActive()` is `start()`. Each source's `start()` already does what the schedule table gives an app open: Apple Health reads from its anchor, LibreLinkUp drains the widget-fetched file and fetches if the gate is open, the sensor connects only when no connection is being followed. On a foreground launch both run; the second finds the gate closed and the connection pending.
 - The source that is not selected is not called at launch. Its `Not selected` state comes from its own `status`, which reads the selection.
 - No failure path calls `select`, which is all that keeps the selection the user's (5.8).
+- `healthWriters()` and `setProvenance(_:ofHealthWriter:)` pass Glucose settings through to the ingestor; a failure is logged and gives no writers.
 
 ## App
 

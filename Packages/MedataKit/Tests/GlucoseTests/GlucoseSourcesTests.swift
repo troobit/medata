@@ -235,6 +235,23 @@ final class GlucoseSourcesTests {
         #expect(link.connects.count == 1)
     }
 
+    /// Selected again inside the request interval, LibreLinkUp cannot fetch yet; it still stops
+    /// saying `Not selected` at once (5.8).
+    @Test func libreLinkUpSelectedAgainWithTheGateClosedIsNoLongerNotSelected() async throws {
+        try everySourceIsSetUp(selected: .libreLinkUp)
+        transport.queue(Recorded.graph)
+        let sources = sources()
+        await sources.start()
+        try await eventually { self.state(.libreLinkUp, of: sources) == .working }
+        await sources.select(.sensor)
+        try await eventually { self.state(.libreLinkUp, of: sources) == .notSelected }
+
+        await sources.select(.libreLinkUp)
+
+        try await eventually { self.state(.libreLinkUp, of: sources) == .working }
+        #expect(graphRequests == 1)
+    }
+
     @Test func theFirstDeliveryAfterAChangeIsExempt() async throws {
         try everySourceIsSetUp(selected: .sensor)
         // The sensor delivered through a time after everything LibreLinkUp will return.
@@ -247,6 +264,24 @@ final class GlucoseSourcesTests {
 
         try await eventually { try self.database.readings().count == 4 }
         #expect(try !database.state().exemptNextDelivery)
+    }
+
+    /// Glucose settings lists the writers and sets each one's provenance through here (4.5).
+    @Test func aWritersProvenanceIsListedAndSet() throws {
+        let sources = sources()
+        #expect(sources.healthWriters().isEmpty)
+        _ = try database.ingestor.ingest(Delivery(source: .appleHealth, readings: [], healthWriters: [
+            HealthWriter(bundleID: "b.meter", name: "Meter", provenance: .cgm),
+            HealthWriter(bundleID: "a.sensor", name: "Sensor app", provenance: .cgm),
+        ]))
+        #expect(sources.healthWriters().map(\.name) == ["Meter", "Sensor app"])
+
+        sources.setProvenance(.bgl, ofHealthWriter: "b.meter")
+
+        #expect(sources.healthWriters() == [
+            HealthWriter(bundleID: "b.meter", name: "Meter", provenance: .bgl),
+            HealthWriter(bundleID: "a.sensor", name: "Sensor app", provenance: .cgm),
+        ])
     }
 
     @Test func selectingAConnectionThatIsNotSetUpStartsNothing() async throws {

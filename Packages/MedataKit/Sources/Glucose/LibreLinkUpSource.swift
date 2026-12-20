@@ -139,7 +139,10 @@ public actor LibreLinkUpSource: GlucoseSource {
     /// time it opens. Called at launch and at every app open; does nothing unless LibreLinkUp is
     /// connected and is the selected `cgm` connection (5.3, 5.8).
     public func start() async {
-        guard reads else { return publish() }
+        // Published before the fetch too: selected again with the gate closed, nothing is fetched
+        // for up to an interval, and the state must stop saying `Not selected` meanwhile (5.8).
+        publish()
+        guard reads else { return }
         let epoch = epoch
         if schedule == nil {
             schedule = Task {

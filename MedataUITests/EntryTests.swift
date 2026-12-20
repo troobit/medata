@@ -26,7 +26,8 @@ final class EntryTests: XCTestCase {
         let app = try launch("insulin")
         for (title, mode) in [("Glucose", "glucose"), ("Activity", "activity"), ("Carbohydrate", "intake"), ("Insulin", "insulin")] {
             app.buttons["EntryModeMenu"].tap()
-            app.buttons[title].tap()
+            // Home, behind the sheet, has buttons with the same titles.
+            app.buttons.matching(NSPredicate(format: "label == %@ AND NOT identifier BEGINSWITH 'HomeEntry.'", title)).firstMatch.tap()
             XCTAssertTrue(app.entryPage(mode).waitForExistence(timeout: 5), title)
             XCTAssertEqual(app.buttons["EntryModeMenu"].label, title)
         }
@@ -179,7 +180,7 @@ final class EntryTests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["MEDATA_RESET_DEFAULTS"] = "1"
         app.launch()
-        XCTAssertTrue(app.staticTexts["HomePage"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["HomePage"].waitForExistence(timeout: 10))
         try open(mode, in: app)
         XCTAssertTrue(app.entryPage.waitForExistence(timeout: 5), mode)
         return app
