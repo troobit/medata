@@ -564,7 +564,7 @@ Checked on the phone once the app is built:
 
 ## Not yet designed
 
-- 6.2, 6.3: the sensor's services, characteristics, session exchange, decryption and frame layout, which are the `SensorDecoder` conformer; waits on the developer's traffic capture of a Libre 3+ and on the written instruction and process for decrypting it.
+- 6.2, 6.3: the sensor's services, characteristics, session exchange, decryption and frame layout, which are the `SensorDecoder` conformer; waits on the developer's traffic capture of a Libre 3+ and on the written instruction and process for decrypting it. The work starts from what is on the `research` branch, not from nothing: `specs/data/cgm-direct/`, `docs/agent-notes/libre3-direct-ble.md` and `docs/research/libre-rea.md`. Where those say on-device decryption is blocked, it is not.
 - 6.1: whether pairing needs a step beyond the Bluetooth search (activation or a scan of the sensor), and what `sensorPairing` holds; waits on the capture.
 - 6.1: the announced name the search matches for a Libre 3+; waits on the capture.
 - 1.1 for the sensor: how the sensor's own clock maps to the time a reading was taken; waits on the capture.

@@ -394,7 +394,7 @@ references:
     - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.4](requirements.md#15.4)
   - [ ] 17.2. Implement `Lows.swift` <!-- id:dszapbd -->
     - `Lows.find(readings:carbohydrate:dismissals:now:)`, pure, and the `noeat` store over `low_dismissal`.
-    - `entryTime` is set in this one place; the open ledger item on the best default time changes it here.
+    - `entryTime` is set in this one place; the open question on the best default time (design, Not yet designed, 15.3) changes it here.
     - Blocked-by: dszapbc (Write tests for `Lows.find` and the `noeat` store)
     - Stream: 1
     - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.4](requirements.md#15.4)

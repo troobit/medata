@@ -605,7 +605,7 @@ Checked on the phone once the app is built:
 
 | Criterion | What is open | What the design does until it closes |
 | --- | --- | --- |
-| 15.3 | The default time for carbohydrate entered from the low line rests on the open ledger item for dosing in [tasks.md](../tasks.md). | `UnansweredLow.entryTime` is the low's first reading, as 15.3 says, and is set in one place. |
+| 15.3 | Whether the low's first reading is the best default time for carbohydrate entered from the low line, against its lowest reading or some minutes before glucose turns up, is not settled from published evidence ([decision Q43](decision_log.md)). It closes when the source is recorded in [references.md](../../docs/references.md) and 15.3 cites it, changed if the evidence differs. | `UnansweredLow.entryTime` is the low's first reading, as 15.3 says, and is set in one place. |
 | 12.3 | Where an occurrence ends because the next comes due while the app is not running, iOS gives no way to remove its delivered notifications until the app next runs. | They are removed at the next launch of any kind; `Log` on one writes nothing. |
 | 12.8 with [platform 3.4](../platform/requirements.md#3.4) | iOS shows no purpose line on the notification permission request. | The request is made at first switch-on with the system's own wording. |
 | 14.1 | A usual-meal window whose end is earlier than its start. | The window runs through midnight. |

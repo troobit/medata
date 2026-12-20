@@ -105,6 +105,7 @@
 
 ### Changed
 
+- The specs and agent notes no longer point at `specs/tasks.md` or `specs/_source/`. The open question on dosing 15.3 (the best default time for carbohydrate entered after a low) is stated in the dosing design's Not yet designed table with what closes it, and task 17.2 and decision Q43 point there. The glucose design names the earlier Libre 3+ work on the `research` branch as the sensor work's starting point.
 - `.gitignore` ignores `Medata.xcodeproj/project.xcworkspace`, the workspace Xcode regenerates, in place of two rules that matched nothing (`MeData/MeData.xcodeproj/project.xcworkspace/`) or repeated `xcuserdata/` (`*.xcworkspace/xcuserdata/`).
 - `GraphSeries.build` takes the target range as an optional, since the app has none to give until glucose is built; the automatic axis then follows the readings alone (records design, Graph).
 - The UI tests' `close` waits for a sheet's Close button to stop moving before it taps it. A tap made while the sheet was still sliding in from a cold start left the sheet open.
