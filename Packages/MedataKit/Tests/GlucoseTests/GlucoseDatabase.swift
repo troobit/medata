@@ -14,11 +14,13 @@ final class GlucoseDatabase {
     let storage: Storage
     let log: EventLog
     let ingestor: GlucoseIngestor
+    /// The `glucose` log lines of the ingestor, and of any source a test builds with `lines.log`.
+    let lines = LogLines()
 
     init() throws {
         storage = try Storage(directory: directory, schema: [EventLog.schema, GlucoseSchema.create])
         log = EventLog(storage: storage, zone: { Self.zone })
-        ingestor = GlucoseIngestor(storage: storage, eventLog: log)
+        ingestor = GlucoseIngestor(storage: storage, eventLog: log, log: lines.log)
     }
 
     deinit {

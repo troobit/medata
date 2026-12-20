@@ -21,7 +21,7 @@ public actor AppleHealthSource: GlucoseSource {
     private let store: any HealthStore
     private let ingestor: GlucoseIngestor
     private let stored: SourceDefaults
-    private let log = Log(category: "glucose")
+    private let log: Log
     private let notifications: NotificationCenter
     private var observation: (any HealthObservation)?
     /// The observer for `protectedDataAvailable`, while the observer query runs.
@@ -37,10 +37,14 @@ public actor AppleHealthSource: GlucoseSource {
     private var lastReadingAt: Date?
 
     /// `notifications` is where the system posts `protectedDataAvailable`.
-    public init(store: any HealthStore, ingestor: GlucoseIngestor, defaults: UserDefaults = .standard, notifications: NotificationCenter = .default) {
+    public init(
+        store: any HealthStore, ingestor: GlucoseIngestor, defaults: UserDefaults = .standard, notifications: NotificationCenter = .default,
+        log: Log = Log(category: "glucose")
+    ) {
         self.store = store
         self.ingestor = ingestor
         self.notifications = notifications
+        self.log = log
         let stored = SourceDefaults(.appleHealth, defaults: defaults)
         self.stored = stored
         if stored.connected, let last = stored.status {
@@ -81,7 +85,7 @@ public actor AppleHealthSource: GlucoseSource {
         failure = nil
         lastReadingAt = nil
         publish()
-        await start()
+        await start(.connect)
     }
 
     /// Stops reading, then clears the connected flag and the anchor. Writers and readings stay (3.4).
@@ -113,9 +117,15 @@ public actor AppleHealthSource: GlucoseSource {
 
     // MARK: GlucoseSource
 
-    /// Runs the observer query and background delivery when connected, and reads again when the
-    /// phone is unlocked; then reads. Called at launch and at every app open (4.2, 4.3).
+    /// `start(.appOpen)`.
     public func start() async {
+        await start(.appOpen)
+    }
+
+    /// Runs the observer query and background delivery when connected, and reads again when the
+    /// phone is unlocked; then reads. Called at launch and at every app open (4.2, 4.3);
+    /// `trigger` names the read in the log.
+    public func start(_ trigger: ReadTrigger) async {
         guard stored.connected else {
             publish()
             return
@@ -124,13 +134,13 @@ public actor AppleHealthSource: GlucoseSource {
             observation = store.observe { completion in
                 // The completion handler is called once the read has stored its samples, or failed.
                 Task {
-                    await self.read()
+                    await self.read(.observer)
                     completion()
                 }
             }
             unlockObserver = notifications.addObserver(forName: Self.protectedDataAvailable, object: nil, queue: nil) { [weak self] _ in
                 guard let self else { return }
-                Task { await self.read() }
+                Task { await self.read(.protectedData) }
             }
             do {
                 try await store.setBackgroundDelivery(true)
@@ -138,7 +148,7 @@ public actor AppleHealthSource: GlucoseSource {
                 log.error("health_background_delivery_failed", .code(Self.code(error)))
             }
         }
-        await read()
+        await read(trigger)
     }
 
     /// Stops the observer query, the unlock observer and background delivery; the connection stays.
@@ -158,11 +168,11 @@ public actor AppleHealthSource: GlucoseSource {
     // MARK: Reading (4.2, 4.3)
 
     /// One anchored read, after any read already running.
-    func read() async {
+    func read(_ trigger: ReadTrigger) async {
         let previous = lastRead
         let next = Task {
             await previous?.value
-            await self.readOnce()
+            await self.readOnce(trigger)
         }
         lastRead = next
         await next.value
@@ -170,8 +180,9 @@ public actor AppleHealthSource: GlucoseSource {
 
     /// Reads from the stored anchor, or the previous 90 days with none, and delivers the samples
     /// with the anchor that follows them. A locked phone changes nothing; the read is run again
-    /// when protected data becomes available and at app open (4.3).
-    private func readOnce() async {
+    /// when protected data becomes available and at app open (4.3). Logs the trigger and the
+    /// number of samples the query returned.
+    private func readOnce(_ trigger: ReadTrigger) async {
         guard stored.connected else { return }
         let generation = generation
         let anchor: Data?
@@ -197,6 +208,7 @@ public actor AppleHealthSource: GlucoseSource {
             return
         }
         guard generation == self.generation else { return }
+        log.info("health_read", .code(trigger.rawValue), .count(batch.samples.count))
         deliver(batch, writers: writers)
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+import Platform
 
 /// The Bluetooth central for the FreeStyle Libre 3+ (glucose design, Sensor): search, connect,
 /// reconnect and restoration. Its conformer, `CentralSensorLink`, is the only code that imports
@@ -97,6 +98,8 @@ public final class CentralSensorLink: NSObject, SensorLink, @unchecked Sendable 
     private var searches: [UUID: Search] = [:]
     /// By peripheral identifier.
     private var links: [UUID: Link] = [:]
+
+    private let log = Log(category: "glucose")
 
     override public init() {
         super.init()
@@ -271,7 +274,9 @@ extension CentralSensorLink: CBCentralManagerDelegate {
     /// The system relaunched the app for the sensor: keep its peripheral, so the source's
     /// connect picks it up and the session starts again (6.4).
     public func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
-        for peripheral in dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] ?? [] {
+        let restored = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] ?? []
+        log.info("sensor_restored", .count(restored.count))
+        for peripheral in restored {
             peripheral.delegate = self
             peripherals[peripheral.identifier] = peripheral
         }

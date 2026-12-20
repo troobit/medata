@@ -7,25 +7,34 @@ import os
 /// value, image or credential can reach the log without a change to `LogField` (2.5). Anything
 /// emitted more than once a second uses `debug` (5.3).
 public struct Log: Sendable {
-    private let logger: Logger
+    public enum Level: Sendable, Equatable { case debug, info, error }
 
-    public init(category: String) {
+    private let logger: Logger
+    private let observer: (@Sendable (Level, String) -> Void)?
+
+    /// `observer` is handed each line as it is logged, so a test can read the lines a component
+    /// writes; the system log gets them all the same.
+    public init(category: String, observer: (@Sendable (Level, String) -> Void)? = nil) {
         logger = Logger(subsystem: "rtob.MeData", category: category)
+        self.observer = observer
     }
 
     public func info(_ event: StaticString, _ fields: LogField...) {
         let line = Self.line(event, fields)
         logger.info("\(line, privacy: .public)")
+        observer?(.info, line)
     }
 
     public func debug(_ event: StaticString, _ fields: LogField...) {
         let line = Self.line(event, fields)
         logger.debug("\(line, privacy: .public)")
+        observer?(.debug, line)
     }
 
     public func error(_ event: StaticString, _ fields: LogField...) {
         let line = Self.line(event, fields)
         logger.error("\(line, privacy: .public)")
+        observer?(.error, line)
     }
 
     /// The line logged once at every launch (5.2): the build stamp, the configuration, whether
@@ -36,6 +45,7 @@ public struct Log: Sendable {
             stubModels: stubModels, developerMode: developerMode
         )
         logger.info("\(line, privacy: .public)")
+        observer?(.info, line)
     }
 
     static func line(_ event: StaticString, _ fields: [LogField]) -> String {

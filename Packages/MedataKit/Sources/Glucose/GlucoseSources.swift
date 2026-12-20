@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import Platform
+import WidgetShared
 
 /// The three sources and the user's choice of `cgm` connection (glucose design, Sources). Apple
 /// Health reads whenever it is connected; of LibreLinkUp and the sensor only the selected one
@@ -41,7 +42,7 @@ import Platform
         for source in [appleHealth, libreLinkUp, sensor] as [any GlucoseSource] {
             follow(source)
         }
-        launching = Task { await self.startSources() }
+        launching = Task { await self.startSources(.launch) }
     }
 
     /// Makes `connection` the one of LibreLinkUp and the sensor that reads. Called only by the
@@ -61,13 +62,16 @@ import Platform
             let error = error as NSError
             log.error("exempt_failed", .code("\(error.domain).\(error.code)"))
         }
-        await selected.start()
+        switch connection {
+        case .libreLinkUp: await libreLinkUp.start(.select)
+        case .sensor: await sensor.start()
+        }
     }
 
     /// At every app open: Apple Health's anchored read, LibreLinkUp's drain and fetch if the gate
     /// is open, or the sensor's reconnect if not connected (glucose design, Schedules).
     public func sceneBecameActive() async {
-        await startSources()
+        await startSources(.appOpen)
     }
 
     /// What the background refresh task runs (5.3): LibreLinkUp's drain and fetch while it is
@@ -76,23 +80,27 @@ import Platform
     public func refreshInBackground() async {
         await launching?.value
         guard cgmConnection == .libreLinkUp else { return }
-        await libreLinkUp.start()
+        await libreLinkUp.start(.backgroundTask)
     }
 
     // MARK: Starting
 
-    private var selected: any GlucoseSource {
-        cgmConnection == .sensor ? sensor : libreLinkUp
-    }
-
     /// Starts Apple Health, which reads only while connected, and the selected one of LibreLinkUp
-    /// and the sensor, each in its own task. Each `start` does what an app open asks of that source.
-    private func startSources() async {
+    /// and the sensor, each in its own task. Each `start` does what an app open asks of that source;
+    /// `trigger` names the read and the fetch in the log.
+    private func startSources(_ trigger: ReadTrigger) async {
         let appleHealth = appleHealth
-        let selected = selected
+        let libreLinkUp = libreLinkUp
+        let sensor = sensor
+        let connection = cgmConnection
         await withDiscardingTaskGroup { group in
-            group.addTask { await appleHealth.start() }
-            group.addTask { await selected.start() }
+            group.addTask { await appleHealth.start(trigger) }
+            group.addTask {
+                switch connection {
+                case .libreLinkUp: await libreLinkUp.start(trigger)
+                case .sensor: await sensor.start()
+                }
+            }
         }
     }
 

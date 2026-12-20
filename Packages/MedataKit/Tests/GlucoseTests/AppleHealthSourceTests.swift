@@ -29,7 +29,7 @@ final class AppleHealthSourceTests {
     private func makeSource() -> AppleHealthSource {
         // `UserDefaults` is thread-safe but not declared `Sendable`.
         nonisolated(unsafe) let defaults = defaults
-        return AppleHealthSource(store: store, ingestor: db.ingestor, defaults: defaults, notifications: notifications)
+        return AppleHealthSource(store: store, ingestor: db.ingestor, defaults: defaults, notifications: notifications, log: db.lines.log)
     }
 
     private func ago(_ minutes: Double) -> Date {
@@ -211,6 +211,49 @@ final class AppleHealthSourceTests {
         try await until { storedAtCompletion.values.count == 2 }
         #expect(storedAtCompletion.values == [1, 1])
         #expect(await source.status.state == .notWorking(.unrecognised))
+    }
+
+    // MARK: Log lines (task 19)
+
+    /// The phone checks read the samples stored after unlock and on a background wake from these
+    /// lines: each read's trigger and sample count, then the ingest's stored count.
+    @Test func eachReadLogsItsTriggerAndSampleCount() async throws {
+        store.add([sample(ago(10), 6.2), sample(ago(9), 6.3)])
+        let source = makeSource()
+        await source.connect()
+
+        store.add([sample(ago(8), 6.4)])
+        let done = Recorder<Bool>()
+        store.fireObserver { done.add(true) }
+        try await until { !done.values.isEmpty }
+
+        store.add([sample(ago(7), 6.5), sample(ago(6), 6.6), sample(ago(5), 6.7)])
+        notifications.post(name: AppleHealthSource.protectedDataAvailable, object: nil)
+        try await until { try self.db.readings().count == 6 }
+
+        await source.start()
+        await source.start(.launch)
+
+        #expect(db.lines.info("health_read") == [
+            "event=health_read code=connect count=2",
+            "event=health_read code=observer count=1",
+            "event=health_read code=protectedData count=3",
+            "event=health_read code=appOpen count=0",
+            "event=health_read code=launch count=0",
+        ])
+        #expect(db.lines.info("ingest_stored") == [2, 1, 3, 0, 0].map { "event=ingest_stored code=appleHealth count=\($0)" })
+        db.lines.expectLogFieldsOnly()
+    }
+
+    @Test func aReadOnALockedPhoneLogsNoSampleCount() async throws {
+        let source = makeSource()
+        await source.connect()
+        store.fail(with: HealthStoreError.databaseInaccessible)
+
+        await source.start()
+
+        #expect(db.lines.info("health_read") == ["event=health_read code=connect count=0"])
+        #expect(db.lines.info("health_locked") == ["event=health_locked"])
     }
 
     // MARK: Sample to reading (1.1, 1.2, 4.5)

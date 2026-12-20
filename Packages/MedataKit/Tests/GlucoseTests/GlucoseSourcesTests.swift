@@ -52,14 +52,15 @@ final class GlucoseSourcesTests {
         nonisolated(unsafe) let defaults = defaults
         let time = time
         let ingestor = db.ingestor
-        let service = GlucoseService(storage: db.storage, eventLog: db.log, defaults: defaults, container: directory) {}
+        let log = db.lines.log
+        let service = GlucoseService(storage: db.storage, eventLog: db.log, defaults: defaults, container: directory, log: log) {}
         return GlucoseSources(
-            appleHealth: AppleHealthSource(store: health, ingestor: ingestor, defaults: defaults, notifications: notifications),
+            appleHealth: AppleHealthSource(store: health, ingestor: ingestor, defaults: defaults, notifications: notifications, log: log),
             libreLinkUp: LibreLinkUpSource(
                 client: LibreLinkUpClient(transport: transport), directory: directory, ingestor: ingestor, scheduler: scheduler,
-                credentials: credentials, defaults: defaults, now: { time.now }, sleep: { try await time.sleep(until: $0) }
+                credentials: credentials, defaults: defaults, now: { time.now }, sleep: { try await time.sleep(until: $0) }, log: log
             ),
-            sensor: SensorSource(link: link, decoder: decoder, ingestor: ingestor, credentials: credentials, defaults: defaults),
+            sensor: SensorSource(link: link, decoder: decoder, ingestor: ingestor, credentials: credentials, defaults: defaults, log: log),
             ingestor: ingestor, service: service
         )
     }
@@ -371,6 +372,32 @@ final class GlucoseSourcesTests {
         health.fireObserver {}
         try await waitFor { try self.count(.appleHealth) == 1 }
         try await waitFor { sources.status[.appleHealth]?.state == .working }
+    }
+
+    // MARK: Log lines (task 19)
+
+    /// What set each read and fetch going is in its line, so a launch for a background wake or the
+    /// background task is not counted as an app open.
+    @Test func eachReadAndFetchNamesWhatSetItGoing() async throws {
+        connectAppleHealth()
+        try connectLibreLinkUp()
+        server.reply(graph(ago(30), latest: ago(25)))
+        let sources = makeSources()
+        await sources.launching?.value
+
+        await sources.sceneBecameActive()
+        await sources.refreshInBackground()
+        await sources.select(.sensor)
+        await sources.select(.libreLinkUp)
+
+        #expect(db.lines.info("health_read") == ["event=health_read code=launch count=0", "event=health_read code=appOpen count=0"])
+        #expect(db.lines.info("librelinkup_fetch") == [
+            "event=librelinkup_fetch code=launch code=fetched",
+            "event=librelinkup_fetch code=appOpen code=refused",
+            "event=librelinkup_fetch code=backgroundTask code=refused",
+            "event=librelinkup_fetch code=select code=refused",
+        ])
+        db.lines.expectLogFieldsOnly()
     }
 
     // MARK: App open and the background refresh (5.3, 6.4)

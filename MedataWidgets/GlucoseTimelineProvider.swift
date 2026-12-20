@@ -43,18 +43,26 @@ nonisolated struct GlucoseTimelineBuilder: Sendable {
     let client: LibreLinkUpClient
     /// Read for `libreLinkUpSession` alone, by the fetcher.
     let credentials: any CredentialStore
+    let log: Log
 
-    init(directory: URL? = SharedContainer.glucose, client: LibreLinkUpClient = LibreLinkUpClient(), credentials: any CredentialStore = Credentials()) {
+    init(
+        directory: URL? = SharedContainer.glucose, client: LibreLinkUpClient = LibreLinkUpClient(), credentials: any CredentialStore = Credentials(),
+        log: Log = Log(category: "glucose")
+    ) {
         self.directory = directory
         self.client = client
         self.credentials = credentials
+        self.log = log
     }
 
     /// Reads the snapshot. While LibreLinkUp is selected, fetches if the gate grants a slot, adds
     /// what it fetched to `widget-fetched.json`, and merges the file's points, so readings fetched
     /// at an earlier build stay shown until the app has stored them. A refused or failed fetch adds
-    /// nothing and shows nothing. `chart` gives the chart layout's entries and points.
+    /// nothing and shows nothing. `chart` gives the chart layout's entries and points. Logs how
+    /// long the build took.
     func build(now: Date, chart: Bool) async -> GlucoseTimeline {
+        let start = ContinuousClock.now
+        defer { log.info("widget_timeline_built", .ms(since: start)) }
         guard let directory, let snapshot = GlucoseSnapshot.read(from: directory) else {
             return GlucoseTimeline(entries: [.noReading(at: now)], reload: .atEnd)
         }
@@ -63,7 +71,8 @@ nonisolated struct GlucoseTimelineBuilder: Sendable {
         if snapshot.libreLinkUpSelected {
             let gate = RequestGate(directory: directory)
             let fetched = WidgetFetchedStore(directory: directory)
-            if case .fetched(let new)? = try? await LibreLinkUpFetcher(client: client, gate: gate, credentials: credentials).fetch(now: now) {
+            let fetcher = LibreLinkUpFetcher(client: client, gate: gate, credentials: credentials, log: log)
+            if case .fetched(let new)? = try? await fetcher.fetch(now: now, trigger: .widget) {
                 // Unwritten points are not shown: the app could not store them, and Home would differ.
                 try? fetched.write(new, deliveredThrough: snapshot.cgmDeliveredThrough)
             }

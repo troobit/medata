@@ -39,7 +39,7 @@ final class LibreLinkUpSourceTests {
         let time = time
         return LibreLinkUpSource(
             client: LibreLinkUpClient(transport: server), directory: directory, ingestor: db.ingestor, scheduler: scheduler,
-            credentials: credentials, defaults: defaults, now: { time.now }, sleep: { try await time.sleep(until: $0) }
+            credentials: credentials, defaults: defaults, now: { time.now }, sleep: { try await time.sleep(until: $0) }, log: db.lines.log
         )
     }
 
@@ -280,6 +280,40 @@ final class LibreLinkUpSourceTests {
 
         try await until { await source.status.state == .notWorking(.signInRejected) }
         #expect(server.paths.count == 3)
+    }
+
+    // MARK: Log lines (task 19)
+
+    /// The day's count of background fetches is read on the phone from these lines.
+    @Test func eachFetchLogsTheAppsClaimThenItsTriggerAndResult() async throws {
+        let source = try await connectedSource()
+        try await until { self.time.requested == [self.start.addingTimeInterval(300)] }
+
+        server.fail(URLError(.timedOut))
+        time.allow()
+        try await until { await source.status.state == .notWorking(.unreachable) }
+        await source.start(.backgroundTask)
+
+        #expect(db.lines.info("gate_claim") == [
+            "event=gate_claim code=app flag=true", "event=gate_claim code=app flag=true", "event=gate_claim code=app flag=false",
+        ])
+        #expect(db.lines.info("librelinkup_fetch") == [
+            "event=librelinkup_fetch code=connect code=fetched",
+            "event=librelinkup_fetch code=foreground code=unreachable",
+            "event=librelinkup_fetch code=backgroundTask code=refused",
+        ])
+        db.lines.expectLogFieldsOnly()
+    }
+
+    @Test func aDrainOfTheWidgetFetchedFileLogsHowManyPointsItStored() async throws {
+        let source = try await connectedSource()
+        try widgetFetched.write([cgm(at(23), 6.1), cgm(at(24), 6.2)], deliveredThrough: at(20))
+
+        await source.start()
+
+        #expect(db.lines.info("widget_fetched_drained") == ["event=widget_fetched_drained count=2"])
+        #expect(db.lines.info("ingest_stored").last == "event=ingest_stored code=libreLinkUp count=2")
+        db.lines.expectLogFieldsOnly()
     }
 
     // MARK: The widget-fetched file (11.5)

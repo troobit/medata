@@ -25,7 +25,7 @@ public actor SensorSource: GlucoseSource {
     /// `UserDefaults` is documented as thread-safe but is not declared `Sendable`.
     private nonisolated(unsafe) let defaults: UserDefaults
     private let stored: SourceDefaults
-    private let log = Log(category: "glucose")
+    private let log: Log
     /// Whether the sensor is the `cgm` connection: set by `start`, cleared by `stop` (5.8).
     private var selected = false
     /// Connecting, reading and reconnecting the paired sensor, while selected.
@@ -35,8 +35,9 @@ public actor SensorSource: GlucoseSource {
 
     public init(
         link: any SensorLink, decoder: any SensorDecoder, ingestor: GlucoseIngestor,
-        credentials: any CredentialStore = Credentials(), defaults: UserDefaults = .standard
+        credentials: any CredentialStore = Credentials(), defaults: UserDefaults = .standard, log: Log = Log(category: "glucose")
     ) {
+        self.log = log
         self.link = link
         self.decoder = decoder
         self.ingestor = ingestor
@@ -168,10 +169,12 @@ public actor SensorSource: GlucoseSource {
                     conditions.bluetooth = state
                     publish()
                 case .connected(let channel):
+                    log.info("sensor_connected")
                     conditions.connectedSinceLaunch = true
                     publish()
                     session = Task { await read(on: channel) }
                 case .disconnected:
+                    log.info("sensor_disconnected")
                     break events
                 }
             }
@@ -212,7 +215,8 @@ public actor SensorSource: GlucoseSource {
     }
 
     /// Ingests one batch as one `sensor` delivery of `cgm` readings (1.2). On a throw nothing is
-    /// stored and the last reading read stays, so the next session asks for these again.
+    /// stored and the last reading read stays, so the next session asks for these again. Logs the
+    /// time from the latest reading's time to the commit, which 6.3 bounds at 10 seconds.
     private func store(_ points: [GlucosePoint]) {
         guard let latest = points.map(\.time).max() else { return }
         let readings = points.map { IncomingReading(point: GlucosePoint(time: $0.time, mmol: $0.mmol, provenance: .cgm, seq: nil)) }
@@ -225,6 +229,7 @@ public actor SensorSource: GlucoseSource {
             }
             return
         }
+        log.info("sensor_delivery", .ms(Int((Date.now.timeIntervalSince(latest) * 1000).rounded())))
         conditions.failure = nil
         conditions.lastReadingAt = max(conditions.lastReadingAt ?? latest, latest)
         publish()

@@ -234,6 +234,29 @@ struct GlucoseIngestorTests {
         #expect(try db.isExempt())
     }
 
+    // MARK: Log lines (task 19)
+
+    @Test func eachIngestLogsItsSourceAndDurationThenEachCountOnItsOwnLine() throws {
+        try db.ingest(.sensor, [cgm(at(0), 6.0)])
+        // At 0 again, 0.5 away: refused and disputed. At 1 and 2: stored.
+        try db.ingest(.sensor, [cgm(at(0, seconds: 10), 6.5), cgm(at(1), 6.1), cgm(at(2), 6.2)])
+
+        let ingest = db.lines.info("ingest")
+        #expect(ingest.count == 2)
+        #expect(ingest.allSatisfy { $0.hasPrefix("event=ingest code=sensor ms=") })
+        #expect(db.lines.info("ingest_stored") == ["event=ingest_stored code=sensor count=1", "event=ingest_stored code=sensor count=2"])
+        #expect(db.lines.info("ingest_refused") == ["event=ingest_refused code=sensor count=0", "event=ingest_refused code=sensor count=1"])
+        #expect(db.lines.info("ingest_disputed") == ["event=ingest_disputed code=sensor count=0", "event=ingest_disputed code=sensor count=1"])
+        db.lines.expectLogFieldsOnly()
+    }
+
+    @Test func anUnrecognisedDeliveryLogsNoIngest() {
+        #expect(throws: SourceFailure.unrecognised) { try db.ingest(.libreLinkUp, [cgm(at(0), .nan)]) }
+
+        #expect(db.lines.info("ingest").isEmpty)
+        #expect(db.lines.all == ["event=delivery_unrecognised code=libreLinkUp"])
+    }
+
     // MARK: Deletion (7.4)
 
     @MainActor @Test func deletingAReadingRemovesItsRowAndLowersTheDisputedCount() async throws {

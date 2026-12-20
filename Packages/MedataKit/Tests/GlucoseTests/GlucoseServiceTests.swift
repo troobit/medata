@@ -32,7 +32,9 @@ final class GlucoseServiceTests {
 
     private func makeService() -> GlucoseService {
         let reloads = reloads
-        return GlucoseService(storage: db.storage, eventLog: db.log, defaults: defaults, container: container) { reloads.add() }
+        return GlucoseService(storage: db.storage, eventLog: db.log, defaults: defaults, container: container, log: db.lines.log) {
+            reloads.add()
+        }
     }
 
     private func ago(_ minutes: Double) -> Date {
@@ -211,6 +213,35 @@ final class GlucoseServiceTests {
         try db.write { try db.log.delete(.rows(events: [], readings: [marked.seq]), in: $0) }
         try await waitForReloads(3)
         #expect(service.disputedCount == 0)
+    }
+
+    // MARK: Log lines (task 19)
+
+    /// A deletion reaching the snapshot is read on the phone from this line.
+    @Test func eachSnapshotWriteAndReloadRequestIsLoggedWithItsDuration() async throws {
+        let service = makeService()
+        try db.ingest(.sensor, [cgm(ago(2), 6.2)])
+        try await waitForReloads(2)
+        let stored = try #require(try db.readings().first)
+
+        try db.write { try db.log.delete(.rows(events: [], readings: [stored.seq]), in: $0) }
+        try await waitForReloads(3)
+        #expect(service.recent.isEmpty)
+
+        let published = db.lines.info("snapshot_published")
+        #expect(published.count == 3)
+        #expect(published.allSatisfy { $0.hasPrefix("event=snapshot_published ms=") })
+        db.lines.expectLogFieldsOnly()
+    }
+
+    @Test func aFailedSnapshotWriteLogsNoPublishedLine() throws {
+        try FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: container.path)
+
+        _ = makeService()
+
+        #expect(db.lines.info("snapshot_published").isEmpty)
+        #expect(reloads.value == 0)
     }
 
     // MARK: Helpers

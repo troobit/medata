@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import Platform
 
@@ -30,6 +31,19 @@ struct LogTests {
         #expect(1250...1350 ~= ms)
     }
 
+    @Test func theObserverIsHandedEachLineAtItsLevel() {
+        let lines = Lines()
+        let log = Log(category: "glucose") { level, line in
+            lines.add("\(level) \(line)")
+        }
+
+        log.info("ingest", .code("sensor"))
+        log.debug("tick")
+        log.error("failed", .count(1))
+
+        #expect(lines.all == ["info event=ingest code=sensor", "debug event=tick", "error event=failed count=1"])
+    }
+
     @Test func anEventWithNoFieldsIsTheEventAlone() {
         #expect(Log.line("dose_read_failed", []) == "event=dose_read_failed")
     }
@@ -42,5 +56,15 @@ struct LogTests {
     @Test func theLaunchLineNamesBundledModelsModel() {
         let line = Log.launchLine(stamp: "1237df8-20261217-093000", configuration: "Release", stubModels: false, developerMode: true)
         #expect(line == "event=launch stamp=1237df8-20261217-093000 configuration=Release model_source=model developer_mode=true")
+    }
+}
+
+private final class Lines: Sendable {
+    private let lines = Mutex<[String]>([])
+
+    var all: [String] { lines.withLock { $0 } }
+
+    func add(_ line: String) {
+        lines.withLock { $0.append(line) }
     }
 }

@@ -1,6 +1,6 @@
 # Glucose: rules, ingestion, snapshot, service, sources and surfaces
 
-How `specs/glucose/tasks.md` tasks 1–18 are built, and what is not obvious from the code. Package sources: `Sources/WidgetShared/` (`GlucosePoint`, `GlucoseRules`, `GlucoseDisplay`, `GlucoseSnapshot`), `Sources/Glucose/` (`GlucoseSchema`, `GlucoseSource`, `GlucoseIngestor`, `GlucoseSettings`, `GlucoseService`, `SensorState`, `SensorSource`, `SensorLink`, `SensorDecoder`, `AppleHealthSource`, `HealthStore`, `LibreLinkUpSource`, `GlucoseSources`), `Sources/LibreLinkUp/` (`LibreLinkUpClient`, `LibreLinkUpSession`, `RequestGate`, `LibreLinkUpFetcher`, `WidgetFetchedStore`). Tests in `Tests/WidgetSharedTests/`, `Tests/LibreLinkUpTests/` and `Tests/GlucoseTests/`; `Tests/GateClaimer/` is a helper executable. App: `Pages/Home/`, `Pages/Settings/Glucose/`, `Shared/Components/GlucoseValueText.swift`, `App/DebugSources.swift`. Widgets: `MedataWidgets/Glucose*.swift`, `RefreshGlucoseIntent.swift`.
+How `specs/glucose/tasks.md` tasks 1–19 are built, and what is not obvious from the code. Package sources: `Sources/WidgetShared/` (`GlucosePoint`, `GlucoseRules`, `GlucoseDisplay`, `GlucoseSnapshot`), `Sources/Glucose/` (`GlucoseSchema`, `GlucoseSource`, `GlucoseIngestor`, `GlucoseSettings`, `GlucoseService`, `SensorState`, `SensorSource`, `SensorLink`, `SensorDecoder`, `AppleHealthSource`, `HealthStore`, `LibreLinkUpSource`, `GlucoseSources`), `Sources/LibreLinkUp/` (`LibreLinkUpClient`, `LibreLinkUpSession`, `RequestGate`, `LibreLinkUpFetcher`, `WidgetFetchedStore`). Tests in `Tests/WidgetSharedTests/`, `Tests/LibreLinkUpTests/` and `Tests/GlucoseTests/`; `Tests/GateClaimer/` is a helper executable. App: `Pages/Home/`, `Pages/Settings/Glucose/`, `Shared/Components/GlucoseValueText.swift`, `App/DebugSources.swift`. Widgets: `MedataWidgets/Glucose*.swift`, `RefreshGlucoseIntent.swift`.
 
 ## Modules and wiring
 
@@ -152,3 +152,26 @@ How `specs/glucose/tasks.md` tasks 1–18 are built, and what is not obvious fro
 - `RefreshFallback` holds one constant per family, all false until the phone check shows a family cannot carry `Button(intent:)`.
 - The chart is one line through the points, scaled to their lowest and highest; unlike the Graph it has no gap rule.
 - `WidgetRenderingMode` is not `Sendable`, so it cannot be a Swift Testing argument; tests loop over the modes.
+
+## Log lines (task 19)
+
+All under category `glucose`, all `info` (none is emitted more than once a second), all from `LogField`'s `count`, `ms`, `flag` and `code` only.
+
+| Line | Where | What the phone checks read from it |
+| --- | --- | --- |
+| `ingest code=<source> ms=`, then `ingest_stored`, `ingest_refused`, `ingest_disputed` each `code=<source> count=` | `GlucoseIngestor.ingest`, after the commit | Apple Health samples stored after unlock and on a background wake |
+| `health_read code=<trigger> count=<samples>` | `AppleHealthSource.readOnce`, once the query returns | as above; a locked read logs `health_locked` instead |
+| `gate_claim code=app\|widget flag=<granted>` | `LibreLinkUpFetcher.fetch` | one request when app and widget claim together |
+| `librelinkup_fetch code=<trigger> code=<result>` | `LibreLinkUpFetcher.fetch`; result is `fetched`, `refused`, `signedOut` or a `LibreLinkUpError` raw value | the day's background and widget fetches |
+| `widget_fetched_drained count=` | `LibreLinkUpSource.drainWidgetFetched`, when it stored points | widget fetches reaching the app |
+| `sensor_connected`, `sensor_disconnected` | `SensorSource.connect`, on the link's events | reconnection |
+| `sensor_restored count=<peripherals>` | `CentralSensorLink.willRestoreState` (iOS only, not tested) | relaunch for the sensor |
+| `sensor_delivery ms=` | `SensorSource.store`, after the commit: now minus the latest reading's time | the sensor's time to store (6.3) |
+| `snapshot_published ms=` | `GlucoseService.publish`, after the write and the reload request; nothing on a failed write | a deletion reaching the snapshot |
+| `widget_timeline_built ms=` | `GlucoseTimelineBuilder.build` | widget reloads |
+
+- One count per line: `LogField` has no labelled count, and `count=2 count=1 count=0` cannot be read. Two `code=` fields on one line are fine because their values come from disjoint sets (decision Q28).
+- `ReadTrigger` (`WidgetShared`) names what set a read or fetch going. `GlucoseSources` passes `launch` from `init`, `appOpen` from `sceneBecameActive`, `backgroundTask` from `refreshInBackground` and `select` from `select`; the sources' own `connect` passes `connect`; LibreLinkUp's loop is `foreground`; Apple Health's observer and unlock are `observer` and `protectedData`; the widget is `widget`. `start()`, the protocol's, is `start(.appOpen)`, which only tests call. Without `launch`, a background wake's first read would show as an app open (decision Q27).
+- The caller on `gate_claim` is `widget` when the trigger is `widget`, otherwise `app`.
+- Every component that logs these takes `log: Log = Log(category: "glucose")`. Tests pass `LogLines().log` (`Tests/GlucoseTests/LogLines.swift`; a private copy in `MedataTests/GlucoseWidgetTests.swift`), whose `Log` observer keeps each line. `GlucoseDatabase.lines` is the ingestor's, and the suites build their sources with it so one recorder holds a test's lines in order. `expectLogFieldsOnly()` checks each line against `event=… (count|ms)=… flag=… code=…`.
+- A `GlucoseService` made in a test must be kept in a local: its observation holds it weakly, so `_ = makeService()` stops publishing at once.

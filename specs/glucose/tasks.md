@@ -391,11 +391,11 @@ references:
 
 ## Logging
 
-- [ ] 19. Logged quantities for the phone checks <!-- id:51ldd7r -->
+- [x] 19. Logged quantities for the phone checks <!-- id:51ldd7r -->
   - Blocked-by: 51ldd7l (Glucose settings, the sign-in sheet and the pairing sheet), 51ldd7o (Glucose widgets)
   - Stream: 1
   - Requirements: [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [7.5](requirements.md#7.5), [11.2](requirements.md#11.2), [11.5](requirements.md#11.5)
-  - [ ] 19.1. Write tests for the `glucose` log lines <!-- id:51ldd7s -->
+  - [x] 19.1. Write tests for the `glucose` log lines <!-- id:51ldd7s -->
     - Each line below is rendered from `LogField` cases only (`count`, `ms`, `flag`, `code`) and holds no reading, no time of a reading and no account detail.
     - The lines exist at these points: an `ingest` with source, stored, refused and disputed counts and its duration; an Apple Health read with its trigger (observer, app open, protected data) and sample count; a gate claim with granted or refused and the caller (app or widget); a LibreLinkUp fetch with its caller, trigger (foreground, app open, background task, widget) and result code; a drain of the widget-fetched file with its count.
     - For the sensor: connect, disconnect and restoration events, and for each delivery the interval from the reading's time to the commit as `ms`.
@@ -403,7 +403,7 @@ references:
     - Blocked-by: 51ldd7l (Glucose settings, the sign-in sheet and the pairing sheet), 51ldd7o (Glucose widgets)
     - Stream: 1
     - Requirements: [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [7.5](requirements.md#7.5), [11.2](requirements.md#11.2), [11.5](requirements.md#11.5)
-  - [ ] 19.2. Log each quantity under the category `glucose`, from the app and the widget extension <!-- id:51ldd7t -->
+  - [x] 19.2. Log each quantity under the category `glucose`, from the app and the widget extension <!-- id:51ldd7t -->
     - These are what the design's phone checks read: counts of Apple Health samples stored after unlock and on a background wake, the day's count of background and widget fetches, one request sent when app and widget claim together, sensor reconnection, the sensor's time to store, and a deletion reaching the snapshot.
     - `Log.info` for each; `debug` for anything emitted more than once a second.
     - Blocked-by: 51ldd7s (Write tests for the `glucose` log lines)

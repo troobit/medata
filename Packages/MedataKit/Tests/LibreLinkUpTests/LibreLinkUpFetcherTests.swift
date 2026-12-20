@@ -25,7 +25,7 @@ final class LibreLinkUpFetcherTests {
         try Fixture.session.save(to: credentials)
         #expect(gate.claim(now: t0))
 
-        let outcome = try await fetcher.fetch(now: t0.addingTimeInterval(60))
+        let outcome = try await fetcher.fetch(now: t0.addingTimeInterval(60), trigger: .appOpen)
 
         #expect(outcome == .refused)
         #expect(transport.requests.isEmpty)
@@ -35,7 +35,7 @@ final class LibreLinkUpFetcherTests {
         try Fixture.session.save(to: credentials)
         transport.reply(Fixture.graph)
 
-        let outcome = try await fetcher.fetch(now: t0)
+        let outcome = try await fetcher.fetch(now: t0, trigger: .appOpen)
 
         let expected = try await LibreLinkUpClient(transport: Self.replying(Fixture.graph)).graph(Fixture.session)
         #expect(outcome == .fetched(expected))
@@ -51,7 +51,7 @@ final class LibreLinkUpFetcherTests {
         try Fixture.session.save(to: credentials)
         transport.reply(Fixture.graph)
 
-        _ = try await fetcher.fetch(now: t0)
+        _ = try await fetcher.fetch(now: t0, trigger: .appOpen)
 
         #expect(gate.nextOpening(now: t0) == t0.addingTimeInterval(300))
     }
@@ -60,7 +60,7 @@ final class LibreLinkUpFetcherTests {
         try Fixture.session.save(to: credentials)
         transport.reply(#"{"message":"unauthorized"}"#, status: 401)
 
-        await #expect(throws: LibreLinkUpError.forcedSignIn) { try await self.fetcher.fetch(now: self.t0) }
+        await #expect(throws: LibreLinkUpError.forcedSignIn) { try await self.fetcher.fetch(now: self.t0, trigger: .appOpen) }
 
         #expect(transport.requests.count == 1)
         // A second forced sign-in inside the hour turns on slow mode only if the first was recorded.
@@ -73,7 +73,7 @@ final class LibreLinkUpFetcherTests {
         try Fixture.session.save(to: credentials)
         transport.reply(reply)
 
-        await #expect(throws: LibreLinkUpError.tooFrequent) { try await self.fetcher.fetch(now: self.t0) }
+        await #expect(throws: LibreLinkUpError.tooFrequent) { try await self.fetcher.fetch(now: self.t0, trigger: .appOpen) }
 
         #expect(transport.requests.count == 1)
         #expect(gate.nextOpening(now: t0) == t0.addingTimeInterval(900))
@@ -83,13 +83,13 @@ final class LibreLinkUpFetcherTests {
         try Fixture.session.save(to: credentials)
         transport.fail(URLError(.notConnectedToInternet))
 
-        await #expect(throws: LibreLinkUpError.unreachable) { try await self.fetcher.fetch(now: self.t0) }
+        await #expect(throws: LibreLinkUpError.unreachable) { try await self.fetcher.fetch(now: self.t0, trigger: .appOpen) }
 
         #expect(gate.nextOpening(now: t0) == t0.addingTimeInterval(300))
     }
 
     @Test func withNoSessionStoredNoRequestIsSent() async throws {
-        let outcome = try await fetcher.fetch(now: t0)
+        let outcome = try await fetcher.fetch(now: t0, trigger: .appOpen)
 
         #expect(outcome == .signedOut)
         #expect(transport.requests.isEmpty)
@@ -98,7 +98,7 @@ final class LibreLinkUpFetcherTests {
     @Test func aSessionThatCannotBeReadIsCredentialsUnavailableAndSendsNothing() async throws {
         let fetcher = LibreLinkUpFetcher(client: LibreLinkUpClient(transport: transport), gate: gate, credentials: UnreadableCredentials())
 
-        await #expect(throws: LibreLinkUpError.credentialsUnavailable) { try await fetcher.fetch(now: self.t0) }
+        await #expect(throws: LibreLinkUpError.credentialsUnavailable) { try await fetcher.fetch(now: self.t0, trigger: .appOpen) }
 
         #expect(transport.requests.isEmpty)
     }

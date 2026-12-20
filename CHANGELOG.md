@@ -4,6 +4,12 @@
 
 ### Added
 
+- `glucose` log lines for the phone checks, from the app and the widget extension, each holding only `count`, `ms`, `flag` and `code` fields: `ingest` with the source and duration, then `ingest_stored`, `ingest_refused` and `ingest_disputed` with one count each; `health_read` with the trigger and sample count; `gate_claim` with the caller (`app` or `widget`) and whether it was granted; `librelinkup_fetch` with the trigger and result; `sensor_connected`, `sensor_disconnected`, `sensor_restored`, and `sensor_delivery` with the time from the latest reading to the commit; `snapshot_published` with the time to write the snapshot and request the reload; `widget_timeline_built` with its duration (glucose 4.2, 4.3, 5.3, 5.4, 6.3, 6.4, 7.5, 11.2, 11.5).
+- `ReadTrigger`, which names what set a read or fetch going (`launch`, `appOpen`, `backgroundTask`, `select`, `connect`, `foreground`, `observer`, `protectedData`, `widget`). `AppleHealthSource.start(_:)` and `LibreLinkUpSource.start(_:)` take it, and `GlucoseSources` passes the right one, so a launch for a background wake is not logged as an app open.
+- `Log(category:observer:)`, which also hands each line to an observer so tests can read a component's lines. The glucose components, the fetcher and the widget's timeline builder take a `log:` parameter for it.
+- Tests for each log line in the package and for the widget's lines in `MedataTests`.
+- Glucose decisions Q27 (the `launch`, `select` and `connect` triggers) and Q28 (one count per log line).
+
 - The glucose widgets in `MedataWidgets`: `GlucoseWidget` (`rtob.MeData.widget.glucose`; Lock Screen circular and rectangular, Home Screen small) and `GlucoseChartWidget` (`rtob.MeData.widget.glucose.chart`; Lock Screen rectangular with the `cgm` readings of the last 3 hours as a line). Every layout shows the value, its self-updating age, its provenance and the trend arrow, the value in its status token only in full colour, `—` alone with no reading, and one refresh control, `Button(intent: RefreshGlucoseIntent())` showing `arrow.clockwise` (in the circular layout the whole widget). The small layout adds `Carbs`, `Insulin` and `Capture` over the `Launchers` intents. `RefreshFallback` holds one constant per family for the `widgetURL(medata://graph)` fallback, all off (glucose 9.4, 9.5, 11.1, 11.3, 11.4, 11.6, 11.7).
 - `GlucoseTimelineProvider` over `GlucoseTimelineBuilder`: reads `snapshot.json`; while LibreLinkUp is selected, fetches through the shared request gate reading only the stored session, adds the points to `widget-fetched.json` and shows the file's points merged by the ingestor's rule, so readings fetched earlier stay shown until the app stores them. Entries come from `TimelinePlan`; the reload is the gate's next opening while LibreLinkUp is selected, else the end of the timeline (glucose 11.2, 11.5).
 - Home: the current glucose in its status colour with its trend arrow, self-updating age and provenance, redrawn each minute and opening the Graph when tapped, above a 2×2 grid of `Carbs`, `Insulin`, `Glucose` and `Activity` that opens each entry mode; `—` and the grid alone with no reading (glucose 10.1–10.7).
@@ -145,6 +151,7 @@
 
 ### Changed
 
+- The ingest's `delivery_ingested` log line is replaced by `ingest` and its three count lines.
 - Records' glucose rows draw their value in its status colour and follow a change of the target range.
 - `PermissionNotice` takes the line shown when nothing has been received, so Apple Health shows `No readings received`.
 - The widget extension links `Tokens`.

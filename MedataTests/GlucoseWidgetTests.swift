@@ -20,9 +20,10 @@ final class GlucoseTimelineTests {
     private let credentials = RecordingCredentials()
     private let now = Date(timeIntervalSince1970: 1_798_000_000)
     private let target = TargetRange(lower: 3.9, upper: 10.0)
+    private let lines = LogLines()
 
     private var builder: GlucoseTimelineBuilder {
-        GlucoseTimelineBuilder(directory: directory, client: LibreLinkUpClient(transport: transport), credentials: credentials)
+        GlucoseTimelineBuilder(directory: directory, client: LibreLinkUpClient(transport: transport), credentials: credentials, log: lines.log)
     }
 
     deinit {
@@ -96,6 +97,34 @@ final class GlucoseTimelineTests {
         #expect(credentials.read == [.libreLinkUpSession])
         #expect(credentials.written == [.libreLinkUpSession], "only the test's own save")
         #expect(transport.requests.map(\.url) == [URL(string: "https://api-eu2.libreview.io/llu/connections/patient-1/graph")])
+    }
+
+    // MARK: Log lines (task 19)
+
+    /// The day's count of widget fetches, and one request sent when the app and a widget claim
+    /// together, are read on the phone from these lines.
+    @Test func eachBuildLogsTheWidgetsClaimItsFetchAndTheBuild() async throws {
+        try snapshot(selected: true).write(to: directory)
+        try session.save(to: credentials)
+        transport.reply(graph([(now.addingTimeInterval(-60), 126)]))
+
+        _ = await builder.build(now: now, chart: false)
+        _ = await builder.build(now: now.addingTimeInterval(60), chart: true)
+
+        #expect(lines.info("gate_claim") == ["event=gate_claim code=widget flag=true", "event=gate_claim code=widget flag=false"])
+        #expect(lines.info("librelinkup_fetch") == [
+            "event=librelinkup_fetch code=widget code=fetched", "event=librelinkup_fetch code=widget code=refused",
+        ])
+        #expect(lines.info("widget_timeline_built").count == 2)
+        lines.expectLogFieldsOnly()
+    }
+
+    @Test func aBuildWithNoSnapshotIsLoggedAndClaimsNothing() async {
+        _ = await builder.build(now: now, chart: false)
+
+        #expect(lines.info("widget_timeline_built").count == 1)
+        #expect(lines.info("widget_timeline_built").first?.hasPrefix("event=widget_timeline_built ms=") == true)
+        #expect(lines.info("gate_claim").isEmpty)
     }
 
     @Test func aRefusedFetchLeavesTheEntriesAsTheSnapshotGivesThem() async throws {
@@ -193,6 +222,34 @@ final class GlucoseTimelineTests {
         format.dateFormat = "M/d/yyyy h:mm:ss a"
         let entries = readings.map { #"{"FactoryTimestamp":"\#(format.string(from: $0.0))","ValueInMgPerDl":\#($0.1)}"# }
         return Data(#"{"status":0,"data":{"graphData":[\#(entries.joined(separator: ","))]}}"#.utf8)
+    }
+}
+
+/// The lines logged through `log`, in order.
+private nonisolated final class LogLines: Sendable {
+    private let recorded = Mutex<[(level: Log.Level, line: String)]>([])
+
+    /// A `glucose` log whose lines are kept here as well as written to the system log.
+    var log: Log {
+        Log(category: "glucose") { level, line in
+            self.recorded.withLock { $0.append((level, line)) }
+        }
+    }
+
+    /// The lines of `event` logged at `info`, in order.
+    func info(_ event: String) -> [String] {
+        recorded.withLock { $0 }
+            .filter { $0.level == .info && ($0.line == "event=\(event)" || $0.line.hasPrefix("event=\(event) ")) }
+            .map(\.line)
+    }
+
+    /// Records an issue for each line that holds anything but an event and `count`, `ms`, `flag`
+    /// and `code` fields (platform 2.5).
+    func expectLogFieldsOnly(sourceLocation: SourceLocation = #_sourceLocation) {
+        for line in recorded.withLock({ $0.map(\.line) }) {
+            let fieldsOnly = line.wholeMatch(of: #/event=[a-z_]+( (count|ms)=-?[0-9]+| flag=(true|false)| code=[A-Za-z0-9_.]+)*/#) != nil
+            #expect(fieldsOnly, "\(line)", sourceLocation: sourceLocation)
+        }
     }
 }
 

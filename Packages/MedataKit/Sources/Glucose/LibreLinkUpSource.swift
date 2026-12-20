@@ -27,7 +27,7 @@ public actor LibreLinkUpSource: GlucoseSource {
     private let stored: SourceDefaults
     private let now: @Sendable () -> Date
     private let sleep: @Sendable (Date) async throws -> Void
-    private let log = Log(category: "glucose")
+    private let log: Log
     /// Whether LibreLinkUp is the `cgm` connection: set by `start`, cleared by `stop` (5.8).
     private var selected = false
     /// The foreground task: sleeps until the gate next opens, fetches, repeats (5.3).
@@ -46,12 +46,14 @@ public actor LibreLinkUpSource: GlucoseSource {
         client: LibreLinkUpClient = LibreLinkUpClient(), directory: URL, ingestor: GlucoseIngestor, scheduler: any RefreshScheduler,
         credentials: any CredentialStore = Credentials(), defaults: UserDefaults = .standard,
         now: @escaping @Sendable () -> Date = { .now },
-        sleep: @escaping @Sendable (Date) async throws -> Void = { try await Task.sleep(for: .seconds(max(0, $0.timeIntervalSinceNow))) }
+        sleep: @escaping @Sendable (Date) async throws -> Void = { try await Task.sleep(for: .seconds(max(0, $0.timeIntervalSinceNow))) },
+        log: Log = Log(category: "glucose")
     ) {
         let gate = RequestGate(directory: directory)
         self.client = client
         self.gate = gate
-        fetcher = LibreLinkUpFetcher(client: client, gate: gate, credentials: credentials)
+        fetcher = LibreLinkUpFetcher(client: client, gate: gate, credentials: credentials, log: log)
+        self.log = log
         widgetFetched = WidgetFetchedStore(directory: directory)
         self.credentials = credentials
         self.ingestor = ingestor
@@ -112,7 +114,7 @@ public actor LibreLinkUpSource: GlucoseSource {
         failure = nil
         publish()
         if selected {
-            await start()
+            await start(.connect)
         }
     }
 
@@ -134,15 +136,20 @@ public actor LibreLinkUpSource: GlucoseSource {
 
     // MARK: GlucoseSource
 
+    /// `start(.appOpen)`.
+    public func start() async {
+        await start(.appOpen)
+    }
+
     /// Selects LibreLinkUp, drains the widget-fetched file and fetches if the gate is open, then
     /// keeps the foreground task running. Called at launch, at every app open and by the
-    /// background refresh task (5.3).
-    public func start() async {
+    /// background refresh task (5.3); `trigger` names the fetch in the log.
+    public func start(_ trigger: ReadTrigger) async {
         selected = true
         // Now, not after the fetch: until then the status would still read `notSelected`.
         publish()
         guard isFetching else { return }
-        await refresh()
+        await refresh(trigger)
         if loop == nil, isFetching {
             loop = Task { await self.run() }
         }
@@ -172,18 +179,18 @@ public actor LibreLinkUpSource: GlucoseSource {
             } catch {
                 return
             }
-            await refresh()
+            await refresh(.foreground)
         }
     }
 
     /// Drains the widget-fetched file, then fetches if the gate grants a slot, then asks for the
     /// background refresh at the gate's next opening.
-    private func refresh() async {
+    private func refresh(_ trigger: ReadTrigger) async {
         guard isFetching else { return }
         let generation = generation
         drainWidgetFetched()
         do {
-            switch try await fetcher.fetch(now: now()) {
+            switch try await fetcher.fetch(now: now(), trigger: trigger) {
             case .refused:
                 break
             case .signedOut:

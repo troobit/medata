@@ -43,7 +43,8 @@ How `specs/platform/tasks.md` tasks 9–14 are built, and what is not obvious fr
 
 - Lines are `event=<event> key=value …`, logged with `privacy: .public` under subsystem `rtob.MeData`. `LogField` renders as `id=`, `count=`, `ms=`, `flag=true|false`, `code=`.
 - The launch line has named keys (`stamp=`, `configuration=`, `model_source=stub|model`, `developer_mode=`), so it has its own method, `Log.launch(stubModels:developerMode:)`, rather than four unlabelled `code=`/`flag=` fields. `LogField` stays the closed five-case set.
-- Other specs' task lists name log keys `LogField` cannot produce (dosing: `pending=`, `delivered_removed=`, `action=`, `written=`; glucose: several counts in one line). Those specs will need a labelled field or their own lines.
+- Other specs' task lists name log keys `LogField` cannot produce (dosing: `pending=`, `delivered_removed=`, `action=`, `written=`). Glucose gave each count its own line (`glucose.md`, Log lines); dosing will need the same or a labelled field.
+- `Log(category:observer:)`: the observer is handed `(Level, line)` for every line, launch line included, as well as the system log getting it. It exists so tests can read a component's lines; production code passes none.
 
 ## Start-up (`Medata/App/MedataApp.swift`)
 

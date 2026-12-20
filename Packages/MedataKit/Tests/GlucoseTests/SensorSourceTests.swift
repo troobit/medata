@@ -30,7 +30,9 @@ final class SensorSourceTests {
     private func makeSource(decoder: (any SensorDecoder)? = nil) -> SensorSource {
         // `UserDefaults` is thread-safe but not declared `Sendable`.
         nonisolated(unsafe) let defaults = defaults
-        return SensorSource(link: link, decoder: decoder ?? self.decoder, ingestor: db.ingestor, credentials: credentials, defaults: defaults)
+        return SensorSource(
+            link: link, decoder: decoder ?? self.decoder, ingestor: db.ingestor, credentials: credentials, defaults: defaults, log: db.lines.log
+        )
     }
 
     /// A source with `sensor` paired and selected, connected, and its first session open.
@@ -75,6 +77,39 @@ final class SensorSourceTests {
         session.events.yield(.readings([cgm(ago(0), 6.5)]))
         try await until { try self.db.readings().count == 3 }
         #expect(try db.readings().last?.value == 6.5)
+    }
+
+    // MARK: Log lines (task 19)
+
+    /// The phone checks read reconnection and the sensor's time to store (6.3, 6.4) from these lines.
+    @Test func connectAndDisconnectAreLoggedAndEachDeliveryItsTimeFromTheReadingToTheCommit() async throws {
+        _ = try await connectedSource()
+        let read = Date(milliseconds: Date.now.milliseconds - 2_000)
+
+        decoder.sessions[0].events.yield(.readings([cgm(read.addingTimeInterval(-60), 6.1), cgm(read, 6.2)]))
+        try await until { !self.db.lines.info("sensor_delivery").isEmpty }
+        link.connections[0].events.yield(.disconnected)
+        try await until { self.link.connections.count == 2 }
+        link.connections[1].events.yield(.connected(FakeChannel()))
+        try await until { self.db.lines.info("sensor_connected").count == 2 }
+
+        #expect(db.lines.info("sensor_disconnected") == ["event=sensor_disconnected"])
+        #expect(db.lines.info("sensor_connected") == ["event=sensor_connected", "event=sensor_connected"])
+        let delivery = try #require(db.lines.info("sensor_delivery").first)
+        let ms = try #require(Int(delivery.dropFirst("event=sensor_delivery ms=".count)))
+        // From the later reading's time, not the earlier's.
+        #expect((2_000..<10_000).contains(ms), "\(delivery)")
+        db.lines.expectLogFieldsOnly()
+    }
+
+    @Test func aDeliveryThatCannotBeStoredLogsNoTimeToCommit() async throws {
+        _ = try await connectedSource()
+        try db.refuse("INSERT", on: "reading")
+
+        decoder.sessions[0].events.yield(.readings([cgm(ago(0), 6.1)]))
+        try await Task.sleep(for: .milliseconds(100))
+
+        #expect(db.lines.info("sensor_delivery").isEmpty)
     }
 
     // MARK: Cannot read (6.7)

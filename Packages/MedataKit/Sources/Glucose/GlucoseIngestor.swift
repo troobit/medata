@@ -67,18 +67,20 @@ public struct IngestResult: Sendable, Equatable {
 public struct GlucoseIngestor: Sendable {
     private let storage: Storage
     private let eventLog: EventLog
-    private let log = Log(category: "glucose")
+    private let log: Log
 
     /// `eventLog` is the app's one `EventLog`, so a stored reading is announced as any write is.
-    public init(storage: Storage, eventLog: EventLog) {
+    public init(storage: Storage, eventLog: EventLog, log: Log = Log(category: "glucose")) {
         self.storage = storage
         self.eventLog = eventLog
+        self.log = log
     }
 
     /// Stores `delivery` in one write transaction: any throw rolls all of it back, so nothing a
     /// source remembers (the health anchor, the delivered-through time) moves without the readings.
     /// Throws `SourceFailure.unrecognised`, storing nothing, when one reading is not a glucose value
-    /// at a valid time (3.3).
+    /// at a valid time (3.3). Logs the source and duration, then each count on its own line, as
+    /// a log line holds one count.
     @discardableResult
     public func ingest(_ delivery: Delivery) throws -> IngestResult {
         // Step 1.
@@ -88,7 +90,11 @@ public struct GlucoseIngestor: Sendable {
         }
         let start = ContinuousClock.now
         let result = try storage.database.write { db in try ingest(delivery, in: db) }
-        log.info("delivery_ingested", .code(delivery.source.rawValue), .count(result.stored), .ms(since: start))
+        let source = LogField.code(delivery.source.rawValue)
+        log.info("ingest", source, .ms(since: start))
+        log.info("ingest_stored", source, .count(result.stored))
+        log.info("ingest_refused", source, .count(result.refused))
+        log.info("ingest_disputed", source, .count(result.disputed))
         return result
     }
 

@@ -33,11 +33,15 @@ import WidgetShared
     private let defaults: UserDefaults
     private let container: URL
     private let reloadWidgets: @Sendable () -> Void
-    private let log = Log(category: "glucose")
+    private let log: Log
 
     /// `container` is `SharedContainer.glucose`. The snapshot is written before this returns, so
     /// it is published on a background launch with no scene.
-    public init(storage: Storage, eventLog: EventLog, defaults: UserDefaults, container: URL, reloadWidgets: @escaping @Sendable () -> Void) {
+    public init(
+        storage: Storage, eventLog: EventLog, defaults: UserDefaults, container: URL, log: Log = Log(category: "glucose"),
+        reloadWidgets: @escaping @Sendable () -> Void
+    ) {
+        self.log = log
         let settings = GlucoseSettings.load(from: defaults)
         self.settings = settings
         self.eventLog = eventLog
@@ -85,9 +89,10 @@ import WidgetShared
         publish()
     }
 
-    /// Writes the snapshot, then asks for the widgets to reload. A failed write leaves the
-    /// previous snapshot, which the next change replaces.
+    /// Writes the snapshot, then asks for the widgets to reload, and logs how long the two took. A
+    /// failed write leaves the previous snapshot, which the next change replaces.
     private func publish() {
+        let start = ContinuousClock.now
         let snapshot = GlucoseSnapshot(
             points: recent, holdWindowMinutes: settings.holdWindowMinutes, target: settings.target,
             libreLinkUpSelected: settings.cgmConnection == .libreLinkUp, cgmDeliveredThrough: deliveredThrough
@@ -100,6 +105,7 @@ import WidgetShared
             return
         }
         reloadWidgets()
+        log.info("snapshot_published", .ms(since: start))
     }
 }
 
