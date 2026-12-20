@@ -64,11 +64,13 @@ public enum IngestError: Error, Equatable {
 public struct GlucoseIngestor: Sendable {
     private let storage: Storage
     private let eventLog: EventLog
+    private let log: Log
 
     /// `eventLog` is the app's one `EventLog`, so every stored reading is announced.
-    public init(storage: Storage, eventLog: EventLog) {
+    public init(storage: Storage, eventLog: EventLog, log: Log = Log(category: "glucose")) {
         self.storage = storage
         self.eventLog = eventLog
+        self.log = log
     }
 
     /// Stores a delivery in one transaction: whole, or on a throw not at all, and with it what the
@@ -77,7 +79,7 @@ public struct GlucoseIngestor: Sendable {
     public func ingest(_ delivery: Delivery) throws -> IngestResult {
         let start = ContinuousClock.now
         let result = try storage.database.write { db in try ingest(delivery, in: db) }
-        GlucoseLog.write(GlucoseLog.ingest(
+        log.info(GlucoseLog.ingest(
             source: delivery.source.rawValue, stored: result.stored, refused: result.refused, disputed: result.disputed,
             duration: ContinuousClock.now - start
         ))
@@ -88,6 +90,11 @@ public struct GlucoseIngestor: Sendable {
     /// the user connects LibreLinkUp, pairs a sensor or changes the `cgm` connection (7.2).
     public func exemptNextDelivery() throws {
         try storage.database.write { db in try GlucoseState.exemptNextDelivery(db) }
+    }
+
+    /// The latest reading time LibreLinkUp or the sensor has delivered (7.1); nil before the first.
+    public func cgmDeliveredThrough() throws -> Date? {
+        try storage.database.read { db in try GlucoseState.read(db).cgmDeliveredThrough.map(Date.init(storedMilliseconds:)) }
     }
 
     // MARK: What Apple Health remembers (4.2, 4.5)

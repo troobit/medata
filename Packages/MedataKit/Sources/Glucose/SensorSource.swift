@@ -22,7 +22,7 @@ public actor SensorSource: GlucoseSource {
     private nonisolated(unsafe) let defaults: UserDefaults
     private let store: SourceStatusStore
     private let now: @Sendable () -> Date
-    private let log = Log(category: "glucose")
+    private let log: Log
 
     /// Follows the link for the paired sensor, connecting again after every disconnection (6.4).
     private var connection: Task<Void, Never>?
@@ -39,9 +39,10 @@ public actor SensorSource: GlucoseSource {
     /// `now` is the clock the published state is worked out at.
     public init(
         ingestor: GlucoseIngestor, link: any SensorLink, decoder: any SensorDecoder, credentials: any CredentialStore,
-        defaults: UserDefaults, now: @escaping @Sendable () -> Date = { .now }
+        defaults: UserDefaults, log: Log = Log(category: "glucose"), now: @escaping @Sendable () -> Date = { .now }
     ) {
         self.ingestor = ingestor
+        self.log = log
         self.link = link
         self.decoder = decoder
         self.credentials = credentials
@@ -197,10 +198,10 @@ public actor SensorSource: GlucoseSource {
             bluetooth = state
         case .connected(let channel):
             connectedSinceLaunch = true
-            GlucoseLog.write(GlucoseLog.sensorConnected)
+            log.info(GlucoseLog.sensorConnected)
             startSession(on: channel)
         case .disconnected:
-            GlucoseLog.write(GlucoseLog.sensorDisconnected)
+            log.info(GlucoseLog.sensorDisconnected)
             session?.cancel()
             session = nil
         }
@@ -248,7 +249,7 @@ public actor SensorSource: GlucoseSource {
         guard let latest = points.map(\.time).max() else { return }
         let readings = points.map { IncomingReading(point: GlucosePoint(time: $0.time, mmol: $0.mmol, provenance: .cgm, seq: nil)) }
         try ingestor.ingest(Delivery(source: .sensor, readings: readings))
-        GlucoseLog.write(GlucoseLog.sensorDelivery(points: points.count, readingToCommit: now().timeIntervalSince(latest)))
+        log.info(GlucoseLog.sensorDelivery(points: points.count, readingToCommit: now().timeIntervalSince(latest)))
         lastReadingAt = max(lastReadingAt ?? latest, latest)
         sessionFailure = nil
         publish()

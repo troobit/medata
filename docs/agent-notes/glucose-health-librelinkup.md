@@ -17,7 +17,7 @@ How `specs/glucose/tasks.md` tasks 10–14 are built, and what is not obvious fr
 ## Request gate
 
 - `gate.json` holds `lastRequestAt`, `interval`, `forcedSignIns` and `signInNeeded`. Every call, `nextOpening` included, runs under an exclusive `flock` on `gate.lock`, and writes only if the state changed.
-- `recordForcedSignIn` sets `signInNeeded`; `recordSignedIn` and `reset` clear it. While it is set (`needsSignIn`) the fetcher sends nothing and claims no slot, for the app and the widgets alike: the refused session would be refused again, and one expiry would count as two forced sign-ins and start slow mode (5.5). This is how a widget stops after a 401.
+- `recordForcedSignIn` sets `signInNeeded`; `recordSignedIn` and `reset` clear it. While it is set (`needsSignIn`) the fetcher sends nothing and claims no slot, for the app and the widgets alike: the refused session would be refused again, and one expiry would count as two forced sign-ins and start slow mode (5.5). This is how a widget stops after a 401 (decision Q27).
 - `reset` restores the 300 second interval and clears the forced sign-ins. It keeps `lastRequestAt`, so disconnecting and reconnecting does not allow a second readings request inside 5 minutes (5.4).
 - A `lastRequestAt` after `now` refuses, and `nextOpening` is then that time plus the interval. Nothing clears it: if the clock was ahead when a slot was claimed and is then set back, no request is sent until the clock passes it.
 - When the lock cannot be opened or the state cannot be stored, `claim` is false and `nextOpening` is one interval from `now`.
@@ -26,7 +26,7 @@ How `specs/glucose/tasks.md` tasks 10–14 are built, and what is not obvious fr
 
 ## Fetcher and the widget-fetched file
 
-- `fetch(_:)` reads the session before it claims the gate, where the design lists the claim first. A slot is then spent only when a request follows; otherwise a widget with no account connected would spend slots and delay the first fetch after connecting. `fetch(_:)` returns nil when nothing was sent: no session, the gate refused, or a sign-in is needed. Its argument is what made the call, which is only logged ([glucose-logging.md](glucose-logging.md)).
+- `fetch(_:)` reads the session before it claims the gate (decision Q26). A slot is then spent only when a request follows; otherwise a widget with no account connected would spend slots and delay the first fetch after connecting. `fetch(_:)` returns nil when nothing was sent: no session, the gate refused, or a sign-in is needed. Its argument is what made the call, which is only logged ([glucose-logging.md](glucose-logging.md)).
 - `WidgetFetchedStore.write(_:after:)` keeps the points already in the file with the new ones, one per stored millisecond with the new one winning, and leaves out everything at or before the delivered-through time given. The app never rewrites the file; it removes it only on disconnect.
 
 ## Apple Health source
@@ -49,18 +49,20 @@ How `specs/glucose/tasks.md` tasks 10–14 are built, and what is not obvious fr
 - `connect` makes no readings request itself, then starts the schedule, which fetches at once when the gate is open.
 - `start()`, `backgroundRefresh()` and every cycle do nothing unless the source is connected, LibreLinkUp is the selected `cgm` connection, and the failure is not `signInRejected`. The selection is read from `GlucoseSettings(defaults:)` each time, so whoever changes it saves the setting first.
 - One cycle is: drain the widget-fetched file, sign in again if the gate says a sign-in is needed, fetch, ask the scheduler for the background task at the gate's next opening. The schedule task runs a cycle, sleeps until the next opening, and repeats. When the gate did not move (the session could not be read), it sleeps one interval. A `start()` while the schedule is asleep runs one cycle itself; the gate keeps the two from both requesting.
+- Cycles run one at a time: each waits for the one before (`cycling`), as Apple Health's reads do. A cycle whose caller is cancelled (the schedule stopped, the background task out of time) cancels itself and the cycle it waits for, and with them any request in flight. So the background task's refresh ends after a fetch the schedule has in flight, not while it runs: on a launch for the task the schedule starts too, and either may claim the gate.
 - After a 401 the source signs in again at the stored session's host with the stored email and password and keeps the patient identifier. If that succeeds the state stays as it was and `recordSignedIn` is called. If it fails another way (network, rate) the old session stays and the failure is the state; the next cycle signs in again before it fetches, and sends no readings request until that works. The same start-of-cycle sign-in is what answers a 401 a widget received. After such a sign-in the cycle fetches at once if the gate is open; a 401 the app's own fetch received leaves the gate closed, so its readings wait for the next opening.
 - A rejected sign-in again deletes the session only; the email and password stay until the user connects again or disconnects. The failure is restored from the stored status at the next launch, which is what keeps a relaunch from fetching.
 - A fetch whose readings cannot be stored is `unrecognised` and does not move `lastSuccessAt`.
 - A fetch that returns after `stop()` or `disconnect()` is dropped (`epoch`).
-- A drained delivery moves `lastReadingAt` and not `lastSuccessAt`. A drain is an ordinary `libreLinkUp` delivery, so it spends the exemption a connection set.
+- The drain delivers only the points timed after the delivered-through time (`GlucoseIngestor.cgmDeliveredThrough()`, decision Q25). The app never removes the file, so the others were delivered at an earlier drain; delivered again they would store nothing and spend the exemption a change of connection set. A drain with nothing after that time ingests nothing and writes no `widget_drain` line.
+- A drained delivery moves `lastReadingAt` and not `lastSuccessAt`. A drain with new points is an ordinary `libreLinkUp` delivery, so it spends the exemption a connection set.
 - `sleep` and `now` are injected. The tests use the real gate in a temporary directory, a clock they move and a sleep they wake.
 
 ## App
 
-- `MedataApp` creates the `LibreLinkUpSource` at launch and gives it to `GlucoseRefresh.register`, because a background task's handler must be registered before launch ends. The same source is the one inside `GlucoseSources` ([glucose-sources.md](glucose-sources.md)).
+- `MedataApp.init` calls `GlucoseRefresh.register` on every launch, before launch ends, whether or not `Storage` opened: a launch for a pending task must find its handler. The handler runs `GlucoseSources.refreshInBackground()`, and does nothing when there are no sources ([glucose-sources.md](glucose-sources.md)).
 - `GlucoseRefresh` submits with `submitTaskRequest(_:completionHandler:)`; `submit(_:)` is deprecated in iOS 27. The simulator refuses the request, which is logged as `refresh_not_scheduled`.
-- When the task expires, the work task is cancelled; the request in flight then fails as `unreachable` and the task is completed.
+- When the task expires, the work task is cancelled; the request in flight, the schedule's included when the task's cycle is waiting for it, then fails as `unreachable` and the task is completed.
 
 ## Tests
 

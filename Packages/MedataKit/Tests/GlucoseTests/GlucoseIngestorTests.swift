@@ -188,6 +188,23 @@ struct GlucoseIngestorTests {
         #expect(try database.state() == GlucoseState(cgmDeliveredThrough: nil, exemptNextDelivery: true, healthAnchor: nil))
     }
 
+    // MARK: What is logged (task 19)
+
+    @Test func eachDeliveryStoredIsOneLineWithItsSourceAndItsCounts() throws {
+        try database.ingest(.appleHealth, [cgm(6.0, at: base), cgm(6.2, at: base + minutes(1))])
+        try database.ingest(.appleHealth, [cgm(7.0, at: base + 5), cgm(6.3, at: base + minutes(1) + 5)])
+
+        let lines = database.lines.info("ingest").map { $0.replacing(/\ ms=[0-9]+$/, with: "") }
+        #expect(lines == ["event=ingest code=appleHealth count=2 count=0 count=0", "event=ingest code=appleHealth count=0 count=2 count=1"])
+        database.lines.expectFieldsOnly()
+    }
+
+    @Test func aDeliveryThatIsNotStoredIsNotLogged() throws {
+        #expect(throws: IngestError.unrecognised) { try database.ingest(.sensor, [cgm(.nan, at: base)]) }
+
+        #expect(database.lines.info("ingest").isEmpty)
+    }
+
     // MARK: Apple Health's anchor and writers (4.2, 4.5)
 
     @Test func theAnchorAndTheWritersAreStoredWithTheReadings() throws {

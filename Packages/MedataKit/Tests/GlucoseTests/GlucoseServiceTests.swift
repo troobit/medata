@@ -30,7 +30,7 @@ final class GlucoseServiceTests {
     }
 
     private func service() -> GlucoseService {
-        GlucoseService(storage: database.storage, eventLog: database.log, defaults: defaults, container: container) { [reloads] in
+        GlucoseService(storage: database.storage, eventLog: database.log, defaults: defaults, container: container, log: database.lines.log) { [reloads] in
             reloads.add()
         }
     }
@@ -86,6 +86,19 @@ final class GlucoseServiceTests {
         try await expectOneReload(after: count)
         #expect(try snapshot().points.map(\.mmol) == [6.2])
         #expect(service.recent.map(\.mmol) == [6.2])
+    }
+
+    @Test func eachSnapshotWrittenIsALineWithItsPointCount() async throws {
+        try database.ingest(.sensor, [cgm(6.2, at: now - minutes(2))])
+        let service = service()
+        let count = reloadCount
+        try database.ingest(.sensor, [cgm(6.4, at: now - minutes(1))])
+        try await expectOneReload(after: count)
+
+        let lines = database.lines.info("snapshot_written").map { $0.replacing(/\ ms=[0-9]+$/, with: "") }
+        #expect(lines == ["event=snapshot_written count=1", "event=snapshot_written count=2"])
+        #expect(service.recent.count == 2)
+        database.lines.expectFieldsOnly()
     }
 
     @Test func aSettingsChangePublishesOnceAndAltersNoReading() async throws {

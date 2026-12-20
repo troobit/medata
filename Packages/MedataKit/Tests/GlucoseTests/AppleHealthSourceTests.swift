@@ -24,7 +24,7 @@ final class AppleHealthSourceTests {
     }
 
     private func source() -> AppleHealthSource {
-        AppleHealthSource(ingestor: database.ingestor, health: health, defaults: defaults) { base }
+        AppleHealthSource(ingestor: database.ingestor, health: health, defaults: defaults, log: database.lines.log) { base }
     }
 
     private func connected() async -> AppleHealthSource {
@@ -184,6 +184,35 @@ final class AppleHealthSourceTests {
         await source.start()
 
         #expect(try database.readings().map(\.value) == [6.5])
+    }
+
+    // MARK: What is logged (task 19)
+
+    @Test func eachStoredReadIsALineWithItsTriggerAndItsCounts() async throws {
+        health.add(sample(6.0, at: base - 600))
+        health.add(sample(6.2, at: base - 540))
+        let source = await connected()
+        health.add(sample(6.5, at: base - 300))
+        await source.protectedDataBecameAvailable()
+        health.add(sample(6.8, at: base - 240))
+        health.update {}
+        try await eventually { self.database.lines.info("health_read").count == 3 }
+
+        #expect(database.lines.info("health_read") == [
+            "event=health_read code=app_open count=2 count=2", "event=health_read code=protected_data count=1 count=1",
+            "event=health_read code=observer count=1 count=1",
+        ])
+        database.lines.expectFieldsOnly()
+    }
+
+    @Test func aReadThatIsNotStoredIsNotLoggedAsARead() async throws {
+        let source = await connected()
+        health.add(sample(6.5, at: base - 300))
+        health.failure = HealthStoreError.inaccessible
+
+        await source.start()
+
+        #expect(database.lines.info("health_read") == ["event=health_read code=app_open count=0 count=0"])
     }
 
     @Test func anInaccessibleFirstReadStaysAFirstRead() async throws {

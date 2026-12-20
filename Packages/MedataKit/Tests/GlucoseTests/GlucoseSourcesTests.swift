@@ -456,6 +456,36 @@ final class GlucoseSourcesTests {
         await opened.value
     }
 
+    // MARK: Background refresh (5.3)
+
+    /// A launch the system makes for the background task starts the sources as well. Whichever
+    /// fetch claims the gate, the task ends only once its readings are stored.
+    @Test func theBackgroundRefreshEndsAfterTheLaunchsFetch() async throws {
+        try everySourceIsSetUp(selected: .libreLinkUp)
+        transport.hold()
+        let sources = sources()
+
+        sources.launch()
+        let background = Task { await sources.refreshInBackground() }
+        try await eventually { self.graphRequests == 1 }
+        try await settle()
+        transport.release(Recorded.graph)
+        await background.value
+
+        #expect(try database.readings().count == 3)
+        #expect(graphRequests == 1)
+    }
+
+    @Test func theBackgroundRefreshReadsNothingWhenTheSensorIsSelected() async throws {
+        try everySourceIsSetUp(selected: .sensor)
+        let sources = sources()
+        sources.launch()
+
+        await sources.refreshInBackground()
+
+        #expect(graphRequests == 0)
+    }
+
     // MARK: App open (5.3, 6.4)
 
     @Test func anAppOpenReadsAppleHealthFromItsAnchor() async throws {

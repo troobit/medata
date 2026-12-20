@@ -9,11 +9,16 @@ public struct LibreLinkUpFetcher: Sendable {
     private let gate: RequestGate
     private let credentials: any CredentialStore
     private let now: @Sendable () -> Date
+    private let log: Log
 
-    public init(client: LibreLinkUpClient, gate: RequestGate, credentials: any CredentialStore, now: @escaping @Sendable () -> Date = { .now }) {
+    public init(
+        client: LibreLinkUpClient, gate: RequestGate, credentials: any CredentialStore, log: Log = Log(category: "glucose"),
+        now: @escaping @Sendable () -> Date = { .now }
+    ) {
         self.client = client
         self.gate = gate
         self.credentials = credentials
+        self.log = log
         self.now = now
     }
 
@@ -27,14 +32,14 @@ public struct LibreLinkUpFetcher: Sendable {
     public func fetch(_ trigger: GlucoseLog.FetchTrigger) async throws(LibreLinkUpError) -> [GlucosePoint]? {
         guard let session = try LibreLinkUpSession.read(from: credentials), !gate.needsSignIn else { return nil }
         let granted = gate.claim(now: now())
-        GlucoseLog.write(GlucoseLog.gateClaim(granted: granted, by: trigger))
+        log.info(GlucoseLog.gateClaim(granted: granted, by: trigger))
         guard granted else { return nil }
         do {
             let points = try await client.graph(session)
-            GlucoseLog.write(GlucoseLog.fetch(trigger, failure: nil))
+            log.info(GlucoseLog.fetch(trigger, failure: nil))
             return points
         } catch {
-            GlucoseLog.write(GlucoseLog.fetch(trigger, failure: error))
+            log.info(GlucoseLog.fetch(trigger, failure: error))
             if error == .forcedSignIn { gate.recordForcedSignIn(now: now()) }
             if error == .tooFrequent { gate.recordTooFrequent() }
             throw error

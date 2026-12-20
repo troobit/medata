@@ -64,7 +64,9 @@ public enum GlucoseRules {
             return nil
         }
         let rising = slope > 0
-        switch abs(slope) {
+        // A slope equal to a threshold is in the state above it. The allowance absorbs the
+        // rounding of the fit, which can leave such a slope a few units in the last place below.
+        switch abs(slope) + 1e-9 {
         case ..<0.056: return .steady
         case ..<0.111: return rising ? .risingSlowly : .fallingSlowly
         case ..<0.166: return rising ? .rising : .falling

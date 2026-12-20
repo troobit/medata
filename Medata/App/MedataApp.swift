@@ -101,6 +101,10 @@ struct MedataApp: App {
             sources = nil
         }
 
+        // Registered whether or not the database opened; with no sources the task does nothing (glucose 5.3).
+        let sources = sources
+        GlucoseRefresh.register { await sources?.refreshInBackground() }
+
         let router = Self.router
         AppDependencyManager.shared.add(dependency: router)
     }
@@ -155,8 +159,6 @@ struct MedataApp: App {
         let libreLinkUp = LibreLinkUpSource(
             ingestor: ingestor, client: client, container: container, credentials: credentials, scheduler: GlucoseRefresh(), defaults: .standard
         )
-        // The background refresh task's handler has to be registered before launch finishes (glucose 5.3).
-        GlucoseRefresh.register(libreLinkUp)
         // A launch the system makes for the sensor has to find the central before launch finishes.
         // Otherwise the central waits for the first search or connection, which is when the
         // system asks for Bluetooth access.
@@ -169,7 +171,7 @@ struct MedataApp: App {
             sensor: SensorSource(ingestor: ingestor, link: link, decoder: decoder, credentials: credentials, defaults: .standard),
             ingestor: ingestor, service: glucose, defaults: .standard
         )
-        Task { await sources.start() }
+        sources.launch()
         // Samples added while the phone was locked are read once it is unlocked (glucose 4.3).
         let appleHealth = sources.appleHealth
         Task {

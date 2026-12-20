@@ -4,6 +4,7 @@ import Observation
 import LibreLinkUp
 import Platform
 import Records
+import Synchronization
 import WidgetShared
 
 /// The current glucose for any instant, and the snapshot the widgets read (glucose design,
@@ -22,31 +23,36 @@ public final class GlucoseService {
         didSet {
             guard settings != oldValue else { return }
             settings.save(to: defaults)
+            holdWindow.withLock { $0 = Self.holdWindow(settings) }
             publish()
         }
     }
 
     private var cgmDeliveredThrough: Date?
     private let eventLog: EventLog
-    /// `UserDefaults` is documented as thread-safe but is not declared `Sendable`.
-    private nonisolated(unsafe) let defaults: UserDefaults
+    /// The hold window as `settings` has it, for `current(at:in:)`, which runs off the main actor.
+    private nonisolated let holdWindow: Mutex<TimeInterval>
+    private let defaults: UserDefaults
     private let container: URL
     private let reloadWidgets: @Sendable () -> Void
-    private let log = Log(category: "glucose")
+    private let log: Log
     @ObservationIgnored private var observing: Task<Void, Never>?
 
     /// `container` is where the snapshot is written (`SharedContainer.glucose`); `reloadWidgets`
     /// asks the system to refresh the widgets. Both happen at once, and again at every change of
     /// the readings or the settings.
     public init(
-        storage: Storage, eventLog: EventLog, defaults: UserDefaults, container: URL,
+        storage: Storage, eventLog: EventLog, defaults: UserDefaults, container: URL, log: Log = Log(category: "glucose"),
         reloadWidgets: @escaping @Sendable () -> Void
     ) {
         self.eventLog = eventLog
+        self.log = log
         self.defaults = defaults
         self.container = container
         self.reloadWidgets = reloadWidgets
-        settings = GlucoseSettings(defaults: defaults)
+        let settings = GlucoseSettings(defaults: defaults)
+        self.settings = settings
+        holdWindow = Mutex(Self.holdWindow(settings))
         // Read here so the first snapshot holds the readings; a read that throws leaves it to the observation.
         if let observed = try? storage.database.read({ try Observed(eventLog: eventLog, in: $0) }) {
             take(observed)
@@ -74,7 +80,7 @@ public final class GlucoseService {
     /// The current glucose and trend at `instant`, from `recent`: for now, and for each minute a
     /// surface redraws (8.1, 8.5).
     public func current(at instant: Date) -> CurrentGlucose? {
-        GlucoseRules.currentGlucose(recent, holdWindow: holdWindow(settings), at: instant)
+        GlucoseRules.currentGlucose(recent, holdWindow: Self.holdWindow(settings), at: instant)
     }
 
     /// The current glucose and trend at any instant, now or past, read from the database: the
@@ -88,12 +94,12 @@ public final class GlucoseService {
             readings = [latest]
         }
         let points = readings.compactMap(GlucosePoint.init)
-        return GlucoseRules.currentGlucose(points, holdWindow: holdWindow(GlucoseSettings(defaults: defaults)), at: instant)
+        return GlucoseRules.currentGlucose(points, holdWindow: holdWindow.withLock { $0 }, at: instant)
     }
 
     // MARK: Private
 
-    private nonisolated func holdWindow(_ settings: GlucoseSettings) -> TimeInterval {
+    private nonisolated static func holdWindow(_ settings: GlucoseSettings) -> TimeInterval {
         TimeInterval(settings.holdWindowMinutes * 60)
     }
 
@@ -122,7 +128,7 @@ public final class GlucoseService {
         do {
             try snapshot.write(to: container)
             reloadWidgets()
-            GlucoseLog.write(GlucoseLog.snapshotWritten(points: recent.count, duration: ContinuousClock.now - start))
+            log.info(GlucoseLog.snapshotWritten(points: recent.count, duration: ContinuousClock.now - start))
         } catch {
             let error = error as NSError
             log.error("snapshot_write_failed", .code("\(error.domain).\(error.code)"))

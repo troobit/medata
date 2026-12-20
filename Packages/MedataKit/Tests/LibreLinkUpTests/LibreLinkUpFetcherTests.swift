@@ -12,11 +12,14 @@ struct LibreLinkUpFetcherTests {
     private let clock = TestClock()
     private let gate: RequestGate
     private let fetcher: LibreLinkUpFetcher
+    private let lines = LogLines()
 
     init() throws {
         directory = try TemporaryDirectory()
         gate = RequestGate(directory: directory.url)
-        fetcher = LibreLinkUpFetcher(client: LibreLinkUpClient(transport: transport), gate: gate, credentials: credentials) { [clock] in clock.now }
+        fetcher = LibreLinkUpFetcher(client: LibreLinkUpClient(transport: transport), gate: gate, credentials: credentials, log: lines.log) {
+            [clock] in clock.now
+        }
         try session.save(to: credentials)
     }
 
@@ -116,6 +119,41 @@ struct LibreLinkUpFetcherTests {
         #expect(await error() == .unreachable)
 
         #expect(gate.nextOpening(now: clock.now) == clock.now + 300)
+    }
+
+    // MARK: What is logged (task 19)
+
+    @Test func aGrantedClaimAndTheRequestSentAreALineEach() async throws {
+        transport.queue(Recorded.graph)
+        _ = try await fetcher.fetch(.backgroundTask)
+        clock.advance(300)
+        transport.queue("", status: 429)
+        _ = await error()
+
+        #expect(lines.info("gate_claim") == ["event=gate_claim flag=true code=app", "event=gate_claim flag=true code=app"])
+        #expect(lines.info("libre_fetch") == [
+            "event=libre_fetch code=app code=background_task code=ok", "event=libre_fetch code=app code=foreground code=tooFrequent",
+        ])
+        lines.expectFieldsOnly()
+    }
+
+    @Test func aRefusedClaimIsALineAndNoRequestIsLogged() async throws {
+        #expect(gate.claim(now: clock.now))
+
+        _ = try await fetcher.fetch(.widget)
+
+        #expect(lines.info("gate_claim") == ["event=gate_claim flag=false code=widget"])
+        #expect(lines.info("libre_fetch").isEmpty)
+    }
+
+    @Test func withNoSessionOrASignInNeededNothingIsLogged() async throws {
+        gate.recordForcedSignIn(now: clock.now)
+        _ = try await fetcher.fetch(.widget)
+        gate.recordSignedIn()
+        try credentials.delete(.libreLinkUpSession)
+        _ = try await fetcher.fetch(.widget)
+
+        #expect(lines.all.isEmpty)
     }
 }
 

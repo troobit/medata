@@ -6,15 +6,12 @@ import Platform
 /// both write the same lines. Each holds counts, durations, flags and fixed codes only: no
 /// reading, no time of a reading and no account detail (platform 2.5).
 ///
+/// Each is written with `Log.info(_:)` through the writer's own `Log(category: "glucose")`, which a
+/// test can replace with one that records. None is emitted more than once a second, so all are
+/// `info` (platform 5.3).
+///
 /// `LogField` has no labelled count, so counts in one line are told apart by position.
 public enum GlucoseLog {
-    private static let log = Log(category: "glucose")
-
-    /// Logs `line`. None of these is emitted more than once a second, so all are `info` (platform 5.3).
-    public static func write(_ line: LogLine) {
-        log.info(line)
-    }
-
     /// What made the app read Apple Health (glucose 4.2, 4.3).
     public enum HealthTrigger: String, Sendable {
         case observer

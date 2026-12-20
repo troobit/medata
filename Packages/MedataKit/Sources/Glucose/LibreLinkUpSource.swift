@@ -34,24 +34,28 @@ public actor LibreLinkUpSource: GlucoseSource {
     private let store: SourceStatusStore
     private let now: @Sendable () -> Date
     private let sleep: @Sendable (TimeInterval) async throws -> Void
-    private let log = Log(category: "glucose")
+    private let log: Log
 
     /// Sleeps until the gate next opens, fetches, and repeats, while the app runs (5.3).
     private var schedule: Task<Void, Never>?
+    /// The last cycle begun, which the next waits for.
+    private var cycling: Task<Void, Never>?
     /// Counts stops, connections and disconnections, so a fetch that outlives one stores nothing.
     private var epoch = 0
     private var failure: SourceFailure?
     private var lastReadingAt: Date?
     private var lastSuccessAt: Date?
 
-    /// `container` is `SharedContainer.glucose`. `now` is the clock the gate is asked with, and
-    /// `sleep` waits that many seconds.
+    /// `container` is `SharedContainer.glucose`. `log` is also the fetcher's. `now` is the clock
+    /// the gate is asked with, and `sleep` waits that many seconds.
     public init(
         ingestor: GlucoseIngestor, client: LibreLinkUpClient = LibreLinkUpClient(), container: URL, credentials: any CredentialStore,
-        scheduler: any RefreshScheduler, defaults: UserDefaults, now: @escaping @Sendable () -> Date = { .now },
+        scheduler: any RefreshScheduler, defaults: UserDefaults, log: Log = Log(category: "glucose"),
+        now: @escaping @Sendable () -> Date = { .now },
         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
     ) {
         self.ingestor = ingestor
+        self.log = log
         self.client = client
         self.credentials = credentials
         self.scheduler = scheduler
@@ -60,7 +64,7 @@ public actor LibreLinkUpSource: GlucoseSource {
         self.sleep = sleep
         gate = RequestGate(directory: container)
         widgetFetched = WidgetFetchedStore(directory: container)
-        fetcher = LibreLinkUpFetcher(client: client, gate: gate, credentials: credentials, now: now)
+        fetcher = LibreLinkUpFetcher(client: client, gate: gate, credentials: credentials, log: log, now: now)
         store = SourceStatusStore(.libreLinkUp, defaults: defaults)
         let stored = store.status
         lastReadingAt = stored?.lastReadingAt
@@ -188,8 +192,8 @@ public actor LibreLinkUpSource: GlucoseSource {
         publish()
     }
 
-    /// What the background refresh task runs: store what the widgets fetched, fetch if the gate
-    /// is open, and ask for the task again (5.3).
+    /// What the background refresh task runs: after any cycle in flight, store what the widgets
+    /// fetched, fetch if the gate is open, and ask for the task again (5.3).
     public func backgroundRefresh() async {
         guard reads else { return }
         await cycle(.backgroundTask)
@@ -204,7 +208,27 @@ public actor LibreLinkUpSource: GlucoseSource {
 
     // MARK: Fetching (5.3–5.7)
 
+    /// One cycle at a time: each waits for the one before. The background task's cycle then ends
+    /// after a fetch the schedule has in flight, not while it runs, so the system does not suspend
+    /// the app in the middle of it.
     private func cycle(_ trigger: GlucoseLog.FetchTrigger) async {
+        let previous = cycling
+        let next = Task {
+            await previous?.value
+            guard !Task.isCancelled else { return }
+            await cycleOnce(trigger)
+        }
+        cycling = next
+        await withTaskCancellationHandler {
+            await next.value
+        } onCancel: {
+            // Stopped, or out of background time: the cycle waited for ends too, and with each its request.
+            previous?.cancel()
+            next.cancel()
+        }
+    }
+
+    private func cycleOnce(_ trigger: GlucoseLog.FetchTrigger) async {
         let epoch = epoch
         guard reads else { return }
         drain()
@@ -220,14 +244,20 @@ public actor LibreLinkUpSource: GlucoseSource {
         scheduler.schedule(earliest: gate.nextOpening(now: now()))
     }
 
-    /// The points a widget fetched go in as a LibreLinkUp delivery; the delivered-through time
-    /// then passes them, so the widgets drop them at their next write (glucose design, Snapshot).
+    /// The points a widget fetched that are timed after the delivered-through time go in as a
+    /// LibreLinkUp delivery; the delivered-through time then passes them, so the widgets drop them
+    /// at their next write (glucose design, Snapshot). The app does not remove the file, so the
+    /// points at or before it were delivered at an earlier drain: delivered again they would store
+    /// nothing and spend the exemption of 7.2 (decision Q25).
     private func drain() {
         let points = widgetFetched.read()
         guard !points.isEmpty else { return }
         do {
-            try ingest(points)
-            GlucoseLog.write(GlucoseLog.widgetDrain(points: points.count))
+            let through = try ingestor.cgmDeliveredThrough().map(GlucoseRules.milliseconds(of:))
+            let undelivered = points.filter { point in through.map { GlucoseRules.milliseconds(of: point.time) > $0 } ?? true }
+            guard !undelivered.isEmpty else { return }
+            try ingest(undelivered)
+            log.info(GlucoseLog.widgetDrain(points: undelivered.count))
         } catch {
             log.error("libre_widget_points_not_stored", .code(Self.code(error)))
         }

@@ -142,6 +142,17 @@ struct GlucoseRulesTests {
         #expect(GlucoseRules.trend(pair(slope: slope), at: base) == expected)
     }
 
+    /// A change of 0.56 over ten minutes is a slope of 0.056, in the state above it (8.6). Rising
+    /// from 8.0 to 9.11, the fit gives a few units in the last place less than 0.111.
+    @Test(arguments: [
+        (0.56, Trend.risingSlowly), (1.11, .rising), (1.66, .risingFast),
+        (-0.56, .fallingSlowly), (-1.11, .falling), (-1.66, .fallingFast),
+    ])
+    func aSlopeEqualToAThresholdIsInTheStateAboveIt(change: Double, expected: Trend) {
+        let points = [cgm(8.0, at: base - minutes(10)), cgm(8.0 + change, at: base)]
+        #expect(GlucoseRules.trend(points, at: base) == expected)
+    }
+
     @Test func theSlopeIsTheLeastSquaresFitOfEveryReadingInTheWindow() {
         // 8.0, 8.5, 10.5 at 0, 10 and 20 minutes: the fitted slope is 0.125, while the last two alone give 0.2.
         let points = [cgm(8.0, at: base - minutes(20)), cgm(8.5, at: base - minutes(10)), cgm(10.5, at: base)]

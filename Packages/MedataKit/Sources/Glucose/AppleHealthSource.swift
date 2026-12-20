@@ -18,7 +18,7 @@ public actor AppleHealthSource: GlucoseSource {
     private let health: any HealthStore
     private let store: SourceStatusStore
     private let now: @Sendable () -> Date
-    private let log = Log(category: "glucose")
+    private let log: Log
 
     /// Follows the observer query while the source is started.
     private var observer: Task<Void, Never>?
@@ -31,9 +31,13 @@ public actor AppleHealthSource: GlucoseSource {
     /// The time of the latest sample ever delivered; nil until one has been (4.4).
     private var lastReadingAt: Date?
 
-    public init(ingestor: GlucoseIngestor, health: any HealthStore, defaults: UserDefaults, now: @escaping @Sendable () -> Date = { .now }) {
+    public init(
+        ingestor: GlucoseIngestor, health: any HealthStore, defaults: UserDefaults, log: Log = Log(category: "glucose"),
+        now: @escaping @Sendable () -> Date = { .now }
+    ) {
         self.ingestor = ingestor
         self.health = health
+        self.log = log
         self.now = now
         store = SourceStatusStore(.appleHealth, defaults: defaults)
         let stored = store.status
@@ -153,7 +157,7 @@ public actor AppleHealthSource: GlucoseSource {
             let result = try await health.read(anchor: anchor, since: anchor == nil ? now() - Self.firstRead : nil)
             guard epoch == self.epoch else { return }
             let stored = try ingest(result).stored
-            GlucoseLog.write(GlucoseLog.healthRead(trigger, samples: result.samples.count, stored: stored))
+            log.info(GlucoseLog.healthRead(trigger, samples: result.samples.count, stored: stored))
             if let latest = result.samples.map(\.start).max() {
                 lastReadingAt = max(lastReadingAt ?? latest, latest)
             }

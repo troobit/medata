@@ -28,6 +28,7 @@ nonisolated struct GlucoseTimelineBuilder: Sendable {
     var client = LibreLinkUpClient()
     var credentials: any CredentialStore = Credentials()
     var now: @Sendable () -> Date = { .now }
+    var log = Log(category: "glucose")
 
     /// The entry for now from what is already on disk. Makes no request.
     func current(chart: Bool) -> GlucoseEntry {
@@ -36,7 +37,7 @@ nonisolated struct GlucoseTimelineBuilder: Sendable {
 
     func timeline(chart: Bool) async -> (entries: [GlucoseEntry], reload: Reload) {
         let (entries, reload) = await build(chart: chart)
-        GlucoseLog.write(GlucoseLog.widgetTimeline(entries: entries.count, chart: chart))
+        log.info(GlucoseLog.widgetTimeline(entries: entries.count, chart: chart))
         return (entries, reload)
     }
 
@@ -47,7 +48,7 @@ nonisolated struct GlucoseTimelineBuilder: Sendable {
         let gate = RequestGate(directory: container)
         // The widget reads the session and nothing else; on a 401 the fetcher records the forced
         // sign-in in the gate and the app signs in again.
-        let fetcher = LibreLinkUpFetcher(client: client, gate: gate, credentials: credentials, now: now)
+        let fetcher = LibreLinkUpFetcher(client: client, gate: gate, credentials: credentials, log: log, now: now)
         if let points = try? await fetcher.fetch(.widget) {
             try? WidgetFetchedStore(directory: container).write(points, after: snapshot.cgmDeliveredThrough)
         }

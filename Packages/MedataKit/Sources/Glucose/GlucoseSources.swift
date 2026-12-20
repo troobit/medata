@@ -22,6 +22,8 @@ public final class GlucoseSources {
     private let service: GlucoseService
     private let log = Log(category: "glucose")
     @ObservationIgnored private var following: [Task<Void, Never>] = []
+    /// The launch's `start()`, which the background refresh task waits for.
+    @ObservationIgnored private var launching: Task<Void, Never>?
 
     /// Starts nothing: `start` does, at launch.
     public init(
@@ -66,6 +68,20 @@ public final class GlucoseSources {
         _ = await (health, cgm)
     }
 
+    /// `start()` in a task, at launch. The background refresh task waits for it.
+    public func launch() {
+        launching = Task { await start() }
+    }
+
+    /// What the background refresh task runs (5.3). It waits for the launch's start first, so the
+    /// task does not end while what the launch began is still reading; LibreLinkUp's cycle then
+    /// waits for any fetch in flight.
+    public func refreshInBackground() async {
+        await launching?.value
+        guard !Task.isCancelled else { return }
+        await libreLinkUp.backgroundRefresh()
+    }
+
     /// The app was opened: Apple Health reads from its anchor; LibreLinkUp stores what the widgets
     /// fetched and fetches if the gate is open; the sensor connects if no connection is being
     /// followed. Each only while it is set up, and the last two only while selected (glucose
@@ -83,6 +99,8 @@ public final class GlucoseSources {
         // Stored first: each source reads the selection from the stored settings.
         service.settings.cgmConnection = connection
         await losing.stop()
+        // A choice made while this one waited has done the rest itself.
+        guard connection == cgmConnection else { return }
         do {
             try ingestor.exemptNextDelivery()
         } catch {

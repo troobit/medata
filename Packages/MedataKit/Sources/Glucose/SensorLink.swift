@@ -1,5 +1,6 @@
 import Foundation
 import LibreLinkUp
+import Platform
 
 /// A sensor a pairing search found, under the name it announces (glucose 6.1).
 public struct FoundSensor: Sendable, Identifiable, Equatable {
@@ -55,6 +56,7 @@ public final class BluetoothSensorLink: NSObject, SensorLink, CBCentralManagerDe
     static let restoreIdentifier = "rtob.MeData.sensor"
 
     private let queue = DispatchQueue(label: "rtob.MeData.sensor")
+    private let log = Log(category: "glucose")
     private lazy var central = CBCentralManager(
         delegate: self, queue: queue, options: [CBCentralManagerOptionRestoreIdentifierKey: Self.restoreIdentifier]
     )
@@ -193,7 +195,7 @@ public final class BluetoothSensorLink: NSObject, SensorLink, CBCentralManagerDe
 
     public func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
         restored = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] ?? []
-        GlucoseLog.write(GlucoseLog.sensorRestored(peripherals: restored.count))
+        log.info(GlucoseLog.sensorRestored(peripherals: restored.count))
     }
 
     public func centralManager(

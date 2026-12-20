@@ -13,11 +13,13 @@ final class GlucoseDatabase {
     let storage: Storage
     let log: EventLog
     let ingestor: GlucoseIngestor
+    /// What the ingestor logs, and what each test gives the components it makes.
+    let lines = LogLines()
 
     init() throws {
         storage = try Storage(directory: directory, schema: Schema.all)
         log = EventLog(storage: storage)
-        ingestor = GlucoseIngestor(storage: storage, eventLog: log)
+        ingestor = GlucoseIngestor(storage: storage, eventLog: log, log: lines.log)
     }
 
     deinit {

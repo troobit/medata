@@ -27,7 +27,7 @@ final class SensorSourceTests {
     }
 
     private func source() -> SensorSource {
-        SensorSource(ingestor: database.ingestor, link: link, decoder: decoder, credentials: credentials, defaults: defaults) { base }
+        SensorSource(ingestor: database.ingestor, link: link, decoder: decoder, credentials: credentials, defaults: defaults, log: database.lines.log) { base }
     }
 
     /// A source paired with `sensor` and connected, with its first session open.
@@ -60,6 +60,22 @@ final class SensorSourceTests {
 
         #expect(try database.readings().map(\.value) == [6.1, 6.2, 6.3])
         #expect(await source.status.lastReadingAt == base + 120)
+    }
+
+    // MARK: What is logged (task 19)
+
+    @Test func theConnectionEventsAndEachStoredBatchAreLines() async throws {
+        _ = try await connectedSource()
+        decoder.send(.readings([point(6.1, at: base - 62.5), point(6.2, at: base - 2.5)]))
+        try await eventually { !self.database.lines.info("sensor_delivery").isEmpty }
+        link.send(.disconnected)
+        try await eventually { self.link.connects.count == 2 }
+
+        #expect(database.lines.info("sensor_connected") == ["event=sensor_connected"])
+        #expect(database.lines.info("sensor_disconnected") == ["event=sensor_disconnected"])
+        // The milliseconds are from the latest reading's own time to the commit.
+        #expect(database.lines.info("sensor_delivery") == ["event=sensor_delivery count=2 ms=2500"])
+        database.lines.expectFieldsOnly()
     }
 
     @Test func readingsAreStoredAsCgmFromTheSensor() async throws {

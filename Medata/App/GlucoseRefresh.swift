@@ -8,14 +8,15 @@ import Platform
 struct GlucoseRefresh: RefreshScheduler {
     private let log = Log(category: "glucose")
 
-    /// Registers the task's handler. The system requires this before the app finishes launching,
-    /// so it is called from `MedataApp.init`, once.
-    static func register(_ source: LibreLinkUpSource) {
+    /// Registers the task's handler, which runs `refresh`. The system requires this before the app
+    /// finishes launching, so it is called from `MedataApp.init`, once, on every launch, the ones
+    /// that open no database included: a launch for a pending task must find its handler.
+    static func register(_ refresh: @escaping @Sendable () async -> Void) {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: LibreLinkUpSource.refreshTask, using: nil) { task in
             // `BGTask` is not declared `Sendable`; it is used here only to say the work is done.
             nonisolated(unsafe) let task = task
             let work = Task {
-                await source.backgroundRefresh()
+                await refresh()
                 task.setTaskCompleted(success: true)
             }
             // Out of time: the request in flight is cancelled, which ends the refresh.

@@ -41,7 +41,8 @@ final class LibreLinkUpSourceTests {
     private func source() -> LibreLinkUpSource {
         LibreLinkUpSource(
             ingestor: database.ingestor, client: LibreLinkUpClient(transport: transport), container: container, credentials: credentials,
-            scheduler: scheduler, defaults: defaults, now: { [clock] in clock.now }, sleep: { [sleeper] in try await sleeper.sleep($0) }
+            scheduler: scheduler, defaults: defaults, log: database.lines.log, now: { [clock] in clock.now },
+            sleep: { [sleeper] in try await sleeper.sleep($0) }
         )
     }
 
@@ -251,6 +252,24 @@ final class LibreLinkUpSourceTests {
 
         #expect(try database.readings().count == 3)
         #expect(scheduler.requests.last == now + 300)
+    }
+
+    /// A launch for the background task starts the schedule too, and either may claim the gate. The
+    /// task's refresh ends only once the schedule's fetch has been stored.
+    @Test func theBackgroundTaskEndsAfterAFetchTheScheduleHasInFlight() async throws {
+        let source = try await connected()
+        transport.hold()
+        advance(300)
+        sleeper.wake()
+        try await eventually { self.paths.count == 3 }
+
+        let background = Task { await source.backgroundRefresh() }
+        try await settle()
+        transport.release(Recorded.graph)
+        await background.value
+
+        #expect(try database.readings().count == 3)
+        #expect(paths.count == 3)
     }
 
     // MARK: Failure (5.6)
@@ -503,6 +522,38 @@ final class LibreLinkUpSourceTests {
         await source.start()
 
         #expect(try database.readings().isEmpty)
+    }
+
+    /// The file still holds what was drained; draining it again with the exemption of a change of
+    /// connection set must leave the exemption for the fetch, whose history fills the gap (Q25).
+    @Test func aDrainedPointDoesNotSpendTheExemptionOfAChangeOfConnection() async throws {
+        let source = try await connected()
+        try widgetFetched.write([point(7.7, at: base - 60)], after: nil)
+        await source.start()
+        try database.exemptNextDelivery()
+
+        await source.start()
+
+        #expect(try database.state().exemptNextDelivery)
+        #expect(try database.readings().map(\.value) == [7.7])
+        // Nothing was delivered the second time, so nothing is logged as drained.
+        #expect(database.lines.info("widget_drain") == ["event=widget_drain count=1"])
+    }
+
+    @Test func onlyTheWidgetFetchedPointsAfterTheDeliveredThroughTimeAreDrained() async throws {
+        let source = try await connected()
+        try widgetFetched.write([point(7.7, at: base - 120)], after: nil)
+        await source.start()
+        // A widget then fetched one more; the file keeps the one drained.
+        try widgetFetched.write([point(8.1, at: base - 60)], after: nil)
+        try database.exemptNextDelivery()
+
+        await source.start()
+
+        #expect(try database.readings().map(\.value) == [7.7, 8.1])
+        #expect(try !database.state().exemptNextDelivery)
+        #expect(database.lines.info("widget_drain") == ["event=widget_drain count=1", "event=widget_drain count=1"])
+        database.lines.expectFieldsOnly()
     }
 
     // MARK: Not selected, and disconnect (3.4, 5.8)

@@ -16,7 +16,7 @@ How `specs/glucose/tasks.md` tasks 1–6 are built, and what is not obvious from
 - `minute(of:)` works from `milliseconds(of:)`, so the ingestor, the merge and a stored time agree on which minute a reading is in.
 - `current`: of two points at one time, the one with the greater `seq` is the latest, and a point with no `seq` (widget-fetched) is later than a stored one. The order of the array does not matter.
 - `trend`: the span test is on the earliest and latest point of one provenance inside the window, both window edges included. The slope is fitted on minutes from the first point and on deviations from the means.
-- Tests at the thresholds use slopes either side of each (0.055 and 0.057), not the threshold itself: a slope built from two `Double`s is not exactly 0.056.
+- `trend` adds 1e-9 to the slope's magnitude before it is compared with the thresholds, so a slope equal to one is in the state above it (8.6). The fit can leave such a slope a few units in the last place below: a rise from 8.0 to 9.11 over ten minutes fits to just under 0.111. Tests check each threshold itself and slopes either side of it.
 
 ## Display and TimelinePlan
 
@@ -36,7 +36,8 @@ How `specs/glucose/tasks.md` tasks 1–6 are built, and what is not obvious from
 
 - `ingest` is synchronous (`storage.database.write`). An asynchronous caller gets GRDB's asynchronous overload unless it calls from a synchronous function.
 - Errors: `IngestError.unrecognised` for a value not finite or not above 0, or a time not finite or beyond about the year 5100 (so the conversion to milliseconds cannot trap).
-- An empty delivery from LibreLinkUp or the sensor changes nothing: the exemption stays set for the first delivery that carries readings, and the delivered-through time does not move. The design's step 5 does not say; requirement 7.2 exempts "the first delivery".
+- An empty delivery from LibreLinkUp or the sensor changes nothing: the exemption stays set for the first delivery that carries readings, and the delivered-through time does not move (decision Q23).
+- `cgmDeliveredThrough()` reads the delivered-through time. The LibreLinkUp source's drain uses it to leave out the widget-fetched points already delivered ([glucose-health-librelinkup.md](glucose-health-librelinkup.md)).
 - Readings are sorted by time with arrival order as the tie-break, then handled one at a time, each `cgm` reading with its own read of the two minutes either side. That is one query per reading; a 90-day Apple Health first read of a `cgm` writer is about 130,000.
 - `IngestResult.disputed` counts readings newly marked in this delivery, not refusals that differed. `refused` includes an Apple Health `bgl` sample already held. Readings dropped by the delivered-through rule are in no count.
 - A `bgl` reading gets a `glucose_reading` row only from Apple Health with a sample identifier. A `cgm` reading from Apple Health keeps no sample identifier and is deduplicated by minute.
@@ -64,7 +65,8 @@ How `specs/glucose/tasks.md` tasks 1–6 are built, and what is not obvious from
 - One publish per transaction: write `snapshot.json`, then `reloadWidgets`. When the write throws, `reloadWidgets` is not called.
 - The three-hour window is taken from `Date.now` when the observation fetches, which is at a database change. Points that age out stay in `recent` until the next change; the rules ignore nothing because of that, and the snapshot is only larger.
 - The window has no upper bound, so a reading timed ahead of the clock is in `recent` and becomes current when its time comes.
-- `current(at:in:)` is `nonisolated` and reads the hold window from `UserDefaults` at each call, since `settings` is on the main actor.
+- `current(at:in:)` is `nonisolated`, since dosing calls it inside a database read. It takes the hold window from a `Mutex` that `settings`' `didSet` updates; `settings` and `defaults` stay on the main actor.
+- `theDisputedCountFollowsAMarkBeingSetAndAMarkedReadingBeingDeleted` fails in about one full `swift test` run in eight: the observation does not deliver the disputed mark within 5 seconds. Run alone, the suite passes. The cause has not been found.
 - Creating a `GlucoseService` inside a `database.read` traps (`Database methods are not reentrant`): its initialiser reads.
 - Tests wait for a publish by polling the reload count, then wait 150 ms to show no second one came.
 
