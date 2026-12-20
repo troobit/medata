@@ -87,6 +87,34 @@ public struct GlucoseIngestor: Sendable {
         try storage.database.write { db in try GlucoseState.exemptNextDelivery(db) }
     }
 
+    // MARK: What Apple Health remembers (4.2, 4.5)
+
+    /// The anchor stored with the last Apple Health delivery; nil before the first, and after `clearHealthAnchor`.
+    public func healthAnchor() throws -> Data? {
+        try storage.database.read { db in try GlucoseState.read(db).healthAnchor }
+    }
+
+    /// Forgets the anchor, so the next Apple Health read is a first read (4.6).
+    public func clearHealthAnchor() throws {
+        try storage.database.write { db in try db.execute(sql: "UPDATE glucose_state SET health_anchor = NULL WHERE id = 1") }
+    }
+
+    /// Every app or device whose Apple Health samples have been read, by name (4.5).
+    public func healthWriters() throws -> [HealthWriter] {
+        try storage.database.read { db in
+            try Row.fetchAll(db, sql: "SELECT bundle_id, name, provenance FROM glucose_health_writer ORDER BY name, bundle_id").map { row in
+                HealthWriter(bundleID: row["bundle_id"], name: row["name"], provenance: Provenance(rawValue: row["provenance"]) ?? .cgm)
+            }
+        }
+    }
+
+    /// What a writer's samples are stored as from now on. Stored readings stay as they are (4.5).
+    public func setProvenance(_ provenance: Provenance, ofHealthWriter bundleID: String) throws {
+        try storage.database.write { db in
+            try db.execute(sql: "UPDATE glucose_health_writer SET provenance = ? WHERE bundle_id = ?", arguments: [provenance.rawValue, bundleID])
+        }
+    }
+
     private func ingest(_ delivery: Delivery, in db: Database) throws -> IngestResult {
         // 1. One reading that cannot be a reading fails the delivery (3.3).
         guard delivery.readings.allSatisfy({ Self.isValid($0.point) }) else { throw IngestError.unrecognised }

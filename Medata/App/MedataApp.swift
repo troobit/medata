@@ -72,11 +72,17 @@ struct MedataApp: App {
             export.sweep()
             self.export = export
             // Made here, so the snapshot is published when a reading is stored with no scene (glucose 11.2).
+            let container = SharedContainer.glucose ?? directory.appending(path: "glucose", directoryHint: .isDirectory)
             glucose = GlucoseService(
-                storage: storage, eventLog: eventLog, defaults: .standard,
-                container: SharedContainer.glucose ?? directory.appending(path: "glucose", directoryHint: .isDirectory),
+                storage: storage, eventLog: eventLog, defaults: .standard, container: container,
                 reloadWidgets: { WidgetCenter.shared.reloadAllTimelines() }
             )
+            // The background refresh task's handler has to be registered before launch finishes (glucose 5.3).
+            let libreLinkUp = LibreLinkUpSource(
+                ingestor: GlucoseIngestor(storage: storage, eventLog: eventLog), container: container, credentials: Credentials(),
+                scheduler: GlucoseRefresh(), defaults: .standard
+            )
+            GlucoseRefresh.register(libreLinkUp)
         } else {
             deletion = nil
             export = nil

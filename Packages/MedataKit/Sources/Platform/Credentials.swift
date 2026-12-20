@@ -6,10 +6,15 @@ import Security
 public enum CredentialKey: Sendable {
     /// What is kept from pairing the sensor (glucose design, Sensor).
     case sensorPairing
+    /// The LibreLinkUp account's email and password, and the session a sign-in gave (glucose design, LibreLinkUp).
+    case libreLinkUpEmail, libreLinkUpPassword, libreLinkUpSession
 
     var account: String {
         switch self {
         case .sensorPairing: "sensorPairing"
+        case .libreLinkUpEmail: "libreLinkUpEmail"
+        case .libreLinkUpPassword: "libreLinkUpPassword"
+        case .libreLinkUpSession: "libreLinkUpSession"
         }
     }
 }

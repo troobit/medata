@@ -18,6 +18,17 @@ public enum SharedContainer {
     /// The request gate's state, read and written under `gateLock`.
     public static func gate(in directory: URL) -> URL { directory.appending(path: "gate.json") }
     public static func gateLock(in directory: URL) -> URL { directory.appending(path: "gate.lock") }
+
+    /// Replaces `file` in one step, so a reader sees the old file or the new one, making its
+    /// directory if there is none. On iOS the file is readable after the first unlock following a restart.
+    public static func write(_ data: Data, to file: URL) throws {
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        var options: Data.WritingOptions = [.atomic]
+        #if os(iOS)
+        options.insert(.completeFileProtectionUntilFirstUserAuthentication)
+        #endif
+        try data.write(to: file, options: options)
+    }
 }
 
 /// What the app publishes for the widgets, which never open the database: the recent readings and
@@ -76,14 +87,8 @@ public struct GlucoseSnapshot: Codable, Sendable, Equatable {
         return snapshot
     }
 
-    /// Replaces the snapshot in `directory` in one step, so a reader sees the old file or the new
-    /// one. On iOS the file is readable after the first unlock following a restart.
+    /// Replaces the snapshot in `directory` in one step.
     public func write(to directory: URL) throws {
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        var options: Data.WritingOptions = [.atomic]
-        #if os(iOS)
-        options.insert(.completeFileProtectionUntilFirstUserAuthentication)
-        #endif
-        try JSONEncoder().encode(self).write(to: SharedContainer.snapshot(in: directory), options: options)
+        try SharedContainer.write(try JSONEncoder().encode(self), to: SharedContainer.snapshot(in: directory))
     }
 }

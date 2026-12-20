@@ -4,7 +4,7 @@ How `specs/glucose/tasks.md` tasks 1–6 are built, and what is not obvious from
 
 ## Modules and wiring
 
-- `LibreLinkUp` depends on `Platform` and `WidgetShared`; `Glucose` on `Platform`, `Records`, `WidgetShared`, `LibreLinkUp` and GRDB; `MedataKit` on both. `LibreLinkUp` holds only its module comment until its tasks.
+- `LibreLinkUp` depends on `Platform` and `WidgetShared`; `Glucose` on `Platform`, `Records`, `WidgetShared`, `LibreLinkUp` and GRDB; `MedataKit` on both.
 - `GlucoseTests` also depends on `MedataKit`, for `Schema.all`, `SchemaCatalogue` and `RecordDeletion`.
 - `MedataWidgets` links the `WidgetShared`, `LibreLinkUp` and `Platform` products (`project.pbxproj` IDs `…0603`–`…0605`, build files `…0304`–`…0306`) beside `Launchers`.
 - App entitlements add HealthKit and HealthKit background delivery; `Medata-Info.plist` adds `UIBackgroundModes` (`fetch`, `bluetooth-central`) and `BGTaskSchedulerPermittedIdentifiers` (`rtob.MeData.glucose.refresh`). Nothing registers the task or uses HealthKit yet.
@@ -46,6 +46,7 @@ How `specs/glucose/tasks.md` tasks 1–6 are built, and what is not obvious from
 
 ## Snapshot
 
+- `SharedContainer.write(_:to:)` is the one atomic, protected write; the snapshot, the gate and the widget-fetched file use it.
 - `SharedContainer.glucose` is optional: nil when the App Group container cannot be reached, as in `swift test`. File locations are functions of a directory (`SharedContainer.snapshot(in:)` …), so tests pass a temporary one.
 - `GlucoseSnapshot.read` returns nil for no file, an unreadable file or another `version`. Dates are encoded with `JSONEncoder`'s default, which round-trips a `Date` exactly.
 - `merged(with:)` returns the points oldest first. It compares with `cgmDeliveredThrough` in whole milliseconds, as the ingestor does. Only `cgm` points are taken from the fetched set.

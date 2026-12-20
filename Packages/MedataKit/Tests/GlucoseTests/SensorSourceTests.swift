@@ -392,22 +392,6 @@ final class SensorSourceTests {
 
 // MARK: - Fakes
 
-/// Waits until `condition` holds, for up to five seconds.
-private func eventually(
-    _ condition: @escaping () async throws -> Bool, sourceLocation: SourceLocation = #_sourceLocation
-) async throws {
-    for _ in 0..<500 {
-        if try await condition() { return }
-        try await Task.sleep(for: .milliseconds(10))
-    }
-    Issue.record("the condition never held", sourceLocation: sourceLocation)
-}
-
-/// Long enough for something that should not happen to have happened.
-private func settle() async throws {
-    try await Task.sleep(for: .milliseconds(100))
-}
-
 /// A link whose connections the test drives.
 private final class FakeLink: SensorLink {
     private struct State {
@@ -500,26 +484,5 @@ private struct FakeChannel: SensorChannel {
 
     func notifications(from characteristic: String) -> AsyncStream<Data> {
         AsyncStream { $0.finish() }
-    }
-}
-
-/// Credentials held in memory: the Keychain needs the app's entitlements.
-private final class MemoryCredentials: CredentialStore {
-    private let secrets = Mutex<[CredentialKey: String]>([:])
-
-    func set(_ secret: String, for key: CredentialKey) throws {
-        secrets.withLock { $0[key] = secret }
-    }
-
-    func get(_ key: CredentialKey) throws -> String? {
-        secrets.withLock { $0[key] }
-    }
-
-    func delete(_ key: CredentialKey) throws {
-        secrets.withLock { $0[key] = nil }
-    }
-
-    func pairing() throws -> SensorPairing? {
-        try get(.sensorPairing).map { try JSONDecoder().decode(SensorPairing.self, from: Data($0.utf8)) }
     }
 }

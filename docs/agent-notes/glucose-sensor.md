@@ -47,7 +47,7 @@ The design declares `SensorLink`, `SensorDecoder`, `SensorChannel`, `LinkEvent`,
 
 ## Platform
 
-- `CredentialStore` is the protocol `Credentials` conforms to. Code that keeps a secret takes `any CredentialStore`, and package tests pass one in memory, because the Keychain needs the app's entitlements.
+- `CredentialStore` is the protocol `Credentials` conforms to. Code that keeps a secret takes `any CredentialStore`, and package tests pass one in memory, because the Keychain needs the app's entitlements. `CredentialKey` has `sensorPairing`, `libreLinkUpEmail`, `libreLinkUpPassword` and `libreLinkUpSession`.
 - `GlucoseIngestor.exemptNextDelivery()` sets the exemption of 7.2 for whoever pairs, connects or changes the selection.
 - `UserDefaults` is not `Sendable`: a test that passes its suite to the actor holds it `nonisolated(unsafe)`.
 
