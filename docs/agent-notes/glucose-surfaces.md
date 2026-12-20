@@ -41,6 +41,7 @@ How `specs/glucose/tasks.md` tasks 16–18 are built, and what is not obvious fr
 - While LibreLinkUp is selected the builder always merges `widget-fetched.json`, whether or not this build fetched, so points fetched earlier stay on the widget until the app has stored them.
 - Reload: `.atEnd` when LibreLinkUp is not selected. When it is, `.after(gate.nextOpening)`, except that an open gate (no session, so no slot spent) gives `now + 300 s`; `.after(now)` would have the system ask again at once.
 - With `.atEnd` and a display that will not change in the next 31 minutes the timeline has one entry dated now, so the system asks for a new timeline as soon as its budget allows. That is what the design specifies.
+- After a 401 the widget sends nothing more until the app has signed in again: the fetcher returns nil while the gate's `needsSignIn` is set ([glucose-health-librelinkup.md](glucose-health-librelinkup.md)).
 - `RefreshGlucoseIntent.perform` returns `.result()` and nothing else; the system reloads the widget's timeline after a button intent.
 - `GlucoseLayout` holds what a layout carries: its refresh control, the small layout's launchers and the chart. The three `…OpensGraph` constants are the per-family fallback of 11.6 and are false until the phone check says otherwise.
 - `GlucoseWidgetView` reads the family and the rendering mode from the environment and hands them to `GlucoseWidgetContent`, which the tests render directly.

@@ -133,6 +133,18 @@ struct RequestGateTests {
         #expect(gate.claim(now: base + 1200))
     }
 
+    @Test func aForcedSignInIsNeededUntilTheAppSignsInAgainOrTheUserReconnects() {
+        #expect(!gate.needsSignIn)
+        gate.recordForcedSignIn(now: base)
+        #expect(gate.needsSignIn)
+        gate.recordSignedIn()
+        #expect(!gate.needsSignIn)
+
+        gate.recordForcedSignIn(now: base)
+        gate.reset()
+        #expect(!gate.needsSignIn)
+    }
+
     @Test func resetKeepsTheLastRequest() {
         #expect(gate.claim(now: base))
 

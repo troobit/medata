@@ -178,6 +178,8 @@
 
 ### Fixed
 
+- After LibreLinkUp refuses the stored session, no readings request is sent by the app or a widget until the app has signed in again, so one expired session counts as one forced sign-in and does not start slow mode. The app signs in at its next cycle when a widget received the refusal (glucose 5.5, 11.5).
+- Two starts of the Apple Health source at once run one observer query (glucose 4.2).
 - LibreLinkUp selected again inside the request interval kept showing `Not selected` until its next fetch; it now publishes its state when it starts (glucose 5.8).
 
 ### Removed

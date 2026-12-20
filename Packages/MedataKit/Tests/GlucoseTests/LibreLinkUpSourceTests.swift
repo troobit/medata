@@ -422,6 +422,33 @@ final class LibreLinkUpSourceTests {
         #expect(await source.status.state == .notWorking(.unreachable))
         #expect(stored(.libreLinkUpSession) != nil)
         #expect(sleeper.sleeps.last == 300)
+
+        // The next opening signs in first, and asks for readings with the new session: the
+        // refused one is not sent again, so this is still one forced sign-in.
+        transport.queue(Recorded.signIn(token: "new-token"))
+        transport.queue(Recorded.graph)
+        try await nextOpening()
+
+        #expect(paths.suffix(2) == ["/llu/auth/login", "/llu/connections/patient-1/graph"])
+        #expect(transport.requests.last?.value(forHTTPHeaderField: "Authorization") == "Bearer new-token")
+        #expect(await source.status.state == .working)
+        #expect(sleeper.sleeps.last == 300)
+    }
+
+    @Test func afterAWidgetsRequestWasRefusedTheAppSignsInAgainBeforeAskingForReadings() async throws {
+        let source = try await connected()
+        gate.recordForcedSignIn(now: now)
+        transport.queue(Recorded.signIn(token: "new-token"))
+        transport.queue(Recorded.graph)
+
+        try await nextOpening()
+
+        #expect(paths.suffix(2) == ["/llu/auth/login", "/llu/connections/patient-1/graph"])
+        #expect(transport.requests.last?.value(forHTTPHeaderField: "Authorization") == "Bearer new-token")
+        #expect(!gate.needsSignIn)
+        #expect(await source.status.state == .working)
+        #expect(try database.readings().count == 3)
+        #expect(sleeper.sleeps.last == 300)
     }
 
     // MARK: The widget-fetched file (11.5)

@@ -82,12 +82,23 @@ struct LibreLinkUpFetcherTests {
         #expect(await error() == .forcedSignIn)
         #expect(transport.requests.count == 1)
 
-        // The second inside an hour starts slow mode, which shows both were recorded.
-        clock.advance(300)
+        #expect(gate.needsSignIn)
+    }
+
+    @Test func afterARefusedSessionNoRequestIsSentUntilTheAppHasSignedInAgain() async throws {
         transport.queue("", status: 401)
         #expect(await error() == .forcedSignIn)
-        #expect(transport.requests.count == 2)
-        #expect(gate.nextOpening(now: clock.now) == clock.now + 900)
+
+        clock.advance(300)
+        #expect(try await fetcher.fetch(.widget) == nil)
+        #expect(transport.requests.count == 1)
+        // No slot was spent, and one refusal is one forced sign-in: the interval is still 300 s.
+        #expect(gate.nextOpening(now: clock.now) == clock.now)
+
+        gate.recordSignedIn()
+        transport.queue(Recorded.graph)
+        #expect(try await fetcher.fetch(.foreground) != nil)
+        #expect(gate.nextOpening(now: clock.now) == clock.now + 300)
     }
 
     @Test func aRateSignalIsRecordedAndNoSecondRequestIsSent() async {

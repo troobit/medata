@@ -17,6 +17,8 @@ public struct RequestGate: Sendable {
         var interval: TimeInterval = RequestGate.interval
         /// The forced sign-ins of the last hour.
         var forcedSignIns: [Date] = []
+        /// A readings request was answered 401 and the app has not signed in again since.
+        var signInNeeded = false
     }
 
     private let directory: URL
@@ -47,11 +49,24 @@ public struct RequestGate: Sendable {
     }
 
     /// A readings request was answered 401. The second inside an hour starts slow mode (5.5).
+    /// No readings request follows until the app has signed in again.
     public func recordForcedSignIn(now: Date) {
         locked { state in
+            state.signInNeeded = true
             state.forcedSignIns = state.forcedSignIns.filter { now.timeIntervalSince($0) < Self.forcedSignInWindow } + [now]
             if state.forcedSignIns.count >= 2 { state.interval = Self.slowInterval }
         }
+    }
+
+    /// Whether the stored session was refused and the app has not signed in again. A request sent
+    /// meanwhile would be refused too, and counted as a second forced sign-in (5.5).
+    public var needsSignIn: Bool {
+        locked { $0.signInNeeded } ?? false
+    }
+
+    /// The app signed in again and stored the session.
+    public func recordSignedIn() {
+        locked { $0.signInNeeded = false }
     }
 
     /// LibreLinkUp signalled the request rate: slow mode (5.5).
@@ -65,6 +80,7 @@ public struct RequestGate: Sendable {
         locked { state in
             state.interval = Self.interval
             state.forcedSignIns = []
+            state.signInNeeded = false
         }
     }
 

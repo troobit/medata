@@ -210,6 +210,17 @@ final class AppleHealthSourceTests {
         #expect(health.observers == 1)
     }
 
+    @Test func twoStartsAtOnceRunOneObserverQuery() async {
+        let source = source()
+        SourceStatusStore(.appleHealth, defaults: defaults).connected = true
+
+        async let first: Void = source.start()
+        async let second: Void = source.start()
+        _ = await (first, second)
+
+        #expect(health.observers == 1)
+    }
+
     @Test func theObserversUpdateReadsAndItsCompletionHandlerIsCalledAfterIngestReturns() async throws {
         _ = await connected()
         health.add(sample(6.5, at: base - 300))

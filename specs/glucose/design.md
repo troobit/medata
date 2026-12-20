@@ -272,7 +272,7 @@ public struct RequestGate: Sendable {
 }
 ```
 
-- State is one file, `gate.json`: `lastRequestAt`, `interval` (300 s, or 900 s in slow mode) and the times of forced sign-ins in the last hour.
+- State is one file, `gate.json`: `lastRequestAt`, `interval` (300 s, or 900 s in slow mode) and the times of forced sign-ins in the last hour, and whether a sign-in is needed. `recordForcedSignIn` sets that; the app clears it when it has stored a new session, and `reset` clears it. While it is set, `LibreLinkUpFetcher` sends nothing and claims no slot, and the app signs in at its next cycle before it fetches, so one refused session is one forced sign-in whoever received the 401 (5.5).
 - `claim` takes an exclusive `flock` on `gate.lock`, reads the state, refuses if `now < lastRequestAt + interval` or if `lastRequestAt` is in the future, otherwise writes `lastRequestAt = now` and releases the lock. The lock is held for that read and write only, never across a request. The app and the widget extension call the same function on the same file, so their requests count together (5.4, 11.5).
 - A slot is spent when it is claimed, whether or not the request then succeeds.
 - `recordTooFrequent`, and the second `recordForcedSignIn` inside an hour, set `interval` to 900 s. Only `reset` returns it to 300 s (5.5).

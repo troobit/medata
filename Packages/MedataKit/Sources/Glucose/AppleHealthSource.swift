@@ -87,11 +87,7 @@ public actor AppleHealthSource: GlucoseSource {
     public func start() async {
         guard store.connected else { return }
         if observer == nil {
-            do {
-                try await health.setBackgroundDelivery(true)
-            } catch {
-                log.error("health_background_delivery_failed", .code(Self.code(error)))
-            }
+            // Held before anything is awaited, so a second `start()` meanwhile makes no second query.
             let updates = health.observe()
             observer = Task {
                 for await update in updates {
@@ -99,6 +95,11 @@ public actor AppleHealthSource: GlucoseSource {
                     // After the samples are stored or refused, and after a failure too.
                     update.completed()
                 }
+            }
+            do {
+                try await health.setBackgroundDelivery(true)
+            } catch {
+                log.error("health_background_delivery_failed", .code(Self.code(error)))
             }
         }
         await read(.appOpen)

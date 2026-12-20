@@ -18,13 +18,14 @@ public struct LibreLinkUpFetcher: Sendable {
     }
 
     /// The readings the account returns; nil when no request was sent, because no session is
-    /// stored or the gate refused. A 401 and a rate signal are recorded in the gate and thrown.
-    /// The fetcher never signs in: that is the app's `LibreLinkUpSource`.
+    /// stored, the gate refused, or the session was refused and the app has not signed in again.
+    /// A 401 and a rate signal are recorded in the gate and thrown. The fetcher never signs in:
+    /// that is the app's `LibreLinkUpSource`.
     ///
     /// The session is read before the gate is claimed, so a slot is spent only when a request follows.
     /// `trigger` is what made the call, for the log: one line a claim and one a request sent.
     public func fetch(_ trigger: GlucoseLog.FetchTrigger) async throws(LibreLinkUpError) -> [GlucosePoint]? {
-        guard let session = try LibreLinkUpSession.read(from: credentials) else { return nil }
+        guard let session = try LibreLinkUpSession.read(from: credentials), !gate.needsSignIn else { return nil }
         let granted = gate.claim(now: now())
         GlucoseLog.write(GlucoseLog.gateClaim(granted: granted, by: trigger))
         guard granted else { return nil }

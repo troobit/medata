@@ -208,6 +208,13 @@ public actor LibreLinkUpSource: GlucoseSource {
         let epoch = epoch
         guard reads else { return }
         drain()
+        // A widget's request was answered 401, or the sign-in after one did not go through: the
+        // app signs in before any readings are asked for again.
+        if gate.needsSignIn {
+            await signInAgain()
+            publish()
+            guard epoch == self.epoch, reads else { return }
+        }
         await fetch(trigger)
         guard epoch == self.epoch, reads else { return }
         scheduler.schedule(earliest: gate.nextOpening(now: now()))
@@ -300,6 +307,7 @@ public actor LibreLinkUpSource: GlucoseSource {
         } catch {
             throw .credentialsUnavailable
         }
+        gate.recordSignedIn()
     }
 
     private func deleteCredentials() {
