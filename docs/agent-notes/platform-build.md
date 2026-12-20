@@ -9,9 +9,36 @@ How the skeleton from `specs/platform/tasks.md` tasks 1–4 is put together, and
 - The iOS 27.3 simulator runtime did not come with Xcode; it was installed with `xcodebuild -downloadPlatform iOS` (about 9 GB). `make test` uses `iPhone 18 Pro` with `OS=latest`; override with `make test SIMULATOR='<name>'`.
 - Release device builds sign automatically with team `6G974YC4Z2`; `make release` passes `-allowProvisioningUpdates`.
 - A full `make test` takes about 18 minutes: script and package tests under half a minute, then the app's tests on the simulator (142 tests; the 45 UI tests are nearly all of the time, and three Records UI tests take about a minute each).
-- A UI test can stop for good at `Wait for rtob.MeData to idle`. XCTest's in-app library counts UIKit's `animationDidStart:` and `animationDidStop:finished:` callbacks and calls the app idle when the count is zero. On the iOS 27.3 simulator, when a form's list is removed while a UIKit animation block is running (picking a mode from the entry sheet's menu does this), the stop callback for a position and a size animation on one layer of the list's scroll-edge effect (`Replay`, `ReplayMask` or `Pocket` under `UIKit.ScrollEdgeEffectView`) is sometimes never delivered. The count stays at 1, the app is idle and usable, and every later idle wait blocks. Seen in `EntryTests.testTheModeMenuSwitchesToEachOtherMode`, about once in 10 to 20 runs, alone or in the suite.
-- `make test` sets no per-test time limit, so that stop lasts until the run is killed. `xcodebuild … -test-timeouts-enabled YES -default-test-execution-time-allowance 180` turns it into one failed test with a spindump; 60 seconds is too short, because some Records UI tests take longer.
-- To see where a silent run has stopped: `sample <pid of MedataUITests-Runner> 1` and look for the `(in MedataUITests)` frames. To confirm this cause: in the simulator's log for the app, `Received request to notify when animations are idle` with no `Sending animations idle reply` after it (`xcrun simctl spawn <device> log show --predicate 'process == "Medata" AND subsystem == "com.apple.dt.xctest"'`). `-only-testing:MedataUITests/<Class>/<test>` with `test-without-building`, `-test-iterations <n>` and `-run-tests-until-failure` repeats one test.
+- `make test` gives each app test 180 seconds and runs a failed test once more; why, and what that costs, is under Test limits below.
+
+## Test limits
+
+`make test` passes `-test-timeouts-enabled YES -default-test-execution-time-allowance 180 -retry-tests-on-failure -test-iterations 2` to the simulator stage (`TEST_LIMITS` in the Makefile). The script and package stages have no limit.
+
+### The failure they are there for
+
+- A UI test can stop for good at `Wait for rtob.MeData to idle`. XCTest's in-app library counts UIKit's `animationDidStart:` and `animationDidStop:finished:` callbacks and calls the app idle when the count is zero. That wait has no time limit of its own.
+- On the iOS 27.3 simulator, when a form's list is removed while a UIKit animation block is running (picking a mode from the entry sheet's menu does this), the stop callback for a position and a size animation on one layer of the list's scroll-edge effect (`Replay`, `ReplayMask` or `Pocket` under `UIKit.ScrollEdgeEffectView`) is sometimes never delivered. The count stays at 1, the app is idle and usable, and every later idle wait in that launch blocks.
+- Seen in `EntryTests.testTheModeMenuSwitchesToEachOtherMode`, about once in 10 to 20 runs, alone or in the suite. Any test that swaps a list out during an animation can meet it.
+- With the limits, that test fails at 180 seconds with a spindump, the app is relaunched and the test runs again. Two stops in a row (about 1 in 100 to 400 by the rate above) fail the run after six minutes.
+- 60 seconds is too short an allowance: three Records UI tests take about 70 seconds each. Allowances are whole minutes, so 120 leaves those tests 50 seconds of slack on a loaded machine; 180 was chosen for that.
+
+### Where this departs from good practice
+
+- **A retry hides an intermittent failure.** A test that fails once and passes the second time leaves `make test` at exit 0, whatever the cause: a race in the app passes as easily as the lost callback. The first failure is only in the result bundle. After a green run, `xcrun xcresulttool get test-results tests --path <latest .build/DerivedData/Logs/Test/*.xcresult>` shows any test with more than one repetition; treat a retried test other than an idle-wait stop as a failure to look into.
+- **The retry is not limited to the known failure.** It applies to all 142 tests, unit tests included, because xcodebuild has no per-test retry flag. The narrow form is a test plan with retry set on the UI target only; the project has no test plan.
+- **The allowance is one size for every test.** 180 seconds is set by the three slowest UI tests. A unit test that should take milliseconds can hang for three minutes before it is reported, and a test that slows from 5 seconds to 100 passes unnoticed.
+- **A real failure costs twice.** A test that fails for a real reason runs twice before the run fails; a real hang costs six minutes.
+- **The cause is not removed.** The limits contain an OS fault, they do not avoid it. Nothing in the app or the tests is changed to stop the list being removed mid-animation.
+- **Retries repeat in the same runner process** (`-test-repetition-relaunch-enabled` is left off). Each UI test launches the app itself, so the app is fresh; state held in the unit-test process is not.
+
+Not checked: a run in which a test fails and then passes on the retry. The flags were run on a passing selection (exit 0), and the 180-second limit on its own turned a stopped test into a failed one.
+
+### Finding and confirming a stop
+
+- Where a silent run has stopped: `sample <pid of MedataUITests-Runner> 1` and look for the `(in MedataUITests)` frames.
+- That it is this cause: in the simulator's log for the app, `Received request to notify when animations are idle` with no `Sending animations idle reply` after it (`xcrun simctl spawn <device> log show --predicate 'process == "Medata" AND subsystem == "com.apple.dt.xctest"'`).
+- To repeat one test: `-only-testing:MedataUITests/<Class>/<test>` with `test-without-building`, `-test-iterations <n>` and `-run-tests-until-failure`.
 
 ## Xcode project
 

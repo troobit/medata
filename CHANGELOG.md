@@ -105,6 +105,7 @@
 
 ### Changed
 
+- `make test` gives each app test 180 seconds and runs a failed test once more, so a UI test that stops at XCTest's idle wait costs three minutes and a retry, not the run. `docs/agent-notes/platform-build.md` (Test limits) records the failure and where the limits depart from good practice.
 - The specs and agent notes no longer point at `specs/tasks.md` or `specs/_source/`. The open question on dosing 15.3 (the best default time for carbohydrate entered after a low) is stated in the dosing design's Not yet designed table with what closes it, and task 17.2 and decision Q43 point there. The glucose design names the earlier Libre 3+ work on the `research` branch as the sensor work's starting point.
 - `.gitignore` ignores `Medata.xcodeproj/project.xcworkspace`, the workspace Xcode regenerates, in place of two rules that matched nothing (`MeData/MeData.xcodeproj/project.xcworkspace/`) or repeated `xcuserdata/` (`*.xcworkspace/xcuserdata/`).
 - `Delete by Date…` starts its first count when the page appears, not when its model is made: the sheet's content is rebuilt at each render of Records, and a model made then and thrown away still read the database and logged `dates_counted`.
