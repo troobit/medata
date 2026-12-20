@@ -1,6 +1,6 @@
-# Records design: inputs gathered so far
+# Records design: inputs
 
-No `specs/records/design.md` exists yet. The design was stopped before any of it was written, so that all six specs' requirements are settled first. These are the design-relevant findings from the requirements work and its two reviews (2026-12-04), kept so the design does not have to rediscover them. Criterion numbers refer to `specs/records/requirements.md`.
+The design-relevant findings from the records requirements work and its two reviews (2026-12-04), and the owner's decisions that other specs cite. `specs/records/design.md` is the design; where it and this note differ, the design holds. Criterion numbers refer to `specs/records/requirements.md`.
 
 ## Constraints already fixed by platform
 
@@ -41,7 +41,6 @@ Q3 (a preset keeps no reference to its meal), Q8 (export contents), Q11 (date an
 - Settings that other specs keep (insulin settings and scheduled doses, the target range and hold window, the `noeat` choices) live in `UserDefaults`, not in the database (owner's review comment, 2026-12-12). Each owning module supplies them to the export as `ExportSetting`s, which the export writes to `exported_setting` on the copy (records 12.1), so they still leave the phone in the archive.
 - Presets live in `UserDefaults` too, not in the database, and stay editable on the phone (owner, 2026-12-12). The three starting presets of 4.6 are constants in the code, written to `UserDefaults` once, when the key is absent, so a deleted one does not return. `Save and add preset` (3.4) writes the intake in its database transaction and then the preset; 1.5 covers events only, so the two need not be one transaction. Presets reach the export as `ExportSetting`s (12.1). The records design draft states this (key `records.presets`).
 
-## Not yet decided
+## Not decided in records
 
-- Whether the `Records` module or `MedataKit` owns the pending-removal record for 10.9.
 - Dosing's answer on what an insulin edit does to the stored calculation snapshot (records 8.4 covers only the product name).
