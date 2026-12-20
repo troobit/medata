@@ -33,6 +33,7 @@ How `specs/platform/tasks.md` task 21 is built, and what is not obvious from the
 
 - Hand-written in `project.pbxproj` with the same fixed IDs: target `…0104`, product `…0204`, synchronised group `…0404`, phases `…0514` Sources, `…0524` Frameworks, `…0534` Resources, `…0545` Stamp, `…0546` Lint, app's embed phase `…0551`, `Launchers` product `…0602`, dependency `…0703`/`…0713`, configurations `…0805`/`…0851`/`…0852`.
 - Phases: Stamp then Lint, then Sources, Frameworks, Resources. Info.plist preprocessing with the stamp header, as in the app; `MedataBuildStamp` is in `Config/MedataWidgets-Info.plist`. Lint runs the same whole-tree SwiftLint as the app's phase.
+- Links the package products `Launchers`, `WidgetShared`, `LibreLinkUp` and `Platform`; nothing that constructs `Storage` (glucose design, Modules).
 - Default actor isolation is `MainActor`, as in the app. Entitlements in `Config/MedataWidgets.entitlements` are the app's (App Group, Keychain access group); check with `plutil -p` on `MedataWidgets.appex-Simulated.xcent` in DerivedData.
 - The app embeds it with a copy-files phase to `PlugIns` (`dstSubfolderSpec = 13`). `COPY_PHASE_STRIP = NO` in both xcconfigs: with the default YES, each build warns "not stripping binary because it is signed" for the extension.
 - No device check of the controls is part of the task list. The design's second risk (a control used before `MedataApp.init` registers the router) is still to be checked on the phone.

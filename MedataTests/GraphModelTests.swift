@@ -306,6 +306,22 @@ struct GraphModelTests {
         #expect(model.series.glucoseMaximum == 10)
     }
 
+    /// A target range set in Glucose settings shows with no further action (glucose 9.2).
+    @Test func aNewTargetRangeRebuildsTheSeries() async throws {
+        let model = model(target: 3.9...10)
+        await model.reload()
+        let builds = model.builds
+
+        model.target = 4.5...12.3
+
+        try await wait { model.builds == builds + 1 }
+        #expect(model.series.target == 4.5...12.3)
+        #expect(model.series.glucoseMaximum == 14)
+        model.target = 4.5...12.3
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(model.builds == builds + 1)
+    }
+
     // MARK: Helpers
 
     private func model(target: ClosedRange<Double>? = nil) -> GraphModel {

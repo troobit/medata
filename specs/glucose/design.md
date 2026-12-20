@@ -100,6 +100,7 @@ public enum GlucoseRules {
     public static func current(_ points: [GlucosePoint], holdWindow: TimeInterval, at instant: Date) -> GlucosePoint?
     public static func trend(_ points: [GlucosePoint], at instant: Date) -> Trend?
     public static func status(_ mmol: Double, in range: TargetRange) -> GlucoseStatus
+    public static func currentGlucose(_ points: [GlucosePoint], holdWindow: TimeInterval, at instant: Date) -> CurrentGlucose?  // current and trend together
 }
 ```
 
@@ -136,6 +137,7 @@ public struct IngestResult: Sendable, Equatable { public let stored, refused, di
 public struct GlucoseIngestor: Sendable {
     public init(storage: Storage, eventLog: EventLog)   // the app's one EventLog (records design)
     public func ingest(_ delivery: Delivery) throws -> IngestResult
+    public func exemptNextDelivery() throws             // sets `exempt_next_delivery` (7.2)
 }
 ```
 
@@ -147,12 +149,12 @@ public struct GlucoseIngestor: Sendable {
 | 2 | For `libreLinkUp` and `sensor`: if `exempt_next_delivery` is clear, drop every reading timed at or before `cgm_delivered_through`. Dropped readings are not compared with stored ones. | 7.1, 7.2 |
 | 3 | Sort by time. For each `cgm` reading, look for a stored `cgm` reading whose minute (the rule above) is the same, by a read of `reading_kind_time` over the two minutes either side. If there is one, refuse the new reading; if the stored value differs by more than 3 tenths, mark the stored one disputed, with a `glucose_reading` row. Otherwise insert the reading through `Records`. A second reading for one minute inside the same delivery meets the first as a stored one. | 2.1, 2.2, 2.3, 1.4 |
 | 4 | For each `bgl` reading from Apple Health: skip it if a `glucose_reading` row holds its `health_sample_id`; otherwise insert the reading and a row with that identifier. | 2.4, 2.5 |
-| 5 | For `libreLinkUp` and `sensor`: set `cgm_delivered_through` to the latest reading time in the delivery as it arrived, before step 2, if later than the stored one; clear `exempt_next_delivery`. | 7.1, 7.2 |
+| 5 | For `libreLinkUp` and `sensor`: set `cgm_delivered_through` to the latest reading time in the delivery as it arrived, before step 2, if later than the stored one; clear `exempt_next_delivery`. A delivery with no reading changes neither ([Q23](decision_log.md)). | 7.1, 7.2 |
 | 6 | For `appleHealth`: store `healthAnchor` and upsert `healthWriters`. | 4.2, 4.5 |
 
 - The ingestor only inserts readings and marks one disputed in its own table. It has no update or delete of a reading (1.4).
 - A reading's time is its own time; its minute is worked out by the rule above when it is compared and is stored nowhere (2.1, [Q1](decision_log.md)). The ingestor is the only writer of `cgm` readings and compares and inserts inside one transaction, so no index is needed to keep one reading a minute.
-- `exempt_next_delivery` is set by `GlucoseSources` when the user connects LibreLinkUp, pairs a sensor or changes the `cgm` connection (7.2).
+- `exempt_next_delivery` is set by `GlucoseSources`, through `exemptNextDelivery()`, when the user connects LibreLinkUp, pairs a sensor or changes the `cgm` connection (7.2).
 - Nothing is stored about a refused or deleted reading. Deleting a reading removes its `glucose_reading` row by foreign-key cascade, and with it the disputed mark (7.4).
 
 ### Sources (`Glucose`)
@@ -355,7 +357,7 @@ enum SensorReadFailure: Error, Sendable { case unrecognised, refused }
 public struct GlucoseSettings: Codable, Sendable, Equatable {
     public var holdWindowMinutes: Int      // 5...30 step 5, default 15 (8.2)
     public var target: TargetRange         // lower 3.0...6.0, upper 6.1...15.0, default 3.9...10.0 (9.1, 9.2)
-    public var cgmConnection: CgmConnection
+    public var cgmConnection: CgmConnection  // LibreLinkUp until the user chooses (Q22)
 }
 
 @MainActor @Observable public final class GlucoseService {

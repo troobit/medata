@@ -10,7 +10,7 @@ How `specs/records/tasks.md` task 1 is built, and what is not obvious from the c
 
 ## Time
 
-- `time` is stored as whole milliseconds since 1970. `Date.milliseconds` and `Date(milliseconds:)` (internal, `Event.swift`) are the only conversions.
+- `time` is stored as whole milliseconds since 1970. `Date.milliseconds` and `Date(milliseconds:)` (public, `Event.swift`) are the only conversions; `Glucose` uses them for `cgm_delivered_through`. `WidgetShared` cannot import `Records` and has its own copy of the floor in `GlucoseRules.milliseconds`.
 - A `Date` holds seconds as a `Double`, exact to about 0.0001 ms near the present, so `floor(seconds × 1000)` gives one millisecond less for some whole-millisecond dates. `Date.milliseconds` adds 0.001 ms before flooring. Without it a record moved back a millisecond each time it was updated; `everyWholeMillisecondIsStoredAsItself` fails if the allowance is removed.
 - In tests, `base + 0.123` is not always the `Date` the log reads back for that millisecond. Whole-second offsets from `base` are exact; a time with a fraction is written `ms(123)` (`RecordsDatabase.swift`).
 - The zone offset is the injected zone's offset at the moment of the write (`Date.now`), not at the event's time.

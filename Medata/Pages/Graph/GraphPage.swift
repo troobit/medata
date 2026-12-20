@@ -10,9 +10,12 @@ struct GraphPage: View {
     /// The meals whose detail is pushed, by event identity.
     @State private var meals: [UUID] = []
     @State private var showsOptions = false
+    private let target: ClosedRange<Double>?
 
-    /// `target` is glucose's target range, absent until glucose gives one (11.7).
+    /// `target` is glucose's target range, absent until glucose gives one (11.7). A new one is
+    /// passed to the model as it changes.
     init(services: EntryServices, target: ClosedRange<Double>? = nil) {
+        self.target = target
         _model = State(initialValue: GraphModel(database: services.database, log: services.log, target: target))
     }
 
@@ -49,6 +52,7 @@ struct GraphPage: View {
             .presentationDetents([.medium, .large])
         }
         .task { await model.observe() }
+        .onChange(of: target) { _, target in model.target = target }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in model.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in model.refresh() }
     }

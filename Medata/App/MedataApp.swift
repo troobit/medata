@@ -1,10 +1,13 @@
 import AppIntents
 import Foundation
+import Glucose
 import MedataKit
 import Navigation
 import Platform
 import Records
 import SwiftUI
+import WidgetKit
+import WidgetShared
 
 @main
 struct MedataApp: App {
@@ -26,6 +29,9 @@ struct MedataApp: App {
     private let deletion: RecordDeletion?
     /// Builds the export archive (records design, Export). Nil when `storage` is.
     private let export: ExportArchive?
+    /// Current glucose, and the snapshot the widgets read (glucose design, Glucose service). Nil
+    /// when `storage` is.
+    private let glucose: GlucoseService?
 
     /// Everything is created here, not in a scene, so it exists for background launches.
     init() {
@@ -59,13 +65,21 @@ struct MedataApp: App {
             // Files a deletion could not remove, or did not reach before the app stopped (records 10.9).
             let sweep = FileSweep(storage: storage, log: eventLog, artefacts: artefacts)
             Task.detached(priority: .utility) { await sweep.run() }
-            let export = ExportArchive(storage: storage, artefacts: artefacts, settings: { Presets().exportSettings() })
+            let export = ExportArchive(storage: storage, artefacts: artefacts, settings: {
+                Presets().exportSettings() + GlucoseSettings.load(from: .standard).exportSettings()
+            })
             // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
             export.sweep()
             self.export = export
+            // Here, not in a scene, so the snapshot is published on a background launch (glucose 11.2).
+            glucose = GlucoseService(
+                storage: storage, eventLog: eventLog, defaults: .standard, container: Self.glucoseContainer(directory, log: log),
+                reloadWidgets: { WidgetCenter.shared.reloadAllTimelines() }
+            )
         } else {
             deletion = nil
             export = nil
+            glucose = nil
         }
 
         let router = Self.router
@@ -75,10 +89,10 @@ struct MedataApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let storage, let eventLog, let deletion, let export {
+                if let storage, let eventLog, let deletion, let export, let glucose {
                     RootTabs(
                         entry: EntryServices(database: storage.database, log: eventLog, presets: Presets()), deletion: deletion,
-                        export: export
+                        export: export, glucose: glucose
                     )
                         .environment(Self.router)
                         .environment(developerMode)
@@ -105,6 +119,16 @@ struct MedataApp: App {
         }
         #endif
         return .medataDirectory
+    }
+
+    /// `glucose/` in the App Group container, which the widgets read. A build without the App Group
+    /// writes the snapshot beside the database, where no widget can read it, and logs that.
+    private static func glucoseContainer(_ directory: URL, log: Log) -> URL {
+        if let container = SharedContainer.glucose {
+            return container
+        }
+        log.error("app_group_unavailable")
+        return directory.appending(path: "glucose", directoryHint: .isDirectory)
     }
 
     /// A Debug build given `MEDATA_RESET_DEFAULTS` starts with no stored settings, as on a first

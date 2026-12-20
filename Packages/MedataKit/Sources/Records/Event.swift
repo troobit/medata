@@ -127,8 +127,9 @@ public enum EventLogError: Error {
 }
 
 extension Date {
-    /// The `Date` of a stored time.
-    init(milliseconds: Int64) {
+    /// The `Date` of a stored time. With `milliseconds`, the one conversion of stored times, used
+    /// by every module that keeps a time of its own beside the records.
+    public init(milliseconds: Int64) {
         // From the reference date, which leaves a `Date` the most precision it can hold.
         self.init(timeIntervalSinceReferenceDate: Double(milliseconds - 978_307_200_000) / 1000)
     }
@@ -138,7 +139,7 @@ extension Date {
     /// A `Date` holds seconds as a `Double`, which near the present is exact to about a ten-thousandth
     /// of a millisecond, so a whole millisecond can read as slightly less than itself. The
     /// microsecond added before flooring makes a stored time come back as the same count.
-    var milliseconds: Int64 {
+    public var milliseconds: Int64 {
         Int64((timeIntervalSince1970 * 1000 + 0.001).rounded(.down))
     }
 }

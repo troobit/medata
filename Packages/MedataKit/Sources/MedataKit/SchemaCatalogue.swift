@@ -16,6 +16,9 @@ public enum SchemaCatalogue {
     public static let tables: [String: Category] = [
         "event": .records,
         "reading": .records,
+        "glucose_reading": .records,
+        "glucose_state": .internal,
+        "glucose_health_writer": .internal,
         "grdb_migrations": .internal,
     ]
 

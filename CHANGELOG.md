@@ -4,6 +4,16 @@
 
 ### Added
 
+- The `LibreLinkUp` and `Glucose` package modules with their test targets; `MedataKit` depends on both, and the widget extension links `WidgetShared`, `LibreLinkUp` and `Platform`. The app has the HealthKit and HealthKit background delivery entitlements, the `fetch` and `bluetooth-central` background modes and the `rtob.MeData.glucose.refresh` background task identifier. A lint fixture shows `URLSession` in `Glucose` fails the network rule (glucose design, Modules and Capabilities).
+- Glucose types and rules in `WidgetShared`: `GlucosePoint`, `Provenance`, `Trend`, `GlucoseStatus`, `TargetRange`, `CurrentGlucose`, and `GlucoseRules` for mg/dL to mmol/L, the minute a reading belongs to, current glucose with the hold window, the least-squares trend in seven states, status against the target range, and both together as `currentGlucose`. Times compare in whole milliseconds, and a slope equal to a threshold is in the state above it (glucose 1.3, 2.1, 8.1, 8.5, 8.6, 9.3).
+- `GlucoseDisplay`, what Home and every widget layout draw: the value to one decimal place or `—`, the provenance as stored, the reading time, the trend's SF Symbol and the status. `TimelinePlan` gives a widget's entries: one wherever the display changes in the next 31 minutes, and for the chart one every 5 minutes for 3 hours (glucose 10.1, 10.3, 11.1, 11.4).
+- `GlucoseSchema` (`glucose_reading`, `glucose_state`, `glucose_health_writer`) in `Schema.all` and `SchemaCatalogue`, and `GlucoseIngestor`: one transaction per delivery that refuses a second `cgm` reading for a minute, marks the stored one disputed when the refused one is more than 3 tenths away, stores an Apple Health `bgl` sample once, drops LibreLinkUp and sensor readings at or before the delivered-through time unless the delivery is exempt, and stores the health anchor and writers. One unrecognised value stores nothing (glucose 1.1–1.4, 2.1–2.5, 3.3, 7.1, 7.2, 7.4).
+- `GlucoseSnapshot`, its `merged(with:)` by the ingestor's rule, and `SharedContainer`, the `glucose/` directory of the App Group with `snapshot.json`, `widget-fetched.json`, `gate.json` and `gate.lock`. The snapshot is written by an atomic replace, readable after the first unlock, and a file of another version reads as no reading (glucose 7.5, 11.2, 11.5).
+- `GlucoseSettings`: the hold window (5 to 30 minutes in steps of 5, 15 by default), the target range (3.0 to 6.0 and 6.1 to 15.0, 3.9 to 10.0 by default) and the `cgm` connection, under `glucose.settings`, with the hold window and target range in the export archive (glucose 8.2, 9.1, 9.2; records 12.1).
+- `GlucoseService`, created in `MedataApp.init`: one `ValueObservation` over the readings of the last 3 hours, the latest of each provenance, the disputed count and the delivered-through time; on every change, and every settings change, it writes the snapshot and asks the widgets to reload. `current(at:)` and `current(at:in:)` give current glucose for now and for any instant (glucose 2.3, 7.5, 8.3, 10.2, 11.2).
+- Package tests for the rules, the display and timeline plan, the ingestor, the snapshot, the settings and the service, with property tests for current glucose, the trend, the ingest rules and the merge against the ingestor; a model test that a new target range rebuilds the Graph.
+- Glucose decisions Q22 (the `cgm` connection is LibreLinkUp until the user chooses) and Q23 (a delivery with no reading leaves the exemption and the delivered-through time for the next).
+
 - `ExportArchive` in `MedataKit`: one zip of a copy of the database as it stood at one moment, every meal's files and a manifest with the format version and build stamp. The copy leaves out developer and internal tables and anything deleted, empties `sqlite_sequence` so no trace of a deleted record's `seq` is left, holds the settings kept outside the database in `exported_setting`, and no write waits for it. Each build empties `tmp/export/` first and throws if `tmp/export/` is removed while it runs; a file it cannot remove is logged. The archive unpacks to one folder, `medata-export-<stamp>/` (records 12.1–12.5, 12.8).
 - Settings' Export row: builds the archive, shows the progress indicator while it does, hands it to the share sheet, removes it when the share completes or is cancelled, and shows `Export failed` when the build throws. A leftover archive is removed at launch (records 12.6–12.8).
 - `ArtefactStore.files(meal:)`.
@@ -104,6 +114,11 @@
 - A ledger of sources for estimation and training in `docs/references.md`.
 
 ### Changed
+
+- The Graph takes its target range from Glucose settings and rebuilds when it changes (glucose 9.1, 9.2).
+- `Date(milliseconds:)` and `Date.milliseconds` in `Records` are public, so `Glucose` stores its own times by the same conversion as the records.
+- The export archive holds `glucose_reading` beside `event` and `reading`.
+- `docs/agent-notes/platform-build.md` records that a UI test stopped at the 180-second allowance has been seen not retried, which fails `make test`.
 
 - `make test` gives each app test 180 seconds and runs a failed test once more, so a UI test that stops at XCTest's idle wait costs three minutes and a retry, not the run. `docs/agent-notes/platform-build.md` (Test limits) records the failure and where the limits depart from good practice.
 - The specs and agent notes no longer point at `specs/tasks.md` or `specs/_source/`. The open question on dosing 15.3 (the best default time for carbohydrate entered after a low) is stated in the dosing design's Not yet designed table with what closes it, and task 17.2 and decision Q43 point there. The glucose design names the earlier Libre 3+ work on the `research` branch as the sensor work's starting point.

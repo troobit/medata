@@ -37,7 +37,7 @@ How `specs/records/tasks.md` tasks 10–12 are built, and what is not obvious fr
 - Carbohydrate bars are scaled to the glucose axis (`grams / gramsMaximum × top`); the trailing axis has two marks, labelled half and all of `gramsMaximum`.
 - The `cgm` line is drawn in `chartOverlay`: `proxy.position(forX:)` and `position(forY:)` for the period's ends and for 0 and the maximum give one `CGAffineTransform`, offset by the plot frame.
 - `Fixed` in the options starts from the maximum the automatic axis shows, brought within 8–25.
-- The target range is a parameter of `GraphPage` and is nil until glucose passes one from `RootTabs`; no band is drawn and the options sheet shows `Target band` with no range.
+- The target range is a parameter of `GraphPage`, passed from `RootTabs` as `GlucoseService.settings.target`. `GraphPage` hands a new range to `GraphModel.target`, which rebuilds the series once; with nil, the parameter's default, no band is drawn and the options sheet shows `Target band` with no range.
 - A series button is `.glassProminent` while on. The app's tint is white, so the label's colour is set to `surfacePrimary` then; the default label colour was white on white.
 - Identifiers: `GraphPage` (the scroll view), `GraphRange`, `GraphPeriod`, `GraphPrevious`, `GraphNext`, `GraphToday`, `GraphOptions`, `GraphSeries.<Carbs|Glucose|Insulin>` with the value `On` or `Off`, `GraphChart`, `GraphNoGlucose`, `GraphDayRow.<type>`, `GraphDayEmpty`; in the sheet `GraphOptionsPage`, `GraphOption.<carbs|glucose|insulin|targetBand|axis|max>`, `GraphOptionsClose`.
 - `MedataUITests/Destinations.swift` finds the Graph by `descendants(matching: .any)["GraphPage"]`.

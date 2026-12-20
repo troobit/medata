@@ -1,3 +1,4 @@
+import Glucose
 import MedataKit
 import Navigation
 import SwiftUI
@@ -12,6 +13,8 @@ struct RootTabs: View {
     let deletion: RecordDeletion
     /// What Settings' Export row builds.
     let export: ExportArchive
+    /// Current glucose and the glucose settings.
+    let glucose: GlucoseService
     @State private var selection: Selection = .tab(.home)
     @State private var showsCapture = false
     @State private var showsEntry = false
@@ -26,7 +29,9 @@ struct RootTabs: View {
     var body: some View {
         TabView(selection: $selection) {
             Tab("Home", systemImage: "house", value: Selection.tab(.home)) { HomePage() }
-            Tab("Graph", systemImage: "chart.xyaxis.line", value: Selection.tab(.graph)) { GraphPage(services: entry) }
+            Tab("Graph", systemImage: "chart.xyaxis.line", value: Selection.tab(.graph)) {
+                GraphPage(services: entry, target: glucose.settings.target.lower...glucose.settings.target.upper)
+            }
             Tab("Records", systemImage: "list.bullet", value: Selection.tab(.records)) { RecordsPage(services: entry, deletion: deletion) }
             Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage(export: export) }
             Tab("Capture", systemImage: "camera", value: Selection.capture, role: .prominent) {

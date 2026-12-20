@@ -37,8 +37,14 @@ final class GraphModel {
         }
     }
 
-    /// Glucose's target range; nil while the app has none to give.
-    let target: ClosedRange<Double>?
+    /// Glucose's target range; nil while the app has none to give. A change is drawn at once
+    /// (glucose 9.2).
+    var target: ClosedRange<Double>? {
+        didSet {
+            guard target != oldValue else { return }
+            reloadSoon()
+        }
+    }
 
     private var calendar: Calendar
     /// The read asked for last. An earlier one still running is not shown.
