@@ -4,6 +4,13 @@
 
 ### Added
 
+- The source types in `Glucose`: the `GlucoseSource` protocol, `SourceState`, `SourceStatus`, the ten `SourceFailure` cases and `SourceStatusStore`, which keeps a source's connected flag and last status under `glucose.source.<id>.*`. The app holds one line of copy for each failure (glucose 3.2).
+- `SensorState` and `SensorState.derive`: the sensor's nine states from the first matching row of the order table, with a reading up to 3 minutes old as `Connected` (glucose 5.8, 6.6).
+- `SensorSource`, the Libre 3+ read directly: a pairing search, pairing that replaces an earlier pairing and exempts the next delivery, a connection issued again after every disconnection, each batch of readings ingested as it arrives as one `sensor` delivery of `cgm` readings, each session asked for readings from the last one read, `Cannot read sensor` with the failure when a session throws, and no reconnection once the sensor has ended. `stop` keeps the pairing and `disconnect` removes it (glucose 1.2, 3.4, 6.1–6.9, 7.2).
+- `SensorLink` with `BluetoothSensorLink`, the CoreBluetooth central for iOS: created with a restore identifier, an unfiltered scan that shows peripherals announcing the Libre 3 name, a pending connection with no timeout, and a channel that writes and gives notifications by characteristic UUID (glucose 6.1, 6.4).
+- `SensorDecoder`, the seam for what the sensor sends, and `PendingSensorDecoder`, whose sessions throw `unrecognised` until the Libre 3+ decoder is designed (glucose 6.7).
+- `CredentialStore`, the protocol `Credentials` conforms to, the `sensorPairing` credential key, and `GlucoseIngestor.exemptNextDelivery`.
+- Package tests for the sensor state and for the sensor source against a fake link and a fake decoder.
 - The `LibreLinkUp` and `Glucose` package modules. The widget extension links `WidgetShared`, `LibreLinkUp` and `Platform`. The app has the HealthKit and HealthKit background delivery entitlements, the `fetch` and `bluetooth-central` background modes and the background task identifier `rtob.MeData.glucose.refresh`. A lint fixture shows a network request in `Glucose` fails (glucose 6.2, 11.5).
 - `GlucoseRules` in `WidgetShared`, used by the app and the widgets: mg/dL to mmol/L, the minute a reading belongs to, current glucose with the hold window, the trend as one of seven states, and status against the target range (glucose 1.3, 2.1, 8.1, 8.4–8.6, 9.3).
 - `GlucoseDisplay`, what Home and every widget draw: the value to one decimal place or `—`, `cgm` or `bgl`, the reading time, the trend's symbol and the status. `TimelinePlan` gives a widget an entry at each whole minute of the next 31 where that changes, and for the chart one every 5 minutes for 3 hours (glucose 8.6, 10.1, 10.3, 11.1, 11.3, 11.4).

@@ -81,6 +81,12 @@ public struct GlucoseIngestor: Sendable {
         return result
     }
 
+    /// Exempts the next LibreLinkUp or sensor delivery from the delivered-through rule: set when
+    /// the user connects LibreLinkUp, pairs a sensor or changes the `cgm` connection (7.2).
+    public func exemptNextDelivery() throws {
+        try storage.database.write { db in try GlucoseState.exemptNextDelivery(db) }
+    }
+
     private func ingest(_ delivery: Delivery, in db: Database) throws -> IngestResult {
         // 1. One reading that cannot be a reading fails the delivery (3.3).
         guard delivery.readings.allSatisfy({ Self.isValid($0.point) }) else { throw IngestError.unrecognised }
