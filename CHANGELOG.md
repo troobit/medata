@@ -105,6 +105,7 @@
 
 ### Changed
 
+- `Delete by Date…` starts its first count when the page appears, not when its model is made: the sheet's content is rebuilt at each render of Records, and a model made then and thrown away still read the database and logged `dates_counted`.
 - `GraphSeries.build` takes the target range as an optional, since the app has none to give until glucose is built; the automatic axis then follows the readings alone (records design, Graph).
 - The UI tests' `close` waits for a sheet's Close button to stop moving before it taps it. A tap made while the sheet was still sliding in from a cold start left the sheet open.
 - `MedataApp` holds the one router as a static, which `SceneDelegate` reads; the views and intents share the same router as before.

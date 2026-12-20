@@ -343,6 +343,8 @@ struct RecordsModelTests {
         try insert(.intake, at: start - 2 * day, value: 2)
         try insert(readings: [start - 2 * day, start - 3 * day])
         let model = DeleteByDateModel(database: fixture.storage.database, log: fixture.log, now: start, zone: { .gmt })
+        #expect(model.counting == nil, "nothing is read until the page appears")
+        model.recount()
         await model.counting?.value
         #expect(model.counted?.count == 1)
         #expect(model.interval == DateInterval(start: start - 8 * 3600, duration: day))

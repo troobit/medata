@@ -32,7 +32,7 @@ How `specs/records/tasks.md` tasks 8–9 are built, and what is not obvious from
 - `Select All` is in the top bar while selecting; `Deselect All` and `Delete (n)` are in the bottom bar, with the tab bar hidden. Three buttons in the bottom bar put the third in the system's overflow menu.
 - `.confirmationDialog` on this system is a popover holding the one action. Its `Cancel` button is not shown; a tap outside cancels. The accessibility tree holds the action twice, so the UI tests take `firstMatch`.
 - `Delete by Date…` is `.pageSheet("DeleteByDate")`. The sheet confirms, hands the counted scope to the page and closes; the page runs the deletion, so the progress indicator and `Delete failed` are the page's. An alert on the page cannot show above a sheet.
-- `DeleteByDateModel` cancels the count in flight at each date change and holds the scope with its count, so the scope confirmed is the one counted. `counting` is readable so a test can await it.
+- `DeleteByDateModel` cancels the count in flight at each date change and holds the scope with its count, so the scope confirmed is the one counted. `counting` is readable so a test can await it. Its first count is started by the page's `onAppear`, not by its initialiser: the sheet's content is rebuilt at each render of Records (each arriving reading), and a model made then and thrown away would still read the database and log `dates_counted`.
 - `Delete All Records…` reads `highWater` and the count in one read (`RecordsModel.everyRecord`) and puts both in the confirmation.
 
 ## UI tests and debug hooks

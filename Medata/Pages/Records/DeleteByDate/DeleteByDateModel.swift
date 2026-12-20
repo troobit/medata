@@ -33,7 +33,6 @@ final class DeleteByDateModel {
         self.zone = zone
         from = now
         to = now
-        recount()
     }
 
     /// From the start of the first day to the start of the day after the last (1.6).
@@ -45,7 +44,9 @@ final class DeleteByDateModel {
     }
 
     /// Counts the records of the dates as they now stand; a count still in flight is cancelled.
-    private func recount() {
+    /// The page calls it as it appears, not the initialiser: the sheet's content is rebuilt at each
+    /// render of Records, and a model made then is thrown away.
+    func recount() {
         counting?.cancel()
         counted = nil
         let (eventLog, interval) = (eventLog, interval)
