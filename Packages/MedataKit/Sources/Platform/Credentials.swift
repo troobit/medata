@@ -4,10 +4,26 @@ import Security
 /// A credential Medata keeps. Each spec that needs one adds its case and the account name it is
 /// stored under (glucose, estimation).
 public enum CredentialKey: Sendable {
+    /// What is kept from pairing the Libre 3+, so a later session can resume (glucose design, Sensor).
+    case sensorPairing
+
     var account: String {
-        switch self {}
+        switch self {
+        case .sensorPairing: "glucose.sensorPairing"
+        }
     }
 }
+
+/// What `Credentials` does, so a module's tests can keep credentials in memory: a `swift test`
+/// binary has no Keychain access group.
+public protocol CredentialStore: Sendable {
+    func set(_ secret: String, for key: CredentialKey) throws
+    /// Nil when nothing is stored for `key`. Throws when the store cannot be read.
+    func get(_ key: CredentialKey) throws -> String?
+    func delete(_ key: CredentialKey) throws
+}
+
+extension Credentials: CredentialStore {}
 
 /// The only place a secret is persisted (platform 3.1): Keychain generic passwords in the access
 /// group shared with the widgets, readable after the first unlock following a restart (3.2) and
@@ -32,7 +48,7 @@ public struct Credentials: Sendable {
         try delete(account: key.account)
     }
 
-    // MARK: - By account name, for tests while `CredentialKey` has no case
+    // MARK: - By account name, so tests use an account no credential is stored under
 
     func set(_ secret: String, account: String) throws {
         let data = Data(secret.utf8)

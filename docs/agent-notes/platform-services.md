@@ -35,8 +35,9 @@ How `specs/platform/tasks.md` tasks 9–14 are built, and what is not obvious fr
 ## Credentials
 
 - Generic passwords, service `rtob.MeData`, access group `6G974YC4Z2.rtob.MeData.shared` (what `$(AppIdentifierPrefix)rtob.MeData.shared` in `Config/Medata.entitlements` resolves to; check with `plutil -p` on `Medata.app-Simulated.xcent` in DerivedData), `afterFirstUnlockThisDeviceOnly`, not synchronisable, `kSecUseDataProtectionKeychain`. Every call uses the same base query; `set` adds and falls back to update on `errSecDuplicateItem`.
-- `CredentialKey` has no case, so the compiler warns `will never be executed` on the three public methods (a function with an uninhabited parameter has an unreachable body). The warnings go when the first case is added, with no change to those bodies.
-- The package test checks the query only: on macOS the data-protection keychain needs entitlements a `swift test` binary lacks. Set, get, overwrite and delete run in `MedataTests`, hosted by the app, through the internal account-name methods (`@testable import Platform` works for the package in Debug).
+- Each spec adds its `CredentialKey` cases with their account names (glucose: `sensorPairing`, account `glucose.sensorPairing`). An enum with no case makes the three public methods' bodies unreachable, which the compiler warns about.
+- `CredentialStore` is the protocol `Credentials` conforms to. A module that keeps credentials takes `any CredentialStore`, so its tests can pass an in-memory store.
+- The package test checks the query only: on macOS the data-protection keychain needs entitlements a `swift test` binary lacks. Set, get, overwrite and delete run in `MedataTests`, hosted by the app, through the internal account-name methods, so they touch no real credential (`@testable import Platform` works for the package in Debug).
 
 ## Log
 

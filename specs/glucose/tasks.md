@@ -128,39 +128,40 @@ references:
 
 ## Sensor
 
-- [ ] 7. Source protocol, states and failures <!-- id:51ldd6t -->
+- [x] 7. Source protocol, states and failures <!-- id:51ldd6t -->
   - `Sources/Glucose/GlucoseSource.swift`: `GlucoseSource`, `SourceState`, `SourceStatus`, `SourceFailure` and `CgmConnection` as in the design. `SourceFailure` is a closed enum with the ten cases of the design's table.
   - `SourceState` has no case for connected without a verdict.
   - A helper keeps a source's last `SourceStatus` and connected flag in `UserDefaults.standard` under `glucose.source.<id>.*`.
   - Each `SourceFailure` case has one line of copy. `platform/visual/` holds none yet: write the shortest line that names the failure, keep the lines in one table in the app target, and list them under this task for review.
   - Types only, so no test pair; the sources' tests exercise them.
+  - The lines, in `Medata/Pages/Settings/Glucose/SourceFailureLine.swift`: `unrecognised` `Data not recognised`; `signInRejected` `Sign-in rejected`; `accountStepPending` `Finish setup in the LibreLinkUp app`; `followsNoOne` `Account follows no one`; `followsSeveral` `Account follows more than one person`; `tooFrequent` `Too many requests`; `updateRequired` `App version refused`; `unreachable` `Server unreachable`; `credentialsUnavailable` `Saved sign-in unreadable`; `healthUnavailable` `Apple Health unavailable`.
   - Blocked-by: 51ldd6k (Glucose schema and the ingestor)
   - Stream: 1
   - Requirements: [3.2](requirements.md#3.2)
 
-- [ ] 8. Sensor state <!-- id:51ldd79 -->
+- [x] 8. Sensor state <!-- id:51ldd79 -->
   - Blocked-by: 51ldd6t (Source protocol, states and failures)
   - Stream: 1
   - Requirements: [5.8](requirements.md#5.8), [6.6](requirements.md#6.6)
-  - [ ] 8.1. Write tests for `SensorState.derive` <!-- id:51ldd7a -->
+  - [x] 8.1. Write tests for `SensorState.derive` <!-- id:51ldd7a -->
     - One test per row of the design's order table, and one for each adjacent pair of rows with both conditions true, to fix the order.
     - A reading read exactly 3 minutes ago is `Connected`; one millisecond more is `No signal`.
     - Blocked-by: 51ldd6t (Source protocol, states and failures)
     - Stream: 1
     - Requirements: [5.8](requirements.md#5.8), [6.6](requirements.md#6.6)
-  - [ ] 8.2. Implement `SensorState.swift` <!-- id:51ldd7b -->
+  - [x] 8.2. Implement `SensorState.swift` <!-- id:51ldd7b -->
     - `SensorState` has the nine states of the table in requirements section 6. `derive` is a pure function of: search running, identifier stored, `cgm` connection, Bluetooth authorisation and power, `ended`, the latest session's failure, the time of the last reading read, connected since launch, and the instant.
     - The first matching row applies.
     - Blocked-by: 51ldd7a (Write tests for `SensorState.derive`)
     - Stream: 1
     - Requirements: [5.8](requirements.md#5.8), [6.6](requirements.md#6.6)
 
-- [ ] 9. Sensor source, Bluetooth link and decoder seam <!-- id:51ldd7c -->
+- [x] 9. Sensor source, Bluetooth link and decoder seam <!-- id:51ldd7c -->
   - The sensor source is built to the point the design reaches. The `SensorDecoder` conformer, the content of `sensorPairing`, the announced name the search matches, the mapping of the sensor's clock, the request for held readings, the reasons shown with `Cannot read sensor` and the end-of-life signal are under the design's Not yet designed and are filled in when the design covers them.
   - Blocked-by: 51ldd79 (Sensor state)
   - Stream: 1
   - Requirements: [1.2](requirements.md#1.2), [3.4](requirements.md#3.4), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9), [6.10](requirements.md#6.10), [7.2](requirements.md#7.2)
-  - [ ] 9.1. Write tests for `SensorSource` against a fake link and a fake decoder <!-- id:51ldd7d -->
+  - [x] 9.1. Write tests for `SensorSource` against a fake link and a fake decoder <!-- id:51ldd7d -->
     - Each `.readings` batch is ingested as it arrives, as one `sensor` delivery of `cgm` readings, with no timer, batch or queue before `ingest`.
     - A session that throws stores nothing and gives `cannotRead` with the failure; the link stays up and a new session starts at the next connection.
     - `.ended` sets `ended` for the paired identifier and stops reconnection; pairing a new sensor clears it.
@@ -171,7 +172,7 @@ references:
     - Blocked-by: 51ldd79 (Sensor state)
     - Stream: 1
     - Requirements: [1.2](requirements.md#1.2), [3.4](requirements.md#3.4), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [6.7](requirements.md#6.7), [6.8](requirements.md#6.8), [6.9](requirements.md#6.9), [6.10](requirements.md#6.10), [7.2](requirements.md#7.2)
-  - [ ] 9.2. Implement `SensorSource.swift`, `SensorLink.swift` and `SensorDecoder.swift` <!-- id:51ldd7e -->
+  - [x] 9.2. Implement `SensorSource.swift`, `SensorLink.swift` and `SensorDecoder.swift` <!-- id:51ldd7e -->
     - `SensorLink`, `SensorDecoder`, `FoundSensor`, `LinkEvent`, `SensorEvent` and `SensorReadFailure` as in the design. `LinkEvent`, `BluetoothState`, `SensorChannel` and `SensorPairing` are as the design defines them, for the FreeStyle Libre 3+ only: the link's channel writes and gives notifications by characteristic UUID string, and `SensorPairing` is one `content` value stored under the `sensorPairing` credential. `CredentialKey` gains `sensorPairing`.
     - The `SensorLink` conformer is the only file importing CoreBluetooth, compiled for iOS only: a central created with a restore identifier; `search()` scans with no service filter and publishes each peripheral whose announced name matches; `willRestoreState` yields the peripheral so the session starts again.
     - The name match is one predicate in `SensorLink.swift`. Until the capture gives the Libre 3+ name, it uses the Libre 3 name the `research` branch records.

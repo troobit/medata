@@ -3,7 +3,7 @@ import Testing
 @testable import Platform
 
 /// `Credentials` against the simulator's Keychain, with the app's entitlements (platform 3.1–3.3).
-/// `CredentialKey` has no case yet, so the tests use the entry points that take an account name.
+/// The tests use the entry points that take an account name, so they touch no stored credential.
 struct CredentialsTests {
     private let credentials = Credentials()
     private let account = "CredentialsTests-\(UUID())"

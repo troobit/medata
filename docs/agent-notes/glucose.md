@@ -1,6 +1,6 @@
-# Glucose: rules, ingestion, snapshot and service
+# Glucose: rules, ingestion, snapshot, service and the sensor
 
-How `specs/glucose/tasks.md` tasks 1–6 are built, and what is not obvious from the code. Package sources: `Sources/WidgetShared/` (`GlucosePoint`, `GlucoseRules`, `GlucoseDisplay`, `GlucoseSnapshot`), `Sources/Glucose/` (`GlucoseSchema`, `GlucoseSource`, `GlucoseIngestor`, `GlucoseSettings`, `GlucoseService`), `Sources/LibreLinkUp/` (module only so far). Tests in `Tests/WidgetSharedTests/` and `Tests/GlucoseTests/`.
+How `specs/glucose/tasks.md` tasks 1–9 are built, and what is not obvious from the code. Package sources: `Sources/WidgetShared/` (`GlucosePoint`, `GlucoseRules`, `GlucoseDisplay`, `GlucoseSnapshot`), `Sources/Glucose/` (`GlucoseSchema`, `GlucoseSource`, `GlucoseIngestor`, `GlucoseSettings`, `GlucoseService`, `SensorState`, `SensorSource`, `SensorLink`, `SensorDecoder`), `Sources/LibreLinkUp/` (module only so far). Tests in `Tests/WidgetSharedTests/` and `Tests/GlucoseTests/`.
 
 ## Modules and wiring
 
@@ -30,7 +30,6 @@ How `specs/glucose/tasks.md` tasks 1–6 are built, and what is not obvious from
 - Values compare in whole tenths: 5.4 − 5.1 is 0.30000000000000071 in binary.
 - An Apple Health `bgl` reading's row in `glucose_reading` holds its sample identifier; a disputed mark is an upsert on `reading_seq`. Writers are upserted by bundle identifier and keep the provenance the user set; only the name follows the source.
 - A LibreLinkUp or sensor delivery with no reading changes neither the delivered-through time nor the exemption (decision Q23).
-- `SourceFailure` has only `unrecognised` so far; task 7 adds the other cases.
 - `Date(milliseconds:)` and `Date.milliseconds` in `Records` are public so `Glucose` stores and reads `cgm_delivered_through` by the same conversion as `reading.time`.
 
 ## Snapshot
@@ -46,3 +45,30 @@ How `specs/glucose/tasks.md` tasks 1–6 are built, and what is not obvious from
 - `current(at:in:)` runs off the main actor and reads the hold window from a `Mutex` the `settings` setter updates.
 - A failed snapshot write is logged (`snapshot_write_failed`) and asks for no reload.
 - Tests wait for the observation by polling the reload counter (`waitForReloads`), then sleep briefly to show no second reload came.
+
+## Sources: shared types
+
+- `SourceFailure` and `SensorReadFailure` have `String` raw values, so `SourceStatus` (and the `SourceState` and `SensorState` inside it) is `Codable` by synthesis. `SourceDefaults` stores it as JSON under `glucose.source.<id>.status` and the connected flag under `glucose.source.<id>.connected`; a status that no longer decodes reads as nil.
+- The copy for each `SourceFailure` is one `switch` in the app, `Medata/Pages/Settings/Glucose/SourceFailureLine.swift`; the lines are also listed under task 7 in `tasks.md`.
+- `CredentialStore` (in `Platform`, next to `Credentials`) is the seam a source takes for credentials. `Credentials` conforms; tests use an in-memory store, because a `swift test` binary has no Keychain access group. `CredentialKey.sensorPairing` is stored under the account `glucose.sensorPairing`.
+
+## Sensor
+
+- `SensorState.derive(conditions, cgmConnection:, at:)` is the design's order table. `SensorConditions` holds everything but the `cgm` connection and the instant. Bluetooth authorisation and power are one `BluetoothState?` (nil until the central first reports), so rows 4 and 5 never hold together; the adjacent-pair test leaves that pair out. The 3-minute `Connected` window compares whole milliseconds.
+- Row 7 ("the latest session threw and no reading has been read since") is kept by the source: `conditions.failure` is set when a session throws and cleared by the next batch ingested.
+- `SensorSource` is an actor. Glucose settings must derive the state again as time passes (task 17), so it needs `conditions`, not only the derived state in `statuses`. `statuses` buffers the newest status only; the source yields its starting status in `init`.
+- Selection: `start()` marks the sensor selected and `stop()` clears it; the source maps that to the `cgmConnection` it derives with. `disconnect()` leaves selection alone, so pairing again while the sensor is still the selected connection reconnects. `confirm(_:)` connects only while selected (5.8: the one not selected reads nothing).
+- Keys: `glucose.sensor.peripheral` (identifier string) and `glucose.sensor.ended` (Bool, cleared by `confirm` and `disconnect`). `lastReadingAt` is restored from the stored status, so `since:` survives a relaunch.
+- Connection loop: one `link.connect(id)` stream per connection; on `.disconnected` the loop breaks and calls `connect` again. Each `.connected` starts the session in its own task, cancelled when the connection ends, so a session that never finishes cannot hold up the reconnect. `.ended` cancels the connection task, which ends the loop.
+- A session is given the stored `SensorPairing`, or one with empty content when none is stored; `confirm` deletes the stored one. Nothing writes a pairing yet: its content is the decoder's to define. A `Credentials.get` that throws skips that session (logged as `sensor_pairing_unreadable`).
+- An ingest that throws `unrecognised` gives `cannotRead(.unrecognised)`; any other ingest throw is left to the ingestor's log, and `lastReadingAt` does not move.
+- The app is built with `UnreadableSensorDecoder` until `Libre3Decoder` exists.
+
+## Sensor link (`CentralSensorLink`, iOS only)
+
+- All state is confined to one serial queue, which is also the central's delegate queue; the class is `@unchecked Sendable` for that reason. Public calls hop onto the queue; delegate callbacks are already on it.
+- The central is created on first `search()` or `connect`, with restore identifier `rtob.MeData.glucose.sensor`. Restored peripherals go into `peripherals`; a later `connect` for that identifier uses the restored peripheral, and if it is already connected goes straight to discovery.
+- `connect` is issued only when the central is powered on; if Bluetooth goes off under an open connection the link yields `.disconnected`, and the source's next `connect` waits for power.
+- `.connected(channel)` is yielded after every service and characteristic has been discovered, so the channel looks characteristics up by `CBUUID.uuidString` (short form for 16-bit UUIDs). A discovery error still opens the channel with what was found; the decoder then fails on what it cannot reach.
+- The name match is `announcesLibre`: an advertised local name (or the peripheral name) starting `ABBOTT`, from the `research` branch's Libre 3 notes. Each search publishes a peripheral once.
+- Nothing in the package tests the CoreBluetooth conformer; it is compiled by `make debug` only.
