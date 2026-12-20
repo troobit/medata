@@ -1,11 +1,12 @@
-# Glucose: rules, ingestion, snapshot, service and the sources
+# Glucose: rules, ingestion, snapshot, service, sources and surfaces
 
-How `specs/glucose/tasks.md` tasks 1–15 are built, and what is not obvious from the code. Package sources: `Sources/WidgetShared/` (`GlucosePoint`, `GlucoseRules`, `GlucoseDisplay`, `GlucoseSnapshot`), `Sources/Glucose/` (`GlucoseSchema`, `GlucoseSource`, `GlucoseIngestor`, `GlucoseSettings`, `GlucoseService`, `SensorState`, `SensorSource`, `SensorLink`, `SensorDecoder`, `AppleHealthSource`, `HealthStore`, `LibreLinkUpSource`, `GlucoseSources`), `Sources/LibreLinkUp/` (`LibreLinkUpClient`, `LibreLinkUpSession`, `RequestGate`, `LibreLinkUpFetcher`, `WidgetFetchedStore`). Tests in `Tests/WidgetSharedTests/`, `Tests/LibreLinkUpTests/` and `Tests/GlucoseTests/`; `Tests/GateClaimer/` is a helper executable.
+How `specs/glucose/tasks.md` tasks 1–18 are built, and what is not obvious from the code. Package sources: `Sources/WidgetShared/` (`GlucosePoint`, `GlucoseRules`, `GlucoseDisplay`, `GlucoseSnapshot`), `Sources/Glucose/` (`GlucoseSchema`, `GlucoseSource`, `GlucoseIngestor`, `GlucoseSettings`, `GlucoseService`, `SensorState`, `SensorSource`, `SensorLink`, `SensorDecoder`, `AppleHealthSource`, `HealthStore`, `LibreLinkUpSource`, `GlucoseSources`), `Sources/LibreLinkUp/` (`LibreLinkUpClient`, `LibreLinkUpSession`, `RequestGate`, `LibreLinkUpFetcher`, `WidgetFetchedStore`). Tests in `Tests/WidgetSharedTests/`, `Tests/LibreLinkUpTests/` and `Tests/GlucoseTests/`; `Tests/GateClaimer/` is a helper executable. App: `Pages/Home/`, `Pages/Settings/Glucose/`, `Shared/Components/GlucoseValueText.swift`, `App/DebugSources.swift`. Widgets: `MedataWidgets/Glucose*.swift`, `RefreshGlucoseIntent.swift`.
 
 ## Modules and wiring
 
 - `LibreLinkUp` depends on `Platform` and `WidgetShared`; `Glucose` on `Platform`, `Records`, `WidgetShared`, `LibreLinkUp` and GRDB. `MedataKit` depends on both and lists `GlucoseSchema.create` in `Schema.all`. `GlucoseTests` also depends on `MedataKit`, for `SchemaCatalogue` and `RecordDeletion`.
-- `MedataWidgets` links `Launchers`, `WidgetShared`, `LibreLinkUp` and `Platform` (pbxproj IDs `…0304`–`…0306` and `…0603`–`…0605`).
+- `MedataWidgets` links `Launchers`, `WidgetShared`, `LibreLinkUp`, `Platform` and `Tokens` (pbxproj IDs `…0304`–`…0307` and `…0603`–`…0606`).
+- `MedataTests` also compiles the `MedataWidgets` folder, minus `MedataWidgetsBundle.swift` (exception set `…0412`), so the widget types are the test module's own.
 - The lint rule for network use already allowed only `LibreLinkUp` and `RemoteEstimation`; the fixture `lint-fixtures/Packages/MedataKit/Sources/Glucose/NetworkUse.swift` shows `Glucose` is held to it.
 - `MedataApp.init` creates `GlucoseService` after the export, with `WidgetCenter.shared.reloadAllTimelines`, then `GlucoseSources` over one `GlucoseIngestor` and the three sources (`HealthKitStore`, `BackgroundRefreshScheduler`, `CentralSensorLink` with `UnreadableSensorDecoder`). With no `Storage`, neither exists and no source starts. Without the App Group container it logs `app_group_unavailable` and writes the snapshot beside the database, where no widget reads it. `RootTabs` takes the service and passes `settings.target` to `GraphPage`, which hands a new range to `GraphModel.target`; the model rebuilds on a change.
 
@@ -121,3 +122,33 @@ How `specs/glucose/tasks.md` tasks 1–15 are built, and what is not obvious fro
 - `status` fills from each source's `statuses` stream in its own main-actor task, so it is empty for a moment after `init`.
 - At a cold launch in the foreground the sources are started twice: by `init` and by the scene becoming active. Both are harmless: Apple Health's reads are chained, LibreLinkUp's second claim is refused, and the sensor's connection task already exists.
 - `CentralSensorLink.createCentral()` creates the central synchronously (`queue.sync`) and is called from `MedataApp.init` only when `SensorSource.isPaired(in:)` and the sensor is the `cgm` connection: creating it asks for Bluetooth access.
+
+## Home and the glucose value element
+
+- `GlucoseValueText(text, status:)` takes the text and the status, not a `GlucoseDisplay`, because Records rows keep their own text (`6.2 mmol/L`). Records' `TimelineRowView` reads `glucose.settings.target` in its body, so a target change recolours rows through Observation.
+- Home's header is `TimelineView(.everyMinute)` calling `HomePage.display(glucose, at: max(context.date, .now))`. The tick's date is the start of the minute, so a reading stored since then would otherwise be "in the future".
+- `GlucoseDisplay.trendName` is the VoiceOver label of the arrow; it is never drawn.
+- Debug seeds `home` (21 `cgm` readings a minute apart ending a minute ago, rising) and `disputed` (three LibreLinkUp readings today, two marked disputed).
+
+## Glucose settings
+
+- `GlucoseSettingsPage` reads `GlucoseSources.status` and `GlucoseService`. The sensor section derives `SensorState` in a `TimelineView(.periodic(from: .now, by: 10))` from `GlucoseSources.sensorConditions`, which `follow` refreshes on every status the sensor sends; deriving from the status alone would miss `Connected` becoming `No signal`, which no event marks.
+- One action per source: LibreLinkUp shows `Disconnect` whenever connected, including after a rejected sign-in; the sensor shows `Pair` or `Disconnect`.
+- Apple Health writers come from `AppleHealthSource.writers()`, reloaded by `.task(id: sources.status[.appleHealth])`; `setProvenance(_:forWriter:)` changes the writer's row and the later samples only.
+- All copy is in `SourceFailureLine.swift` and the page files, and is listed under tasks 7 and 17 in `tasks.md`.
+- UI tests: a `LabeledContent` row exposes its label, its value and both together as separate texts, so a copy allow-list needs all three. The "Save Password?" prompt can come late; the test's `scrollTo` dismisses it before scrolling.
+
+## Debug fake sources
+
+- `MEDATA_FAKE_SOURCES` (Debug only) builds the three sources over the fakes in `App/DebugSources.swift`, with credentials in memory and the shared container under the data directory, so UI tests touch no Keychain, widget file or network. What each fake does is in the comment of `GlucoseSettingsTests`. All fake types are `nonisolated`: the app target's default isolation is `MainActor`.
+
+## Widgets
+
+- `GlucoseWidget` (circular, rectangular, small) and `GlucoseChartWidget` (rectangular with the chart): a widget offers each family once, so the chart is a second widget.
+- `GlucoseTimelineBuilder.build(now:chart:)` holds the work; `GlucoseTimelineProvider` only adapts it, and tests call the builder over a temporary directory, `RecordingCredentials` and `StubTransport`.
+- While LibreLinkUp is selected the build merges the whole widget-fetched file, not only the latest fetch, so readings fetched at an earlier build stay shown when the gate refuses (11.5). Fetched points that fail to be written are not shown: the app could not store them and Home would differ. While LibreLinkUp is not selected the file is ignored, as the app drains it only while fetching.
+- `GlucoseWidgetView` reads `widgetFamily` and `widgetRenderingMode` and sets `.buttonStyle(.plain)`; `GlucoseLayoutView` takes them as values and sets no button style, so a test can draw every button as a marker square and count them. Fonts per layout are on `GlucoseLayout`, so tests draw reference text in the same font.
+- The text checks compare ink (the sum of alpha), which does not depend on where a drawing sits: a layout with no reading draws the ink of `—` (plus the launch row in small), and with a reading the ink of value, age and provenance. A stray word or a missing button fails them.
+- `RefreshFallback` holds one constant per family, all false until the phone check shows a family cannot carry `Button(intent:)`.
+- The chart is one line through the points, scaled to their lowest and highest; unlike the Graph it has no gap rule.
+- `WidgetRenderingMode` is not `Sendable`, so it cannot be a Swift Testing argument; tests loop over the modes.

@@ -15,7 +15,8 @@ final class PermissionTests: XCTestCase {
         }
         app.launch()
 
-        let home = app.staticTexts["HomePage"]
+        // The glucose at the top of Home; a request at launch would cover it.
+        let home = app.buttons["HomeGlucose"]
         XCTAssertTrue(home.waitForExistence(timeout: 10))
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         XCTAssertFalse(springboard.alerts.firstMatch.waitForExistence(timeout: 3), "no system permission alert")

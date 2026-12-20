@@ -9,6 +9,10 @@ import Platform
 @MainActor @Observable public final class GlucoseSources {
     /// Each source's latest status, for Glucose settings (3.2, 12.3).
     public private(set) var status: [SourceID: SourceStatus] = [:]
+    /// What the sensor's state is derived from, read again with each status it sends. Glucose
+    /// settings derives the state from it as time passes, so `Connected` becomes `No signal` with
+    /// no event (6.6, 12.3).
+    public private(set) var sensorConditions = SensorConditions()
     public let appleHealth: AppleHealthSource
     public let libreLinkUp: LibreLinkUpSource
     public let sensor: SensorSource
@@ -95,9 +99,16 @@ import Platform
     private func follow(_ source: any GlucoseSource) {
         let id = source.id
         let statuses = source.statuses
+        let sensor = sensor
         Task { [weak self] in
+            // Every status sent, equal or not, is read: a change of conditions can leave the
+            // state derived now as it was.
             for await status in statuses {
                 self?.status[id] = status
+                if id == .sensor {
+                    let conditions = await sensor.conditions
+                    self?.sensorConditions = conditions
+                }
             }
         }
     }

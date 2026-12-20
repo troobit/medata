@@ -181,6 +181,23 @@ final class GlucoseSourcesTests {
         try await waitFor { sources.status[.sensor]?.state == .sensor(.searching) }
     }
 
+    /// Glucose settings derives the sensor's state again as time passes (6.6), so it needs what
+    /// the state is derived from, kept as the sensor sends each status. A connection that leaves
+    /// the derived state as it was still reaches it.
+    @Test func theSensorsConditionsFollowEachStatusItSends() async throws {
+        try pairSensor()
+        choose(.sensor)
+        let sources = makeSources()
+        try await waitFor { self.link.connections.count == 1 }
+        try await waitFor { sources.sensorConditions.paired }
+        #expect(!sources.sensorConditions.connectedSinceLaunch)
+
+        link.connections[0].events.yield(.bluetooth(.poweredOn))
+        try await waitFor { sources.sensorConditions.bluetooth == .poweredOn }
+        link.connections[0].events.yield(.connected(FakeChannel()))
+        try await waitFor { sources.sensorConditions.connectedSinceLaunch }
+    }
+
     @Test(arguments: [false, true])
     func atLaunchAppleHealthReadsOnlyWhileConnected(_ connected: Bool) async throws {
         if connected {

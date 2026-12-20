@@ -1,3 +1,4 @@
+import Glucose
 import MedataKit
 import Platform
 import SwiftUI
@@ -7,13 +8,33 @@ struct SettingsPage: View {
     @Environment(DeveloperMode.self) private var developerMode
     /// What the Export row builds.
     let export: ExportArchive
+    /// What Glucose settings shows and sets.
+    let glucose: GlucoseService
+    let glucoseSources: GlucoseSources
 
     var body: some View {
         NavigationStack {
             List(Row.shown(developerMode: developerMode.isOn), id: \.self, rowContent: row)
                 .accessibilityIdentifier("SettingsPage")
                 .navigationTitle("Settings")
-                .navigationDestination(for: Row.self) { $0.page }
+                .navigationDestination(for: Row.self, destination: page)
+        }
+    }
+
+    @ViewBuilder
+    private func page(_ row: Row) -> some View {
+        switch row {
+        case .glucose: GlucoseSettingsPage(glucose: glucose, sources: glucoseSources)
+        case .capture: CaptureSettingsPage()
+        case .insulin: InsulinSettingsPage()
+        case .remoteEstimation: RemoteEstimationSettingsPage()
+        case .export: EmptyView()
+        // Training and estimation supply the licence records and the remote status; until then
+        // there are none and remote estimation is off.
+        case .about: AboutPage(modelLicences: [], foodDatabaseLicences: [], remoteEstimation: .off)
+        case .developer: DeveloperPage()
+        case .estimationLog: EstimationLogPage()
+        case .benchmark: BenchmarkPage()
         }
     }
 
@@ -57,23 +78,6 @@ struct SettingsPage: View {
 
         private var isDeveloperTool: Bool {
             self == .estimationLog || self == .benchmark
-        }
-
-        @ViewBuilder
-        var page: some View {
-            switch self {
-            case .glucose: GlucoseSettingsPage()
-            case .capture: CaptureSettingsPage()
-            case .insulin: InsulinSettingsPage()
-            case .remoteEstimation: RemoteEstimationSettingsPage()
-            case .export: EmptyView()
-            // Training and estimation supply the licence records and the remote status; until then
-            // there are none and remote estimation is off.
-            case .about: AboutPage(modelLicences: [], foodDatabaseLicences: [], remoteEstimation: .off)
-            case .developer: DeveloperPage()
-            case .estimationLog: EstimationLogPage()
-            case .benchmark: BenchmarkPage()
-            }
         }
     }
 }

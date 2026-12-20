@@ -4,6 +4,16 @@
 
 ### Added
 
+- The glucose widgets in `MedataWidgets`: `GlucoseWidget` (`rtob.MeData.widget.glucose`; Lock Screen circular and rectangular, Home Screen small) and `GlucoseChartWidget` (`rtob.MeData.widget.glucose.chart`; Lock Screen rectangular with the `cgm` readings of the last 3 hours as a line). Every layout shows the value, its self-updating age, its provenance and the trend arrow, the value in its status token only in full colour, `—` alone with no reading, and one refresh control, `Button(intent: RefreshGlucoseIntent())` showing `arrow.clockwise` (in the circular layout the whole widget). The small layout adds `Carbs`, `Insulin` and `Capture` over the `Launchers` intents. `RefreshFallback` holds one constant per family for the `widgetURL(medata://graph)` fallback, all off (glucose 9.4, 9.5, 11.1, 11.3, 11.4, 11.6, 11.7).
+- `GlucoseTimelineProvider` over `GlucoseTimelineBuilder`: reads `snapshot.json`; while LibreLinkUp is selected, fetches through the shared request gate reading only the stored session, adds the points to `widget-fetched.json` and shows the file's points merged by the ingestor's rule, so readings fetched earlier stay shown until the app stores them. Entries come from `TimelinePlan`; the reload is the gate's next opening while LibreLinkUp is selected, else the end of the timeline (glucose 11.2, 11.5).
+- Home: the current glucose in its status colour with its trend arrow, self-updating age and provenance, redrawn each minute and opening the Graph when tapped, above a 2×2 grid of `Carbs`, `Insulin`, `Glucose` and `Activity` that opens each entry mode; `—` and the grid alone with no reading (glucose 10.1–10.7).
+- `GlucoseValueText`, the glucose value in its status token, used by Home and by Records' glucose rows; `GlucoseDisplay.trendName`, the arrow's VoiceOver label (glucose 8.6, 9.4, 9.6; records 9.9).
+- Glucose settings: the `cgm` connection picker; Apple Health, LibreLinkUp and the sensor, each with its state (and reason), last reading and one connect or disconnect action, LibreLinkUp adding its last successful fetch; the Apple Health writers with `cgm` or `bgl` for each; the hold window and target range steppers; the disputed count. The sensor's state is derived again every 10 seconds, so `Connected` becomes `No signal` with no event. The LibreLinkUp sign-in sheet passes its fields to `connect` and keeps neither, staying open with the failure's line; the pairing sheet lists sensors as they are found and confirms the one tapped (glucose 2.3, 3.2, 4.4, 4.5, 5.1, 5.2, 5.8, 6.1, 6.6, 8.2, 9.2, 12.1–12.4).
+- `AppleHealthSource.writers()` and `setProvenance(_:forWriter:)`, `GlucoseIngestor.setHealthWriter(_:provenance:)`, and `GlucoseSources.sensorConditions`, refreshed on every status the sensor sends.
+- The lines shown with `Cannot read sensor` and the source and sensor state lines in `SourceFailureLine.swift`, listed under task 17 for review.
+- Debug fake sources under `MEDATA_FAKE_SOURCES`, with credentials in memory and the shared container under the data directory, and the Debug seeds `home` and `disputed`, for the UI tests.
+- Unit tests for the timeline build and for the four layouts in full-colour, accented and vibrant modes (colour, the refresh control, and nothing drawn but value, age and provenance), with the widget folder compiled into `MedataTests`; UI tests for Home and Glucose settings.
+
 - `GlucoseSources`, the three sources and the `cgm` connection, created in `MedataApp.init` over one `GlucoseIngestor` and the app's one `EventLog`, so the sources read on a background launch with no scene; with no database, no source is started. At launch and at every app open it starts Apple Health, which reads only while connected, and the selected one of LibreLinkUp and the sensor, each in its own task, so one waiting on the network or failing delays no other. `select(_:)` stops the other, which keeps its credentials or pairing, exempts the next delivery, starts the selected one, and stores the choice through `GlucoseService.settings`, so the snapshot's `libreLinkUpSelected` follows it. `status` gathers each source's statuses for Glucose settings (glucose 3.1, 3.5, 5.3, 5.8, 6.4, 7.2).
 - `CentralSensorLink.createCentral()` and `SensorSource.isPaired(in:)`: the app creates the sensor's central at launch when a sensor is paired and selected, so a launch for the sensor finds its delegate (glucose 6.4).
 - Package tests for `GlucoseSources` over the three sources and the fakes of their own tests.
@@ -134,6 +144,11 @@
 - A ledger of sources for estimation and training in `docs/references.md`.
 
 ### Changed
+
+- Records' glucose rows draw their value in its status colour and follow a change of the target range.
+- `PermissionNotice` takes the line shown when nothing has been received, so Apple Health shows `No readings received`.
+- The widget extension links `Tokens`.
+- UI tests find Home by its container identifier and scope the entry mode menu's items, since Home's grid has buttons of the same names.
 
 - The background refresh task runs `GlucoseSources.refreshInBackground()`, which waits for the launch's own fetch before LibreLinkUp's, so the task does not end while that fetch runs.
 - `LibreLinkUpSource.start()` publishes its status before it fetches, so a selected source no longer reads `Not selected` until the fetch returns.

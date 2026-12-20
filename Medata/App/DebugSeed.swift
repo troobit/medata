@@ -14,6 +14,8 @@ enum DebugSeed {
         }
         var events: [EventDraft] = []
         var readings: [ReadingDraft] = []
+        /// How many of the readings, from the first, are marked disputed (glucose 2.3).
+        var disputed = 0
         switch name {
         case "timeline":
             events = [
@@ -52,6 +54,16 @@ enum DebugSeed {
             readings = (0..<20).map { ReadingDraft(time: today + Double($0) * 60, value: 5.0 + Double($0) / 10, kind: "cgm", mark: "sensor") } + [
                 ReadingDraft(time: today + 180, value: 6.2, kind: "bgl", mark: "manual"),
             ]
+        case "home":
+            // `cgm` readings each minute for the 20 minutes up to 2 minutes ago, rising from 5.0 to
+            // 7.0: Home's current glucose is 7.0, rising slowly.
+            let now = Date.now
+            readings = (0...20).map { ReadingDraft(time: now - Double(22 - $0) * 60, value: 5.0 + Double($0) / 10, kind: "cgm", mark: "sensor") }
+        case "disputed":
+            // Three `cgm` readings today, the first two marked disputed.
+            let today = calendar.startOfDay(for: .now)
+            readings = (0..<3).map { ReadingDraft(time: today + Double($0) * 60, value: 6.0, kind: "cgm", mark: "libreLinkUp") }
+            disputed = 2
         default:
             return
         }
@@ -60,7 +72,9 @@ enum DebugSeed {
                 return
             }
             try log.insert(events, in: db)
-            try log.insert(readings, in: db)
+            for reading in try log.insert(readings, in: db).prefix(disputed) {
+                try db.execute(sql: "INSERT INTO glucose_reading (reading_seq, disputed) VALUES (?, 1)", arguments: [reading.seq])
+            }
         }
     }
 

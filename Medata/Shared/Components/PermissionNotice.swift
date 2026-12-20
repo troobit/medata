@@ -4,7 +4,7 @@ import UIKit
 
 /// Shown where a feature would be when it lacks access: the feature's denied line with
 /// `Open Settings` (platform 3.6), or, while access is undetermined and no data has been received,
-/// `No data received`, which claims neither (3.7). It shows nothing otherwise, and never asks for
+/// `No data received` or the feature's own wording of it, which claims neither (3.7). It shows nothing otherwise, and never asks for
 /// access itself; the module that owns the feature asks at first use (3.4).
 struct PermissionNotice: View {
     static let noDataLine = "No data received"
@@ -21,12 +21,15 @@ struct PermissionNotice: View {
     @Environment(\.openURL) private var openURL
 
     /// `receivedData` is whether the feature has ever received data; `deniedLine` names the
-    /// feature, as `Camera access denied`.
-    init(_ state: PermissionState, receivedData: Bool, deniedLine: String) {
-        notice = Self.notice(for: state, receivedData: receivedData, deniedLine: deniedLine)
+    /// feature, as `Camera access denied`; `noDataLine` says what has not been received, as Apple
+    /// Health's `No readings received` (glucose 4.4).
+    init(_ state: PermissionState, receivedData: Bool, deniedLine: String, noDataLine: String = Self.noDataLine) {
+        notice = Self.notice(for: state, receivedData: receivedData, deniedLine: deniedLine, noDataLine: noDataLine)
     }
 
-    static func notice(for state: PermissionState, receivedData: Bool, deniedLine: String) -> Notice? {
+    static func notice(
+        for state: PermissionState, receivedData: Bool, deniedLine: String, noDataLine: String = Self.noDataLine
+    ) -> Notice? {
         switch state {
         case .denied: Notice(line: deniedLine, opensSettings: true)
         case .undetermined where !receivedData: Notice(line: noDataLine, opensSettings: false)

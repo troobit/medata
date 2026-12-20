@@ -98,6 +98,19 @@ public actor AppleHealthSource: GlucoseSource {
         publish()
     }
 
+    // MARK: Writers (4.5)
+
+    /// Every app or device that has written a sample read, with the provenance its samples are
+    /// read as, for Glucose settings.
+    public func writers() throws -> [HealthWriter] {
+        try ingestor.healthWriters()
+    }
+
+    /// Reads `bundleID`'s later samples as `provenance`; stored readings stay as they are.
+    public func setProvenance(_ provenance: Provenance, forWriter bundleID: String) throws {
+        try ingestor.setHealthWriter(bundleID, provenance: provenance)
+    }
+
     // MARK: GlucoseSource
 
     /// Runs the observer query and background delivery when connected, and reads again when the

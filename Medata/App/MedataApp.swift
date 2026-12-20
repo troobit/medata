@@ -99,10 +99,10 @@ struct MedataApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let storage, let eventLog, let deletion, let export, let glucose {
+                if let storage, let eventLog, let deletion, let export, let glucose, let glucoseSources {
                     RootTabs(
                         entry: EntryServices(database: storage.database, log: eventLog, presets: Presets()), deletion: deletion,
-                        export: export, glucose: glucose
+                        export: export, glucose: glucose, glucoseSources: glucoseSources
                     )
                         .environment(Self.router)
                         .environment(developerMode)
@@ -142,6 +142,11 @@ struct MedataApp: App {
     /// its delegate (glucose 6.4).
     private static func makeGlucoseSources(storage: Storage, eventLog: EventLog, container: URL, service: GlucoseService) -> GlucoseSources {
         let ingestor = GlucoseIngestor(storage: storage, eventLog: eventLog)
+        #if DEBUG
+        if DebugSources.isOn {
+            return DebugSources.make(ingestor: ingestor, container: container, service: service)
+        }
+        #endif
         let sensorLink = CentralSensorLink()
         if service.settings.cgmConnection == .sensor, SensorSource.isPaired(in: .standard) {
             sensorLink.createCentral()
@@ -164,8 +169,14 @@ struct MedataApp: App {
     }
 
     /// `glucose/` in the App Group container, which the widgets read. A build without the App Group
-    /// writes the snapshot beside the database, where no widget can read it, and logs that.
+    /// writes the snapshot beside the database, where no widget can read it, and logs that. Over
+    /// fake sources the files are kept beside the database too, so no widget sees them.
     private static func glucoseContainer(_ directory: URL, log: Log) -> URL {
+        #if DEBUG
+        if DebugSources.isOn {
+            return directory.appending(path: "glucose", directoryHint: .isDirectory)
+        }
+        #endif
         if let container = SharedContainer.glucose {
             return container
         }

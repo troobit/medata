@@ -1,11 +1,13 @@
 import SwiftUI
 import WidgetKit
 
-/// The widget extension. It holds the launcher controls; the glucose spec adds its widgets here.
+/// The widget extension: the launcher controls and the glucose widgets.
 @main
 struct MedataWidgetsBundle: WidgetBundle {
     var body: some Widget {
         CaptureControl()
         LogDoseControl()
+        GlucoseWidget()
+        GlucoseChartWidget()
     }
 }

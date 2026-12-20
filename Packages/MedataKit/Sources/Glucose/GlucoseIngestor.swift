@@ -130,6 +130,14 @@ public struct GlucoseIngestor: Sendable {
         }
     }
 
+    /// Sets the provenance one writer's samples are read as from now on; only its row changes,
+    /// and stored readings stay as they are (4.5).
+    public func setHealthWriter(_ bundleID: String, provenance: Provenance) throws {
+        try storage.database.write { db in
+            try db.execute(sql: "UPDATE glucose_health_writer SET provenance = ? WHERE bundle_id = ?", arguments: [provenance.rawValue, bundleID])
+        }
+    }
+
     // MARK: Steps
 
     private static func isRecognised(_ reading: IncomingReading) -> Bool {

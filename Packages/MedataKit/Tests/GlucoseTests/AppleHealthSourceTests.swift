@@ -250,6 +250,25 @@ final class AppleHealthSourceTests {
         #expect(try db.writers().map(\.provenance) == [.bgl])
     }
 
+    /// What Glucose settings lists and sets (4.5): setting one writer changes only its row, and
+    /// only samples read afterwards; stored readings stay as they are.
+    @Test func settingAWritersProvenanceChangesOnlyItsRowAndLaterSamples() async throws {
+        store.add([sample(ago(10), 6.2), sample(ago(9), 6.3, writer: "com.example.other")])
+        let source = makeSource()
+        await source.connect()
+        #expect(try await source.writers().map(\.provenance) == [.cgm, .cgm])
+
+        try await source.setProvenance(.bgl, forWriter: "com.example.meter")
+
+        let writers = try await source.writers()
+        #expect(Dictionary(uniqueKeysWithValues: writers.map { ($0.bundleID, $0.provenance) }) == [
+            "com.example.meter": .bgl, "com.example.other": .cgm,
+        ])
+        store.add([sample(ago(4), 6.6)])
+        await source.start()
+        #expect(try db.readings().map(\.kind) == ["cgm", "cgm", "bgl"])
+    }
+
     // MARK: State (3.2, 4.4)
 
     @Test func theStateIsNoReadingsReceivedUntilASampleArrivesThenWorking() async throws {

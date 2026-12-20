@@ -1,8 +1,10 @@
+import Glucose
 import MedataKit
 import Navigation
 import Records
 import SwiftUI
 import Tokens
+import WidgetShared
 
 /// Records (records 9): one timeline of everything recorded, newest first, with `cgm` readings
 /// collapsed into runs and a filter by type. The list is `TimelineList`. It is also where records
@@ -12,6 +14,8 @@ struct RecordsPage: View {
 
     /// What the editor writes through (8.1).
     let services: EntryServices
+    /// The target range a glucose row's value is coloured by (glucose 9.4).
+    let glucose: GlucoseService
 
     @Environment(AppRouter.self) private var router
     @State private var model: RecordsModel
@@ -23,8 +27,9 @@ struct RecordsPage: View {
     /// The deletion waiting for its confirmation, with the count the confirmation names.
     @State private var confirming: (scope: DeletionScope, count: Int)?
 
-    init(services: EntryServices, deletion: RecordDeletion) {
+    init(services: EntryServices, deletion: RecordDeletion, glucose: GlucoseService) {
         self.services = services
+        self.glucose = glucose
         _model = State(initialValue: RecordsModel(database: services.database, log: services.log, deletion: deletion))
     }
 
@@ -73,7 +78,7 @@ struct RecordsPage: View {
                 // A single record's row is deleted from its swipe with no confirmation (10.1).
                 delete: model.isSelecting ? nil : { delete($0.scope) }
             ) { row in
-                TimelineRowView(row: row, model: model, edit: edit, open: { meals.append($0) })
+                TimelineRowView(row: row, model: model, glucose: glucose, edit: edit, open: { meals.append($0) })
             }
             .ignoresSafeArea()
         }
@@ -181,6 +186,8 @@ private struct TimelineRowView: View {
     let row: TimelineRow
     /// Read in `body`, so a row follows `Select` and its own mark without the list being rebuilt.
     let model: RecordsModel
+    /// Its target range is read in `body`, so a changed range recolours the row (glucose 9.2).
+    let glucose: GlucoseService
     let edit: (Record) -> Void
     /// Pushes the detail of the meal with this identity.
     let open: (UUID) -> Void
@@ -235,11 +242,11 @@ private struct TimelineRowView: View {
         case .record(let event):
             RecordRow(event)
         case .reading(let reading, let inRun):
-            // Glucose's value in its status colour replaces this text once glucose is built (9.9).
-            RecordRow(
-                symbol: RecordSymbol(readingKind: reading.kind), line: EventText.valueLine(reading),
-                time: EventText.dateTime(reading.time)
-            )
+            // The value in its status colour (9.9; glucose 9.4).
+            let line = EventText.valueLine(reading)
+            RecordRow(symbol: RecordSymbol(readingKind: reading.kind), note: line.note, time: EventText.dateTime(reading.time)) {
+                GlucoseValueText(line.value, status: GlucoseRules.status(reading.value, in: glucose.settings.target))
+            }
             .padding(.leading, inRun ? Spacing.l : 0)
         case .run(let run):
             RecordRow(

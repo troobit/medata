@@ -13,7 +13,7 @@ final class ShellTests: XCTestCase {
     func testLaunchesToHome() {
         let app = XCUIApplication()
         app.launch()
-        XCTAssertTrue(app.staticTexts["HomePage"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["HomePage"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)
     }
 
@@ -64,7 +64,7 @@ final class ShellTests: XCTestCase {
 
         let app = XCUIApplication()
         app.launch()
-        XCTAssertTrue(app.staticTexts["HomePage"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["HomePage"].waitForExistence(timeout: 10))
         let brightness = meanBrightness(of: app.screenshot())
         XCTAssertLessThan(brightness, 0.3, "mean brightness \(brightness)")
     }

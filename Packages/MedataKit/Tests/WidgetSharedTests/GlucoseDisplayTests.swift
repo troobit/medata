@@ -20,6 +20,7 @@ struct GlucoseDisplayTests {
         #expect(display.provenance == nil)
         #expect(display.time == nil)
         #expect(display.trendSymbol == nil)
+        #expect(display.trendName == nil)
         #expect(display.status == nil)
     }
 
@@ -63,6 +64,19 @@ struct GlucoseDisplayTests {
             let point = GlucosePoint(time: Rules.base, mmol: 6.0, provenance: .cgm, seq: nil)
             #expect(GlucoseDisplay(CurrentGlucose(point: point, trend: trend), target: Self.range).trendSymbol == GlucoseDisplay.symbol(trend))
         }
+    }
+
+    /// What VoiceOver says for the arrow: the state's name from the table of 8.6.
+    @Test func eachTrendStateHasItsSpokenName() {
+        let names = Trend.allCases.map(GlucoseDisplay.name)
+        #expect(names == ["Falling fast", "Falling", "Falling slowly", "Steady", "Rising slowly", "Rising", "Rising fast"])
+        for trend in Trend.allCases {
+            let point = GlucosePoint(time: Rules.base, mmol: 6.0, provenance: .cgm, seq: nil)
+            #expect(GlucoseDisplay(CurrentGlucose(point: point, trend: trend), target: Self.range).trendName == GlucoseDisplay.name(trend))
+        }
+        let point = GlucosePoint(time: Rules.base, mmol: 6.0, provenance: .cgm, seq: nil)
+        #expect(GlucoseDisplay(CurrentGlucose(point: point, trend: nil), target: Self.range).trendName == nil)
+        #expect(GlucoseDisplay(nil, target: Self.range).trendName == nil)
     }
 
     #if canImport(AppKit)

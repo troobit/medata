@@ -12,6 +12,7 @@
 		A00000000000000000000304 /* WidgetShared in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000603 /* WidgetShared */; };
 		A00000000000000000000305 /* LibreLinkUp in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000604 /* LibreLinkUp */; };
 		A00000000000000000000306 /* Platform in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000605 /* Platform */; };
+		A00000000000000000000307 /* Tokens in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000606 /* Tokens */; };
 		A00000000000000000000303 /* MedataWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A00000000000000000000204 /* MedataWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -76,6 +77,13 @@
 			);
 			target = A00000000000000000000101 /* Medata */;
 		};
+		A00000000000000000000412 /* Exceptions for "MedataWidgets" folder in "MedataTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				MedataWidgetsBundle.swift,
+			);
+			target = A00000000000000000000102 /* MedataTests */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -99,6 +107,9 @@
 		};
 		A00000000000000000000404 /* MedataWidgets */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A00000000000000000000412 /* Exceptions for "MedataWidgets" folder in "MedataTests" target */,
+			);
 			path = MedataWidgets;
 			sourceTree = "<group>";
 		};
@@ -135,6 +146,7 @@
 				A00000000000000000000304 /* WidgetShared in Frameworks */,
 				A00000000000000000000305 /* LibreLinkUp in Frameworks */,
 				A00000000000000000000306 /* Platform in Frameworks */,
+				A00000000000000000000307 /* Tokens in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -226,6 +238,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				A00000000000000000000402 /* MedataTests */,
+				A00000000000000000000404 /* MedataWidgets */,
 			);
 			name = MedataTests;
 			productName = MedataTests;
@@ -276,6 +289,7 @@
 				A00000000000000000000603 /* WidgetShared */,
 				A00000000000000000000604 /* LibreLinkUp */,
 				A00000000000000000000605 /* Platform */,
+				A00000000000000000000606 /* Tokens */,
 			);
 			productName = MedataWidgets;
 			productReference = A00000000000000000000204 /* MedataWidgets.appex */;
@@ -775,6 +789,10 @@
 		A00000000000000000000605 /* Platform */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Platform;
+		};
+		A00000000000000000000606 /* Tokens */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Tokens;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

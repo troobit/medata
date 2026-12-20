@@ -12,6 +12,8 @@ public struct GlucoseDisplay: Sendable, Equatable {
     public let time: Date?
     /// The trend's SF Symbol name; nil with no reading or no trend (8.6).
     public let trendSymbol: String?
+    /// What VoiceOver says for the arrow; nil with no reading or no trend.
+    public let trendName: String?
     /// Read only to pick the value's colour (9.4, 9.6); nil with no reading.
     public let status: GlucoseStatus?
 
@@ -23,6 +25,7 @@ public struct GlucoseDisplay: Sendable, Equatable {
             provenance = nil
             time = nil
             trendSymbol = nil
+            trendName = nil
             status = nil
             return
         }
@@ -30,6 +33,7 @@ public struct GlucoseDisplay: Sendable, Equatable {
         provenance = current.point.provenance.rawValue
         time = current.point.time
         trendSymbol = current.trend.map(Self.symbol)
+        trendName = current.trend.map(Self.name)
         status = GlucoseRules.status(current.point.mmol, in: target)
     }
 
@@ -43,6 +47,19 @@ public struct GlucoseDisplay: Sendable, Equatable {
         case .risingSlowly: "arrow.up.right"
         case .rising: "arrow.up"
         case .risingFast: "arrow.up.to.line"
+        }
+    }
+
+    /// The trend state's name from the table of glucose 8.6, for VoiceOver; it is never drawn.
+    public static func name(_ trend: Trend) -> String {
+        switch trend {
+        case .fallingFast: "Falling fast"
+        case .falling: "Falling"
+        case .fallingSlowly: "Falling slowly"
+        case .steady: "Steady"
+        case .risingSlowly: "Rising slowly"
+        case .rising: "Rising"
+        case .risingFast: "Rising fast"
         }
     }
 

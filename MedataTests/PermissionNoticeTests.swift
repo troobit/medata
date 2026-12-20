@@ -29,4 +29,12 @@ struct PermissionNoticeTests {
     func showsNothingOtherwise(state: PermissionState, receivedData: Bool) {
         #expect(PermissionNotice.notice(for: state, receivedData: receivedData, deniedLine: "Camera access denied") == nil)
     }
+
+    /// Apple Health names what it has not received: `No readings received` (glucose 4.4).
+    @Test func aFeatureCanNameWhatItHasNotReceived() {
+        let notice = PermissionNotice.notice(
+            for: .undetermined, receivedData: false, deniedLine: "Health access denied", noDataLine: "No readings received"
+        )
+        #expect(notice == PermissionNotice.Notice(line: "No readings received", opensSettings: false))
+    }
 }
