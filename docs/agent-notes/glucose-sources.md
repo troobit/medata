@@ -1,0 +1,34 @@
+# Glucose: source selection and app wiring
+
+How `specs/glucose/tasks.md` task 15 is built, and what is not obvious from the code. Package source `Sources/Glucose/GlucoseSources.swift`; tests `Tests/GlucoseTests/GlucoseSourcesTests.swift`; the app's part is `startSources` in `Medata/App/MedataApp.swift`. The sources themselves are in [glucose-health-librelinkup.md](glucose-health-librelinkup.md) and [glucose-sensor.md](glucose-sensor.md).
+
+## GlucoseSources
+
+- `@MainActor @Observable`. It holds the three concrete sources (`appleHealth`, `libreLinkUp`, `sensor`), since connecting is on the concrete types, and uses them as `any GlucoseSource` for everything else.
+- `GlucoseSource` has `status` (`get async`) beside `statuses`; the three actors' `status` properties satisfy it.
+- `status` starts as what `SourceStatusStore` holds for each source (`notConnected` when nothing is stored), so the last reading time shows before any source has answered. One task a source then sets the source's `status` and follows its `statuses` stream. `statuses` has one consumer, and this is it.
+- `cgmConnection` is `GlucoseService.settings.cgmConnection`; `GlucoseSources` keeps no copy. `select` sets it through the service, which saves the settings and publishes the snapshot, so `libreLinkUpSelected` follows the selection. Setting `service.settings.cgmConnection` anywhere else changes the stored selection without stopping or starting a source; Glucose settings has to call `select`.
+- `select` order: save the selection, `stop()` the one that lost it, set the exemption, `start()` the other. The sources read the selection from `UserDefaults`, so it is saved first. Selecting the connection already selected does nothing, the exemption included.
+- If the exemption cannot be written, the selection still changes and `exemption_not_set` is logged.
+- `start()` runs Apple Health's `start()` and the selected connection's `start()` side by side (`async let`). `LibreLinkUpSource.start()` waits for a whole fetch when its schedule already exists, and Apple Health's first read can be long, so one after the other would let one source delay another (3.5).
+- `sceneBecameActive()` is `start()`. Each source's `start()` already does what the schedule table gives an app open: Apple Health reads from its anchor, LibreLinkUp drains the widget-fetched file and fetches if the gate is open, the sensor connects only when no connection is being followed. On a foreground launch both run; the second finds the gate closed and the connection pending.
+- The source that is not selected is not called at launch. Its `Not selected` state comes from its own `status`, which reads the selection.
+- No failure path calls `select`, which is all that keeps the selection the user's (5.8).
+
+## App
+
+- `MedataApp.startSources` runs in `init` when `Storage` opened: it makes one `GlucoseIngestor`, the three sources, registers the background refresh task with the LibreLinkUp source, makes `GlucoseSources` and starts it in a task. When `Storage` threw, `sources` is nil and nothing is started.
+- The Bluetooth central is created synchronously in `init` (`BluetoothSensorLink.createCentral()`) only when the sensor is selected and paired. Otherwise it is created at the first search or connection, so a launch with no sensor asks for no Bluetooth access.
+- `GlucoseSources` is in the environment on `RootTabs`, for Glucose settings.
+- `onChange(of: scenePhase)` on the root view calls `sceneBecameActive()` at each `.active`. `onChange` does not fire for the phase the view starts with; the launch `start()` covers that.
+- A task in `startSources` follows `UIApplication.protectedDataDidBecomeAvailableNotification` and calls `appleHealth.protectedDataBecameAvailable()` (4.3).
+- A process launched before the first unlock has no `Storage` and so no sources for as long as it lives; `Storage` is opened once (see `platform-services.md`, Start-up).
+- With no source set up, as in the simulator and the UI tests, launch makes no request and asks for no permission.
+
+## Tests
+
+- `GlucoseSourcesTests` uses the three real sources over the fakes of their own test files (`FakeHealthStore`, `StubTransport`, `FakeScheduler`, `Sleeper`, `FakeLink`, `FakeDecoder`, `FakeChannel`, `Recorded`), which are internal to the test target for that reason. What "started" means is then what the source did: a read, a request, a `connect`.
+- What an earlier run left is written straight to the stores before the sources are made: the connected flag, a session in `MemoryCredentials`, the peripheral identifier.
+- The test class is on the main actor and has its own `eventually`: the shared one is not isolated, and a condition that reads `GlucoseSources` cannot be sent to it.
+- To make `ingest` throw for LibreLinkUp alone, a response carries a value of 0 mg/dL, which the client accepts and the ingestor's validation refuses.
+- `StubTransport.hold()` keeps one request unanswered; a second `hold()` while one is held loses the first continuation, so release before holding again.

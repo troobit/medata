@@ -38,7 +38,7 @@ How `specs/glucose/tasks.md` tasks 10–14 are built, and what is not obvious fr
 - `noReadingsReceived` ends when a read returns a sample, whether or not it was stored: a sample refused as already held counts as delivered. `lastReadingAt` is the latest sample start seen. `disconnect` clears both.
 - A failed authorisation request leaves the source not connected and shows `notWorking(.healthUnavailable)`; the failure is shown ahead of `notConnected`.
 - Whatever stops a delivery being stored, a database error included, is shown as `unrecognised`.
-- `protectedDataBecameAvailable()` is a method the app calls; the source observes no notification itself. Nothing calls it yet.
+- `protectedDataBecameAvailable()` is a method the app calls; the source observes no notification itself. `MedataApp` calls it on `UIApplication.protectedDataDidBecomeAvailableNotification`.
 - `GlucoseIngestor` gained `healthAnchor()`, `clearHealthAnchor()`, `healthWriters()` and `setProvenance(_:ofHealthWriter:)`. Glucose settings will use the last two.
 
 ## LibreLinkUp source
@@ -56,7 +56,7 @@ How `specs/glucose/tasks.md` tasks 10–14 are built, and what is not obvious fr
 
 ## App
 
-- `MedataApp.init` creates a `LibreLinkUpSource` and gives it to `GlucoseRefresh.register`, because a background task's handler must be registered before launch ends. Nothing calls `start()` or `connect` on it yet, so no request is made. Task 15 puts this source inside `GlucoseSources`.
+- `MedataApp` creates the `LibreLinkUpSource` at launch and gives it to `GlucoseRefresh.register`, because a background task's handler must be registered before launch ends. The same source is the one inside `GlucoseSources` ([glucose-sources.md](glucose-sources.md)).
 - `GlucoseRefresh` submits with `submitTaskRequest(_:completionHandler:)`; `submit(_:)` is deprecated in iOS 27. The simulator refuses the request, which is logged as `refresh_not_scheduled`.
 - When the task expires, the work task is cancelled; the request in flight then fails as `unreachable` and the task is completed.
 

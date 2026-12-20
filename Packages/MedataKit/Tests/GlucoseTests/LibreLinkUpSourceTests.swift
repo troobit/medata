@@ -586,7 +586,7 @@ final class LibreLinkUpSourceTests {
 
 // MARK: - Fakes
 
-private final class FakeScheduler: RefreshScheduler {
+final class FakeScheduler: RefreshScheduler {
     private let state = Mutex((requests: [Date](), cancels: 0))
 
     /// The earliest date of every request, in order.
@@ -603,7 +603,7 @@ private final class FakeScheduler: RefreshScheduler {
 }
 
 /// A sleep that lasts until the test wakes it.
-private final class Sleeper: Sendable {
+final class Sleeper: Sendable {
     private struct State {
         var sleeps: [TimeInterval] = []
         var waiting: [AsyncStream<Void>.Continuation] = []
@@ -636,7 +636,7 @@ private final class Sleeper: Sendable {
 
 /// A transport that answers each request with the next queued response and keeps what was sent.
 /// With nothing queued a request fails, as with no network.
-private final class StubTransport: LibreLinkUpTransport {
+final class StubTransport: LibreLinkUpTransport {
     private struct State {
         var answers: [(status: Int, body: String)] = []
         var requests: [URLRequest] = []
@@ -686,7 +686,7 @@ private final class StubTransport: LibreLinkUpTransport {
 }
 
 /// Responses in the form of the `research` branch (docs/agent-notes/librelinkup-api.md there).
-private enum Recorded {
+enum Recorded {
     /// The time of the latest measurement in `graph`.
     static let latest = Date(timeIntervalSince1970: 1_783_689_000)
     static let signIn = signIn(token: "jwt-token")

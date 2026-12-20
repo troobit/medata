@@ -298,11 +298,11 @@ references:
 
 ## Selection
 
-- [ ] 15. Source selection and app wiring <!-- id:51ldd7f -->
+- [x] 15. Source selection and app wiring <!-- id:51ldd7f -->
   - Blocked-by: 51ldd6u (Apple Health source), 51ldd76 (LibreLinkUp source), 51ldd7c (Sensor source, Bluetooth link and decoder seam)
   - Stream: 1
   - Requirements: [3.1](requirements.md#3.1), [3.5](requirements.md#3.5), [5.3](requirements.md#5.3), [5.8](requirements.md#5.8), [6.4](requirements.md#6.4), [7.2](requirements.md#7.2)
-  - [ ] 15.1. Write tests for `GlucoseSources` <!-- id:51ldd7g -->
+  - [x] 15.1. Write tests for `GlucoseSources` <!-- id:51ldd7g -->
     - With fake sources: at launch `start` is called only on the selected one of LibreLinkUp and the sensor, and on Apple Health whenever it is connected. Every source is not connected at first use.
     - `select` stops the source that loses the selection, sets `exempt_next_delivery`, starts the other if it is set up, and stores the choice in `GlucoseSettings.cgmConnection`. The one not selected shows `notSelected` and keeps its credentials or pairing.
     - No failure of any source alters `cgmConnection`.
@@ -311,7 +311,7 @@ references:
     - Blocked-by: 51ldd6u (Apple Health source), 51ldd76 (LibreLinkUp source), 51ldd7c (Sensor source, Bluetooth link and decoder seam)
     - Stream: 1
     - Requirements: [3.1](requirements.md#3.1), [3.5](requirements.md#3.5), [5.3](requirements.md#5.3), [5.8](requirements.md#5.8), [6.4](requirements.md#6.4), [7.2](requirements.md#7.2)
-  - [ ] 15.2. Implement `GlucoseSources.swift` and create it in `MedataApp.init` <!-- id:51ldd7h -->
+  - [x] 15.2. Implement `GlucoseSources.swift` and create it in `MedataApp.init` <!-- id:51ldd7h -->
     - `@MainActor @Observable`; `status` gathers each source's `statuses` stream. Each source runs in its own task.
     - `MedataApp.init` creates the `GlucoseIngestor` with the app's one `EventLog`, the three sources and `GlucoseSources`, and creates the sensor's central when a sensor is paired and selected, so all three sources work on a background launch with no scene. If `Storage.init` threw, no source is started.
     - The root scene calls `sceneBecameActive` each time it becomes active.

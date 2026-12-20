@@ -51,6 +51,6 @@ The design declares `SensorLink`, `SensorDecoder`, `SensorChannel`, `LinkEvent`,
 - `GlucoseIngestor.exemptNextDelivery()` sets the exemption of 7.2 for whoever pairs, connects or changes the selection.
 - `UserDefaults` is not `Sendable`: a test that passes its suite to the actor holds it `nonisolated(unsafe)`.
 
-## Not wired yet
+## In the app
 
-Nothing creates a `SensorSource` in the app. Task 15 creates the sources and `GlucoseSources` in `MedataApp.init`, with `BluetoothSensorLink()`, `PendingSensorDecoder()` and `Credentials()`.
+`MedataApp` makes the `SensorSource` with `BluetoothSensorLink()`, `PendingSensorDecoder()` and `Credentials()`; see [glucose-sources.md](glucose-sources.md). `SensorSource.isPaired(in:)` and `BluetoothSensorLink.createCentral()` exist for that launch code.

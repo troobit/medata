@@ -393,7 +393,7 @@ final class SensorSourceTests {
 // MARK: - Fakes
 
 /// A link whose connections the test drives.
-private final class FakeLink: SensorLink {
+final class FakeLink: SensorLink {
     private struct State {
         var connects: [UUID] = []
         var events: [AsyncStream<LinkEvent>.Continuation] = []
@@ -440,7 +440,7 @@ private final class FakeLink: SensorLink {
 }
 
 /// A decoder whose sessions the test drives.
-private final class FakeDecoder: SensorDecoder {
+final class FakeDecoder: SensorDecoder {
     struct Session {
         let pairing: SensorPairing
         let since: Date?
@@ -479,7 +479,7 @@ private final class FakeDecoder: SensorDecoder {
     }
 }
 
-private struct FakeChannel: SensorChannel {
+struct FakeChannel: SensorChannel {
     func write(_ data: Data, to characteristic: String) async throws {}
 
     func notifications(from characteristic: String) -> AsyncStream<Data> {

@@ -70,6 +70,12 @@ public final class BluetoothSensorLink: NSObject, SensorLink, CBCentralManagerDe
         super.init()
     }
 
+    /// Creates the central now. The app calls this as it launches when a sensor is paired and
+    /// selected, so a launch the system makes for the sensor finds the central's delegate (6.4).
+    public func createCentral() {
+        queue.sync { _ = central }
+    }
+
     public func search() -> AsyncStream<FoundSensor> {
         let id = UUID()
         return AsyncStream { continuation in

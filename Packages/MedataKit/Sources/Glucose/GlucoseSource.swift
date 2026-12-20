@@ -20,6 +20,8 @@ public protocol GlucoseSource: Sendable {
     func stop() async
     /// Stops, then removes the credentials or pairing. Readings stay (3.4).
     func disconnect() async
+    /// The source's status now.
+    var status: SourceStatus { get async }
     /// The source's status, each time it changes.
     var statuses: AsyncStream<SourceStatus> { get }
 }

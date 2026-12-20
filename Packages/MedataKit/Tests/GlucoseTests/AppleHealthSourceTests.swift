@@ -419,7 +419,7 @@ final class AppleHealthSourceTests {
 
 /// Apple Health as a list of samples in the order they were added. An anchor is how many of the
 /// list a read has passed.
-private final class FakeHealthStore: HealthStore {
+final class FakeHealthStore: HealthStore {
     struct Read: Equatable {
         let anchor: Data?
         let since: Date?

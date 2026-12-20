@@ -52,6 +52,11 @@ public actor SensorSource: GlucoseSource {
         (statuses, published) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
     }
 
+    /// Whether a sensor is paired, for the app to ask before the source is made (6.4).
+    public static func isPaired(in defaults: UserDefaults) -> Bool {
+        defaults.string(forKey: peripheralKey).flatMap(UUID.init) != nil
+    }
+
     // MARK: State
 
     /// What `SensorState.derive` takes. Glucose settings works the state out from these as time
