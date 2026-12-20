@@ -545,6 +545,11 @@ final class ManualTime: Sendable {
         state.withLock { $0.allowed += count }
     }
 
+    /// Moves the clock on by `seconds`, ending no sleep.
+    func advance(by seconds: TimeInterval) {
+        state.withLock { $0.now.addTimeInterval(seconds) }
+    }
+
     /// Ends every sleep as cancelled, at the end of a test.
     func end() {
         state.withLock { $0.ended = true }

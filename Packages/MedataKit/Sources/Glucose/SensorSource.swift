@@ -55,6 +55,12 @@ public actor SensorSource: GlucoseSource {
         self.continuation = continuation
     }
 
+    /// Whether a sensor is paired, read before the source exists: the app creates the central at
+    /// launch only then (6.4).
+    public static func isPaired(in defaults: UserDefaults) -> Bool {
+        defaults.string(forKey: peripheralKey) != nil
+    }
+
     // MARK: GlucoseSource
 
     /// Selects the sensor and connects to the paired one, unless it has ended.

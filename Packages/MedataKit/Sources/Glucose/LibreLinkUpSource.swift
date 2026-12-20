@@ -139,10 +139,9 @@ public actor LibreLinkUpSource: GlucoseSource {
     /// background refresh task (5.3).
     public func start() async {
         selected = true
-        guard isFetching else {
-            publish()
-            return
-        }
+        // Now, not after the fetch: until then the status would still read `notSelected`.
+        publish()
+        guard isFetching else { return }
         await refresh()
         if loop == nil, isFetching {
             loop = Task { await self.run() }

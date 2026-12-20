@@ -4,6 +4,10 @@
 
 ### Added
 
+- `GlucoseSources`, the three sources and the `cgm` connection, created in `MedataApp.init` over one `GlucoseIngestor` and the app's one `EventLog`, so the sources read on a background launch with no scene; with no database, no source is started. At launch and at every app open it starts Apple Health, which reads only while connected, and the selected one of LibreLinkUp and the sensor, each in its own task, so one waiting on the network or failing delays no other. `select(_:)` stops the other, which keeps its credentials or pairing, exempts the next delivery, starts the selected one, and stores the choice through `GlucoseService.settings`, so the snapshot's `libreLinkUpSelected` follows it. `status` gathers each source's statuses for Glucose settings (glucose 3.1, 3.5, 5.3, 5.8, 6.4, 7.2).
+- `CentralSensorLink.createCentral()` and `SensorSource.isPaired(in:)`: the app creates the sensor's central at launch when a sensor is paired and selected, so a launch for the sensor finds its delegate (glucose 6.4).
+- Package tests for `GlucoseSources` over the three sources and the fakes of their own tests.
+
 - `AppleHealthSource`, Apple Health read whenever connected: connecting asks for read access to blood glucose and shares nothing, the first read takes the previous 90 days, and later reads run from the stored anchor on the observer query, at app open and when the phone is unlocked. Each read is one delivery carrying its anchor, so a sample is read once its reading is stored; a locked phone changes nothing, and a new writer is `cgm`. `HealthStore` is the seam; `HealthKitStore`, for iOS only, is the one file importing HealthKit (glucose 1.1, 1.2, 3.2–3.4, 4.1–4.6, 7.3).
 - `LibreLinkUpClient` and `LibreLinkUpSession`: sign-in with one redirect to the account's regional host, the one person followed, and `graph` as `cgm` points from `FactoryTimestamp` and `ValueInMgPerDl`, with each response of the design's table mapped to `LibreLinkUpError`. Requests carry `product`, `version` and, when signed in, the token and the hashed account identifier only. The session is one JSON string in `Credentials`; `CredentialKey` gains `libreLinkUpEmail`, `libreLinkUpPassword` and `libreLinkUpSession` (glucose 1.2, 1.3, 3.3, 5.1, 5.2, 5.6, 5.7).
 - `RequestGate`, the readings-request limit the app and the widgets share: `gate.json` changed only under an exclusive `flock` on `gate.lock`, one request in any 5 minutes, 15 after a rate signal or two forced sign-ins within an hour until `reset`. A test runs the `GateClaimer` helper twice at once to show two processes get one grant (glucose 5.4, 5.5, 11.5).
@@ -130,6 +134,9 @@
 - A ledger of sources for estimation and training in `docs/references.md`.
 
 ### Changed
+
+- The background refresh task runs `GlucoseSources.refreshInBackground()`, which waits for the launch's own fetch before LibreLinkUp's, so the task does not end while that fetch runs.
+- `LibreLinkUpSource.start()` publishes its status before it fetches, so a selected source no longer reads `Not selected` until the fetch returns.
 
 - `GlucoseRules.milliseconds` is public, so `LibreLinkUp` compares times by the same rule as the snapshot's merge.
 

@@ -102,6 +102,13 @@ public final class CentralSensorLink: NSObject, SensorLink, @unchecked Sendable 
         super.init()
     }
 
+    /// Creates the central now, with its restore identifier, so a launch the system makes for the
+    /// sensor finds the central's delegate before launch ends (6.4). Creating it asks for
+    /// Bluetooth access, so the app calls this only once a sensor is paired.
+    public func createCentral() {
+        queue.sync { _ = activeCentral() }
+    }
+
     public func search() -> AsyncStream<FoundSensor> {
         let (stream, found) = AsyncStream<FoundSensor>.makeStream()
         let token = UUID()
