@@ -146,8 +146,11 @@ public actor LibreLinkUpSource: GlucoseSource {
         let epoch = epoch
         if schedule == nil {
             schedule = Task {
+                // The first cycle is this app open's; the ones after are the schedule's own.
+                var trigger = GlucoseLog.FetchTrigger.appOpen
                 while true {
-                    await cycle()
+                    await cycle(trigger)
+                    trigger = .foreground
                     // Stopped, disconnected or rejected meanwhile: the schedule is over.
                     guard !Task.isCancelled, epoch == self.epoch else { return }
                     // When the gate did not move, a slot was not spent: wait one interval.
@@ -160,7 +163,7 @@ public actor LibreLinkUpSource: GlucoseSource {
                 }
             }
         } else {
-            await cycle()
+            await cycle(.appOpen)
         }
     }
 
@@ -189,7 +192,7 @@ public actor LibreLinkUpSource: GlucoseSource {
     /// is open, and ask for the task again (5.3).
     public func backgroundRefresh() async {
         guard reads else { return }
-        await cycle()
+        await cycle(.backgroundTask)
     }
 
     private func halt() {
@@ -201,11 +204,11 @@ public actor LibreLinkUpSource: GlucoseSource {
 
     // MARK: Fetching (5.3–5.7)
 
-    private func cycle() async {
+    private func cycle(_ trigger: GlucoseLog.FetchTrigger) async {
         let epoch = epoch
         guard reads else { return }
         drain()
-        await fetch()
+        await fetch(trigger)
         guard epoch == self.epoch, reads else { return }
         scheduler.schedule(earliest: gate.nextOpening(now: now()))
     }
@@ -217,6 +220,7 @@ public actor LibreLinkUpSource: GlucoseSource {
         guard !points.isEmpty else { return }
         do {
             try ingest(points)
+            GlucoseLog.write(GlucoseLog.widgetDrain(points: points.count))
         } catch {
             log.error("libre_widget_points_not_stored", .code(Self.code(error)))
         }
@@ -224,10 +228,10 @@ public actor LibreLinkUpSource: GlucoseSource {
 
     /// One fetch. A failure leaves every stored reading and the last success, and becomes the
     /// state; the next opening tries again (5.6).
-    private func fetch() async {
+    private func fetch(_ trigger: GlucoseLog.FetchTrigger) async {
         let epoch = epoch
         do {
-            guard let points = try await fetcher.fetch() else { return }
+            guard let points = try await fetcher.fetch(trigger) else { return }
             // Stopped or disconnected meanwhile: what came back is not read (5.8).
             guard epoch == self.epoch else { return }
             do {

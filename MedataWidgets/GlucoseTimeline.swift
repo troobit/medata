@@ -35,6 +35,12 @@ nonisolated struct GlucoseTimelineBuilder: Sendable {
     }
 
     func timeline(chart: Bool) async -> (entries: [GlucoseEntry], reload: Reload) {
+        let (entries, reload) = await build(chart: chart)
+        GlucoseLog.write(GlucoseLog.widgetTimeline(entries: entries.count, chart: chart))
+        return (entries, reload)
+    }
+
+    private func build(chart: Bool) async -> (entries: [GlucoseEntry], reload: Reload) {
         guard let container, let snapshot = GlucoseSnapshot.read(from: container), snapshot.libreLinkUpSelected else {
             return (entries(stored(), chart: chart), .atEnd)
         }
@@ -42,7 +48,7 @@ nonisolated struct GlucoseTimelineBuilder: Sendable {
         // The widget reads the session and nothing else; on a 401 the fetcher records the forced
         // sign-in in the gate and the app signs in again.
         let fetcher = LibreLinkUpFetcher(client: client, gate: gate, credentials: credentials, now: now)
-        if let points = try? await fetcher.fetch() {
+        if let points = try? await fetcher.fetch(.widget) {
             try? WidgetFetchedStore(directory: container).write(points, after: snapshot.cgmDeliveredThrough)
         }
         let instant = now()

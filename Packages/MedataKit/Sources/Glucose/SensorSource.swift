@@ -1,4 +1,5 @@
 import Foundation
+import LibreLinkUp
 import Platform
 import WidgetShared
 
@@ -196,8 +197,10 @@ public actor SensorSource: GlucoseSource {
             bluetooth = state
         case .connected(let channel):
             connectedSinceLaunch = true
+            GlucoseLog.write(GlucoseLog.sensorConnected)
             startSession(on: channel)
         case .disconnected:
+            GlucoseLog.write(GlucoseLog.sensorDisconnected)
             session?.cancel()
             session = nil
         }
@@ -245,6 +248,7 @@ public actor SensorSource: GlucoseSource {
         guard let latest = points.map(\.time).max() else { return }
         let readings = points.map { IncomingReading(point: GlucosePoint(time: $0.time, mmol: $0.mmol, provenance: .cgm, seq: nil)) }
         try ingestor.ingest(Delivery(source: .sensor, readings: readings))
+        GlucoseLog.write(GlucoseLog.sensorDelivery(points: points.count, readingToCommit: now().timeIntervalSince(latest)))
         lastReadingAt = max(lastReadingAt ?? latest, latest)
         sessionFailure = nil
         publish()

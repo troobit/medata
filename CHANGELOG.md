@@ -4,6 +4,8 @@
 
 ### Added
 
+- Log lines under the category `glucose` for the phone checks: each ingest with its counts and duration, each Apple Health read with its trigger, each claim on the request gate and each LibreLinkUp request with its caller and trigger, a drain of the widget-fetched file, the sensor's connection, disconnection, restoration and time to store, each snapshot write, and each widget timeline build. They hold counts, durations, flags and fixed codes only (glucose 4.2, 4.3, 5.3, 5.4, 6.3, 6.4, 7.5, 11.2, 11.5).
+- `LogLine`, a log line as a value that can be rendered in a test.
 - Home: the current glucose in its status colour with its trend arrow, provenance and age, worked out again each minute, and `—` alone with no reading; a tap selects the Graph. Below it a 2 × 2 grid, `Carbs`, `Insulin`, `Glucose` and `Activity`, each opening the entry sheet in that mode, and empty slots for dosing and developer mode (glucose 10.1–10.7).
 - `GlucoseValueText`, the glucose value in its status colour, used by Home and by each glucose row in Records; a changed target range recolours both (glucose 9.2, 9.4, 9.6).
 - Glucose settings: the `cgm` connection choice, Apple Health, LibreLinkUp and the sensor each with its state, reason, last reading time and one connect or disconnect action, LibreLinkUp's last fetch, the Apple Health writers as `cgm` or `bgl`, the hold window, the target range and the count of disputed readings. The states follow the sources while the page shows, and the sensor's state is worked out again every 10 seconds (glucose 12.1–12.4).

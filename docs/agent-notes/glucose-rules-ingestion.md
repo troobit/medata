@@ -42,7 +42,7 @@ How `specs/glucose/tasks.md` tasks 1–6 are built, and what is not obvious from
 - A `bgl` reading gets a `glucose_reading` row only from Apple Health with a sample identifier. A `cgm` reading from Apple Health keeps no sample identifier and is deduplicated by minute.
 - A writer already in `glucose_health_writer` keeps its provenance; only its name is updated. A source that passes a stale provenance cannot undo the user's choice.
 - The health anchor is written only when the delivery has one, and only for `appleHealth`.
-- Log line: `event=ingested code=<source> count=<stored> count=<refused> count=<disputed>`; `LogField` has no labelled count, so the three are told apart by position.
+- The `ingest` log line is in [glucose-logging.md](glucose-logging.md).
 
 ## Snapshot
 

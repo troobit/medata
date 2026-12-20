@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import Observation
+import LibreLinkUp
 import Platform
 import Records
 import WidgetShared
@@ -117,9 +118,11 @@ public final class GlucoseService {
             points: recent, holdWindowMinutes: settings.holdWindowMinutes, target: settings.target,
             libreLinkUpSelected: settings.cgmConnection == .libreLinkUp, cgmDeliveredThrough: cgmDeliveredThrough
         )
+        let start = ContinuousClock.now
         do {
             try snapshot.write(to: container)
             reloadWidgets()
+            GlucoseLog.write(GlucoseLog.snapshotWritten(points: recent.count, duration: ContinuousClock.now - start))
         } catch {
             let error = error as NSError
             log.error("snapshot_write_failed", .code("\(error.domain).\(error.code)"))

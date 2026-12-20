@@ -22,16 +22,21 @@ public struct LibreLinkUpFetcher: Sendable {
     /// The fetcher never signs in: that is the app's `LibreLinkUpSource`.
     ///
     /// The session is read before the gate is claimed, so a slot is spent only when a request follows.
-    public func fetch() async throws(LibreLinkUpError) -> [GlucosePoint]? {
-        guard let session = try LibreLinkUpSession.read(from: credentials), gate.claim(now: now()) else { return nil }
+    /// `trigger` is what made the call, for the log: one line a claim and one a request sent.
+    public func fetch(_ trigger: GlucoseLog.FetchTrigger) async throws(LibreLinkUpError) -> [GlucosePoint]? {
+        guard let session = try LibreLinkUpSession.read(from: credentials) else { return nil }
+        let granted = gate.claim(now: now())
+        GlucoseLog.write(GlucoseLog.gateClaim(granted: granted, by: trigger))
+        guard granted else { return nil }
         do {
-            return try await client.graph(session)
-        } catch .forcedSignIn {
-            gate.recordForcedSignIn(now: now())
-            throw .forcedSignIn
-        } catch .tooFrequent {
-            gate.recordTooFrequent()
-            throw .tooFrequent
+            let points = try await client.graph(session)
+            GlucoseLog.write(GlucoseLog.fetch(trigger, failure: nil))
+            return points
+        } catch {
+            GlucoseLog.write(GlucoseLog.fetch(trigger, failure: error))
+            if error == .forcedSignIn { gate.recordForcedSignIn(now: now()) }
+            if error == .tooFrequent { gate.recordTooFrequent() }
+            throw error
         }
     }
 }

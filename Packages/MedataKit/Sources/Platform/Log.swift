@@ -28,6 +28,12 @@ public struct Log: Sendable {
         logger.error("\(line, privacy: .public)")
     }
 
+    /// A line built elsewhere, so that what is logged is also what a test renders.
+    public func info(_ line: LogLine) {
+        let line = line.rendered
+        logger.info("\(line, privacy: .public)")
+    }
+
     /// The line logged once at every launch (5.2): the build stamp, the configuration, whether
     /// the models are bundled (`model`) or stubs (`stub`), and whether developer mode is on.
     public func launch(stubModels: Bool, developerMode: Bool) {
@@ -45,6 +51,22 @@ public struct Log: Sendable {
     static func launchLine(stamp: String, configuration: String, stubModels: Bool, developerMode: Bool) -> String {
         "event=launch stamp=\(stamp) configuration=\(configuration) "
             + "model_source=\(stubModels ? "stub" : "model") developer_mode=\(developerMode)"
+    }
+}
+
+/// One line as a value: an event and its fields, and nothing else (2.5).
+public struct LogLine: Sendable {
+    let event: StaticString
+    let fields: [LogField]
+
+    public init(_ event: StaticString, _ fields: LogField...) {
+        self.event = event
+        self.fields = fields
+    }
+
+    /// The line as it is logged.
+    public var rendered: String {
+        Log.line(event, fields)
     }
 }
 

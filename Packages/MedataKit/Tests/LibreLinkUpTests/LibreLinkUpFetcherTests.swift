@@ -22,7 +22,7 @@ struct LibreLinkUpFetcherTests {
 
     private func error() async -> LibreLinkUpError? {
         do {
-            _ = try await fetcher.fetch()
+            _ = try await fetcher.fetch(.foreground)
             return nil
         } catch {
             return error
@@ -32,7 +32,7 @@ struct LibreLinkUpFetcherTests {
     @Test func withTheGateOpenOneGraphRequestIsSentWithTheStoredSession() async throws {
         transport.queue(Recorded.graph)
 
-        let points = try #require(try await fetcher.fetch())
+        let points = try #require(try await fetcher.fetch(.foreground))
 
         #expect(points.map(\.mmol) == [5.5, 5.8, 6.0])
         #expect(transport.requests.count == 1)
@@ -45,26 +45,26 @@ struct LibreLinkUpFetcherTests {
         #expect(gate.claim(now: clock.now))
         clock.advance(299)
 
-        #expect(try await fetcher.fetch() == nil)
+        #expect(try await fetcher.fetch(.foreground) == nil)
         #expect(transport.requests.isEmpty)
     }
 
     @Test func aFetchSpendsTheSlot() async throws {
         transport.queue(Recorded.graph)
-        _ = try await fetcher.fetch()
+        _ = try await fetcher.fetch(.foreground)
 
         clock.advance(299)
-        #expect(try await fetcher.fetch() == nil)
+        #expect(try await fetcher.fetch(.foreground) == nil)
         clock.advance(1)
         transport.queue(Recorded.graph)
-        #expect(try await fetcher.fetch() != nil)
+        #expect(try await fetcher.fetch(.foreground) != nil)
         #expect(transport.requests.count == 2)
     }
 
     @Test func withNoSessionStoredNoRequestIsSentAndNoSlotIsSpent() async throws {
         try credentials.delete(.libreLinkUpSession)
 
-        #expect(try await fetcher.fetch() == nil)
+        #expect(try await fetcher.fetch(.foreground) == nil)
 
         #expect(transport.requests.isEmpty)
         #expect(gate.claim(now: clock.now))

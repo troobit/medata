@@ -25,7 +25,7 @@ How `specs/glucose/tasks.md` tasks 10–14 are built, and what is not obvious fr
 
 ## Fetcher and the widget-fetched file
 
-- `fetch()` reads the session before it claims the gate, where the design lists the claim first. A slot is then spent only when a request follows; otherwise a widget with no account connected would spend slots and delay the first fetch after connecting. `fetch()` returns nil when nothing was sent.
+- `fetch(_:)` reads the session before it claims the gate, where the design lists the claim first. A slot is then spent only when a request follows; otherwise a widget with no account connected would spend slots and delay the first fetch after connecting. `fetch(_:)` returns nil when nothing was sent. Its argument is what made the call, which is only logged ([glucose-logging.md](glucose-logging.md)).
 - `WidgetFetchedStore.write(_:after:)` keeps the points already in the file with the new ones, one per stored millisecond with the new one winning, and leaves out everything at or before the delivered-through time given. The app never rewrites the file; it removes it only on disconnect.
 
 ## Apple Health source

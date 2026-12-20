@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import LibreLinkUp
 import Platform
 import Records
 import WidgetShared
@@ -63,7 +64,6 @@ public enum IngestError: Error, Equatable {
 public struct GlucoseIngestor: Sendable {
     private let storage: Storage
     private let eventLog: EventLog
-    private let log = Log(category: "glucose")
 
     /// `eventLog` is the app's one `EventLog`, so every stored reading is announced.
     public init(storage: Storage, eventLog: EventLog) {
@@ -75,9 +75,12 @@ public struct GlucoseIngestor: Sendable {
     /// source remembers (the health anchor, the delivered-through time).
     @discardableResult
     public func ingest(_ delivery: Delivery) throws -> IngestResult {
+        let start = ContinuousClock.now
         let result = try storage.database.write { db in try ingest(delivery, in: db) }
-        // Counts only, in this order: stored, refused, newly disputed.
-        log.info("ingested", .code(delivery.source.rawValue), .count(result.stored), .count(result.refused), .count(result.disputed))
+        GlucoseLog.write(GlucoseLog.ingest(
+            source: delivery.source.rawValue, stored: result.stored, refused: result.refused, disputed: result.disputed,
+            duration: ContinuousClock.now - start
+        ))
         return result
     }
 

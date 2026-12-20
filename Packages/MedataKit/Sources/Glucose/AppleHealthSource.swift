@@ -1,4 +1,5 @@
 import Foundation
+import LibreLinkUp
 import Platform
 import WidgetShared
 
@@ -94,13 +95,13 @@ public actor AppleHealthSource: GlucoseSource {
             let updates = health.observe()
             observer = Task {
                 for await update in updates {
-                    await read()
+                    await read(.observer)
                     // After the samples are stored or refused, and after a failure too.
                     update.completed()
                 }
             }
         }
-        await read()
+        await read(.appOpen)
     }
 
     /// Stops the queries. The connection stays.
@@ -128,29 +129,30 @@ public actor AppleHealthSource: GlucoseSource {
 
     /// The phone was unlocked: reads what could not be read while it was locked (4.3).
     public func protectedDataBecameAvailable() async {
-        await read()
+        await read(.protectedData)
     }
 
     // MARK: Reading
 
-    private func read() async {
+    private func read(_ trigger: GlucoseLog.HealthTrigger) async {
         let previous = reading
         let next = Task {
             await previous?.value
-            await readOnce()
+            await readOnce(trigger)
         }
         reading = next
         await next.value
     }
 
-    private func readOnce() async {
+    private func readOnce(_ trigger: GlucoseLog.HealthTrigger) async {
         guard store.connected else { return }
         let epoch = epoch
         do {
             let anchor = try ingestor.healthAnchor()
             let result = try await health.read(anchor: anchor, since: anchor == nil ? now() - Self.firstRead : nil)
             guard epoch == self.epoch else { return }
-            try ingest(result)
+            let stored = try ingest(result).stored
+            GlucoseLog.write(GlucoseLog.healthRead(trigger, samples: result.samples.count, stored: stored))
             if let latest = result.samples.map(\.start).max() {
                 lastReadingAt = max(lastReadingAt ?? latest, latest)
             }
@@ -167,7 +169,7 @@ public actor AppleHealthSource: GlucoseSource {
 
     /// One delivery: the readings, the anchor that follows them and the writers seen. A writer's
     /// provenance is its setting now; one not seen before is `cgm` (4.5).
-    private func ingest(_ result: HealthRead) throws {
+    private func ingest(_ result: HealthRead) throws -> IngestResult {
         do {
             let known = Dictionary(try ingestor.healthWriters().map { ($0.bundleID, $0.provenance) }) { first, _ in first }
             var writers: [String: HealthWriter] = [:]
@@ -181,7 +183,7 @@ public actor AppleHealthSource: GlucoseSource {
                 source: .appleHealth, readings: readings, healthAnchor: result.anchor,
                 healthWriters: writers.values.sorted { $0.bundleID < $1.bundleID }
             )
-            try ingestor.ingest(delivery)
+            return try ingestor.ingest(delivery)
         } catch {
             // Whatever stops the delivery being stored is shown as the samples not being recognised.
             throw error as? IngestError ?? IngestError.unrecognised

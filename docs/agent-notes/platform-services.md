@@ -42,7 +42,8 @@ How `specs/platform/tasks.md` tasks 9–14 are built, and what is not obvious fr
 
 - Lines are `event=<event> key=value …`, logged with `privacy: .public` under subsystem `rtob.MeData`. `LogField` renders as `id=`, `count=`, `ms=`, `flag=true|false`, `code=`.
 - The launch line has named keys (`stamp=`, `configuration=`, `model_source=stub|model`, `developer_mode=`), so it has its own method, `Log.launch(stubModels:developerMode:)`, rather than four unlabelled `code=`/`flag=` fields. `LogField` stays the closed five-case set.
-- Other specs' task lists name log keys `LogField` cannot produce (dosing: `pending=`, `delivered_removed=`, `action=`, `written=`; glucose: several counts in one line). Those specs will need a labelled field or their own lines.
+- `LogLine` is a line as a value, an event and `LogField`s, with `rendered`; `Log.info(_ line:)` writes one. A module that wants its lines tested builds them as `LogLine`s, as glucose does (`glucose-logging.md`).
+- Other specs' task lists name log keys `LogField` cannot produce (dosing: `pending=`, `delivered_removed=`, `action=`, `written=`). Those specs will need a labelled field or their own lines. Glucose puts several counts in one line and tells them apart by position.
 
 ## Start-up (`Medata/App/MedataApp.swift`)
 
