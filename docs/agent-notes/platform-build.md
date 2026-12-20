@@ -8,6 +8,7 @@ How the skeleton from `specs/platform/tasks.md` tasks 1–4 is put together, and
 - A package built for macOS 27 still runs `swift test` on a macOS 26 host; the test binary records `minos 27.0` and loads anyway.
 - The iOS 27.3 simulator runtime did not come with Xcode; it was installed with `xcodebuild -downloadPlatform iOS` (about 9 GB). `make test` uses `iPhone 18 Pro` with `OS=latest`; override with `make test SIMULATOR='<name>'`.
 - Release device builds sign automatically with team `6G974YC4Z2`; `make release` passes `-allowProvisioningUpdates`.
+- A full `make test` takes more than ten minutes: the 45 UI tests alone need about nine. In two full runs on 2026-12-20 the UI test runner stopped for good in `EntryTests.testTheModeMenuSwitchesToEachOtherMode`, waiting for the app to go idle while the Carbohydrate form showed; the app itself was idle. The same test passed alone, with its whole class, and straight after the unit tests, so the cause is not found. To see where a run that prints nothing has stopped: `sample <pid of MedataUITests-Runner> 1` and look for the `(in MedataUITests)` frames; `-only-testing:MedataUITests/<Class>` with `test-without-building` reruns one class.
 
 ## Xcode project
 
