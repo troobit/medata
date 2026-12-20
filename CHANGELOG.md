@@ -131,3 +131,7 @@
 - The six designs are approved as a set.
 - The six task lists are approved.
 
+
+### Removed
+
+- `specs/_source/`, the domain files the six specs were written from, and `specs/tasks.md`, the ledger of that rewrite. Both remain in history at commit `16ca481`.

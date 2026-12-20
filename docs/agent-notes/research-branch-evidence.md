@@ -12,7 +12,7 @@ The earlier code is evidence, not a base to build on: it carries behaviour the s
 | Until 2026-09-25 no 2-view figure came from the carve: every one was a fallback (one outline extruded 30 mm). The inter-view transform was stored wrongly (rotation never transposed). Read before specifying or building any two-photo method. | `docs/agent-notes/two-view-geometry-audit.md` |
 | Without depth the two-photo carve over-reads 2 to 3 times, because no allowed tilt closes the hull. | `docs/research/on-device-models-2026-09.md` (Job B) |
 | Resting-surface fitting: three implementations were built and compared; the selected one and its failure cases are documented. The fit was the largest single source of weighed error. | `docs/agent-notes/support-plane-fit.md`, `support-plane-variants.md` |
-| Depth cannot resolve food narrower than about 8 mm at 350 mm or thinner than 2 to 4 mm. | `specs/_source/estimation.md` on the `refresh` branch, standing assumptions |
+| Depth cannot resolve food narrower than about 8 mm at 350 mm or thinner than 2 to 4 mm. | `git show 16ca481:specs/_source/estimation.md`, standing assumptions |
 
 ## Accuracy target
 
