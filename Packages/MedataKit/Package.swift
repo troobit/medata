@@ -48,8 +48,10 @@ let package = Package(
         .testTarget(name: "NavigationTests", dependencies: ["Navigation"]),
         .testTarget(name: "LaunchersTests", dependencies: ["Launchers", "Navigation"]),
         .testTarget(name: "WidgetSharedTests", dependencies: ["WidgetShared"]),
-        .testTarget(name: "LibreLinkUpTests", dependencies: ["LibreLinkUp", "WidgetShared"]),
-        .testTarget(name: "GlucoseTests", dependencies: ["Glucose", "Records", "Platform", "WidgetShared", "MedataKit"]),
+        .testTarget(name: "LibreLinkUpTests", dependencies: ["LibreLinkUp", "WidgetShared", "Platform", "GateClaimer"]),
+        // Run twice at once by `RequestGateTests` to show two processes get one grant.
+        .executableTarget(name: "GateClaimer", dependencies: ["LibreLinkUp"], path: "Tests/GateClaimer"),
+        .testTarget(name: "GlucoseTests", dependencies: ["Glucose", "Records", "Platform", "WidgetShared", "LibreLinkUp", "MedataKit"]),
         .testTarget(name: "MedataKitTests", dependencies: ["MedataKit"]),
     ],
     swiftLanguageModes: [.v6]

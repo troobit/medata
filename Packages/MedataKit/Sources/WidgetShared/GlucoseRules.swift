@@ -74,13 +74,14 @@ public enum GlucoseRules {
         return .inRange
     }
 
-    // MARK: Internal
-
-    /// Whole milliseconds since 1970, floored, as `Records` stores a time. A whole millisecond can
-    /// read as slightly less than itself in a `Date`, so a microsecond is added before flooring.
-    static func milliseconds(_ date: Date) -> Int64 {
+    /// Whole milliseconds since 1970, floored, as `Records` stores a time; every time comparison
+    /// in the rules is made in these. A whole millisecond can read as slightly less than itself in
+    /// a `Date`, so a microsecond is added before flooring.
+    public static func milliseconds(_ date: Date) -> Int64 {
         Int64((date.timeIntervalSince1970 * 1000 + 0.001).rounded(.down))
     }
+
+    // MARK: Internal
 
     /// Ordinary least squares of mmol/L on minutes; nil for fewer than two readings or a span
     /// under 10 minutes.

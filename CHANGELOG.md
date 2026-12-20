@@ -4,6 +4,14 @@
 
 ### Added
 
+- `AppleHealthSource`, Apple Health read whenever connected: connecting asks for read access to blood glucose and shares nothing, the first read takes the previous 90 days, and later reads run from the stored anchor on the observer query, at app open and when the phone is unlocked. Each read is one delivery carrying its anchor, so a sample is read once its reading is stored; a locked phone changes nothing, and a new writer is `cgm`. `HealthStore` is the seam; `HealthKitStore`, for iOS only, is the one file importing HealthKit (glucose 1.1, 1.2, 3.2–3.4, 4.1–4.6, 7.3).
+- `LibreLinkUpClient` and `LibreLinkUpSession`: sign-in with one redirect to the account's regional host, the one person followed, and `graph` as `cgm` points from `FactoryTimestamp` and `ValueInMgPerDl`, with each response of the design's table mapped to `LibreLinkUpError`. Requests carry `product`, `version` and, when signed in, the token and the hashed account identifier only. The session is one JSON string in `Credentials`; `CredentialKey` gains `libreLinkUpEmail`, `libreLinkUpPassword` and `libreLinkUpSession` (glucose 1.2, 1.3, 3.3, 5.1, 5.2, 5.6, 5.7).
+- `RequestGate`, the readings-request limit the app and the widgets share: `gate.json` changed only under an exclusive `flock` on `gate.lock`, one request in any 5 minutes, 15 after a rate signal or two forced sign-ins within an hour until `reset`. A test runs the `GateClaimer` helper twice at once to show two processes get one grant (glucose 5.4, 5.5, 11.5).
+- `LibreLinkUpFetcher`, one readings request behind the gate for the app and the widgets, recording a 401 as a forced sign-in and a rate signal as slow mode; and `WidgetFetchedStore`, `widget-fetched.json`, which keeps only points after the delivered-through time, one a minute (glucose 5.3, 5.4, 11.5).
+- `LibreLinkUpSource`: connecting stores the email, password and session only when sign-in and `connections` both succeed, clears slow mode and exempts the next delivery; while selected it drains the widget-fetched file and fetches at once if the gate is open, then at each opening of the gate, storing each fetch as one `libreLinkUp` delivery. A failed fetch keeps the readings and the last success; a 401 signs in again and waits for the next opening; a rejected sign-in deletes the session and stops fetching until the user connects again. `stop()` keeps the credentials; `disconnect()` deletes them, the widget-fetched file and slow mode (glucose 3.2, 3.4, 5.1–5.8, 7.2, 11.5).
+- The background refresh task `rtob.MeData.glucose.refresh`, registered in `MedataApp.init` and requested for the gate's next opening through `RefreshScheduler`; it runs LibreLinkUp while it is the `cgm` connection (glucose 5.3).
+- Glucose decisions Q25 (the app drains only widget-fetched points after the delivered-through time) and Q26 (connected with no session stored is `signInRejected`).
+
 - The source protocol in `Glucose`: `GlucoseSource`, `SourceState` (with no case for connected without a verdict), `SourceStatus`, `SourceFailure` with its ten cases, and `SourceDefaults`, which keeps a source's connected flag and last status under `glucose.source.<id>.*`. Each failure's line of copy is in one table in the app, `SourceFailureLine.swift` (glucose 3.2).
 - `SensorState` and `SensorState.derive`: the nine sensor states of glucose 6.6, derived from `SensorConditions`, the `cgm` connection and the instant by the design's order table. A reading read up to 3 minutes ago, to the millisecond, is `Connected` (glucose 5.8, 6.6).
 - `SensorSource`, the FreeStyle Libre 3+ read directly: a pairing search; `confirm(_:)`, which stores the identifier under `glucose.sensor.peripheral`, replaces the earlier pairing and its credential, sets the exemption and connects while the sensor is selected; one session per connection from the last reading read; each batch ingested as it arrives as one `sensor` delivery of `cgm` readings; reconnection after every disconnect; `Cannot read sensor` when a session throws; `Sensor ended`, which stops reconnection until a new sensor is paired; `stop()` and `disconnect()` (glucose 1.2, 3.4, 6.1–6.9, 7.2).
@@ -122,6 +130,8 @@
 - A ledger of sources for estimation and training in `docs/references.md`.
 
 ### Changed
+
+- `GlucoseRules.milliseconds` is public, so `LibreLinkUp` compares times by the same rule as the snapshot's merge.
 
 - The Graph takes its target range from Glucose settings and rebuilds when it changes (glucose 9.1, 9.2).
 - `Date(milliseconds:)` and `Date.milliseconds` in `Records` are public, so `Glucose` stores its own times by the same conversion as the records.

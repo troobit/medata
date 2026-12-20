@@ -28,6 +28,8 @@
 | Q22 | 2026-12-20 | The `cgm` connection is LibreLinkUp until the user chooses | No requirement sets a first value; LibreLinkUp is the working connection until the sensor's decoder exists (design, Sensor). Every source is not connected at first use, so the value has no effect until one is set up |
 | Q23 | 2026-12-20 | A delivery from LibreLinkUp or the sensor that carries no reading leaves the exemption of 7.2, and the delivered-through time, for the next delivery that carries one | An empty fetch right after connecting delivered nothing, so the readings the exemption exists to let back in would otherwise be dropped by the next fetch |
 | Q24 | 2026-12-20 | Pairing a sensor while LibreLinkUp is the `cgm` connection stores the pairing and does not connect; the sensor connects when the user selects it | 5.8: the connection not selected reads nothing, and a connected sensor would be read |
+| Q25 | 2026-12-20 | The app drains from the widget-fetched file only the points timed after `cgm_delivered_through` | The app does not clear the file (the widgets are its writer), so a drained point is read again at every app open; delivering it again stores nothing but would spend the exemption of 7.2 after a change of `cgm` connection, and the fetch that follows would lose the history the exemption is for |
+| Q26 | 2026-12-20 | With LibreLinkUp connected and no session stored, the source shows `signInRejected` and fetches nothing until the user connects again | A rejected sign-in deletes the session, so its absence is what keeps the rejection across a relaunch; signing in again by itself would repeat a sign-in LibreLinkUp has rejected |
 
 ## Decision 1: A deleted reading is not stored again by a background source
 

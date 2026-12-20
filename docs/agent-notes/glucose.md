@@ -1,6 +1,6 @@
-# Glucose: rules, ingestion, snapshot, service and the sensor
+# Glucose: rules, ingestion, snapshot, service and the sources
 
-How `specs/glucose/tasks.md` tasks 1–9 are built, and what is not obvious from the code. Package sources: `Sources/WidgetShared/` (`GlucosePoint`, `GlucoseRules`, `GlucoseDisplay`, `GlucoseSnapshot`), `Sources/Glucose/` (`GlucoseSchema`, `GlucoseSource`, `GlucoseIngestor`, `GlucoseSettings`, `GlucoseService`, `SensorState`, `SensorSource`, `SensorLink`, `SensorDecoder`), `Sources/LibreLinkUp/` (module only so far). Tests in `Tests/WidgetSharedTests/` and `Tests/GlucoseTests/`.
+How `specs/glucose/tasks.md` tasks 1–14 are built, and what is not obvious from the code. Package sources: `Sources/WidgetShared/` (`GlucosePoint`, `GlucoseRules`, `GlucoseDisplay`, `GlucoseSnapshot`), `Sources/Glucose/` (`GlucoseSchema`, `GlucoseSource`, `GlucoseIngestor`, `GlucoseSettings`, `GlucoseService`, `SensorState`, `SensorSource`, `SensorLink`, `SensorDecoder`, `AppleHealthSource`, `HealthStore`, `LibreLinkUpSource`), `Sources/LibreLinkUp/` (`LibreLinkUpClient`, `LibreLinkUpSession`, `RequestGate`, `LibreLinkUpFetcher`, `WidgetFetchedStore`). Tests in `Tests/WidgetSharedTests/`, `Tests/LibreLinkUpTests/` and `Tests/GlucoseTests/`; `Tests/GateClaimer/` is a helper executable.
 
 ## Modules and wiring
 
@@ -72,3 +72,39 @@ How `specs/glucose/tasks.md` tasks 1–9 are built, and what is not obvious from
 - `.connected(channel)` is yielded after every service and characteristic has been discovered, so the channel looks characteristics up by `CBUUID.uuidString` (short form for 16-bit UUIDs). A discovery error still opens the channel with what was found; the decoder then fails on what it cannot reach.
 - The name match is `announcesLibre`: an advertised local name (or the peripheral name) starting `ABBOTT`, from the `research` branch's Libre 3 notes. Each search publishes a peripheral once.
 - Nothing in the package tests the CoreBluetooth conformer; it is compiled by `make debug` only.
+
+## Apple Health
+
+- `HealthKitStore` (in `HealthStore.swift`, iOS only) is the one file importing HealthKit. The anchor is an `HKQueryAnchor` archived with `NSKeyedArchiver`; the value is read in mmol/L through `HKUnitMolarMassBloodGlucose`.
+- `AppleHealthSource` is an actor. Reads are chained (`lastRead`), so each starts from the anchor the one before stored. A `generation` counter, moved on by connect and disconnect, makes a read begun before either store nothing.
+- `protectedDataDidBecomeAvailable` is named by its string so the file builds on macOS; tests post it on their own `NotificationCenter`.
+- The ingestor's `healthAnchor()`, `clearHealthAnchor()` and `healthWriters()` are the source's reads of `glucose_state` and `glucose_health_writer`.
+
+## LibreLinkUp client
+
+- `product` `llu.ios`, `version` `4.16.0`, first host `https://api-eu.libreview.io`. A redirect's `region` is followed only if it is a short lowercase name, so a response cannot send the client to another domain.
+- What HTTP 401 means depends on the request: `signInRejected` for sign-in, `unrecognised` for `connections`, `forcedSignIn` for `graph`. Cloudflare's 1015 page is recognised by its body whatever the status. Status 920 is read from the body.
+- `LibreLinkUpSession` is `{auth, patientID}` as one JSON string under `libreLinkUpSession`; a stored string that does not decode is `credentialsUnavailable`.
+
+## Request gate
+
+- `gate.json` holds `lastRequestAt`, `interval` and the forced sign-in times of the last hour. Every change (claim, record, reset) is read, change, atomic write under `flock(LOCK_EX)` on `gate.lock`; `nextOpening` reads without the lock, which the atomic replace allows. Closing the descriptor releases the lock.
+- No file is a fresh state; a file that does not decode is also treated as fresh (it is replaced atomically, so only a format change can cause it). A file that exists and cannot be read, or a lock that cannot be opened, refuses the claim. `nextOpening` then answers `now + 300`, so a caller waiting on it does not spin.
+- `reset` (connect and disconnect) clears slow mode and the forced sign-ins but keeps `lastRequestAt`, so a reconnect followed at once by a fetch still respects 5.4.
+- A `lastRequestAt` in the future refuses until it plus the interval; `reset` does not clear it, so a clock set far ahead and then corrected stops fetching until that time.
+- `twoProcessesClaimingAtOnceGetOneGrant` runs `GateClaimer` twice per round; with the `flock` removed it fails in most rounds.
+
+## Fetcher and the widget-fetched file
+
+- `LibreLinkUpFetcher.fetch` returns `.refused`, `.signedOut` or `.fetched(points)`. It claims before reading the session, as the task orders, so `.signedOut` spends a slot.
+- `WidgetFetchedStore.write(_:deliveredThrough:)` merges with the points already held, keeps only points after the delivered-through time, one a minute (first written wins), oldest first. The app never clears the file after storing its points: the widget's next write drops them. The app deletes it only on disconnect.
+
+## LibreLinkUp source
+
+- `start()` selects the source, drains the widget-fetched file and fetches (the gate decides), then keeps one foreground task: sleep until `max(gate.nextOpening, now + 60 s)`, refresh, repeat. The 60 s floor stops a spin if the gate reads open but its lock cannot be taken. `now` and `sleep` are injected; tests use `ManualTime`, whose sleeps end only when the test allows them.
+- The drain delivers only points after the ingestor's `deliveredThrough()`. Delivering already-stored points again would spend the exemption of 7.2 (set when the user switches the `cgm` connection) on a delivery that stores nothing, and the next fetch's history would then be cut at the delivered-through time.
+- After each turn the background request is resubmitted for the gate's next opening. `MedataApp.init` registers `BackgroundRefreshScheduler` and its task calls `start()` when `GlucoseSettings.cgmConnection` is LibreLinkUp; the task is completed with `success: false` if it expired.
+- A 401 on `graph`: the fetcher records the forced sign-in; the source signs in again with the stored email and password, keeps the stored patient identifier, and fetches at the next opening. A rejected sign-in, or no session stored while connected, deletes the session and shows `signInRejected`; `start()` then does nothing until `connect` succeeds. The rejected state survives a relaunch because the session is gone (the next fetch is `.signedOut`).
+- `generation` moves on at connect, stop, disconnect and rejection; a fetch or sign-in that finishes after one of them stores nothing. A failure from a cancelled task (stop, or the background time ending) is not shown as the state.
+- `connect` stores the email, password and session only after sign-in and `connections` both succeed; if a write fails it deletes all three and throws `credentialsUnavailable`. It throws `SourceFailure` for the sign-in sheet; the source's own state stays `notConnected`.
+- Status: not connected; else not selected (before `start`, or after `stop`); else the failure; else working. `lastSuccessAt` moves only when a fetch's points are stored.

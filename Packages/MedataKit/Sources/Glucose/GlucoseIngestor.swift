@@ -101,6 +101,35 @@ public struct GlucoseIngestor: Sendable {
         }
     }
 
+    /// The latest reading time LibreLinkUp or the sensor has delivered (7.1); nil before any.
+    public func deliveredThrough() throws -> Date? {
+        try storage.database.read { db in
+            try Int64.fetchOne(db, sql: "SELECT cgm_delivered_through FROM glucose_state WHERE id = 1").map(Date.init(milliseconds:))
+        }
+    }
+
+    // MARK: Apple Health
+
+    /// The anchor stored with the last Apple Health delivery; nil before the first read.
+    public func healthAnchor() throws -> Data? {
+        try storage.database.read { try Data.fetchOne($0, sql: "SELECT health_anchor FROM glucose_state WHERE id = 1") }
+    }
+
+    /// Clears the Apple Health anchor, so the next read is a first read (4.1, 4.6).
+    public func clearHealthAnchor() throws {
+        try storage.database.write { try $0.execute(sql: "UPDATE glucose_state SET health_anchor = NULL WHERE id = 1") }
+    }
+
+    /// Every app or device that has written a sample read, with the provenance its samples are
+    /// read as (4.5).
+    public func healthWriters() throws -> [HealthWriter] {
+        try storage.database.read { db in
+            try Row.fetchAll(db, sql: "SELECT bundle_id, name, provenance FROM glucose_health_writer ORDER BY name").compactMap { row in
+                Provenance(rawValue: row["provenance"]).map { HealthWriter(bundleID: row["bundle_id"], name: row["name"], provenance: $0) }
+            }
+        }
+    }
+
     // MARK: Steps
 
     private static func isRecognised(_ reading: IncomingReading) -> Bool {

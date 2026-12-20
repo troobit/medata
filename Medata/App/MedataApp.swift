@@ -32,6 +32,9 @@ struct MedataApp: App {
     /// Current glucose, and the snapshot the widgets read (glucose design, Glucose service). Nil
     /// when `storage` is.
     private let glucose: GlucoseService?
+    /// Readings from LibreLinkUp, which the background refresh task runs (glucose design,
+    /// Schedules). Nil when `storage` is.
+    private let libreLinkUp: LibreLinkUpSource?
 
     /// Everything is created here, not in a scene, so it exists for background launches.
     init() {
@@ -71,19 +74,25 @@ struct MedataApp: App {
             // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
             export.sweep()
             self.export = export
+            let container = Self.glucoseContainer(directory, log: log)
             // Here, not in a scene, so the snapshot is published on a background launch (glucose 11.2).
             glucose = GlucoseService(
-                storage: storage, eventLog: eventLog, defaults: .standard, container: Self.glucoseContainer(directory, log: log),
+                storage: storage, eventLog: eventLog, defaults: .standard, container: container,
                 reloadWidgets: { WidgetCenter.shared.reloadAllTimelines() }
+            )
+            libreLinkUp = LibreLinkUpSource(
+                directory: container, ingestor: GlucoseIngestor(storage: storage, eventLog: eventLog), scheduler: BackgroundRefreshScheduler()
             )
         } else {
             deletion = nil
             export = nil
             glucose = nil
+            libreLinkUp = nil
         }
 
         let router = Self.router
         AppDependencyManager.shared.add(dependency: router)
+        Self.registerBackgroundRefresh(libreLinkUp)
     }
 
     var body: some Scene {
@@ -119,6 +128,16 @@ struct MedataApp: App {
         }
         #endif
         return .medataDirectory
+    }
+
+    /// Registers the background refresh task on every launch, before launch ends, so a launch for
+    /// the task finds it (glucose 5.3). The task is asked for only while LibreLinkUp is the `cgm`
+    /// connection; the choice is read again in case it changed since. With no database, nothing runs.
+    private static func registerBackgroundRefresh(_ libreLinkUp: LibreLinkUpSource?) {
+        BackgroundRefreshScheduler.register {
+            guard let libreLinkUp, GlucoseSettings.load(from: .standard).cgmConnection == .libreLinkUp else { return }
+            await libreLinkUp.start()
+        }
     }
 
     /// `glucose/` in the App Group container, which the widgets read. A build without the App Group

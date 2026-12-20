@@ -6,10 +6,18 @@ import Security
 public enum CredentialKey: Sendable {
     /// What is kept from pairing the Libre 3+, so a later session can resume (glucose design, Sensor).
     case sensorPairing
+    /// The LibreLinkUp account's email and password, kept to sign in again (glucose design, LibreLinkUp).
+    case libreLinkUpEmail
+    case libreLinkUpPassword
+    /// The LibreLinkUp session, one JSON string, which the widgets also read (glucose 11.5).
+    case libreLinkUpSession
 
     var account: String {
         switch self {
         case .sensorPairing: "glucose.sensorPairing"
+        case .libreLinkUpEmail: "glucose.libreLinkUp.email"
+        case .libreLinkUpPassword: "glucose.libreLinkUp.password"
+        case .libreLinkUpSession: "glucose.libreLinkUp.session"
         }
     }
 }

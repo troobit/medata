@@ -401,7 +401,7 @@ public struct GlucoseSnapshot: Codable, Sendable, Equatable {
 ```
 
 - `merged` adds a fetched point only when its time is after `cgmDeliveredThrough` and its minute holds no `cgm` point already. This is the ingestor's rule applied to the same inputs, so what a widget shows from a fetch is what the app will store (8.3, 11.5).
-- When the app drains `widget-fetched.json`, the points go to `ingest` as a `libreLinkUp` delivery and `cgm_delivered_through` passes them. From the next snapshot on, `merged` ignores them, so a reading the user then deletes does not reappear from the file (7.5). The widget drops such points the next time it writes the file.
+- When the app drains `widget-fetched.json`, the points timed after `cgm_delivered_through` go to `ingest` as a `libreLinkUp` delivery and `cgm_delivered_through` passes them ([Q25](decision_log.md)). From the next snapshot on, `merged` ignores them, so a reading the user then deletes does not reappear from the file (7.5). The widget drops such points the next time it writes the file.
 - A snapshot whose `version` is not the build's reads as no reading.
 
 ### Widgets (`MedataWidgets`)
