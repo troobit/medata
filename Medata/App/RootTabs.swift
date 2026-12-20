@@ -1,3 +1,4 @@
+import Glucose
 import MedataKit
 import Navigation
 import SwiftUI
@@ -6,6 +7,7 @@ import SwiftUI
 /// is presented is the router's state; this view reflects it and reports each close with `didDismiss`.
 struct RootTabs: View {
     @Environment(AppRouter.self) private var router
+    @Environment(GlucoseService.self) private var glucose
     /// What the entry sheet writes through.
     let entry: EntryServices
     /// What Records deletes through.
@@ -26,7 +28,9 @@ struct RootTabs: View {
     var body: some View {
         TabView(selection: $selection) {
             Tab("Home", systemImage: "house", value: Selection.tab(.home)) { HomePage() }
-            Tab("Graph", systemImage: "chart.xyaxis.line", value: Selection.tab(.graph)) { GraphPage(services: entry) }
+            Tab("Graph", systemImage: "chart.xyaxis.line", value: Selection.tab(.graph)) {
+                GraphPage(services: entry, target: glucose.settings.target.lower...glucose.settings.target.upper)
+            }
             Tab("Records", systemImage: "list.bullet", value: Selection.tab(.records)) { RecordsPage(services: entry, deletion: deletion) }
             Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage(export: export) }
             Tab("Capture", systemImage: "camera", value: Selection.capture, role: .prominent) {

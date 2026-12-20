@@ -306,6 +306,23 @@ struct GraphModelTests {
         #expect(model.series.glucoseMaximum == 10)
     }
 
+    /// Glucose settings change the range while the Graph exists (glucose 9.2).
+    @Test func aNewTargetRangeBuildsTheSeriesAgain() async throws {
+        let model = model(target: 3.9...10)
+        await model.reload()
+        let builds = model.builds
+
+        model.setTarget(4.5...9)
+        await model.settled()
+        #expect(model.series.target == 4.5...9)
+        #expect(model.builds == builds + 1)
+
+        // The range it already has builds nothing.
+        model.setTarget(4.5...9)
+        await model.settled()
+        #expect(model.builds == builds + 1)
+    }
+
     // MARK: Helpers
 
     private func model(target: ClosedRange<Double>? = nil) -> GraphModel {

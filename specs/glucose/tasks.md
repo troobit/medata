@@ -8,7 +8,7 @@ references:
 
 ## Rules and ingestion
 
-- [ ] 1. Add the `LibreLinkUp` and `Glucose` modules, the capabilities and the network lint rule <!-- id:51ldd6d -->
+- [x] 1. Add the `LibreLinkUp` and `Glucose` modules, the capabilities and the network lint rule <!-- id:51ldd6d -->
   - Starts after the platform and records task lists: it needs `Storage`, `Credentials`, `Log`, `PermissionNotice`, `Tokens`, the router, the `MedataWidgets` target, the `WidgetShared` module, the `reading` table, the one `EventLog` and `RecordDeletion`.
   - Every numbered task ends with `make debug`, `make test` and `make lint` passing. A test subtask may leave tests failing until the subtask after it.
   - `Packages/MedataKit/Package.swift`: targets `LibreLinkUp` (depends on `Platform`, `WidgetShared`) and `Glucose` (depends on `Platform`, `Records`, `WidgetShared`, `LibreLinkUp`), each with `Tests/<module>Tests`; `MedataKit` depends on both. `WidgetShared` imports Foundation only.
@@ -19,11 +19,11 @@ references:
   - Stream: 1
   - Requirements: [6.2](requirements.md#6.2), [11.5](requirements.md#11.5)
 
-- [ ] 2. Glucose types and rules <!-- id:51ldd6e -->
+- [x] 2. Glucose types and rules <!-- id:51ldd6e -->
   - Blocked-by: 51ldd6d (Add the `LibreLinkUp` and `Glucose` modules, the capabilities and the network lint rule)
   - Stream: 1
   - Requirements: [1.3](requirements.md#1.3), [2.1](requirements.md#2.1), [8.1](requirements.md#8.1), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.6](requirements.md#8.6), [9.3](requirements.md#9.3)
-  - [ ] 2.1. Write tests for `GlucoseRules`, including property tests <!-- id:51ldd6f -->
+  - [x] 2.1. Write tests for `GlucoseRules`, including property tests <!-- id:51ldd6f -->
     - `Packages/MedataKit/Tests/WidgetSharedTests/`, Swift Testing; no database, network or simulator.
     - `minute` and `mmol(fromMgPerDl:)`: table tests at the half-minute boundary (a reading exactly between two minutes belongs to the later) and at rounding boundaries of the divisor 18.0182.
     - `current`: one test per clause of 8.1. `bgl` inside and just outside the hold window at each setting from 5 to 30 minutes; a later `cgm` during a hold; a reading timed after the instant; none. Property: the result is never timed after the instant, and adding a point timed after the instant never alters it.
@@ -32,24 +32,24 @@ references:
     - Blocked-by: 51ldd6d (Add the `LibreLinkUp` and `Glucose` modules, the capabilities and the network lint rule)
     - Stream: 1
     - Requirements: [1.3](requirements.md#1.3), [2.1](requirements.md#2.1), [8.1](requirements.md#8.1), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.6](requirements.md#8.6), [9.3](requirements.md#9.3)
-  - [ ] 2.2. Implement `GlucosePoint.swift` and `GlucoseRules.swift` in `WidgetShared` <!-- id:51ldd6g -->
+  - [x] 2.2. Implement `GlucosePoint.swift` and `GlucoseRules.swift` in `WidgetShared` <!-- id:51ldd6g -->
     - `GlucosePoint`, `Provenance`, `Trend`, `GlucoseStatus`, `TargetRange`, `CurrentGlucose` and `GlucoseRules`, signatures as in the design.
     - Mechanisms are the rows of the design's rule table: rounding `.toNearestOrAwayFromZero`; minute as `floor((ms + 30 000) / 60 000)`; trend by ordinary least squares of mmol/L on minutes over `instant − 30 min ≤ time ≤ instant`.
     - Blocked-by: 51ldd6f (Write tests for `GlucoseRules`, including property tests)
     - Stream: 1
     - Requirements: [1.3](requirements.md#1.3), [2.1](requirements.md#2.1), [8.1](requirements.md#8.1), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.6](requirements.md#8.6), [9.3](requirements.md#9.3)
 
-- [ ] 3. Glucose display and the widget timeline plan <!-- id:51ldd6h -->
+- [x] 3. Glucose display and the widget timeline plan <!-- id:51ldd6h -->
   - Blocked-by: 51ldd6e (Glucose types and rules)
   - Stream: 1
   - Requirements: [1.5](requirements.md#1.5), [8.3](requirements.md#8.3), [8.6](requirements.md#8.6), [10.1](requirements.md#10.1), [10.3](requirements.md#10.3), [11.1](requirements.md#11.1), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4)
-  - [ ] 3.1. Write tests for `GlucoseDisplay` and `TimelinePlan` <!-- id:51ldd6i -->
+  - [x] 3.1. Write tests for `GlucoseDisplay` and `TimelinePlan` <!-- id:51ldd6i -->
     - `GlucoseDisplay`: no reading gives `—` alone; a reading of any age keeps value, provenance and status; the value text has one decimal place; the provenance text is `cgm` or `bgl` as stored; each of the seven trend states has a symbol name and an absent trend has none.
     - `TimelinePlan.entries(points:settings:now:chart:)`: an entry at the hold window's end switching `bgl` to the later `cgm`; an entry where the trend becomes absent; no entries after 31 minutes except the chart's, which has one every 5 minutes for 3 hours; the display at each entry equals `GlucoseRules` evaluated at that date.
     - Blocked-by: 51ldd6e (Glucose types and rules)
     - Stream: 1
     - Requirements: [1.5](requirements.md#1.5), [8.3](requirements.md#8.3), [8.6](requirements.md#8.6), [10.1](requirements.md#10.1), [10.3](requirements.md#10.3), [11.1](requirements.md#11.1), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4)
-  - [ ] 3.2. Implement `GlucoseDisplay.swift` in `WidgetShared` <!-- id:51ldd6j -->
+  - [x] 3.2. Implement `GlucoseDisplay.swift` in `WidgetShared` <!-- id:51ldd6j -->
     - `GlucoseDisplay` is built from a `CurrentGlucose?` and a `TargetRange`; Home and every widget layout draw from it. It carries the reading time, not a formatted age.
     - The seven trend symbols are the design's (`arrow.down.to.line`, `arrow.down`, `arrow.down.right`, `arrow.right`, `arrow.up.right`, `arrow.up`, `arrow.up.to.line`), kept in one table in this file; check each name against the system catalogue when it is first drawn.
     - `TimelinePlan` evaluates `GlucoseRules` at `now` and at each following whole minute for 31 minutes, emitting an entry wherever the result differs from the entry before.
@@ -58,11 +58,11 @@ references:
     - Stream: 1
     - Requirements: [1.5](requirements.md#1.5), [8.3](requirements.md#8.3), [8.6](requirements.md#8.6), [10.1](requirements.md#10.1), [10.3](requirements.md#10.3), [11.1](requirements.md#11.1), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4)
 
-- [ ] 4. Glucose schema and the ingestor <!-- id:51ldd6k -->
+- [x] 4. Glucose schema and the ingestor <!-- id:51ldd6k -->
   - Blocked-by: 51ldd6e (Glucose types and rules)
   - Stream: 1
   - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.4](requirements.md#1.4), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [3.3](requirements.md#3.3), [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.4](requirements.md#7.4)
-  - [ ] 4.1. Write tests for `GlucoseSchema` and `GlucoseIngestor`, including the ingest properties <!-- id:51ldd6l -->
+  - [x] 4.1. Write tests for `GlucoseSchema` and `GlucoseIngestor`, including the ingest properties <!-- id:51ldd6l -->
     - `Tests/GlucoseTests/`, against a temporary database with Records' schema and the app's kind of `EventLog`.
     - Schema: `glucose_reading`, `glucose_state` (one row, `id` = 1) and `glucose_health_writer` exist; `SchemaCatalogue` marks the first `records` and the other two `internal`.
     - The first reading for a minute is stored with kind, value, time and its `SourceID` raw value as `mark`; a second for that minute is refused with the first unaltered, whichever source sent it; a second reading for one minute inside the same delivery meets the first as a stored one.
@@ -75,7 +75,7 @@ references:
     - Blocked-by: 51ldd6e (Glucose types and rules)
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.4](requirements.md#1.4), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [3.3](requirements.md#3.3), [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.4](requirements.md#7.4)
-  - [ ] 4.2. Implement `GlucoseSchema.swift` and `GlucoseIngestor.swift` <!-- id:51ldd6m -->
+  - [x] 4.2. Implement `GlucoseSchema.swift` and `GlucoseIngestor.swift` <!-- id:51ldd6m -->
     - The schema function creates the three tables of the design's Data Models and is added to `MedataKit`'s schema list and to `SchemaCatalogue`. `glucose_reading.reading_seq` references `reading(seq)` with `ON DELETE CASCADE`.
     - `SourceID`, `IncomingReading`, `Delivery`, `HealthWriter` and `IngestResult` as in the design; `SourceID` sits in `GlucoseSource.swift`.
     - `GlucoseIngestor(storage:eventLog:)` takes the app's one `EventLog`. `ingest` is steps 1 to 6 of the design in one write transaction, inserting through `EventLog.insert(_: [ReadingDraft], in:)` and looking for a stored `cgm` reading of the same minute with `EventLog.readings(kind:from:to:in:)` over the two minutes either side.
@@ -84,29 +84,29 @@ references:
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.4](requirements.md#1.4), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [3.3](requirements.md#3.3), [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.4](requirements.md#7.4)
 
-- [ ] 5. Snapshot and merge <!-- id:51ldd6n -->
+- [x] 5. Snapshot and merge <!-- id:51ldd6n -->
   - Blocked-by: 51ldd6k (Glucose schema and the ingestor)
   - Stream: 1
   - Requirements: [7.5](requirements.md#7.5), [8.3](requirements.md#8.3), [11.5](requirements.md#11.5)
-  - [ ] 5.1. Write tests for `GlucoseSnapshot` <!-- id:51ldd6o -->
+  - [x] 5.1. Write tests for `GlucoseSnapshot` <!-- id:51ldd6o -->
     - Fetched points after `cgmDeliveredThrough` are added; at or before it they are ignored; a minute that already holds a `cgm` point keeps the snapshot's point. The cases are those of `GlucoseSnapshotMergeTests` on the `research` branch.
     - Property, in `GlucoseTests` with seeded inputs: for any snapshot and fetched set, `merged` equals what `GlucoseIngestor` stores from the same inputs as a non-exempt `libreLinkUp` delivery.
     - A snapshot whose `version` is not the build's decodes as no reading. A write is an atomic replace.
     - Blocked-by: 51ldd6k (Glucose schema and the ingestor)
     - Stream: 1
     - Requirements: [7.5](requirements.md#7.5), [8.3](requirements.md#8.3), [11.5](requirements.md#11.5)
-  - [ ] 5.2. Implement `GlucoseSnapshot.swift` in `WidgetShared` <!-- id:51ldd6p -->
+  - [x] 5.2. Implement `GlucoseSnapshot.swift` in `WidgetShared` <!-- id:51ldd6p -->
     - `GlucoseSnapshot`, `merged(with:)` and `SharedContainer`, whose `glucose` is the `glucose/` directory of the App Group container `group.rtob.MeData`, with the paths of `snapshot.json`, `widget-fetched.json`, `gate.json` and `gate.lock`.
     - Read and write functions for `snapshot.json`: JSON, atomic replace, file protection `completeUntilFirstUserAuthentication` on iOS.
     - Blocked-by: 51ldd6o (Write tests for `GlucoseSnapshot`)
     - Stream: 1
     - Requirements: [7.5](requirements.md#7.5), [8.3](requirements.md#8.3), [11.5](requirements.md#11.5)
 
-- [ ] 6. Glucose settings and the glucose service <!-- id:51ldd6q -->
+- [x] 6. Glucose settings and the glucose service <!-- id:51ldd6q -->
   - Blocked-by: 51ldd6n (Snapshot and merge)
   - Stream: 1
   - Requirements: [2.3](requirements.md#2.3), [7.5](requirements.md#7.5), [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [10.2](requirements.md#10.2), [11.2](requirements.md#11.2)
-  - [ ] 6.1. Write tests for `GlucoseSettings` and `GlucoseService` <!-- id:51ldd6r -->
+  - [x] 6.1. Write tests for `GlucoseSettings` and `GlucoseService` <!-- id:51ldd6r -->
     - Settings: defaults are 15 minutes and 3.9 to 10.0; the hold window clamps to 5 to 30 in steps of 5; the lower bound clamps to 3.0 to 6.0 and the upper to 6.1 to 15.0, each to one decimal place; the value survives a new instance over the same `UserDefaults`.
     - Service, against a temporary database and container with a counting `reloadWidgets`: a stored, an edited and a deleted reading each produce a new `snapshot.json` and one reload call; a settings change does the same and alters no row of `reading`.
     - `current(at:)` and `current(at:in:)` give the same answer as `GlucoseRules` over the stored readings, for now and for a past instant; after a deletion the answer is what it would be had the reading never been stored.
@@ -116,7 +116,7 @@ references:
     - Blocked-by: 51ldd6n (Snapshot and merge)
     - Stream: 1
     - Requirements: [2.3](requirements.md#2.3), [7.5](requirements.md#7.5), [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [10.2](requirements.md#10.2), [11.2](requirements.md#11.2)
-  - [ ] 6.2. Implement `GlucoseSettings.swift` and `GlucoseService.swift`, and create the service in `MedataApp.init` <!-- id:51ldd6s -->
+  - [x] 6.2. Implement `GlucoseSettings.swift` and `GlucoseService.swift`, and create the service in `MedataApp.init` <!-- id:51ldd6s -->
     - `GlucoseSettings` is stored under `glucose.settings` in `UserDefaults.standard`. It supplies the hold window and target range to the export as `ExportSetting` rows.
     - `GlucoseService` holds one `ValueObservation` over the readings of the last 3 hours, the latest `cgm` and `bgl` of any age, the disputed count and `cgm_delivered_through`. On every observation change and every settings change it builds and writes the snapshot, then calls `reloadWidgets`.
     - `current(at:in:)` loads the readings of the 30 minutes before the instant and the latest reading at or before it, then calls `GlucoseRules`; it is the function `MedataKit` calls for dosing. No other code selects a current reading.

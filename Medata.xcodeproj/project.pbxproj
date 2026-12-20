@@ -9,6 +9,9 @@
 /* Begin PBXBuildFile section */
 		A00000000000000000000301 /* MedataKit in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000601 /* MedataKit */; };
 		A00000000000000000000302 /* Launchers in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000602 /* Launchers */; };
+		A00000000000000000000304 /* WidgetShared in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000603 /* WidgetShared */; };
+		A00000000000000000000305 /* LibreLinkUp in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000604 /* LibreLinkUp */; };
+		A00000000000000000000306 /* Platform in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000605 /* Platform */; };
 		A00000000000000000000303 /* MedataWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A00000000000000000000204 /* MedataWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -129,6 +132,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				A00000000000000000000302 /* Launchers in Frameworks */,
+				A00000000000000000000304 /* WidgetShared in Frameworks */,
+				A00000000000000000000305 /* LibreLinkUp in Frameworks */,
+				A00000000000000000000306 /* Platform in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -267,6 +273,9 @@
 			name = MedataWidgets;
 			packageProductDependencies = (
 				A00000000000000000000602 /* Launchers */,
+				A00000000000000000000603 /* WidgetShared */,
+				A00000000000000000000604 /* LibreLinkUp */,
+				A00000000000000000000605 /* Platform */,
 			);
 			productName = MedataWidgets;
 			productReference = A00000000000000000000204 /* MedataWidgets.appex */;
@@ -754,6 +763,18 @@
 		A00000000000000000000602 /* Launchers */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Launchers;
+		};
+		A00000000000000000000603 /* WidgetShared */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WidgetShared;
+		};
+		A00000000000000000000604 /* LibreLinkUp */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LibreLinkUp;
+		};
+		A00000000000000000000605 /* Platform */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Platform;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -23,7 +23,7 @@ How `specs/records/tasks.md` tasks 10–12 are built, and what is not obvious fr
 
 - State: `period`, `isCurrent`, `series`, `cgmPath`, `dayList`, `options`. `reload()` reads and builds inside one `database.read`, off the main actor, and stores the result. `builds` counts stored results; the tests read it.
 - Each `reload` takes a generation number and a result is dropped when a later reload has started, so fast stepping shows only the last period.
-- A change of period or of the glucose axis starts a reload in a task; `settled()` waits for it. The four switches change only what `GraphChart` draws, so they build nothing.
+- A change of period, of the glucose axis or of the target range (`setTarget`, which `GraphPage` calls when glucose's settings change) starts a reload in a task; `settled()` waits for it. The four switches change only what `GraphChart` draws, so they build nothing.
 - `apply(_:)` reloads when the change's span meets `[start, end + 999 min)`, or is nil.
 - `isCurrent` is stored, not computed, so the toolbar follows it. `refresh()` (new day, new zone) rebuilds the calendar and takes the period again around the start of the one showing; after midnight yesterday stays showing and `Today` becomes enabled.
 - `stepNext()` does nothing on the current period.

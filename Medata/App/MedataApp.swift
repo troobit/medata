@@ -1,10 +1,13 @@
 import AppIntents
 import Foundation
+import Glucose
 import MedataKit
 import Navigation
 import Platform
 import Records
 import SwiftUI
+import WidgetKit
+import WidgetShared
 
 @main
 struct MedataApp: App {
@@ -26,6 +29,9 @@ struct MedataApp: App {
     private let deletion: RecordDeletion?
     /// Builds the export archive (records design, Export). Nil when `storage` is.
     private let export: ExportArchive?
+    /// Current glucose, the glucose settings and the snapshot the widgets read (glucose design,
+    /// Glucose service). Nil when `storage` is.
+    private let glucose: GlucoseService?
 
     /// Everything is created here, not in a scene, so it exists for background launches.
     init() {
@@ -59,13 +65,22 @@ struct MedataApp: App {
             // Files a deletion could not remove, or did not reach before the app stopped (records 10.9).
             let sweep = FileSweep(storage: storage, log: eventLog, artefacts: artefacts)
             Task.detached(priority: .utility) { await sweep.run() }
-            let export = ExportArchive(storage: storage, artefacts: artefacts, settings: { Presets().exportSettings() })
+            let export = ExportArchive(storage: storage, artefacts: artefacts, settings: {
+                Presets().exportSettings() + GlucoseSettings(defaults: .standard).exportSettings()
+            })
             // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
             export.sweep()
             self.export = export
+            // Made here, so the snapshot is published when a reading is stored with no scene (glucose 11.2).
+            glucose = GlucoseService(
+                storage: storage, eventLog: eventLog, defaults: .standard,
+                container: SharedContainer.glucose ?? directory.appending(path: "glucose", directoryHint: .isDirectory),
+                reloadWidgets: { WidgetCenter.shared.reloadAllTimelines() }
+            )
         } else {
             deletion = nil
             export = nil
+            glucose = nil
         }
 
         let router = Self.router
@@ -75,13 +90,14 @@ struct MedataApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let storage, let eventLog, let deletion, let export {
+                if let storage, let eventLog, let deletion, let export, let glucose {
                     RootTabs(
                         entry: EntryServices(database: storage.database, log: eventLog, presets: Presets()), deletion: deletion,
                         export: export
                     )
                         .environment(Self.router)
                         .environment(developerMode)
+                        .environment(glucose)
                         .onOpenURL { url in
                             // A link only opens its destination; it writes nothing (6.9). Unknown links are dropped.
                             if let destination = Destination(url: url) {

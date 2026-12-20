@@ -46,7 +46,7 @@ How `specs/platform/tasks.md` tasks 9–14 are built, and what is not obvious fr
 
 ## Start-up (`Medata/App/MedataApp.swift`)
 
-- `init` logs the launch line, opens `Storage` with `Schema.all`, and creates the one `EventLog` (nil when `storage` is), `ArtefactStore` and `DeveloperMode`, so all exist on a background launch with no scene. If `Storage` throws, `storage` is nil, the error's domain and code are logged as `event=storage_open_failed`, and the window shows only `Medata's data could not be opened.`
+- `init` logs the launch line, opens `Storage` with `Schema.all`, and creates the one `EventLog` (nil when `storage` is), `ArtefactStore`, `DeveloperMode` and the `GlucoseService` (`glucose-rules-ingestion.md`), so all exist on a background launch with no scene. If `Storage` throws, `storage` is nil, the error's domain and code are logged as `event=storage_open_failed`, and the window shows only `Medata's data could not be opened.`
 - `Storage` is opened once per process; nothing tries again. A process launched in the background before the first unlock after a restart keeps `storage` nil, and if the user then brings that same process to the foreground, it shows the failure screen until the app is relaunched. No background launch exists yet. The spec that adds the first one (glucose) needs to decide whether to open `Storage` again later.
 - In a Debug build `MEDATA_RESET_DEFAULTS` in the launch environment removes the app's `UserDefaults` persistent domain before `DeveloperMode` is made, as on a first launch.
 - In a Debug build `MEDATA_DIRECTORY` in the launch environment replaces the data directory; `StartupTests` sets it to `/dev/null/Medata`, under which nothing can be created.
