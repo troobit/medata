@@ -24,7 +24,7 @@ How `specs/glucose/tasks.md` tasks 16–18 are built, and what is not obvious fr
 - A source's action is `Disconnect` whenever its state is not `notConnected` (for the sensor, whenever a sensor is paired), so a rejected LibreLinkUp sign-in is put right by disconnecting and connecting again.
 - Writers are read through `GlucoseSources.healthWriters()` and set through `setProvenance`; the list is read again whenever Apple Health's status changes.
 - Stepper buttons reach XCUITest as `<identifier>-Increment` and `<identifier>-Decrement`, labelled `<title>, <value>, Increment`.
-- After a successful sign-in the system shows `Save Password?` over the app a few seconds after the sheet closes. Taps then go to that prompt while the app's own elements still read as present. The UI tests tap `Not Now`.
+- After a successful sign-in the system shows `Save Password?` over the app a few seconds after the sheet closes. Taps then go to that prompt while the app's own elements still read as present. The UI tests tap `Not Now`, in SpringBoard or the app, once it is hittable, and tap it again until the prompt has gone: a tap that lands while the prompt is still coming in is lost. With a single tap, `testAFailedFetchShowsNotWorkingWithItsReason` once failed in a full `make test` with the prompt still open after 5 seconds, and passed on the retry.
 - `LibreLinkUpSource.start()` publishes its status before fetching. Selected again inside the request interval it cannot fetch, and it would otherwise keep saying `Not selected` until the gate opened.
 
 ## Debug fakes for the UI tests

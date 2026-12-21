@@ -18,7 +18,6 @@
 - The copy and states of Home, Glucose settings and the glucose widget in `specs/platform/visual/pages/`.
 - Debug-only fake sources (`MEDATA_FAKE_SOURCES`), stored glucose settings (`MEDATA_GLUCOSE_SETTINGS`) and the `home` and `disputed` seeds for the UI tests.
 - UI tests for Home and Glucose settings, and unit tests for the value's colour, the widget timeline builder and the rendered widget layouts. The unit-test target compiles the widget sources.
-
 - `GlucoseSources`: the three sources and the `cgm` connection choice. At launch and at every app open, Apple Health reads when it is connected and the selected one of LibreLinkUp and the sensor reads when it is set up; the other shows `Not selected` and keeps its credentials or pairing. Changing the connection stops the one that loses the selection, exempts the next delivery and starts the other, and nothing a source does or fails at changes the selection. Each source's status is followed in its own task (glucose 3.1, 3.5, 5.3, 5.8, 6.4, 7.2).
 - The app makes the ingestor, the three sources and `GlucoseSources` at launch and starts the sources, so each works on a background launch; with no database none is started. The sensor's Bluetooth central is created at launch when a sensor is paired and selected. Apple Health is read again when the phone is unlocked (glucose 4.3, 6.4).
 - Package tests for `GlucoseSources` over the three sources and their fakes.
@@ -146,7 +145,6 @@
 
 - The widget extension links `Tokens` for the status colours.
 - A launch given its own data directory keeps the glucose snapshot and request gate there.
-
 - `make test` gives each app test 180 seconds and runs a failed test once more, so a UI test that stops at XCTest's idle wait costs three minutes and a retry, not the run. `docs/agent-notes/platform-build.md` (Test limits) records the failure and where the limits depart from good practice.
 - The specs and agent notes no longer point at `specs/tasks.md` or `specs/_source/`. The open question on dosing 15.3 (the best default time for carbohydrate entered after a low) is stated in the dosing design's Not yet designed table with what closes it, and task 17.2 and decision Q43 point there. The glucose design names the earlier Libre 3+ work on the `research` branch as the sensor work's starting point.
 - `.gitignore` ignores `Medata.xcodeproj/project.xcworkspace`, the workspace Xcode regenerates, in place of two rules that matched nothing (`MeData/MeData.xcodeproj/project.xcworkspace/`) or repeated `xcuserdata/` (`*.xcworkspace/xcuserdata/`).

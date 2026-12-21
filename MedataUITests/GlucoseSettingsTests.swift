@@ -394,16 +394,30 @@ final class GlucoseSettingsTests: XCTestCase {
         password.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + "secret")
         app.buttons["SignInConnect"].tap()
         guard !email.hasPrefix("none@"), !email.hasPrefix("several@") else { return }
-        // Once the sheet has closed on a sign-in, the system offers to save the password, over the app.
+        // Once the sheet has closed on a sign-in, the system offers to save the password, over the
+        // app. A tap that lands while the prompt is still coming in is lost, so `Not Now` is tapped
+        // again, once it can be, until the prompt has gone.
         XCTAssertTrue(app.collectionViews["LibreLinkUpSignInPage"].waitForNonExistence(timeout: 5), "closes on success")
-        let end = Date.now + 8
+        let owners = [XCUIApplication(bundleIdentifier: "com.apple.springboard"), app]
+        var end = Date.now + 8
+        var shown = false
         while Date.now < end {
-            for owner in [XCUIApplication(bundleIdentifier: "com.apple.springboard"), app] where owner.buttons["Not Now"].exists {
-                owner.buttons["Not Now"].tap()
-                XCTAssertTrue(owner.buttons["Not Now"].waitForNonExistence(timeout: 5))
-                return
+            guard let notNow = owners.map({ $0.buttons["Not Now"] }).first(where: { $0.exists }) else {
+                if shown { return }
+                Thread.sleep(forTimeInterval: 0.25)
+                continue
             }
-            Thread.sleep(forTimeInterval: 0.25)
+            if !shown {
+                shown = true
+                end = Date.now + 10
+            }
+            if notNow.isHittable {
+                notNow.tap()
+                Thread.sleep(forTimeInterval: 1)
+            } else {
+                Thread.sleep(forTimeInterval: 0.25)
+            }
         }
+        XCTAssertFalse(shown, "the Save Password prompt stays open")
     }
 }
