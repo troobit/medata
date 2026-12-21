@@ -284,7 +284,7 @@ public struct Opening: Equatable, Sendable {
     public var sourceLine: String
     public var working: DoseWorking?             // present for rows 2, 3 and 4: what a save snapshots
 }
-public func loadInsulinSheetContext(_ db: Database, loader: DoseContextLoader, prefill: InsulinPrefill?, now: LocalInstant) throws -> InsulinSheetContext
+public func loadInsulinSheetContext(_ db: Database, loader: DoseContextLoader, prefill: InsulinPrefill?, schedules: [ScheduledDose], now: LocalInstant) throws -> InsulinSheetContext
 ```
 
 The context is loaded once, as the sheet opens (Q7). `carbohydrate` is set only where the stored meal or intake with the latest time is timed from 45 minutes before `now` to `now`, no bolus is timed after it, and its working with `now` as reference suggests 1 U or more (8.3). `opening` is the table of [section 8](requirements.md#8.2) as a pure function, first row that applies:
@@ -298,7 +298,7 @@ The context is loaded once, as the sheet opens (Q7). `carbohydrate` is set only 
 | 5 | `lastUnits[kind]` exists | that | `last bolus` / `last basal` |
 | 6 | otherwise | 5 | `U` |
 
-- **Kind switch (8.4).** The form calls `opening(for:)` again on a switch of kind until the user changes the value; from then it shows `U`, keeps the value and holds no `Opening.working`.
+- **Kind switch (8.4).** The form calls `opening(for:)` again on a switch of kind until the user changes the value; from then it shows `U` and a switch keeps the value. The `Opening` last chosen is still what a save is given, so a bolus keeps its calculation whatever units are saved (9.1).
 - **Edit (8.5, 9.5).** A stored dose opens with no context and no source line, and is saved by Records' own edit; nothing in Dosing runs.
 - **Correction pill (6.1).** While the form is a new dose, the kind is bolus, `carbohydrate` is nil and `correction` has no absent input, the form shows a `DosePill` fed by a `SuggestedDoseModel` with no subject and `.present`.
 - **Opening by itself (8.6).** After `Record`, the amount form's save or a preset tap succeeds, the page calls `shouldOfferBolus(_ db:, loader:, subject: UUID, now:) -> Bool`, true where the subject is timed from 45 minutes before `now` to `now` and its working suggests 1 U or more. On true it clears its held-work flag and calls `router.open(.entry(.insulin))`, which the router runs as the surface closes. An edit of a stored intake does not call it. Dismissing the sheet writes nothing.

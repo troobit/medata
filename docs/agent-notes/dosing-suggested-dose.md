@@ -27,8 +27,7 @@ How the `Suggested dose` phase of `specs/dosing/tasks.md` (tasks 8 and 9) is bui
 - `CarbohydrateAmountForm` takes the `DoseWorking` to show and a closure for the tap; the preset editor passes neither and has no pill. `CarbohydrateEntryForm` owns the model, which it gets from `EntryServices.suggestedDose` (nil in tests that do not set it), and feeds it `EntryFormModel.doseSubject()` on every change.
 - A tap copies the working the pill is showing into `shownWorking` and presents `.doseWorkingSheet`, so the sheet does not change under the user when a reading arrives.
 - `DoseWorkingPage` has no title: the sheet holds the lines and a Close button only (7.9). Each text has the identifier `DoseWorking.<kind>`; a `no bolus recorded` line is the button `DoseWorking.unbolused`.
-- A `no bolus recorded` tap sets `EntryPrefill.insulin` and calls `router.open(.entry(.insulin))`, as the design says. On a new carbohydrate entry the form holds a typed amount whenever a pill shows, so by platform 6.10 the insulin mode opens only once the user has closed the working sheet and the form. Nothing reads `EntryPrefill` yet; the Entry page takes it in task 14.
-- `InsulinPrefill` (in `InsulinSheet.swift`) exists now because `EntryPrefill` holds it; the rest of that file comes with task 12.
+- A `no bolus recorded` tap sets `EntryPrefill.insulin` and calls `router.open(.entry(.insulin))`, as the design says. On a new carbohydrate entry the form holds a typed amount whenever a pill shows, so by platform 6.10 the insulin mode opens only once the user has closed the working sheet and the form. What takes the prefill is in `dosing-insulin-sheet.md`.
 
 ## UI tests
 

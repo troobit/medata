@@ -1,3 +1,4 @@
+import Dosing
 import Glucose
 import MedataKit
 import Navigation
@@ -8,15 +9,21 @@ import SwiftUI
 struct RootTabs: View {
     @Environment(AppRouter.self) private var router
     @Environment(GlucoseService.self) private var glucose
+    @Environment(EntryPrefill.self) private var prefill
     /// What the entry sheet writes through.
     let entry: EntryServices
     /// What Records deletes through.
     let deletion: RecordDeletion
     /// What Settings' Export row builds.
     let export: ExportArchive
+    /// The question a saved dose raised about a scheduled dose, and what `Yes` writes (dosing 11.10).
+    let question: ScheduleQuestionHolder
+    let confirm: (ScheduleQuestion) -> Void
     @State private var selection: Selection = .tab(.home)
     @State private var showsCapture = false
     @State private var showsEntry = false
+    /// What the entry sheet took from `prefill` as it appeared.
+    @State private var taken = EntryPrefill.Taken()
 
     /// Every `Tab` needs a selection value, so Capture has one here. It never reaches the router:
     /// `router.tab` is never Capture.
@@ -51,9 +58,8 @@ struct RootTabs: View {
         .sheet(isPresented: $showsEntry, onDismiss: entryDidDismiss) {
             if let entryMode {
                 NavigationStack {
-                    // Dosing's `EntryPrefill` joins the configuration here once it exists.
                     EntryPage(
-                        configuration: EntryConfiguration(mode: entryMode), services: entry,
+                        configuration: EntryConfiguration(mode: entryMode, taking: taken), services: entry,
                         setMode: router.setEntryMode, holdsWork: setEntryHoldsWork
                     )
                         .toolbar {
@@ -70,7 +76,13 @@ struct RootTabs: View {
         }
         .onChange(of: router.tab, initial: true) { selection = .tab(router.tab) }
         .onChange(of: capturePresented, initial: true) { showsCapture = capturePresented }
-        .onChange(of: entryPresented, initial: true) { showsEntry = entryPresented }
+        .onChange(of: entryPresented, initial: true) { showEntry() }
+        .onChange(of: prefill.insulin) {
+            // The insulin form is already showing, so the router opens nothing (6.12) and the
+            // form takes the prefill where it is.
+            if prefill.insulin != nil, showsEntry, entryMode == .insulin { taken = prefill.take() }
+        }
+        .scheduleQuestion(question, confirm: confirm)
         .onChange(of: showsCapture) {
             // The earlier tab is selected again as the cover starts to close, so it is already
             // showing when the tab bar is uncovered.
@@ -89,6 +101,13 @@ struct RootTabs: View {
         // A destination that waited for this close can be the entry sheet in another mode. The
         // surface is then replaced in one step, `entryPresented` never reads false, and its
         // `onChange` does not run.
+        showEntry()
+    }
+
+    /// Presents or closes the entry sheet as the router has it. A sheet about to appear takes
+    /// the prefill in the same step, so its form is made with it.
+    private func showEntry() {
+        if entryPresented, !showsEntry { taken = prefill.take() }
         showsEntry = entryPresented
     }
 

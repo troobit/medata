@@ -4,6 +4,14 @@
 
 ### Added
 
+- The insulin sheet opens a new dose on a chosen value and names its source beneath it: the schedule's units under `Adjust`, the dose for a `no bolus recorded` line, the dose for the latest meal or intake of the last 45 minutes, a correction, the last dose of the kind, or 5 U. A switch of kind chooses again until the value is changed, after which the line reads `U`. A stored dose opened for editing names no source (dosing 8.1 to 8.5).
+- The insulin sheet opens by itself after a new intake saved from the amount form or a preset, where it is timed within the last 45 minutes and its suggested dose is 1 U or more (dosing 8.6).
+- `InsulinDoseSaver`, the one write for a new insulin dose: the event, the calculation the sheet opened on as a `dose_snapshot` with the records it names, and the link to a scheduled dose's occurrence, in one transaction. A snapshot is removed with any record it names and is never changed (dosing 9.1 to 9.5, 11.6, 11.7, 11.9, 13.4).
+- A dose saved more than 60 minutes and up to 6 hours before a scheduled dose of its kind raises `Is this your 19:30 basal?`; `Yes` logs that occurrence (`ScheduledDoseStore.confirm`) and `No` writes nothing (dosing 11.10, 11.11).
+- The correction as a dose pill on a new bolus, `0 U` included, while no carbohydrate source applies and the correction has its target, sensitivity and reading (dosing 6.1).
+- A `no bolus recorded` line opens the insulin sheet at that meal's or intake's time with its dose, also when the insulin sheet is already showing (dosing 7.12).
+- Debug-only `MEDATA_NOW`, `MEDATA_SCHEDULES` and `MEDATA_ADJUST` and the `missed`, `high`, `level` and `doses` seeds for the UI tests.
+
 - `ScheduledDose`, `ScheduleClock` and `ScheduledDoseStore`: up to four scheduled doses under the `UserDefaults` key `dosing.schedules`, seeded with 15 U basal at 07:30 and 19:30, both off. An occurrence is a schedule and a due instant, and whether it is outstanding is worked out from the schedule, the clock and the device's zone, with no stored occurrence. `log` writes one insulin event timed when `Log` was chosen and its `insulin_schedule_link` row in one transaction. The scheduled doses are one row of the export archive (dosing 11.1 to 11.5, 11.7, 11.11, 13.2, 13.3).
 - `ScheduleMatcher`, which finds the occurrence a dose saved by hand logs (from 60 minutes before its due time) or is asked about (`Is this your 19:30 basal?`, from 6 hours before) (dosing 11.9 to 11.11).
 

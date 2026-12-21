@@ -1,13 +1,14 @@
 #if DEBUG
 import Dosing
 import Foundation
+import GRDB
 import Platform
 import Records
 
 /// Records a Debug build writes at launch when `MEDATA_SEED` names a set and nothing is stored,
 /// so the UI tests have meals and `cgm` readings before the modules that write them exist.
 enum DebugSeed {
-    static func run(_ name: String, storage: Storage, log: EventLog) {
+    static func run(_ name: String, storage: Storage, log: EventLog, now: Date = .now) {
         let calendar = Calendar.medata(zone: .current)
         /// A local time on 25 August 2026.
         func at(_ hour: Int, _ minute: Int) -> Date {
@@ -66,7 +67,20 @@ enum DebugSeed {
             ]
         case "dose":
             // An intake an hour ago with no bolus recorded for it (dosing 7.11).
-            events = [EventDraft(type: .intake, time: .now - 3600, value: 30, mark: "manual")]
+            events = [EventDraft(type: .intake, time: now - 3600, value: 30, mark: "manual")]
+        case "missed":
+            // The same, with a `cgm` reading of 6.2 five minutes ago, so a correction has every input.
+            events = [EventDraft(type: .intake, time: now - 3600, value: 30, mark: "manual")]
+            readings = [ReadingDraft(time: now - 300, value: 6.2, kind: "cgm", mark: "sensor")]
+        case "high", "level":
+            // One `cgm` reading five minutes ago: 12.4, or 6.2, which corrects to 0 U at a target of 6.0.
+            readings = [ReadingDraft(time: now - 300, value: name == "high" ? 12.4 : 6.2, kind: "cgm", mark: "sensor")]
+        case "doses":
+            // A bolus eight hours ago and a basal dose twenty hours ago, each the last of its kind.
+            events = [
+                EventDraft(type: .insulin, time: now - 8 * 3600, value: 7, kind: "bolus", mark: "manual"),
+                EventDraft(type: .insulin, time: now - 20 * 3600, value: 14, kind: "basal", mark: "manual"),
+            ]
         case "disputed":
             // Three `cgm` readings, the first two marked disputed (glucose 2.3).
             readings = (0..<3).map { ReadingDraft(time: .now - Double($0 + 1) * 600, value: 6.0, kind: "cgm", mark: "sensor") }
@@ -91,6 +105,20 @@ enum DebugSeed {
         guard let json = ProcessInfo.processInfo.environment["MEDATA_INSULIN_SETTINGS"],
               (try? JSONDecoder().decode(InsulinSettings.self, from: Data(json.utf8))) != nil else { return }
         UserDefaults.standard.set(json, forKey: InsulinSettingsStore.key)
+    }
+
+    /// Stores the scheduled doses `MEDATA_SCHEDULES` gives as JSON, before the store is made.
+    static func storeSchedulesIfAsked() {
+        guard let json = ProcessInfo.processInfo.environment["MEDATA_SCHEDULES"] else { return }
+        UserDefaults.standard.set(json, forKey: ScheduledDoseStore.key)
+    }
+
+    /// With `MEDATA_ADJUST`, the next open of the insulin mode is as `Adjust` on the first
+    /// outstanding occurrence makes it (dosing 11.6), until Home's card exists to do so.
+    static func adjustIfAsked(_ schedules: ScheduledDoseStore, storage: Storage, prefill: EntryPrefill, now: Date) {
+        guard ProcessInfo.processInfo.environment["MEDATA_ADJUST"] != nil,
+              let occurrence = try? storage.database.read({ try schedules.outstanding(at: now, in: $0) }).first else { return }
+        prefill.insulin = .adjust(occurrence)
     }
 
     /// Makes every deletion of a record throw, for the UI test of a failed delete (records 10.11).

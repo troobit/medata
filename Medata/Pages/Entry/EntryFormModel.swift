@@ -93,6 +93,23 @@ final class EntryFormModel<Fields: Equatable> {
         }
     }
 
+    /// Replaces what the form holds and its opening state, for a form whose opening values are
+    /// chosen again (dosing 8.4).
+    func reopen(with fields: Fields) {
+        opening = fields
+        self.fields = fields
+    }
+
+    /// Saves through a write that is not the entry sheet's own, which is given what the form
+    /// holds and the time to store. Values `HandEntry` refuses throw before it runs.
+    func save(through write: @MainActor (Fields, _ time: Date) async throws -> Void) async throws {
+        let now = services.now()
+        let time = time.saved(now: now)
+        _ = try makeDraft(fields, time, now)
+        try await write(fields, time)
+        saved = true
+    }
+
     /// Writes the record: a new one at the present moment read here unless a time was set (2.2),
     /// or the edit of the stored one (8.2).
     @discardableResult

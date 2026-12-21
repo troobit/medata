@@ -31,6 +31,12 @@ struct EntryServices {
     /// Makes the model behind a dose pill for a reference instant (dosing 6.1). Dosing supplies it;
     /// with none no pill is drawn.
     var suggestedDose: ((SuggestedDoseModel.Reference) -> SuggestedDoseModel)?
+    /// Reads what a new insulin dose opens with, once, as the insulin form appears (dosing
+    /// section 8). Dosing supplies it; with none the form opens empty.
+    var insulinSheet: ((InsulinPrefill?) async throws -> InsulinSheetContext)?
+    /// Writes a new insulin dose with its snapshot and its link to a scheduled dose (dosing 9.1,
+    /// 11.6, 11.9, 11.10). Dosing supplies it; with none the dose is written as any other record.
+    var saveInsulin: ((NewInsulinDose, Opening?, Occurrence?) async throws -> Void)?
 
     /// Writes the draft as a new record, or onto the stored record it edits, in one transaction.
     func write(_ draft: EntryDraft, replacing stored: Record?) async throws -> Record {

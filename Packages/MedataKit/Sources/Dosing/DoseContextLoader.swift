@@ -46,7 +46,8 @@ public struct DoseContextLoader: Sendable {
     /// The insulin settings the read takes as stored. The suggested-dose model listens to its changes.
     public let settings: InsulinSettingsStore
     private let sources: DoseSources
-    private let log: EventLog
+    /// The app's one event log, which the insulin sheet and the dose saver also read through.
+    let log: EventLog
 
     public init(sources: DoseSources, log: EventLog, settings: InsulinSettingsStore) {
         self.sources = sources

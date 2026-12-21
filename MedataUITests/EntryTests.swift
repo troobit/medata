@@ -39,7 +39,8 @@ final class EntryTests: XCTestCase {
             let app = try launch(mode)
             XCTAssertTrue(app.keyboards.keys["1"].waitForExistence(timeout: 5), "\(mode) shows the number pad")
             XCTAssertFalse(app.keyboards.keys["q"].exists, "\(mode) shows digits only")
-            XCTAssertFalse(app.buttons["EntrySave"].isEnabled, "\(mode) cannot be saved empty")
+            // Insulin opens on a value (dosing 8.2); glucose opens empty.
+            XCTAssertEqual(app.buttons["EntrySave"].isEnabled, mode == "insulin", mode)
         }
     }
 
@@ -86,7 +87,8 @@ final class EntryTests: XCTestCase {
         }
         XCTAssertFalse(app.datePickers["EntryTime"].exists, "the preset list offers no time")
         app.buttons["Preset.Chips"].tap()
-        XCTAssertTrue(app.entryPage.waitForNonExistence(timeout: 5), "the sheet closes once the intake is written")
+        // The insulin sheet may then open by itself (dosing 8.6); `InsulinSheetTests` has that.
+        XCTAssertTrue(app.entryPage("intake").waitForNonExistence(timeout: 5), "the list closes once the intake is written")
     }
 
     @MainActor
@@ -101,7 +103,7 @@ final class EntryTests: XCTestCase {
         XCTAssertEqual(app.buttons["EntrySave"].label, "Save 62 g")
         XCTAssertEqual(app.buttons["EntrySaveAndAddPreset"].label, "Save 62 g and add preset")
         app.buttons["EntrySave"].tap()
-        XCTAssertTrue(app.entryPage.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.entryPage("carbohydrate").waitForNonExistence(timeout: 5))
     }
 
     @MainActor
@@ -119,7 +121,7 @@ final class EntryTests: XCTestCase {
         XCTAssertFalse(alert.buttons["Save"].isEnabled, "a preset needs a name")
         alert.textFields.firstMatch.typeText("Toast")
         alert.buttons["Save"].tap()
-        XCTAssertTrue(app.entryPage.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.entryPage("carbohydrate").waitForNonExistence(timeout: 5))
 
         try open("carbohydrate", in: app)
         XCTAssertTrue(app.buttons["Preset.Toast"].waitForExistence(timeout: 5))

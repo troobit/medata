@@ -51,7 +51,7 @@ final class ScheduleFixture {
     let zone = Box(dublin)
     /// How often the store's after-change closure ran.
     let changes = Box(0)
-    private let defaults: UserDefaults
+    let defaults: UserDefaults
     private let directory = FileManager.default.temporaryDirectory.appending(path: "ScheduleTests-\(UUID())")
     private let suite = "ScheduleTests-\(UUID())"
 

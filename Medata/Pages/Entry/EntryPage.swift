@@ -32,6 +32,8 @@ struct EntryPage: View {
             CarbohydrateEntryForm(configuration: configuration, services: services, holdsWork: holdsWork)
         case .insulin:
             InsulinEntryForm(configuration: configuration, services: services, holdsWork: holdsWork)
+                // A prefill taken while the form shows makes the form again on it (dosing 7.12).
+                .id(configuration.insulin)
         case .glucose:
             GlucoseEntryForm(configuration: configuration, services: services, holdsWork: holdsWork)
         case .activity:

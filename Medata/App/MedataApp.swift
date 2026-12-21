@@ -44,6 +44,11 @@ struct MedataApp: App {
     /// The one read behind every suggested dose (dosing design, Loading and showing a suggested
     /// dose). Nil when `storage` is.
     private let doseLoader: DoseContextLoader?
+    /// The scheduled doses and the one write for a new insulin dose (dosing design, Saving a new
+    /// insulin dose). Nil when `storage` is.
+    private let scheduledDoses: ScheduledDoseStore?
+    /// The question a saved dose raised about a scheduled dose (dosing 11.10); held in memory only.
+    private let question = ScheduleQuestionHolder()
     @Environment(\.scenePhase) private var scenePhase
 
     /// Everything is created here, not in a scene, so it exists for background launches.
@@ -53,6 +58,7 @@ struct MedataApp: App {
         #if DEBUG
         DebugSources.storeSettingsIfAsked()
         DebugSeed.storeInsulinSettingsIfAsked()
+        DebugSeed.storeSchedulesIfAsked()
         #endif
         let developerMode = DeveloperMode()
         log.launch(stubModels: Self.stubModels, developerMode: developerMode.isOn)
@@ -68,7 +74,7 @@ struct MedataApp: App {
         eventLog = storage.map { EventLog(storage: $0) }
         #if DEBUG
         if let storage, let eventLog, let seed = ProcessInfo.processInfo.environment["MEDATA_SEED"] {
-            DebugSeed.run(seed, storage: storage, log: eventLog)
+            DebugSeed.run(seed, storage: storage, log: eventLog, now: Self.now())
         }
         if let storage, ProcessInfo.processInfo.environment["MEDATA_REFUSE_DELETES"] != nil {
             DebugSeed.refuseDeletes(storage)
@@ -84,7 +90,11 @@ struct MedataApp: App {
             Task.detached(priority: .utility) { await sweep.run() }
             let insulinSettings = insulinSettings
             // Made at launch, so the seeded doses are stored with the database (dosing 11.2).
-            let scheduledDoses = ScheduledDoseStore(storage: storage, log: eventLog, settings: insulinSettings)
+            let scheduledDoses = ScheduledDoseStore(storage: storage, log: eventLog, settings: insulinSettings, now: Self.now)
+            self.scheduledDoses = scheduledDoses
+            #if DEBUG
+            DebugSeed.adjustIfAsked(scheduledDoses, storage: storage, prefill: Self.prefill, now: Self.now())
+            #endif
             let export = ExportArchive(storage: storage, artefacts: artefacts, settings: {
                 Presets().exportSettings() + GlucoseSettings(defaults: .standard).exportSettings()
                     + insulinSettings.exportSettings() + scheduledDoses.exportSettings()
@@ -110,6 +120,7 @@ struct MedataApp: App {
             sources = Self.startSources(storage: storage, eventLog: eventLog, glucose: glucose, container: container)
         } else {
             deletion = nil
+            scheduledDoses = nil
             export = nil
             glucose = nil
             doseLoader = nil
@@ -127,13 +138,11 @@ struct MedataApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let storage, let eventLog, let deletion, let export, let glucose, let sources, let doseLoader {
+                if let storage, let eventLog, let deletion, let export, let glucose, let sources, let doseLoader, let scheduledDoses {
                     RootTabs(
-                        entry: EntryServices(
-                            database: storage.database, log: eventLog, presets: Presets(),
-                            suggestedDose: { SuggestedDoseModel(storage: storage, loader: doseLoader, reference: $0) }
-                        ),
-                        deletion: deletion, export: export
+                        entry: entryServices(storage: storage, log: eventLog, loader: doseLoader, schedules: scheduledDoses),
+                        deletion: deletion, export: export, question: question,
+                        confirm: { try? scheduledDoses.confirm($0) }
                     )
                         .environment(Self.router)
                         .environment(Self.prefill)
@@ -158,6 +167,54 @@ struct MedataApp: App {
             .preferredColorScheme(.dark)
         }
     }
+
+    /// What the entry sheet writes through, with dosing's part of it: the product names, the
+    /// suggested dose, what a new insulin dose opens with and is saved by, and the insulin sheet
+    /// opening by itself after a new intake (dosing 8.6).
+    private func entryServices(
+        storage: Storage, log: EventLog, loader: DoseContextLoader, schedules: ScheduledDoseStore
+    ) -> EntryServices {
+        let now = Self.now, settings = insulinSettings, question = question
+        let saver = InsulinDoseSaver(schedules: schedules)
+        var services = EntryServices(database: storage.database, log: log, presets: Presets(), now: now)
+        services.product = { settings.read().product(for: $0).raw }
+        services.suggestedDose = { SuggestedDoseModel(storage: storage, loader: loader, reference: $0, now: now) }
+        services.insulinSheet = { prefill in
+            let instant = LocalInstant(now(), in: .current), stored = schedules.all()
+            return try await storage.database.read {
+                try loadInsulinSheetContext($0, loader: loader, prefill: prefill, schedules: stored, now: instant)
+            }
+        }
+        services.saveInsulin = { dose, opening, adjust in
+            if case .ask(let asked) = try await saver.save(dose, opening: opening, adjust: adjust) {
+                question.asked = asked
+            }
+        }
+        services.afterCarbohydrateSave = { event in
+            Task {
+                let instant = LocalInstant(now(), in: .current)
+                let offers = try? await storage.database.read {
+                    try shouldOfferBolus($0, loader: loader, subject: event.id, now: instant)
+                }
+                // The form has already said it holds no work, so the router opens the insulin
+                // mode as the surface closes.
+                if offers == true { Self.router.open(.entry(.insulin)) }
+            }
+        }
+        return services
+    }
+
+    /// The present moment. A Debug build given `MEDATA_NOW`, in seconds since 1970, stays at that
+    /// instant, so a UI test's times of day and scheduled doses do not depend on when it runs.
+    static let now: @Sendable () -> Date = {
+        #if DEBUG
+        if let seconds = ProcessInfo.processInfo.environment["MEDATA_NOW"].flatMap(Double.init) {
+            let fixed = Date(timeIntervalSince1970: seconds)
+            return { fixed }
+        }
+        #endif
+        return { .now }
+    }()
 
     /// Makes the three sources and starts those that are set up. Done at launch, not in a scene,
     /// so each works when the system launches the app in the background (glucose 4.2, 5.3, 6.4).

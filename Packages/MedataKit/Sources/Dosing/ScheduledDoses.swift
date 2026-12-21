@@ -110,14 +110,15 @@ public struct ScheduledDoseStore: Sendable {
     public static let limit = 4
     public static let minutesOfDay = 0...1439
 
-    private let storage: Storage
-    private let log: EventLog
-    private let settings: InsulinSettingsStore
+    // `InsulinDoseSaver` writes through the same log, settings, clock and after-change closure.
+    let storage: Storage
+    let log: EventLog
+    let settings: InsulinSettingsStore
     /// `UserDefaults` is documented as thread-safe but is not declared `Sendable`.
     private nonisolated(unsafe) let defaults: UserDefaults
-    private let now: @Sendable () -> Date
-    private let zone: @Sendable () -> TimeZone
-    private let afterChange: @Sendable () -> Void
+    let now: @Sendable () -> Date
+    let zone: @Sendable () -> TimeZone
+    let afterChange: @Sendable () -> Void
     private let writer = Writer()
 
     /// Stores the two seeded doses, 15 U basal at 07:30 and 19:30, both off, where the key is
@@ -216,6 +217,26 @@ public struct ScheduledDoseStore: Sendable {
         try? markLogged(occurrence)
         afterChange()
         return true
+    }
+
+    /// `Yes` to the question of 11.10: links the dose to the occurrence and marks it logged, where
+    /// the dose still exists and has no link; otherwise nothing is written (11.11).
+    public func confirm(_ question: ScheduleQuestion) throws {
+        let linked = try storage.database.write { db in
+            let free = try Bool.fetchOne(
+                db,
+                sql: """
+                    SELECT EXISTS (SELECT 1 FROM event WHERE id = :id)
+                       AND NOT EXISTS (SELECT 1 FROM insulin_schedule_link WHERE event_id = :id)
+                    """,
+                arguments: ["id": question.dose.uuidString]
+            ) ?? false
+            if free { try link(question.dose, to: question.occurrence, in: db) }
+            return free
+        }
+        guard linked else { return }
+        try? markLogged(question.occurrence)
+        afterChange()
     }
 
     /// The scheduled doses as the export archive takes them (records 12.1): the JSON value in one row.
