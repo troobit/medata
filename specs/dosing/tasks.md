@@ -334,11 +334,11 @@ references:
 
 ## Reminders
 
-- [ ] 15. Reminder plan <!-- id:dszapb5 -->
+- [x] 15. Reminder plan <!-- id:dszapb5 -->
   - Blocked-by: dszapaq (Schedule clock and scheduled-dose store)
   - Stream: 1
   - Requirements: [12.1](requirements.md#12.1), [12.2](requirements.md#12.2), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7)
-  - [ ] 15.1. Write tests for `ReminderPlan.make` <!-- id:dszapb6 -->
+  - [x] 15.1. Write tests for `ReminderPlan.make` <!-- id:dszapb6 -->
     - For every combination of 1 to 4 schedules on and 0 to 12 repeats: the plan never exceeds 64 and covers `min(7, ⌊64 ÷ (schedules on × (repeats + 1))⌋)` days for each schedule.
     - For `k` in `0…repeats` a reminder at `due + k × interval`, kept only after `now` and before the schedule's next due instant.
     - An outstanding occurrence keeps its remaining reminders; one logged early has none; a schedule that is off has none.
@@ -346,17 +346,17 @@ references:
     - Blocked-by: dszapaq (Schedule clock and scheduled-dose store)
     - Stream: 1
     - Requirements: [12.1](requirements.md#12.1), [12.2](requirements.md#12.2), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7)
-  - [ ] 15.2. Implement `ReminderPlan` and `PlannedReminder` <!-- id:dszapb7 -->
+  - [x] 15.2. Implement `ReminderPlan` and `PlannedReminder` <!-- id:dszapb7 -->
     - `Sources/Dosing/Reminders.swift`, pure: the plan is sorted by fire time and cut to the first 64.
     - Blocked-by: dszapb6 (Write tests for `ReminderPlan.make`)
     - Stream: 1
     - Requirements: [12.1](requirements.md#12.1), [12.2](requirements.md#12.2), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7)
 
-- [ ] 16. Reminder scheduler and notification actions <!-- id:dszapb8 -->
+- [x] 16. Reminder scheduler and notification actions <!-- id:dszapb8 -->
   - Blocked-by: dszapaz (Saving a new insulin dose), dszapb5 (Reminder plan)
   - Stream: 1
   - Requirements: [11.5](requirements.md#11.5), [12.1](requirements.md#12.1), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [12.5](requirements.md#12.5), [12.7](requirements.md#12.7), [12.8](requirements.md#12.8)
-  - [ ] 16.1. Write tests for `ReminderScheduler` and `ReminderActions` <!-- id:dszapb9 -->
+  - [x] 16.1. Write tests for `ReminderScheduler` and `ReminderActions` <!-- id:dszapb9 -->
     - Against a fake `NotificationCentre`. `refresh` adds the plan's missing requests, removes pending ones not in it, removes delivered notifications whose occurrence is not outstanding, and leaves the rest.
     - Each request has a title, the default sound, category `scheduledDose` and `userInfo` with the schedule and due day; no body, subtitle, badge or interruption level; its trigger is a non-repeating calendar trigger.
     - `Log` on the outstanding occurrence writes one dose timed at the injected clock and refreshes; on an ended occurrence it writes nothing; when the write throws, the pending set is unchanged.
@@ -366,7 +366,7 @@ references:
     - Blocked-by: dszapaz (Saving a new insulin dose), dszapb5 (Reminder plan)
     - Stream: 1
     - Requirements: [11.5](requirements.md#11.5), [12.1](requirements.md#12.1), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [12.5](requirements.md#12.5), [12.7](requirements.md#12.7), [12.8](requirements.md#12.8)
-  - [ ] 16.2. Implement `ReminderScheduler`, `ReminderActions` and the launch wiring <!-- id:dszapba -->
+  - [x] 16.2. Implement `ReminderScheduler`, `ReminderActions` and the launch wiring <!-- id:dszapba -->
     - `NotificationCentre` is a protocol over the calls of `UNUserNotificationCenter` used, so the module builds and tests on macOS.
     - `MedataApp.init` registers the `scheduledDose` category (`Log` with no foreground option, `Adjust` with it) and sets the notification delegate, so both exist at a background launch.
     - `refresh` runs at every launch, on entering the foreground, and from the after-change closure of `ScheduledDoseStore` and `InsulinDoseSaver`; a change of interval or repeat count reaches it through `InsulinSettingsStore.changes()`.

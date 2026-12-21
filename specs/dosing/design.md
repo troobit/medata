@@ -411,11 +411,25 @@ public struct PlannedReminder: Equatable, Sendable {
     public var schedule: UUID, dueDay: String
 }
 public protocol NotificationCentre: Sendable { /* the calls of UNUserNotificationCenter this design uses */ }
-public struct ReminderScheduler: Sendable {
+public actor ReminderScheduler {
+    public init(schedules: ScheduledDoseStore, centre: any NotificationCentre)
+    public func run() async              // refresh, then again after each `InsulinSettingsStore.changes()`
     public func refresh() async          // plan, then make pending and delivered match it
-    public func requestPermissionIfUndetermined() async -> PermissionState
+    public func requestPermissionIfUndetermined() async -> PermissionState     // refreshes after the answer
+}
+public struct ReminderResponse: Equatable, Sendable {       // read from the action and the notification's request
+    public enum Action: String, Sendable { case log, adjust, open }
+    public let action: Action, schedule: UUID, dueDay: String
+    public static var category: UNNotificationCategory
+}
+public struct ReminderActions: Sendable {
+    public init(schedules: ScheduledDoseStore?, reminders: ReminderScheduler?,       // nil where the database could not be opened
+                adjust: @escaping @MainActor @Sendable (Occurrence?) -> Void, openHome: @escaping @MainActor @Sendable () -> Void)
+    public func handle(_ response: ReminderResponse) async
 }
 ```
+
+Refreshes run one after another, and each reads the schedules as it starts, so the last to run has seen every change. The scheduler reads through a `ScheduledDoseStore` of its own; the app's store has the `afterChange` that calls it.
 
 | Rule | Mechanism | Criteria |
 | --- | --- | --- |
@@ -424,18 +438,19 @@ public struct ReminderScheduler: Sendable {
 | The system's limit | The plan is sorted by fire time and cut to the first 64. Each schedule has at most `repeats + 1` reminders in any 24 hours, so the cut never shortens the `days` of 12.6 | 12.6 |
 | Trigger | `UNCalendarNotificationTrigger` on the date components, not repeating, so each fires on the device's local clock with the app not running | 11.3, 12.6 |
 | Content | Title only (`15 U basal`), default sound, category `scheduledDose`, `userInfo` with the schedule and the due day. No body, badge, subtitle or interruption level | 12.1, 12.7 |
-| Refresh | Pending requests not in the plan are removed and missing ones added. Delivered notifications whose occurrence is not outstanding are removed | 12.3 |
+| Refresh | Pending requests not in the plan are removed and missing ones added; one that holds another title or time under the same identifier is replaced. Delivered notifications whose occurrence is not outstanding are removed | 12.3 |
+| With the app open | The delegate's `willPresent` shows the reminder as at any other time | 12.1 |
 | When | At every launch, foreground or background; on entering the foreground; after any change to a schedule, the interval or the repeat count; after any log | 12.3, 12.6 |
 | Logged early | Its occurrence is not in the plan, so nothing is delivered | 12.1 |
 
 Dosing is the only user of local notifications, so the whole of the system's 64 is its own.
 
-`MedataApp.init` registers the category and sets the notification delegate, so both exist for a background launch. `ReminderActions.handle(_ response:)` resolves the occurrence from the schedule and the due day in the current zone:
+`MedataApp.init` registers the category and sets the notification delegate, `ReminderDelegate`, so both exist for a background launch. `ReminderActions.handle(_:)` resolves the occurrence from the schedule and the due day in the current zone:
 
 | Response | Behaviour | Criteria |
 | --- | --- | --- |
 | `Log` (no foreground option) | `ScheduledDoseStore.log(occurrence, at: now)` in the background launch, then `refresh`. Where the occurrence is not the outstanding one, nothing is written. On a throw nothing is refreshed, so the pending reminders stand | 12.4, 12.5, 11.5 |
-| `Adjust` (foreground option) | Sets `EntryPrefill.insulin = .adjust(occurrence)` and calls `router.open(.entry(.insulin))`, deferred as [platform 6.10](../platform/requirements.md#6.10) says | 12.4, 11.6 |
+| `Adjust` (foreground option) | Sets `EntryPrefill.insulin = .adjust(occurrence)` and calls `router.open(.entry(.insulin))`, deferred as [platform 6.10](../platform/requirements.md#6.10) says. Where the scheduled dose is no longer stored, the sheet opens with no prefill | 12.4, 11.6 |
 | The notification itself | `router.select(.home)` | 12.4 |
 
 Permission is requested by `requestPermissionIfUndetermined` when a scheduled dose is switched on while the state is undetermined (12.8). Insulin settings shows the platform's `PermissionNotice` beside the scheduled doses while the state is denied; schedules, cards and logging do not read the permission (12.9).
@@ -551,7 +566,8 @@ Dosing supplies both to the export as `ExportSetting` rows. It keeps nothing in 
 | A fifth scheduled dose | `add` throws; the page's `Add` is disabled at four. |
 | `InsulinDoseSaver.save` throws | The transaction is rolled back: no event, snapshot or link, and the occurrence stays outstanding. `SaveButton` keeps the sheet open with its values (11.7). |
 | `log` throws from the Home card | As above; the card stays. |
-| `log` throws from a notification, including `Storage.init` failing before first unlock | Nothing is written and the reminders are not refreshed, so the rest are delivered (12.5). |
+| `log` throws from a notification, including `Storage.init` failing before first unlock | Nothing is written and the reminders are not refreshed, so the rest are delivered (12.5). A throw is logged as `event=reminder_log_failed`. |
+| The read of the schedules throws in a refresh | The notifications stay as they are; logged as `event=reminder_read_failed`. |
 | A snapshot names a record deleted while the sheet was open | The dose is saved with no snapshot. |
 | `Log` on a notification whose occurrence has ended | Nothing is written (11.5); the next refresh removes the notification. |
 | The dose-context read throws | `working` becomes nil and no pill is drawn; `Log(category: "dosing")` records `event=dose_read_failed` with no value. |

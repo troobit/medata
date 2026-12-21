@@ -117,4 +117,22 @@ struct ScheduleClockTests {
         // 18:00 UTC is 20:00 there.
         #expect(ScheduleClock.outstanding(dose(), now: now, zone: helsinki)?.due == at(17, 30).instant)
     }
+
+    /// A reminder carries the local day its occurrence was due, and is taken back to it. In Santiago
+    /// the clock skips midnight on 2027-09-05, so that day starts at 01:00.
+    @Test(arguments: ["Europe/Dublin", "America/Santiago", "Pacific/Kiritimati"])
+    func aLocalDayNamesOneOccurrence(name: String) throws {
+        let zone = try #require(TimeZone(identifier: name))
+        for minute in [0, 90, 1439] {
+            let dose = scheduled(0, minute)
+            var due = ScheduleClock.nextDue(after: base, minuteOfDay: minute, zone: zone)
+            for _ in 0..<366 {
+                let day = ScheduleClock.day(of: due, zone: zone)
+                #expect(ScheduleClock.occurrence(of: dose, on: day, zone: zone) == Occurrence(schedule: dose.id, due: due), "\(day)")
+                due = ScheduleClock.nextDue(after: due, minuteOfDay: minute, zone: zone)
+            }
+        }
+        #expect(ScheduleClock.day(of: base, zone: .gmt) == "20270115")
+        #expect(ScheduleClock.occurrence(of: scheduled(7, 30), on: "today", zone: zone) == nil)
+    }
 }

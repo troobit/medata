@@ -8,6 +8,7 @@ import Navigation
 import Platform
 import Records
 import SwiftUI
+import UserNotifications
 import WidgetKit
 import WidgetShared
 
@@ -39,6 +40,10 @@ struct MedataApp: App {
     private let dose: DoseContextLoader?
     /// The scheduled doses and their logging (dosing design, Scheduled doses). Nil when `storage` is.
     private let schedules: ScheduledDoseStore?
+    /// Keeps the notifications the system holds in step with them (dosing design, Reminders). Nil when `storage` is.
+    private let reminders: ReminderScheduler?
+    /// Kept here because the notification centre does not keep it.
+    private let reminderDelegate: ReminderDelegate
     /// What an in-app open of the entry sheet carries, for the pages that open it and the one that takes it.
     private let prefill = EntryPrefill()
     /// The three glucose sources and the `cgm` connection choice (glucose design, Sources). Nil
@@ -81,7 +86,12 @@ struct MedataApp: App {
             // Files a deletion could not remove, or did not reach before the app stopped (records 10.9).
             let sweep = FileSweep(storage: storage, log: eventLog, artefacts: artefacts)
             Task.detached(priority: .utility) { await sweep.run() }
-            let schedules = ScheduledDoseStore(storage: storage, log: eventLog, now: Self.now)
+            // It reads through a store of its own, since the app's announces its changes to it.
+            let reminders = ReminderScheduler(
+                schedules: ScheduledDoseStore(storage: storage, log: eventLog, now: Self.now), centre: UNUserNotificationCenter.current()
+            )
+            self.reminders = reminders
+            let schedules = ScheduledDoseStore(storage: storage, log: eventLog, now: Self.now, afterChange: { Task { await reminders.refresh() } })
             self.schedules = schedules
             let export = ExportArchive(storage: storage, artefacts: artefacts, settings: {
                 Presets().exportSettings() + GlucoseSettings(defaults: .standard).exportSettings() + InsulinSettingsStore().exportSettings()
@@ -112,6 +122,7 @@ struct MedataApp: App {
             glucose = nil
             dose = nil
             schedules = nil
+            reminders = nil
             sources = nil
         }
 
@@ -121,6 +132,12 @@ struct MedataApp: App {
 
         let router = Self.router
         AppDependencyManager.shared.add(dependency: router)
+        // Registered whether or not the database opened: before the first unlock after a restart it
+        // does not, and `Log` then writes nothing and leaves the reminders to come (dosing 12.5).
+        reminderDelegate = ReminderDelegate(actions: ReminderActions(schedules: schedules, reminders: reminders, prefill: prefill, router: router))
+        reminderDelegate.register()
+        // At every launch, one in the background included (dosing 12.6).
+        if let reminders { Task { await reminders.run() } }
         #if DEBUG
         if let schedules { DebugSources.adjustIfAsked(schedules, now: Self.now(), prefill: prefill, router: router) }
         #endif
@@ -129,7 +146,7 @@ struct MedataApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let storage, let eventLog, let deletion, let export, let glucose, let dose, let schedules, let sources {
+                if let storage, let eventLog, let deletion, let export, let glucose, let dose, let schedules, let reminders, let sources {
                     RootTabs(
                         entry: EntryServices(
                             database: storage.database, log: eventLog, presets: Presets(), dose: dose, schedules: schedules, now: Self.now,
@@ -143,9 +160,11 @@ struct MedataApp: App {
                         .environment(glucose)
                         .environment(sources)
                         .onChange(of: scenePhase) { _, phase in
-                            // Every app open reads what each source's schedule allows (glucose design, Schedules).
+                            // Every app open reads what each source's schedule allows (glucose design,
+                            // Schedules), and plans the reminders of the days ahead (dosing 12.6).
                             guard phase == .active else { return }
                             Task { await sources.sceneBecameActive() }
+                            Task { await reminders.refresh() }
                         }
                         .onOpenURL { url in
                             // A link only opens its destination; it writes nothing (6.9). Unknown links are dropped.

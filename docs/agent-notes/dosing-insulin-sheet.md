@@ -41,7 +41,7 @@ How `specs/dosing/tasks.md` tasks 12–14 (phase `Insulin sheet`) are built, and
 
 - `MEDATA_NOW=2026-08-25T17:30`: the app's clock starts there, local time, and runs on. The entry form's date picker is still limited by the real clock.
 - `MEDATA_SCHEDULES`: the JSON of `dosing.schedules`, e.g. `[{"id":"<uuid>","minuteOfDay":1170,"units":15,"kind":"basal","isOn":true}]`. With no `effectiveFrom` (milliseconds) the dose has been on from always, so yesterday's is outstanding and a dose saved early logs that one with no question.
-- `MEDATA_ADJUST`: opens the insulin sheet at launch as `Adjust` does, for the scheduled dose that is due. Home's card and the notification will do this.
+- `MEDATA_ADJUST`: opens the insulin sheet at launch as `Adjust` does, for the scheduled dose that is due, with no notification to tap.
 - `MEDATA_SEED=insulin`: a 7 U bolus 8 hours ago, a 20 U basal dose 22 hours ago and a `bgl` of 12.4 five minutes ago.
 - A target or sensitivity outside its range in `MEDATA_INSULIN_SETTINGS` is read as not set, and the correction then has no pill.
 
@@ -49,4 +49,5 @@ How `specs/dosing/tasks.md` tasks 12–14 (phase `Insulin sheet`) are built, and
 
 - `InsulinSheetTests` (UI) shares `AppDatabase` with `DosePillTests`: a second connection that counts rows and reads `PRAGMA data_version`. The line beneath the value is `staticTexts["EntrySource"]`.
 - To backdate an entry in a UI test, tap the time in `datePickers["EntryTime"]`, turn `pickerWheels.firstMatch` (the hour), and tap the empty right end of the navigation bar to close the wheel (its title is the mode menu).
+- `testABackdatedIntakeOpensNothing` fails about two runs in three, on a quiet machine too. The wheel turns from 17 to 15 and rests on 15, but `EntryTime` keeps 16:30 and the intake is stored at 16:30: the form gets the hour the wheel passed and not the one it stopped on. The control still reads 16:30 five seconds later, so waiting does not help, and holding the picker's upper limit (`...Date.now` in `EntryTimeRow`) still does not stop it. Not solved, and not known whether a finger on the wheel can do the same.
 - `EntryFixture` has a clock the store's `@Sendable` closures can read, held in a `Mutex`.

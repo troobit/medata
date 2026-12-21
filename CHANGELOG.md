@@ -4,6 +4,9 @@
 
 ### Added
 
+- Reminders for scheduled doses: a local notification at the due time and at each interval after it, `15 U basal` and a sound, until the dose is logged, its repeats are used up or it next comes due. They come with the app not running, for up to 7 days after it was last opened, within the system's 64. No page switches a scheduled dose on yet (dosing 12.1, 12.2, 12.6, 12.7).
+- `Log` on a reminder writes the dose at that moment without opening the app and removes the occurrence's other reminders. Where the write fails, the ones still to come are delivered. `Adjust` opens the insulin form on the scheduled dose, and tapping the notification shows Home (dosing 11.5, 12.3–12.5).
+- `ReminderPlan`, which works out the reminders from the schedules and the clock alone, and `ReminderScheduler`, which keeps the system's notifications in step with it: at each launch, each time the app is opened, and after each change to a scheduled dose, a log or an insulin setting. It also asks for permission to notify, only where that has not been answered (dosing 12.3, 12.6, 12.8).
 - The insulin form opens on a suggested value and names its source beneath it: a scheduled dose being adjusted, the meal of a `no bolus recorded` line, the food of the last 45 minutes, a correction, the last dose of that kind, or 5 U. One tap saves it. Changing the kind chooses again until the value is changed (dosing 7.12, 8.1–8.5).
 - The insulin form opens by itself after a new intake is saved, by amount or by preset, where it suggests 1 U or more. Closing it writes nothing (dosing 8.6).
 - The correction's suggested dose beside the units of a new bolus, with its working on a tap (dosing 6.1).

@@ -71,6 +71,21 @@ public enum ScheduleClock {
         doses.first { $0.id == occurrence.schedule && outstanding($0, now: now, zone: zone) == occurrence }
     }
 
+    /// The local day an occurrence is due on, as `20270115`.
+    static func day(of due: Date, zone: TimeZone) -> String {
+        dayFormat(zone).format(due)
+    }
+
+    /// The dose's occurrence on a local day, as `day(of:zone:)` gives it. Nil for text that is no day.
+    static func occurrence(of dose: ScheduledDose, on day: String, zone: TimeZone) -> Occurrence? {
+        guard let start = try? dayFormat(zone).parse(day) else { return nil }
+        return Occurrence(schedule: dose.id, due: due(dose.minuteOfDay, daysFrom: start, 0, zone))
+    }
+
+    private static func dayFormat(_ zone: TimeZone) -> Date.ISO8601FormatStyle {
+        Date.ISO8601FormatStyle(dateSeparator: .omitted, timeZone: zone).year().month().day()
+    }
+
     /// The instant a time of day falls on, `days` after the local day `instant` is on.
     private static func due(_ minuteOfDay: Int, daysFrom instant: Date, _ days: Int, _ zone: TimeZone) -> Date {
         var calendar = Calendar(identifier: .gregorian)
