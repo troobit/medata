@@ -14,6 +14,8 @@ let package = Package(
         .library(name: "Navigation", targets: ["Navigation"]),
         .library(name: "Launchers", targets: ["Launchers"]),
         .library(name: "WidgetShared", targets: ["WidgetShared"]),
+        .library(name: "LibreLinkUp", targets: ["LibreLinkUp"]),
+        .library(name: "Glucose", targets: ["Glucose"]),
         .library(name: "MedataKit", targets: ["MedataKit"]),
     ],
     dependencies: [
@@ -26,10 +28,17 @@ let package = Package(
         .target(name: "Navigation"),
         .target(name: "Launchers", dependencies: ["Navigation"]),
         .target(name: "WidgetShared"),
+        .target(name: "LibreLinkUp", dependencies: ["Platform", "WidgetShared"]),
+        // A second process for the request gate's test; no product, so nothing links it.
+        .executableTarget(name: "GateClaimHelper", dependencies: ["LibreLinkUp"]),
+        .target(
+            name: "Glucose",
+            dependencies: ["Platform", "Records", "WidgetShared", "LibreLinkUp", .product(name: "GRDB", package: "GRDB.swift")]
+        ),
         .target(
             name: "MedataKit",
             dependencies: [
-                "Platform", "Records", "Tokens", "Navigation", "Launchers", "WidgetShared",
+                "Platform", "Records", "Tokens", "Navigation", "Launchers", "WidgetShared", "LibreLinkUp", "Glucose",
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
@@ -39,6 +48,8 @@ let package = Package(
         .testTarget(name: "NavigationTests", dependencies: ["Navigation"]),
         .testTarget(name: "LaunchersTests", dependencies: ["Launchers", "Navigation"]),
         .testTarget(name: "WidgetSharedTests", dependencies: ["WidgetShared"]),
+        .testTarget(name: "LibreLinkUpTests", dependencies: ["LibreLinkUp", "Platform", "WidgetShared", "GateClaimHelper"]),
+        .testTarget(name: "GlucoseTests", dependencies: ["Glucose", "MedataKit", "Platform", "Records", "WidgetShared", "LibreLinkUp"]),
         .testTarget(name: "MedataKitTests", dependencies: ["MedataKit"]),
     ],
     swiftLanguageModes: [.v6]

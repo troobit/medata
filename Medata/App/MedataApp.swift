@@ -1,10 +1,14 @@
 import AppIntents
 import Foundation
+import Glucose
+import LibreLinkUp
 import MedataKit
 import Navigation
 import Platform
 import Records
 import SwiftUI
+import WidgetKit
+import WidgetShared
 
 @main
 struct MedataApp: App {
@@ -26,11 +30,21 @@ struct MedataApp: App {
     private let deletion: RecordDeletion?
     /// Builds the export archive (records design, Export). Nil when `storage` is.
     private let export: ExportArchive?
+    /// Current glucose, the glucose settings and the snapshot the widgets read (glucose design,
+    /// Glucose service). Nil when `storage` is.
+    private let glucose: GlucoseService?
+    /// The three glucose sources and the `cgm` connection choice (glucose design, Sources). Nil
+    /// when `storage` is, so no source is started without a database.
+    private let sources: GlucoseSources?
+    @Environment(\.scenePhase) private var scenePhase
 
     /// Everything is created here, not in a scene, so it exists for background launches.
     init() {
         let log = Log(category: "app")
         Self.resetDefaultsIfAsked()
+        #if DEBUG
+        DebugSources.storeSettingsIfAsked()
+        #endif
         let developerMode = DeveloperMode()
         log.launch(stubModels: Self.stubModels, developerMode: developerMode.isOn)
 
@@ -59,14 +73,37 @@ struct MedataApp: App {
             // Files a deletion could not remove, or did not reach before the app stopped (records 10.9).
             let sweep = FileSweep(storage: storage, log: eventLog, artefacts: artefacts)
             Task.detached(priority: .utility) { await sweep.run() }
-            let export = ExportArchive(storage: storage, artefacts: artefacts, settings: { Presets().exportSettings() })
+            let export = ExportArchive(storage: storage, artefacts: artefacts, settings: {
+                Presets().exportSettings() + GlucoseSettings(defaults: .standard).exportSettings()
+            })
             // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
             export.sweep()
             self.export = export
+            // Made here, so the snapshot is published when a reading is stored with no scene (glucose 11.2).
+            var container = SharedContainer.glucose ?? directory.appending(path: "glucose", directoryHint: .isDirectory)
+            #if DEBUG
+            // A launch given its own data directory keeps its snapshot and request gate there too,
+            // so one UI test's requests do not close the gate for the next.
+            if ProcessInfo.processInfo.environment["MEDATA_DIRECTORY"] != nil {
+                container = directory.appending(path: "glucose", directoryHint: .isDirectory)
+            }
+            #endif
+            let glucose = GlucoseService(
+                storage: storage, eventLog: eventLog, defaults: .standard, container: container,
+                reloadWidgets: { WidgetCenter.shared.reloadAllTimelines() }
+            )
+            self.glucose = glucose
+            sources = Self.startSources(storage: storage, eventLog: eventLog, glucose: glucose, container: container)
         } else {
             deletion = nil
             export = nil
+            glucose = nil
+            sources = nil
         }
+
+        // Registered whether or not the database opened; with no sources the task does nothing (glucose 5.3).
+        let sources = sources
+        GlucoseRefresh.register { await sources?.refreshInBackground() }
 
         let router = Self.router
         AppDependencyManager.shared.add(dependency: router)
@@ -75,13 +112,20 @@ struct MedataApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let storage, let eventLog, let deletion, let export {
+                if let storage, let eventLog, let deletion, let export, let glucose, let sources {
                     RootTabs(
                         entry: EntryServices(database: storage.database, log: eventLog, presets: Presets()), deletion: deletion,
                         export: export
                     )
                         .environment(Self.router)
                         .environment(developerMode)
+                        .environment(glucose)
+                        .environment(sources)
+                        .onChange(of: scenePhase) { _, phase in
+                            // Every app open reads what each source's schedule allows (glucose design, Schedules).
+                            guard phase == .active else { return }
+                            Task { await sources.sceneBecameActive() }
+                        }
                         .onOpenURL { url in
                             // A link only opens its destination; it writes nothing (6.9). Unknown links are dropped.
                             if let destination = Destination(url: url) {
@@ -94,6 +138,48 @@ struct MedataApp: App {
             }
             .preferredColorScheme(.dark)
         }
+    }
+
+    /// Makes the three sources and starts those that are set up. Done at launch, not in a scene,
+    /// so each works when the system launches the app in the background (glucose 4.2, 5.3, 6.4).
+    private static func startSources(storage: Storage, eventLog: EventLog, glucose: GlucoseService, container: URL) -> GlucoseSources {
+        let ingestor = GlucoseIngestor(storage: storage, eventLog: eventLog)
+        var health: any HealthStore = HealthKitStore()
+        var client = LibreLinkUpClient()
+        var credentials: any CredentialStore = Credentials()
+        var decoder: any SensorDecoder = PendingSensorDecoder()
+        let bluetooth = BluetoothSensorLink()
+        var link: any SensorLink = bluetooth
+        var real = true
+        #if DEBUG
+        if let fakes = DebugSources() {
+            (health, client, credentials, decoder, link, real) = (fakes.health, fakes.client, fakes.credentials, fakes.decoder, fakes.link, false)
+        }
+        #endif
+        let libreLinkUp = LibreLinkUpSource(
+            ingestor: ingestor, client: client, container: container, credentials: credentials, scheduler: GlucoseRefresh(), defaults: .standard
+        )
+        // A launch the system makes for the sensor has to find the central before launch finishes.
+        // Otherwise the central waits for the first search or connection, which is when the
+        // system asks for Bluetooth access.
+        if real, glucose.settings.cgmConnection == .sensor, SensorSource.isPaired(in: .standard) {
+            bluetooth.createCentral()
+        }
+        let sources = GlucoseSources(
+            appleHealth: AppleHealthSource(ingestor: ingestor, health: health, defaults: .standard),
+            libreLinkUp: libreLinkUp,
+            sensor: SensorSource(ingestor: ingestor, link: link, decoder: decoder, credentials: credentials, defaults: .standard),
+            ingestor: ingestor, service: glucose, defaults: .standard
+        )
+        sources.launch()
+        // Samples added while the phone was locked are read once it is unlocked (glucose 4.3).
+        let appleHealth = sources.appleHealth
+        Task {
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.protectedDataDidBecomeAvailableNotification).map({ _ in }) {
+                await appleHealth.protectedDataBecameAvailable()
+            }
+        }
+        return sources
     }
 
     /// `Application Support/Medata/`. A Debug build takes another from `MEDATA_DIRECTORY`, so the

@@ -4,15 +4,35 @@ import Security
 /// A credential Medata keeps. Each spec that needs one adds its case and the account name it is
 /// stored under (glucose, estimation).
 public enum CredentialKey: Sendable {
+    /// What is kept from pairing the sensor (glucose design, Sensor).
+    case sensorPairing
+    /// The LibreLinkUp account's email and password, and the session a sign-in gave (glucose design, LibreLinkUp).
+    case libreLinkUpEmail, libreLinkUpPassword, libreLinkUpSession
+
     var account: String {
-        switch self {}
+        switch self {
+        case .sensorPairing: "sensorPairing"
+        case .libreLinkUpEmail: "libreLinkUpEmail"
+        case .libreLinkUpPassword: "libreLinkUpPassword"
+        case .libreLinkUpSession: "libreLinkUpSession"
+        }
     }
+}
+
+/// Where secrets are kept, as the code that uses them sees it. `Credentials` is the one conformer
+/// in the app; tests of that code pass one that holds them in memory, since the Keychain needs the
+/// app's entitlements.
+public protocol CredentialStore: Sendable {
+    func set(_ secret: String, for key: CredentialKey) throws
+    /// Nil when nothing is stored for `key`. Throws when the store cannot be read.
+    func get(_ key: CredentialKey) throws -> String?
+    func delete(_ key: CredentialKey) throws
 }
 
 /// The only place a secret is persisted (platform 3.1): Keychain generic passwords in the access
 /// group shared with the widgets, readable after the first unlock following a restart (3.2) and
 /// never restored onto another device (3.3).
-public struct Credentials: Sendable {
+public struct Credentials: CredentialStore {
     /// `$(AppIdentifierPrefix)rtob.MeData.shared` in `Config/Medata.entitlements`.
     static let accessGroup = "6G974YC4Z2.rtob.MeData.shared"
     static let service = "rtob.MeData"
@@ -32,7 +52,7 @@ public struct Credentials: Sendable {
         try delete(account: key.account)
     }
 
-    // MARK: - By account name, for tests while `CredentialKey` has no case
+    // MARK: - By account name
 
     func set(_ secret: String, account: String) throws {
         let data = Data(secret.utf8)

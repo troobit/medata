@@ -38,7 +38,7 @@ final class GraphModel {
     }
 
     /// Glucose's target range; nil while the app has none to give.
-    let target: ClosedRange<Double>?
+    private(set) var target: ClosedRange<Double>?
 
     private var calendar: Calendar
     /// The read asked for last. An earlier one still running is not shown.
@@ -118,7 +118,14 @@ final class GraphModel {
         }
     }
 
-    /// Waits for the read a change of period or of axis asked for.
+    /// The series carry the target range, so a new one builds them again (glucose 9.2).
+    func setTarget(_ target: ClosedRange<Double>?) {
+        guard target != self.target else { return }
+        self.target = target
+        reloadSoon()
+    }
+
+    /// Waits for the read a change of period, of axis or of target range asked for.
     func settled() async {
         await pending?.value
     }

@@ -1,8 +1,10 @@
+import Glucose
 import MedataKit
 import Navigation
 import Records
 import SwiftUI
 import Tokens
+import WidgetShared
 
 /// Records (records 9): one timeline of everything recorded, newest first, with `cgm` readings
 /// collapsed into runs and a filter by type. The list is `TimelineList`. It is also where records
@@ -14,6 +16,8 @@ struct RecordsPage: View {
     let services: EntryServices
 
     @Environment(AppRouter.self) private var router
+    /// The target range a glucose row's status colour is worked out against.
+    @Environment(GlucoseService.self) private var glucose
     @State private var model: RecordsModel
     /// The meals whose detail is pushed, by event identity.
     @State private var meals: [UUID] = []
@@ -73,7 +77,7 @@ struct RecordsPage: View {
                 // A single record's row is deleted from its swipe with no confirmation (10.1).
                 delete: model.isSelecting ? nil : { delete($0.scope) }
             ) { row in
-                TimelineRowView(row: row, model: model, edit: edit, open: { meals.append($0) })
+                TimelineRowView(row: row, model: model, glucose: glucose, edit: edit, open: { meals.append($0) })
             }
             .ignoresSafeArea()
         }
@@ -181,6 +185,9 @@ private struct TimelineRowView: View {
     let row: TimelineRow
     /// Read in `body`, so a row follows `Select` and its own mark without the list being rebuilt.
     let model: RecordsModel
+    /// Read in `body` too, so a changed target range recolours the row (glucose 9.2). A row is
+    /// given it because a hosted cell does not inherit the environment.
+    let glucose: GlucoseService
     let edit: (Record) -> Void
     /// Pushes the detail of the meal with this identity.
     let open: (UUID) -> Void
@@ -235,11 +242,11 @@ private struct TimelineRowView: View {
         case .record(let event):
             RecordRow(event)
         case .reading(let reading, let inRun):
-            // Glucose's value in its status colour replaces this text once glucose is built (9.9).
-            RecordRow(
-                symbol: RecordSymbol(readingKind: reading.kind), line: EventText.valueLine(reading),
-                time: EventText.dateTime(reading.time)
-            )
+            // The value is the shared element in its status colour (9.9).
+            let line = EventText.valueLine(reading)
+            RecordRow(symbol: RecordSymbol(readingKind: reading.kind), note: line.note, time: EventText.dateTime(reading.time)) {
+                GlucoseValueText(line.value, status: GlucoseRules.status(reading.value, in: glucose.settings.target))
+            }
             .padding(.leading, inRun ? Spacing.l : 0)
         case .run(let run):
             RecordRow(

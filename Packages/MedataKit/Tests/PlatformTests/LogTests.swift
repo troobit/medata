@@ -34,6 +34,11 @@ struct LogTests {
         #expect(Log.line("dose_read_failed", []) == "event=dose_read_failed")
     }
 
+    @Test func aLineAsAValueRendersAsTheSameLine() {
+        #expect(LogLine("ingest", .code("sensor"), .count(2), .ms(40)).rendered == "event=ingest code=sensor count=2 ms=40")
+        #expect(LogLine("sensor_connected").rendered == "event=sensor_connected")
+    }
+
     @Test func theLaunchLineCarriesTheStampConfigurationModelSourceAndDeveloperMode() {
         let line = Log.launchLine(stamp: "1237df8-dirty-20261217-093000", configuration: "Debug", stubModels: true, developerMode: false)
         #expect(line == "event=launch stamp=1237df8-dirty-20261217-093000 configuration=Debug model_source=stub developer_mode=false")

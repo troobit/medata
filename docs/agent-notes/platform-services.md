@@ -35,18 +35,19 @@ How `specs/platform/tasks.md` tasks 9–14 are built, and what is not obvious fr
 ## Credentials
 
 - Generic passwords, service `rtob.MeData`, access group `6G974YC4Z2.rtob.MeData.shared` (what `$(AppIdentifierPrefix)rtob.MeData.shared` in `Config/Medata.entitlements` resolves to; check with `plutil -p` on `Medata.app-Simulated.xcent` in DerivedData), `afterFirstUnlockThisDeviceOnly`, not synchronisable, `kSecUseDataProtectionKeychain`. Every call uses the same base query; `set` adds and falls back to update on `errSecDuplicateItem`.
-- `CredentialKey` has no case, so the compiler warns `will never be executed` on the three public methods (a function with an uninhabited parameter has an unreachable body). The warnings go when the first case is added, with no change to those bodies.
+- `CredentialKey` has one case, `sensorPairing` (glucose). Code that keeps a secret takes `any CredentialStore`, the protocol `Credentials` conforms to, so package tests can pass a store in memory; the Keychain itself is tested in `MedataTests/CredentialsTests` by account name.
 - The package test checks the query only: on macOS the data-protection keychain needs entitlements a `swift test` binary lacks. Set, get, overwrite and delete run in `MedataTests`, hosted by the app, through the internal account-name methods (`@testable import Platform` works for the package in Debug).
 
 ## Log
 
 - Lines are `event=<event> key=value …`, logged with `privacy: .public` under subsystem `rtob.MeData`. `LogField` renders as `id=`, `count=`, `ms=`, `flag=true|false`, `code=`.
 - The launch line has named keys (`stamp=`, `configuration=`, `model_source=stub|model`, `developer_mode=`), so it has its own method, `Log.launch(stubModels:developerMode:)`, rather than four unlabelled `code=`/`flag=` fields. `LogField` stays the closed five-case set.
-- Other specs' task lists name log keys `LogField` cannot produce (dosing: `pending=`, `delivered_removed=`, `action=`, `written=`; glucose: several counts in one line). Those specs will need a labelled field or their own lines.
+- `LogLine` is a line as a value, an event and `LogField`s, with `rendered`; `Log.info(_ line:)` writes one. A module that wants its lines tested builds them as `LogLine`s, as glucose does (`glucose-logging.md`).
+- Other specs' task lists name log keys `LogField` cannot produce (dosing: `pending=`, `delivered_removed=`, `action=`, `written=`). Those specs will need a labelled field or their own lines. Glucose puts several counts in one line and tells them apart by position.
 
 ## Start-up (`Medata/App/MedataApp.swift`)
 
-- `init` logs the launch line, opens `Storage` with `Schema.all`, and creates the one `EventLog` (nil when `storage` is), `ArtefactStore` and `DeveloperMode`, so all exist on a background launch with no scene. If `Storage` throws, `storage` is nil, the error's domain and code are logged as `event=storage_open_failed`, and the window shows only `Medata's data could not be opened.`
+- `init` logs the launch line, opens `Storage` with `Schema.all`, and creates the one `EventLog` (nil when `storage` is), `ArtefactStore`, `DeveloperMode` and the `GlucoseService` (`glucose-rules-ingestion.md`), so all exist on a background launch with no scene. If `Storage` throws, `storage` is nil, the error's domain and code are logged as `event=storage_open_failed`, and the window shows only `Medata's data could not be opened.`
 - `Storage` is opened once per process; nothing tries again. A process launched in the background before the first unlock after a restart keeps `storage` nil, and if the user then brings that same process to the foreground, it shows the failure screen until the app is relaunched. No background launch exists yet. The spec that adds the first one (glucose) needs to decide whether to open `Storage` again later.
 - In a Debug build `MEDATA_RESET_DEFAULTS` in the launch environment removes the app's `UserDefaults` persistent domain before `DeveloperMode` is made, as on a first launch.
 - In a Debug build `MEDATA_DIRECTORY` in the launch environment replaces the data directory; `StartupTests` sets it to `/dev/null/Medata`, under which nothing can be created.

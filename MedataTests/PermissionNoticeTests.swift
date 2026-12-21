@@ -25,6 +25,13 @@ struct PermissionNoticeTests {
         }
     }
 
+    /// Apple Health words what it has not received (glucose 4.4); the line still claims nothing.
+    @Test func aFeatureCanWordWhatItHasNotReceived() {
+        let notice = PermissionNotice.notice(for: .undetermined, receivedData: false, deniedLine: "", noDataLine: "No readings received")
+
+        #expect(notice == PermissionNotice.Notice(line: "No readings received", opensSettings: false))
+    }
+
     @Test(arguments: [(PermissionState.granted, false), (.granted, true), (.undetermined, true)])
     func showsNothingOtherwise(state: PermissionState, receivedData: Bool) {
         #expect(PermissionNotice.notice(for: state, receivedData: receivedData, deniedLine: "Camera access denied") == nil)

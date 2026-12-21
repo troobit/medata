@@ -104,7 +104,7 @@ final class ExportArchiveTests {
         let root = try unzip(url)
 
         let tables = try sqlite3(root, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
-        #expect(tables.split(separator: "\n") == ["event", "exported_setting", "reading"])
+        #expect(tables.split(separator: "\n") == ["event", "exported_setting", "glucose_reading", "reading"])
         var everything = try Data(contentsOf: url)
         for file in try files(under: root) {
             everything += try Data(contentsOf: root.appending(path: file))

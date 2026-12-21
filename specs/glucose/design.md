@@ -19,7 +19,7 @@ The LibreLinkUp client is the platform's `LibreLinkUp` module, so that the widge
 | `Glucose` | Schema, ingestor, the source protocol and the three sources, source selection, settings, the glucose service that derives and publishes | `Platform`, `Records`, `WidgetShared`, `LibreLinkUp` | app |
 
 - `WidgetShared` imports Foundation only. Its tests need no database, network or simulator.
-- The widget extension links `Platform` for `Credentials` and `Log` only. It never constructs `Storage`.
+- The widget extension links `Platform` for `Credentials` and `Log` only, and `Tokens` for the status colours. It never constructs `Storage`.
 - Network requests are made only in `LibreLinkUp`. `Glucose` itself imports no networking API.
 - `HealthKit` and `CoreBluetooth` are imported only in `Glucose`, each in one file, behind a protocol so the rest compiles and tests on macOS.
 
@@ -34,7 +34,7 @@ The LibreLinkUp client is the platform's `LibreLinkUp` module, so that the widge
 | `Sources/LibreLinkUp/LibreLinkUpClient.swift` | Requests, response decoding, `LibreLinkUpError` |
 | `Sources/LibreLinkUp/LibreLinkUpSession.swift` | Session stored in `Credentials` |
 | `Sources/LibreLinkUp/RequestGate.swift` | The shared request limit |
-| `Sources/LibreLinkUp/LibreLinkUpFetcher.swift` | Gate, then client, then points; used by app and widget |
+| `Sources/LibreLinkUp/LibreLinkUpFetcher.swift` | Session, then gate, then client, then points; used by app and widget |
 | `Sources/LibreLinkUp/WidgetFetchedStore.swift` | The widget-fetched file |
 | `Sources/Glucose/GlucoseSchema.swift` | Table creation |
 | `Sources/Glucose/GlucoseIngestor.swift` | `Delivery`, `ingest` |
@@ -70,7 +70,7 @@ widget fetch ─► widget-fetched file ───┘ (drained by the app)       
 | Widget timeline reload | — | Fetch if selected and the gate is open (11.5) | — |
 | Protected data becomes available | Anchored read (4.3) | — | — |
 
-LibreLinkUp and the sensor run only while selected as the `cgm` connection (3.1, 5.8). `MedataApp.init` creates `GlucoseService` and `GlucoseSources` and registers the background task, so all three sources work on a background launch with no scene.
+LibreLinkUp and the sensor run only while selected as the `cgm` connection (3.1, 5.8). `MedataApp.init` creates `GlucoseService` and `GlucoseSources` and registers the background task, so all three sources work on a background launch with no scene. The task is registered on every launch, one that could not open the database included, where it does nothing. It waits for the launch's start, and LibreLinkUp runs one cycle at a time, so the task ends after any fetch in flight rather than while it runs.
 
 ## Components and Interfaces
 
@@ -147,7 +147,7 @@ public struct GlucoseIngestor: Sendable {
 | 2 | For `libreLinkUp` and `sensor`: if `exempt_next_delivery` is clear, drop every reading timed at or before `cgm_delivered_through`. Dropped readings are not compared with stored ones. | 7.1, 7.2 |
 | 3 | Sort by time. For each `cgm` reading, look for a stored `cgm` reading whose minute (the rule above) is the same, by a read of `reading_kind_time` over the two minutes either side. If there is one, refuse the new reading; if the stored value differs by more than 3 tenths, mark the stored one disputed, with a `glucose_reading` row. Otherwise insert the reading through `Records`. A second reading for one minute inside the same delivery meets the first as a stored one. | 2.1, 2.2, 2.3, 1.4 |
 | 4 | For each `bgl` reading from Apple Health: skip it if a `glucose_reading` row holds its `health_sample_id`; otherwise insert the reading and a row with that identifier. | 2.4, 2.5 |
-| 5 | For `libreLinkUp` and `sensor`: set `cgm_delivered_through` to the latest reading time in the delivery as it arrived, before step 2, if later than the stored one; clear `exempt_next_delivery`. | 7.1, 7.2 |
+| 5 | For `libreLinkUp` and `sensor`: set `cgm_delivered_through` to the latest reading time in the delivery as it arrived, before step 2, if later than the stored one; clear `exempt_next_delivery`. A delivery with no reading changes neither ([Q23](decision_log.md)). | 7.1, 7.2 |
 | 6 | For `appleHealth`: store `healthAnchor` and upsert `healthWriters`. | 4.2, 4.5 |
 
 - The ingestor only inserts readings and marks one disputed in its own table. It has no update or delete of a reading (1.4).
@@ -185,6 +185,8 @@ public struct SourceStatus: Sendable, Equatable {
     public private(set) var cgmConnection: CgmConnection          // .sensor | .libreLinkUp
     public func select(_ connection: CgmConnection) async         // user only (5.8)
     public func sceneBecameActive() async
+    public func launch()                        // start at launch, in a task the background task waits for
+    public func refreshInBackground() async     // the background refresh task's work (5.3)
     public let appleHealth: AppleHealthSource
     public let libreLinkUp: LibreLinkUpSource
     public let sensor: SensorSource
@@ -255,7 +257,7 @@ Every request carries the fixed headers `product`, `version` and, when signed in
 | Flow | Design | Criteria |
 | --- | --- | --- |
 | Connect | Sign in, then `connections`. Only when both succeed are the email, password and session stored and the state set to `working`; on any failure nothing is stored and the sheet shows the failure. This sequence is the request of 5.1 and makes no readings request. Connecting clears slow mode and sets `exempt_next_delivery`. | 5.1, 5.2, 5.5, 7.2 |
-| Fetch | `LibreLinkUpFetcher.fetch()`: claim the gate; if refused, return. Read the session; request `graph`; return the points. The app passes them to `ingest` as one delivery. | 5.3, 5.4 |
+| Fetch | `LibreLinkUpFetcher.fetch()`: read the session; with none, or a sign-in needed, return. Claim the gate; if refused, return. Request `graph`; return the points ([Q26](decision_log.md)). The app passes them to `ingest` as one delivery. | 5.3, 5.4 |
 | Forced sign-in | A 401 on `graph` is recorded in the gate. The app then signs in again with the stored email and password and stores the session; the readings are requested at the next gate opening, not at once. If that sign-in is rejected: delete the session, state `signInRejected`, no further fetch until the user connects again. | 5.4, 5.5, 5.7 |
 | Failure | The stored readings are untouched. The status keeps `lastSuccessAt` and takes the failure. The next scheduled fetch tries again. | 5.6 |
 | Not selected | `stop()` cancels the foreground task and the background task request; the session and credentials stay; state `notSelected`. | 5.8 |
@@ -272,7 +274,7 @@ public struct RequestGate: Sendable {
 }
 ```
 
-- State is one file, `gate.json`: `lastRequestAt`, `interval` (300 s, or 900 s in slow mode) and the times of forced sign-ins in the last hour.
+- State is one file, `gate.json`: `lastRequestAt`, `interval` (300 s, or 900 s in slow mode) and the times of forced sign-ins in the last hour, and whether a sign-in is needed. `recordForcedSignIn` sets that; the app clears it when it has stored a new session, and `reset` clears it. While it is set, `LibreLinkUpFetcher` sends nothing and claims no slot, and the app signs in at its next cycle before it fetches, so one refused session is one forced sign-in whoever received the 401 (5.5, [Q27](decision_log.md)).
 - `claim` takes an exclusive `flock` on `gate.lock`, reads the state, refuses if `now < lastRequestAt + interval` or if `lastRequestAt` is in the future, otherwise writes `lastRequestAt = now` and releases the lock. The lock is held for that read and write only, never across a request. The app and the widget extension call the same function on the same file, so their requests count together (5.4, 11.5).
 - A slot is spent when it is claimed, whether or not the request then succeeds.
 - `recordTooFrequent`, and the second `recordForcedSignIn` inside an hour, set `interval` to 900 s. Only `reset` returns it to 300 s (5.5).
@@ -321,7 +323,7 @@ enum SensorReadFailure: Error, Sendable { case unrecognised, refused }
 
 | Element | Design | Criteria |
 | --- | --- | --- |
-| Pairing | `startPairing()` requests Bluetooth access by creating the central, then scans with no service filter. Each peripheral whose announced name matches the sensor's is published as a `FoundSensor` under that name. `confirm(_:)` stores the peripheral identifier in `UserDefaults.standard`, replaces any earlier pairing and its `sensorPairing` credential, sets `exempt_next_delivery`, and connects. An unfiltered scan runs only in the foreground, which is the rule of 6.1. | 6.1, 6.9, 7.2 |
+| Pairing | `startPairing()` requests Bluetooth access by creating the central, then scans with no service filter. Each peripheral whose announced name matches the sensor's is published as a `FoundSensor` under that name. `confirm(_:)` stores the peripheral identifier in `UserDefaults.standard`, replaces any earlier pairing and its `sensorPairing` credential, sets `exempt_next_delivery`, and connects while the sensor is the `cgm` connection ([Q24](decision_log.md)). An unfiltered scan runs only in the foreground, which is the rule of 6.1. | 6.1, 6.9, 7.2 |
 | Reading | On `.connected`, `SensorSource` starts `decoder.session`. Each `.readings` batch becomes one `Delivery` with source `sensor` and provenance `cgm`, ingested at once. No network API is reachable from `Glucose`. | 6.2, 1.2 |
 | Latency | A notification wakes the app; decode and one ingest transaction run inside the Bluetooth wake. No timer, batch or queue sits between the notification and `ingest`. | 6.3 |
 | Reconnect | After every disconnect, `connect` is issued again for the stored identifier and left pending; it completes when the sensor is in range, with the app suspended. | 6.4 |
@@ -355,7 +357,7 @@ enum SensorReadFailure: Error, Sendable { case unrecognised, refused }
 public struct GlucoseSettings: Codable, Sendable, Equatable {
     public var holdWindowMinutes: Int      // 5...30 step 5, default 15 (8.2)
     public var target: TargetRange         // lower 3.0...6.0, upper 6.1...15.0, default 3.9...10.0 (9.1, 9.2)
-    public var cgmConnection: CgmConnection
+    public var cgmConnection: CgmConnection  // LibreLinkUp until the user chooses (Q22)
 }
 
 @MainActor @Observable public final class GlucoseService {
@@ -399,7 +401,7 @@ public struct GlucoseSnapshot: Codable, Sendable, Equatable {
 ```
 
 - `merged` adds a fetched point only when its time is after `cgmDeliveredThrough` and its minute holds no `cgm` point already. This is the ingestor's rule applied to the same inputs, so what a widget shows from a fetch is what the app will store (8.3, 11.5).
-- When the app drains `widget-fetched.json`, the points go to `ingest` as a `libreLinkUp` delivery and `cgm_delivered_through` passes them. From the next snapshot on, `merged` ignores them, so a reading the user then deletes does not reappear from the file (7.5). The widget drops such points the next time it writes the file.
+- When the app drains `widget-fetched.json`, the points timed after `cgm_delivered_through` go to `ingest` as a `libreLinkUp` delivery and `cgm_delivered_through` passes them ([Q25](decision_log.md)). From the next snapshot on, `merged` ignores them, so a reading the user then deletes does not reappear from the file (7.5). The widget drops such points the next time it writes the file.
 - A snapshot whose `version` is not the build's reads as no reading.
 
 ### Widgets (`MedataWidgets`)
@@ -573,4 +575,4 @@ Checked on the phone once the app is built:
 - 6.8: how the sensor signals the end of its life; waits on the capture.
 - 6.10: whether the vendor's app keeps receiving once Medata is paired; waits on the capture and a device check with both apps installed.
 - 6.3: that decode and ingest fit the Bluetooth background wake on the reference device; waits on the decoder.
-- The failure copy for each read failure, and Home, Glucose settings and widget pages in [platform/visual/](../platform/visual/MASTER.md); the builder writes the lines and lists them for review.
+- 6.7: the failure copy for each sensor read failure beyond the two in [visual/pages/glucose-settings.md](../platform/visual/pages/glucose-settings.md); waits on the capture.
