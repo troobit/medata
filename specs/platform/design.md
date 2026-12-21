@@ -180,7 +180,7 @@ public enum LogField { case id(UUID), count(Int), ms(Int), flag(Bool), code(Stri
 | Info.plist | One per target, in `Config/`, outside the synchronised folders so it is processed once and not also copied as a resource. |
 | Stamp (5.1) | A build phase in both targets writes `Stamp.h` to the derived-files directory as a declared output. Info.plist preprocessing is on with that header as its prefix, so `MedataBuildStamp` is filled in without any tracked file changing. |
 | Lint (2.3, 2.4, 3.1, 9.2) | SwiftLint runs as a build phase over `Medata/`, `MedataWidgets/` and `Packages/MedataKit/Sources/`; errors fail the build. Custom rules: no colour literal or system colour outside `Tokens`; no `URLSession`, `Network`, `Data(contentsOf:)` with a remote URL, `AsyncImage` or WebKit outside `LibreLinkUp` and `RemoteEstimation`; no `identifierForVendor`, advertising identifier or `CoreLocation` anywhere. `make lint` also runs a secret scan over tracked files. |
-| Commands | `make debug`, `make debug-stub`, `make release`, `make test`, `make lint`. `make test` runs `swift test` on the package and the app's tests on a simulator. |
+| Commands | `make debug`, `make debug-stub`, `make release`, `make test`, `make lint`, `make dev`. `make test` runs `swift test` on the package and the app's tests on a simulator. `make dev TAG=<tag>` checks the tag out in its own worktree under `.build/dev/`, makes a Debug build signed for the phone named by `DEVICE` (default `you`) and installs it; the checkout it is run from is not touched. |
 
 ### Navigation module
 

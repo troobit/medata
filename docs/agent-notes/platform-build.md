@@ -72,3 +72,23 @@ Not checked: a run in which a test fails and then passes on the retry. The flags
 ## Secret scan
 
 - `make lint` runs gitleaks (`brew install gitleaks`) through `Config/scripts/secret-scan.sh`. `gitleaks dir .` reads ignored files too (about 900 MB of build output, with findings in it), so the script copies the tracked files to a temporary directory and scans that. Untracked files are not scanned until they are added.
+
+## One test run per simulator
+
+- Two `xcodebuild test` runs on the same simulator kill each other's UI test runner. Installing the runner terminates the one already running, and each relaunch terminates the other run's runner again. The tests fail with `Test crashed with signal kill`, twice each because of the retry, and no crash report is written.
+- Seen when a second `make test` was started on `iPhone 18 Pro` while one was already running there: 22 UI tests failed, the runner was terminated every 21 seconds, and the same classes passed (39 of 39) when run alone.
+- To confirm: `xcrun simctl spawn <udid> log show --predicate 'process == "runningboardd" AND eventMessage CONTAINS "xctrunner" AND eventMessage CONTAINS "Received termination request"'` shows `installcoordinationd` (the other run's install) or `Termination requested by simulator host` (the other run's launch).
+- Before `make test`, check `ps -Ao pid,command | grep xcodebuild` for a run on the same simulator. A parallel run needs its own simulator: `make test SIMULATOR='<name>'`.
+- `IDELaunchParametersSnapshot: debugger version lookup failed` and `no debugger version` are printed on every launch in a passing run (51 pairs for 39 UI tests). They are not errors; `-quiet` shows them because they go to standard error.
+
+## Installing a tag on the phone
+
+- `make dev TAG=<tag>` runs `Config/scripts/dev.sh`: it checks the tag out detached in a worktree at `.build/dev/src`, makes a Debug build for the phone into `.build/dev/DerivedData`, and installs it with `xcrun devicectl device install app`. `DEVICE` (default `you`) is the phone's name in `xcrun devicectl list devices`. Both may come from the environment.
+- `TAG` takes anything git resolves to a commit (a tag, a branch, `HEAD`, a sha).
+- The build is of the commit, not the working tree: uncommitted changes are not in it, and the stamp in About is the commit's sha without `-dirty`.
+- It is Debug because a Release build fails until training writes `Config/bundled.json`.
+- The app is installed and not launched; launching fails on a locked phone.
+- Every tag is the same app (`rtob.MeData`), so an install replaces the one on the phone and keeps its data, except that a build whose schema differs from the stored one erases the database at first launch (`eraseDatabaseOnSchemaChange`, see platform design, Storage).
+- The worktree and derived data are reused between runs, so a second tag is an incremental build. Deleting `.build/` is safe; the script prunes the stale worktree entry.
+- The phone must be reachable by the Mac (`State` `connected` in the device list): by cable, or on the same network once paired.
+- `Config/scripts/tests/dev_test.sh` runs the script with stand-ins for `xcodebuild` and `xcrun`; it covers the worktree and the arguments, not the build or the install.
