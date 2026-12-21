@@ -14,7 +14,8 @@
 | Return to the current period | `Today` |
 | Series buttons | `Carbs`, `Glucose`, `Insulin` |
 | No glucose in the period | `no glucose data` |
-| Day list, empty | `No records` |
+| Day list button | `Records` |
+| Marked reading | `6.4 · 14:05`; outside the Day range `6.4 · 12 Jan at 14:05`; at the top of a fixed axis `≥ 10.0 · 14:05` |
 | Options sheet | `Options`; `Target band` with the range as set (`3.9–10.0 mmol/L`); `Auto` and `Fixed`; `Max` |
 
 ## Tokens

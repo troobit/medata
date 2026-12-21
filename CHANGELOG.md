@@ -4,6 +4,7 @@
 
 ### Added
 
+- The Graph marks the latest `cgm` reading of the period with its value and time; dragging the mark along the line reads any other reading, and letting go returns it to the latest (records 11.2).
 - Log lines under the category `glucose` for the phone checks: each ingest with its counts and duration, each Apple Health read with its trigger, each claim on the request gate and each LibreLinkUp request with its caller and trigger, a drain of the widget-fetched file, the sensor's connection, disconnection, restoration and time to store, each snapshot write, and each widget timeline build. They hold counts, durations, flags and fixed codes only (glucose 4.2, 4.3, 5.3, 5.4, 6.3, 6.4, 7.5, 11.2, 11.5).
 - `LogLine`, a log line as a value that can be rendered in a test.
 - Home: the current glucose in its status colour with its trend arrow, provenance and age, worked out again each minute, and `—` alone with no reading; a tap selects the Graph. Below it a 2 × 2 grid, `Carbs`, `Insulin`, `Glucose` and `Activity`, each opening the entry sheet in that mode, and empty slots for dosing and developer mode (glucose 10.1–10.7).
@@ -143,6 +144,7 @@
 
 ### Changed
 
+- The Graph's chart has the page: the Day range lists the day's records only while the new `Records` button is on, and an empty day lists nothing in place of `No records`. The grams scale is on the left in the bars' colour, in the glucose labels' column, and the trailing axis is gone (records 11.4, 11.12).
 - The widget extension links `Tokens` for the status colours.
 - A launch given its own data directory keeps the glucose snapshot and request gate there.
 - `make test` gives each app test 180 seconds and runs a failed test once more, so a UI test that stops at XCTest's idle wait costs three minutes and a retry, not the run. `docs/agent-notes/platform-build.md` (Test limits) records the failure and where the limits depart from good practice.

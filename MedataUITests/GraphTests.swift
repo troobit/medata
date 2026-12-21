@@ -93,32 +93,51 @@ final class GraphTests: XCTestCase {
     }
 
     @MainActor
-    func testAPeriodWithNoGlucoseSaysSoAndAnEmptyDaySaysNoRecords() {
+    func testAPeriodWithNoGlucoseSaysSoAndAnEmptyDayListsNothing() {
         let app = launch(seed: "graph")
+        showRecords(in: app)
         XCTAssertTrue(dayRow("meal", in: app).waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["no glucose data"].exists)
-        XCTAssertFalse(app.staticTexts["No records"].exists)
 
-        // Yesterday holds nothing.
+        // Yesterday holds nothing: the list is empty and says nothing.
         app.buttons["GraphPrevious"].tap()
         XCTAssertTrue(app.staticTexts["no glucose data"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["No records"].exists)
         XCTAssertEqual(dayRowCount(in: app), 0)
+        XCTAssertFalse(app.staticTexts["No records"].exists)
 
         app.buttons["GraphToday"].tap()
         XCTAssertTrue(app.staticTexts["no glucose data"].waitForNonExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["No records"].exists)
 
-        // The other ranges have no list, and so no empty state for one.
         app.segmentedControls["GraphRange"].buttons["Week"].tap()
         app.buttons["GraphPrevious"].tap()
         XCTAssertTrue(app.staticTexts["no glucose data"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["No records"].exists)
+    }
+
+    @MainActor
+    func testTheChartHasThePageUntilRecordsIsSwitchedOnAndMarksTheLatestReading() {
+        let app = launch(seed: "graph")
+        let chart = app.otherElements["GraphChart"]
+        XCTAssertTrue(chart.waitForExistence(timeout: 5))
+        // The seed's last `cgm` reading. The bubble takes the chart's identifier, so it is found by its text.
+        let reading = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", #"\d+\.\d · \d\d:\d\d"#)).firstMatch
+        XCTAssertTrue(reading.waitForExistence(timeout: 5), "the latest reading is marked")
+        XCTAssertEqual(app.buttons["GraphSeries.Records"].value as? String, "Off")
+        XCTAssertEqual(dayRowCount(in: app), 0)
+        let full = chart.frame.height
+
+        showRecords(in: app)
+        XCTAssertTrue(dayRow("meal", in: app).waitForExistence(timeout: 5))
+        XCTAssertLessThan(chart.frame.height, full)
+
+        // Only the Day range has the list, and so the button.
+        app.segmentedControls["GraphRange"].buttons["Week"].tap()
+        XCTAssertTrue(app.buttons["GraphSeries.Records"].waitForNonExistence(timeout: 5))
     }
 
     @MainActor
     func testTheDayListsMealsIntakesAndDosesAndOnlyAMealRowOpensAnything() {
         let app = launch(seed: "graph")
+        showRecords(in: app)
         let (meal, dose, intake) = (dayRow("meal", in: app), dayRow("insulin", in: app), dayRow("intake", in: app))
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
         XCTAssertTrue(meal.label.hasPrefix("47 g carbs · ≈ 214 g, "), meal.label)
@@ -186,6 +205,13 @@ final class GraphTests: XCTestCase {
             timeout: 5
         )
         XCTAssertEqual(wait, .completed, "\(name) is \(isOn ? "on" : "off")")
+    }
+
+    /// The Day list is off at every launch.
+    @MainActor
+    private func showRecords(in app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["GraphSeries.Records"].waitForExistence(timeout: 5))
+        app.buttons["GraphSeries.Records"].tap()
     }
 
     @MainActor

@@ -34,12 +34,15 @@ How `specs/records/tasks.md` tasks 10–12 are built, and what is not obvious fr
 ## The chart and the page
 
 - One `Chart`. Its y domain runs to 1.16 × the glucose maximum; the insulin markers sit at 1.08 × in that strip, and the glucose axis marks stop at the maximum. A second chart for the strip would not line up, since only the main chart has axis labels beside its plot.
-- Carbohydrate bars are scaled to the glucose axis (`grams / gramsMaximum × top`); the trailing axis has two marks, labelled half and all of `gramsMaximum`.
+- Carbohydrate bars are scaled to the glucose axis (`grams / gramsMaximum × top`). One leading `AxisMarks` carries both scales: the glucose values, and half and all of `gramsMaximum` in `seriesCarbs`; a value on both gets the two labels stacked. There is no trailing axis, so the plot keeps the width.
+- The latest `cgm` reading is marked in `chartOverlay` with a dot and a bubble (`6.9 · 00:19`). A `DragGesture` on the dot or the bubble sets `scrubbed`, the mark moves to the reading nearest that time (a linear scan of `series.cgm`), and the end of the drag or a change of period clears it. The gesture is on the mark only, so the page still scrolls from anywhere else. The plotted value is the clamped one, so at the top of a fixed axis the bubble reads `≥`. No test drags the mark.
+- The chart's `GraphChart` identifier replaces any identifier set inside `chartOverlay`: the bubble reaches XCUITest as a static text with identifier `GraphChart`, and the chart itself is `otherElements["GraphChart"]`. The UI test finds the bubble by its text.
+- The Day list shows only while `Records` (`GraphSeries.Records`, view state, off at launch) is on; the chart is 0.75 of the height without it and 0.55 with it. An empty day lists nothing.
 - The `cgm` line is drawn in `chartOverlay`: `proxy.position(forX:)` and `position(forY:)` for the period's ends and for 0 and the maximum give one `CGAffineTransform`, offset by the plot frame.
 - `Fixed` in the options starts from the maximum the automatic axis shows, brought within 8–25.
 - The target range is a parameter of `GraphPage` and is nil until glucose passes one from `RootTabs`; no band is drawn and the options sheet shows `Target band` with no range.
 - A series button is `.glassProminent` while on. The app's tint is white, so the label's colour is set to `surfacePrimary` then; the default label colour was white on white.
-- Identifiers: `GraphPage` (the scroll view), `GraphRange`, `GraphPeriod`, `GraphPrevious`, `GraphNext`, `GraphToday`, `GraphOptions`, `GraphSeries.<Carbs|Glucose|Insulin>` with the value `On` or `Off`, `GraphChart`, `GraphNoGlucose`, `GraphDayRow.<type>`, `GraphDayEmpty`; in the sheet `GraphOptionsPage`, `GraphOption.<carbs|glucose|insulin|targetBand|axis|max>`, `GraphOptionsClose`.
+- Identifiers: `GraphPage` (the scroll view), `GraphRange`, `GraphPeriod`, `GraphPrevious`, `GraphNext`, `GraphToday`, `GraphOptions`, `GraphSeries.<Carbs|Glucose|Insulin>` with the value `On` or `Off`, `GraphChart`, `GraphNoGlucose`, `GraphSeries.Records`, `GraphDayRow.<type>`; in the sheet `GraphOptionsPage`, `GraphOption.<carbs|glucose|insulin|targetBand|axis|max>`, `GraphOptionsClose`.
 - `MedataUITests/Destinations.swift` finds the Graph by `descendants(matching: .any)["GraphPage"]`.
 
 ## UI tests

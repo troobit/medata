@@ -174,9 +174,9 @@ Records is the event log and the surfaces that read and write it by hand: the en
 **Acceptance Criteria:**
 
 1. <a name="11.1"></a>The Graph SHALL chart one day, one week or one month (1.6), chosen by a `Day` / `Week` / `Month` control, plotting every reading and record in the period at its own time and value; nothing SHALL be totalled, averaged, smoothed, binned or thinned, in any range.  
-2. <a name="11.2"></a>`cgm` readings SHALL plot as one line with a gap wherever consecutive readings are more than 15 minutes apart; a reading with a gap on both sides SHALL plot as a point.  
+2. <a name="11.2"></a>`cgm` readings SHALL plot as one line with a gap wherever consecutive readings are more than 15 minutes apart; a reading with a gap on both sides SHALL plot as a point. The latest `cgm` reading in the period SHALL be marked with its value and time; dragging the mark along the line SHALL show the reading nearest the finger, and letting go SHALL return it to the latest.  
 3. <a name="11.3"></a>`bgl` readings SHALL plot as markers, distinct from the line and joined to each other by their own dashed line when there are two or more; they SHALL NOT join the `cgm` line.  
-4. <a name="11.4"></a>Each meal and intake SHALL plot as a bar of its displayed carbohydrate total against a grams axis whose maximum is at least the tallest bar in the period; a meal with no carbohydrate total SHALL plot no bar.  
+4. <a name="11.4"></a>Each meal and intake SHALL plot as a bar of its displayed carbohydrate total against a grams axis whose maximum is at least the tallest bar in the period, labelled in the bars' colour in the same column as the glucose axis's labels; a meal with no carbohydrate total SHALL plot no bar.  
 5. <a name="11.5"></a>Each insulin dose SHALL plot as a marker in a strip clear of the glucose line, with bolus and basal distinguishable; in the Day range each marker SHALL be labelled with its units.  
 6. <a name="11.6"></a>Each activity whose span overlaps the period SHALL plot as a shaded span ending at its time and as long as its duration, drawn behind the other series and cut at the period's edges; an activity with no duration SHALL plot as a marker at its time.  
 7. <a name="11.7"></a>The chart SHALL shade the target range that [glucose](../glucose/) defines.  
@@ -184,7 +184,7 @@ Records is the event log and the surfaces that read and write it by hand: the en
 9. <a name="11.9"></a>WHILE the glucose axis has a fixed maximum, a reading above it SHALL plot at the top edge of the chart.  
 10. <a name="11.10"></a>Controls SHALL step to the previous and the next period and return to the current one; the next and return controls SHALL be disabled while the current period shows.  
 11. <a name="11.11"></a>WHILE the period holds no glucose reading, the chart SHALL show the other series and the label `no glucose data`.  
-12. <a name="11.12"></a>In the Day range, the Graph SHALL list that day's meals, intakes and doses below the chart; a meal row SHALL open meal detail and the other rows SHALL open nothing. With none it SHALL show an empty state titled `No records`.  
+12. <a name="11.12"></a>The chart SHALL have the page. In the Day range a `Records` button, off at every launch, SHALL list that day's meals, intakes and doses below the chart; a meal row SHALL open meal detail and the other rows SHALL open nothing. With none the list SHALL show nothing.  
 13. <a name="11.13"></a>The Graph SHALL offer no deletion and no entry.  
 14. <a name="11.14"></a>WHEN the period or the recorded data changes, the chart SHALL show the new state within 300 ms on the reference device for a month holding 45,000 glucose readings.  
 
