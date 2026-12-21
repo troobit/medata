@@ -1,7 +1,9 @@
 #if DEBUG
+import Dosing
 import Foundation
 import Glucose
 import LibreLinkUp
+import Navigation
 import Platform
 import Synchronization
 import WidgetShared
@@ -29,8 +31,9 @@ nonisolated struct DebugSources {
         credentials = MemoryCredentials()
     }
 
-    /// Stores the settings `MEDATA_GLUCOSE_SETTINGS` and `MEDATA_INSULIN_SETTINGS` give as JSON, so
-    /// a UI test can start at a bound without stepping to it, or with a ratio.
+    /// Stores the settings `MEDATA_GLUCOSE_SETTINGS` and `MEDATA_INSULIN_SETTINGS` and the scheduled
+    /// doses `MEDATA_SCHEDULES` give as JSON, so a UI test can start at a bound without stepping to it,
+    /// with a ratio, or with a dose due.
     static func storeSettingsIfAsked() {
         let environment = ProcessInfo.processInfo.environment
         if let json = environment["MEDATA_GLUCOSE_SETTINGS"], let settings = try? JSONDecoder().decode(GlucoseSettings.self, from: Data(json.utf8)) {
@@ -40,6 +43,26 @@ nonisolated struct DebugSources {
             // The text as `InsulinSettingsStore` keeps it.
             UserDefaults.standard.set(json, forKey: "dosing.settings")
         }
+        if let json = environment["MEDATA_SCHEDULES"] {
+            UserDefaults.standard.set(json, forKey: "dosing.schedules")
+        }
+    }
+
+    /// The clock `MEDATA_NOW` asks for: it starts at that local time, as `2026-08-25T17:30`, and runs on.
+    static func clockIfAsked() -> (@Sendable () -> Date)? {
+        let format = Date.ISO8601FormatStyle(timeZone: .current).year().month().day().time(includingFractionalSeconds: false)
+        guard let text = ProcessInfo.processInfo.environment["MEDATA_NOW"], let start = try? format.parse("\(text):00") else { return nil }
+        let ahead = start.timeIntervalSince(.now)
+        return { .now + ahead }
+    }
+
+    /// Opens the insulin sheet as `Adjust` does for the scheduled dose that is due, where `MEDATA_ADJUST` is set.
+    @MainActor
+    static func adjustIfAsked(_ schedules: ScheduledDoseStore, now: Date, prefill: EntryPrefill, router: AppRouter) {
+        guard ProcessInfo.processInfo.environment["MEDATA_ADJUST"] != nil,
+              let due = schedules.all().lazy.compactMap({ ScheduleClock.outstanding($0, now: now, zone: .current) }).first
+        else { return }
+        prefill.open(.adjust(due), through: router)
     }
 
     /// Two samples at the first read, from two writers, and nothing after.

@@ -37,6 +37,8 @@ struct MedataApp: App {
     /// Reads what every suggested dose is worked out from (dosing design, Loading and showing a
     /// suggested dose). Nil when `storage` is.
     private let dose: DoseContextLoader?
+    /// The scheduled doses and their logging (dosing design, Scheduled doses). Nil when `storage` is.
+    private let schedules: ScheduledDoseStore?
     /// What an in-app open of the entry sheet carries, for the pages that open it and the one that takes it.
     private let prefill = EntryPrefill()
     /// The three glucose sources and the `cgm` connection choice (glucose design, Sources). Nil
@@ -65,7 +67,7 @@ struct MedataApp: App {
         eventLog = storage.map { EventLog(storage: $0) }
         #if DEBUG
         if let storage, let eventLog, let seed = ProcessInfo.processInfo.environment["MEDATA_SEED"] {
-            DebugSeed.run(seed, storage: storage, log: eventLog)
+            DebugSeed.run(seed, storage: storage, log: eventLog, now: Self.now())
         }
         if let storage, ProcessInfo.processInfo.environment["MEDATA_REFUSE_DELETES"] != nil {
             DebugSeed.refuseDeletes(storage)
@@ -79,7 +81,8 @@ struct MedataApp: App {
             // Files a deletion could not remove, or did not reach before the app stopped (records 10.9).
             let sweep = FileSweep(storage: storage, log: eventLog, artefacts: artefacts)
             Task.detached(priority: .utility) { await sweep.run() }
-            let schedules = ScheduledDoseStore(storage: storage, log: eventLog)
+            let schedules = ScheduledDoseStore(storage: storage, log: eventLog, now: Self.now)
+            self.schedules = schedules
             let export = ExportArchive(storage: storage, artefacts: artefacts, settings: {
                 Presets().exportSettings() + GlucoseSettings(defaults: .standard).exportSettings() + InsulinSettingsStore().exportSettings()
                     + schedules.exportSettings()
@@ -108,6 +111,7 @@ struct MedataApp: App {
             export = nil
             glucose = nil
             dose = nil
+            schedules = nil
             sources = nil
         }
 
@@ -117,14 +121,20 @@ struct MedataApp: App {
 
         let router = Self.router
         AppDependencyManager.shared.add(dependency: router)
+        #if DEBUG
+        if let schedules { DebugSources.adjustIfAsked(schedules, now: Self.now(), prefill: prefill, router: router) }
+        #endif
     }
 
     var body: some Scene {
         WindowGroup {
             Group {
-                if let storage, let eventLog, let deletion, let export, let glucose, let dose, let sources {
+                if let storage, let eventLog, let deletion, let export, let glucose, let dose, let schedules, let sources {
                     RootTabs(
-                        entry: EntryServices(database: storage.database, log: eventLog, presets: Presets(), dose: dose),
+                        entry: EntryServices(
+                            database: storage.database, log: eventLog, presets: Presets(), dose: dose, schedules: schedules, now: Self.now,
+                            product: { InsulinSettingsStore().read().product(for: $0) }
+                        ),
                         deletion: deletion, export: export
                     )
                         .environment(Self.router)
@@ -192,6 +202,14 @@ struct MedataApp: App {
         }
         return sources
     }
+
+    /// The present moment for what is recorded and dosed. A Debug build can be given another to start from.
+    private static let now: @Sendable () -> Date = {
+        #if DEBUG
+        if let now = DebugSources.clockIfAsked() { return now }
+        #endif
+        return { .now }
+    }()
 
     /// `Application Support/Medata/`. A Debug build takes another from `MEDATA_DIRECTORY`, so the
     /// UI tests can give it one that cannot be opened.

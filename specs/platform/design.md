@@ -200,11 +200,13 @@ public enum Surface: Equatable, Sendable {
     public private(set) var tab: AppTab = .home
     public private(set) var surfaces: [Surface] = []   // bottom to top; at most one of capture or entry
     public private(set) var dismissing: Surface?        // the surface the router has asked to close
+    public private(set) var pending: Destination?       // waits for a surface to close (6.10, 6.11)
 
     public func select(_ tab: AppTab)
     public func open(_ destination: Destination)        // links, launchers, in-app buttons
     public func present(pageSheet name: String)         // called by .pageSheet
     public func setHoldsWork(_ holds: Bool, for surface: Surface)
+    public func holdsWork(_ surface: Surface) -> Bool   // false for a surface not presented
     public func setEntryMode(_ mode: EntryMode)         // the entry sheet's own mode menu
     public func didDismiss(_ surface: Surface)          // called when that surface has closed
 }

@@ -24,6 +24,11 @@ public struct Tenths: Hashable, Comparable, Codable, Sendable {
         "\(raw < 0 ? "−" : "")\(abs(raw) / 10).\(abs(raw) % 10)"
     }
 
+    /// `5`, or `7.5` where it is not whole: a ratio on the insulin sheet's source line.
+    var shortText: String {
+        raw.isMultiple(of: 10) ? String(raw / 10) : text
+    }
+
     public static func < (first: Tenths, second: Tenths) -> Bool {
         first.raw < second.raw
     }

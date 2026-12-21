@@ -182,4 +182,13 @@ extension EventLog {
         )
         return kind.flatMap(ActivityKind.init(rawValue:)) ?? .walk
     }
+
+    /// The stored insulin dose of `kind` with the latest time.
+    public func latestDose(of kind: InsulinKind, in db: Database) throws -> Event? {
+        try Row.fetchOne(
+            db,
+            sql: "SELECT * FROM event WHERE type = 'insulin' AND kind = ? ORDER BY time DESC, seq DESC LIMIT 1",
+            arguments: [kind.rawValue]
+        ).map(Event.init(row:))
+    }
 }

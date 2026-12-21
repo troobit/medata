@@ -60,24 +60,7 @@ struct EntryFormTests {
         #expect(try fixture.events(.intake).first?.detail == ["fat_g": .number(0)])
     }
 
-    @Test func insulinAtTheOpeningValueIsSavableAtOnce() async throws {
-        var services = services
-        services.product = { $0 == .bolus ? "NovoRapid" : "Tresiba" }
-        let model = EntryFormModel<InsulinFields>(
-            configuration: EntryConfiguration(mode: .insulin), services: services, openingUnits: 12
-        )
-        #expect(model.canSave)
-        #expect(model.saveLabel == "Save 12 U bolus")
-        #expect(!model.holdsWork)
-
-        try await model.save()
-        let event = try #require(try fixture.events(.insulin).first)
-        #expect(event.value == 12)
-        #expect(event.kind == "bolus")
-        #expect(event.mark == "manual")
-        #expect(event.product == "NovoRapid")
-    }
-
+    /// What a new dose opens with is in `InsulinFormTests`.
     @Test func insulinWithNoOpeningValueWaitsForItsUnitsAndNamesItsKind() {
         let model = EntryFormModel<InsulinFields>(configuration: EntryConfiguration(mode: .insulin), services: services)
         #expect(!model.canSave)

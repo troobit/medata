@@ -31,6 +31,11 @@ struct EntryTime: Equatable {
 struct InsulinFields: Equatable {
     var units: NumberEntry
     var kind: InsulinKind
+
+    /// The units field on a value the first key replaces (records 2.4), or empty.
+    static func units(_ prefilled: Int?) -> NumberEntry {
+        NumberEntry(decimals: 0, maximum: HandEntry.units.upperBound, prefilled: prefilled)
+    }
 }
 
 /// What the activity form holds.
@@ -110,6 +115,14 @@ final class EntryFormModel<Fields: Equatable> {
         saved = true
         return written
     }
+
+    /// Writes what the form holds with `write`, for a new record that is more than one row; the time
+    /// is as in `save`.
+    func save<Written>(_ write: @MainActor (Fields, _ time: Date) async throws -> Written) async throws -> Written {
+        let written = try await write(fields, time.saved(now: services.now()))
+        saved = true
+        return written
+    }
 }
 
 extension EntryFormModel where Fields == CarbohydrateAmount {
@@ -167,16 +180,16 @@ extension EntryFormModel where Fields == CarbohydrateAmount {
 }
 
 extension EntryFormModel where Fields == InsulinFields {
-    /// The insulin form: filled from the dose being edited, or opening on `openingUnits` where
-    /// dosing gives them (2.4).
-    convenience init(configuration: EntryConfiguration, services: EntryServices, openingUnits: Int? = nil) {
-        var units = openingUnits
+    /// The insulin form: filled from the dose being edited, or empty until `InsulinFormModel` has
+    /// read what it opens with.
+    convenience init(configuration: EntryConfiguration, services: EntryServices) {
+        var units: Int?
         var kind = InsulinKind.bolus
         if case .event(let event) = configuration.editing {
             units = event.value.map { Int($0) }
             kind = event.kind.flatMap(InsulinKind.init(rawValue:)) ?? .bolus
         }
-        let fields = InsulinFields(units: NumberEntry(decimals: 0, maximum: HandEntry.units.upperBound, prefilled: units), kind: kind)
+        let fields = InsulinFields(units: InsulinFields.units(units), kind: kind)
         let product = services.product
         self.init(fields: fields, configuration: configuration, services: services) { fields, time, now in
             guard let units = fields.units.scaled else { throw EntryError.outOfRange }

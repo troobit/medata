@@ -170,7 +170,8 @@ final class RecordsTests: XCTestCase {
         XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "medata://entry/carbohydrate")))
         XCTAssertTrue(app.buttons["Preset.Chips"].waitForExistence(timeout: 5))
         app.buttons["Preset.Chips"].tap()
-        XCTAssertTrue(app.entryPage.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.entryPage("insulin").waitForExistence(timeout: 10), "the insulin form follows a new intake")
+        app.close(.entry("insulin"))
         sleep(1)
 
         XCTAssertEqual(top.frame, topFrame)

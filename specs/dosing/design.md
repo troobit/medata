@@ -61,6 +61,7 @@ Dosing adds no row to the platform's page inventory.
 | `Pages/Settings/Insulin/` | Insulin settings: one list, every value edited in place | section 10, 11.1, 12.2, 12.9, 14.1 |
 | `Pages/DoseWorking/` | The working sheet, presented with `.pageSheet("doseWorking")` | section 7 |
 | `Pages/Home/ScheduledDoseCard.swift`, `Pages/Home/LowLine.swift` | Dosing's two Home elements, placed by the Home page ([glucose 10.5](../glucose/requirements.md#10.5)) | 11.8, 15.2 to 15.5 |
+| `Pages/Entry/InsulinFormModel.swift` | What the insulin form of the entry page opens with, and its save ([records 5.1](../records/requirements.md#5.1)) | section 8, 9.1, 11.6 |
 | `Shared/Components/DosePill.swift` | The suggested dose, listed as shared in [components.md](../platform/visual/components.md) | 6.1, 6.3, 6.4, 6.7 |
 | `Shared/Components/ScheduleQuestion.swift` | The `Is this your 19:30 basal?` alert, attached once to `RootTabs` | 11.10 |
 | `Shared/EntryPrefill.swift` | What an in-app open of the entry sheet carries | 7.12, 11.6, 15.3 |
@@ -269,21 +270,23 @@ The sheet has no other text (7.9). Tapping a `no bolus recorded` line sets `Entr
 The insulin form is the Entry page's ([records 5.1](../records/requirements.md#5.1)); dosing supplies what it opens with and the write behind its save.
 
 ```swift
-public struct InsulinSheetContext: Sendable {
-    public var adjust: Occurrence?               // opened by Adjust
+public struct InsulinSheetContext: Equatable, Sendable {
+    public var adjust: ScheduledDose?            // the dose Adjust was chosen for
     public var line: DoseWorking?                // the unbolused subject's working, its own time as reference
     public var carbohydrate: DoseWorking?        // nil unless 8.3 holds
     public var correction: DoseWorking?
     public var lastUnits: [InsulinKind: Int]     // the stored dose with the latest time, per kind
     public var initialKind: InsulinKind          // bolus, or the schedule's kind (8.1)
-    public func opening(for kind: InsulinKind, markers: [String]) -> Opening
+    public func opening(for kind: InsulinKind, markers: [String], zone: TimeZone) -> Opening
 }
 public struct Opening: Equatable, Sendable {
     public var units: Int
     public var sourceLine: String
     public var working: DoseWorking?             // present for rows 2, 3 and 4: what a save snapshots
 }
-public func loadInsulinSheetContext(_ db: Database, loader: DoseContextLoader, prefill: InsulinPrefill?, now: LocalInstant) throws -> InsulinSheetContext
+public func loadInsulinSheetContext(
+    _ db: Database, loader: DoseContextLoader, schedules: ScheduledDoseStore, prefill: InsulinPrefill?, now: LocalInstant
+) throws -> InsulinSheetContext
 ```
 
 The context is loaded once, as the sheet opens (Q7). `carbohydrate` is set only where the stored meal or intake with the latest time is timed from 45 minutes before `now` to `now`, no bolus is timed after it, and its working with `now` as reference suggests 1 U or more (8.3). `opening` is the table of [section 8](requirements.md#8.2) as a pure function, first row that applies:
@@ -293,11 +296,11 @@ The context is loaded once, as the sheet opens (Q7). `carbohydrate` is set only 
 | 1 | `adjust` is set and `kind` is its schedule's | the schedule's | `scheduled basal` / `scheduled bolus` |
 | 2 | `kind` is bolus and `line.suggested ≥ 1` | `min(suggested, 60)` | `for 60 g at 13:05` |
 | 3 | `kind` is bolus and `carbohydrate` is set | `min(suggested, 60)` | `from 60 g at 5 g/U`, then the markers |
-| 4 | `kind` is bolus and `correction.suggested ≥ 1` | `min(suggested, 60)` | `correction from 12.4` |
+| 4 | `kind` is bolus and `correction.suggested ≥ 1` | `min(suggested, 60)` | `correction from 12.4`; `correction` where an input of the correction is absent (Q50) |
 | 5 | `lastUnits[kind]` exists | that | `last bolus` / `last basal` |
 | 6 | otherwise | 5 | `U` |
 
-- **Kind switch (8.4).** The form calls `opening(for:)` again on a switch of kind until the user changes the value; from then it shows `U`, keeps the value and holds no `Opening.working`.
+- **Kind switch (8.4).** The form calls `opening(for:)` again on a switch of kind until the user changes the value; from then it shows `U` and keeps the value. It still holds the last opening chosen, so a bolus is stored with the calculation the sheet offered, whatever units are saved (9.1).
 - **Edit (8.5, 9.5).** A stored dose opens with no context and no source line, and is saved by Records' own edit; nothing in Dosing runs.
 - **Correction pill (6.1).** While the form is a new dose, the kind is bolus, `carbohydrate` is nil and `correction` has no absent input, the form shows a `DosePill` fed by a `SuggestedDoseModel` with no subject and `.present`.
 - **Opening by itself (8.6).** After `Record`, the amount form's save or a preset tap succeeds, the page calls `shouldOfferBolus(_ db:, loader:, subject: UUID, now:) -> Bool`, true where the subject is timed from 45 minutes before `now` to `now` and its working suggests 1 U or more. On true it clears its held-work flag and calls `router.open(.entry(.insulin))`, which the router runs as the surface closes. An edit of a stored intake does not call it. Dismissing the sheet writes nothing.
@@ -307,12 +310,13 @@ The context is loaded once, as the sheet opens (Q7). `carbohydrate` is set only 
 public enum InsulinPrefill: Equatable, Sendable { case adjust(Occurrence), unbolused(subject: UUID, time: Date) }
 ```
 
-`EntryPrefill` is one observable holder, in the environment. A caller sets it and then calls `router.open` (`EntryPrefill.open(_:through:)` does both for the insulin mode); the Entry page takes it as it appears, or as it changes while the insulin form is already showing, and clears it.
+`EntryPrefill` is one observable holder, in the environment. A caller sets it and then calls `router.open` (`EntryPrefill.open(_:through:)` does both for the insulin mode). `RootTabs` takes and clears it as the entry sheet is about to show, or as it changes while the insulin form is showing with nothing typed, and gives it to the page in `EntryConfiguration`, where only the mode it was set for reads it. Over an insulin form that holds typed input it waits for that form to close. A later link that replaces the waiting open clears it ([platform 6.10](../platform/requirements.md#6.10)).
 
 ### Saving a new insulin dose
 
 ```swift
 public struct InsulinDoseSaver: Sendable {
+    public init(schedules: ScheduledDoseStore)            // its database, event log, settings and clock are the saver's
     public func save(_ dose: NewInsulinDose, opening: Opening?, adjust: Occurrence?) async throws -> SaveOutcome
 }
 public enum SaveOutcome: Sendable { case saved, logged(Occurrence), ask(ScheduleQuestion) }
@@ -327,7 +331,7 @@ The Entry page's `SaveButton` calls `save` for every new insulin dose. It is one
 | 3 | Where `adjust` is set and still outstanding, log it: link row and `logged_through`. | 11.6 |
 | 4 | Otherwise run `ScheduleMatcher`. A match under 11.9 is logged in this transaction; a candidate under 11.10 is returned as `.ask` and nothing is written for it. | 11.9, 11.10 |
 
-A throw rolls the whole transaction back, so the occurrence stays outstanding and `SaveButton` shows `Couldn't save` (11.7). `InsulinDoseSaver` and `ScheduledDoseStore` each take an `afterChange` closure, which the app sets to `ReminderScheduler.refresh`, so the reminders are refreshed after a successful save.
+A throw rolls the whole transaction back, so the occurrence stays outstanding and `SaveButton` shows `Couldn't save` (11.7). `ScheduledDoseStore` takes an `afterChange` closure, which the app sets to `ReminderScheduler.refresh`; the saver calls the same one, so the reminders are refreshed after a successful save.
 
 ### Scheduled doses
 
@@ -389,7 +393,7 @@ public struct ScheduledDoseStore: Sendable {
 | `.ask(question)` | no `.log`, and `due − 6 h ≤ dose.time < due − 60 min` for either occurrence (Q48); among several, the nearest | 11.10 |
 | `.none` | otherwise | |
 
-`ScheduleQuestion` holds the occurrence, the dose's identity and the text `Is this your 19:30 basal?`. The alert on `RootTabs` shows it with `Yes` and `No`; `Yes` calls `confirm`, which writes the link and `loggedThrough` where the dose still exists and has no link (11.11). `No` and an unanswered question write nothing; the question is held in memory only.
+`ScheduleQuestion` holds the occurrence, the dose's identity and the text `Is this your 19:30 basal?`. The alert on `RootTabs` shows it with `Yes` and `No`, once no cover or sheet is up; `Yes` calls `confirm`, which writes the link and `loggedThrough` where the dose still exists and has no link (11.11). `No` and an unanswered question write nothing; the question is held in memory only.
 
 `HomeDosing` (`@MainActor @Observable`) observes the schedules and the latest dose of each kind, re-evaluates at each minute and at the next due instant, and publishes `cards: [ScheduledDoseCard]`, earliest due first (11.8). A card holds the occurrence, units, kind, due time and `hoursSinceLast`: whole hours, rounded down, since the latest dose of that kind, nil where there is none within 72 hours. The card's `Log 15 U basal` control is a `SaveButton` over `log(occurrence, at: now)`; `Adjust` sets `EntryPrefill.insulin = .adjust(occurrence)` and opens the insulin sheet; the third control selects the Settings tab and shows Insulin settings.
 

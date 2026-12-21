@@ -84,7 +84,7 @@ struct IntakePage: View {
     /// a throw leaves the sheet open with `Couldn't save` under the list (6.16).
     private func add(_ preset: Preset) async {
         await action.run {
-            services.afterCarbohydrateSave(try await model.add(preset))
+            await services.afterCarbohydrateSave(try await model.add(preset))
         } feedback: {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         } dismiss: {

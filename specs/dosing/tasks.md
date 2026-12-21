@@ -260,11 +260,11 @@ references:
 
 ## Insulin sheet
 
-- [ ] 12. Insulin sheet opening value <!-- id:dszapaw -->
+- [x] 12. Insulin sheet opening value <!-- id:dszapaw -->
   - Blocked-by: dszapak (Loading and the suggested-dose model), dszapaq (Schedule clock and scheduled-dose store)
   - Stream: 1
   - Requirements: [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.6](requirements.md#8.6)
-  - [ ] 12.1. Write tests for `InsulinSheetContext` and `shouldOfferBolus` <!-- id:dszapax -->
+  - [x] 12.1. Write tests for `InsulinSheetContext` and `shouldOfferBolus` <!-- id:dszapax -->
     - One test per row of the opening table, each with the rows above it not applying: units and the verbatim source line (`scheduled basal`, `scheduled bolus`, `for 60 g at 13:05`, `from 60 g at 5 g/U` followed by the markers passed in, `correction from 12.4`, `last bolus`, `last basal`, `U` with 5).
     - Rows 2, 3 and 4 give 60 for a suggested dose above 60 U and carry their `DoseWorking`; rows 1, 5 and 6 carry none.
     - The conditions of 8.3 one at a time: the latest meal or intake 45 minutes old applies and 46 does not; a bolus timed after it; a suggested dose of 0 U; kind basal.
@@ -274,7 +274,7 @@ references:
     - Blocked-by: dszapak (Loading and the suggested-dose model), dszapaq (Schedule clock and scheduled-dose store)
     - Stream: 1
     - Requirements: [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.6](requirements.md#8.6)
-  - [ ] 12.2. Implement `InsulinSheet.swift` <!-- id:dszapay -->
+  - [x] 12.2. Implement `InsulinSheet.swift` <!-- id:dszapay -->
     - `loadInsulinSheetContext(_:prefill:now:)` reads once, in one transaction, through `DoseContextLoader`; `opening(for:markers:)` is the table as a pure function, first row that applies.
     - `lastUnits` is the stored dose with the latest time, per kind.
     - `shouldOfferBolus(_:subject:now:)` for the pages that write a meal or intake.
@@ -282,11 +282,11 @@ references:
     - Stream: 1
     - Requirements: [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.6](requirements.md#8.6)
 
-- [ ] 13. Saving a new insulin dose <!-- id:dszapaz -->
+- [x] 13. Saving a new insulin dose <!-- id:dszapaz -->
   - Blocked-by: dszapat (Schedule matcher), dszapaw (Insulin sheet opening value)
   - Stream: 1
   - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [10.5](requirements.md#10.5), [11.6](requirements.md#11.6), [11.7](requirements.md#11.7), [11.9](requirements.md#11.9), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11), [13.1](requirements.md#13.1), [13.4](requirements.md#13.4), [14.4](requirements.md#14.4)
-  - [ ] 13.1. Write tests for `InsulinDoseSaver` <!-- id:dszapb0 -->
+  - [x] 13.1. Write tests for `InsulinDoseSaver` <!-- id:dszapb0 -->
     - A snapshot is stored for openings from rows 2, 3 and 4 whatever units are saved; none for a basal dose, for rows 1, 5 and 6, or with no opening.
     - The stored `working` decodes to the opening's `DoseWorking`, which holds every item of 9.2, an assumed item included; `rule_version`, `reference_time` and `suggested_units` match it; `reading_seq` is the reading used or NULL.
     - `dose_snapshot_name` holds one row each for the subject, the reduction's activities and the stored items of both sums, and none for an assumed item.
@@ -299,7 +299,7 @@ references:
     - Blocked-by: dszapat (Schedule matcher), dszapaw (Insulin sheet opening value)
     - Stream: 1
     - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [10.5](requirements.md#10.5), [11.6](requirements.md#11.6), [11.7](requirements.md#11.7), [11.9](requirements.md#11.9), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11), [13.1](requirements.md#13.1), [13.4](requirements.md#13.4), [14.4](requirements.md#14.4)
-  - [ ] 13.2. Implement `InsulinDoseSaver` and `ScheduledDoseStore.confirm` <!-- id:dszapb1 -->
+  - [x] 13.2. Implement `InsulinDoseSaver` and `ScheduledDoseStore.confirm` <!-- id:dszapb1 -->
     - `save(_:opening:adjust:)` is one write transaction in the design's order: `EventLog.insert` of `HandEntry.insulin` with the product name read from the insulin settings; the snapshot and its names for a bolus with `opening.working`; the adjust log; otherwise `ScheduleMatcher`.
     - No code path updates `dose_snapshot`.
     - The saver calls the same after-change closure as the store once the save has committed.
@@ -307,11 +307,11 @@ references:
     - Stream: 1
     - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [10.5](requirements.md#10.5), [11.6](requirements.md#11.6), [11.7](requirements.md#11.7), [11.9](requirements.md#11.9), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11), [13.1](requirements.md#13.1), [13.4](requirements.md#13.4), [14.4](requirements.md#14.4)
 
-- [ ] 14. Insulin form wiring on the Entry page <!-- id:dszapb2 -->
+- [x] 14. Insulin form wiring on the Entry page <!-- id:dszapb2 -->
   - Blocked-by: dszapan (Dose pill and working sheet), dszapaz (Saving a new insulin dose)
   - Stream: 1
   - Requirements: [6.1](requirements.md#6.1), [7.12](requirements.md#7.12), [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.6](requirements.md#8.6), [9.1](requirements.md#9.1), [11.6](requirements.md#11.6), [11.10](requirements.md#11.10)
-  - [ ] 14.1. Write UI tests for the insulin sheet <!-- id:dszapb3 -->
+  - [x] 14.1. Write UI tests for the insulin sheet <!-- id:dszapb3 -->
     - On the stub build with an injected clock. The sheet opens by itself after the amount form's save and after a preset tap, with the `from … g at … g/U` line; it does not after an edit of a stored intake, after an entry backdated more than 45 minutes, or below 1 U; dismissing it writes nothing and opening insulin mode again shows the same source.
     - The source line for each row of the table; one tap on the save control stores the opening value.
     - Switching kind before changing the value chooses value and source again; after a changed value the line reads `U` and a switch keeps the value.
@@ -322,9 +322,9 @@ references:
     - Blocked-by: dszapan (Dose pill and working sheet), dszapaz (Saving a new insulin dose)
     - Stream: 1
     - Requirements: [6.1](requirements.md#6.1), [7.12](requirements.md#7.12), [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.6](requirements.md#8.6), [9.1](requirements.md#9.1), [11.6](requirements.md#11.6), [11.10](requirements.md#11.10)
-  - [ ] 14.2. Wire dosing into `EntryPage` and `RootTabs` <!-- id:dszapb4 -->
-    - `EntryConfiguration` takes `EntryPrefill` as the page appears, or as it changes while the insulin form is showing, and clears it.
-    - The insulin form loads `InsulinSheetContext` once as it opens, hands `opening(for:)` to `NumberEntry` as `prefilled`, calls it again on a kind switch until the value is changed, and then holds no `Opening.working`.
+  - [x] 14.2. Wire dosing into `EntryPage` and `RootTabs` <!-- id:dszapb4 -->
+    - `RootTabs` takes `EntryPrefill` as the entry sheet is about to show, or as it changes while the insulin form is showing with nothing typed, clears it and gives it to the page in `EntryConfiguration`.
+    - The insulin form loads `InsulinSheetContext` once as it opens, hands `opening(for:)` to `NumberEntry` as `prefilled` and calls it again on a kind switch until the value is changed. It holds the last opening chosen, which the save stores with a bolus whatever units are saved.
     - Its `SaveButton` calls `InsulinDoseSaver.save` for every new dose; an edit stays Records' own update and nothing in Dosing runs.
     - The closure Records calls after a carbohydrate save calls `shouldOfferBolus`; on true it clears the held-work flag and calls `router.open(.entry(.insulin))`. The meal review's `Record` calls the same function in the estimation task list.
     - `Shared/Components/ScheduleQuestion.swift`: one alert on `RootTabs` showing a `.ask` outcome with `Yes` (calls `confirm`) and `No`; the question is held in memory only.

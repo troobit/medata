@@ -38,12 +38,15 @@ struct AppRouterTests {
         router.open(.capture)
         router.setHoldsWork(true, for: .capture)
         router.open(.graph)
+        #expect(router.pending == .graph)
         router.open(.entry(.glucose))
+        #expect(router.pending == .entry(.glucose))
         #expect(router.surfaces == [.capture])
         #expect(router.dismissing == nil)
 
         router.didDismiss(.capture)
         #expect(router.surfaces == [.entry(.glucose)], "the most recent link opens")
+        #expect(router.pending == nil)
         #expect(router.tab == .home)
     }
 
@@ -152,6 +155,19 @@ struct AppRouterTests {
         #expect(router.surfaces.isEmpty)
         #expect(router.dismissing == nil)
         #expect(router.tab == .graph)
+    }
+
+    @Test func holdsWorkIsOfAPresentedSurfaceInItsPresentMode() {
+        let router = AppRouter()
+        router.setHoldsWork(true, for: .entry(.insulin))
+        #expect(!router.holdsWork(.entry(.insulin)), "nothing is presented")
+        router.open(.entry(.insulin))
+        #expect(!router.holdsWork(.entry(.insulin)))
+        router.setHoldsWork(true, for: .entry(.insulin))
+        #expect(router.holdsWork(.entry(.insulin)))
+        #expect(!router.holdsWork(.entry(.glucose)))
+        router.didDismiss(.entry(.insulin))
+        #expect(!router.holdsWork(.entry(.insulin)))
     }
 
     @Test func removingASurfaceClearsItsHoldsWorkFlag() {

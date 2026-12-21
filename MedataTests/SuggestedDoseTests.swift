@@ -48,26 +48,25 @@ struct SuggestedDoseTests {
     }
 
     @Test func aNewEntryIsForThePresentAndAnEditForTheRecordsOwnTime() async throws {
-        let event = try fixture.insert(EventDraft(type: .intake, time: EntryFixture.start, value: 30, mark: "manual"))
+        let event = try fixture.insert(EventDraft(type: .intake, time: EntryFixture.start - 3600, value: 30, mark: "manual"))
 
         let edited = try await working(of: fixture.services.suggestedDose(editing: .event(event)), for: form(editing: event).subject)
         let new = try await working(of: fixture.services.suggestedDose(editing: nil), for: Subject(id: nil, time: edited.reference, grams: 30))
 
         #expect(edited.reference == LocalInstant(of: event))
-        #expect(abs(new.reference.instant.timeIntervalSinceNow) < 60)
+        #expect(new.reference == LocalInstant(fixture.clock.now, in: .current))
     }
 
     /// The intake reaches the dose's records before the sheet has closed, and is the subject there
     /// too, not a second meal to dose for.
     @Test func savingTheEntryDoesNotCountItTwice() async throws {
-        fixture.clock.now = .now
         let model = try form()
         model.fields.carbs.type(keys: "60")
         let dose = fixture.services.suggestedDose(editing: nil)
         let before = try await working(of: dose, for: model.subject) {
             let stored = try await model.save()
             // One more record, so the dose has read past the one saved.
-            let later = try fixture.insert(EventDraft(type: .insulin, time: .now, value: 1, kind: "bolus", mark: "manual"))
+            let later = try fixture.insert(EventDraft(type: .insulin, time: fixture.clock.now, value: 1, kind: "bolus", mark: "manual"))
             for _ in 0..<500 where dose.working?.remaining.items.map(\.id) != [later.id] {
                 try await Task.sleep(for: .milliseconds(10))
             }

@@ -1,4 +1,3 @@
-import SQLite3
 import XCTest
 
 /// The suggested dose on the carbohydrate amount form, and its working (dosing 6.1–6.4, 6.7, 7.9,
@@ -55,8 +54,8 @@ final class DosePillTests: XCTestCase {
         type("62", in: app)
         let pill = app.buttons["DosePill"]
         XCTAssertTrue(pill.waitForExistence(timeout: 5))
-        let changes = try DatabaseChanges(directory: directory)
-        let before = try changes.count()
+        let database = try AppDatabase(directory: directory)
+        let before = try database.changes()
 
         pill.tap()
 
@@ -64,7 +63,7 @@ final class DosePillTests: XCTestCase {
         XCTAssertTrue(page.waitForExistence(timeout: 5))
         XCTAssertEqual(line("result", in: page).label, "6.2 → \(pill.label)")
         XCTAssertTrue(line("coverage", in: page).label.hasPrefix("Meal coverage, 6.2, 62 g · 10.0 g/U"))
-        XCTAssertEqual(try changes.count(), before)
+        XCTAssertEqual(try database.changes(), before)
 
         app.buttons["DoseWorkingClose"].tap()
         XCTAssertTrue(page.waitForNonExistence(timeout: 5))
@@ -90,6 +89,7 @@ final class DosePillTests: XCTestCase {
         XCTAssertEqual(app.textFields["EntryField.carbs"].value as? String, "62")
         app.buttons["EntrySave"].tap()
         XCTAssertTrue(app.entryPage("insulin").waitForExistence(timeout: 10))
+        expectSource("for 60 g at ", in: app)
     }
 
     /// An edit that has changed nothing holds nothing, so the insulin mode opens at once.
@@ -112,6 +112,7 @@ final class DosePillTests: XCTestCase {
 
         XCTAssertTrue(app.entryPage("insulin").waitForExistence(timeout: 10))
         XCTAssertFalse(page.exists)
+        expectSource("for 20 g at ", in: app)
     }
 
     /// The preset editor shares the form and shows no dose: a preset is not eaten yet (6.1).
@@ -175,33 +176,15 @@ final class DosePillTests: XCTestCase {
         return page
     }
 
+    /// The insulin form is for the meal of the line that was tapped, not the latest one (7.12).
+    @MainActor
+    private func expectSource(_ start: String, in app: XCUIApplication) {
+        let source = app.staticTexts.matching(NSPredicate(format: "identifier == 'EntrySource' AND label BEGINSWITH %@", start)).firstMatch
+        XCTAssertTrue(source.waitForExistence(timeout: 5), "\(start) in \(app.staticTexts["EntrySource"].label)")
+    }
+
     @MainActor
     private func line(_ kind: String, in page: XCUIElement) -> XCUIElement {
         page.descendants(matching: .any)["WorkingLine.\(kind)"]
-    }
-}
-
-/// Whether anything has been written to the app's database, from a connection of the test's own:
-/// SQLite's `data_version` moves on at each commit made through any other connection.
-private final class DatabaseChanges {
-    private struct Unreadable: Error {}
-
-    private var database: OpaquePointer?
-
-    init(directory: String) throws {
-        guard sqlite3_open_v2("\(directory)/medata.sqlite", &database, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK else { throw Unreadable() }
-    }
-
-    deinit {
-        sqlite3_close(database)
-    }
-
-    func count() throws -> Int64 {
-        var statement: OpaquePointer?
-        defer { sqlite3_finalize(statement) }
-        guard sqlite3_prepare_v2(database, "PRAGMA data_version", -1, &statement, nil) == SQLITE_OK, sqlite3_step(statement) == SQLITE_ROW else {
-            throw Unreadable()
-        }
-        return sqlite3_column_int64(statement, 0)
     }
 }

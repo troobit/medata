@@ -4,11 +4,17 @@
 
 ### Added
 
+- The insulin form opens on a suggested value and names its source beneath it: a scheduled dose being adjusted, the meal of a `no bolus recorded` line, the food of the last 45 minutes, a correction, the last dose of that kind, or 5 U. One tap saves it. Changing the kind chooses again until the value is changed (dosing 7.12, 8.1–8.5).
+- The insulin form opens by itself after a new intake is saved, by amount or by preset, where it suggests 1 U or more. Closing it writes nothing (dosing 8.6).
+- The correction's suggested dose beside the units of a new bolus, with its working on a tap (dosing 6.1).
+- `InsulinDoseSaver`, the one write for a new insulin dose: the dose, the calculation it was offered with, whatever units were taken, and the scheduled dose it logs, all or nothing (dosing 9.1–9.5, 11.6, 11.7, 11.9).
+- `Is this your 19:30 basal?`, asked once after a dose taken one to six hours before a scheduled one. `Yes` logs it (dosing 11.10, 11.11).
+- Debug-only launch settings for the UI tests: a clock (`MEDATA_NOW`), scheduled doses (`MEDATA_SCHEDULES`), `Adjust` (`MEDATA_ADJUST`) and the `insulin` seed.
 - `ScheduledDoseStore`: up to four regular doses, each a local time, whole units, a kind and a switch, starting with 15 U basal at 07:30 and 19:30, both off. Logging one that is due writes an insulin dose at the moment it is logged, with its link to the schedule and due time, in one transaction. The schedules are in the export archive. No page shows them yet (dosing 11.1–11.5, 11.7, 13.2, 13.3).
 - `ScheduleClock`, which works out when a scheduled dose is due and whether its occurrence is outstanding from the schedule, the clock and the device's zone alone (dosing 11.3, 11.4).
 - `ScheduleMatcher`, which finds the scheduled dose that an insulin dose entered by hand is for: logged from an hour before its due time, asked about from six hours before (`Is this your 19:30 basal?`) (dosing 11.9–11.11).
 - The suggested dose on the carbohydrate amount form: a pill beside the amount, holding the syringe and whole units, that follows each keystroke, each record written or deleted, each insulin setting and the passing of time. A tap shows its working (dosing 1.6, 1.7, 5.7, 6.1–6.4, 6.6, 6.7).
-- The working sheet: one line for each term with what it was worked out from, and the result. A `no bolus recorded` line opens the insulin mode; over an amount that is not saved, it opens once that form closes (dosing 7.7, 7.9, 7.12). The insulin form does not yet take that meal's time or dose.
+- The working sheet: one line for each term with what it was worked out from, and the result. A `no bolus recorded` line opens the insulin mode; over an amount that is not saved, it opens once that form closes (dosing 7.7, 7.9, 7.12).
 - `DoseContextLoader`, the one read behind a suggested dose, `SuggestedDoseModel`, which keeps a dose current while its page shows, and `DoseSources`, through which dosing gets the current glucose (dosing 4.1, 6.5, 6.6).
 - `EntryPrefill`, what an in-app open of the entry sheet carries (dosing 7.12).
 - The `Dosing` module: the arithmetic of the suggested dose, its settings and its tables.

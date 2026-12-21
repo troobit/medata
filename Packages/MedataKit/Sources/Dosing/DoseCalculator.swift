@@ -411,4 +411,10 @@ public enum DoseCalculator {
     static func isBeside(_ first: LocalInstant, _ second: LocalInstant) -> Bool {
         abs(age(of: first.instant, at: second)) <= beside
     }
+
+    /// Whether a meal or intake is recent enough to be dosed for unasked: from 45 minutes before
+    /// the present to the present (8.3, 8.6).
+    static func isRecent(_ time: LocalInstant, at present: LocalInstant) -> Bool {
+        0...beside ~= age(of: time.instant, at: present)
+    }
 }

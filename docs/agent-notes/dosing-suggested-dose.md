@@ -30,10 +30,10 @@ How `specs/dosing/tasks.md` tasks 8–9 (phase `Suggested dose`) are built, and 
 - `DoseWorkingPage` holds its own `NavigationStack` and Close. A page that shows a pill needs a `SuggestedDoseModel`, a `Bool`, `.task { await dose.observe() }` and `.pageSheet(DoseWorkingPage.sheetName, …)`.
 - A neutral pill is white glass with a dark label: the app's tint is white, and a default label on it is white on white.
 - On a new entry the pill shows only with an amount typed, so the form always holds work when a `no bolus recorded` line is tapped, and the insulin mode always waits for the form (Q47). It opens at once only over an unchanged edit.
-- `EntryPrefill.insulin` is set and nothing reads or clears it until the insulin form does (task 14).
+- What becomes of `EntryPrefill.insulin` is in [dosing-insulin-sheet.md](dosing-insulin-sheet.md).
 
 ## UI tests
 
 - `MEDATA_INSULIN_SETTINGS` is the JSON text of `dosing.settings`. `DosePillTests` sets all four ratios to 10.0 g/U, so a dose is the same at any hour. `MEDATA_SEED=dose` writes 20 g four hours ago and 60 g two hours ago, with no bolus.
-- A test shows that nothing was written with `PRAGMA data_version` from a second SQLite connection to the app's file; it moves on at each commit by another connection.
+- `AppDatabase.changes()` shows that nothing was written, with `PRAGMA data_version` from a second SQLite connection to the app's file; it moves on at each commit by another connection.
 - Identifiers: `DosePill`, `DoseWorkingPage` (a collection view), `WorkingLine.<kind>`, `DoseWorkingClose`.

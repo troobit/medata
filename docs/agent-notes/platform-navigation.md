@@ -16,6 +16,7 @@ How `specs/platform/tasks.md` tasks 5–8 fit together, and what is not obvious 
 - `surfaces` is computed from a private `[Presented]` that pairs each surface with its holds-work flag, so removing a surface drops its flag and `setEntryMode` keeps it. `setEntryMode` also rewrites `dismissing` when it names the entry surface: `RootTabs.entryPresented` compares `dismissing` with the current mode, so a stale mode would show the sheet again and leave `dismissing` set after the close.
 - A destination that cannot open yet is kept in `pending`. `didDismiss` removes the surface, then runs `open(pending)` again; that single re-run gives both "deferred until the work-holding surface closes" (6.10) and "close top-down, then open" (6.11).
 - A link to the surface already showing (row 2) leaves `pending` as it is: 6.10's "most recent such link" counts only links to a different destination.
+- `pending` and `holdsWork(_:)` are public for `RootTabs`, which keeps what an in-app open carries in step with them (`dosing-insulin-sheet.md`).
 - `present(pageSheet:)` ignores a name already in `surfaces`; `didDismiss` of a surface not presented changes nothing.
 - The property test (`AppRouterPropertyTests`) uses a SplitMix64 generator and replays from the seed in the failure message. It was checked against three deliberate bugs (no deferral, first link kept instead of the latest, flag not cleared on removal); it caught all three only after the "owed destination and nothing holds work ⇒ the top surface is dismissing" check was added.
 

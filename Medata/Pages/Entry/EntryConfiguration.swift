@@ -1,3 +1,4 @@
+import Dosing
 import Foundation
 import Navigation
 import Records
@@ -20,12 +21,30 @@ struct EntryConfiguration {
     var mode: EntryMode
     /// A time set by the opener (4.3). A new record is stored at it unless the user sets another.
     var time: Date?
+    /// What a new insulin dose is opened for (dosing 7.12, 11.6).
+    var insulin: InsulinPrefill?
     /// The record to change (8.1). The page then shows that record's form and nothing else.
     var editing: Record?
 
     init(mode: EntryMode, time: Date? = nil) {
         self.mode = mode
         self.time = time
+    }
+
+    /// The sheet as the shell opens it in a mode, with what an in-app open carried. Each part is for
+    /// one mode and reaches no other from the mode menu: a time is for carbohydrate, and an insulin
+    /// prefill, whose meal gives the dose its time, is for insulin.
+    init(mode: EntryMode, carrying carried: EntryPrefill.Carried) {
+        self.mode = mode
+        switch mode {
+        case .intake, .carbohydrate:
+            time = carried.time
+        case .insulin:
+            insulin = carried.insulin
+            if case .unbolused(_, let mealTime) = carried.insulin { time = mealTime }
+        case .glucose, .activity:
+            break
+        }
     }
 
     /// The editor of a stored record, on the form of its type. Nil for a record with no form.

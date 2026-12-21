@@ -2,10 +2,16 @@ import XCTest
 
 /// The entry sheet (records 2.1, 2.3, 2.7, 3.1, 4.3). Each test starts as a first launch, so the
 /// preset list holds the three starting presets. The editor is opened from Records, and its tests
-/// are with the Records page's.
+/// are with the Records page's. What the insulin form opens with is in `InsulinSheetTests`.
 final class EntryTests: XCTestCase {
+    private let directory = "/tmp/medata-ui-\(UUID().uuidString)"
+
     override func setUp() {
         continueAfterFailure = false
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(atPath: directory)
     }
 
     @MainActor
@@ -35,11 +41,12 @@ final class EntryTests: XCTestCase {
 
     @MainActor
     func testInsulinAndGlucoseOpenWithTheNumberPadShowing() throws {
-        for mode in ["insulin", "glucose"] {
+        // A new dose opens on a value, so its form can be saved as it is.
+        for (mode, savable) in [("insulin", true), ("glucose", false)] {
             let app = try launch(mode)
             XCTAssertTrue(app.keyboards.keys["1"].waitForExistence(timeout: 5), "\(mode) shows the number pad")
             XCTAssertFalse(app.keyboards.keys["q"].exists, "\(mode) shows digits only")
-            XCTAssertFalse(app.buttons["EntrySave"].isEnabled, "\(mode) cannot be saved empty")
+            XCTAssertEqual(app.buttons["EntrySave"].isEnabled, savable, mode)
         }
     }
 
@@ -77,7 +84,8 @@ final class EntryTests: XCTestCase {
         XCTAssertEqual(save.label, "Save 4 U bolus")
     }
 
-    /// One interaction (2.7): the sheet opens on the preset list and a tap is the whole entry.
+    /// One interaction (2.7): the sheet opens on the preset list and a tap is the whole entry. The
+    /// insulin form then takes its place, as after every new intake that suggests a dose.
     @MainActor
     func testAPresetTapWritesAndCloses() throws {
         let app = try launch("carbohydrate")
@@ -86,7 +94,8 @@ final class EntryTests: XCTestCase {
         }
         XCTAssertFalse(app.datePickers["EntryTime"].exists, "the preset list offers no time")
         app.buttons["Preset.Chips"].tap()
-        XCTAssertTrue(app.entryPage.waitForNonExistence(timeout: 5), "the sheet closes once the intake is written")
+        XCTAssertTrue(app.entryPage("intake").waitForNonExistence(timeout: 5), "the list closes once the intake is written")
+        XCTAssertTrue(app.entryPage("insulin").waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -101,7 +110,7 @@ final class EntryTests: XCTestCase {
         XCTAssertEqual(app.buttons["EntrySave"].label, "Save 62 g")
         XCTAssertEqual(app.buttons["EntrySaveAndAddPreset"].label, "Save 62 g and add preset")
         app.buttons["EntrySave"].tap()
-        XCTAssertTrue(app.entryPage.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.entryPage("carbohydrate").waitForNonExistence(timeout: 5))
     }
 
     @MainActor
@@ -119,7 +128,8 @@ final class EntryTests: XCTestCase {
         XCTAssertFalse(alert.buttons["Save"].isEnabled, "a preset needs a name")
         alert.textFields.firstMatch.typeText("Toast")
         alert.buttons["Save"].tap()
-        XCTAssertTrue(app.entryPage.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.entryPage("insulin").waitForExistence(timeout: 10))
+        app.close(.entry("insulin"))
 
         try open("carbohydrate", in: app)
         XCTAssertTrue(app.buttons["Preset.Toast"].waitForExistence(timeout: 5))
@@ -178,6 +188,7 @@ final class EntryTests: XCTestCase {
     @MainActor
     private func launch(_ mode: String) throws -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchEnvironment["MEDATA_DIRECTORY"] = directory
         app.launchEnvironment["MEDATA_RESET_DEFAULTS"] = "1"
         app.launch()
         XCTAssertTrue(app.descendants(matching: .any)["HomePage"].waitForExistence(timeout: 10))

@@ -1,6 +1,8 @@
 import Dosing
 import Foundation
 import GRDB
+import Navigation
+import Platform
 import Records
 
 /// What a form of the entry sheet is about to write.
@@ -24,12 +26,18 @@ struct EntryServices {
     let presets: Presets
     /// Reads what a suggested dose is worked out from.
     let dose: DoseContextLoader
+    /// The scheduled doses, one of which a new insulin dose can log.
+    let schedules: ScheduledDoseStore
     /// The present moment, read inside each save (2.2).
-    var now: () -> Date = { .now }
-    /// The product name set for a kind in the insulin settings (5.2). Dosing supplies it.
+    var now: @Sendable () -> Date = { .now }
+    /// The product name set for a kind in the insulin settings, for a dose whose kind is edited (8.4).
     var product: (InsulinKind) -> String? = { _ in nil }
-    /// Given each new carbohydrate intake once it is written (3.3, 3.4, 4.3). Dosing supplies it.
-    var afterCarbohydrateSave: (Event) -> Void = { _ in }
+    /// Given each new carbohydrate intake once it is written (3.3, 3.4, 4.3). The shell supplies it.
+    var afterCarbohydrateSave: (Event) async -> Void = { _ in }
+    /// Given the question a saved insulin dose leaves (dosing 11.10). The shell supplies it.
+    var ask: (ScheduleQuestion) -> Void = { _ in }
+
+    private let errors = Log(category: "dosing")
 
     /// Writes the draft as a new record, or onto the stored record it edits, in one transaction.
     func write(_ draft: EntryDraft, replacing stored: Record?) async throws -> Record {
@@ -59,7 +67,53 @@ struct EntryServices {
     /// entry, and for the record's own time on an edit.
     func suggestedDose(editing record: Record?) -> SuggestedDoseModel {
         let reference: SuggestedDoseModel.Reference = if case .event(let event) = record { .at(LocalInstant(of: event)) } else { .present }
-        return SuggestedDoseModel(database: database, loader: dose, reference: reference)
+        return SuggestedDoseModel(database: database, loader: dose, reference: reference, now: now)
+    }
+
+    /// The correction's suggested dose, for the insulin form (dosing 6.1).
+    func correction() -> SuggestedDoseModel {
+        SuggestedDoseModel(database: database, loader: dose, reference: .present, now: now)
+    }
+
+    /// What a new insulin dose can open with, as of now (dosing 8.2). Nil where the read failed.
+    func insulinContext(for prefill: InsulinPrefill?) async -> InsulinSheetContext? {
+        let (dose, schedules, present) = (dose, schedules, LocalInstant(now(), in: .current))
+        return await read { try loadInsulinSheetContext($0, loader: dose, schedules: schedules, prefill: prefill, now: present) }
+    }
+
+    /// Opens the insulin mode for a meal or intake just stored, where it is recent and suggests a dose
+    /// (dosing 8.6). The surface it was entered on holds no work by then, so the router closes that first.
+    func offerBolus(for meal: UUID, through router: AppRouter) async {
+        let (dose, present) = (dose, LocalInstant(now(), in: .current))
+        if await read({ try shouldOfferBolus($0, loader: dose, subject: meal, now: present) }) == true {
+            router.open(.entry(.insulin))
+        }
+    }
+
+    /// `Yes` to a question. Where the write fails nothing is written, and the scheduled dose comes due
+    /// as usual (dosing 11.10).
+    func confirm(_ question: ScheduleQuestion) {
+        do {
+            try schedules.confirm(question)
+        } catch {
+            report("schedule_confirm_failed", error)
+        }
+    }
+
+    private func read<Value: Sendable>(_ value: @Sendable @escaping (Database) throws -> Value) async -> Value? {
+        do {
+            return try await database.read(value)
+        } catch is CancellationError {
+            return nil
+        } catch {
+            report("dose_read_failed", error)
+            return nil
+        }
+    }
+
+    private func report(_ event: StaticString, _ error: any Error) {
+        let error = error as NSError
+        errors.error(event, .code("\(error.domain).\(error.code)"))
     }
 
     /// The kind the activity form opens with (7.2).

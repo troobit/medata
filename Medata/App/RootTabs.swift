@@ -1,3 +1,4 @@
+import Dosing
 import Glucose
 import MedataKit
 import Navigation
@@ -8,6 +9,7 @@ import SwiftUI
 struct RootTabs: View {
     @Environment(AppRouter.self) private var router
     @Environment(GlucoseService.self) private var glucose
+    @Environment(EntryPrefill.self) private var prefill
     /// What the entry sheet writes through.
     let entry: EntryServices
     /// What Records deletes through.
@@ -17,6 +19,12 @@ struct RootTabs: View {
     @State private var selection: Selection = .tab(.home)
     @State private var showsCapture = false
     @State private var showsEntry = false
+    /// What the entry sheet was opened with.
+    @State private var carried = EntryPrefill.Carried()
+    /// Counts the prefills taken. The page starts again with each.
+    @State private var prefillsTaken = 0
+    /// Whether an insulin dose just saved was the scheduled one, until it is answered (dosing 11.10).
+    @State private var question: ScheduleQuestion?
 
     /// Every `Tab` needs a selection value, so Capture has one here. It never reaches the router:
     /// `router.tab` is never Capture.
@@ -51,11 +59,11 @@ struct RootTabs: View {
         .sheet(isPresented: $showsEntry, onDismiss: entryDidDismiss) {
             if let entryMode {
                 NavigationStack {
-                    // Dosing's `EntryPrefill` joins the configuration here once the insulin form takes it.
                     EntryPage(
-                        configuration: EntryConfiguration(mode: entryMode), services: entry,
+                        configuration: EntryConfiguration(mode: entryMode, carrying: carried), services: entryServices,
                         setMode: router.setEntryMode, holdsWork: setEntryHoldsWork
                     )
+                        .id(prefillsTaken)
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {
                                 CloseButton()
@@ -70,25 +78,69 @@ struct RootTabs: View {
         }
         .onChange(of: router.tab, initial: true) { selection = .tab(router.tab) }
         .onChange(of: capturePresented, initial: true) { showsCapture = capturePresented }
-        .onChange(of: entryPresented, initial: true) { showsEntry = entryPresented }
+        .onChange(of: entryPresented, initial: true) { showEntry() }
+        .onChange(of: prefillForShownForm) {
+            // A form that holds typed input is kept, and the prefill waits for it to close (platform 6.10).
+            if prefillForShownForm != nil, !router.holdsWork(.entry(.insulin)) { takePrefill() }
+        }
+        .onChange(of: router.pending) { dropReplacedPrefill() }
         .onChange(of: showsCapture) {
             // The earlier tab is selected again as the cover starts to close, so it is already
             // showing when the tab bar is uncovered.
             if !showsCapture { selection = .tab(router.tab) }
         }
+        .scheduleQuestion($question, shows: router.surfaces.isEmpty, confirm: entry.confirm)
     }
 
     private var capturePresented: Bool {
         router.surfaces.contains(.capture) && router.dismissing != .capture
     }
 
+    /// What the entry sheet does on a save, beside its write: a new intake can open the insulin mode,
+    /// and an insulin dose can leave a question.
+    private var entryServices: EntryServices {
+        var services = entry
+        services.afterCarbohydrateSave = { [entry, router] in await entry.offerBolus(for: $0.id, through: router) }
+        services.ask = { question = $0 }
+        return services
+    }
+
     private func entryDidDismiss() {
         if let entryMode {
+            carried = EntryPrefill.Carried()
             router.didDismiss(.entry(entryMode))
+            // Set over an insulin form that held typed input. The router saw a link to the mode
+            // already showing, so nothing is waiting there.
+            if prefill.insulin != nil, router.surfaces.isEmpty { router.open(.entry(.insulin)) }
             // A waiting entry mode takes the closed one's place in the same step, so `entryPresented`
             // has not changed and has nothing to report (6.10).
-            showsEntry = entryPresented
+            showEntry()
         }
+    }
+
+    private func showEntry() {
+        if entryPresented { takePrefill() }
+        showsEntry = entryPresented
+    }
+
+    /// Gives what an in-app open set to the page about to show, or to the insulin form already showing.
+    private func takePrefill() {
+        guard let taken = prefill.take() else { return }
+        carried = taken
+        prefillsTaken += 1
+    }
+
+    /// The insulin prefill set while the insulin form shows with nothing over it, as from its own working.
+    private var prefillForShownForm: InsulinPrefill? {
+        router.surfaces.last == .entry(.insulin) && entryPresented ? prefill.insulin : nil
+    }
+
+    /// A later link replaces an open that was waiting (6.10), and what that open carried goes with
+    /// it. Otherwise the next insulin sheet would open at the time of a meal nobody chose.
+    private func dropReplacedPrefill() {
+        guard let pending = router.pending else { return }
+        if pending != .entry(.insulin) { prefill.insulin = nil }
+        if pending != .entry(.intake) { prefill.time = nil }
     }
 
     private func setEntryHoldsWork(_ holds: Bool) {

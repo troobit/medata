@@ -53,6 +53,7 @@
 | Q47 | 2026-12-21 | A `no bolus recorded` line tapped over a form that holds a typed amount closes the working and leaves the form as it was; the insulin sheet opens when that form is saved or closed. Over a form that holds nothing unsaved it opens at once | Typed input is never dropped by opening something else ([platform 6.10](../platform/requirements.md#6.10)), and the entry sheet shows one form at a time (platform 6.5) |
 | Q48 | 2026-12-21 | A dose timed more than 60 minutes and up to 6 hours before a due time that has since passed is asked about as one entered before it is, while that occurrence is outstanding | 11.10 goes by the dose's own time, not by when it was typed. A basal dose taken at 14:00 and entered at 20:00 is as likely to be the 19:30 one, and without the question its card and reminders would stay for a dose already taken |
 | Q49 | 2026-12-21 | On the day the clock goes forward, a scheduled time the clock skips (01:30) is due as the clock passes it (02:00); on the day it goes back, a time that comes twice is due at the first | Every schedule then comes due exactly once on each local day |
+| Q50 | 2026-12-21 | A suggested correction of 1 U or more with no reading, target or sensitivity is named `correction`, with no glucose value | With an input absent the correction itself is 0 U (1.4, 4.4), so the units come from food with no bolus yet (5.6) and no reading entered them. `correction from 12.4` would name a value that was not used |
 
 ## Decision 1: A snapshot belongs to its bolus and goes with any record it names
 

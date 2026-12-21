@@ -66,6 +66,11 @@ public enum ScheduleClock {
         return Occurrence(schedule: dose.id, due: due)
     }
 
+    /// The dose of `doses` whose outstanding occurrence is this one; nil where it is not outstanding.
+    static func dose(outstanding occurrence: Occurrence, among doses: [ScheduledDose], now: Date, zone: TimeZone) -> ScheduledDose? {
+        doses.first { $0.id == occurrence.schedule && outstanding($0, now: now, zone: zone) == occurrence }
+    }
+
     /// The instant a time of day falls on, `days` after the local day `instant` is on.
     private static func due(_ minuteOfDay: Int, daysFrom instant: Date, _ days: Int, _ zone: TimeZone) -> Date {
         var calendar = Calendar(identifier: .gregorian)
@@ -133,14 +138,15 @@ public struct ScheduledDoseStore: Sendable {
         ScheduledDose(id: UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2)), minuteOfDay: 19 * 60 + 30, units: 15, kind: .basal, isOn: false),
     ]
 
-    private let storage: Storage
-    private let eventLog: EventLog
-    private let settings: InsulinSettingsStore
+    // What `InsulinDoseSaver` writes with too.
+    let storage: Storage
+    let eventLog: EventLog
+    let settings: InsulinSettingsStore
+    let now: @Sendable () -> Date
+    let zone: @Sendable () -> TimeZone
+    let afterChange: @Sendable () -> Void
     /// `UserDefaults` is documented as thread-safe but is not declared `Sendable`.
     private nonisolated(unsafe) let defaults: UserDefaults
-    private let now: @Sendable () -> Date
-    private let zone: @Sendable () -> TimeZone
-    private let afterChange: @Sendable () -> Void
 
     /// `zone` gives the device's time zone at each read. `afterChange` runs after each change to the
     /// doses and each log.
@@ -220,24 +226,48 @@ public struct ScheduledDoseStore: Sendable {
     /// written nothing, where the occurrence is not outstanding. A throw leaves it outstanding (11.7).
     public func log(_ occurrence: Occurrence, at time: Date) throws -> Bool {
         let logged = try storage.database.write { db in
-            guard let dose = try all(in: db).first(where: { $0.id == occurrence.schedule }),
-                  ScheduleClock.outstanding(dose, now: time, zone: zone()) == occurrence
-            else { return false }
+            guard let dose = ScheduleClock.dose(outstanding: occurrence, among: try all(in: db), now: time, zone: zone()) else { return false }
             let product = settings.read().product(for: dose.kind)
             let draft = try HandEntry.insulin(units: dose.units, kind: dose.kind, product: product, time: time, now: time)
             try eventLog.insert(draft, in: db)
-            try db.execute(
-                sql: "INSERT INTO insulin_schedule_link (event_id, schedule_id, due) VALUES (?, ?, ?)",
-                arguments: [draft.id.uuidString, occurrence.schedule.uuidString, occurrence.due.milliseconds]
-            )
+            try link(occurrence, to: draft.id, in: db)
             return true
         }
-        guard logged else { return false }
+        if logged { setLogged(occurrence) }
+        return logged
+    }
+
+    /// `Yes` to the question: logs the occurrence with the dose it was asked about. Writes nothing
+    /// where that dose has been deleted, or has a link, since a dose logs one occurrence (11.10, 11.11).
+    public func confirm(_ question: ScheduleQuestion) throws {
+        let logged = try storage.database.write { db in
+            let isFree = try Bool.fetchOne(
+                db,
+                sql: "SELECT EXISTS (SELECT 1 FROM event WHERE id = :dose) AND NOT EXISTS (SELECT 1 FROM insulin_schedule_link WHERE event_id = :dose)",
+                arguments: ["dose": question.dose.uuidString]
+            )
+            guard isFree == true else { return false }
+            try link(question.occurrence, to: question.dose, in: db)
+            return true
+        }
+        if logged { setLogged(question.occurrence) }
+    }
+
+    /// Keeps the schedule and the due time beside the dose that logged them (11.5).
+    func link(_ occurrence: Occurrence, to dose: UUID, in db: Database) throws {
+        try db.execute(
+            sql: "INSERT INTO insulin_schedule_link (event_id, schedule_id, due) VALUES (?, ?, ?)",
+            arguments: [dose.uuidString, occurrence.schedule.uuidString, occurrence.due.milliseconds]
+        )
+    }
+
+    /// Marks the schedule once the link has committed, so the occurrence stays ended when the dose
+    /// is deleted (11.11).
+    func setLogged(_ occurrence: Occurrence) {
         change { doses in
             guard let index = doses.firstIndex(where: { $0.id == occurrence.schedule }) else { return }
             doses[index].setLogged(occurrence.due)
         }
-        return true
     }
 
     // MARK: Export
