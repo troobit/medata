@@ -1,6 +1,5 @@
 import Foundation
 import Platform
-import Synchronization
 
 /// A quick-add preset (records 4.1). It names no event and no meal (4.5, 4.7).
 public struct Preset: Identifiable, Hashable, Sendable, Codable {
@@ -86,24 +85,7 @@ public struct Presets: Sendable {
     /// One element after each change to the stored presets, made through any `Presets` over the
     /// same `UserDefaults`.
     public func changes() -> AsyncStream<Void> {
-        AsyncStream { continuation in
-            nonisolated(unsafe) let defaults = defaults
-            let last = Mutex(defaults.string(forKey: Self.key))
-            // The notification is for any key, so only a change of this one is passed on.
-            let observer = NotificationCenter.default.addObserver(
-                forName: UserDefaults.didChangeNotification, object: defaults, queue: nil
-            ) { _ in
-                let text = defaults.string(forKey: Self.key)
-                let changed = last.withLock { last in
-                    defer { last = text }
-                    return last != text
-                }
-                if changed { continuation.yield() }
-            }
-            // The token is only handed back to the notification centre, which is thread-safe.
-            nonisolated(unsafe) let token = observer
-            continuation.onTermination = { _ in NotificationCenter.default.removeObserver(token) }
-        }
+        defaults.changes(of: Self.key)
     }
 
     /// The presets as the export archive takes them (12.1): the stored JSON array in one row.

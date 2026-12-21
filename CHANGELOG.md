@@ -4,6 +4,15 @@
 
 ### Added
 
+- The `Dosing` module: the arithmetic of the suggested dose, its settings and its tables. No page shows a dose yet.
+- `DoseCalculator.calculate`, the whole dose rule as one pure function: meal coverage, activity reduction, glucose correction, insulin remaining and carbohydrate not yet covered, each rounded to 0.1 U, added, raised to 0 U where negative and rounded once to whole units. It names each absent input and each meal or intake with no bolus beside it (dosing 1.1–1.7, 2.1–2.3, 3.2, 3.4, 4.1–4.4, 5.1–5.7, 7.11).
+- The assumed usual meal: a bolus in its window with no food recorded within 45 minutes is counted as covering it, for that calculation only (dosing 5.5, 14.2–14.5).
+- `DoseRule.version`, written into every calculation, and golden files of inputs with their working for version 1. A rule that gives another answer fails the test until the version is raised (dosing 9.6).
+- `WorkingLines`, the working of a dose as text: a line for each term with what it was worked out from, `default` on a ratio not set, and the result line, as `12.0 − 1.4 = 10.6 → 11 U` (dosing 7.1–7.11, 7.13).
+- `InsulinSettingsStore`: product names, a ratio and a sensitivity for each band, the correction target, a reduction for each activity kind, the lookback, the usual meal, the reminder interval and the repeat count, under `dosing.settings`. A value outside its range is refused and the one held is kept. The settings are in the export archive (dosing 2.4, 3.1, 3.3, 4.3, 10.2, 10.4, 10.5, 12.2, 14.1).
+- The tables `insulin_schedule_link`, `dose_snapshot`, `dose_snapshot_name` and `low_dismissal`. Deleting a record removes, whole, every snapshot that names it, and leaves the insulin dose and every other record. An existing database is erased at the first launch, as at any change of schema (dosing 13.1, 13.4, 15.4).
+- Package tests for each part of the rule, seeded property tests, and dosing's rows in the seeded size-test database: `Delete All Records…` with 1,000 snapshots is inside its bound on the Mac.
+- `UserDefaults.changes(of:)` in `Platform`, the stream of changes to one stored key, which the presets and the insulin settings share.
 - The Graph marks the latest `cgm` reading of the period with its value and time; dragging the mark along the line reads any other reading, and letting go returns it to the latest (records 11.2).
 - Log lines under the category `glucose` for the phone checks: each ingest with its counts and duration, each Apple Health read with its trigger, each claim on the request gate and each LibreLinkUp request with its caller and trigger, a drain of the widget-fetched file, the sensor's connection, disconnection, restoration and time to store, each snapshot write, and each widget timeline build. They hold counts, durations, flags and fixed codes only (glucose 4.2, 4.3, 5.3, 5.4, 6.3, 6.4, 7.5, 11.2, 11.5).
 - `LogLine`, a log line as a value that can be rendered in a test.

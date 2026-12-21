@@ -11,7 +11,7 @@ public enum InsulinKind: String, CaseIterable, Sendable {
 }
 
 /// The kinds of activity, stored as these strings (records 7.1).
-public enum ActivityKind: String, CaseIterable, Sendable {
+public enum ActivityKind: String, CaseIterable, Codable, CodingKeyRepresentable, Sendable {
     case swim, waterPolo = "water polo", cycle, run, walk, gym, other
 }
 

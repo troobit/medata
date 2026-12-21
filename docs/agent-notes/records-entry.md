@@ -24,7 +24,7 @@ How `specs/records/tasks.md` tasks 2–5 are built, and what is not obvious from
 - One JSON array, stored as a string, under `records.presets`. `stored()` writes `Presets.starting` when the key is absent; `save` on a fresh store therefore adds to the starting three.
 - The starting presets have fixed identities (`…0001` to `…0003`).
 - `Presets.validated(_:)` returns the preset with its name trimmed; `save` stores that.
-- `changes()` listens to `UserDefaults.didChangeNotification` for its `UserDefaults` and passes on only a change of this key, so any `Presets` over the same store announces to all.
+- `changes()` is `UserDefaults.changes(of:)` (`Platform/DefaultsChanges.swift`), which listens to `UserDefaults.didChangeNotification` for its `UserDefaults` and passes on only a change of the one key, so any `Presets` over the same store announces to all. It compares the stored string, so a write of the same text announces nothing.
 - `UserDefaults` is not `Sendable`; `Presets` holds it `nonisolated(unsafe)`.
 - `en_IE` ordering puts `🥣 Weetbix` before `A pint`.
 - `ExportSetting` is in `Platform`, not `MedataKit`, because `Records`, dosing and glucose each supply rows and none can import `MedataKit`.

@@ -99,7 +99,7 @@ public enum EventText {
     }
 
     /// A time of day: `14:32`.
-    static func time(_ date: Date, zone: TimeZone = .current) -> String {
+    public static func time(_ date: Date, zone: TimeZone = .current) -> String {
         date.formatted(Date.FormatStyle(locale: locale, timeZone: zone).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
     }
 

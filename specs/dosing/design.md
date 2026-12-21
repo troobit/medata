@@ -97,12 +97,12 @@ func wholeUnits(_ t: Tenths) -> Int
 public enum Band: String, CaseIterable, Codable, Sendable {
     case overnight, breakfast, lunch, dinner            // from 00:00, 06:00, 11:00, 16:00 (2.1)
     public init(_ at: LocalInstant)
-    public static let defaultRatio: [Band: Tenths]     // 10.0, 5.0, 10.0, 10.0 g/U (2.4)
+    public var defaultRatio: Tenths                     // 10.0, 5.0, 10.0, 10.0 g/U (2.4)
 }
 
 public struct LocalInstant: Hashable, Codable, Sendable {
-    public var instant: Date
-    public var utcOffsetMinutes: Int
+    public let instant: Date             // whole milliseconds, as records are stored
+    public let utcOffsetMinutes: Int
 }
 ```
 
@@ -154,11 +154,11 @@ public enum DoseCalculator {
 | 0 | Returns nil where the subject's grams are absent. | 1.3 |
 | 1 | Meal coverage from the subject's grams and the ratio of `Band(subject.time)`; a ratio the user has not set is the band's default and is flagged. None for a correction. | 2.2 to 2.4, 7.2 |
 | 2 | Glucose correction from `glucose` where `0 ≤ reference − reading.time ≤ 30 min`, the target, and the sensitivity of `Band(reference)`. Each of the three that is missing is recorded as an absent input and the term is 0. | 4.1 to 4.4, 1.4, 7.6 |
-| 3 | The greatest reduction among the kinds of the activities timed from `reference − lookback` to `reference`, both ends included; the activities whose kind has that percentage are kept. The term is that percentage of the base (Arithmetic), once. | 3.1 to 3.4, 7.4 |
+| 3 | The greatest reduction among the kinds of the activities timed from `reference − lookback` to `reference`, both ends included; the activities whose kind has that percentage are kept, and none where it is 0. The term is that percentage of the base (Arithmetic), once. | 3.1 to 3.4, 7.4 |
 | 4 | Insulin remaining over every bolus with `0 ≤ reference − time < 360 min`. | 5.3, 5.4 |
 | 5 | Assumed intakes. Where the usual meal is set, for each bolus of step 4 whose local time of day (its own stored offset) is in the window, with no carbohydrate event within 45 minutes either side and not within 45 minutes of the subject's time: one assumed intake of the usual meal's grams at that bolus's time. | 5.5, 14.2 to 14.5 |
-| 6 | Carbohydrate not yet covered over every carbohydrate event other than the subject (by identity), and every assumed intake, with grams present and `0 ≤ reference − time < 360 min`. Each one's need is steps 1 and 3 run with its own time as the reference instant. | 5.4, 5.6 |
-| 7 | `no bolus recorded` entries: each stored event of step 6 with grams above 0 that has no bolus within 45 minutes either side. | 7.11 |
+| 6 | Carbohydrate not yet covered over every carbohydrate event other than the subject (by identity), and every assumed intake, with grams above 0 and `0 ≤ reference − time < 360 min`. Each one's need is steps 1 and 3 run with its own time as the reference instant. | 5.4, 5.6 |
+| 7 | `no bolus recorded` entries: each stored event of step 6 that has no bolus within 45 minutes either side. | 7.11 |
 | 8 | `sum` = coverage − reduction + correction − remaining + uncovered, in tenths. `result = max(sum, 0)`, `removed = result − sum`, `suggested = wholeUnits(result)`. Nothing is limited before this step. | 1.2, 5.6, 7.5, 7.8 |
 
 All intervals of 45 minutes are closed at both ends. An assumed intake exists only inside one call: nothing is written, it adds nothing to meal coverage, and a meal or intake stored later within 45 minutes of the bolus removes it at the next call (14.3, 14.5).
@@ -191,7 +191,7 @@ public struct UncoveredItem: Equatable, Codable, Sendable {
 public enum AbsentInput: String, Codable, Sendable { case target, sensitivity, reading }
 ```
 
-`DoseWorking` is the only output. The pill shows `suggested`; the working sheet renders it; the snapshot stores it. Because the five `units` fields are the values that were added, the lines always sum to `result` (7.1).
+The types of the terms and their items are nested in `DoseWorking`. It is the only output. The pill shows `suggested`; the working sheet renders it; the snapshot stores it. Because the five `units` fields are the values that were added, the lines always sum to `result` (7.1).
 
 The worked table of [requirements section 1](requirements.md#1.1) is a test case, with this fixture: reference 07:30, in the breakfast band; subject 60 g at the reference; ratios unset, so breakfast is 5.0 g/U and overnight 10.0 g/U; breakfast sensitivity 2.5; target 6.0; a `cgm` reading of 9.5 at 07:25; run set to 10 per cent, and one run that ended at 06:30; one 20 g intake at 05:30, in the overnight band; one 4 U bolus at 05:30. The run ended after the intake, so the intake's own reduction is 0 and it needed 2.0 U.
 
@@ -244,19 +244,19 @@ The windows are bounded, so the read does not grow with the number of events sto
 
 ### Working sheet
 
-`WorkingLines.make(_ working: DoseWorking, zone: TimeZone, tier: Tier?, markers: [String]) -> [WorkingLine]` is pure; times are formatted in `en_IE` in the device's current zone. Strings the requirements fix are used verbatim.
+`WorkingLines.make(_ working: DoseWorking, zone: TimeZone, tier: String?, markers: [String]) -> [WorkingLine]` is pure; `tier` is the tier's name; times are formatted in `en_IE` in the device's current zone. Strings the requirements fix are used verbatim.
 
 | Line | Shown | Content | Criteria |
 | --- | --- | --- | --- |
 | Meal coverage | there is a subject | grams, band, ratio, `default` where flagged, units | 7.1, 7.2 |
-| Activity reduction | units not 0 | percentage, the kind and time of each kept activity, units | 7.4 |
+| Activity reduction | units not 0 | percentage, the kind and time of each kept activity, with the date of one that ended on another day, units | 7.4 |
 | Glucose correction | units not 0 | reading, its time and provenance, target, band, sensitivity, units | 7.3 |
 | Absent inputs | one each | `no target`, `no sensitivity`, `no reading in 30 min` | 7.6 |
 | Insulin remaining | units not 0 | units, then one sub-line per bolus: units, time, fraction to three places | 7.13 |
-| Carbohydrate not yet covered | units not 0 | units, then one sub-line per item: grams, ratio, any reduction, fraction; an assumed item reads `assumed usual meal 40 g · 6 U at 07:40` | 7.13, 7.10 |
+| Carbohydrate not yet covered | units not 0 | units, then one sub-line per item: grams, ratio, any reduction, fraction; an assumed item's grams read `assumed usual meal 40 g · 6 U at 07:40` | 7.13, 7.10 |
 | No bolus | one per `unbolused` entry | `no bolus recorded for 60 g at 13:05`; a button | 7.11, 7.12 |
-| Removed | `removed` above 0 | the amount removed | 7.5 |
-| Result | always | the terms with their signs, the result, the rounding: `12.0 − 1.4 = 10.6 → 11 U`, uncapped | 7.1, 7.8 |
+| Removed | `removed` above 0 | the amount removed, as a term that raises the sum to 0 | 7.5 |
+| Result | always | the terms with their signs, the result, the rounding: `12.0 − 1.4 = 10.6 → 11 U`, uncapped. The amount removed is one of the terms (`2.0 − 5.0 + 3.0 = 0.0 → 0 U`); with no second term the line is `3.5 → 4 U` | 7.1, 7.8 |
 | Tier and markers | the page passed them | the tier's name and the meal's markers | 7.7 |
 
 The sheet has no other text (7.9). Tapping a `no bolus recorded` line sets `EntryPrefill.insulin = .unbolused(id, time)` and calls `router.open(.entry(.insulin))` (7.12).
@@ -437,7 +437,9 @@ Permission is requested by `requestPermissionIfUndetermined` when a scheduled do
 public struct InsulinSettingsStore: Sendable {
     public func read() -> InsulinSettings                 // UserDefaults key `dosing.settings`, one JSON value
     public func changes() -> AsyncStream<Void>
-    public func set<V: RangedSetting>(_ keyPath: WritableKeyPath<InsulinSettings, V>, to value: V.Raw) throws
+    public func set<V: RangedSetting>(_ setting: WritableKeyPath<InsulinSettings, V>, to value: V.RawValue) throws
+    public func set<V: RangedSetting>(_ setting: WritableKeyPath<InsulinSettings, V?>, to value: V.RawValue?) throws   // nil clears
+    public func clearUsualMeal()
 }
 ```
 
