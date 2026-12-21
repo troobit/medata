@@ -1,7 +1,8 @@
 import Foundation
 
-/// The JSON of a calculation, as a snapshot keeps it: instants in whole milliseconds since 1970,
-/// amounts as counts of tenths, and keys in alphabetical order, so one value has one text.
+/// The JSON of a calculation, as a snapshot keeps it, and of the scheduled doses: instants in whole
+/// milliseconds since 1970, amounts as counts of tenths, and keys in alphabetical order, so one
+/// value has one text.
 enum DoseJSON {
     static func encode(_ value: some Encodable) throws -> String {
         let encoder = JSONEncoder()

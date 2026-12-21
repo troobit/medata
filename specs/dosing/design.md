@@ -364,27 +364,29 @@ There is no occurrence table. An occurrence is a schedule and a due instant, and
 | Deleting or editing the logged dose changes nothing | The link row goes by cascade; `loggedThrough` is on the schedule | 11.11, 13.1, 13.2 |
 | Ended without a log writes nothing | Nothing is stored per occurrence | 11.4 |
 | Follows the local clock through a zone change | `zone` is read at each call | Q33 |
+| Due once a day when the clock changes | A time the clock skips is due as the clock passes it; one it repeats is due at the first | 11.3, Q49 |
 
 ```swift
 public struct ScheduledDoseStore: Sendable {
     public func all() -> [ScheduledDose]                 // UserDefaults key `dosing.schedules`, one JSON array
+    public func all(in db: Database) throws -> [ScheduledDose]  // `loggedThrough` raised to the latest due instant a link row holds
     public func add(_ s: ScheduledDose) throws           // throws at four (11.1)
     public func update(_ s: ScheduledDose) throws        // sets effectiveFrom when isOn becomes true or minuteOfDay changes
-    public func delete(_ id: UUID) throws
+    public func delete(_ id: UUID)
     /// Writes one insulin event timed at `at` and logs the occurrence, or does nothing where it is not outstanding.
     public func log(_ occurrence: Occurrence, at: Date) throws -> Bool
     public func confirm(_ question: ScheduleQuestion) throws    // `Yes` to 11.10
 }
 ```
 
-`log` is one transaction: check `outstanding`, insert the insulin event (`HandEntry.insulin`, `EventLog.insert`) with the schedule's units and kind as they stand, the product name for the kind and the instant passed in, then the link row holding the schedule and the due instant (11.5). A throw leaves both undone (11.7). After the commit it writes `loggedThrough` to the schedule. An occurrence counts as logged when `loggedThrough` reaches its due instant or a link row holds that due instant, so an app that stopped between the two writes shows no card for a dose already logged. The due instant is read by nothing in `DoseCalculator`.
+`log` is one transaction: check `outstanding`, insert the insulin event (`HandEntry.insulin`, `EventLog.insert`) with the schedule's units and kind as they stand, the product name for the kind and the instant passed in, then the link row holding the schedule and the due instant (11.5). A throw leaves both undone (11.7). After the commit it writes `loggedThrough` to the schedule. An occurrence counts as logged when `loggedThrough` reaches its due instant or a link row holds that due instant, so an app that stopped between the two writes shows no card for a dose already logged. `all(in:)` folds the link rows in; `log`, `InsulinDoseSaver`, `HomeDosing` and `ReminderScheduler` read the schedules through it, and the settings page through `all()`. The due instant is read by nothing in `DoseCalculator`.
 
 `ScheduleMatcher.match(dose:schedules:now:zone:) -> Match` is pure. For each schedule that is on and of the dose's kind it considers the outstanding occurrence and the next one due and not yet logged:
 
 | Result | Condition | Criteria |
 | --- | --- | --- |
 | `.log(occurrence)` | `dose.time ≥ due − 60 min`; among several schedules, the due instant nearest the dose's time | 11.9 |
-| `.ask(question)` | no `.log`, and `due − 6 h ≤ dose.time < due − 60 min` for a next due instant; among several, the nearest | 11.10 |
+| `.ask(question)` | no `.log`, and `due − 6 h ≤ dose.time < due − 60 min` for either occurrence (Q48); among several, the nearest | 11.10 |
 | `.none` | otherwise | |
 
 `ScheduleQuestion` holds the occurrence, the dose's identity and the text `Is this your 19:30 basal?`. The alert on `RootTabs` shows it with `Yes` and `No`; `Yes` calls `confirm`, which writes the link and `loggedThrough` where the dose still exists and has no link (11.11). `No` and an unanswered question write nothing; the question is held in memory only.

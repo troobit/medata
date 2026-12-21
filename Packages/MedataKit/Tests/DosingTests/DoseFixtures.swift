@@ -43,6 +43,17 @@ func reading(_ value: Double, at time: LocalInstant, provenance: GlucoseReading.
     GlucoseReading(seq: 7, value: tenths(value), time: time.instant, provenance: provenance)
 }
 
+/// A scheduled dose at a local time, on unless said otherwise. It counts from `from`.
+func scheduled(
+    _ hour: Int, _ minute: Int = 0, units: Int = 15, kind: InsulinKind = .basal, isOn: Bool = true, from: Date? = nil,
+    loggedThrough: Date? = nil, id number: Int = 301
+) -> ScheduledDose {
+    var dose = ScheduledDose(id: id(number), minuteOfDay: hour * 60 + minute, units: units, kind: kind, isOn: isOn)
+    dose.effectiveFrom = from
+    dose.loggedThrough = loggedThrough
+    return dose
+}
+
 extension DoseInputs {
     /// The example of dosing section 1, with the design's fixture.
     static let workedTable = DoseInputs(

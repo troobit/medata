@@ -79,8 +79,10 @@ struct MedataApp: App {
             // Files a deletion could not remove, or did not reach before the app stopped (records 10.9).
             let sweep = FileSweep(storage: storage, log: eventLog, artefacts: artefacts)
             Task.detached(priority: .utility) { await sweep.run() }
+            let schedules = ScheduledDoseStore(storage: storage, log: eventLog)
             let export = ExportArchive(storage: storage, artefacts: artefacts, settings: {
                 Presets().exportSettings() + GlucoseSettings(defaults: .standard).exportSettings() + InsulinSettingsStore().exportSettings()
+                    + schedules.exportSettings()
             })
             // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
             export.sweep()

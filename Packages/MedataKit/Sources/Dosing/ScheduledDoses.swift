@@ -1,4 +1,35 @@
 import Foundation
+import GRDB
+import Platform
+import Records
+
+/// A regular dose: whole units of one kind at a local time of day, on or off (dosing 11.1).
+public struct ScheduledDose: Identifiable, Equatable, Codable, Sendable {
+    public let id: UUID
+    /// Local minutes since midnight, 0 to 1439.
+    public var minuteOfDay: Int
+    /// 1 to 60, as hand entry has them.
+    public var units: Int
+    public var kind: InsulinKind
+    public var isOn: Bool
+    /// When it was last switched on or given a new time: it is first due after this (11.3).
+    var effectiveFrom: Date?
+    /// The due instant of the latest occurrence logged. Nothing lowers it (11.4, 11.11).
+    var loggedThrough: Date?
+
+    public init(id: UUID = UUID(), minuteOfDay: Int, units: Int, kind: InsulinKind, isOn: Bool) {
+        self.id = id
+        self.minuteOfDay = minuteOfDay
+        self.units = units
+        self.kind = kind
+        self.isOn = isOn
+    }
+
+    /// Whether the occurrence due at `due` was logged, at its time or before it (11.9, 11.10).
+    func isLogged(_ due: Date) -> Bool {
+        loggedThrough.map { due <= $0 } ?? false
+    }
+}
 
 /// One time a scheduled dose comes due (dosing 11.4).
 public struct Occurrence: Hashable, Codable, Sendable {
@@ -8,5 +39,238 @@ public struct Occurrence: Hashable, Codable, Sendable {
     public init(schedule: UUID, due: Date) {
         self.schedule = schedule
         self.due = due
+    }
+}
+
+/// When a scheduled dose is due, worked out from its row, the clock and the zone alone, so it holds
+/// whether or not the app is running (11.3).
+///
+/// A dose is due once on each local day. A time the clock skips is due as the clock passes it, and
+/// one the clock repeats is due at the first.
+public enum ScheduleClock {
+    public static func latestDue(atOrBefore instant: Date, minuteOfDay: Int, zone: TimeZone) -> Date {
+        let today = due(minuteOfDay, daysFrom: instant, 0, zone)
+        return today <= instant ? today : due(minuteOfDay, daysFrom: instant, -1, zone)
+    }
+
+    public static func nextDue(after instant: Date, minuteOfDay: Int, zone: TimeZone) -> Date {
+        let today = due(minuteOfDay, daysFrom: instant, 0, zone)
+        return today > instant ? today : due(minuteOfDay, daysFrom: instant, 1, zone)
+    }
+
+    /// The dose's latest occurrence, where the dose is on and that occurrence came due after it was
+    /// switched on or given its time, and is not logged (11.4).
+    public static func outstanding(_ dose: ScheduledDose, now: Date, zone: TimeZone) -> Occurrence? {
+        let due = latestDue(atOrBefore: now, minuteOfDay: dose.minuteOfDay, zone: zone)
+        guard dose.isOn, due > dose.effectiveFrom ?? .distantPast, !dose.isLogged(due) else { return nil }
+        return Occurrence(schedule: dose.id, due: due)
+    }
+
+    /// The instant a time of day falls on, `days` after the local day `instant` is on.
+    private static func due(_ minuteOfDay: Int, daysFrom instant: Date, _ days: Int, _ zone: TimeZone) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let today = calendar.startOfDay(for: instant)
+        let day = calendar.date(byAdding: .day, value: days, to: today) ?? today
+        return calendar.date(bySettingHour: minuteOfDay / 60, minute: minuteOfDay % 60, second: 0, of: day) ?? day
+    }
+}
+
+/// Which occurrence an insulin dose saved by hand is for (11.9–11.11).
+public enum ScheduleMatcher {
+    /// At most one occurrence, whatever the dose.
+    public enum Match: Equatable, Sendable {
+        case log(Occurrence)
+        case ask(ScheduleQuestion)
+        case none
+    }
+
+    /// For each schedule that is on and of the dose's kind, the occurrence outstanding at `now` and
+    /// the next one to come are considered, where not yet logged. From an hour before its due time
+    /// the dose is taken as that occurrence's; from six hours before, the user is asked. Of several
+    /// that qualify, the one due nearest the dose's time is taken.
+    ///
+    /// `dose` is the event as stored, and `schedules` are those of `ScheduledDoseStore.all(in:)`.
+    public static func match(dose: Event, schedules: [ScheduledDose], now: Date, zone: TimeZone) -> Match {
+        let occurrences = schedules.filter { $0.isOn && $0.kind.rawValue == dose.kind }.flatMap { schedule in
+            let next = ScheduleClock.nextDue(after: now, minuteOfDay: schedule.minuteOfDay, zone: zone)
+            return [
+                ScheduleClock.outstanding(schedule, now: now, zone: zone),
+                schedule.isLogged(next) ? nil : Occurrence(schedule: schedule.id, due: next),
+            ].compactMap(\.self)
+        }
+        func nearest(within hours: Double) -> Occurrence? {
+            occurrences.filter { dose.time >= $0.due - hours * 3600 }
+                .min { abs($0.due.timeIntervalSince(dose.time)) < abs($1.due.timeIntervalSince(dose.time)) }
+        }
+        if let occurrence = nearest(within: 1) { return .log(occurrence) }
+        guard let occurrence = nearest(within: 6) else { return .none }
+        let text = "Is this your \(EventText.time(occurrence.due, zone: zone)) \(dose.kind ?? "")?"
+        return .ask(ScheduleQuestion(occurrence: occurrence, dose: dose.id, text: text))
+    }
+}
+
+/// Whether a dose taken early was the scheduled one (11.10). It is held in memory only: `No`, or no
+/// answer, changes nothing.
+public struct ScheduleQuestion: Equatable, Sendable {
+    public let occurrence: Occurrence
+    /// The insulin dose's identity.
+    public let dose: UUID
+    /// `Is this your 19:30 basal?`
+    public let text: String
+}
+
+/// The scheduled doses, one JSON array in `UserDefaults`, and the logging of one that is due. No
+/// occurrence is stored: `ScheduleClock` works it out.
+public struct ScheduledDoseStore: Sendable {
+    static let key = "dosing.schedules"
+    /// With the largest repeat count each still has a day of reminders (11.1, Q15).
+    public static let limit = 4
+
+    /// The doses storage starts with, both off (11.2).
+    static let starting = [
+        ScheduledDose(id: UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)), minuteOfDay: 7 * 60 + 30, units: 15, kind: .basal, isOn: false),
+        ScheduledDose(id: UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2)), minuteOfDay: 19 * 60 + 30, units: 15, kind: .basal, isOn: false),
+    ]
+
+    private let storage: Storage
+    private let eventLog: EventLog
+    private let settings: InsulinSettingsStore
+    /// `UserDefaults` is documented as thread-safe but is not declared `Sendable`.
+    private nonisolated(unsafe) let defaults: UserDefaults
+    private let now: @Sendable () -> Date
+    private let zone: @Sendable () -> TimeZone
+    private let afterChange: @Sendable () -> Void
+
+    /// `zone` gives the device's time zone at each read. `afterChange` runs after each change to the
+    /// doses and each log.
+    public init(
+        storage: Storage, log: EventLog, settings: InsulinSettingsStore = InsulinSettingsStore(), defaults: UserDefaults = .standard,
+        now: @escaping @Sendable () -> Date = { .now }, zone: @escaping @Sendable () -> TimeZone = { .current },
+        afterChange: @escaping @Sendable () -> Void = {}
+    ) {
+        self.storage = storage
+        eventLog = log
+        self.settings = settings
+        self.defaults = defaults
+        self.now = now
+        self.zone = zone
+        self.afterChange = afterChange
+    }
+
+    // MARK: The doses
+
+    /// The doses as they were set. The starting two are written when the key is absent and never
+    /// otherwise, so a deleted one stays deleted (11.2).
+    public func all() -> [ScheduledDose] {
+        guard let text = defaults.string(forKey: Self.key) else {
+            store(Self.starting)
+            return Self.starting
+        }
+        return (try? DoseJSON.decode([ScheduledDose].self, from: text)) ?? []
+    }
+
+    /// The doses for `ScheduleClock`: whatever asks if an occurrence is outstanding reads these. An
+    /// occurrence with a link row counts as logged here, even where the app stopped before `log`
+    /// could write it to the dose.
+    public func all(in db: Database) throws -> [ScheduledDose] {
+        let rows = try Row.fetchAll(db, sql: "SELECT schedule_id, max(due) AS due FROM insulin_schedule_link GROUP BY schedule_id")
+        let linked = Dictionary(uniqueKeysWithValues: rows.map { ($0["schedule_id"] as String, Date(milliseconds: $0["due"])) })
+        return all().map { dose in
+            var dose = dose
+            if let due = linked[dose.id.uuidString] { dose.setLogged(due) }
+            return dose
+        }
+    }
+
+    /// Adds a dose. Throws `EntryError.outOfRange` for a fifth one or a value outside its range.
+    public func add(_ dose: ScheduledDose) throws {
+        try Self.check(dose)
+        guard all().count < Self.limit else { throw EntryError.outOfRange }
+        var dose = dose
+        dose.effectiveFrom = now()
+        change { $0.append(dose) }
+    }
+
+    /// Stores the time, units, kind and switch of the dose with this identity; one no longer stored
+    /// stays deleted. Switching it on or giving it a new time ends its occurrence (11.4). Throws
+    /// `EntryError.outOfRange` for a value outside its range.
+    public func update(_ dose: ScheduledDose) throws {
+        try Self.check(dose)
+        change { doses in
+            guard let index = doses.firstIndex(where: { $0.id == dose.id }) else { return }
+            let stored = doses[index]
+            let starts = dose.isOn && !stored.isOn || dose.minuteOfDay != stored.minuteOfDay
+            doses[index] = dose
+            // The caller's copy may be older than a log.
+            doses[index].effectiveFrom = starts ? now() : stored.effectiveFrom
+            doses[index].loggedThrough = stored.loggedThrough
+        }
+    }
+
+    /// Ends the dose's occurrence and leaves what was logged from it (13.3).
+    public func delete(_ id: UUID) {
+        change { $0.removeAll { $0.id == id } }
+    }
+
+    // MARK: Logging
+
+    /// Writes one insulin dose with the schedule's units and kind as they stand, timed at `time`, the
+    /// instant `Log` was chosen, and its link to the occurrence (11.5). Returns false, having
+    /// written nothing, where the occurrence is not outstanding. A throw leaves it outstanding (11.7).
+    public func log(_ occurrence: Occurrence, at time: Date) throws -> Bool {
+        let logged = try storage.database.write { db in
+            guard let dose = try all(in: db).first(where: { $0.id == occurrence.schedule }),
+                  ScheduleClock.outstanding(dose, now: time, zone: zone()) == occurrence
+            else { return false }
+            let product = settings.read().product(for: dose.kind)
+            let draft = try HandEntry.insulin(units: dose.units, kind: dose.kind, product: product, time: time, now: time)
+            try eventLog.insert(draft, in: db)
+            try db.execute(
+                sql: "INSERT INTO insulin_schedule_link (event_id, schedule_id, due) VALUES (?, ?, ?)",
+                arguments: [draft.id.uuidString, occurrence.schedule.uuidString, occurrence.due.milliseconds]
+            )
+            return true
+        }
+        guard logged else { return false }
+        change { doses in
+            guard let index = doses.firstIndex(where: { $0.id == occurrence.schedule }) else { return }
+            doses[index].setLogged(occurrence.due)
+        }
+        return true
+    }
+
+    // MARK: Export
+
+    /// The doses as the export archive takes them (records 12.1).
+    public func exportSettings() -> [ExportSetting] {
+        _ = all()
+        return [ExportSetting(owner: "dosing", key: Self.key, value: defaults.string(forKey: Self.key) ?? "[]")]
+    }
+
+    // MARK: Private
+
+    private static func check(_ dose: ScheduledDose) throws {
+        guard MinuteOfDay.range ~= dose.minuteOfDay, HandEntry.units ~= dose.units else { throw EntryError.outOfRange }
+    }
+
+    private func change(_ edit: (inout [ScheduledDose]) -> Void) {
+        var doses = all()
+        edit(&doses)
+        store(doses)
+        afterChange()
+    }
+
+    private func store(_ doses: [ScheduledDose]) {
+        // Whole numbers, strings and instants always encode.
+        guard let text = try? DoseJSON.encode(doses) else { return }
+        defaults.set(text, forKey: Self.key)
+    }
+}
+
+extension ScheduledDose {
+    /// Counts every occurrence up to the one due at `due` as logged. Never takes a log back.
+    fileprivate mutating func setLogged(_ due: Date) {
+        loggedThrough = max(loggedThrough ?? due, due)
     }
 }
