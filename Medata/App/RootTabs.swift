@@ -86,6 +86,10 @@ struct RootTabs: View {
         if let entryMode {
             router.didDismiss(.entry(entryMode))
         }
+        // A destination that waited for this close can be the entry sheet in another mode. The
+        // surface is then replaced in one step, `entryPresented` never reads false, and its
+        // `onChange` does not run.
+        showsEntry = entryPresented
     }
 
     private func setEntryHoldsWork(_ holds: Bool) {

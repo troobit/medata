@@ -1,4 +1,5 @@
 #if DEBUG
+import Dosing
 import Foundation
 import Platform
 import Records
@@ -63,6 +64,9 @@ enum DebugSeed {
                 ReadingDraft(time: now - 5400, value: 12.0, kind: "cgm", mark: "sensor"),
                 ReadingDraft(time: now - 7200, value: 6.0, kind: "bgl", mark: "manual"),
             ]
+        case "dose":
+            // An intake an hour ago with no bolus recorded for it (dosing 7.11).
+            events = [EventDraft(type: .intake, time: .now - 3600, value: 30, mark: "manual")]
         case "disputed":
             // Three `cgm` readings, the first two marked disputed (glucose 2.3).
             readings = (0..<3).map { ReadingDraft(time: .now - Double($0 + 1) * 600, value: 6.0, kind: "cgm", mark: "sensor") }
@@ -79,6 +83,14 @@ enum DebugSeed {
                 try db.execute(sql: "INSERT INTO glucose_reading (reading_seq, disputed) VALUES (?, 1)", arguments: [reading.seq])
             }
         }
+    }
+
+    /// Stores the insulin settings `MEDATA_INSULIN_SETTINGS` gives as JSON, so a UI test's
+    /// suggested dose does not depend on the time of day it runs at.
+    static func storeInsulinSettingsIfAsked() {
+        guard let json = ProcessInfo.processInfo.environment["MEDATA_INSULIN_SETTINGS"],
+              (try? JSONDecoder().decode(InsulinSettings.self, from: Data(json.utf8))) != nil else { return }
+        UserDefaults.standard.set(json, forKey: InsulinSettingsStore.key)
     }
 
     /// Makes every deletion of a record throw, for the UI test of a failed delete (records 10.11).

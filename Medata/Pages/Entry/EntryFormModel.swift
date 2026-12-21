@@ -1,3 +1,4 @@
+import Dosing
 import Foundation
 import Records
 
@@ -120,6 +121,23 @@ extension EntryFormModel where Fields == CarbohydrateAmount {
                 time: time, now: now
             ))
         }
+    }
+
+    /// The reference instant of the form's suggested dose (dosing decision Q20): the present
+    /// moment for a new entry, and the record's own time with its stored offset for an edit.
+    var doseReference: SuggestedDoseModel.Reference {
+        guard case .event(let event) = editing else { return .present }
+        return .at(LocalInstant(event.time, utcOffsetMinutes: event.zoneOffset))
+    }
+
+    /// What the suggested dose is for: the amount typed, absent while the field is empty, at the
+    /// time the form shows. A stored intake keeps its identity and the offset stored on it; a new
+    /// entry takes the device's zone (dosing 2.2).
+    func doseSubject(zone: TimeZone = .current) -> Subject {
+        guard case .event(let event) = editing else {
+            return Subject(time: LocalInstant(time.picked, in: zone), grams: fields.carbs.scaled)
+        }
+        return Subject(id: event.id, time: LocalInstant(time.picked, utcOffsetMinutes: event.zoneOffset), grams: fields.carbs.scaled)
     }
 
     /// The preset this entry would make under `name`; throws where the name or the amounts are

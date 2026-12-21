@@ -1,3 +1,4 @@
+import Dosing
 import Records
 import SwiftUI
 import Tokens
@@ -74,6 +75,11 @@ struct CarbohydrateEntryForm: View {
     private let services: EntryServices
     private let holdsWork: (Bool) -> Void
     @State private var model: EntryFormModel<CarbohydrateAmount>
+    /// The suggested dose for the amount (dosing 6.1). Made as the form appears, since it reads the database.
+    @State private var dose: SuggestedDoseModel?
+    /// The working the pill was showing when it was tapped.
+    @State private var shownWorking: DoseWorking?
+    @State private var showsWorking = false
 
     init(configuration: EntryConfiguration, services: EntryServices, holdsWork: @escaping (Bool) -> Void) {
         self.configuration = configuration
@@ -84,12 +90,22 @@ struct CarbohydrateEntryForm: View {
 
     var body: some View {
         EntryForm(name: "carbohydrate", model: model, services: services, holdsWork: holdsWork) { amount in
-            CarbohydrateAmountForm(amount: amount, focusedOnAppear: true)
+            CarbohydrateAmountForm(amount: amount, focusedOnAppear: true, dose: dose?.working) { working in
+                shownWorking = working
+                showsWorking = true
+            }
         } actions: {
             if configuration.showsPresetAction {
                 PresetAction(model: model, services: services, holdsWork: holdsWork)
             }
         }
+        .doseWorkingSheet(isPresented: $showsWorking, working: shownWorking)
+        .task {
+            guard dose == nil else { return }
+            dose = services.suggestedDose?(model.doseReference)
+            dose?.subject = model.doseSubject()
+        }
+        .onChange(of: model.doseSubject()) { _, subject in dose?.subject = subject }
     }
 }
 

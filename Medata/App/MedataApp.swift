@@ -19,6 +19,8 @@ struct MedataApp: App {
     /// `SceneDelegate`. UIKit creates the scene delegate, and an intent's dependency resolves only
     /// while the system runs that intent, so the delegate reads it here.
     static let router = AppRouter()
+    /// What an in-app open of the entry sheet carries (dosing design, Insulin sheet).
+    static let prefill = EntryPrefill()
     private let developerMode: DeveloperMode
     /// Nil when the database could not be opened. Nothing is then written, and the app shows only
     /// that it could not open its data (platform design, Error Handling).
@@ -37,6 +39,11 @@ struct MedataApp: App {
     /// The three glucose sources and the `cgm` connection choice (glucose design, Sources). Nil
     /// when `storage` is, so no source is started without a database.
     private let sources: GlucoseSources?
+    /// The one store of the insulin settings; its copies share their subscribers (dosing design, Insulin settings).
+    private let insulinSettings = InsulinSettingsStore()
+    /// The one read behind every suggested dose (dosing design, Loading and showing a suggested
+    /// dose). Nil when `storage` is.
+    private let doseLoader: DoseContextLoader?
     @Environment(\.scenePhase) private var scenePhase
 
     /// Everything is created here, not in a scene, so it exists for background launches.
@@ -45,6 +52,7 @@ struct MedataApp: App {
         Self.resetDefaultsIfAsked()
         #if DEBUG
         DebugSources.storeSettingsIfAsked()
+        DebugSeed.storeInsulinSettingsIfAsked()
         #endif
         let developerMode = DeveloperMode()
         log.launch(stubModels: Self.stubModels, developerMode: developerMode.isOn)
@@ -74,9 +82,10 @@ struct MedataApp: App {
             // Files a deletion could not remove, or did not reach before the app stopped (records 10.9).
             let sweep = FileSweep(storage: storage, log: eventLog, artefacts: artefacts)
             Task.detached(priority: .utility) { await sweep.run() }
+            let insulinSettings = insulinSettings
             let export = ExportArchive(storage: storage, artefacts: artefacts, settings: {
                 Presets().exportSettings() + GlucoseSettings(defaults: .standard).exportSettings()
-                    + InsulinSettingsStore().exportSettings()
+                    + insulinSettings.exportSettings()
             })
             // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
             export.sweep()
@@ -95,11 +104,13 @@ struct MedataApp: App {
                 reloadWidgets: { WidgetCenter.shared.reloadAllTimelines() }
             )
             self.glucose = glucose
+            doseLoader = DoseContextLoader(sources: DoseSources(glucose: glucose), log: eventLog, settings: insulinSettings)
             sources = Self.startSources(storage: storage, eventLog: eventLog, glucose: glucose, container: container)
         } else {
             deletion = nil
             export = nil
             glucose = nil
+            doseLoader = nil
             sources = nil
         }
 
@@ -114,12 +125,16 @@ struct MedataApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let storage, let eventLog, let deletion, let export, let glucose, let sources {
+                if let storage, let eventLog, let deletion, let export, let glucose, let sources, let doseLoader {
                     RootTabs(
-                        entry: EntryServices(database: storage.database, log: eventLog, presets: Presets()), deletion: deletion,
-                        export: export
+                        entry: EntryServices(
+                            database: storage.database, log: eventLog, presets: Presets(),
+                            suggestedDose: { SuggestedDoseModel(storage: storage, loader: doseLoader, reference: $0) }
+                        ),
+                        deletion: deletion, export: export
                     )
                         .environment(Self.router)
+                        .environment(Self.prefill)
                         .environment(developerMode)
                         .environment(glucose)
                         .environment(sources)

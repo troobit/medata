@@ -1,4 +1,6 @@
+import Dosing
 import Foundation
+import Glucose
 import GRDB
 import Platform
 import Records
@@ -126,6 +128,53 @@ final class SizeTests {
         #expect(series.cgm.reduce(0) { $0 + $1.count } == EventSeeder.monthReadings)
         #expect(!series.bars.isEmpty)
         #expect(time < .milliseconds(150), "\(time)")
+    }
+
+    // MARK: Dosing 6.6
+
+    /// The Mac's guard for the design's risk; the limit itself is checked on the phone.
+    @Test func theDoseReadAndCalculationReturnWithin300MillisecondsAndScanNoTable() throws {
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let glucose = GlucoseService(
+            storage: storage, eventLog: log, defaults: defaults,
+            container: directory.appending(path: "glucose", directoryHint: .isDirectory), reloadWidgets: {}
+        )
+        let loader = DoseContextLoader(sources: DoseSources(glucose: glucose), log: log, settings: InsulinSettingsStore(defaults: defaults))
+        let reference = LocalInstant(seeded.now, utcOffsetMinutes: 0)
+
+        var working: DoseWorking?
+        let time = try clock.measure {
+            let context = try read { try loader.load($0, reference: reference) }
+            working = DoseCalculator.calculate(context.inputs(subject: Subject(time: reference, grams: 60)))
+        }
+
+        let dose = try #require(working)
+        #expect(dose.correction.reading?.time == seeded.now)
+        #expect(!dose.remaining.items.isEmpty)
+        #expect(!dose.uncovered.items.isEmpty)
+        #expect(time < .milliseconds(300), "\(time)")
+
+        // Every statement the read ran, with how SQLite answers it.
+        let plans = try read { db in
+            var statements: [String] = []
+            db.trace { event in
+                if case .statement(let statement) = event { statements.append(statement.expandedSQL) }
+            }
+            _ = try loader.load(db, reference: reference)
+            db.trace(options: [])
+            return try statements.map { sql in
+                (sql, try Row.fetchAll(db, sql: "EXPLAIN QUERY PLAN \(sql)").map { $0["detail"] as String })
+            }
+        }
+        let events = plans.filter { $0.0.contains("FROM event") }
+        #expect(events.count == 2)
+        #expect(plans.contains { $0.0.contains("FROM reading") })
+        for (sql, plan) in plans {
+            #expect(!plan.contains { $0.hasPrefix("SCAN") }, "\(sql): \(plan)")
+        }
+        for (sql, plan) in events {
+            #expect(plan.contains { $0.contains("event_stream_time") }, "\(sql): \(plan)")
+        }
     }
 
     // MARK: Helpers

@@ -1,3 +1,4 @@
+import Dosing
 import Foundation
 import GRDB
 import Records
@@ -27,6 +28,9 @@ struct EntryServices {
     var product: (InsulinKind) -> String? = { _ in nil }
     /// Given each new carbohydrate intake once it is written (3.3, 3.4, 4.3). Dosing supplies it.
     var afterCarbohydrateSave: (Event) -> Void = { _ in }
+    /// Makes the model behind a dose pill for a reference instant (dosing 6.1). Dosing supplies it;
+    /// with none no pill is drawn.
+    var suggestedDose: ((SuggestedDoseModel.Reference) -> SuggestedDoseModel)?
 
     /// Writes the draft as a new record, or onto the stored record it edits, in one transaction.
     func write(_ draft: EntryDraft, replacing stored: Record?) async throws -> Record {

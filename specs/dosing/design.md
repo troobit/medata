@@ -30,7 +30,7 @@ The `Dosing` module of `MedataKit` depends on `Platform` and `Records`, and on G
 
 ### Data that crosses module boundaries
 
-`Dosing` cannot import `Glucose` or `Estimation`. `MedataKit` builds one `DoseSources` value at launch and passes it in; every type in it is Dosing's own.
+`Dosing` cannot import `Glucose` or `Estimation`. `MedataKit` builds one `DoseSources` value at launch (`DoseSources(glucose:)`) and passes it in; every type in it is Dosing's own.
 
 ```swift
 public struct DoseSources: Sendable {
@@ -209,11 +209,14 @@ The worked table of [requirements section 1](requirements.md#1.1) is a test case
 
 ```swift
 public struct DoseContextLoader: Sendable {
-    public init(sources: DoseSources)
+    public init(sources: DoseSources, log: EventLog, settings: InsulinSettingsStore)
+    public let settings: InsulinSettingsStore
     /// Everything `DoseInputs` holds except the subject, read in one transaction.
     public func load(_ db: Database, reference: LocalInstant) throws -> DoseContext
 }
 ```
+
+The app makes one loader over its one `EventLog` and its one `InsulinSettingsStore`, and every suggested dose is read through it. `DoseContext.inputs(subject:)` gives the `DoseInputs` for a subject.
 
 | Loaded | Window around the reference instant |
 | --- | --- |
@@ -228,19 +231,20 @@ The windows are bounded, so the read does not grow with the number of events sto
 ```swift
 @MainActor @Observable public final class SuggestedDoseModel {
     public enum Reference { case present, at(LocalInstant) }    // present: review and new entry; at: meal detail and an edited intake
-    public init(storage: Storage, sources: DoseSources, reference: Reference)
+    public init(storage: Storage, loader: DoseContextLoader, reference: Reference,
+                now: @escaping @Sendable () -> Date = { .now }, zone: @escaping @Sendable () -> TimeZone = { .current })
     public var subject: Subject?                 // set by the page as its total or time changes
     public private(set) var working: DoseWorking?
     public private(set) var given: Int?          // meal detail only (6.5)
 }
 ```
 
-- **Live (6.6, 1.7).** The model holds a `ValueObservation` over `load` and listens to `InsulinSettingsStore.changes()`. `working` is recalculated when either delivers (a record or a setting changed), when `subject` is set (no database read; the pure function runs on the held context), and, for `.present`, at each minute so the curve advances. It writes nothing.
+- **Live (6.6, 1.7).** The model holds a `ValueObservation` over `load` and listens to the loader's `InsulinSettingsStore.changes()`. `working` is recalculated when the observation delivers (a record changed) and when `subject` is set (no database read; the pure function runs on the held context). A changed setting and, for `.present`, each minute start the observation again, so the windows follow the lookback, the curve advances and the reading current at the new instant is read. It writes nothing.
 - **Reference (Q20, Q24).** With `.present` the reference is the moment of calculation in the device's zone, while the subject keeps the time its form shows, so a backdated entry takes its ratio from the entered time. With `.at` the reference is the record's time with its stored offset.
 - **Given (6.5).** `given` is the sum of the loaded boluses within 45 minutes either side of the reference, or nil with none.
 - **No dose (6.2).** A nil `working` draws no pill.
 
-`DosePill(units:tier:onTap:)` is a small glass-prominent button holding the `syringe` symbol and `N U`, tinted with the tier's confidence token or neutral with none (6.3, 6.4). The four surfaces of 6.1 place it; meal detail adds `suggested` and `given N U` beside it. Its tap presents the working sheet with the `DoseWorking` it is showing and writes nothing (6.7).
+`DosePill(units:tier:onTap:)` is a small glass-prominent button holding the `syringe` symbol and `N U`, tinted with the tier's confidence token, which `tier` is, or neutral with none (6.3, 6.4). A page gets its model from `EntryServices.suggestedDose`, a closure the app sets, and presents the working with `.doseWorkingSheet`. The four surfaces of 6.1 place it; meal detail adds `suggested` and `given N U` beside it. Its tap presents the working sheet with the `DoseWorking` it is showing and writes nothing (6.7).
 
 ### Working sheet
 
@@ -304,7 +308,7 @@ public struct EntryPrefill { public var time: Date?; public var insulin: Insulin
 public enum InsulinPrefill: Sendable { case adjust(Occurrence), unbolused(subject: UUID, time: Date) }
 ```
 
-`EntryPrefill` is one observable holder in the app target. A caller sets it and then calls `router.open`; the Entry page takes it as it appears, or as it changes while the insulin form is already showing, and clears it.
+`EntryPrefill` is one observable holder in the app target, `MedataApp.prefill`, in the environment. A caller sets it and then calls `router.open`; the Entry page takes it as it appears, or as it changes while the insulin form is already showing, and clears it.
 
 ### Saving a new insulin dose
 

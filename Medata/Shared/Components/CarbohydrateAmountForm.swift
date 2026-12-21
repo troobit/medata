@@ -1,3 +1,4 @@
+import Dosing
 import Records
 import SwiftUI
 
@@ -29,10 +30,19 @@ struct CarbohydrateAmountForm: View {
     @Binding var amount: CarbohydrateAmount
     /// Whether the carbohydrate field takes the number pad as the form appears.
     var focusedOnAppear = false
+    /// The suggested dose for the amount, where the form shows one (dosing 6.1). The preset editor has none.
+    var dose: DoseWorking?
+    /// A tap on the dose pill, with the working it was showing.
+    var showWorking: (DoseWorking) -> Void = { _ in }
 
     var body: some View {
         NumberField("Carbohydrate", entry: $amount.carbs, unit: "g", focusedOnAppear: focusedOnAppear)
             .accessibilityIdentifier("EntryField.carbs")
+        if let dose {
+            DosePill(units: dose.suggested) { showWorking(dose) }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+        }
         NumberField("Protein", entry: $amount.protein, unit: "g")
             .accessibilityIdentifier("EntryField.protein")
         NumberField("Fat", entry: $amount.fat, unit: "g")

@@ -4,6 +4,13 @@
 
 ### Added
 
+- `DoseContextLoader`, the one read behind every suggested dose: the boluses, meals and intakes from 405 minutes before the reference instant to 45 after, the activities of the lookback, the current glucose and the stored settings, in one transaction. `DoseSources(glucose:)` in `MedataKit` gives it glucose's current reading (dosing 1.6, 1.7, 5.7).
+- `SuggestedDoseModel`, the model behind every dose pill. Its suggested dose follows a written or deleted record, a changed insulin setting, a new subject and, for the present moment, each minute; it writes nothing, and a read that throws shows no dose and logs `dose_read_failed` (dosing 6.2, 6.5, 6.6).
+- `DosePill`, the suggested dose as the `syringe` symbol and whole units, on the carbohydrate amount form: it follows each keystroke, shows `0 U`, and is not drawn with no amount. A tap shows the working sheet, `Pages/DoseWorking/`, with the lines of `WorkingLines.make` (dosing 6.1, 6.3, 6.4, 6.7, section 7).
+- A `no bolus recorded` line on the working sheet sets `EntryPrefill` and opens the insulin mode (dosing 7.12).
+- A size test of the dose read and calculation at 1,000,000 readings and 20,000 other events, which also checks that no statement of the read scans a table.
+- Debug-only stored insulin settings (`MEDATA_INSULIN_SETTINGS`) and the `dose` seed for the UI tests.
+
 - The `Dosing` module of `MedataKit`, with its tables `insulin_schedule_link`, `dose_snapshot`, `dose_snapshot_name` and `low_dismissal`. Each names its record with a cascading foreign key, and a trigger removes a snapshot whole when a record it names is deleted, so `RecordDeletion` empties them with no call into the module; all four are `records` in `SchemaCatalogue` and in the export archive (dosing 13.1, 13.4, 15.4).
 - `DoseCalculator.calculate`, the whole dose rule as one pure function from `DoseInputs` to `DoseWorking`: meal coverage, the activity reduction, the glucose correction, insulin remaining and carbohydrate not yet covered, each in tenths of a unit, added, floored once at 0 U and rounded once to whole units; the assumed usual meal; and the meals and intakes with no bolus recorded (dosing sections 1 to 5 and 14, 7.11).
 - `Tenths`, `Band` with `LocalInstant`, and `InsulinCurve`, the fraction of a bolus remaining (dosing 1.1, 2.1, 2.2, 5.1).
@@ -185,6 +192,7 @@
 
 ### Fixed
 
+- The entry sheet opens in the waiting mode when a link to another mode was held until the sheet closed. The sheet was replaced in one step and never shown again.
 - After LibreLinkUp refuses the stored session, no readings request is sent by the app or a widget until the app has signed in again, so one expired session counts as one forced sign-in and does not start slow mode. The app signs in at its next cycle when a widget received the refusal (glucose 5.5, 11.5).
 - Two starts of the Apple Health source at once run one observer query (glucose 4.2).
 - LibreLinkUp selected again inside the request interval kept showing `Not selected` until its next fetch; it now publishes its state when it starts (glucose 5.8).
