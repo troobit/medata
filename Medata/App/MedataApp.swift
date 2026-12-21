@@ -83,9 +83,11 @@ struct MedataApp: App {
             let sweep = FileSweep(storage: storage, log: eventLog, artefacts: artefacts)
             Task.detached(priority: .utility) { await sweep.run() }
             let insulinSettings = insulinSettings
+            // Made at launch, so the seeded doses are stored with the database (dosing 11.2).
+            let scheduledDoses = ScheduledDoseStore(storage: storage, log: eventLog, settings: insulinSettings)
             let export = ExportArchive(storage: storage, artefacts: artefacts, settings: {
                 Presets().exportSettings() + GlucoseSettings(defaults: .standard).exportSettings()
-                    + insulinSettings.exportSettings()
+                    + insulinSettings.exportSettings() + scheduledDoses.exportSettings()
             })
             // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
             export.sweep()

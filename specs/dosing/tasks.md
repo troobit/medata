@@ -209,11 +209,11 @@ references:
 
 ## Scheduled doses
 
-- [ ] 10. Schedule clock and scheduled-dose store <!-- id:dszapaq -->
+- [x] 10. Schedule clock and scheduled-dose store <!-- id:dszapaq -->
   - Blocked-by: dszapa8 (Insulin settings store)
   - Stream: 1
   - Requirements: [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.7](requirements.md#11.7), [11.11](requirements.md#11.11), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3)
-  - [ ] 10.1. Write tests for `ScheduleClock` and `ScheduledDoseStore`, including a property test <!-- id:dszapar -->
+  - [x] 10.1. Write tests for `ScheduleClock` and `ScheduledDoseStore`, including a property test <!-- id:dszapar -->
     - Clock and zone are parameters. Seeds: with the key absent, `all()` gives 15 U basal at 07:30 and 19:30, both off; a deleted seed is absent from a new store.
     - One test per row of the design's rules table: first due at the next time after switch-on and after a change of time; ended when the next comes due; ended by switch-off, delete and a new time; logged and never outstanding again; logged early and never outstanding; an ended occurrence writes no event.
     - `latestDue` and `nextDue` on both clock-change days in `Europe/Dublin`; after a zone change the occurrence follows the new local clock.
@@ -226,7 +226,7 @@ references:
     - Blocked-by: dszapa8 (Insulin settings store)
     - Stream: 1
     - Requirements: [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.7](requirements.md#11.7), [11.11](requirements.md#11.11), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3)
-  - [ ] 10.2. Implement `ScheduledDose`, `Occurrence`, `ScheduleClock` and `ScheduledDoseStore` <!-- id:dszapas -->
+  - [x] 10.2. Implement `ScheduledDose`, `Occurrence`, `ScheduleClock` and `ScheduledDoseStore` <!-- id:dszapas -->
     - `Sources/Dosing/ScheduledDoses.swift`. The doses are one JSON array under the `UserDefaults` key `dosing.schedules`, written with the two seeds only when the key is absent. There is no occurrence table.
     - `outstanding` is the occurrence at `latestDue(atOrBefore: now)` where the schedule is on, that instant is after `effectiveFrom`, and it is not logged.
     - `update` sets `effectiveFrom` when `isOn` becomes true or `minuteOfDay` changes.
@@ -237,11 +237,11 @@ references:
     - Stream: 1
     - Requirements: [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.7](requirements.md#11.7), [11.11](requirements.md#11.11), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3)
 
-- [ ] 11. Schedule matcher <!-- id:dszapat -->
+- [x] 11. Schedule matcher <!-- id:dszapat -->
   - Blocked-by: dszapaq (Schedule clock and scheduled-dose store)
   - Stream: 1
   - Requirements: [11.9](requirements.md#11.9), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11)
-  - [ ] 11.1. Write tests for `ScheduleMatcher.match` <!-- id:dszapau -->
+  - [x] 11.1. Write tests for `ScheduleMatcher.match` <!-- id:dszapau -->
     - A dose 60 minutes before the due time gives `.log`; 60 minutes and a millisecond before gives `.ask`; 6 hours before gives `.ask`; a millisecond earlier gives `.none`.
     - A dose timed while an occurrence is outstanding gives `.log` for it, whatever the units.
     - A schedule of the other kind, or switched off, never matches.
@@ -251,7 +251,7 @@ references:
     - Blocked-by: dszapaq (Schedule clock and scheduled-dose store)
     - Stream: 1
     - Requirements: [11.9](requirements.md#11.9), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11)
-  - [ ] 11.2. Implement `ScheduleMatcher` and `ScheduleQuestion` <!-- id:dszapav -->
+  - [x] 11.2. Implement `ScheduleMatcher` and `ScheduleQuestion` <!-- id:dszapav -->
     - `match(dose:schedules:now:zone:) -> Match`, pure. For each schedule that is on and of the dose's kind it considers the outstanding occurrence and the next one due and not yet logged.
     - `ScheduleQuestion` holds the occurrence, the dose's identity and the text.
     - Blocked-by: dszapau (Write tests for `ScheduleMatcher.match`)

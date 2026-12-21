@@ -355,6 +355,8 @@ There is no occurrence table. An occurrence is a schedule and a due instant, and
 
 `outstanding` is the occurrence at `D = latestDue(atOrBefore: now)` where the schedule is on, `D > effectiveFrom`, and `loggedThrough` is nil or earlier than `D`; otherwise none.
 
+A due instant is the schedule's time of day on the local calendar day. On the day the clock goes forward, a time it skips is due an hour on; on the day it goes back, a time it repeats is due once, the first time.
+
 | Rule | How it follows | Criteria |
 | --- | --- | --- |
 | First due at the next time after switch-on or a change of time | Both set `effectiveFrom` to that instant | 11.3 |
@@ -372,6 +374,7 @@ public struct ScheduledDoseStore: Sendable {
     public func add(_ s: ScheduledDose) throws           // throws at four (11.1)
     public func update(_ s: ScheduledDose) throws        // sets effectiveFrom when isOn becomes true or minuteOfDay changes
     public func delete(_ id: UUID) throws
+    public func outstanding(at: Date, in: Database) throws -> [Occurrence]   // earliest due first; reads the link rows too
     /// Writes one insulin event timed at `at` and logs the occurrence, or does nothing where it is not outstanding.
     public func log(_ occurrence: Occurrence, at: Date) throws -> Bool
     public func confirm(_ question: ScheduleQuestion) throws    // `Yes` to 11.10
@@ -380,12 +383,12 @@ public struct ScheduledDoseStore: Sendable {
 
 `log` is one transaction: check `outstanding`, insert the insulin event (`HandEntry.insulin`, `EventLog.insert`) with the schedule's units and kind as they stand, the product name for the kind and the instant passed in, then the link row holding the schedule and the due instant (11.5). A throw leaves both undone (11.7). After the commit it writes `loggedThrough` to the schedule. An occurrence counts as logged when `loggedThrough` reaches its due instant or a link row holds that due instant, so an app that stopped between the two writes shows no card for a dose already logged. The due instant is read by nothing in `DoseCalculator`.
 
-`ScheduleMatcher.match(dose:schedules:now:zone:) -> Match` is pure. For each schedule that is on and of the dose's kind it considers the outstanding occurrence and the next one due and not yet logged:
+`ScheduleMatcher.match(dose:schedules:now:zone:) -> Match` is pure. `dose` is the saved dose's identity, kind and time. For each schedule that is on and of the dose's kind it considers the outstanding occurrence and the next one due and not yet logged:
 
 | Result | Condition | Criteria |
 | --- | --- | --- |
 | `.log(occurrence)` | `dose.time ≥ due − 60 min`; among several schedules, the due instant nearest the dose's time | 11.9 |
-| `.ask(question)` | no `.log`, and `due − 6 h ≤ dose.time < due − 60 min` for a next due instant; among several, the nearest | 11.10 |
+| `.ask(question)` | no `.log`, and `due − 6 h ≤ dose.time < due − 60 min` for one of those due instants; among several, the nearest | 11.10 |
 | `.none` | otherwise | |
 
 `ScheduleQuestion` holds the occurrence, the dose's identity and the text `Is this your 19:30 basal?`. The alert on `RootTabs` shows it with `Yes` and `No`; `Yes` calls `confirm`, which writes the link and `loggedThrough` where the dose still exists and has no link (11.11). `No` and an unanswered question write nothing; the question is held in memory only.

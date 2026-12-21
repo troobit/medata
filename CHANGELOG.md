@@ -4,6 +4,9 @@
 
 ### Added
 
+- `ScheduledDose`, `ScheduleClock` and `ScheduledDoseStore`: up to four scheduled doses under the `UserDefaults` key `dosing.schedules`, seeded with 15 U basal at 07:30 and 19:30, both off. An occurrence is a schedule and a due instant, and whether it is outstanding is worked out from the schedule, the clock and the device's zone, with no stored occurrence. `log` writes one insulin event timed when `Log` was chosen and its `insulin_schedule_link` row in one transaction. The scheduled doses are one row of the export archive (dosing 11.1 to 11.5, 11.7, 11.11, 13.2, 13.3).
+- `ScheduleMatcher`, which finds the occurrence a dose saved by hand logs (from 60 minutes before its due time) or is asked about (`Is this your 19:30 basal?`, from 6 hours before) (dosing 11.9 to 11.11).
+
 - `DoseContextLoader`, the one read behind every suggested dose: the boluses, meals and intakes from 405 minutes before the reference instant to 45 after, the activities of the lookback, the current glucose and the stored settings, in one transaction. `DoseSources(glucose:)` in `MedataKit` gives it glucose's current reading (dosing 1.6, 1.7, 5.7).
 - `SuggestedDoseModel`, the model behind every dose pill. Its suggested dose follows a written or deleted record, a changed insulin setting, a new subject and, for the present moment, each minute; it writes nothing, and a read that throws shows no dose and logs `dose_read_failed` (dosing 6.2, 6.5, 6.6).
 - `DosePill`, the suggested dose as the `syringe` symbol and whole units, on the carbohydrate amount form: it follows each keystroke, shows `0 U`, and is not drawn with no amount. A tap shows the working sheet, `Pages/DoseWorking/`, with the lines of `WorkingLines.make` (dosing 6.1, 6.3, 6.4, 6.7, section 7).

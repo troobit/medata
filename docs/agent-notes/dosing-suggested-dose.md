@@ -28,7 +28,7 @@ How the `Suggested dose` phase of `specs/dosing/tasks.md` (tasks 8 and 9) is bui
 - A tap copies the working the pill is showing into `shownWorking` and presents `.doseWorkingSheet`, so the sheet does not change under the user when a reading arrives.
 - `DoseWorkingPage` has no title: the sheet holds the lines and a Close button only (7.9). Each text has the identifier `DoseWorking.<kind>`; a `no bolus recorded` line is the button `DoseWorking.unbolused`.
 - A `no bolus recorded` tap sets `EntryPrefill.insulin` and calls `router.open(.entry(.insulin))`, as the design says. On a new carbohydrate entry the form holds a typed amount whenever a pill shows, so by platform 6.10 the insulin mode opens only once the user has closed the working sheet and the form. Nothing reads `EntryPrefill` yet; the Entry page takes it in task 14.
-- `Occurrence` (in `ScheduledDoses.swift`) and `InsulinPrefill` (in `InsulinSheet.swift`) exist now because `EntryPrefill` holds them; the rest of both files comes with tasks 10 and 12.
+- `InsulinPrefill` (in `InsulinSheet.swift`) exists now because `EntryPrefill` holds it; the rest of that file comes with task 12.
 
 ## UI tests
 

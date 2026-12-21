@@ -6,7 +6,7 @@ public enum EntryError: Error, Equatable {
     case outOfRange
 }
 
-public enum InsulinKind: String, CaseIterable, Sendable {
+public enum InsulinKind: String, CaseIterable, Codable, Sendable {
     case bolus, basal
 }
 
