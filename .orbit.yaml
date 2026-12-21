@@ -1,12 +1,10 @@
 # Orbit configuration - see documentation for all options
+
 agents:
   claude-code:
     type: claude-code
     auto-approve: true
 
-  # Per-variant model aliases for the MVP compete run.
-  # Launch order (sequential): opus -> sonnet -> fable
-  # orbit run --tasks-file specs/mvp/tasks.md --variants 3 --variant-agents opus,sonnet,fable
   sonnet:
     type: claude-code
     auto-approve: true
