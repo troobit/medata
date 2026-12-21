@@ -26,7 +26,13 @@ How `specs/dosing/tasks.md` tasks 15–16 (phase `Reminders`) are built, and wha
 - With the app open iOS drops a notification unless `willPresent` asks for it (Q51).
 - `Log` before the first unlock after a restart finds no `Storage` and writes nothing. That process keeps no `Storage` for as long as it lives (`platform-services.md`, Start-up), so `Log` on a later reminder also writes nothing until the system has ended it.
 
+## Log lines
+
+- Category `dosing`: `reminders_refreshed pending= delivered_removed=` at the end of each refresh, `reminder_action action= written=` for each response, `notification_permission_requested`, and `occurrence_logged schedule=`, which `ScheduledDoseStore.setLogged` writes for a log of any origin. A `Log` that throws has the error's `code=` in its `reminder_action` line and is followed by no refresh.
+- `pending` is the size of the plan less the requests refused, not a count read back from the system.
+
 ## Checking against the system
 
 - `UNUserNotificationCenter.current()` stops a process that is not an app, so package tests use the fake centre in `ReminderSchedulerTests`.
+- `MEDATA_NOTIFICATIONS` gives a Debug build a centre whose user refuses: `denied`, or `ask` where they have not been asked. The UI tests use it so that no request of the system's covers the app.
 - On the simulator a UI test can do the whole path: allow the request in `com.apple.springboard`, terminate the app, find the banner with `springboard.descendants(matching: .any)` by its label, press it for a second and tap `Log` or `Adjust`. A due time is a whole minute, so each step waits up to a minute. The system starts the app for `Log` without the test's launch environment, so `MEDATA_DIRECTORY` and `MEDATA_NOW` do not reach it.

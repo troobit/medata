@@ -160,6 +160,7 @@ public struct ScheduledDoseStore: Sendable {
     let now: @Sendable () -> Date
     let zone: @Sendable () -> TimeZone
     let afterChange: @Sendable () -> Void
+    private let diagnostics: Log
     /// `UserDefaults` is documented as thread-safe but is not declared `Sendable`.
     private nonisolated(unsafe) let defaults: UserDefaults
 
@@ -168,7 +169,7 @@ public struct ScheduledDoseStore: Sendable {
     public init(
         storage: Storage, log: EventLog, settings: InsulinSettingsStore = InsulinSettingsStore(), defaults: UserDefaults = .standard,
         now: @escaping @Sendable () -> Date = { .now }, zone: @escaping @Sendable () -> TimeZone = { .current },
-        afterChange: @escaping @Sendable () -> Void = {}
+        afterChange: @escaping @Sendable () -> Void = {}, diagnostics: Log = Log(category: "dosing")
     ) {
         self.storage = storage
         eventLog = log
@@ -177,6 +178,7 @@ public struct ScheduledDoseStore: Sendable {
         self.now = now
         self.zone = zone
         self.afterChange = afterChange
+        self.diagnostics = diagnostics
     }
 
     // MARK: The doses
@@ -202,6 +204,12 @@ public struct ScheduledDoseStore: Sendable {
             if let due = linked[dose.id.uuidString] { dose.setLogged(due) }
             return dose
         }
+    }
+
+    /// One element after each change to the doses, a log included, made through any store over the
+    /// same `UserDefaults`.
+    public func changes() -> AsyncStream<Void> {
+        defaults.changes(of: Self.key)
     }
 
     /// Adds a dose. Throws `EntryError.outOfRange` for a fifth one or a value outside its range.
@@ -283,6 +291,7 @@ public struct ScheduledDoseStore: Sendable {
             guard let index = doses.firstIndex(where: { $0.id == occurrence.schedule }) else { return }
             doses[index].setLogged(occurrence.due)
         }
+        diagnostics.info("occurrence_logged", .named("schedule", .id(occurrence.schedule)))
     }
 
     // MARK: Export

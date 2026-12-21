@@ -16,6 +16,12 @@ final class EntryPrefill {
         router.open(.entry(.insulin))
     }
 
+    /// Opens the carbohydrate mode, on its preset list, with its time set to `time`.
+    func openCarbohydrate(at time: Date, through router: AppRouter) {
+        self.time = time
+        router.open(.entry(.intake))
+    }
+
     /// What was set, as one opening of the sheet has it.
     struct Carried: Equatable {
         var time: Date?

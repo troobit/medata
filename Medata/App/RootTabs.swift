@@ -17,6 +17,8 @@ struct RootTabs: View {
     /// What Settings' Export row builds.
     let export: ExportArchive
     @State private var selection: Selection = .tab(.home)
+    /// The Settings pages open, kept here so Home can open one.
+    @State private var settingsPath: [SettingsPage.Row] = []
     @State private var showsCapture = false
     @State private var showsEntry = false
     /// What the entry sheet was opened with.
@@ -35,12 +37,17 @@ struct RootTabs: View {
 
     var body: some View {
         TabView(selection: $selection) {
-            Tab("Home", systemImage: "house", value: Selection.tab(.home)) { HomePage() }
+            Tab("Home", systemImage: "house", value: Selection.tab(.home)) {
+                HomePage {
+                    settingsPath = [.insulin]
+                    router.select(.settings)
+                }
+            }
             Tab("Graph", systemImage: "chart.xyaxis.line", value: Selection.tab(.graph)) {
                 GraphPage(services: entry, target: glucose.settings.target.lower...glucose.settings.target.upper)
             }
             Tab("Records", systemImage: "list.bullet", value: Selection.tab(.records)) { RecordsPage(services: entry, deletion: deletion) }
-            Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage(export: export) }
+            Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage(path: $settingsPath, export: export) }
             Tab("Capture", systemImage: "camera", value: Selection.capture, role: .prominent) {
                 Color.clear.onAppear { router.open(.capture) }
             }
@@ -56,7 +63,9 @@ struct RootTabs: View {
                     }
             }
         }
-        .sheet(isPresented: $showsEntry, onDismiss: entryDidDismiss) {
+        // Captured here, so the body reads what was carried and gives the sheet a closure that has it.
+        // Read only inside the closure, it would be as it was before `showEntry` took the prefill.
+        .sheet(isPresented: $showsEntry, onDismiss: entryDidDismiss) { [carried, prefillsTaken] in
             if let entryMode {
                 NavigationStack {
                     EntryPage(

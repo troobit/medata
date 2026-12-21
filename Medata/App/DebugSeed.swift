@@ -56,7 +56,9 @@ enum DebugSeed {
             ]
         case "home":
             // A rising `cgm` run that ends at 4.0 five seconds ago, and three older single
-            // readings: one below, one above and one within the range the settings start with.
+            // readings: one below, one above and one within the range the settings start with. The
+            // intake was eaten for the low, so Home has no line for it.
+            events = [EventDraft(type: .intake, time: now - 3000, value: 20, mark: "manual")]
             readings = (0...20).map { ReadingDraft(time: now - Double(20 - $0) * 60 - 5, value: Double(20 + $0) / 10, kind: "cgm", mark: "sensor") } + [
                 ReadingDraft(time: now - 3600, value: 3.2, kind: "bgl", mark: "manual"),
                 ReadingDraft(time: now - 5400, value: 12.0, kind: "cgm", mark: "sensor"),
@@ -73,6 +75,10 @@ enum DebugSeed {
                 EventDraft(type: .insulin, time: now - hours * 3600, value: units, kind: kind, mark: "manual")
             }
             readings = [ReadingDraft(time: now - 300, value: 12.4, kind: "bgl", mark: "manual")]
+        case "low":
+            // A low from 04:10 to 04:20 with nothing eaten for it, and the last basal dose.
+            events = [EventDraft(type: .insulin, time: now - 16.5 * 3600, value: 20, kind: "basal", mark: "manual")]
+            readings = [(10, 3.4), (15, 3.1), (20, 3.6)].map { ReadingDraft(time: at(4, $0.0), value: $0.1, kind: "cgm", mark: "sensor") }
         case "disputed":
             // Three `cgm` readings, the first two marked disputed (glucose 2.3).
             readings = (0..<3).map { ReadingDraft(time: .now - Double($0 + 1) * 600, value: 6.0, kind: "cgm", mark: "sensor") }

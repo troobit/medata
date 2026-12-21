@@ -395,7 +395,7 @@ public struct ScheduledDoseStore: Sendable {
 
 `ScheduleQuestion` holds the occurrence, the dose's identity and the text `Is this your 19:30 basal?`. The alert on `RootTabs` shows it with `Yes` and `No`, once no cover or sheet is up; `Yes` calls `confirm`, which writes the link and `loggedThrough` where the dose still exists and has no link (11.11). `No` and an unanswered question write nothing; the question is held in memory only.
 
-`HomeDosing` (`@MainActor @Observable`) observes the schedules and the latest dose of each kind, re-evaluates at each minute and at the next due instant, and publishes `cards: [ScheduledDoseCard]`, earliest due first (11.8). A card holds the occurrence, units, kind, due time and `hoursSinceLast`: whole hours, rounded down, since the latest dose of that kind, nil where there is none within 72 hours. The card's `Log 15 U basal` control is a `SaveButton` over `log(occurrence, at: now)`; `Adjust` sets `EntryPrefill.insulin = .adjust(occurrence)` and opens the insulin sheet; the third control selects the Settings tab and shows Insulin settings.
+`HomeDosing` (`@MainActor @Observable`) follows the records and the schedules while Home shows (`observe`), works out again at each change of either and at the start of each minute, which is when a dose comes due, and publishes `cards: [HomeDosing.Card]`, earliest due first (11.8), and the lines of [Lows](#lows). A card holds the occurrence, units, kind and `hoursSinceLast`: whole hours, rounded down, since the latest dose of that kind, nil where there is none within 72 hours. `ScheduledDoseCard` draws one: its `Log 15 U basal` control is a `SaveButton` over `log(occurrence)`, which logs at the instant it is chosen; `Adjust` sets `EntryPrefill.insulin = .adjust(occurrence)` and opens the insulin sheet; the third control selects the Settings tab and shows Insulin settings. `RootTabs` keeps the Settings tab's navigation path for that.
 
 ### Reminders
 
@@ -415,6 +415,7 @@ public actor ReminderScheduler {
     public init(schedules: ScheduledDoseStore, centre: any NotificationCentre)
     public func run() async              // refresh, then again after each `InsulinSettingsStore.changes()`
     public func refresh() async          // plan, then make pending and delivered match it
+    public func permission() async -> PermissionState                          // asks for nothing
     public func requestPermissionIfUndetermined() async -> PermissionState     // refreshes after the answer
 }
 public struct ReminderResponse: Equatable, Sendable {       // read from the action and the notification's request
@@ -481,7 +482,7 @@ Each setting is a small type with a failable initialiser that holds its range; `
 | Reminder interval | 5 to 240 minutes in steps of 5 | 30 | 12.2 |
 | Repeat count | 0 to 12 | 4 | 12.2 |
 
-The page (10.1) is one list in that order with the scheduled doses after the usual meal. A ratio row shows the band's name and hours, the ratio, and `= N U per 10 g` from `roundedQuotient(1000, ratio.raw)` in tenths (10.3). A scheduled dose row edits its time, units, kind and switch in place; `Add` is disabled at four (11.1).
+The page (10.1) is one list in that order with the scheduled doses after the usual meal. A ratio row shows the band's name and hours, the ratio, and `= N U per 10 g` from `roundedQuotient(1000, ratio.raw)` in tenths (10.3). A number or a name is stored as its editing ends, and the row then shows what is stored; an emptied field clears the target or a sensitivity and leaves any other setting as it was. A scheduled dose row edits its time, units, kind and switch in place; a new dose is off, and `Add` is disabled at four (11.1). `InsulinSettingsModel` holds what the page shows. It reads the permission to notify as the page opens and each time the app becomes active, and requests it only as a dose is switched on (12.8, 12.9).
 
 ### Lows
 
@@ -497,7 +498,7 @@ public struct UnansweredLow: Equatable, Sendable {
 }
 ```
 
-`HomeDosing` loads the glucose readings below `lowerBound` from 25 hours before `now`, the meals and intakes of the same period and the `noeat` rows, and calls `find`:
+`HomeDosing` loads the glucose readings from 25 hours before `now`, the meals and intakes of the same period and the `noeat` rows, keeps the readings below `lowerBound` and calls `find`. `MedataKit` sets `lowerBound` from glucose's target range and after each change to it.
 
 | Step | Rule | Criteria |
 | --- | --- | --- |
@@ -566,14 +567,24 @@ Dosing supplies both to the export as `ExportSetting` rows. It keeps nothing in 
 | A fifth scheduled dose | `add` throws; the page's `Add` is disabled at four. |
 | `InsulinDoseSaver.save` throws | The transaction is rolled back: no event, snapshot or link, and the occurrence stays outstanding. `SaveButton` keeps the sheet open with its values (11.7). |
 | `log` throws from the Home card | As above; the card stays. |
-| `log` throws from a notification, including `Storage.init` failing before first unlock | Nothing is written and the reminders are not refreshed, so the rest are delivered (12.5). A throw is logged as `event=reminder_log_failed`. |
+| `log` throws from a notification, including `Storage.init` failing before first unlock | Nothing is written and the reminders are not refreshed, so the rest are delivered (12.5). A throw is logged in the `code=` of `event=reminder_action`. |
 | The read of the schedules throws in a refresh | The notifications stay as they are; logged as `event=reminder_read_failed`. |
 | A snapshot names a record deleted while the sheet was open | The dose is saved with no snapshot. |
 | `Log` on a notification whose occurrence has ended | Nothing is written (11.5); the next refresh removes the notification. |
 | The dose-context read throws | `working` becomes nil and no pill is drawn; `Log(category: "dosing")` records `event=dose_read_failed` with no value. |
 | Adding a notification request fails | Logged as `event=reminder_add_failed` with a count; the next refresh tries again. Home's card does not depend on it. |
+| The read behind Home's cards and lines throws | What shows stays, and the next minute reads again; logged as `event=home_read_failed`. |
+| The write of a `noeat` choice throws | The line stays; logged as `event=noeat_failed`. |
 
-`Log` calls in Dosing carry identities, counts and codes only ([platform 2.5](../platform/requirements.md#2.5)).
+`Log` calls in Dosing carry identities, counts, durations and codes only ([platform 2.5](../platform/requirements.md#2.5)). Beside the failures above, the phone checks read these, all in the category `dosing`:
+
+| Line | Written |
+| --- | --- |
+| `event=dose_read ms=` | Each read behind a suggested dose, from its start to the end of the calculation |
+| `event=reminders_refreshed pending= delivered_removed=` | Each refresh that read the schedules: the reminders the system now holds, and those it removed from the delivered ones |
+| `event=reminder_action action=log\|adjust\|open written=0\|1` | Each response to a reminder, with whether it wrote a dose |
+| `event=notification_permission_requested` | The request for permission to notify |
+| `event=occurrence_logged schedule=` | Each occurrence logged, however it was |
 
 ## Risks and Assumptions
 

@@ -36,7 +36,7 @@ final class ReminderSchedulerTests {
         settings = InsulinSettingsStore(defaults: defaults)
         schedules = ScheduledDoseStore(
             storage: database.storage, log: database.log, settings: settings, defaults: defaults, now: { [clock] in clock.now },
-            zone: { [clock] in clock.zone }
+            zone: { [clock] in clock.zone }, diagnostics: Log(category: "dosing") { [lines] _, line in lines.add(line) }
         )
         reminders = ReminderScheduler(schedules: schedules, centre: centre, log: Log(category: "dosing") { [lines] _, line in lines.add(line) })
         schedules.all().map(\.id).forEach(schedules.delete)
@@ -91,7 +91,7 @@ final class ReminderSchedulerTests {
         #expect(centre.pending.prefix(3) == [
             "20270115.0 15 U basal at 15 19:30", "20270115.1 15 U basal at 15 20:00", "20270116.0 15 U basal at 16 19:30",
         ])
-        #expect(lines.all.isEmpty)
+        #expect(lines.all == ["event=reminders_refreshed pending=14 delivered_removed=0"])
     }
 
     /// Only what differs is written: a reminder already held is left as it is.
@@ -187,12 +187,12 @@ final class ReminderSchedulerTests {
         centre.refuses = true
         await reminders.refresh()
         #expect(centre.pending.isEmpty)
-        #expect(lines.all == ["event=reminder_add_failed count=14"])
+        #expect(lines.all == ["event=reminder_add_failed count=14", "event=reminders_refreshed pending=0 delivered_removed=0"])
 
         centre.refuses = false
         await reminders.refresh()
         #expect(centre.pending.count == 14)
-        #expect(lines.all.count == 1)
+        #expect(lines.all.dropFirst(2) == ["event=reminders_refreshed pending=14 delivered_removed=0"])
     }
 
     @Test func aFailedReadLeavesTheRemindersAsTheyAre() async throws {
@@ -202,8 +202,8 @@ final class ReminderSchedulerTests {
         try database.storage.database.close()
         await reminders.refresh()
         #expect(centre.pending == held)
-        #expect(lines.all.count == 1)
-        #expect(lines.all.first?.hasPrefix("event=reminder_read_failed code=") == true)
+        #expect(lines.all.count == 2)
+        #expect(lines.all.last?.hasPrefix("event=reminder_read_failed code=") == true)
     }
 
     /// At launch, and then at each change of the interval or the repeat count.
@@ -274,6 +274,10 @@ final class ReminderSchedulerTests {
         #expect(centre.delivered.isEmpty)
         #expect(centre.pending.first == "20270116.0 15 U basal at 16 19:30")
         #expect(opened.all.isEmpty)
+        #expect(lines.all.dropFirst() == [
+            "event=occurrence_logged schedule=\(self.dose.id.uuidString)", "event=reminder_action action=log written=1",
+            "event=reminders_refreshed pending=14 delivered_removed=1",
+        ])
     }
 
     @Test func logOnAnOccurrenceThatEndedWritesNothing() async throws {
@@ -285,6 +289,7 @@ final class ReminderSchedulerTests {
         await actions(schedules).handle(try response("log"))
         #expect(try doses().count == 1)
         #expect(centre.delivered.isEmpty, "it is refreshed all the same")
+        #expect(lines.all.suffix(2) == ["event=reminder_action action=log written=0", "event=reminders_refreshed pending=14 delivered_removed=1"])
 
         // The next day's is due. The day before's is not it.
         clock.now = at(20, 0, day: 1).instant
@@ -312,8 +317,8 @@ final class ReminderSchedulerTests {
         #expect(centre.pending == held)
         #expect(centre.delivered == delivered)
         #expect(centre.added == added)
-        #expect(lines.all.count == 1)
-        #expect(lines.all.first?.hasPrefix("event=reminder_log_failed code=") == true)
+        #expect(lines.all.count == 2)
+        #expect(lines.all.last?.hasPrefix("event=reminder_action action=log written=0 code=") == true)
     }
 
     /// Before the first unlock after a restart the database cannot be opened, so there is no store.
@@ -323,6 +328,7 @@ final class ReminderSchedulerTests {
         await actions(nil).handle(try response("log"))
         #expect(centre.pending == held)
         #expect(centre.added == added)
+        #expect(lines.all.last == "event=reminder_action action=log written=0")
     }
 
     // MARK: Adjust and the notification itself (12.4)
@@ -339,12 +345,14 @@ final class ReminderSchedulerTests {
         await actions.handle(try response("adjust"))
         #expect(opened.all.last == "insulin")
         #expect(try doses().isEmpty)
+        #expect(lines.all == Array(repeating: "event=reminder_action action=adjust written=0", count: 3))
     }
 
     @Test func theNotificationItselfOpensHome() async throws {
         await actions(schedules).handle(try response(UNNotificationDefaultActionIdentifier))
         #expect(opened.all == ["home"])
         #expect(try doses().isEmpty)
+        #expect(lines.all == ["event=reminder_action action=open written=0"])
     }
 
     // MARK: Permission (12.8)
@@ -355,11 +363,15 @@ final class ReminderSchedulerTests {
         centre.status = .authorized
         #expect(await reminders.requestPermissionIfUndetermined() == .granted)
         #expect(centre.asked.isEmpty)
+        #expect(lines.all.isEmpty)
 
         centre.status = .notDetermined
         centre.answer = false
         #expect(await reminders.requestPermissionIfUndetermined() == .denied)
         #expect(centre.asked == [[.alert, .sound]])
+        #expect(lines.all.first == "event=notification_permission_requested")
+        #expect(await reminders.requestPermissionIfUndetermined() == .denied)
+        #expect(lines.all.filter { $0 == "event=notification_permission_requested" }.count == 1)
     }
 
     /// The dose was switched on before the question was answered, when no reminder could be added.

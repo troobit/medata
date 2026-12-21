@@ -6,6 +6,7 @@ import LibreLinkUp
 import Navigation
 import Platform
 import Synchronization
+import UserNotifications
 import WidgetShared
 
 /// Stand-ins for Apple Health, LibreLinkUp and Bluetooth that a Debug build uses when
@@ -56,6 +57,12 @@ nonisolated struct DebugSources {
         return { .now + ahead }
     }
 
+    /// A notification centre whose user refuses, so a UI test meets no request of the system's.
+    /// `MEDATA_NOTIFICATIONS` is `denied`, or `ask` where they have not been asked yet.
+    static func notificationsIfAsked() -> (any NotificationCentre)? {
+        ProcessInfo.processInfo.environment["MEDATA_NOTIFICATIONS"].map { RefusingNotifications(asked: $0 != "ask") }
+    }
+
     /// Opens the insulin sheet as `Adjust` does for the scheduled dose that is due, where `MEDATA_ADJUST` is set.
     @MainActor
     static func adjustIfAsked(_ schedules: ScheduledDoseStore, now: Date, prefill: EntryPrefill, router: AppRouter) {
@@ -63,6 +70,30 @@ nonisolated struct DebugSources {
               let due = schedules.all().lazy.compactMap({ ScheduleClock.outstanding($0, now: now, zone: .current) }).first
         else { return }
         prefill.open(.adjust(due), through: router)
+    }
+
+    /// Holds no notification and delivers none.
+    private nonisolated final class RefusingNotifications: NotificationCentre {
+        private let asked: Mutex<Bool>
+
+        init(asked: Bool) {
+            self.asked = Mutex(asked)
+        }
+
+        func pendingNotificationRequests() async -> [UNNotificationRequest] { [] }
+        func deliveredRequests() async -> [UNNotificationRequest] { [] }
+        func add(_ request: UNNotificationRequest) async throws {}
+        func removePendingNotificationRequests(withIdentifiers identifiers: [String]) {}
+        func removeDeliveredNotifications(withIdentifiers identifiers: [String]) {}
+
+        func authorizationStatus() async -> UNAuthorizationStatus {
+            asked.withLock { $0 } ? .denied : .notDetermined
+        }
+
+        func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool {
+            asked.withLock { $0 = true }
+            return false
+        }
     }
 
     /// Two samples at the first read, from two writers, and nothing after.

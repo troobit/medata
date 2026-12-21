@@ -169,13 +169,15 @@ public actor ReminderScheduler {
     public func requestPermissionIfUndetermined() async -> PermissionState {
         let state = await permission()
         guard state == .undetermined else { return state }
+        log.info("notification_permission_requested")
         _ = try? await centre.requestAuthorization(options: [.alert, .sound])
         // The system took no reminder before the answer.
         await refresh()
         return await permission()
     }
 
-    private func permission() async -> PermissionState {
+    /// Whether the user lets the app notify. Reading it asks for nothing.
+    public func permission() async -> PermissionState {
         switch await centre.authorizationStatus() {
         case .notDetermined: .undetermined
         case .denied: .denied
@@ -216,6 +218,7 @@ public actor ReminderScheduler {
             return due.map { ScheduleClock.day(of: $0, zone: zone) } != dueDay
         }
         centre.removeDeliveredNotifications(withIdentifiers: ended.map(\.identifier))
+        log.info("reminders_refreshed", .named("pending", .count(plan.count - refused)), .named("delivered_removed", .count(ended.count)))
     }
 }
 
@@ -283,21 +286,42 @@ public struct ReminderActions: Sendable {
                 .flatMap { ScheduleClock.occurrence(of: $0, on: response.dueDay, zone: schedules.zone()) }
         }
         switch response.action {
-        case .log: await logDose(for: occurrence)
-        case .adjust: await adjust(occurrence)
-        case .open: await openHome()
+        case .log:
+            await logDose(for: occurrence)
+        case .adjust:
+            say(.adjust, written: false)
+            await adjust(occurrence)
+        case .open:
+            say(.open, written: false)
+            await openHome()
         }
     }
 
     /// Where the occurrence has ended nothing is written (11.5). Where the write fails, the reminders
     /// still to come are left to come (12.5).
     private func logDose(for occurrence: Occurrence?) async {
+        var written = false
         do {
-            if let schedules, let occurrence { _ = try schedules.log(occurrence, at: schedules.now()) }
-            await reminders?.refresh()
+            if let schedules, let occurrence { written = try schedules.log(occurrence, at: schedules.now()) }
         } catch {
             let error = error as NSError
-            log.error("reminder_log_failed", .code("\(error.domain).\(error.code)"))
+            log.error("reminder_action", Self.action(.log), Self.written(false), .code("\(error.domain).\(error.code)"))
+            return
         }
+        say(.log, written: written)
+        await reminders?.refresh()
+    }
+
+    private func say(_ action: ReminderResponse.Action, written: Bool) {
+        log.info("reminder_action", Self.action(action), Self.written(written))
+    }
+
+    private static func action(_ action: ReminderResponse.Action) -> LogField {
+        .named("action", .code(action.rawValue))
+    }
+
+    /// Whether a dose was written, as 1 or 0.
+    private static func written(_ written: Bool) -> LogField {
+        .named("written", .count(written ? 1 : 0))
     }
 }

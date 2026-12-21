@@ -7,7 +7,8 @@ import Testing
 import WidgetShared
 @testable import MedataKit
 
-/// Glucose's current reading as dosing takes it (dosing 4.1, 7.3).
+/// What dosing takes from glucose: the current reading (dosing 4.1, 7.3) and the target range's lower
+/// bound (dosing section 15).
 @MainActor
 struct DoseSourcesTests {
     private let time = Date(timeIntervalSince1970: 1_800_000_000)
@@ -26,15 +27,8 @@ struct DoseSourcesTests {
     }
 
     @Test func theReadingIsTheOneGlucoseGivesForTheInstantAskedFor() throws {
-        let directory = FileManager.default.temporaryDirectory.appending(path: "DoseSourcesTests-\(UUID())")
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let storage = try Storage(directory: directory, schema: Schema.all)
-        let log = EventLog(storage: storage)
-        let defaults = try #require(UserDefaults(suiteName: directory.lastPathComponent))
-        defer { UserDefaults.standard.removePersistentDomain(forName: directory.lastPathComponent) }
-        let glucose = GlucoseService(
-            storage: storage, eventLog: log, defaults: defaults, container: directory.appending(path: "glucose"), reloadWidgets: {}
-        )
+        let app = try TestApp()
+        let (storage, log, glucose) = (app.storage, app.log, app.glucose)
         try storage.database.write { db in
             _ = try log.insert([
                 ReadingDraft(time: time - 7200, value: 12, kind: "cgm", mark: "sensor"), ReadingDraft(time: time - 60, value: 6.2, kind: "cgm", mark: "sensor"),
@@ -49,5 +43,40 @@ struct DoseSourcesTests {
         #expect(now?.value == Tenths(raw: 62))
         #expect(earlier?.value == Tenths(raw: 120), "of any age: dosing applies its own limit")
         #expect(none == nil)
+    }
+
+    @Test func homesLowerBoundIsTheTargetRangesAndFollowsIt() async throws {
+        let app = try TestApp()
+        app.glucose.settings.target = TargetRange(lower: 4.4, upper: 10)
+
+        let home = HomeDosing(schedules: ScheduledDoseStore(storage: app.storage, log: app.log), glucose: app.glucose)
+        #expect(home.lowerBound == 4.4)
+
+        app.glucose.settings.target = TargetRange(lower: 5, upper: 10)
+        for _ in 0..<500 where home.lowerBound != 5 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(home.lowerBound == 5)
+    }
+
+    /// A database and the glucose service over it, removed when the test ends.
+    private final class TestApp {
+        let storage: Storage
+        let log: EventLog
+        let glucose: GlucoseService
+        private let directory = FileManager.default.temporaryDirectory.appending(path: "DoseSourcesTests-\(UUID())")
+
+        @MainActor
+        init() throws {
+            storage = try Storage(directory: directory, schema: Schema.all)
+            log = EventLog(storage: storage)
+            glucose = GlucoseService(
+                storage: storage, eventLog: log, defaults: try #require(UserDefaults(suiteName: directory.lastPathComponent)),
+                container: directory.appending(path: "glucose"), reloadWidgets: {}
+            )
+        }
+
+        deinit {
+            try? FileManager.default.removeItem(at: directory)
+            UserDefaults.standard.removePersistentDomain(forName: directory.lastPathComponent)
+        }
     }
 }

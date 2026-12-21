@@ -85,12 +85,14 @@ public struct LogLine: Sendable {
 
 /// What a log line may carry besides its event. There is no case for a measured quantity, a free
 /// string or data (2.5); `code` is for short fixed identifiers such as a source or a failure kind.
-public enum LogField: Sendable {
+public indirect enum LogField: Sendable {
     case id(UUID)
     case count(Int)
     case ms(Int)
     case flag(Bool)
     case code(String)
+    /// One of the others under a key of its own, as `pending=14`. The key is text in the source.
+    case named(StaticString, LogField)
 
     /// The time since `start` in whole milliseconds, for an operation with a stated bound.
     public static func ms(since start: ContinuousClock.Instant) -> LogField {
@@ -98,12 +100,17 @@ public enum LogField: Sendable {
     }
 
     var rendered: String {
+        "\(parts.key)=\(parts.value)"
+    }
+
+    private var parts: (key: String, value: String) {
         switch self {
-        case .id(let id): "id=\(id.uuidString)"
-        case .count(let count): "count=\(count)"
-        case .ms(let ms): "ms=\(ms)"
-        case .flag(let flag): "flag=\(flag)"
-        case .code(let code): "code=\(code)"
+        case .id(let id): ("id", id.uuidString)
+        case .count(let count): ("count", "\(count)")
+        case .ms(let ms): ("ms", "\(ms)")
+        case .flag(let flag): ("flag", "\(flag)")
+        case .code(let code): ("code", code)
+        case .named(let key, let field): ("\(key)", field.parts.value)
         }
     }
 }

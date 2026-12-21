@@ -20,7 +20,7 @@ public struct Tenths: Hashable, Comparable, Codable, Sendable {
     var negated: Tenths { Tenths(raw: -raw) }
 
     /// One decimal place, with a minus sign where negative: `11.3`, `−0.5`.
-    var text: String {
+    public var text: String {
         "\(raw < 0 ? "−" : "")\(abs(raw) / 10).\(abs(raw) % 10)"
     }
 

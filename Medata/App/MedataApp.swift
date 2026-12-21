@@ -40,6 +40,10 @@ struct MedataApp: App {
     private let dose: DoseContextLoader?
     /// The scheduled doses and their logging (dosing design, Scheduled doses). Nil when `storage` is.
     private let schedules: ScheduledDoseStore?
+    /// What Home shows for dosing (dosing design, Home). Nil when `storage` is.
+    private let homeDosing: HomeDosing?
+    /// What Insulin settings shows and changes (dosing design, Insulin settings). Nil when `storage` is.
+    private let insulinSettings: InsulinSettingsModel?
     /// Keeps the notifications the system holds in step with them (dosing design, Reminders). Nil when `storage` is.
     private let reminders: ReminderScheduler?
     /// Kept here because the notification centre does not keep it.
@@ -88,11 +92,12 @@ struct MedataApp: App {
             Task.detached(priority: .utility) { await sweep.run() }
             // It reads through a store of its own, since the app's announces its changes to it.
             let reminders = ReminderScheduler(
-                schedules: ScheduledDoseStore(storage: storage, log: eventLog, now: Self.now), centre: UNUserNotificationCenter.current()
+                schedules: ScheduledDoseStore(storage: storage, log: eventLog, now: Self.now), centre: Self.notificationCentre
             )
             self.reminders = reminders
             let schedules = ScheduledDoseStore(storage: storage, log: eventLog, now: Self.now, afterChange: { Task { await reminders.refresh() } })
             self.schedules = schedules
+            insulinSettings = InsulinSettingsModel(schedules: schedules, reminders: reminders)
             let export = ExportArchive(storage: storage, artefacts: artefacts, settings: {
                 Presets().exportSettings() + GlucoseSettings(defaults: .standard).exportSettings() + InsulinSettingsStore().exportSettings()
                     + schedules.exportSettings()
@@ -115,12 +120,15 @@ struct MedataApp: App {
             )
             self.glucose = glucose
             dose = DoseContextLoader(log: eventLog, sources: DoseSources(glucose: glucose))
+            homeDosing = HomeDosing(schedules: schedules, glucose: glucose)
             sources = Self.startSources(storage: storage, eventLog: eventLog, glucose: glucose, container: container)
         } else {
             deletion = nil
             export = nil
             glucose = nil
             dose = nil
+            homeDosing = nil
+            insulinSettings = nil
             schedules = nil
             reminders = nil
             sources = nil
@@ -146,7 +154,8 @@ struct MedataApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let storage, let eventLog, let deletion, let export, let glucose, let dose, let schedules, let reminders, let sources {
+                if let storage, let eventLog, let deletion, let export, let glucose, let dose, let homeDosing, let insulinSettings, let schedules, let reminders,
+                    let sources {
                     RootTabs(
                         entry: EntryServices(
                             database: storage.database, log: eventLog, presets: Presets(), dose: dose, schedules: schedules, now: Self.now,
@@ -158,6 +167,8 @@ struct MedataApp: App {
                         .environment(prefill)
                         .environment(developerMode)
                         .environment(glucose)
+                        .environment(homeDosing)
+                        .environment(insulinSettings)
                         .environment(sources)
                         .onChange(of: scenePhase) { _, phase in
                             // Every app open reads what each source's schedule allows (glucose design,
@@ -229,6 +240,14 @@ struct MedataApp: App {
         #endif
         return { .now }
     }()
+
+    /// The system's notification centre. A Debug build can be given one that asks for nothing of the user.
+    private static var notificationCentre: any NotificationCentre {
+        #if DEBUG
+        if let centre = DebugSources.notificationsIfAsked() { return centre }
+        #endif
+        return UNUserNotificationCenter.current()
+    }
 
     /// `Application Support/Medata/`. A Debug build takes another from `MEDATA_DIRECTORY`, so the
     /// UI tests can give it one that cannot be opened.

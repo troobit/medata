@@ -12,13 +12,19 @@ struct NumberField: View {
     @Binding var entry: NumberEntry
     let unit: String
     /// Whether the number pad shows as the field appears, with no tap (2.3).
-    var focusedOnAppear = false
+    let focusedOnAppear: Bool
+    /// Runs as the field loses the number pad, for a row that stores what was typed with no Save. The
+    /// field then has `Done` above the number pad, which has no return key.
+    let editingEnded: (() -> Void)?
 
-    init(_ title: String, entry: Binding<NumberEntry>, unit: String, focusedOnAppear: Bool = false) {
+    init(
+        _ title: String, entry: Binding<NumberEntry>, unit: String, focusedOnAppear: Bool = false, editingEnded: (() -> Void)? = nil
+    ) {
         self.title = title
         _entry = entry
         self.unit = unit
         self.focusedOnAppear = focusedOnAppear
+        self.editingEnded = editingEnded
     }
 
     /// What the text field holds before any key: characters that draw nothing, so the delete key
@@ -53,9 +59,22 @@ struct NumberField: View {
         .onTapGesture { focused = true }
         .onChange(of: keys) { old, new in forwardKeys(from: old, to: new) }
         .onChange(of: focused) {
-            if !focused { keys = Self.rest }
+            if !focused {
+                keys = Self.rest
+                editingEnded?()
+            }
         }
         .onAppear { focused = focusedOnAppear }
+        .toolbar {
+            // A page has many fields, and each adds its own: only the one typed into shows `Done`.
+            if focused, editingEnded != nil {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { focused = false }
+                        .accessibilityIdentifier("NumberFieldDone")
+                }
+            }
+        }
     }
 
     /// Hands the entry the keys that changed the text: each digit added at its end, or one

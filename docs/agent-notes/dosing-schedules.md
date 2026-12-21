@@ -5,7 +5,7 @@ How `specs/dosing/tasks.md` tasks 10–11 (phase `Scheduled doses`) are built, a
 ## Reading the schedules
 
 - `all()` is what the user set, for the settings page. `all(in: db)` is for anything that asks whether an occurrence is outstanding (`ScheduleClock`, `ScheduleMatcher`, the reminder plan, Home's cards): it raises `loggedThrough` to the latest `due` in `insulin_schedule_link`. `log` commits the dose and its link first and writes `loggedThrough` after, so an app that stops between them has only the link.
-- `all(in:)` runs in the caller's read, so a `ValueObservation` over it follows the link table. It does not follow `UserDefaults`.
+- `all(in:)` runs in the caller's read, so a `ValueObservation` over it follows the link table. It does not follow `UserDefaults`; `changes()` does.
 - `effectiveFrom` and `loggedThrough` are internal. `update` takes the time, units, kind and switch from the caller's copy and keeps the stored values of those two, so a copy read before a log cannot take the log back.
 - A dose that is on with no `effectiveFrom` counts as on from always. The store never writes one; JSON given by hand can.
 

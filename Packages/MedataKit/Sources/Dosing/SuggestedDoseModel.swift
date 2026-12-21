@@ -62,7 +62,7 @@ public final class SuggestedDoseModel {
         await withTaskGroup { group in
             group.addTask { for await _ in changes { await self.follow() } }
             if reference == .present {
-                group.addTask { await self.followTheClock() }
+                group.addTask { [now, sleep] in await eachMinute(now: now, sleep: sleep) { self.follow() } }
             }
         }
     }
@@ -74,13 +74,16 @@ public final class SuggestedDoseModel {
     private func follow() {
         following?.cancel()
         let observation = ValueObservation.tracking { [loader, reference, now, zone] db in
-            try loader.load(db, reference: reference.instant(now: now, zone: zone))
+            let start = ContinuousClock.now
+            return (try loader.load(db, reference: reference.instant(now: now, zone: zone)), start)
         }
         following = Task { [weak self, database, log] in
             do {
-                for try await inputs in observation.values(in: database) {
+                for try await (inputs, start) in observation.values(in: database) {
                     guard !Task.isCancelled else { return }
                     self?.take(inputs)
+                    // The read and the calculation, which have 300 ms (6.6).
+                    log.info("dose_read", .ms(since: start))
                 }
             } catch {
                 guard !Task.isCancelled else { return }
@@ -88,14 +91,6 @@ public final class SuggestedDoseModel {
                 let error = error as NSError
                 log.error("dose_read_failed", .code("\(error.domain).\(error.code)"))
             }
-        }
-    }
-
-    private func followTheClock() async {
-        while !Task.isCancelled {
-            let intoMinute = now().milliseconds % 60_000
-            guard (try? await sleep(.milliseconds(60_000 - intoMinute))) != nil else { return }
-            follow()
         }
     }
 

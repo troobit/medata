@@ -35,16 +35,21 @@ public struct LocalInstant: Hashable, Codable, Sendable {
 
 /// The four parts of the day, each with its own ratio and sensitivity (2.1).
 public enum Band: String, CaseIterable, Codable, CodingKeyRepresentable, Sendable {
-    /// From 00:00, 06:00, 11:00 and 16:00. A boundary hour belongs to the band it starts.
     case overnight, breakfast, lunch, dinner
 
-    public init(_ at: LocalInstant) {
-        self = switch at.minuteOfDay / 60 {
-        case ..<6: .overnight
-        case ..<11: .breakfast
-        case ..<16: .lunch
-        default: .dinner
+    /// The local hours in the band. A boundary hour belongs to the band it starts.
+    public var hours: Range<Int> {
+        switch self {
+        case .overnight: 0..<6
+        case .breakfast: 6..<11
+        case .lunch: 11..<16
+        case .dinner: 16..<24
         }
+    }
+
+    public init(_ at: LocalInstant) {
+        let hour = at.minuteOfDay / 60
+        self = Self.allCases.first { $0.hours.contains(hour) } ?? .dinner
     }
 
     /// The ratio in g/U until the user sets one (2.4).

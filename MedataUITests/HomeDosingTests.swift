@@ -1,0 +1,172 @@
+import XCTest
+
+/// What Home shows for dosing: the card of a scheduled dose that is due and the line for a low with
+/// no carbohydrate recorded (dosing 11.6, 11.8, 15.2–15.6). Each test has a data directory of its own.
+/// The clock starts at 06:00 on 25 August 2026, with 15 U basal due at 05:30. `MEDATA_SEED=low` writes
+/// `cgm` readings below 3.9 from 04:10 to 04:20 and a basal dose of 20 U sixteen and a half hours before.
+final class HomeDosingTests: XCTestCase {
+    private let directory = "/tmp/medata-ui-\(UUID().uuidString)"
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(atPath: directory)
+    }
+
+    // MARK: The card (11.8)
+
+    @MainActor
+    func testACardShowsTheDoseThatIsDueAndLogWritesIt() throws {
+        let app = launch()
+        let card = app.staticTexts["ScheduledDose"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertEqual(card.label, "15 U basal · 05:30")
+        XCTAssertEqual(app.staticTexts["ScheduledDoseLast"].label, "last basal 16 h ago")
+        let log = app.buttons["ScheduledDoseLog"]
+        XCTAssertEqual(log.label, "Log 15 U basal")
+        // The glucose, the card, the line, then the grid.
+        let order = [app.buttons["HomeGlucose"], card, log, app.buttons["ScheduledDoseAdjust"], app.buttons["LowLine"], app.buttons["HomeEntry.intake"]]
+        for (above, below) in zip(order, order.dropFirst()) {
+            XCTAssertLessThanOrEqual(above.frame.maxY, below.frame.minY, "\(above.label) is above \(below.label)")
+        }
+        assertNothingWasRaised(in: app)
+        attachScreenshot(of: app, named: "Home")
+
+        let database = try AppDatabase(directory: directory)
+        log.tap()
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(try database.rows(in: "event"), 2)
+        XCTAssertEqual(try database.rows(in: "insulin_schedule_link"), 1)
+        XCTAssertTrue(app.buttons["LowLine"].exists)
+        assertNothingWasRaised(in: app)
+
+        app.tabBars.buttons["Records"].tap()
+        XCTAssertTrue(record("insulin", "15 U, Basal, 25 Aug 2026, 06:0", in: app).waitForExistence(timeout: 10), "timed when it was logged")
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(app.buttons["LowLine"].waitForExistence(timeout: 5))
+        XCTAssertFalse(card.exists)
+    }
+
+    @MainActor
+    func testAdjustOpensTheSheetOnTheDoseAndItsSaveRemovesTheCard() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["ScheduledDoseAdjust"].waitForExistence(timeout: 5))
+        app.buttons["ScheduledDoseAdjust"].tap()
+        XCTAssertTrue(app.entryPage("insulin").waitForExistence(timeout: 5))
+        let source = app.staticTexts["EntrySource"]
+        XCTAssertTrue(source.waitForExistence(timeout: 5))
+        XCTAssertEqual(source.label, "scheduled basal")
+        XCTAssertEqual(app.buttons["EntrySave"].label, "Save 15 U basal")
+
+        // Closed, it leaves the card as it was.
+        app.close(.entry("insulin"))
+        XCTAssertTrue(app.staticTexts["ScheduledDose"].exists)
+
+        app.buttons["ScheduledDoseAdjust"].tap()
+        XCTAssertTrue(app.keyboards.keys["1"].waitForExistence(timeout: 5))
+        app.keyboards.keys["1"].tap()
+        app.keyboards.keys["2"].tap()
+        app.buttons["EntrySave"].tap()
+        XCTAssertTrue(app.entryPage.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["ScheduledDose"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(try AppDatabase(directory: directory).rows(in: "insulin_schedule_link"), 1)
+    }
+
+    @MainActor
+    func testTheThirdControlShowsInsulinSettings() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["ScheduledDoseSettings"].waitForExistence(timeout: 5))
+        app.buttons["ScheduledDoseSettings"].tap()
+        XCTAssertTrue(app.collectionViews["InsulinSettingsPage"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Settings"].isSelected)
+
+        // It is a page of Settings like any other.
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.collectionViews["SettingsPage"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(app.staticTexts["ScheduledDose"].waitForExistence(timeout: 5))
+    }
+
+    // MARK: The line for a low (15.2–15.6)
+
+    @MainActor
+    func testTheLowLineEntersAPresetAtTheLowsTime() throws {
+        let app = launch()
+        let line = app.buttons["LowLine"]
+        XCTAssertTrue(line.waitForExistence(timeout: 5))
+        XCTAssertEqual(line.label, "low at 04:10 · add what you had")
+        line.tap()
+        XCTAssertTrue(app.entryPage("intake").waitForExistence(timeout: 5))
+        let time = app.datePickers["EntryTime"]
+        XCTAssertTrue(time.waitForExistence(timeout: 5), "the time it is stored at")
+        XCTAssertTrue(time.buttons.matching(NSPredicate(format: "label CONTAINS '4:10'")).firstMatch.exists)
+
+        app.buttons["Preset.Chips"].tap()
+        XCTAssertTrue(app.entryPage.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.entryPage.waitForExistence(timeout: 3), "too long ago for an insulin dose to be offered")
+        XCTAssertTrue(line.waitForNonExistence(timeout: 5), "answered")
+
+        app.tabBars.buttons["Records"].tap()
+        XCTAssertTrue(record("intake", "40 g, quick add, 25 Aug 2026, 04:10", in: app).waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testNoeatRemovesTheLineForGood() throws {
+        var app = launch()
+        XCTAssertTrue(app.buttons["LowNoeat"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["LowNoeat"].label, "noeat")
+        app.buttons["LowNoeat"].tap()
+        XCTAssertTrue(app.buttons["LowLine"].waitForNonExistence(timeout: 5))
+        let database = try AppDatabase(directory: directory)
+        XCTAssertEqual(try database.rows(in: "low_dismissal"), 1)
+        XCTAssertEqual(try database.rows(in: "event"), 1, "it is no record")
+        assertNothingWasRaised(in: app)
+
+        app.terminate()
+        app = launch()
+        // The card is worked out with the lines, so once it shows they would too.
+        XCTAssertTrue(app.staticTexts["ScheduledDose"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["LowLine"].exists)
+    }
+
+    // MARK: Helpers
+
+    @MainActor
+    private func launch() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["MEDATA_DIRECTORY"] = directory
+        app.launchEnvironment["MEDATA_RESET_DEFAULTS"] = "1"
+        app.launchEnvironment["MEDATA_NOW"] = "2026-08-25T06:00"
+        app.launchEnvironment["MEDATA_SEED"] = "low"
+        app.launchEnvironment["MEDATA_NOTIFICATIONS"] = "denied"
+        app.launchEnvironment["MEDATA_SCHEDULES"] = #"[{"id":"\#(UUID().uuidString)","minuteOfDay":330,"units":15,"kind":"basal","isOn":true}]"#
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["HomePage"].waitForExistence(timeout: 10))
+        return app
+    }
+
+    /// No alert of the app's or the system's, and no notification (15.5).
+    @MainActor
+    private func assertNothingWasRaised(in app: XCUIApplication) {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+        XCTAssertFalse(springboard.alerts.firstMatch.exists)
+        XCTAssertFalse(springboard.descendants(matching: .any)["NotificationShortLookView"].exists)
+    }
+
+    @MainActor
+    private func record(_ kind: String, _ start: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ AND label BEGINSWITH %@", "RecordRow.\(kind)", start)).firstMatch
+    }
+
+    @MainActor
+    private func attachScreenshot(of app: XCUIApplication, named name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

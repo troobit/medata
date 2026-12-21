@@ -212,6 +212,24 @@ final class SuggestedDoseModelTests {
         }
     }
 
+    /// One line for each read, with how long it and the calculation took and nothing of either.
+    @Test func eachReadIsTimedInTheLog() async throws {
+        let model = model(.present, grams: 60)
+        try await whileObserving(model) {
+            try await eventually { lines.all.count == 1 }
+            model.subject?.grams = 40
+            #expect(model.working?.suggested == 4)
+            #expect(lines.all.count == 1, "a calculation alone reads nothing")
+
+            try database.insert(.insulin, at: at(13).instant, value: 4, kind: "bolus")
+            try await eventually { lines.all.count == 2 }
+            #expect(model.working?.suggested == 0)
+        }
+        for line in lines.all {
+            #expect(line.wholeMatch(of: /event=dose_read ms=\d+/) != nil, "\(line)")
+        }
+    }
+
     @Test func aReadThatThrowsHasNoDoseAndIsLogged() async throws {
         let model = model(.present, grams: 60)
         try await whileObserving(model) {
@@ -221,8 +239,7 @@ final class SuggestedDoseModelTests {
             try database.insert(.insulin, at: at(13).instant, value: 4, kind: "bolus")
 
             try await eventually { model.working == nil }
-            #expect(lines.all.count == 1)
-            #expect(lines.all.first?.hasPrefix("event=dose_read_failed") == true)
+            #expect(lines.all.filter { $0.hasPrefix("event=dose_read_failed code=") }.count == 1)
 
             // The next minute reads again.
             glucose.fails = false

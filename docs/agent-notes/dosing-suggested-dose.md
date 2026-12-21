@@ -16,6 +16,7 @@ How `specs/dosing/tasks.md` tasks 8–9 (phase `Suggested dose`) are built, and 
 - A changed setting and a new minute cancel the observation and start another. A read made beside a running observation could finish after a newer value and put an old dose back.
 - The working sheet reads `model.working`, so it moves on with the pill while it is open.
 - A failed read ends the observation. The next minute or setting starts another; an `.at` model has no minute, so only a setting does.
+- `event=dose_read ms=` is timed from inside the fetch to the end of the calculation on the main actor, so it holds the wait between the two.
 - `clock.sleeps`, `clock.pass(to:)` (`DoseSourcesStub.swift`) drive the minute in tests.
 
 ## Traps

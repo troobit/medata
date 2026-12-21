@@ -4,7 +4,7 @@
 
 **Requirements:** [glucose](../../../glucose/requirements.md) section 10; what dosing adds is in [dosing](../../../dosing/requirements.md).
 
-**Brief:** The current glucose and the four things recorded by hand. A glance, or one tap.
+**Brief:** The current glucose, a scheduled dose that is due, a low with nothing eaten for it, and the four things recorded by hand. A glance, or one tap.
 
 ## Copy
 
@@ -16,6 +16,9 @@
 | Trend | An arrow with no words. VoiceOver reads the state's name: `Falling fast`, `Falling`, `Falling slowly`, `Steady`, `Rising slowly`, `Rising`, `Rising fast` |
 | No reading | `—`, alone |
 | Quick entry | `Carbs`, `Insulin`, `Glucose`, `Activity` |
+| Scheduled dose | `15 U basal · 19:30`; beneath it `last basal 16 h ago`, or nothing with none within 72 hours |
+| Scheduled dose, controls | `Log 15 U basal`, `Adjust`, and a gear that opens Insulin settings, which VoiceOver reads as `Insulin settings` |
+| Low | `low at 04:10 · add what you had`, and `noeat` |
 
 ## States
 
@@ -23,6 +26,8 @@
 |---|---|
 | A reading is stored | Value, arrow when a trend exists, provenance, age; however old the reading is |
 | No reading is stored | `—` and the four buttons |
+| Scheduled doses are due | A card each, earliest due first, between the glucose and the buttons |
+| Lows have no carbohydrate recorded | A line each, latest first, below the cards |
 
 ## Tokens
 

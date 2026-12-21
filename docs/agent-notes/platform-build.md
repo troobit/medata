@@ -13,6 +13,11 @@ How the skeleton from `specs/platform/tasks.md` tasks 1–4 is put together, and
 - Do not run the package tests while simulators start. `SizeTests` and `GlucoseSourcesTests` have time limits of their own and fail on a machine that busy.
 - `make test` gives each app test 180 seconds and runs a failed test once more; why, and what that costs, is under Test limits below.
 
+## Running the app tests in parts
+
+- `make test` runs the app's tests one after another on one simulator. They can also be built once and split over several, which took 13 minutes for the 251 tests on three; the machine is busy enough that each test is slower than alone: `xcodebuild … build-for-testing`, then one `xcodebuild … test-without-building -only-testing:<target>/<class> …` for each simulator at the same time, with the same `TEST_LIMITS`. Each UI test has a data directory of its own, so the parts do not meet.
+- Give each part its own `-resultBundlePath`, and do not build while a part runs: they share the products in `.build/DerivedData`.
+
 ## Test limits
 
 `make test` passes `-test-timeouts-enabled YES -default-test-execution-time-allowance 180 -retry-tests-on-failure -test-iterations 2` to the simulator stage (`TEST_LIMITS` in the Makefile). The script and package stages have no limit.

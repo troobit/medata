@@ -21,6 +21,11 @@ public struct Ratio: RangedSetting {
     public static let range = Tenths(raw: 10)...Tenths(raw: 600)
     public let rawValue: Tenths
 
+    /// The same ratio as units for 10 g: 2.0 for 5.0 g/U (10.3).
+    public var unitsPer10Grams: Tenths {
+        Tenths(raw: roundedQuotient(1000, rawValue.raw))
+    }
+
     public init?(rawValue: Tenths) {
         guard Self.range ~= rawValue else { return nil }
         self.rawValue = rawValue
