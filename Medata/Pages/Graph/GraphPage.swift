@@ -3,13 +3,15 @@ import SwiftUI
 import Tokens
 
 /// Graph (records 11): glucose, carbohydrate, insulin and activity of one day, week or month on
-/// one time axis. In the Day range the day's meals, intakes and doses are listed below the chart.
-/// It offers no deletion and no entry (11.13).
+/// one time axis. The chart has the page; in the Day range the `Records` button lists the day's
+/// meals, intakes and doses below it. It offers no deletion and no entry (11.13).
 struct GraphPage: View {
     @State private var model: GraphModel
     /// The meals whose detail is pushed, by event identity.
     @State private var meals: [UUID] = []
     @State private var showsOptions = false
+    /// Whether the Day range lists the day's records below the chart. Off at every launch.
+    @State private var showsRecords = false
     private let target: ClosedRange<Double>?
 
     /// `target` is glucose's target range (11.7); the band follows a change of it (glucose 9.2).
@@ -29,10 +31,10 @@ struct GraphPage: View {
                         .accessibilityIdentifier("GraphPeriod")
                     seriesButtons
                     GraphChart(model: model)
-                        // The chart gets the space; the Day list starts below it.
-                        .containerRelativeFrame(.vertical) { height, _ in height * (model.period.range == .day ? 0.55 : 0.75) }
+                        // The chart gets the space; the Day list, while it shows, starts below it.
+                        .containerRelativeFrame(.vertical) { height, _ in height * (listsRecords ? 0.55 : 0.75) }
                         .accessibilityIdentifier("GraphChart")
-                    if model.period.range == .day {
+                    if listsRecords {
                         dayList
                     }
                 }
@@ -56,6 +58,10 @@ struct GraphPage: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in model.refresh() }
     }
 
+    private var listsRecords: Bool {
+        showsRecords && model.period.range == .day
+    }
+
     private var range: some View {
         Picker("Range", selection: Binding(get: { model.period.range }, set: { model.setRange($0) })) {
             Text("Day").tag(Period.Range.day)
@@ -72,6 +78,9 @@ struct GraphPage: View {
             SeriesButton(title: "Glucose", colour: .seriesGlucose, isOn: $model.options.glucose)
             SeriesButton(title: "Insulin", colour: .seriesInsulinBolus, isOn: $model.options.insulin)
             Spacer()
+            if model.period.range == .day {
+                SeriesButton(title: "Records", colour: nil, isOn: $showsRecords)
+            }
         }
     }
 
@@ -93,23 +102,15 @@ struct GraphPage: View {
         }
     }
 
-    /// The day's meals, intakes and doses, newest first. A meal's row opens its detail and the
-    /// others open nothing; no row has a swipe (11.12, 11.13).
-    @ViewBuilder
+    /// The day's meals, intakes and doses, newest first; nothing for a day with none. A meal's row
+    /// opens its detail and the others open nothing; no row has a swipe (11.12, 11.13).
     private var dayList: some View {
-        if !model.isLoaded {
-            EmptyView()
-        } else if model.dayList.isEmpty {
-            ContentUnavailableView { Text("No records") }
-                .accessibilityIdentifier("GraphDayEmpty")
-        } else {
-            VStack(spacing: 0) {
-                ForEach(model.dayList) { event in
-                    Divider()
-                    row(event)
-                        .padding(.vertical, Spacing.s)
-                        .accessibilityIdentifier("GraphDayRow.\(event.type.rawValue)")
-                }
+        VStack(spacing: 0) {
+            ForEach(model.dayList) { event in
+                Divider()
+                row(event)
+                    .padding(.vertical, Spacing.s)
+                    .accessibilityIdentifier("GraphDayRow.\(event.type.rawValue)")
             }
         }
     }
@@ -136,11 +137,11 @@ struct GraphPage: View {
     }
 }
 
-/// Switches one series on or off: prominent glass while on, marked with the series colour
-/// (`visual/components.md`, Graph metric toggles).
+/// Switches one series, or the Day list, on or off: prominent glass while on, a series marked
+/// with its colour (`visual/components.md`, Graph metric toggles).
 private struct SeriesButton: View {
     let title: String
-    let colour: Color
+    let colour: Color?
     @Binding var isOn: Bool
 
     var body: some View {
@@ -161,9 +162,11 @@ private struct SeriesButton: View {
             isOn.toggle()
         } label: {
             HStack(spacing: Spacing.xs) {
-                Circle()
-                    .fill(colour)
-                    .frame(width: Spacing.s, height: Spacing.s)
+                if let colour {
+                    Circle()
+                        .fill(colour)
+                        .frame(width: Spacing.s, height: Spacing.s)
+                }
                 Text(title)
                     // The prominent glass takes the app's white tint, which hides the default label colour.
                     .foregroundStyle(isOn ? Color.surfacePrimary : Color.textPrimary)
