@@ -4,6 +4,13 @@
 
 ### Added
 
+- The `Dosing` module of `MedataKit`, with its tables `insulin_schedule_link`, `dose_snapshot`, `dose_snapshot_name` and `low_dismissal`. Each names its record with a cascading foreign key, and a trigger removes a snapshot whole when a record it names is deleted, so `RecordDeletion` empties them with no call into the module; all four are `records` in `SchemaCatalogue` and in the export archive (dosing 13.1, 13.4, 15.4).
+- `DoseCalculator.calculate`, the whole dose rule as one pure function from `DoseInputs` to `DoseWorking`: meal coverage, the activity reduction, the glucose correction, insulin remaining and carbohydrate not yet covered, each in tenths of a unit, added, floored once at 0 U and rounded once to whole units; the assumed usual meal; and the meals and intakes with no bolus recorded (dosing sections 1 to 5 and 14, 7.11).
+- `Tenths`, `Band` with `LocalInstant`, and `InsulinCurve`, the fraction of a bolus remaining (dosing 1.1, 2.1, 2.2, 5.1).
+- `DoseRule.version`, written into every working, with golden files of inputs and their working under `Tests/DosingTests/Golden/v1/` that fail the tests when the rule's output changes (dosing 9.6).
+- `InsulinSettingsStore` and `InsulinSettings` under the `UserDefaults` key `dosing.settings`: product names, band ratios and sensitivities, the correction target, activity reductions, the lookback, the usual meal and the reminder interval and repeats, each a type that holds its range, so a value outside it is refused before any write. The settings are one row of the export archive (dosing section 10).
+- `WorkingLines.make`, the working of a suggested dose as lines of text (dosing section 7).
+- `EventSeeder` gives 1,000 doses a snapshot with its names, with schedule links and `noeat` rows, and the delete-all size test checks dosing's tables are emptied inside its 2 seconds.
 - The Graph marks the latest `cgm` reading of the period with its value and time; dragging the mark along the line reads any other reading, and letting go returns it to the latest (records 11.2).
 - Log lines under the category `glucose` for the phone checks: each ingest with its counts and duration, each Apple Health read with its trigger, each claim on the request gate and each LibreLinkUp request with its caller and trigger, a drain of the widget-fetched file, the sensor's connection, disconnection, restoration and time to store, each snapshot write, and each widget timeline build. They hold counts, durations, flags and fixed codes only (glucose 4.2, 4.3, 5.3, 5.4, 6.3, 6.4, 7.5, 11.2, 11.5).
 - `LogLine`, a log line as a value that can be rendered in a test.

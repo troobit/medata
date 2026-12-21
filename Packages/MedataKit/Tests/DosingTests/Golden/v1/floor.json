@@ -1,0 +1,121 @@
+{
+  "inputs" : {
+    "activities" : [
+
+    ],
+    "boluses" : [
+      {
+        "id" : "00000000-0000-4000-8000-000000000001",
+        "time" : {
+          "instant" : 1800016800000,
+          "utcOffsetMinutes" : 0
+        },
+        "units" : 3
+      }
+    ],
+    "carbohydrate" : [
+
+    ],
+    "glucose" : {
+      "provenance" : "cgm",
+      "seq" : 1,
+      "time" : 1800017700000,
+      "value" : 40
+    },
+    "reference" : {
+      "instant" : 1800018000000,
+      "utcOffsetMinutes" : 0
+    },
+    "settings" : {
+      "lookbackHours" : 36,
+      "ratios" : {
+
+      },
+      "reductions" : {
+
+      },
+      "sensitivities" : {
+        "lunch" : 20
+      },
+      "target" : 60
+    },
+    "subject" : {
+      "grams" : 5,
+      "time" : {
+        "instant" : 1800018000000,
+        "utcOffsetMinutes" : 0
+      }
+    }
+  },
+  "working" : {
+    "correction" : {
+      "absent" : [
+
+      ],
+      "band" : "lunch",
+      "reading" : {
+        "provenance" : "cgm",
+        "seq" : 1,
+        "time" : 1800017700000,
+        "value" : 40
+      },
+      "sensitivity" : 20,
+      "target" : 60,
+      "units" : -10
+    },
+    "coverage" : {
+      "band" : "lunch",
+      "grams" : 5,
+      "ratio" : 100,
+      "ratioIsDefault" : true,
+      "units" : 5
+    },
+    "reduction" : {
+      "activities" : [
+
+      ],
+      "lookbackHours" : 36,
+      "percent" : 0,
+      "units" : 0
+    },
+    "reference" : {
+      "instant" : 1800018000000,
+      "utcOffsetMinutes" : 0
+    },
+    "remaining" : {
+      "items" : [
+        {
+          "bolus" : "00000000-0000-4000-8000-000000000001",
+          "fraction" : 0.9659746550047483,
+          "time" : {
+            "instant" : 1800016800000,
+            "utcOffsetMinutes" : 0
+          },
+          "units" : 3
+        }
+      ],
+      "units" : 29
+    },
+    "removed" : 34,
+    "result" : 0,
+    "ruleVersion" : 1,
+    "subject" : {
+      "grams" : 5,
+      "time" : {
+        "instant" : 1800018000000,
+        "utcOffsetMinutes" : 0
+      }
+    },
+    "suggested" : 0,
+    "sum" : -34,
+    "unbolused" : [
+
+    ],
+    "uncovered" : {
+      "items" : [
+
+      ],
+      "units" : 0
+    }
+  }
+}

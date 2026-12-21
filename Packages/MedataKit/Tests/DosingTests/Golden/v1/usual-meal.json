@@ -1,0 +1,234 @@
+{
+  "inputs" : {
+    "activities" : [
+      {
+        "id" : "00000000-0000-4000-8000-000000000005",
+        "kind" : "cycle",
+        "time" : {
+          "instant" : 1799991900000,
+          "utcOffsetMinutes" : 60
+        }
+      },
+      {
+        "id" : "00000000-0000-4000-8000-000000000006",
+        "kind" : "walk",
+        "time" : {
+          "instant" : 1800013800000,
+          "utcOffsetMinutes" : 0
+        }
+      }
+    ],
+    "boluses" : [
+      {
+        "id" : "00000000-0000-4000-8000-000000000001",
+        "time" : {
+          "instant" : 1799998800000,
+          "utcOffsetMinutes" : 0
+        },
+        "units" : 6
+      },
+      {
+        "id" : "00000000-0000-4000-8000-000000000002",
+        "time" : {
+          "instant" : 1800008100000,
+          "utcOffsetMinutes" : 0
+        },
+        "units" : 2
+      }
+    ],
+    "carbohydrate" : [
+      {
+        "grams" : 45,
+        "id" : "00000000-0000-4000-8000-000000000009",
+        "kind" : "intake",
+        "time" : {
+          "instant" : 1800016200000,
+          "utcOffsetMinutes" : 0
+        }
+      },
+      {
+        "grams" : 25,
+        "id" : "00000000-0000-4000-8000-000000000003",
+        "kind" : "intake",
+        "time" : {
+          "instant" : 1800010800000,
+          "utcOffsetMinutes" : 0
+        }
+      },
+      {
+        "grams" : 0,
+        "id" : "00000000-0000-4000-8000-000000000004",
+        "kind" : "intake",
+        "time" : {
+          "instant" : 1800012600000,
+          "utcOffsetMinutes" : 0
+        }
+      }
+    ],
+    "glucose" : {
+      "provenance" : "bgl",
+      "seq" : 42,
+      "time" : 1800015660000,
+      "value" : 112
+    },
+    "reference" : {
+      "instant" : 1800016200000,
+      "utcOffsetMinutes" : 0
+    },
+    "settings" : {
+      "lookbackHours" : 24,
+      "ratios" : {
+        "lunch" : 80
+      },
+      "reductions" : {
+        "cycle" : 15,
+        "walk" : 5
+      },
+      "sensitivities" : {
+        "lunch" : 22
+      },
+      "target" : 55,
+      "usualMeal" : {
+        "endMinute" : 540,
+        "grams" : 40,
+        "startMinute" : 420
+      }
+    },
+    "subject" : {
+      "grams" : 45,
+      "id" : "00000000-0000-4000-8000-000000000009",
+      "time" : {
+        "instant" : 1800016200000,
+        "utcOffsetMinutes" : 0
+      }
+    }
+  },
+  "working" : {
+    "correction" : {
+      "absent" : [
+
+      ],
+      "band" : "lunch",
+      "reading" : {
+        "provenance" : "bgl",
+        "seq" : 42,
+        "time" : 1800015660000,
+        "value" : 112
+      },
+      "sensitivity" : 22,
+      "target" : 55,
+      "units" : 26
+    },
+    "coverage" : {
+      "band" : "lunch",
+      "grams" : 45,
+      "ratio" : 80,
+      "ratioIsDefault" : false,
+      "units" : 56
+    },
+    "reduction" : {
+      "activities" : [
+        {
+          "id" : "00000000-0000-4000-8000-000000000005",
+          "kind" : "cycle",
+          "time" : {
+            "instant" : 1799991900000,
+            "utcOffsetMinutes" : 60
+          }
+        }
+      ],
+      "lookbackHours" : 24,
+      "percent" : 15,
+      "units" : 8
+    },
+    "reference" : {
+      "instant" : 1800016200000,
+      "utcOffsetMinutes" : 0
+    },
+    "remaining" : {
+      "items" : [
+        {
+          "bolus" : "00000000-0000-4000-8000-000000000001",
+          "fraction" : 0.01982631804308721,
+          "time" : {
+            "instant" : 1799998800000,
+            "utcOffsetMinutes" : 0
+          },
+          "units" : 6
+        },
+        {
+          "bolus" : "00000000-0000-4000-8000-000000000002",
+          "fraction" : 0.37881878068221364,
+          "time" : {
+            "instant" : 1800008100000,
+            "utcOffsetMinutes" : 0
+          },
+          "units" : 2
+        }
+      ],
+      "units" : 9
+    },
+    "removed" : 0,
+    "result" : 82,
+    "ruleVersion" : 1,
+    "subject" : {
+      "grams" : 45,
+      "id" : "00000000-0000-4000-8000-000000000009",
+      "time" : {
+        "instant" : 1800016200000,
+        "utcOffsetMinutes" : 0
+      }
+    },
+    "suggested" : 8,
+    "sum" : 82,
+    "unbolused" : [
+
+    ],
+    "uncovered" : {
+      "items" : [
+        {
+          "band" : "breakfast",
+          "fraction" : 0.01982631804308721,
+          "grams" : 40,
+          "needed" : 68,
+          "ratio" : 50,
+          "ratioIsDefault" : true,
+          "reductionPercent" : 15,
+          "source" : {
+            "assumed" : {
+              "bolus" : "00000000-0000-4000-8000-000000000001",
+              "time" : {
+                "instant" : 1799998800000,
+                "utcOffsetMinutes" : 0
+              },
+              "units" : 6
+            }
+          },
+          "time" : {
+            "instant" : 1799998800000,
+            "utcOffsetMinutes" : 0
+          }
+        },
+        {
+          "band" : "lunch",
+          "fraction" : 0.6091182914552284,
+          "grams" : 25,
+          "needed" : 26,
+          "ratio" : 80,
+          "ratioIsDefault" : false,
+          "reductionPercent" : 15,
+          "source" : {
+            "stored" : {
+              "_0" : "00000000-0000-4000-8000-000000000003"
+            }
+          },
+          "time" : {
+            "instant" : 1800010800000,
+            "utcOffsetMinutes" : 0
+          }
+        }
+      ],
+      "units" : 17
+    }
+  }
+}

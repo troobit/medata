@@ -42,6 +42,8 @@ final class SizeTests {
         #expect(row["readings"] as Int >= EventSeeder.readings)
         #expect(row["events"] as Int == EventSeeder.events)
         #expect(row["month"] as Int == EventSeeder.monthReadings)
+        #expect(try read { try Int.fetchOne($0, sql: "SELECT count(*) FROM dose_snapshot") } == EventSeeder.snapshots)
+        #expect((try read { try Int.fetchOne($0, sql: "SELECT count(*) FROM dose_snapshot_name") } ?? 0) >= EventSeeder.snapshots * 2)
         #expect(try read { try self.log.latestReading(kind: "cgm", before: .distantFuture, in: $0) }?.time == seeded.now)
     }
 
@@ -101,6 +103,10 @@ final class SizeTests {
         #expect(try read { try Int64.fetchAll($0, sql: "SELECT seq FROM reading") } == [reading.seq])
         #expect(try read { try String.fetchAll($0, sql: "SELECT event FROM note ORDER BY rowid") } == [meal.id.uuidString, dose.id.uuidString])
         #expect(try read { try Int64.fetchAll($0, sql: "SELECT reading_seq FROM reading_note") } == [reading.seq])
+        // Dosing's cascades and trigger ran inside the same bound (dosing design, Risks).
+        for table in ["insulin_schedule_link", "dose_snapshot", "dose_snapshot_name", "low_dismissal"] {
+            #expect(try read { try Int.fetchOne($0, sql: "SELECT count(*) FROM \(table)") } == 0, "\(table)")
+        }
         #expect(try firstRows([.meal, .intake, .insulin, .bgl, .cgm, .activity]).map(\.id) == [
             .reading(reading.seq), .event(dose.seq), .event(meal.seq),
         ])

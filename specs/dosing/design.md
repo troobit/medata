@@ -244,7 +244,7 @@ The windows are bounded, so the read does not grow with the number of events sto
 
 ### Working sheet
 
-`WorkingLines.make(_ working: DoseWorking, zone: TimeZone, tier: Tier?, markers: [String]) -> [WorkingLine]` is pure; times are formatted in `en_IE` in the device's current zone. Strings the requirements fix are used verbatim.
+`WorkingLines.make(_ working: DoseWorking, zone: TimeZone, tier: String?, markers: [String]) -> [WorkingLine]` is pure; `tier` is the tier's name, since `Dosing` cannot import `Estimation`; times are formatted in `en_IE` in the device's current zone. Strings the requirements fix are used verbatim.
 
 | Line | Shown | Content | Criteria |
 | --- | --- | --- | --- |

@@ -12,6 +12,8 @@ enum EventSeeder {
     static let readings = 1_000_000
     static let events = 20_000
     static let monthReadings = 45_000
+    /// Doses that hold a snapshot of their calculation, each naming three other records and a reading.
+    static let snapshots = 1_000
 
     /// Where each run leaves a copy of its database for the checks on the phone (records design,
     /// Testing Strategy): `$TMPDIR/MedataSizeTests/seeded/medata.sqlite`, replaced by the next run.
@@ -36,15 +38,37 @@ enum EventSeeder {
         FileManager.default.temporaryDirectory.appending(path: "MedataSizeTests-\(getpid())", directoryHint: .isDirectory)
     }
 
-    /// No module but Records has tables yet, so `note` and `reading_note` stand for what other
-    /// modules keep about a record: every event has a note and every hundredth reading one. A test
-    /// that deletes adds them to its own copy, after `Storage` has opened it.
+    /// `note` and `reading_note` stand for what modules not yet built keep about a record: every
+    /// event has a note and every hundredth reading one. A test that deletes adds them to its own
+    /// copy, after `Storage` has opened it.
     static func addDependents(_ db: Database) throws {
         try db.execute(sql: """
             CREATE TABLE note (event TEXT PRIMARY KEY REFERENCES event(id) ON DELETE CASCADE, text TEXT NOT NULL);
             CREATE TABLE reading_note (reading_seq INTEGER PRIMARY KEY REFERENCES reading(seq) ON DELETE CASCADE, text TEXT NOT NULL);
             INSERT INTO note (event, text) SELECT id, 'note' FROM event;
             INSERT INTO reading_note (reading_seq, text) SELECT seq, 'note' FROM reading WHERE seq % 100 = 0;
+            """)
+    }
+
+    /// What dosing keeps about a record (dosing design, Data Models): every twentieth dose has a
+    /// snapshot that names the meal, the intake and the dose before it and one reading; as many
+    /// other doses have a link to a schedule, and every thousandth reading a `noeat` row.
+    private static func addDosing(_ db: Database) throws {
+        let id = "printf('00000000-0000-4000-8000-%012X', "
+        try db.execute(sql: """
+            WITH RECURSIVE n(i) AS (SELECT 2 UNION ALL SELECT i + 20 FROM n WHERE i + 20 < \(events))
+            INSERT INTO dose_snapshot (event_id, reading_seq, rule_version, reference_time, suggested_units, working)
+            SELECT \(id)i), i * 50 + 1, 1, 0, 5, '{"suggested":5}' FROM n;
+
+            INSERT INTO dose_snapshot_name (snapshot_id, event_id)
+            SELECT s.event_id, \(id)e.seq - 1 - back.value) FROM dose_snapshot s JOIN event e ON e.id = s.event_id
+            JOIN json_each('[1,2,4]') back WHERE e.seq - 1 - back.value >= 0;
+
+            WITH RECURSIVE n(i) AS (SELECT 6 UNION ALL SELECT i + 20 FROM n WHERE i + 20 < \(events))
+            INSERT INTO insulin_schedule_link (event_id, schedule_id, due)
+            SELECT \(id)i), '00000000-0000-4000-8000-00000000000A', 0 FROM n;
+
+            INSERT INTO low_dismissal (reading_seq, time) SELECT seq, time FROM reading WHERE seq % 1000 = 0;
             """)
     }
 
@@ -89,6 +113,7 @@ enum EventSeeder {
                     CASE i % 4 WHEN 0 THEN '{"plate_g":214}' END
                 FROM n
                 """)
+            try addDosing(db)
         }
         try storage.database.close()
         try keep()

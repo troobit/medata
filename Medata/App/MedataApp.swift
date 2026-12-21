@@ -1,4 +1,5 @@
 import AppIntents
+import Dosing
 import Foundation
 import Glucose
 import LibreLinkUp
@@ -75,6 +76,7 @@ struct MedataApp: App {
             Task.detached(priority: .utility) { await sweep.run() }
             let export = ExportArchive(storage: storage, artefacts: artefacts, settings: {
                 Presets().exportSettings() + GlucoseSettings(defaults: .standard).exportSettings()
+                    + InsulinSettingsStore().exportSettings()
             })
             // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
             export.sweep()
