@@ -162,12 +162,12 @@ references:
 
 ## Suggested dose
 
-- [ ] 8. Loading and the suggested-dose model <!-- id:dszapak -->
+- [x] 8. Loading and the suggested-dose model <!-- id:dszapak -->
   - Carries the design's risk that the dose read misses 300 ms at 1,000,000 readings and 20,000 other events. The Mac timing below is the guard; the limit is checked on the phone. If it is missed there, the observation is narrowed to the insulin, meal, intake and activity types and the glucose read is refreshed on the minute tick.
   - Blocked-by: dszapae (Assumed usual meal, calculation properties and the rule version)
   - Stream: 1
   - Requirements: [1.6](requirements.md#1.6), [1.7](requirements.md#1.7), [5.7](requirements.md#5.7), [6.2](requirements.md#6.2), [6.5](requirements.md#6.5), [6.6](requirements.md#6.6)
-  - [ ] 8.1. Write tests for `DoseContextLoader` and `SuggestedDoseModel` <!-- id:dszapal -->
+  - [x] 8.1. Write tests for `DoseContextLoader` and `SuggestedDoseModel` <!-- id:dszapal -->
     - Against a temporary database with a stub `DoseSources`. Windows: boluses and meals and intakes from 405 minutes before to 45 minutes after the reference; activities from 360 minutes plus the lookback before, to the reference; rows a millisecond outside each are not loaded; basal doses are never loaded; each event carries its stored offset; a meal with NULL `value` loads with absent grams.
     - A written event, a deleted event and a changed setting each reach `working`; setting `subject` recalculates with no database read; computing leaves the database's change counter as it was.
     - `.present` takes the reference from the injected clock and the device's offset and recalculates on the minute tick; `.at` uses the instant and offset given.
@@ -177,7 +177,7 @@ references:
     - Blocked-by: dszapae (Assumed usual meal, calculation properties and the rule version)
     - Stream: 1
     - Requirements: [1.6](requirements.md#1.6), [1.7](requirements.md#1.7), [5.7](requirements.md#5.7), [6.2](requirements.md#6.2), [6.5](requirements.md#6.5), [6.6](requirements.md#6.6)
-  - [ ] 8.2. Implement `DoseSources`, `DoseContextLoader`, `SuggestedDoseModel` and the wiring in `MedataKit` <!-- id:dszapam -->
+  - [x] 8.2. Implement `DoseSources`, `DoseContextLoader`, `SuggestedDoseModel` and the wiring in `MedataKit` <!-- id:dszapam -->
     - `DoseSources.currentGlucose` is built once at launch by `MedataKit` from glucose's `current(at:in:)`, mapped to Dosing's own `GlucoseReading` (`seq`, value in tenths, time, provenance). A point with no `seq` is passed as no reading.
     - `load(_:reference:)` is one read in one transaction through Records' queries; `SuggestedDoseModel` holds a `ValueObservation` over it and listens to `InsulinSettingsStore.changes()`.
     - A read that throws logs `event=dose_read_failed` through `Log(category: "dosing")` with no value.
@@ -185,11 +185,11 @@ references:
     - Stream: 1
     - Requirements: [1.6](requirements.md#1.6), [1.7](requirements.md#1.7), [5.7](requirements.md#5.7), [6.2](requirements.md#6.2), [6.5](requirements.md#6.5), [6.6](requirements.md#6.6)
 
-- [ ] 9. Dose pill and working sheet <!-- id:dszapan -->
+- [x] 9. Dose pill and working sheet <!-- id:dszapan -->
   - Blocked-by: dszapah (Working lines), dszapak (Loading and the suggested-dose model)
   - Stream: 1
   - Requirements: [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.7](requirements.md#6.7), [7.7](requirements.md#7.7), [7.9](requirements.md#7.9), [7.12](requirements.md#7.12)
-  - [ ] 9.1. Write UI tests for the pill on the amount form and for the working sheet <!-- id:dszapao -->
+  - [x] 9.1. Write UI tests for the pill on the amount form and for the working sheet <!-- id:dszapao -->
     - On the stub build: the carbohydrate amount form shows `N U` for a typed amount and follows each keystroke; with the amount empty no pill is drawn; `0 U` is shown when the dose is zero.
     - The pill holds the `syringe` symbol and the units only, and is neutral with no tier.
     - Tapping it presents the working sheet with the same figure on its result line; the database's change counter is unchanged by the tap.
@@ -197,7 +197,7 @@ references:
     - Blocked-by: dszapah (Working lines), dszapak (Loading and the suggested-dose model)
     - Stream: 1
     - Requirements: [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.7](requirements.md#6.7), [7.7](requirements.md#7.7), [7.9](requirements.md#7.9), [7.12](requirements.md#7.12)
-  - [ ] 9.2. Implement `DosePill`, `Pages/DoseWorking/` and `EntryPrefill` <!-- id:dszapap -->
+  - [x] 9.2. Implement `DosePill`, `Pages/DoseWorking/` and `EntryPrefill` <!-- id:dszapap -->
     - `Shared/Components/DosePill.swift`: `DosePill(units:tier:onTap:)`, glass-prominent, tinted with the tier's confidence token or neutral; never larger than the carbohydrate figure. Listed in `visual/components.md` already.
     - `Pages/DoseWorking/`, presented with `.pageSheet("doseWorking")`, renders `WorkingLines.make` for the `DoseWorking` the pill shows, with the tier and markers its presenter passes.
     - `Shared/EntryPrefill.swift`: one observable holder with `time` and `insulin` (`InsulinPrefill.adjust`, `.unbolused`). A caller sets it, then calls `router.open`.

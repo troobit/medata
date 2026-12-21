@@ -12,9 +12,10 @@ final class DosingDatabase {
     let storage: Storage
     let log: EventLog
 
-    init() throws {
+    /// `zone` is the device's at each write.
+    init(zone: TimeZone = .current) throws {
         storage = try Storage(directory: directory, schema: Schema.all)
-        log = EventLog(storage: storage)
+        log = EventLog(storage: storage) { zone }
     }
 
     deinit {

@@ -1,5 +1,6 @@
 import Records
 import SwiftUI
+import Tokens
 
 /// What the carbohydrate-amount form holds: one number field for each amount of records 3.2.
 /// An empty field is absent, which is not a typed `0`.
@@ -25,14 +26,24 @@ struct CarbohydrateAmount: Equatable {
 
 /// The rows of the carbohydrate-amount form, shared by the entry sheet's carbohydrate mode and
 /// the preset editor (`visual/components.md`, Carbohydrate-amount form). Place it in a `List`.
+/// The entry sheet gives it the suggested dose for the amount, which shows beside the amount
+/// (dosing 6.1); a preset has none.
 struct CarbohydrateAmountForm: View {
     @Binding var amount: CarbohydrateAmount
     /// Whether the carbohydrate field takes the number pad as the form appears.
     var focusedOnAppear = false
+    /// Whole units; nil shows no pill (dosing 6.2).
+    var suggestedDose: Int?
+    var showWorking: () -> Void = {}
 
     var body: some View {
-        NumberField("Carbohydrate", entry: $amount.carbs, unit: "g", focusedOnAppear: focusedOnAppear)
-            .accessibilityIdentifier("EntryField.carbs")
+        HStack(spacing: Spacing.m) {
+            NumberField("Carbohydrate", entry: $amount.carbs, unit: "g", focusedOnAppear: focusedOnAppear)
+                .accessibilityIdentifier("EntryField.carbs")
+            if let suggestedDose {
+                DosePill(units: suggestedDose, tier: nil, onTap: showWorking)
+            }
+        }
         NumberField("Protein", entry: $amount.protein, unit: "g")
             .accessibilityIdentifier("EntryField.protein")
         NumberField("Fat", entry: $amount.fat, unit: "g")

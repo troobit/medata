@@ -1,3 +1,4 @@
+import Dosing
 import Foundation
 import GRDB
 import Records
@@ -21,6 +22,8 @@ struct EntryServices {
     let database: any DatabaseWriter
     let log: EventLog
     let presets: Presets
+    /// Reads what a suggested dose is worked out from.
+    let dose: DoseContextLoader
     /// The present moment, read inside each save (2.2).
     var now: () -> Date = { .now }
     /// The product name set for a kind in the insulin settings (5.2). Dosing supplies it.
@@ -50,6 +53,13 @@ struct EntryServices {
                 throw EntryError.outOfRange
             }
         }
+    }
+
+    /// The suggested dose of the amount form (dosing 6.1): worked out for the present on a new
+    /// entry, and for the record's own time on an edit.
+    func suggestedDose(editing record: Record?) -> SuggestedDoseModel {
+        let reference: SuggestedDoseModel.Reference = if case .event(let event) = record { .at(LocalInstant(of: event)) } else { .present }
+        return SuggestedDoseModel(database: database, loader: dose, reference: reference)
     }
 
     /// The kind the activity form opens with (7.2).

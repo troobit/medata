@@ -29,12 +29,17 @@ nonisolated struct DebugSources {
         credentials = MemoryCredentials()
     }
 
-    /// Stores the glucose settings `MEDATA_GLUCOSE_SETTINGS` gives as JSON, so a UI test can
-    /// start at a bound without stepping to it.
+    /// Stores the settings `MEDATA_GLUCOSE_SETTINGS` and `MEDATA_INSULIN_SETTINGS` give as JSON, so
+    /// a UI test can start at a bound without stepping to it, or with a ratio.
     static func storeSettingsIfAsked() {
-        guard let json = ProcessInfo.processInfo.environment["MEDATA_GLUCOSE_SETTINGS"],
-              let settings = try? JSONDecoder().decode(GlucoseSettings.self, from: Data(json.utf8)) else { return }
-        settings.save(to: .standard)
+        let environment = ProcessInfo.processInfo.environment
+        if let json = environment["MEDATA_GLUCOSE_SETTINGS"], let settings = try? JSONDecoder().decode(GlucoseSettings.self, from: Data(json.utf8)) {
+            settings.save(to: .standard)
+        }
+        if let json = environment["MEDATA_INSULIN_SETTINGS"] {
+            // The text as `InsulinSettingsStore` keeps it.
+            UserDefaults.standard.set(json, forKey: "dosing.settings")
+        }
     }
 
     /// Two samples at the first read, from two writers, and nothing after.

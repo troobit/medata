@@ -15,6 +15,16 @@ public struct LocalInstant: Hashable, Codable, Sendable {
         self.utcOffsetMinutes = utcOffsetMinutes
     }
 
+    /// With the offset `zone` has at that instant: the device's zone for a new entry and the present.
+    public init(_ instant: Date, in zone: TimeZone) {
+        self.init(instant, utcOffsetMinutes: zone.secondsFromGMT(for: instant) / 60)
+    }
+
+    /// A stored event's time, with the offset stored on it.
+    public init(of event: Event) {
+        self.init(event.time, utcOffsetMinutes: event.zoneOffset)
+    }
+
     /// The local time of day in whole minutes since midnight, from the offset alone.
     var minuteOfDay: Int {
         let day: Int64 = 24 * 60 * 60_000

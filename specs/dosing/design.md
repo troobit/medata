@@ -36,7 +36,6 @@ The `Dosing` module of `MedataKit` depends on `Platform` and `Records`, and on G
 public struct DoseSources: Sendable {
     /// Current glucose at an instant, of any age (glucose 8.1). Dosing applies its own 30-minute limit (4.1).
     public var currentGlucose: @Sendable (Database, Date) throws -> GlucoseReading?
-
 }
 ```
 
@@ -134,7 +133,7 @@ public struct DoseInputs: Equatable, Codable, Sendable {
     public var activities: [Activity]          // id, kind, LocalInstant
 }
 public struct Subject: Equatable, Codable, Sendable {
-    public var id: UUID?                       // nil until the meal or intake is stored
+    public var id: UUID?                       // leaves it out of the other meals and intakes
     public var time: LocalInstant
     public var grams: Int?                     // nil: the total is absent
 }
@@ -209,11 +208,13 @@ The worked table of [requirements section 1](requirements.md#1.1) is a test case
 
 ```swift
 public struct DoseContextLoader: Sendable {
-    public init(sources: DoseSources)
-    /// Everything `DoseInputs` holds except the subject, read in one transaction.
-    public func load(_ db: Database, reference: LocalInstant) throws -> DoseContext
+    public init(log: EventLog, sources: DoseSources, settings: InsulinSettingsStore = InsulinSettingsStore())
+    /// Everything `DoseInputs` holds except the subject, which is nil, read in one transaction.
+    public func load(_ db: Database, reference: LocalInstant) throws -> DoseInputs
 }
 ```
+
+The app makes one loader at launch and every reader of a dose shares it.
 
 | Loaded | Window around the reference instant |
 | --- | --- |
@@ -228,19 +229,21 @@ The windows are bounded, so the read does not grow with the number of events sto
 ```swift
 @MainActor @Observable public final class SuggestedDoseModel {
     public enum Reference { case present, at(LocalInstant) }    // present: review and new entry; at: meal detail and an edited intake
-    public init(storage: Storage, sources: DoseSources, reference: Reference)
+    public init(database: any DatabaseReader, loader: DoseContextLoader, reference: Reference)   // and the clock, zone and sleep, for tests
     public var subject: Subject?                 // set by the page as its total or time changes
     public private(set) var working: DoseWorking?
     public private(set) var given: Int?          // meal detail only (6.5)
+    public func observe() async                  // run by the page while it shows the pill
 }
 ```
 
-- **Live (6.6, 1.7).** The model holds a `ValueObservation` over `load` and listens to `InsulinSettingsStore.changes()`. `working` is recalculated when either delivers (a record or a setting changed), when `subject` is set (no database read; the pure function runs on the held context), and, for `.present`, at each minute so the curve advances. It writes nothing.
+- **Live (6.6, 1.7).** While `observe` runs, the model holds a `ValueObservation` over `load` and listens to `InsulinSettingsStore.changes()`. `working` is recalculated when either delivers (a record or a setting changed), when `subject` is set (no database read; the pure function runs on what was last read), and, for `.present`, at the start of each minute so the curve advances. A changed setting and a new minute start the observation again rather than reading beside it, so the newest read is always the last to arrive. It writes nothing.
+- **A new entry's identity.** The amount form decides the identity its intake will be stored with before it is written and gives it to the subject. The stored intake reaches the observation before the sheet has closed, and would otherwise be counted as another meal.
 - **Reference (Q20, Q24).** With `.present` the reference is the moment of calculation in the device's zone, while the subject keeps the time its form shows, so a backdated entry takes its ratio from the entered time. With `.at` the reference is the record's time with its stored offset.
 - **Given (6.5).** `given` is the sum of the loaded boluses within 45 minutes either side of the reference, or nil with none.
 - **No dose (6.2).** A nil `working` draws no pill.
 
-`DosePill(units:tier:onTap:)` is a small glass-prominent button holding the `syringe` symbol and `N U`, tinted with the tier's confidence token or neutral with none (6.3, 6.4). The four surfaces of 6.1 place it; meal detail adds `suggested` and `given N U` beside it. Its tap presents the working sheet with the `DoseWorking` it is showing and writes nothing (6.7).
+`DosePill(units:tier:onTap:)` is a small glass-prominent button holding the `syringe` symbol and `N U`, tinted with the tier's confidence token or neutral with none (6.3, 6.4). `ConfidenceTier` is the app target's: a tier's name with its token. On the amount form the pill is beside the carbohydrate field; the preset editor, which shares that form, passes no dose and shows none. The four surfaces of 6.1 place it; meal detail adds `suggested` and `given N U` beside it. Its tap presents the working sheet with the `DoseWorking` it is showing and writes nothing (6.7).
 
 ### Working sheet
 
@@ -259,7 +262,7 @@ The windows are bounded, so the read does not grow with the number of events sto
 | Result | always | the terms with their signs, the result, the rounding: `12.0 − 1.4 = 10.6 → 11 U`, uncapped. The amount removed is one of the terms (`2.0 − 5.0 + 3.0 = 0.0 → 0 U`); with no second term the line is `3.5 → 4 U` | 7.1, 7.8 |
 | Tier and markers | the page passed them | the tier's name and the meal's markers | 7.7 |
 
-The sheet has no other text (7.9). Tapping a `no bolus recorded` line sets `EntryPrefill.insulin = .unbolused(id, time)` and calls `router.open(.entry(.insulin))` (7.12).
+The sheet has no other text (7.9). Tapping a `no bolus recorded` line sets `EntryPrefill.insulin = .unbolused(id, time)`, calls `router.open(.entry(.insulin))` and closes the sheet (7.12). Where the form beneath holds a typed amount the router keeps it, and the insulin mode opens when that form closes ([platform 6.10](../platform/requirements.md#6.10), Q47).
 
 ### Insulin sheet
 
@@ -300,11 +303,11 @@ The context is loaded once, as the sheet opens (Q7). `carbohydrate` is set only 
 - **Opening by itself (8.6).** After `Record`, the amount form's save or a preset tap succeeds, the page calls `shouldOfferBolus(_ db:, loader:, subject: UUID, now:) -> Bool`, true where the subject is timed from 45 minutes before `now` to `now` and its working suggests 1 U or more. On true it clears its held-work flag and calls `router.open(.entry(.insulin))`, which the router runs as the surface closes. An edit of a stored intake does not call it. Dismissing the sheet writes nothing.
 
 ```swift
-public struct EntryPrefill { public var time: Date?; public var insulin: InsulinPrefill? }
-public enum InsulinPrefill: Sendable { case adjust(Occurrence), unbolused(subject: UUID, time: Date) }
+@Observable final class EntryPrefill { var time: Date?; var insulin: InsulinPrefill? }     // app target
+public enum InsulinPrefill: Equatable, Sendable { case adjust(Occurrence), unbolused(subject: UUID, time: Date) }
 ```
 
-`EntryPrefill` is one observable holder in the app target. A caller sets it and then calls `router.open`; the Entry page takes it as it appears, or as it changes while the insulin form is already showing, and clears it.
+`EntryPrefill` is one observable holder, in the environment. A caller sets it and then calls `router.open` (`EntryPrefill.open(_:through:)` does both for the insulin mode); the Entry page takes it as it appears, or as it changes while the insulin form is already showing, and clears it.
 
 ### Saving a new insulin dose
 

@@ -1,3 +1,4 @@
+import Dosing
 import Records
 import SwiftUI
 import Tokens
@@ -74,20 +75,30 @@ struct CarbohydrateEntryForm: View {
     private let services: EntryServices
     private let holdsWork: (Bool) -> Void
     @State private var model: EntryFormModel<CarbohydrateAmount>
+    @State private var dose: SuggestedDoseModel
+    @State private var showsWorking = false
 
     init(configuration: EntryConfiguration, services: EntryServices, holdsWork: @escaping (Bool) -> Void) {
         self.configuration = configuration
         self.services = services
         self.holdsWork = holdsWork
         _model = State(initialValue: EntryFormModel(configuration: configuration, services: services))
+        _dose = State(initialValue: services.suggestedDose(editing: configuration.editing))
     }
 
     var body: some View {
         EntryForm(name: "carbohydrate", model: model, services: services, holdsWork: holdsWork) { amount in
-            CarbohydrateAmountForm(amount: amount, focusedOnAppear: true)
+            CarbohydrateAmountForm(amount: amount, focusedOnAppear: true, suggestedDose: dose.working?.suggested) { showsWorking = true }
         } actions: {
             if configuration.showsPresetAction {
                 PresetAction(model: model, services: services, holdsWork: holdsWork)
+            }
+        }
+        .onChange(of: model.subject, initial: true) { dose.subject = model.subject }
+        .task { await dose.observe() }
+        .pageSheet(DoseWorkingPage.sheetName, isPresented: $showsWorking) {
+            if let working = dose.working {
+                DoseWorkingPage(working: working)
             }
         }
     }

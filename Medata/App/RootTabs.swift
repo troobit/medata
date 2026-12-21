@@ -51,7 +51,7 @@ struct RootTabs: View {
         .sheet(isPresented: $showsEntry, onDismiss: entryDidDismiss) {
             if let entryMode {
                 NavigationStack {
-                    // Dosing's `EntryPrefill` joins the configuration here once it exists.
+                    // Dosing's `EntryPrefill` joins the configuration here once the insulin form takes it.
                     EntryPage(
                         configuration: EntryConfiguration(mode: entryMode), services: entry,
                         setMode: router.setEntryMode, holdsWork: setEntryHoldsWork
@@ -85,6 +85,9 @@ struct RootTabs: View {
     private func entryDidDismiss() {
         if let entryMode {
             router.didDismiss(.entry(entryMode))
+            // A waiting entry mode takes the closed one's place in the same step, so `entryPresented`
+            // has not changed and has nothing to report (6.10).
+            showsEntry = entryPresented
         }
     }
 

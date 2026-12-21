@@ -1,3 +1,4 @@
+import Dosing
 import Foundation
 import GRDB
 @testable import Medata
@@ -20,6 +21,8 @@ final class EntryFixture {
     let storage: Storage
     let log: EventLog
     let presets: Presets
+    /// Reads the test's own insulin settings, and has no glucose.
+    let dose: DoseContextLoader
     let deletion: RecordDeletion
     private let directory = FileManager.default.temporaryDirectory.appending(path: "EntryTests-\(UUID())")
     private let suite = "EntryTests-\(UUID())"
@@ -29,6 +32,7 @@ final class EntryFixture {
         log = EventLog(storage: storage)
         let defaults = UserDefaults(suiteName: suite) ?? .standard
         presets = Presets(defaults: defaults)
+        dose = DoseContextLoader(log: log, sources: DoseSources { _, _ in nil }, settings: InsulinSettingsStore(defaults: defaults))
         deletion = RecordDeletion(
             storage: storage, log: log, artefacts: ArtefactStore(directory: directory),
             developerMode: DeveloperMode(defaults: defaults), exportDirectory: directory.appending(path: "export")
@@ -42,7 +46,7 @@ final class EntryFixture {
 
     var services: EntryServices {
         let clock = clock
-        return EntryServices(database: storage.database, log: log, presets: presets, now: { clock.now })
+        return EntryServices(database: storage.database, log: log, presets: presets, dose: dose, now: { clock.now })
     }
 
     /// Every stored event of a type, oldest first.

@@ -63,6 +63,11 @@ enum DebugSeed {
                 ReadingDraft(time: now - 5400, value: 12.0, kind: "cgm", mark: "sensor"),
                 ReadingDraft(time: now - 7200, value: 6.0, kind: "bgl", mark: "manual"),
             ]
+        case "dose":
+            // Two intakes with no bolus beside them, inside the six hours a suggested dose looks back.
+            events = [(4.0, 20.0), (2, 60)].map { hours, grams in
+                EventDraft(type: .intake, time: .now - hours * 3600, value: grams, mark: "manual")
+            }
         case "disputed":
             // Three `cgm` readings, the first two marked disputed (glucose 2.3).
             readings = (0..<3).map { ReadingDraft(time: .now - Double($0 + 1) * 600, value: 6.0, kind: "cgm", mark: "sensor") }

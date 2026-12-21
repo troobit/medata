@@ -1,6 +1,6 @@
 # Dosing: schema, settings, the calculation and its working
 
-How `specs/dosing/tasks.md` tasks 1–7 (phase `Calculation`) are built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Dosing/`; tests in `Tests/DosingTests/`. Nothing in the app shows a dose yet; the app only hands the settings to the export.
+How `specs/dosing/tasks.md` tasks 1–7 (phase `Calculation`) are built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Dosing/`; tests in `Tests/DosingTests/`. How a dose is read and shown is in [dosing-suggested-dose.md](dosing-suggested-dose.md).
 
 ## Module and schema
 

@@ -1,12 +1,14 @@
+import Dosing
 import Foundation
+import Glucose
 import GRDB
 import Platform
 import Records
 import Testing
 @testable import MedataKit
 
-/// The bounded operations at the sizes the requirements name (records 9.8, 10.12, 11.14), each on
-/// its own copy of `EventSeeder`'s database. One at a time, so no test's time is another's work.
+/// The bounded operations at the sizes the requirements name (records 9.8, 10.12, 11.14; dosing 6.6),
+/// each on its own copy of `EventSeeder`'s database. One at a time, so no test's time is another's work.
 @MainActor
 @Suite(.serialized)
 final class SizeTests {
@@ -127,6 +129,33 @@ final class SizeTests {
         #expect(series.cgm.reduce(0) { $0 + $1.count } == EventSeeder.monthReadings)
         #expect(!series.bars.isEmpty)
         #expect(time < .milliseconds(150), "\(time)")
+    }
+
+    // MARK: Dosing 6.6
+
+    /// The read behind a suggested dose with glucose's own rule for the current reading, and the
+    /// calculation. The requirement's limit is for the phone; here it is a guard.
+    @Test func aDoseIsReadAndWorkedOutWithin300Milliseconds() throws {
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let glucose = GlucoseService(
+            storage: storage, eventLog: log, defaults: defaults, container: directory.appending(path: "glucose"), reloadWidgets: {}
+        )
+        let settings = InsulinSettingsStore(defaults: defaults)
+        try settings.set(\.lookback, to: 72)
+        let loader = DoseContextLoader(log: log, sources: DoseSources(glucose: glucose), settings: settings)
+        let now = LocalInstant(seeded.now, in: .gmt)
+
+        var working: DoseWorking?
+        let time = try clock.measure {
+            var inputs = try read { try loader.load($0, reference: now) }
+            inputs.subject = Subject(id: nil, time: now, grams: 60)
+            working = DoseCalculator.calculate(inputs)
+        }
+
+        #expect(working?.correction.reading?.time == seeded.now)
+        #expect(working?.remaining.items.isEmpty == false)
+        #expect(working?.uncovered.items.isEmpty == false)
+        #expect(time < .milliseconds(300), "\(time)")
     }
 
     // MARK: Helpers

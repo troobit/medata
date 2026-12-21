@@ -31,7 +31,8 @@ How `specs/records/tasks.md` tasks 2–5 are built, and what is not obvious from
 
 ## The entry sheet
 
-- `EntryServices` (database, `EventLog`, `Presets`, `now`, `product`, `afterCarbohydrateSave`) is made in `MedataApp` and passed to `RootTabs`, which builds `EntryConfiguration(mode:)` from the router. `product` gives nil and `afterCarbohydrateSave` does nothing until dosing sets them; dosing's `EntryPrefill` joins the configuration in `RootTabs`.
+- `EntryServices` (database, `EventLog`, `Presets`, dosing's `DoseContextLoader`, `now`, `product`, `afterCarbohydrateSave`) is made in `MedataApp` and passed to `RootTabs`, which builds `EntryConfiguration(mode:)` from the router. `product` gives nil and `afterCarbohydrateSave` does nothing until dosing sets them; dosing's `EntryPrefill` joins the configuration in `RootTabs` (not yet read there).
+- A new event is stored with `EntryFormModel.newID`, decided when the form is made; why is in `dosing-suggested-dose.md`.
 - `EntryFormModel<Fields>` is one model for the four forms; an extension per `Fields` type (`CarbohydrateAmount`, `InsulinFields`, `NumberEntry` for glucose, `ActivityFields`) gives the initialiser that fills it and the closure that builds its draft. `draft` is nil while `HandEntry` refuses the values, which is what disables the save control.
 - The form views make their model in `init` with `State(initialValue:)`, so a model is built and thrown away at each parent render. Nothing in a model's initialiser may read the database; the activity form reads the last kind in `.task` (`openOnLastKind`).
 - `EntryForm` is the shared scaffold: the rows, the time row, and the save controls in `safeAreaInset(edge: .bottom)`, which keeps them above the number pad.

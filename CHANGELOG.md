@@ -4,7 +4,11 @@
 
 ### Added
 
-- The `Dosing` module: the arithmetic of the suggested dose, its settings and its tables. No page shows a dose yet.
+- The suggested dose on the carbohydrate amount form: a pill beside the amount, holding the syringe and whole units, that follows each keystroke, each record written or deleted, each insulin setting and the passing of time. A tap shows its working (dosing 1.6, 1.7, 5.7, 6.1–6.4, 6.6, 6.7).
+- The working sheet: one line for each term with what it was worked out from, and the result. A `no bolus recorded` line opens the insulin mode; over an amount that is not saved, it opens once that form closes (dosing 7.7, 7.9, 7.12). The insulin form does not yet take that meal's time or dose.
+- `DoseContextLoader`, the one read behind a suggested dose, `SuggestedDoseModel`, which keeps a dose current while its page shows, and `DoseSources`, through which dosing gets the current glucose (dosing 4.1, 6.5, 6.6).
+- `EntryPrefill`, what an in-app open of the entry sheet carries (dosing 7.12).
+- The `Dosing` module: the arithmetic of the suggested dose, its settings and its tables.
 - `DoseCalculator.calculate`, the whole dose rule as one pure function: meal coverage, activity reduction, glucose correction, insulin remaining and carbohydrate not yet covered, each rounded to 0.1 U, added, raised to 0 U where negative and rounded once to whole units. It names each absent input and each meal or intake with no bolus beside it (dosing 1.1–1.7, 2.1–2.3, 3.2, 3.4, 4.1–4.4, 5.1–5.7, 7.11).
 - The assumed usual meal: a bolus in its window with no food recorded within 45 minutes is counted as covering it, for that calculation only (dosing 5.5, 14.2–14.5).
 - `DoseRule.version`, written into every calculation, and golden files of inputs with their working for version 1. A rule that gives another answer fails the test until the version is raised (dosing 9.6).
@@ -187,6 +191,7 @@
 
 ### Fixed
 
+- A link to another mode of the entry sheet, arriving while the sheet held unsaved input, opens when the sheet closes (platform 6.10). It stayed unopened.
 - After LibreLinkUp refuses the stored session, no readings request is sent by the app or a widget until the app has signed in again, so one expired session counts as one forced sign-in and does not start slow mode. The app signs in at its next cycle when a widget received the refusal (glucose 5.5, 11.5).
 - Two starts of the Apple Health source at once run one observer query (glucose 4.2).
 - LibreLinkUp selected again inside the request interval kept showing `Not selected` until its next fetch; it now publishes its state when it starts (glucose 5.8).

@@ -1,3 +1,4 @@
+import Dosing
 import Foundation
 import Records
 
@@ -46,6 +47,9 @@ final class EntryFormModel<Fields: Equatable> {
     var fields: Fields
     private(set) var time: EntryTime
     let editing: Record?
+    /// The identity a new event is stored with, known before it is written so that what is worked
+    /// out for the form knows the event as this one from the moment it is stored.
+    let newID = UUID()
 
     private var opening: Fields
     private var saved = false
@@ -97,7 +101,11 @@ final class EntryFormModel<Fields: Equatable> {
     @discardableResult
     func save() async throws -> Record {
         let now = services.now()
-        let draft = try makeDraft(fields, time.saved(now: now), now)
+        var draft = try makeDraft(fields, time.saved(now: now), now)
+        if case .event(var event) = draft {
+            event.id = newID
+            draft = .event(event)
+        }
         let written = try await services.write(draft, replacing: editing)
         saved = true
         return written
@@ -120,6 +128,18 @@ extension EntryFormModel where Fields == CarbohydrateAmount {
                 time: time, now: now
             ))
         }
+    }
+
+    /// What the form's suggested dose is for: the amount and the time it shows. An edited intake
+    /// keeps the offset stored on it; a new one has the device's (dosing 2.2). Its identity keeps
+    /// the intake, once stored, from being counted as other food while the sheet closes.
+    var subject: Subject {
+        guard case .event(let event) = editing else {
+            return Subject(id: newID, time: LocalInstant(time.picked, in: .current), grams: fields.carbs.scaled)
+        }
+        return Subject(
+            id: event.id, time: LocalInstant(time.picked, utcOffsetMinutes: event.zoneOffset), grams: fields.carbs.scaled
+        )
     }
 
     /// The preset this entry would make under `name`; throws where the name or the amounts are

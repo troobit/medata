@@ -34,6 +34,11 @@ struct MedataApp: App {
     /// Current glucose, the glucose settings and the snapshot the widgets read (glucose design,
     /// Glucose service). Nil when `storage` is.
     private let glucose: GlucoseService?
+    /// Reads what every suggested dose is worked out from (dosing design, Loading and showing a
+    /// suggested dose). Nil when `storage` is.
+    private let dose: DoseContextLoader?
+    /// What an in-app open of the entry sheet carries, for the pages that open it and the one that takes it.
+    private let prefill = EntryPrefill()
     /// The three glucose sources and the `cgm` connection choice (glucose design, Sources). Nil
     /// when `storage` is, so no source is started without a database.
     private let sources: GlucoseSources?
@@ -94,11 +99,13 @@ struct MedataApp: App {
                 reloadWidgets: { WidgetCenter.shared.reloadAllTimelines() }
             )
             self.glucose = glucose
+            dose = DoseContextLoader(log: eventLog, sources: DoseSources(glucose: glucose))
             sources = Self.startSources(storage: storage, eventLog: eventLog, glucose: glucose, container: container)
         } else {
             deletion = nil
             export = nil
             glucose = nil
+            dose = nil
             sources = nil
         }
 
@@ -113,12 +120,13 @@ struct MedataApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let storage, let eventLog, let deletion, let export, let glucose, let sources {
+                if let storage, let eventLog, let deletion, let export, let glucose, let dose, let sources {
                     RootTabs(
-                        entry: EntryServices(database: storage.database, log: eventLog, presets: Presets()), deletion: deletion,
-                        export: export
+                        entry: EntryServices(database: storage.database, log: eventLog, presets: Presets(), dose: dose),
+                        deletion: deletion, export: export
                     )
                         .environment(Self.router)
+                        .environment(prefill)
                         .environment(developerMode)
                         .environment(glucose)
                         .environment(sources)

@@ -35,7 +35,8 @@ public struct DoseInputs: Equatable, Codable, Sendable {
 
 /// The meal or intake a suggested dose is for.
 public struct Subject: Equatable, Codable, Sendable {
-    /// Nil until the meal or intake is stored.
+    /// Leaves the subject out of the other meals and intakes, so it is not counted twice. Nil where
+    /// it is not stored and has no identity yet.
     public var id: UUID?
     public var time: LocalInstant
     /// Nil where the total is absent, which gives no suggested dose (1.3).
@@ -84,7 +85,7 @@ public struct Bolus: Equatable, Codable, Sendable {
     /// Nil for a basal dose and for any other record.
     public init?(_ event: Event) {
         guard event.type == .insulin, event.kind == InsulinKind.bolus.rawValue, let units = event.value else { return nil }
-        self.init(id: event.id, time: LocalInstant(event.time, utcOffsetMinutes: event.zoneOffset), units: Int(units))
+        self.init(id: event.id, time: LocalInstant(of: event), units: Int(units))
     }
 }
 
@@ -106,6 +107,17 @@ public struct CarbohydrateEvent: Equatable, Codable, Sendable {
         self.time = time
         self.grams = grams
     }
+
+    /// Nil for a record that is neither.
+    init?(_ event: Event) {
+        let kind: Kind
+        switch event.type {
+        case .meal: kind = .meal
+        case .intake: kind = .intake
+        default: return nil
+        }
+        self.init(id: event.id, kind: kind, time: LocalInstant(of: event), grams: event.value.map { Int($0) })
+    }
 }
 
 /// A recorded activity; its time is when it ended.
@@ -118,6 +130,12 @@ public struct Activity: Equatable, Codable, Sendable {
         self.id = id
         self.kind = kind
         self.time = time
+    }
+
+    /// Nil for any other record, and for a kind this build does not know, which has no reduction.
+    init?(_ event: Event) {
+        guard event.type == .activity, let kind = event.kind.flatMap(ActivityKind.init(rawValue:)) else { return nil }
+        self.init(id: event.id, kind: kind, time: LocalInstant(of: event))
     }
 }
 
@@ -230,11 +248,11 @@ public enum DoseRule {
 
 public enum DoseCalculator {
     /// How long after its time a bolus acts and carbohydrate counts, from the curve (5.3, 5.4).
-    private static let duration = milliseconds(minutes: Int64(InsulinCurve.duration))
+    static let duration = milliseconds(minutes: Int64(InsulinCurve.duration))
     /// How old the reading may be (4.1).
     private static let readingAge = milliseconds(minutes: 30)
     /// Within this of each other, either side and inclusive, a bolus and a meal go together (7.11, 14.2).
-    private static let beside = milliseconds(minutes: 45)
+    static let beside = milliseconds(minutes: 45)
 
     /// The suggested dose with its working. Nil only where there is a subject and its total is
     /// absent (1.3). Reads nothing but `inputs` (1.5, 1.6, 5.7).
@@ -373,7 +391,7 @@ public enum DoseCalculator {
 
     // Times are compared in whole milliseconds, as records are stored, so each edge is exact.
 
-    private static func milliseconds(minutes: Int64) -> Int64 {
+    static func milliseconds(minutes: Int64) -> Int64 {
         minutes * 60_000
     }
 
@@ -390,7 +408,7 @@ public enum DoseCalculator {
         return InsulinCurve.fractionRemaining(minutes: Double(age) / Double(milliseconds(minutes: 1)))
     }
 
-    private static func isBeside(_ first: LocalInstant, _ second: LocalInstant) -> Bool {
+    static func isBeside(_ first: LocalInstant, _ second: LocalInstant) -> Bool {
         abs(age(of: first.instant, at: second)) <= beside
     }
 }

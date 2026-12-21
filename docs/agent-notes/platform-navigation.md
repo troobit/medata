@@ -23,6 +23,7 @@ How `specs/platform/tasks.md` tasks 5–8 fit together, and what is not obvious 
 
 - `RootTabs` and `PageSheet` keep a local `Bool` per presentation (`showsCapture`, `showsEntry`, the page's own binding) and set it from router state with `onChange`. Binding a presentation straight to router state does not work: `Close` and a swipe set the binding to false, and the router has no "please close" call.
 - `onDismiss`, which runs after the close animation, is the only place `didDismiss` is called. So the next presentation (a pending destination) never starts while one is still closing.
+- `entryDidDismiss` also sets `showsEntry = entryPresented` itself. When an entry mode closes and another was pending, `didDismiss` removes one and adds the other in one step, so `entryPresented` stays true and its `onChange` does not run. Without that line the pending mode is in `surfaces` and no sheet shows. `DosePillTests` covers it.
 - A surface counts as presented while it is in `surfaces` and is not `dismissing`. When `dismissing` names it, the local `Bool` goes false and SwiftUI closes it.
 
 ## The Capture tab (iOS 27, `TabRole.prominent`)
