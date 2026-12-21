@@ -4,6 +4,10 @@
 
 ### Added
 
+- Reminders for scheduled doses: a local notification titled with the units and kind (`15 U basal`) at the due time and at each reminder interval after it, up to the repeat count, while the occurrence is outstanding. `ReminderPlan.make` plans them for the coming days within the system's limit of 64, and `ReminderScheduler.refresh` makes the pending and delivered notifications match at launch, on entering the foreground and after any change to a schedule, the insulin settings or a logged dose (dosing 12.1 to 12.3, 12.6, 12.7).
+- `Log` on a reminder writes the dose without opening the app, `Adjust` opens the insulin sheet for it and a tap opens Home; where the write behind `Log` fails the remaining reminders stand (dosing 12.4, 12.5).
+- `ReminderScheduler.requestPermissionIfUndetermined`, which asks for notification access only while it has not been asked for (dosing 12.8).
+
 - The insulin sheet opens a new dose on a chosen value and names its source beneath it: the schedule's units under `Adjust`, the dose for a `no bolus recorded` line, the dose for the latest meal or intake of the last 45 minutes, a correction, the last dose of the kind, or 5 U. A switch of kind chooses again until the value is changed, after which the line reads `U`. A stored dose opened for editing names no source (dosing 8.1 to 8.5).
 - The insulin sheet opens by itself after a new intake saved from the amount form or a preset, where it is timed within the last 45 minutes and its suggested dose is 1 U or more (dosing 8.6).
 - `InsulinDoseSaver`, the one write for a new insulin dose: the event, the calculation the sheet opened on as a `dose_snapshot` with the records it names, and the link to a scheduled dose's occurrence, in one transaction. A snapshot is removed with any record it names and is never changed (dosing 9.1 to 9.5, 11.6, 11.7, 11.9, 13.4).

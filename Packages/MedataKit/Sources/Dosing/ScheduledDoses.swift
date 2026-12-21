@@ -118,7 +118,7 @@ public struct ScheduledDoseStore: Sendable {
     private nonisolated(unsafe) let defaults: UserDefaults
     let now: @Sendable () -> Date
     let zone: @Sendable () -> TimeZone
-    let afterChange: @Sendable () -> Void
+    private(set) var afterChange: @Sendable () -> Void
     private let writer = Writer()
 
     /// Stores the two seeded doses, 15 U basal at 07:30 and 19:30, both off, where the key is
@@ -140,6 +140,15 @@ public struct ScheduledDoseStore: Sendable {
             let seeds = [450, 1170].map { ScheduledDose(minuteOfDay: $0, units: 15, kind: .basal) }
             defaults.set(try? Self.json(seeds), forKey: Self.key)
         }
+    }
+
+    /// The same store with another after-change closure. `ReminderScheduler` reads the store its
+    /// own refresh is the after-change closure of, so the app makes the store, then the scheduler,
+    /// then this. Both write under one lock.
+    public func notifying(_ afterChange: @escaping @Sendable () -> Void) -> ScheduledDoseStore {
+        var store = self
+        store.afterChange = afterChange
+        return store
     }
 
     /// The scheduled doses in the order they were added; none where they cannot be read.

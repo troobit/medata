@@ -8,6 +8,7 @@ import Navigation
 import Platform
 import Records
 import SwiftUI
+import UserNotifications
 import WidgetKit
 import WidgetShared
 
@@ -47,6 +48,12 @@ struct MedataApp: App {
     /// The scheduled doses and the one write for a new insulin dose (dosing design, Saving a new
     /// insulin dose). Nil when `storage` is.
     private let scheduledDoses: ScheduledDoseStore?
+    /// Keeps the pending reminders as the scheduled doses need them (dosing design, Reminders).
+    /// Nil when `storage` is.
+    private let reminders: ReminderScheduler?
+    /// The notification centre holds its delegate weakly. Nil when `storage` is: `Log` on a
+    /// reminder then writes nothing and the reminders stand (dosing 12.5).
+    private let reminderDelegate: ReminderDelegate?
     /// The question a saved dose raised about a scheduled dose (dosing 11.10); held in memory only.
     private let question = ScheduleQuestionHolder()
     @Environment(\.scenePhase) private var scenePhase
@@ -90,8 +97,13 @@ struct MedataApp: App {
             Task.detached(priority: .utility) { await sweep.run() }
             let insulinSettings = insulinSettings
             // Made at launch, so the seeded doses are stored with the database (dosing 11.2).
-            let scheduledDoses = ScheduledDoseStore(storage: storage, log: eventLog, settings: insulinSettings, now: Self.now)
+            let stored = ScheduledDoseStore(storage: storage, log: eventLog, settings: insulinSettings, now: Self.now)
+            let reminders = ReminderScheduler(centre: UNUserNotificationCenter.current(), schedules: stored)
+            // Every change to a schedule and every dose saved or logged refreshes the reminders.
+            let scheduledDoses = stored.notifying { Task { await reminders.refresh() } }
             self.scheduledDoses = scheduledDoses
+            self.reminders = reminders
+            reminderDelegate = Self.startReminders(reminders, settings: insulinSettings)
             #if DEBUG
             DebugSeed.adjustIfAsked(scheduledDoses, storage: storage, prefill: Self.prefill, now: Self.now())
             #endif
@@ -121,6 +133,8 @@ struct MedataApp: App {
         } else {
             deletion = nil
             scheduledDoses = nil
+            reminders = nil
+            reminderDelegate = nil
             export = nil
             glucose = nil
             doseLoader = nil
@@ -138,7 +152,7 @@ struct MedataApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let storage, let eventLog, let deletion, let export, let glucose, let sources, let doseLoader, let scheduledDoses {
+                if let storage, let eventLog, let deletion, let export, let glucose, let sources, let doseLoader, let scheduledDoses, let reminders {
                     RootTabs(
                         entry: entryServices(storage: storage, log: eventLog, loader: doseLoader, schedules: scheduledDoses),
                         deletion: deletion, export: export, question: question,
@@ -153,6 +167,7 @@ struct MedataApp: App {
                             // Every app open reads what each source's schedule allows (glucose design, Schedules).
                             guard phase == .active else { return }
                             Task { await sources.sceneBecameActive() }
+                            Task { await reminders.refresh() }
                         }
                         .onOpenURL { url in
                             // A link only opens its destination; it writes nothing (6.9). Unknown links are dropped.
@@ -202,6 +217,25 @@ struct MedataApp: App {
             }
         }
         return services
+    }
+
+    /// Registers the reminders' category and sets the notification delegate, here and not in a
+    /// scene so both exist when the system launches the app in the background for `Log` (dosing
+    /// 12.4). Refreshes the reminders at this launch and after each change of the insulin
+    /// settings, which hold the interval and the repeat count.
+    private static func startReminders(_ reminders: ReminderScheduler, settings: InsulinSettingsStore) -> ReminderDelegate {
+        let centre = UNUserNotificationCenter.current()
+        centre.setNotificationCategories([ReminderScheduler.category])
+        let delegate = ReminderDelegate(actions: ReminderDelegate.actions(scheduler: reminders, router: router, prefill: prefill))
+        centre.delegate = delegate
+        let changes = settings.changes()
+        Task {
+            await reminders.refresh()
+            for await _ in changes {
+                await reminders.refresh()
+            }
+        }
+        return delegate
     }
 
     /// The present moment. A Debug build given `MEDATA_NOW`, in seconds since 1970, stays at that

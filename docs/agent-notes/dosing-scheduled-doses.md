@@ -20,7 +20,7 @@ How the `Scheduled doses` phase of `specs/dosing/tasks.md` (tasks 10 and 11) is 
 - `link(_:to:in:)` and `markLogged(_:)` are internal: `InsulinDoseSaver` and `confirm` (task 13) call them for a dose that logs an occurrence. `markLogged` never lowers `loggedThrough`.
 - `isLinked` reads `insulin_schedule_link` by `schedule_id` and `due`, which has no index. The table has one row per logged scheduled dose.
 - `InsulinKind` is `Codable` (in Records) because `ScheduledDose` stores it.
-- `afterChange` is an initialiser parameter. It runs after `add`, `update`, `delete` and a `log` that wrote; not after one that threw or returned false.
+- `afterChange` is an initialiser parameter, and `notifying(_:)` gives the same store with another one (`dosing-reminders.md`). It runs after `add`, `update`, `delete` and a `log` that wrote; not after one that threw or returned false.
 
 ## The matcher
 
