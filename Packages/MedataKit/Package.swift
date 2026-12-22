@@ -58,7 +58,7 @@ let package = Package(
         // The golden files are read from the source folder, where a new version's are written.
         .testTarget(name: "DosingTests", dependencies: ["Dosing", "MedataKit", "Platform", "Records"], exclude: ["Golden"]),
         // The fixtures are read from the source folder.
-        .testTarget(name: "EstimationTests", dependencies: ["Estimation", "Platform"], exclude: ["Fixtures"]),
+        .testTarget(name: "EstimationTests", dependencies: ["Estimation", "Platform", "Records"], exclude: ["Fixtures"]),
         .testTarget(name: "MedataKitTests", dependencies: ["MedataKit"]),
     ],
     swiftLanguageModes: [.v6]

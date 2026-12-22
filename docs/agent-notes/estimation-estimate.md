@@ -34,7 +34,7 @@ How `specs/estimation/tasks.md` tasks 10–12 (phase `Estimate`) are built, and 
 - A change of food on a row with no measured volume (an added row, or a remote-made row) keeps its amount.
 - The change table's rules that need state from outside the fold (the next row number, one serving or 100 g, the stepper's grams) are `nextNumber`, `addition(of:)` and `stepGrams(of:)`.
 - The `Unknown region` signal holds while an estimated `Unknown food` row is not removed and has neither a list food nor a carbohydrate value; naming it `Not in the database` keeps the signal.
-- `MealEditor` holds the corrections and the state. Task 14 makes it hold the `MealDraft`, and task 13 adds the meal-detail path through `MealStore.append`.
+- `MealEditor` holds the corrections and the state. Its review and meal-detail forms are in [estimation-meal-record.md](estimation-meal-record.md).
 - `RemoteApplication` holds the way, the tag and a `RemoteAnswer`. Only the answer's shape exists so far; `RemoteAnswer.validate` and `RemoteApplication.decide` are task 25's.
 
 ## The estimator

@@ -658,7 +658,7 @@ Derived from the state, each by one function:
 
 A change followed by its opposite gives the earlier state, because the fold stores no totals (11.3).
 
-`MealEditor` is the one `@Observable` model behind both pages. It holds a `MealState` and applies a `Correction` through `apply(_:)`. On the review it appends to the draft; on meal detail it calls `MealStore.append` first and updates its state when the write returns (10.1, 11.2).
+`MealEditor` is the one `@Observable` model behind both pages. It holds a `MealState`. On the review `apply(_:)` appends a `Correction` to the draft at once, so a menu's picker changes the state in the same turn; on meal detail `append(_:)` calls `MealStore.append` first and updates its state when the write returns (10.1, 11.2).
 
 **Shortlist (10.3, 10.4).** `Shortlist.make(for row:, db:) -> (heading: Heading?, foods: [Food])` takes, first, the list foods the user chose in `food` corrections on recorded meals for rows with the same estimated food, most recent first, and then the row's other foods (3.8) in rank order; it drops repeats, the row's current food and foods of the other kind, and keeps five. The heading is `Recent` when every entry came from the first source, otherwise `Suggested`; an empty shortlist has no section. `All foods` lists the database's foods of the row's kind through `.searchable`. An `Unknown food` row lists both kinds.
 
@@ -682,7 +682,7 @@ A change followed by its opposite gives the earlier state, because the fold stor
 
 ### Recording a meal
 
-`MealDraft` is the estimate, its masks, the capture input, the corrections made in the review and the remote record. `MedataKit.recordMeal(_ draft:, extras:)` is the write behind `Record`:
+`MealDraft` is the estimate, its masks, the capture input, the corrections made in the review and the remote record. `MealRecorder.recordMeal(_ draft:, extras:)`, in `MedataKit`, is the write behind `Record`:
 
 1. The meal's identifier is the attempt's ([training 11.3](../training/requirements.md#11.3)). Write each artefact with `ArtefactStore.write`; a failure is logged and the write goes on (8.4).
 2. In one database transaction: insert the meal event through `Records` with the top-down photo's `takenAt` as its time, call `MealStore.insert(draft, event:, db)`, and run `extras`, through which training adds a weighed record ([training 13.4](../training/requirements.md#13.4)).
@@ -693,8 +693,8 @@ Before step 1 nothing about the estimate is on disk (8.5). A meal is deleted onl
 ```swift
 public struct MealStore: Sendable {
     public func insert(_ draft: MealDraft, event: UUID, _ db: Database) throws
-    public func append(_ correction: Correction, to meal: UUID) throws     // one transaction; also updates the event's summary
-    public func meal(_ id: UUID) throws -> RecordedMeal?                   // estimate, corrections, remote record
+    public func append(_ correction: Correction, to meal: UUID) async throws     // one transaction; also updates the event's summary
+    public func meal(_ id: UUID) async throws -> RecordedMeal?                   // estimate, corrections, remote record
     public func observe(_ id: UUID) -> AsyncStream<RecordedMeal?>
 }
 ```
