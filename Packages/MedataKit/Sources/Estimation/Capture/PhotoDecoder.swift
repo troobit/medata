@@ -1,0 +1,48 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+
+/// A photo's pixels: three bytes a pixel, red, green and blue, row-major, in sensor orientation.
+public struct DecodedPhoto: Sendable, Equatable {
+    public var size: PixelSize
+    public var rgb: [UInt8]
+
+    public init(size: PixelSize, rgb: [UInt8]) {
+        precondition(rgb.count == size.count * 3, "a decoded photo holds three bytes a pixel")
+        self.size = size
+        self.rgb = rgb
+    }
+}
+
+/// The one decoder of a photo's `Data`. Every stage, the stored artefact, the bundle and the
+/// remote request read a photo through it, so all of them see the same pixels.
+public enum PhotoDecoder {
+    public struct Failure: Error, Equatable {}
+
+    public static func decode(_ data: Data) throws -> DecodedPhoto {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
+              let space = CGColorSpace(name: CGColorSpace.sRGB)
+        else { throw Failure() }
+        let (width, height) = (image.width, image.height)
+        var rgbx = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = rgbx.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+            ) else { return false }
+            // The photo is drawn at its own size, so no pixel is interpolated.
+            context.interpolationQuality = .none
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { throw Failure() }
+        var rgb = [UInt8](repeating: 0, count: width * height * 3)
+        for index in 0..<(width * height) {
+            rgb[index * 3] = rgbx[index * 4]
+            rgb[index * 3 + 1] = rgbx[index * 4 + 1]
+            rgb[index * 3 + 2] = rgbx[index * 4 + 2]
+        }
+        return DecodedPhoto(size: PixelSize(width: width, height: height), rgb: rgb)
+    }
+}

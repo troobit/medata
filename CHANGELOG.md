@@ -4,6 +4,14 @@
 
 ### Added
 
+- The `Estimation` module, with the values a capture is estimated from: `CapturedFrame` and `CaptureInput`, camera poses, lens parameters and depth maps in one convention (millimetres, +y up, the image's axes), converted from ARKit's values in one place. Tilt has one definition, 0° looking straight down (estimation design, Geometry).
+- `FoodList`, the 25 solid foods and 8 liquids in the segmenter's class order with its version, and `FoodDatabase`, the bundled file of each food's density, composition, sources, serving and calibration factors. A file for another food list does not load (estimation 3.2, 5.3–5.6).
+- `Medata/Resources/FoodDatabase.json`, with the `research` branch's values and their sources, so a stub build has a database.
+- `PhotoDecoder`, the one decoder of a photo, and `Letterbox`, the segmenter's preprocessing.
+- The model protocols `SegmenterModel`, `ReconstructionModel` and `DepthCompletionModel`, `ModelProvider`, and stub models: white rice over a disc at the photo's centre, a dome 30 mm high on a flat surface 350 mm away, and the sensor's depth resampled. A `make debug-stub` build gives the stubs (estimation 15.1, platform 4.2).
+- `FoodFinder`, which turns the segmenter's scores into the capture's foods: one food where one region holds 90 % of the food area, small foods merged into their neighbours, the top-down photo's food over the oblique's, and `no food` where there is none (estimation 3.3–3.7).
+- `OtherFoods`, up to five other foods of the same kind for each detected food, and `Outlines`, each food area's outline and badge point (estimation 3.8, 9.2).
+- `RefusalReason`, the closed list of refusals with each one's stage, whether a remote request may follow it and the photo `Retry` returns to (estimation 7.1, 7.3).
 - A card on Home for each scheduled dose that is due: its units, kind and time, how long ago the last dose of that kind was, `Log 15 U basal`, `Adjust`, and a control that opens Insulin settings. It goes once the dose is logged (dosing 11.5–11.8).
 - A line on Home for each low of the last day with no carbohydrate recorded, `low at 04:10 · add what you had`. A tap opens the presets at the low's time, a time changed there is the amount form's too, and `noeat` removes the line for good. It makes no sound and sends no notification (dosing 15.1–15.6).
 - Insulin settings: product names, the ratio, sensitivity and hours of each band with the ratio as units per 10 g, the correction target, the activity reductions and lookback, the usual meal, up to four scheduled doses, and the reminder interval and repeats, each changed in place. A value outside its range is not kept. The first dose switched on asks for permission to notify, and while that is denied the page says so beside the doses (dosing 10.1–10.4, 11.1, 12.2, 12.8, 12.9, 14.1).
