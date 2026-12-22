@@ -55,16 +55,23 @@ public struct CapturedFrame: Sendable, Codable, Equatable {
         )
         var pose = CameraPose(arkitWorldFromCamera: arkitWorldFromCamera)
         pose.worldFromCamera.translation *= Self.millimetresPerMetre
-        let depth = arkitDepth.map { depth in
-            DepthMap(
-                size: depth.size, lens: lens.scaled(to: depth.size),
-                millimetres: depth.metres.map { $0 > 0 && $0.isFinite ? $0 * Float(Self.millimetresPerMetre) : .nan },
-                confidence: depth.confidence
-            )
-        }
+        let depth = arkitDepth.map { DepthMap(arkit: $0, imageLens: lens) }
         self.init(
             role: role, takenAt: takenAt, photo: photo, size: size, lens: lens, pose: pose, depth: depth,
             sessionGeneration: sessionGeneration, displayOrientation: displayOrientation
+        )
+    }
+}
+
+extension DepthMap {
+    /// ARKit's scene depth for an image with `imageLens`. Metres become millimetres here, for the
+    /// photo and the live view alike, and a depth with no distance (not above zero, or not finite)
+    /// becomes NaN.
+    public init(arkit depth: ARKitDepth, imageLens: LensParameters) {
+        self.init(
+            size: depth.size, lens: imageLens.scaled(to: depth.size),
+            millimetres: depth.metres.map { $0 > 0 && $0.isFinite ? $0 * Float(CapturedFrame.millimetresPerMetre) : .nan },
+            confidence: depth.confidence
         )
     }
 }

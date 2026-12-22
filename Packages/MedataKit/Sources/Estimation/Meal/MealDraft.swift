@@ -2,7 +2,7 @@ import Foundation
 
 /// A meal as the review holds it before `Record`: in memory only, so nothing about it is on disk
 /// until it is recorded (8.5, 9.6). `MedataKit.recordMeal` writes it.
-public struct MealDraft: Sendable {
+public struct MealDraft: Sendable, Equatable {
     public var input: CaptureInput
     /// With the masks its volumes were measured from (3.9).
     public var estimate: Estimate

@@ -1,9 +1,10 @@
 # Build commands (specs/platform/design.md, Build).
 #
 #   make debug       Debug build for the simulator
-#   make debug-stub  Debug build for the simulator with stub models (MODEL_STUB); nothing else defines it
+#   make debug-stub  Debug build for the simulator with stub models (MODEL_STUB); only it and make test define it
 #   make release     Release build for a device; fails without Config/bundled.json, which training writes
 #   make test        build-script and lint tests and package tests on the Mac, then the app's tests on a simulator
+#                    against a stub build (MODEL_STUB)
 #                    (each app test limited to 180 seconds and retried once)
 #   make lint        SwiftLint (.swiftlint.yml), then a secret scan of the tracked files
 #   make dev         Debug build of a tag, installed on a phone: make dev TAG=records-merged
@@ -41,7 +42,8 @@ release:
 test:
 	@for t in Config/scripts/tests/*_test.sh; do "$$t" || exit 1; done
 	swift test --package-path Packages/MedataKit
-	$(XCODEBUILD) -configuration Debug -destination 'platform=iOS Simulator,name=$(SIMULATOR),OS=latest' $(TEST_LIMITS) test
+	$(XCODEBUILD) -configuration Debug -destination 'platform=iOS Simulator,name=$(SIMULATOR),OS=latest' $(TEST_LIMITS) test \
+		'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$$(inherited) MODEL_STUB'
 
 lint:
 	Config/scripts/lint.sh

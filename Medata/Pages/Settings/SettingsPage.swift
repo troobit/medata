@@ -9,13 +9,15 @@ struct SettingsPage: View {
     @Binding var path: [Row]
     /// What the Export row builds.
     let export: ExportArchive
+    /// The bundled food database's licence records, for About.
+    let foodDatabaseLicences: [LicenceRecord]
 
     var body: some View {
         NavigationStack(path: $path) {
             List(Row.shown(developerMode: developerMode.isOn), id: \.self, rowContent: row)
                 .accessibilityIdentifier("SettingsPage")
                 .navigationTitle("Settings")
-                .navigationDestination(for: Row.self) { $0.page }
+                .navigationDestination(for: Row.self) { $0.page(foodDatabaseLicences: foodDatabaseLicences) }
         }
     }
 
@@ -62,16 +64,16 @@ struct SettingsPage: View {
         }
 
         @ViewBuilder
-        var page: some View {
+        func page(foodDatabaseLicences: [LicenceRecord]) -> some View {
             switch self {
             case .glucose: GlucoseSettingsPage()
             case .capture: CaptureSettingsPage()
             case .insulin: InsulinSettingsPage()
             case .remoteEstimation: RemoteEstimationSettingsPage()
             case .export: EmptyView()
-            // Training and estimation supply the licence records and the remote status; until then
-            // there are none and remote estimation is off.
-            case .about: AboutPage(modelLicences: [], foodDatabaseLicences: [], remoteEstimation: .off)
+            // Training supplies the models' licence records and estimation the remote status; until
+            // then there are none and remote estimation is off.
+            case .about: AboutPage(modelLicences: [], foodDatabaseLicences: foodDatabaseLicences, remoteEstimation: .off)
             case .developer: DeveloperPage()
             case .estimationLog: EstimationLogPage()
             case .benchmark: BenchmarkPage()

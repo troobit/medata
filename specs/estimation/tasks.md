@@ -333,11 +333,11 @@ references:
 
 ## Capture surface
 
-- [ ] 15. Shutter gate and capture flow <!-- id:b4jmfg9 -->
+- [x] 15. Shutter gate and capture flow <!-- id:b4jmfg9 -->
   - Blocked-by: b4jmfg6 (Recording a meal)
   - Stream: 1
   - Requirements: [1.6](requirements.md#1.6), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [2.6](requirements.md#2.6), [2.7](requirements.md#2.7), [2.8](requirements.md#2.8), [7.1](requirements.md#7.1), [7.3](requirements.md#7.3), [9.6](requirements.md#9.6), [13.9](requirements.md#13.9)
-  - [ ] 15.1. Write tests for `ShutterGate` and `CaptureFlow`, including a property test <!-- id:b4jmfga -->
+  - [x] 15.1. Write tests for `ShutterGate` and `CaptureFlow`, including a property test <!-- id:b4jmfga -->
     - `ShutterGate.failing`: one case per row of the table in section 2 with each boundary (25 and 50 cm, ±15° of 25°, 750 ms); the list keeps the table's order; the top-down tilt gates nothing; the card row applies only to the top-down photo of 2-view with no depth sensor; `obliqueTiltUnlocked` removes only the tilt row.
     - `CaptureFlow`: one test per row of the design's transition table, 2-view and remote rows included.
     - Each stage maps to its step text: `Finding food`, `Measuring`, `Working out`, and the tag in `remote`.
@@ -348,27 +348,27 @@ references:
     - Blocked-by: b4jmfg6 (Recording a meal)
     - Stream: 1
     - Requirements: [1.6](requirements.md#1.6), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [2.6](requirements.md#2.6), [2.7](requirements.md#2.7), [2.8](requirements.md#2.8), [7.1](requirements.md#7.1), [7.3](requirements.md#7.3), [9.6](requirements.md#9.6), [13.9](requirements.md#13.9)
-  - [ ] 15.2. Implement `Capture/ShutterGate` and `Capture/CaptureFlow` <!-- id:b4jmfgb -->
+  - [x] 15.2. Implement `Capture/ShutterGate` and `Capture/CaptureFlow` <!-- id:b4jmfgb -->
     - `GateInput`, `ShutterCondition`; `CaptureFlow` as a value type with `mutating func handle(_:) -> [Effect]`, holding no timers and calling nothing.
     - States `denied`, `live`, `taking`, `estimating(input, phase)`, `refused`, `review(draft)`; effects `logFired`, `logBlocked`, `takePhoto`, `startEstimate`, `startRemote`, `cancelEstimate`, `warningHaptic`, `showChip`, `closeSurface`.
     - Blocked-by: b4jmfga (Write tests for `ShutterGate` and `CaptureFlow`, including a property test)
     - Stream: 1
     - Requirements: [1.6](requirements.md#1.6), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [2.6](requirements.md#2.6), [2.7](requirements.md#2.7), [2.8](requirements.md#2.8), [7.1](requirements.md#7.1), [7.3](requirements.md#7.3), [9.6](requirements.md#9.6), [13.9](requirements.md#13.9)
 
-- [ ] 16. Capture session and the live view <!-- id:b4jmfgc -->
+- [x] 16. Capture session and the live view <!-- id:b4jmfgc -->
   - Carries the design's risk that the torch cannot be held on while the AR session runs (phone check 4): if it fails, the torch is set through the capture device ARKit exposes after each session start.
   - The simulator has no AR camera and the design does not say where a stub build's frames come from. `CapturePage` takes its frames through one small protocol; on the simulator under `MODEL_STUB` a fixed source gives a stored `CapturedFrame` with depth, tracking established and food 35 cm away, so the UI tests of later tasks can take a photo.
   - Blocked-by: b4jmfg9 (Shutter gate and capture flow)
   - Stream: 1
   - Requirements: [1.2](requirements.md#1.2), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [1.8](requirements.md#1.8), [13.11](requirements.md#13.11), [14.1](requirements.md#14.1)
-  - [ ] 16.1. Write tests for frame conversion, distance and the live rate <!-- id:b4jmfgd -->
+  - [x] 16.1. Write tests for frame conversion, distance and the live rate <!-- id:b4jmfgd -->
     - Package tests: the distance is the median depth over the food pixels where the frame has depth; without depth it is the distance to where the ray through the food area's centre meets a horizontal plane; with no food in view the same measurement at the frame's centre.
     - The live segmenter's scheduler starts a run only when the last has finished and at most four times a second; tilt and distance are published at most 10 times a second.
     - App tests with the fixed source: `sessionGeneration` rises on every start; leaving the foreground pauses in the same main-actor turn and drops a held top-down photo; returning gives frames again; `torchOn` is false whenever the page appears.
     - Blocked-by: b4jmfg9 (Shutter gate and capture flow)
     - Stream: 1
     - Requirements: [1.2](requirements.md#1.2), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [1.8](requirements.md#1.8), [13.11](requirements.md#13.11), [14.1](requirements.md#14.1)
-  - [ ] 16.2. Implement `CaptureSession` and `CameraPreview` in `Pages/Capture/` <!-- id:b4jmfge -->
+  - [x] 16.2. Implement `CaptureSession` and `CameraPreview` in `Pages/Capture/` <!-- id:b4jmfge -->
     - `CaptureSession` is the only type that touches ARKit: it owns `ARSession`, converts each frame to `CapturedFrame`, encodes the photo once as HEIC with no location or device metadata, and sets the torch on `configurableCaptureDeviceForPrimaryCamera`.
     - It runs only while the page is presented and the scene phase is active. Frame conversion, encoding and live segmentation run off the main actor, with one live segmentation in flight.
     - The live segmenter gives the flow `foodSeenAt` and the food pixels for the distance.
@@ -377,11 +377,11 @@ references:
     - Stream: 1
     - Requirements: [1.2](requirements.md#1.2), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [1.8](requirements.md#1.8), [13.11](requirements.md#13.11), [14.1](requirements.md#14.1)
 
-- [ ] 17. Capture page <!-- id:b4jmfgf -->
+- [x] 17. Capture page <!-- id:b4jmfgf -->
   - Blocked-by: b4jmfgc (Capture session and the live view)
   - Stream: 1
   - Requirements: [1.1](requirements.md#1.1), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [1.6](requirements.md#1.6), [1.7](requirements.md#1.7), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5), [2.6](requirements.md#2.6), [2.8](requirements.md#2.8), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [9.6](requirements.md#9.6)
-  - [ ] 17.1. Write UI tests for the capture page on the stub build <!-- id:b4jmfgg -->
+  - [x] 17.1. Write UI tests for the capture page on the stub build <!-- id:b4jmfgg -->
     - The path control shows `1-VIEW | 2-VIEW`, is 1-view at first use and survives a relaunch.
     - The telemetry line reads `tilt N.N° · dist N cm`; the level is on target within ±5° and off beyond.
     - A shutter tap shows `Estimating` with every control but `Close` hidden, then the review with no further interaction; a double tap takes one photo.
@@ -393,7 +393,7 @@ references:
     - Blocked-by: b4jmfgc (Capture session and the live view)
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [1.6](requirements.md#1.6), [1.7](requirements.md#1.7), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5), [2.6](requirements.md#2.6), [2.8](requirements.md#2.8), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [9.6](requirements.md#9.6)
-  - [ ] 17.2. Implement `CapturePage` and its views, and wire the estimator into the app <!-- id:b4jmfgh -->
+  - [x] 17.2. Implement `CapturePage` and its views, and wire the estimator into the app <!-- id:b4jmfgh -->
     - `Pages/Capture/`: `CapturePage`, the shutter, level, telemetry and status views, `EstimatingOverlay` (frozen photos blurred and dimmed, `EstimatingMark`, `Estimating` and the step), `RefusalOverlay`, with the copy of `capture.md` and `capture-error.md`.
     - `CapturePage` performs the flow's effects: it runs `Estimator.runModels` and `estimate` off the main actor, cancels on `cancelEstimate`, and calls `AttemptObserver.attemptFinished` after the result is on screen.
     - `router.setHoldsWork(true, for: .capture)` in `estimating` and `review`. Camera permission is asked when the page first appears.

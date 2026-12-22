@@ -1,0 +1,256 @@
+import Estimation
+import Foundation
+@testable import Medata
+import Platform
+import Synchronization
+import Testing
+
+/// The capture page's model with the fixed frame source and the stub models: when the camera runs
+/// (1.2, 1.8, 2.7) and what the log holds for each tap and outcome (2.8, 7.2). The transitions
+/// themselves are `CaptureFlowTests`' in the package.
+@MainActor
+final class CaptureModelTests {
+    private let suite = "CaptureModelTests-\(UUID())"
+    private let defaults: UserDefaults
+    private let lines = Lines()
+
+    init() throws {
+        defaults = try #require(UserDefaults(suiteName: suite))
+    }
+
+    deinit {
+        UserDefaults().removePersistentDomain(forName: suite)
+    }
+
+    // MARK: The camera's life (1.2, 1.8)
+
+    @Test func everyStartRaisesTheSessionGeneration() async {
+        let (model, source) = make()
+        await model.appeared()
+        #expect(source.isRunning)
+        #expect(model.flow.sessionGeneration == 1)
+        model.sceneChanged(to: .inactive)
+        model.sceneChanged(to: .active)
+        #expect(model.flow.sessionGeneration == 2)
+        model.disappeared()
+        await model.appeared()
+        #expect(model.flow.sessionGeneration == 3)
+        #expect(source.generation == 3)
+    }
+
+    @Test func leavingTheForegroundPausesInTheSameTurnAndDropsTheHeldTopDown() async throws {
+        defaults.set(CapturePath.twoView.rawValue, forKey: CaptureModel.pathKey)
+        let (model, source) = make()
+        await model.appeared()
+        model.shutterTapped()
+        try await until { Self.holdsTop(model) }
+
+        model.sceneChanged(to: .background)
+        #expect(!source.isRunning)
+        #expect(model.readings == nil)
+        #expect(model.flow.state == .live(awaiting: .topDown, held: nil))
+    }
+
+    @Test func aHeldTopDownIsDroppedWhenTheCameraRunsAgain() async throws {
+        defaults.set(CapturePath.twoView.rawValue, forKey: CaptureModel.pathKey)
+        let (model, source) = make()
+        await model.appeared()
+        model.shutterTapped()
+        try await until { Self.holdsTop(model) }
+
+        model.sceneChanged(to: .inactive)
+        #expect(!source.isRunning)
+        model.sceneChanged(to: .active)
+        #expect(source.isRunning)
+        #expect(model.flow.state == .live(awaiting: .topDown, held: nil))
+    }
+
+    @Test func returningGivesFramesAgain() async throws {
+        let (model, source) = make()
+        await model.appeared()
+        model.sceneChanged(to: .background)
+        #expect(await (try? source.takePhoto(.topDown)) == nil)
+
+        model.sceneChanged(to: .active)
+        #expect(model.readings != nil)
+        let frame = try await source.takePhoto(.topDown)
+        #expect(frame.sessionGeneration == 2)
+    }
+
+    @Test func theTorchIsOffWheneverThePageAppears() async {
+        let (model, source) = make()
+        await model.appeared()
+        model.setTorch(true)
+        #expect(source.torchOn)
+        model.disappeared()
+        await model.appeared()
+        #expect(!model.torchOn)
+        #expect(!source.torchOn)
+    }
+
+    @Test func thePathIsKeptAndIsOneViewAtFirst() async {
+        let (model, _) = make()
+        #expect(model.flow.path == .oneView)
+        await model.appeared()
+        model.choosePath(.twoView)
+        #expect(defaults.string(forKey: CaptureModel.pathKey) == "twoView")
+        #expect(make().model.flow.path == .twoView)
+    }
+
+    // MARK: Estimating (2.5, 2.6, 2.7)
+
+    @Test func aTapOnTheFixedFrameGivesTheReview() async throws {
+        let (model, _) = make()
+        await model.appeared()
+        model.shutterTapped()
+        guard case .estimating = model.flow.state else {
+            Issue.record("not estimating: \(model.flow.state)")
+            return
+        }
+        #expect(model.flow.holdsWork)
+        try await until { if case .review = model.flow.state { true } else { false } }
+    }
+
+    @Test func closingDuringAnEstimateLeavesTheLiveCamera() async throws {
+        let (model, _) = make()
+        await model.appeared()
+        model.shutterTapped()
+        model.disappeared()
+        #expect(model.flow.state == .live(awaiting: .topDown, held: nil))
+        try await Task.sleep(for: .seconds(1))
+        #expect(model.flow.state == .live(awaiting: .topDown, held: nil))
+    }
+
+    // MARK: The log (2.8, 7.2)
+
+    @Test func everyTapLogsThatItFiredOrWhatBlockedIt() async throws {
+        let (blocked, _) = make(FixedFrameSource.Options(distance: 200))
+        await blocked.appeared()
+        blocked.shutterTapped()
+        blocked.shutterTapped()
+        #expect(blocked.chip == .tooClose)
+        #expect(blocked.warnings == 2)
+        #expect(lines.events("shutter.blocked") == ["event=shutter.blocked code=tooClose", "event=shutter.blocked code=tooClose"])
+
+        defaults.set(CapturePath.twoView.rawValue, forKey: CaptureModel.pathKey)
+        let (ready, _) = make()
+        await ready.appeared()
+        ready.shutterTapped()
+        // A second tap while the photo is taken is blocked as busy, and takes no photo (2.3).
+        ready.shutterTapped()
+        let fired = lines.events("shutter.fired")
+        #expect(fired.count == 1)
+        #expect(fired.first?.hasSuffix("code=topDown") == true)
+        #expect(lines.events("shutter.blocked").last == "event=shutter.blocked code=busy")
+    }
+
+    @Test func aRefusalIsLoggedWithItsReason() async throws {
+        let (model, _) = make(FixedFrameSource.Options(hasDepthSensor: false), models: StubModels(withReconstruction: false))
+        await model.appeared()
+        model.shutterTapped()
+        try await until { if case .refused = model.flow.state { true } else { false } }
+        guard case .refused(.reason(let reason), _, _) = model.flow.state else {
+            Issue.record("not a refusal: \(model.flow.state)")
+            return
+        }
+        #expect(lines.events("estimate.refused").contains { $0.hasSuffix("code=\(reason.rawValue)") })
+    }
+
+    @Test func aRefusalAtCaptureIsLoggedWithItsReason() async throws {
+        defaults.set(CapturePath.twoView.rawValue, forKey: CaptureModel.pathKey)
+        let (model, source) = make()
+        await model.appeared()
+        model.shutterTapped()
+        try await until { Self.holdsTop(model) }
+        source.loseTracking()
+        try await until { model.readings?.tracking == .normal }
+
+        model.shutterTapped()
+        try await until { if case .refused = model.flow.state { true } else { false } }
+        guard case .refused(.reason(.trackingLost), _, _) = model.flow.state else {
+            Issue.record("not refused for lost tracking: \(model.flow.state)")
+            return
+        }
+        #expect(lines.events("estimate.refused").contains { $0.hasSuffix("code=trackingLost") })
+    }
+
+    @Test func aFailureIsLoggedWithItsKind() async throws {
+        let (model, _) = make(models: FailingModels())
+        await model.appeared()
+        model.shutterTapped()
+        try await until { if case .refused = model.flow.state { true } else { false } }
+        guard case .refused(.error(kind: "out of memory"), _, _) = model.flow.state else {
+            Issue.record("not the failure: \(model.flow.state)")
+            return
+        }
+        #expect(lines.events("estimate.failed").contains { $0.hasSuffix("code=out_of_memory") })
+    }
+
+    @Test func aBuildWithNoModelsHasNoEstimatorAndSaysWhy() {
+        let services = CaptureServices.load(models: nil, developerMode: DeveloperMode(defaults: defaults))
+        #expect(services.estimator == nil)
+        #expect(services.failure == "no models")
+        #expect(!services.foodDatabaseLicences.isEmpty)
+    }
+
+    // MARK: Support
+
+    private func make(
+        _ options: FixedFrameSource.Options = FixedFrameSource.Options(), models: any ModelProvider = StubModels()
+    ) -> (model: CaptureModel, source: FixedFrameSource) {
+        let lines = lines
+        let log = Log(category: "Capture") { _, line in lines.append(line) }
+        let services = CaptureServices.load(models: models, developerMode: DeveloperMode(defaults: defaults), log: log)
+        let source = FixedFrameSource(options: options)
+        return (CaptureModel(services: services, source: source, defaults: defaults, log: log), source)
+    }
+
+    private static func holdsTop(_ model: CaptureModel) -> Bool {
+        if case .live(.oblique, _?) = model.flow.state { true } else { false }
+    }
+
+    /// Waits up to 20 seconds for `condition`, which the main actor checks every 10 ms.
+    private func until(_ condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(20)
+        while !condition() {
+            guard ContinuousClock.now < deadline else { throw TimedOut() }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    private struct TimedOut: Error {}
+
+    /// The lines a log wrote, in order.
+    private nonisolated final class Lines: Sendable {
+        private let lines = Mutex<[String]>([])
+
+        func append(_ line: String) {
+            lines.withLock { $0.append(line) }
+        }
+
+        func events(_ event: String) -> [String] {
+            lines.withLock { $0.filter { $0.hasPrefix("event=\(event) ") || $0 == "event=\(event)" } }
+        }
+    }
+
+    /// The stub models, but the segmenter runs out of memory.
+    private nonisolated struct FailingModels: ModelProvider {
+        let segmenter: any SegmenterModel = FailingSegmenter()
+        let depthCompletion: any DepthCompletionModel = StubDepthCompletion()
+        let reconstruction: (any ReconstructionModel)? = StubReconstruction()
+    }
+
+    private nonisolated struct FailingSegmenter: SegmenterModel {
+        struct OutOfMemory: EstimateError {
+            let kind = "out of memory"
+        }
+
+        let identity = ModelIdentity(source: .stub, version: "failing")
+        let foodListVersion = FoodList.version
+        let inputSide = 641
+
+        func scores(for input: LetterboxedImage) async throws -> ClassScores {
+            throw OutOfMemory()
+        }
+    }
+}

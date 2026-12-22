@@ -81,26 +81,31 @@ final class SettingsTests: XCTestCase {
         assertShowsSizeAndDelete(in: app)
     }
 
-    /// No model or food database supplies a licence record yet, and remote estimation is off.
+    /// The bundled food database supplies CoFID's record; no model supplies one yet, and remote
+    /// estimation is off.
     @MainActor
-    func testAboutShowsTheLegalLinesTheMethodAndTheStampAndNoUnsuppliedAttribution() {
+    func testAboutShowsTheLegalLinesTheMethodAndTheStampAndOnlyTheSuppliedAttribution() {
         let app = launchFresh()
         app.collectionViews["SettingsPage"].buttons["SettingsRow.about"].tap()
         XCTAssertTrue(app.collectionViews["AboutPage"].waitForExistence(timeout: 5))
 
         // The copy is what is under test here, so the lines are found by their text.
         let texts = app.staticTexts
+        XCTAssertTrue(texts.containing(label: "(CoFID), Food Standards Agency").exists, "the food database's attribution")
+        for source in ["AFCD", "USDA", "Open Food Facts", "Nutrition5k", "Food Recognition", "MetaFood3D", "licence not recorded"] {
+            XCTAssertFalse(texts.containing(label: source).exists, "\(source) was not supplied")
+        }
+        XCTAssertTrue(texts.matching(NSPredicate(format: "label BEGINSWITH %@", "The phone outlines the foods")).firstMatch.exists)
+
+        // The attribution fills the top of the list, and the list makes a row only once it is near the screen.
+        app.collectionViews["AboutPage"].swipeUp()
         XCTAssertTrue(texts["Not a medical device"].exists)
         XCTAssertTrue(texts["All processing is on-device where possible."].exists)
         XCTAssertFalse(texts.containing(label: "Meal photos are sent").exists)
-        XCTAssertTrue(texts.matching(NSPredicate(format: "label BEGINSWITH %@", "The phone outlines the foods")).firstMatch.exists)
         XCTAssertTrue(
             texts.matching(NSPredicate(format: "label MATCHES %@", "Build, [0-9a-f]{7,}(-dirty)?-[0-9]{8}-[0-9]{6}")).firstMatch.exists,
             "the build stamp"
         )
-        for source in ["CoFID", "AFCD", "USDA", "Open Food Facts", "Nutrition5k", "Food Recognition", "MetaFood3D", "licence not recorded"] {
-            XCTAssertFalse(texts.containing(label: source).exists, "\(source) was not supplied")
-        }
     }
 
     @MainActor

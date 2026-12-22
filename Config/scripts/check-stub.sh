@@ -7,6 +7,6 @@ set -euo pipefail
 [[ "$CONFIGURATION" == Release ]] || exit 0
 
 if [[ " ${SWIFT_ACTIVE_COMPILATION_CONDITIONS:-} " == *" MODEL_STUB "* ]]; then
-    echo "error: MODEL_STUB is defined in a Release build; only make debug-stub defines it"
+    echo "error: MODEL_STUB is defined in a Release build; only make debug-stub and make test define it"
     exit 1
 fi

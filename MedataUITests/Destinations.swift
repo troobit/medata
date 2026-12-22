@@ -14,14 +14,14 @@ extension XCUIApplication {
     func expect(_ shown: Shown, after cause: String) {
         switch shown {
         case .capture:
-            XCTAssertTrue(staticTexts["CapturePage"].waitForExistence(timeout: 5), cause)
+            XCTAssertTrue(descendants(matching: .any)["CapturePage"].waitForExistence(timeout: 5), cause)
             XCTAssertFalse(entryPage.exists, cause)
         case .entry(let mode):
             XCTAssertTrue(entryPage(mode).waitForExistence(timeout: 5), "\(cause) shows \(mode)")
-            XCTAssertFalse(staticTexts["CapturePage"].exists, cause)
+            XCTAssertFalse(descendants(matching: .any)["CapturePage"].exists, cause)
         case .graph:
             XCTAssertTrue(descendants(matching: .any)["GraphPage"].waitForExistence(timeout: 5), cause)
-            XCTAssertTrue(staticTexts["CapturePage"].waitForNonExistence(timeout: 5), cause)
+            XCTAssertTrue(descendants(matching: .any)["CapturePage"].waitForNonExistence(timeout: 5), cause)
             XCTAssertFalse(entryPage.exists, cause)
             XCTAssertTrue(tabBars.buttons["Graph"].isSelected, cause)
         }
@@ -45,7 +45,7 @@ extension XCUIApplication {
         switch shown {
         case .capture:
             tapOnceSettled(buttons["CaptureClose"])
-            XCTAssertTrue(staticTexts["CapturePage"].waitForNonExistence(timeout: 5))
+            XCTAssertTrue(descendants(matching: .any)["CapturePage"].waitForNonExistence(timeout: 5))
         case .entry:
             tapOnceSettled(buttons["EntryClose"])
             XCTAssertTrue(entryPage.waitForNonExistence(timeout: 5))

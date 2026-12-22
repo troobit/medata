@@ -53,6 +53,8 @@ struct MedataApp: App {
     /// The three glucose sources and the `cgm` connection choice (glucose design, Sources). Nil
     /// when `storage` is, so no source is started without a database.
     private let sources: GlucoseSources?
+    /// The estimator and the camera the capture page uses (estimation design, Capture surface).
+    private let capture: CaptureServices
     @Environment(\.scenePhase) private var scenePhase
 
     /// Everything is created here, not in a scene, so it exists for background launches.
@@ -85,6 +87,7 @@ struct MedataApp: App {
         let artefacts = ArtefactStore(directory: directory)
         self.artefacts = artefacts
         self.developerMode = developerMode
+        capture = CaptureServices.load(models: AppModels.provider, developerMode: developerMode)
         if let storage, let eventLog {
             deletion = RecordDeletion(storage: storage, log: eventLog, artefacts: artefacts, developerMode: developerMode)
             // Files a deletion could not remove, or did not reach before the app stopped (records 10.9).
@@ -161,7 +164,7 @@ struct MedataApp: App {
                             database: storage.database, log: eventLog, presets: Presets(), dose: dose, schedules: schedules, now: Self.now,
                             product: { InsulinSettingsStore().read().product(for: $0) }
                         ),
-                        deletion: deletion, export: export
+                        deletion: deletion, export: export, capture: capture
                     )
                         .environment(Self.router)
                         .environment(prefill)
