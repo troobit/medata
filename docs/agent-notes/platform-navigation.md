@@ -16,6 +16,7 @@ How `specs/platform/tasks.md` tasks 5–8 fit together, and what is not obvious 
 - `surfaces` is computed from a private `[Presented]` that pairs each surface with its holds-work flag, so removing a surface drops its flag and `setEntryMode` keeps it. `setEntryMode` also rewrites `dismissing` when it names the entry surface: `RootTabs.entryPresented` compares `dismissing` with the current mode, so a stale mode would show the sheet again and leave `dismissing` set after the close.
 - A destination that cannot open yet is kept in `pending`. `didDismiss` removes the surface, then runs `open(pending)` again; that single re-run gives both "deferred until the work-holding surface closes" (6.10) and "close top-down, then open" (6.11).
 - A link to the surface already showing (row 2) leaves `pending` as it is: 6.10's "most recent such link" counts only links to a different destination.
+- `pending` and `holdsWork(_:)` are public for `RootTabs`, which keeps what an in-app open carries in step with them (`dosing-insulin-sheet.md`).
 - `present(pageSheet:)` ignores a name already in `surfaces`; `didDismiss` of a surface not presented changes nothing.
 - The property test (`AppRouterPropertyTests`) uses a SplitMix64 generator and replays from the seed in the failure message. It was checked against three deliberate bugs (no deferral, first link kept instead of the latest, flag not cleared on removal); it caught all three only after the "owed destination and nothing holds work ⇒ the top surface is dismissing" check was added.
 
@@ -23,6 +24,7 @@ How `specs/platform/tasks.md` tasks 5–8 fit together, and what is not obvious 
 
 - `RootTabs` and `PageSheet` keep a local `Bool` per presentation (`showsCapture`, `showsEntry`, the page's own binding) and set it from router state with `onChange`. Binding a presentation straight to router state does not work: `Close` and a swipe set the binding to false, and the router has no "please close" call.
 - `onDismiss`, which runs after the close animation, is the only place `didDismiss` is called. So the next presentation (a pending destination) never starts while one is still closing.
+- `entryDidDismiss` also sets `showsEntry = entryPresented` itself. When an entry mode closes and another was pending, `didDismiss` removes one and adds the other in one step, so `entryPresented` stays true and its `onChange` does not run. Without that line the pending mode is in `surfaces` and no sheet shows. `DosePillTests` covers it.
 - A surface counts as presented while it is in `surfaces` and is not `dismissing`. When `dismissing` names it, the local `Bool` goes false and SwiftUI closes it.
 
 ## The Capture tab (iOS 27, `TabRole.prominent`)

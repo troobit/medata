@@ -14,6 +14,8 @@ struct LogTests {
         (.flag(true), "flag=true"),
         (.flag(false), "flag=false"),
         (.code("healthKit"), "code=healthKit"),
+        (.named("pending", .count(14)), "pending=14"),
+        (.named("schedule", .id(id)), "schedule=6F9619FF-8B86-D011-B42D-00C04FC964FF"),
     ])
     func eachFieldRendersAsKeyEqualsValue(field: LogField, rendered: String) {
         #expect(Log.line("ingest", [field]) == "event=ingest \(rendered)")

@@ -8,7 +8,7 @@ How `specs/glucose/tasks.md` task 19 is built. Package sources: `Sources/Platfor
 - `GlucoseLog` builds every line below. Each writer logs it with `log.info(_:)` through its own `Log(category: "glucose")`, all at `info`: none is emitted more than once a second. `GlucoseIngestor`, `AppleHealthSource`, `LibreLinkUpSource` (which hands it to its fetcher), `LibreLinkUpFetcher`, `SensorSource` and `GlucoseService` take that `Log` as an init parameter; the widget's `GlucoseTimelineBuilder` holds it as a property; `BluetoothSensorLink` makes its own.
 - `Log` takes an optional observer, handed each line and its level as it is logged; the system log gets the line all the same. Tests give a component the `log` of a `LogLines` recorder (`Tests/GlucoseTests/TestSupport.swift`, and a copy in `Tests/LibreLinkUpTests/Support.swift`, since test targets share no code).
 - `GlucoseLog` is in the `LibreLinkUp` module because that is the one module with `Platform` that both the app and the widget extension link; `WidgetShared` may not depend on `Platform`. It is not about LibreLinkUp alone.
-- `LogField` has no labelled count. Counts in one line are told apart by position, in the order below.
+- These lines name no count. Counts in one line are told apart by position, in the order below.
 - Other glucose lines (failures, `sensor_ended`, `refresh_not_scheduled`) are written where they happen through each type's own `Log(category: "glucose")`.
 
 ## The lines

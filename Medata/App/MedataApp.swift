@@ -1,4 +1,5 @@
 import AppIntents
+import Dosing
 import Foundation
 import Glucose
 import LibreLinkUp
@@ -7,6 +8,7 @@ import Navigation
 import Platform
 import Records
 import SwiftUI
+import UserNotifications
 import WidgetKit
 import WidgetShared
 
@@ -33,6 +35,21 @@ struct MedataApp: App {
     /// Current glucose, the glucose settings and the snapshot the widgets read (glucose design,
     /// Glucose service). Nil when `storage` is.
     private let glucose: GlucoseService?
+    /// Reads what every suggested dose is worked out from (dosing design, Loading and showing a
+    /// suggested dose). Nil when `storage` is.
+    private let dose: DoseContextLoader?
+    /// The scheduled doses and their logging (dosing design, Scheduled doses). Nil when `storage` is.
+    private let schedules: ScheduledDoseStore?
+    /// What Home shows for dosing (dosing design, Home). Nil when `storage` is.
+    private let homeDosing: HomeDosing?
+    /// What Insulin settings shows and changes (dosing design, Insulin settings). Nil when `storage` is.
+    private let insulinSettings: InsulinSettingsModel?
+    /// Keeps the notifications the system holds in step with them (dosing design, Reminders). Nil when `storage` is.
+    private let reminders: ReminderScheduler?
+    /// Kept here because the notification centre does not keep it.
+    private let reminderDelegate: ReminderDelegate
+    /// What an in-app open of the entry sheet carries, for the pages that open it and the one that takes it.
+    private let prefill = EntryPrefill()
     /// The three glucose sources and the `cgm` connection choice (glucose design, Sources). Nil
     /// when `storage` is, so no source is started without a database.
     private let sources: GlucoseSources?
@@ -59,7 +76,7 @@ struct MedataApp: App {
         eventLog = storage.map { EventLog(storage: $0) }
         #if DEBUG
         if let storage, let eventLog, let seed = ProcessInfo.processInfo.environment["MEDATA_SEED"] {
-            DebugSeed.run(seed, storage: storage, log: eventLog)
+            DebugSeed.run(seed, storage: storage, log: eventLog, now: Self.now())
         }
         if let storage, ProcessInfo.processInfo.environment["MEDATA_REFUSE_DELETES"] != nil {
             DebugSeed.refuseDeletes(storage)
@@ -73,8 +90,17 @@ struct MedataApp: App {
             // Files a deletion could not remove, or did not reach before the app stopped (records 10.9).
             let sweep = FileSweep(storage: storage, log: eventLog, artefacts: artefacts)
             Task.detached(priority: .utility) { await sweep.run() }
+            // It reads through a store of its own, since the app's announces its changes to it.
+            let reminders = ReminderScheduler(
+                schedules: ScheduledDoseStore(storage: storage, log: eventLog, now: Self.now), centre: Self.notificationCentre
+            )
+            self.reminders = reminders
+            let schedules = ScheduledDoseStore(storage: storage, log: eventLog, now: Self.now, afterChange: { Task { await reminders.refresh() } })
+            self.schedules = schedules
+            insulinSettings = InsulinSettingsModel(schedules: schedules, reminders: reminders)
             let export = ExportArchive(storage: storage, artefacts: artefacts, settings: {
-                Presets().exportSettings() + GlucoseSettings(defaults: .standard).exportSettings()
+                Presets().exportSettings() + GlucoseSettings(defaults: .standard).exportSettings() + InsulinSettingsStore().exportSettings()
+                    + schedules.exportSettings()
             })
             // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
             export.sweep()
@@ -93,11 +119,18 @@ struct MedataApp: App {
                 reloadWidgets: { WidgetCenter.shared.reloadAllTimelines() }
             )
             self.glucose = glucose
+            dose = DoseContextLoader(log: eventLog, sources: DoseSources(glucose: glucose))
+            homeDosing = HomeDosing(schedules: schedules, glucose: glucose)
             sources = Self.startSources(storage: storage, eventLog: eventLog, glucose: glucose, container: container)
         } else {
             deletion = nil
             export = nil
             glucose = nil
+            dose = nil
+            homeDosing = nil
+            insulinSettings = nil
+            schedules = nil
+            reminders = nil
             sources = nil
         }
 
@@ -107,24 +140,42 @@ struct MedataApp: App {
 
         let router = Self.router
         AppDependencyManager.shared.add(dependency: router)
+        // Registered whether or not the database opened: before the first unlock after a restart it
+        // does not, and `Log` then writes nothing and leaves the reminders to come (dosing 12.5).
+        reminderDelegate = ReminderDelegate(actions: ReminderActions(schedules: schedules, reminders: reminders, prefill: prefill, router: router))
+        reminderDelegate.register()
+        // At every launch, one in the background included (dosing 12.6).
+        if let reminders { Task { await reminders.run() } }
+        #if DEBUG
+        if let schedules { DebugSources.adjustIfAsked(schedules, now: Self.now(), prefill: prefill, router: router) }
+        #endif
     }
 
     var body: some Scene {
         WindowGroup {
             Group {
-                if let storage, let eventLog, let deletion, let export, let glucose, let sources {
+                if let storage, let eventLog, let deletion, let export, let glucose, let dose, let homeDosing, let insulinSettings, let schedules, let reminders,
+                    let sources {
                     RootTabs(
-                        entry: EntryServices(database: storage.database, log: eventLog, presets: Presets()), deletion: deletion,
-                        export: export
+                        entry: EntryServices(
+                            database: storage.database, log: eventLog, presets: Presets(), dose: dose, schedules: schedules, now: Self.now,
+                            product: { InsulinSettingsStore().read().product(for: $0) }
+                        ),
+                        deletion: deletion, export: export
                     )
                         .environment(Self.router)
+                        .environment(prefill)
                         .environment(developerMode)
                         .environment(glucose)
+                        .environment(homeDosing)
+                        .environment(insulinSettings)
                         .environment(sources)
                         .onChange(of: scenePhase) { _, phase in
-                            // Every app open reads what each source's schedule allows (glucose design, Schedules).
+                            // Every app open reads what each source's schedule allows (glucose design,
+                            // Schedules), and plans the reminders of the days ahead (dosing 12.6).
                             guard phase == .active else { return }
                             Task { await sources.sceneBecameActive() }
+                            Task { await reminders.refresh() }
                         }
                         .onOpenURL { url in
                             // A link only opens its destination; it writes nothing (6.9). Unknown links are dropped.
@@ -180,6 +231,22 @@ struct MedataApp: App {
             }
         }
         return sources
+    }
+
+    /// The present moment for what is recorded and dosed. A Debug build can be given another to start from.
+    private static let now: @Sendable () -> Date = {
+        #if DEBUG
+        if let now = DebugSources.clockIfAsked() { return now }
+        #endif
+        return { .now }
+    }()
+
+    /// The system's notification centre. A Debug build can be given one that asks for nothing of the user.
+    private static var notificationCentre: any NotificationCentre {
+        #if DEBUG
+        if let centre = DebugSources.notificationsIfAsked() { return centre }
+        #endif
+        return UNUserNotificationCenter.current()
     }
 
     /// `Application Support/Medata/`. A Debug build takes another from `MEDATA_DIRECTORY`, so the

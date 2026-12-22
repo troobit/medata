@@ -1,3 +1,4 @@
+import Dosing
 import Foundation
 import Records
 
@@ -30,6 +31,11 @@ struct EntryTime: Equatable {
 struct InsulinFields: Equatable {
     var units: NumberEntry
     var kind: InsulinKind
+
+    /// The units field on a value the first key replaces (records 2.4), or empty.
+    static func units(_ prefilled: Int?) -> NumberEntry {
+        NumberEntry(decimals: 0, maximum: HandEntry.units.upperBound, prefilled: prefilled)
+    }
 }
 
 /// What the activity form holds.
@@ -46,6 +52,9 @@ final class EntryFormModel<Fields: Equatable> {
     var fields: Fields
     private(set) var time: EntryTime
     let editing: Record?
+    /// The identity a new event is stored with, known before it is written so that what is worked
+    /// out for the form knows the event as this one from the moment it is stored.
+    let newID = UUID()
 
     private var opening: Fields
     private var saved = false
@@ -97,8 +106,20 @@ final class EntryFormModel<Fields: Equatable> {
     @discardableResult
     func save() async throws -> Record {
         let now = services.now()
-        let draft = try makeDraft(fields, time.saved(now: now), now)
+        var draft = try makeDraft(fields, time.saved(now: now), now)
+        if case .event(var event) = draft {
+            event.id = newID
+            draft = .event(event)
+        }
         let written = try await services.write(draft, replacing: editing)
+        saved = true
+        return written
+    }
+
+    /// Writes what the form holds with `write`, for a new record that is more than one row; the time
+    /// is as in `save`.
+    func save<Written>(_ write: @MainActor (Fields, _ time: Date) async throws -> Written) async throws -> Written {
+        let written = try await write(fields, time.saved(now: services.now()))
         saved = true
         return written
     }
@@ -120,6 +141,18 @@ extension EntryFormModel where Fields == CarbohydrateAmount {
                 time: time, now: now
             ))
         }
+    }
+
+    /// What the form's suggested dose is for: the amount and the time it shows. An edited intake
+    /// keeps the offset stored on it; a new one has the device's (dosing 2.2). Its identity keeps
+    /// the intake, once stored, from being counted as other food while the sheet closes.
+    var subject: Subject {
+        guard case .event(let event) = editing else {
+            return Subject(id: newID, time: LocalInstant(time.picked, in: .current), grams: fields.carbs.scaled)
+        }
+        return Subject(
+            id: event.id, time: LocalInstant(time.picked, utcOffsetMinutes: event.zoneOffset), grams: fields.carbs.scaled
+        )
     }
 
     /// The preset this entry would make under `name`; throws where the name or the amounts are
@@ -147,16 +180,16 @@ extension EntryFormModel where Fields == CarbohydrateAmount {
 }
 
 extension EntryFormModel where Fields == InsulinFields {
-    /// The insulin form: filled from the dose being edited, or opening on `openingUnits` where
-    /// dosing gives them (2.4).
-    convenience init(configuration: EntryConfiguration, services: EntryServices, openingUnits: Int? = nil) {
-        var units = openingUnits
+    /// The insulin form: filled from the dose being edited, or empty until `InsulinFormModel` has
+    /// read what it opens with.
+    convenience init(configuration: EntryConfiguration, services: EntryServices) {
+        var units: Int?
         var kind = InsulinKind.bolus
         if case .event(let event) = configuration.editing {
             units = event.value.map { Int($0) }
             kind = event.kind.flatMap(InsulinKind.init(rawValue:)) ?? .bolus
         }
-        let fields = InsulinFields(units: NumberEntry(decimals: 0, maximum: HandEntry.units.upperBound, prefilled: units), kind: kind)
+        let fields = InsulinFields(units: InsulinFields.units(units), kind: kind)
         let product = services.product
         self.init(fields: fields, configuration: configuration, services: services) { fields, time, now in
             guard let units = fields.units.scaled else { throw EntryError.outOfRange }

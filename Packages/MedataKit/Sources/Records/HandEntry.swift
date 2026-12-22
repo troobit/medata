@@ -6,12 +6,12 @@ public enum EntryError: Error, Equatable {
     case outOfRange
 }
 
-public enum InsulinKind: String, CaseIterable, Sendable {
+public enum InsulinKind: String, CaseIterable, Codable, Sendable {
     case bolus, basal
 }
 
 /// The kinds of activity, stored as these strings (records 7.1).
-public enum ActivityKind: String, CaseIterable, Sendable {
+public enum ActivityKind: String, CaseIterable, Codable, CodingKeyRepresentable, Sendable {
     case swim, waterPolo = "water polo", cycle, run, walk, gym, other
 }
 
@@ -181,5 +181,14 @@ extension EventLog {
             arguments: [HandEntry.manual]
         )
         return kind.flatMap(ActivityKind.init(rawValue:)) ?? .walk
+    }
+
+    /// The stored insulin dose of `kind` with the latest time.
+    public func latestDose(of kind: InsulinKind, in db: Database) throws -> Event? {
+        try Row.fetchOne(
+            db,
+            sql: "SELECT * FROM event WHERE type = 'insulin' AND kind = ? ORDER BY time DESC, seq DESC LIMIT 1",
+            arguments: [kind.rawValue]
+        ).map(Event.init(row:))
     }
 }

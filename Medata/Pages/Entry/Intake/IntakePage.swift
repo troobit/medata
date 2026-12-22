@@ -6,7 +6,8 @@ import SwiftUI
 /// opens the editor empty and a swipe deletes.
 struct IntakePage: View {
     private let services: EntryServices
-    private let enterAmount: () -> Void
+    /// Given the time the list shows, or nil where it shows none.
+    private let enterAmount: (Date?) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var model: IntakeModel
@@ -15,7 +16,7 @@ struct IntakePage: View {
     @State private var showsEditor = false
     @State private var edited: Preset?
 
-    init(configuration: EntryConfiguration, services: EntryServices, enterAmount: @escaping () -> Void) {
+    init(configuration: EntryConfiguration, services: EntryServices, enterAmount: @escaping (Date?) -> Void) {
         self.services = services
         self.enterAmount = enterAmount
         _model = State(initialValue: IntakeModel(configuration: configuration, services: services))
@@ -39,7 +40,7 @@ struct IntakePage: View {
                 .disabled(action.isSaving)
             }
             Section {
-                Button("Enter amount", action: enterAmount)
+                Button("Enter amount") { enterAmount(model.showsTime ? model.time.picked : nil) }
                     .accessibilityIdentifier("EnterAmount")
                 if action.failed {
                     Text(SaveButton.failureLine)
@@ -84,7 +85,7 @@ struct IntakePage: View {
     /// a throw leaves the sheet open with `Couldn't save` under the list (6.16).
     private func add(_ preset: Preset) async {
         await action.run {
-            services.afterCarbohydrateSave(try await model.add(preset))
+            await services.afterCarbohydrateSave(try await model.add(preset))
         } feedback: {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         } dismiss: {

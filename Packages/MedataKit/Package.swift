@@ -16,6 +16,7 @@ let package = Package(
         .library(name: "WidgetShared", targets: ["WidgetShared"]),
         .library(name: "LibreLinkUp", targets: ["LibreLinkUp"]),
         .library(name: "Glucose", targets: ["Glucose"]),
+        .library(name: "Dosing", targets: ["Dosing"]),
         .library(name: "MedataKit", targets: ["MedataKit"]),
     ],
     dependencies: [
@@ -35,10 +36,11 @@ let package = Package(
             name: "Glucose",
             dependencies: ["Platform", "Records", "WidgetShared", "LibreLinkUp", .product(name: "GRDB", package: "GRDB.swift")]
         ),
+        .target(name: "Dosing", dependencies: ["Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")]),
         .target(
             name: "MedataKit",
             dependencies: [
-                "Platform", "Records", "Tokens", "Navigation", "Launchers", "WidgetShared", "LibreLinkUp", "Glucose",
+                "Platform", "Records", "Tokens", "Navigation", "Launchers", "WidgetShared", "LibreLinkUp", "Glucose", "Dosing",
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
@@ -50,6 +52,8 @@ let package = Package(
         .testTarget(name: "WidgetSharedTests", dependencies: ["WidgetShared"]),
         .testTarget(name: "LibreLinkUpTests", dependencies: ["LibreLinkUp", "Platform", "WidgetShared", "GateClaimHelper"]),
         .testTarget(name: "GlucoseTests", dependencies: ["Glucose", "MedataKit", "Platform", "Records", "WidgetShared", "LibreLinkUp"]),
+        // The golden files are read from the source folder, where a new version's are written.
+        .testTarget(name: "DosingTests", dependencies: ["Dosing", "MedataKit", "Platform", "Records"], exclude: ["Golden"]),
         .testTarget(name: "MedataKitTests", dependencies: ["MedataKit"]),
     ],
     swiftLanguageModes: [.v6]

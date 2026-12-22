@@ -40,15 +40,15 @@ How `specs/platform/tasks.md` tasks 9–14 are built, and what is not obvious fr
 
 ## Log
 
-- Lines are `event=<event> key=value …`, logged with `privacy: .public` under subsystem `rtob.MeData`. `LogField` renders as `id=`, `count=`, `ms=`, `flag=true|false`, `code=`.
-- The launch line has named keys (`stamp=`, `configuration=`, `model_source=stub|model`, `developer_mode=`), so it has its own method, `Log.launch(stubModels:developerMode:)`, rather than four unlabelled `code=`/`flag=` fields. `LogField` stays the closed five-case set.
+- Lines are `event=<event> key=value …`, logged with `privacy: .public` under subsystem `rtob.MeData`. `LogField` renders as `id=`, `count=`, `ms=`, `flag=true|false`, `code=`; `.named("pending", .count(14))` renders one of them under another key, `pending=14`. The key is a `StaticString`, so no value can be put in it.
+- The launch line has named keys (`stamp=`, `configuration=`, `model_source=stub|model`, `developer_mode=`), so it has its own method, `Log.launch(stubModels:developerMode:)`.
 - `LogLine` is a line as a value, an event and `LogField`s, with `rendered`; `Log.info(_ line:)` writes one. A module that wants its lines tested builds them as `LogLine`s, as glucose does (`glucose-logging.md`).
-- Other specs' task lists name log keys `LogField` cannot produce (dosing: `pending=`, `delivered_removed=`, `action=`, `written=`). Those specs will need a labelled field or their own lines. Glucose puts several counts in one line and tells them apart by position.
+- Glucose puts several counts in one line and tells them apart by position (`glucose-logging.md`); dosing names them.
 
 ## Start-up (`Medata/App/MedataApp.swift`)
 
 - `init` logs the launch line, opens `Storage` with `Schema.all`, and creates the one `EventLog` (nil when `storage` is), `ArtefactStore`, `DeveloperMode` and the `GlucoseService` (`glucose-rules-ingestion.md`), so all exist on a background launch with no scene. If `Storage` throws, `storage` is nil, the error's domain and code are logged as `event=storage_open_failed`, and the window shows only `Medata's data could not be opened.`
-- `Storage` is opened once per process; nothing tries again. A process launched in the background before the first unlock after a restart keeps `storage` nil, and if the user then brings that same process to the foreground, it shows the failure screen until the app is relaunched. No background launch exists yet. The spec that adds the first one (glucose) needs to decide whether to open `Storage` again later.
+- `Storage` is opened once per process; nothing tries again. A process launched in the background before the first unlock after a restart keeps `storage` nil, and if the user then brings that same process to the foreground, it shows the failure screen until the app is relaunched. Glucose's sources and a reminder's `Log` (`dosing-reminders.md`) launch the app in the background; neither opens `Storage` again.
 - In a Debug build `MEDATA_RESET_DEFAULTS` in the launch environment removes the app's `UserDefaults` persistent domain before `DeveloperMode` is made, as on a first launch.
 - In a Debug build `MEDATA_DIRECTORY` in the launch environment replaces the data directory; `StartupTests` sets it to `/dev/null/Medata`, under which nothing can be created.
 - Model source is `stub` when the app is compiled with `MODEL_STUB` (`make debug-stub`).

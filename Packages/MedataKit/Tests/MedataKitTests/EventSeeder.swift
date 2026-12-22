@@ -6,12 +6,17 @@ import Records
 
 /// The database the size tests run against (records design, Testing Strategy): 1,000,000 `cgm`
 /// readings, one a minute back from the present moment, 20,000 other records spread across the
-/// same span, and the calendar month before this one padded to 45,000 readings. It has the app's
-/// schema and nothing else, so the app opens a copy of it on the phone without erasing it.
+/// same span, and the calendar month before this one padded to 45,000 readings. Dosing's rows are on
+/// a share of them. It has the app's schema and nothing else, so the app opens a copy of it on the
+/// phone without erasing it.
 enum EventSeeder {
     static let readings = 1_000_000
     static let events = 20_000
     static let monthReadings = 45_000
+    /// Boluses with a calculation snapshot and a link to a scheduled dose.
+    static let snapshots = 1_000
+    /// Readings with a `noeat` choice.
+    static let dismissals = 1_000
 
     /// Where each run leaves a copy of its database for the checks on the phone (records design,
     /// Testing Strategy): `$TMPDIR/MedataSizeTests/seeded/medata.sqlite`, replaced by the next run.
@@ -36,15 +41,37 @@ enum EventSeeder {
         FileManager.default.temporaryDirectory.appending(path: "MedataSizeTests-\(getpid())", directoryHint: .isDirectory)
     }
 
-    /// No module but Records has tables yet, so `note` and `reading_note` stand for what other
-    /// modules keep about a record: every event has a note and every hundredth reading one. A test
-    /// that deletes adds them to its own copy, after `Storage` has opened it.
+    /// `note` and `reading_note` stand for what the modules with no tables yet will keep about a
+    /// record: every event has a note and every hundredth reading one. A test that deletes adds them
+    /// to its own copy, after `Storage` has opened it.
     static func addDependents(_ db: Database) throws {
         try db.execute(sql: """
             CREATE TABLE note (event TEXT PRIMARY KEY REFERENCES event(id) ON DELETE CASCADE, text TEXT NOT NULL);
             CREATE TABLE reading_note (reading_seq INTEGER PRIMARY KEY REFERENCES reading(seq) ON DELETE CASCADE, text TEXT NOT NULL);
             INSERT INTO note (event, text) SELECT id, 'note' FROM event;
             INSERT INTO reading_note (reading_seq, text) SELECT seq, 'note' FROM reading WHERE seq % 100 = 0;
+            """)
+    }
+
+    /// Dosing's rows. Every fifth dose has a snapshot, which names the four events before it (a
+    /// bolus, an activity, a meal and an intake) and the reading of its minute.
+    private static func addDosing(_ db: Database) throws {
+        try db.execute(sql: """
+            INSERT INTO dose_snapshot (event_id, reading_seq, rule_version, reference_time, suggested_units, working)
+            SELECT id, (SELECT seq FROM reading WHERE kind = 'cgm' AND reading.time <= event.time ORDER BY reading.time DESC LIMIT 1),
+                1, time, value, printf('{"text":"%.*c"}', 1500, 'x')
+            FROM event WHERE type = 'insulin' AND (seq - 3) % \(events / snapshots) = 0;
+
+            INSERT INTO dose_snapshot_name (snapshot_id, event_id)
+            SELECT dose.id, named.id FROM dose_snapshot
+            JOIN event AS dose ON dose.id = dose_snapshot.event_id
+            JOIN event AS named ON named.seq BETWEEN dose.seq - 4 AND dose.seq - 1;
+
+            INSERT INTO insulin_schedule_link (event_id, schedule_id, due)
+            SELECT event_id, '00000000-0000-4000-8000-000000000000', reference_time FROM dose_snapshot;
+
+            INSERT INTO low_dismissal (reading_seq, time)
+            SELECT seq, time FROM reading WHERE seq <= \(readings) AND seq % \(readings / dismissals) = 0;
             """)
     }
 
@@ -89,6 +116,7 @@ enum EventSeeder {
                     CASE i % 4 WHEN 0 THEN '{"plate_g":214}' END
                 FROM n
                 """)
+            try addDosing(db)
         }
         try storage.database.close()
         try keep()

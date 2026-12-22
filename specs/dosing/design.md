@@ -36,7 +36,6 @@ The `Dosing` module of `MedataKit` depends on `Platform` and `Records`, and on G
 public struct DoseSources: Sendable {
     /// Current glucose at an instant, of any age (glucose 8.1). Dosing applies its own 30-minute limit (4.1).
     public var currentGlucose: @Sendable (Database, Date) throws -> GlucoseReading?
-
 }
 ```
 
@@ -62,6 +61,7 @@ Dosing adds no row to the platform's page inventory.
 | `Pages/Settings/Insulin/` | Insulin settings: one list, every value edited in place | section 10, 11.1, 12.2, 12.9, 14.1 |
 | `Pages/DoseWorking/` | The working sheet, presented with `.pageSheet("doseWorking")` | section 7 |
 | `Pages/Home/ScheduledDoseCard.swift`, `Pages/Home/LowLine.swift` | Dosing's two Home elements, placed by the Home page ([glucose 10.5](../glucose/requirements.md#10.5)) | 11.8, 15.2 to 15.5 |
+| `Pages/Entry/InsulinFormModel.swift` | What the insulin form of the entry page opens with, and its save ([records 5.1](../records/requirements.md#5.1)) | section 8, 9.1, 11.6 |
 | `Shared/Components/DosePill.swift` | The suggested dose, listed as shared in [components.md](../platform/visual/components.md) | 6.1, 6.3, 6.4, 6.7 |
 | `Shared/Components/ScheduleQuestion.swift` | The `Is this your 19:30 basal?` alert, attached once to `RootTabs` | 11.10 |
 | `Shared/EntryPrefill.swift` | What an in-app open of the entry sheet carries | 7.12, 11.6, 15.3 |
@@ -97,12 +97,12 @@ func wholeUnits(_ t: Tenths) -> Int
 public enum Band: String, CaseIterable, Codable, Sendable {
     case overnight, breakfast, lunch, dinner            // from 00:00, 06:00, 11:00, 16:00 (2.1)
     public init(_ at: LocalInstant)
-    public static let defaultRatio: [Band: Tenths]     // 10.0, 5.0, 10.0, 10.0 g/U (2.4)
+    public var defaultRatio: Tenths                     // 10.0, 5.0, 10.0, 10.0 g/U (2.4)
 }
 
 public struct LocalInstant: Hashable, Codable, Sendable {
-    public var instant: Date
-    public var utcOffsetMinutes: Int
+    public let instant: Date             // whole milliseconds, as records are stored
+    public let utcOffsetMinutes: Int
 }
 ```
 
@@ -134,7 +134,7 @@ public struct DoseInputs: Equatable, Codable, Sendable {
     public var activities: [Activity]          // id, kind, LocalInstant
 }
 public struct Subject: Equatable, Codable, Sendable {
-    public var id: UUID?                       // nil until the meal or intake is stored
+    public var id: UUID?                       // leaves it out of the other meals and intakes
     public var time: LocalInstant
     public var grams: Int?                     // nil: the total is absent
 }
@@ -154,11 +154,11 @@ public enum DoseCalculator {
 | 0 | Returns nil where the subject's grams are absent. | 1.3 |
 | 1 | Meal coverage from the subject's grams and the ratio of `Band(subject.time)`; a ratio the user has not set is the band's default and is flagged. None for a correction. | 2.2 to 2.4, 7.2 |
 | 2 | Glucose correction from `glucose` where `0 ≤ reference − reading.time ≤ 30 min`, the target, and the sensitivity of `Band(reference)`. Each of the three that is missing is recorded as an absent input and the term is 0. | 4.1 to 4.4, 1.4, 7.6 |
-| 3 | The greatest reduction among the kinds of the activities timed from `reference − lookback` to `reference`, both ends included; the activities whose kind has that percentage are kept. The term is that percentage of the base (Arithmetic), once. | 3.1 to 3.4, 7.4 |
+| 3 | The greatest reduction among the kinds of the activities timed from `reference − lookback` to `reference`, both ends included; the activities whose kind has that percentage are kept, and none where it is 0. The term is that percentage of the base (Arithmetic), once. | 3.1 to 3.4, 7.4 |
 | 4 | Insulin remaining over every bolus with `0 ≤ reference − time < 360 min`. | 5.3, 5.4 |
 | 5 | Assumed intakes. Where the usual meal is set, for each bolus of step 4 whose local time of day (its own stored offset) is in the window, with no carbohydrate event within 45 minutes either side and not within 45 minutes of the subject's time: one assumed intake of the usual meal's grams at that bolus's time. | 5.5, 14.2 to 14.5 |
-| 6 | Carbohydrate not yet covered over every carbohydrate event other than the subject (by identity), and every assumed intake, with grams present and `0 ≤ reference − time < 360 min`. Each one's need is steps 1 and 3 run with its own time as the reference instant. | 5.4, 5.6 |
-| 7 | `no bolus recorded` entries: each stored event of step 6 with grams above 0 that has no bolus within 45 minutes either side. | 7.11 |
+| 6 | Carbohydrate not yet covered over every carbohydrate event other than the subject (by identity), and every assumed intake, with grams above 0 and `0 ≤ reference − time < 360 min`. Each one's need is steps 1 and 3 run with its own time as the reference instant. | 5.4, 5.6 |
+| 7 | `no bolus recorded` entries: each stored event of step 6 that has no bolus within 45 minutes either side. | 7.11 |
 | 8 | `sum` = coverage − reduction + correction − remaining + uncovered, in tenths. `result = max(sum, 0)`, `removed = result − sum`, `suggested = wholeUnits(result)`. Nothing is limited before this step. | 1.2, 5.6, 7.5, 7.8 |
 
 All intervals of 45 minutes are closed at both ends. An assumed intake exists only inside one call: nothing is written, it adds nothing to meal coverage, and a meal or intake stored later within 45 minutes of the bolus removes it at the next call (14.3, 14.5).
@@ -191,7 +191,7 @@ public struct UncoveredItem: Equatable, Codable, Sendable {
 public enum AbsentInput: String, Codable, Sendable { case target, sensitivity, reading }
 ```
 
-`DoseWorking` is the only output. The pill shows `suggested`; the working sheet renders it; the snapshot stores it. Because the five `units` fields are the values that were added, the lines always sum to `result` (7.1).
+The types of the terms and their items are nested in `DoseWorking`. It is the only output. The pill shows `suggested`; the working sheet renders it; the snapshot stores it. Because the five `units` fields are the values that were added, the lines always sum to `result` (7.1).
 
 The worked table of [requirements section 1](requirements.md#1.1) is a test case, with this fixture: reference 07:30, in the breakfast band; subject 60 g at the reference; ratios unset, so breakfast is 5.0 g/U and overnight 10.0 g/U; breakfast sensitivity 2.5; target 6.0; a `cgm` reading of 9.5 at 07:25; run set to 10 per cent, and one run that ended at 06:30; one 20 g intake at 05:30, in the overnight band; one 4 U bolus at 05:30. The run ended after the intake, so the intake's own reduction is 0 and it needed 2.0 U.
 
@@ -209,11 +209,13 @@ The worked table of [requirements section 1](requirements.md#1.1) is a test case
 
 ```swift
 public struct DoseContextLoader: Sendable {
-    public init(sources: DoseSources)
-    /// Everything `DoseInputs` holds except the subject, read in one transaction.
-    public func load(_ db: Database, reference: LocalInstant) throws -> DoseContext
+    public init(log: EventLog, sources: DoseSources, settings: InsulinSettingsStore = InsulinSettingsStore())
+    /// Everything `DoseInputs` holds except the subject, which is nil, read in one transaction.
+    public func load(_ db: Database, reference: LocalInstant) throws -> DoseInputs
 }
 ```
+
+The app makes one loader at launch and every reader of a dose shares it.
 
 | Loaded | Window around the reference instant |
 | --- | --- |
@@ -228,59 +230,63 @@ The windows are bounded, so the read does not grow with the number of events sto
 ```swift
 @MainActor @Observable public final class SuggestedDoseModel {
     public enum Reference { case present, at(LocalInstant) }    // present: review and new entry; at: meal detail and an edited intake
-    public init(storage: Storage, sources: DoseSources, reference: Reference)
+    public init(database: any DatabaseReader, loader: DoseContextLoader, reference: Reference)   // and the clock, zone and sleep, for tests
     public var subject: Subject?                 // set by the page as its total or time changes
     public private(set) var working: DoseWorking?
     public private(set) var given: Int?          // meal detail only (6.5)
+    public func observe() async                  // run by the page while it shows the pill
 }
 ```
 
-- **Live (6.6, 1.7).** The model holds a `ValueObservation` over `load` and listens to `InsulinSettingsStore.changes()`. `working` is recalculated when either delivers (a record or a setting changed), when `subject` is set (no database read; the pure function runs on the held context), and, for `.present`, at each minute so the curve advances. It writes nothing.
+- **Live (6.6, 1.7).** While `observe` runs, the model holds a `ValueObservation` over `load` and listens to `InsulinSettingsStore.changes()`. `working` is recalculated when either delivers (a record or a setting changed), when `subject` is set (no database read; the pure function runs on what was last read), and, for `.present`, at the start of each minute so the curve advances. A changed setting and a new minute start the observation again rather than reading beside it, so the newest read is always the last to arrive. It writes nothing.
+- **A new entry's identity.** The amount form decides the identity its intake will be stored with before it is written and gives it to the subject. The stored intake reaches the observation before the sheet has closed, and would otherwise be counted as another meal.
 - **Reference (Q20, Q24).** With `.present` the reference is the moment of calculation in the device's zone, while the subject keeps the time its form shows, so a backdated entry takes its ratio from the entered time. With `.at` the reference is the record's time with its stored offset.
 - **Given (6.5).** `given` is the sum of the loaded boluses within 45 minutes either side of the reference, or nil with none.
 - **No dose (6.2).** A nil `working` draws no pill.
 
-`DosePill(units:tier:onTap:)` is a small glass-prominent button holding the `syringe` symbol and `N U`, tinted with the tier's confidence token or neutral with none (6.3, 6.4). The four surfaces of 6.1 place it; meal detail adds `suggested` and `given N U` beside it. Its tap presents the working sheet with the `DoseWorking` it is showing and writes nothing (6.7).
+`DosePill(units:tier:onTap:)` is a small glass-prominent button holding the `syringe` symbol and `N U`, tinted with the tier's confidence token or neutral with none (6.3, 6.4). `ConfidenceTier` is the app target's: a tier's name with its token. On the amount form the pill is beside the carbohydrate field; the preset editor, which shares that form, passes no dose and shows none. The four surfaces of 6.1 place it; meal detail adds `suggested` and `given N U` beside it. Its tap presents the working sheet with the `DoseWorking` it is showing and writes nothing (6.7).
 
 ### Working sheet
 
-`WorkingLines.make(_ working: DoseWorking, zone: TimeZone, tier: Tier?, markers: [String]) -> [WorkingLine]` is pure; times are formatted in `en_IE` in the device's current zone. Strings the requirements fix are used verbatim.
+`WorkingLines.make(_ working: DoseWorking, zone: TimeZone, tier: String?, markers: [String]) -> [WorkingLine]` is pure; `tier` is the tier's name; times are formatted in `en_IE` in the device's current zone. Strings the requirements fix are used verbatim.
 
 | Line | Shown | Content | Criteria |
 | --- | --- | --- | --- |
 | Meal coverage | there is a subject | grams, band, ratio, `default` where flagged, units | 7.1, 7.2 |
-| Activity reduction | units not 0 | percentage, the kind and time of each kept activity, units | 7.4 |
+| Activity reduction | units not 0 | percentage, the kind and time of each kept activity, with the date of one that ended on another day, units | 7.4 |
 | Glucose correction | units not 0 | reading, its time and provenance, target, band, sensitivity, units | 7.3 |
 | Absent inputs | one each | `no target`, `no sensitivity`, `no reading in 30 min` | 7.6 |
 | Insulin remaining | units not 0 | units, then one sub-line per bolus: units, time, fraction to three places | 7.13 |
-| Carbohydrate not yet covered | units not 0 | units, then one sub-line per item: grams, ratio, any reduction, fraction; an assumed item reads `assumed usual meal 40 g · 6 U at 07:40` | 7.13, 7.10 |
+| Carbohydrate not yet covered | units not 0 | units, then one sub-line per item: grams, ratio, any reduction, fraction; an assumed item's grams read `assumed usual meal 40 g · 6 U at 07:40` | 7.13, 7.10 |
 | No bolus | one per `unbolused` entry | `no bolus recorded for 60 g at 13:05`; a button | 7.11, 7.12 |
-| Removed | `removed` above 0 | the amount removed | 7.5 |
-| Result | always | the terms with their signs, the result, the rounding: `12.0 − 1.4 = 10.6 → 11 U`, uncapped | 7.1, 7.8 |
+| Removed | `removed` above 0 | the amount removed, as a term that raises the sum to 0 | 7.5 |
+| Result | always | the terms with their signs, the result, the rounding: `12.0 − 1.4 = 10.6 → 11 U`, uncapped. The amount removed is one of the terms (`2.0 − 5.0 + 3.0 = 0.0 → 0 U`); with no second term the line is `3.5 → 4 U` | 7.1, 7.8 |
 | Tier and markers | the page passed them | the tier's name and the meal's markers | 7.7 |
 
-The sheet has no other text (7.9). Tapping a `no bolus recorded` line sets `EntryPrefill.insulin = .unbolused(id, time)` and calls `router.open(.entry(.insulin))` (7.12).
+The sheet has no other text (7.9). Tapping a `no bolus recorded` line sets `EntryPrefill.insulin = .unbolused(id, time)`, calls `router.open(.entry(.insulin))` and closes the sheet (7.12). Where the form beneath holds a typed amount the router keeps it, and the insulin mode opens when that form closes ([platform 6.10](../platform/requirements.md#6.10), Q47).
 
 ### Insulin sheet
 
 The insulin form is the Entry page's ([records 5.1](../records/requirements.md#5.1)); dosing supplies what it opens with and the write behind its save.
 
 ```swift
-public struct InsulinSheetContext: Sendable {
-    public var adjust: Occurrence?               // opened by Adjust
+public struct InsulinSheetContext: Equatable, Sendable {
+    public var adjust: ScheduledDose?            // the dose Adjust was chosen for
     public var line: DoseWorking?                // the unbolused subject's working, its own time as reference
     public var carbohydrate: DoseWorking?        // nil unless 8.3 holds
     public var correction: DoseWorking?
     public var lastUnits: [InsulinKind: Int]     // the stored dose with the latest time, per kind
     public var initialKind: InsulinKind          // bolus, or the schedule's kind (8.1)
-    public func opening(for kind: InsulinKind, markers: [String]) -> Opening
+    public func opening(for kind: InsulinKind, markers: [String], zone: TimeZone) -> Opening
 }
 public struct Opening: Equatable, Sendable {
     public var units: Int
     public var sourceLine: String
     public var working: DoseWorking?             // present for rows 2, 3 and 4: what a save snapshots
 }
-public func loadInsulinSheetContext(_ db: Database, loader: DoseContextLoader, prefill: InsulinPrefill?, now: LocalInstant) throws -> InsulinSheetContext
+public func loadInsulinSheetContext(
+    _ db: Database, loader: DoseContextLoader, schedules: ScheduledDoseStore, prefill: InsulinPrefill?, now: LocalInstant
+) throws -> InsulinSheetContext
 ```
 
 The context is loaded once, as the sheet opens (Q7). `carbohydrate` is set only where the stored meal or intake with the latest time is timed from 45 minutes before `now` to `now`, no bolus is timed after it, and its working with `now` as reference suggests 1 U or more (8.3). `opening` is the table of [section 8](requirements.md#8.2) as a pure function, first row that applies:
@@ -290,26 +296,27 @@ The context is loaded once, as the sheet opens (Q7). `carbohydrate` is set only 
 | 1 | `adjust` is set and `kind` is its schedule's | the schedule's | `scheduled basal` / `scheduled bolus` |
 | 2 | `kind` is bolus and `line.suggested ≥ 1` | `min(suggested, 60)` | `for 60 g at 13:05` |
 | 3 | `kind` is bolus and `carbohydrate` is set | `min(suggested, 60)` | `from 60 g at 5 g/U`, then the markers |
-| 4 | `kind` is bolus and `correction.suggested ≥ 1` | `min(suggested, 60)` | `correction from 12.4` |
+| 4 | `kind` is bolus and `correction.suggested ≥ 1` | `min(suggested, 60)` | `correction from 12.4`; `correction` where an input of the correction is absent (Q50) |
 | 5 | `lastUnits[kind]` exists | that | `last bolus` / `last basal` |
 | 6 | otherwise | 5 | `U` |
 
-- **Kind switch (8.4).** The form calls `opening(for:)` again on a switch of kind until the user changes the value; from then it shows `U`, keeps the value and holds no `Opening.working`.
+- **Kind switch (8.4).** The form calls `opening(for:)` again on a switch of kind until the user changes the value; from then it shows `U` and keeps the value. It still holds the last opening chosen, so a bolus is stored with the calculation the sheet offered, whatever units are saved (9.1).
 - **Edit (8.5, 9.5).** A stored dose opens with no context and no source line, and is saved by Records' own edit; nothing in Dosing runs.
 - **Correction pill (6.1).** While the form is a new dose, the kind is bolus, `carbohydrate` is nil and `correction` has no absent input, the form shows a `DosePill` fed by a `SuggestedDoseModel` with no subject and `.present`.
 - **Opening by itself (8.6).** After `Record`, the amount form's save or a preset tap succeeds, the page calls `shouldOfferBolus(_ db:, loader:, subject: UUID, now:) -> Bool`, true where the subject is timed from 45 minutes before `now` to `now` and its working suggests 1 U or more. On true it clears its held-work flag and calls `router.open(.entry(.insulin))`, which the router runs as the surface closes. An edit of a stored intake does not call it. Dismissing the sheet writes nothing.
 
 ```swift
-public struct EntryPrefill { public var time: Date?; public var insulin: InsulinPrefill? }
-public enum InsulinPrefill: Sendable { case adjust(Occurrence), unbolused(subject: UUID, time: Date) }
+@Observable final class EntryPrefill { var time: Date?; var insulin: InsulinPrefill? }     // app target
+public enum InsulinPrefill: Equatable, Sendable { case adjust(Occurrence), unbolused(subject: UUID, time: Date) }
 ```
 
-`EntryPrefill` is one observable holder in the app target. A caller sets it and then calls `router.open`; the Entry page takes it as it appears, or as it changes while the insulin form is already showing, and clears it.
+`EntryPrefill` is one observable holder, in the environment. A caller sets it and then calls `router.open` (`EntryPrefill.open(_:through:)` does both for the insulin mode). `RootTabs` takes and clears it as the entry sheet is about to show, or as it changes while the insulin form is showing with nothing typed, and gives it to the page in `EntryConfiguration`, where only the mode it was set for reads it. Over an insulin form that holds typed input it waits for that form to close. A later link that replaces the waiting open clears it ([platform 6.10](../platform/requirements.md#6.10)).
 
 ### Saving a new insulin dose
 
 ```swift
 public struct InsulinDoseSaver: Sendable {
+    public init(schedules: ScheduledDoseStore)            // its database, event log, settings and clock are the saver's
     public func save(_ dose: NewInsulinDose, opening: Opening?, adjust: Occurrence?) async throws -> SaveOutcome
 }
 public enum SaveOutcome: Sendable { case saved, logged(Occurrence), ask(ScheduleQuestion) }
@@ -324,7 +331,7 @@ The Entry page's `SaveButton` calls `save` for every new insulin dose. It is one
 | 3 | Where `adjust` is set and still outstanding, log it: link row and `logged_through`. | 11.6 |
 | 4 | Otherwise run `ScheduleMatcher`. A match under 11.9 is logged in this transaction; a candidate under 11.10 is returned as `.ask` and nothing is written for it. | 11.9, 11.10 |
 
-A throw rolls the whole transaction back, so the occurrence stays outstanding and `SaveButton` shows `Couldn't save` (11.7). `InsulinDoseSaver` and `ScheduledDoseStore` each take an `afterChange` closure, which the app sets to `ReminderScheduler.refresh`, so the reminders are refreshed after a successful save.
+A throw rolls the whole transaction back, so the occurrence stays outstanding and `SaveButton` shows `Couldn't save` (11.7). `ScheduledDoseStore` takes an `afterChange` closure, which the app sets to `ReminderScheduler.refresh`; the saver calls the same one, so the reminders are refreshed after a successful save.
 
 ### Scheduled doses
 
@@ -361,32 +368,34 @@ There is no occurrence table. An occurrence is a schedule and a due instant, and
 | Deleting or editing the logged dose changes nothing | The link row goes by cascade; `loggedThrough` is on the schedule | 11.11, 13.1, 13.2 |
 | Ended without a log writes nothing | Nothing is stored per occurrence | 11.4 |
 | Follows the local clock through a zone change | `zone` is read at each call | Q33 |
+| Due once a day when the clock changes | A time the clock skips is due as the clock passes it; one it repeats is due at the first | 11.3, Q49 |
 
 ```swift
 public struct ScheduledDoseStore: Sendable {
     public func all() -> [ScheduledDose]                 // UserDefaults key `dosing.schedules`, one JSON array
+    public func all(in db: Database) throws -> [ScheduledDose]  // `loggedThrough` raised to the latest due instant a link row holds
     public func add(_ s: ScheduledDose) throws           // throws at four (11.1)
     public func update(_ s: ScheduledDose) throws        // sets effectiveFrom when isOn becomes true or minuteOfDay changes
-    public func delete(_ id: UUID) throws
+    public func delete(_ id: UUID)
     /// Writes one insulin event timed at `at` and logs the occurrence, or does nothing where it is not outstanding.
     public func log(_ occurrence: Occurrence, at: Date) throws -> Bool
     public func confirm(_ question: ScheduleQuestion) throws    // `Yes` to 11.10
 }
 ```
 
-`log` is one transaction: check `outstanding`, insert the insulin event (`HandEntry.insulin`, `EventLog.insert`) with the schedule's units and kind as they stand, the product name for the kind and the instant passed in, then the link row holding the schedule and the due instant (11.5). A throw leaves both undone (11.7). After the commit it writes `loggedThrough` to the schedule. An occurrence counts as logged when `loggedThrough` reaches its due instant or a link row holds that due instant, so an app that stopped between the two writes shows no card for a dose already logged. The due instant is read by nothing in `DoseCalculator`.
+`log` is one transaction: check `outstanding`, insert the insulin event (`HandEntry.insulin`, `EventLog.insert`) with the schedule's units and kind as they stand, the product name for the kind and the instant passed in, then the link row holding the schedule and the due instant (11.5). A throw leaves both undone (11.7). After the commit it writes `loggedThrough` to the schedule. An occurrence counts as logged when `loggedThrough` reaches its due instant or a link row holds that due instant, so an app that stopped between the two writes shows no card for a dose already logged. `all(in:)` folds the link rows in; `log`, `InsulinDoseSaver`, `HomeDosing` and `ReminderScheduler` read the schedules through it, and the settings page through `all()`. The due instant is read by nothing in `DoseCalculator`.
 
 `ScheduleMatcher.match(dose:schedules:now:zone:) -> Match` is pure. For each schedule that is on and of the dose's kind it considers the outstanding occurrence and the next one due and not yet logged:
 
 | Result | Condition | Criteria |
 | --- | --- | --- |
-| `.log(occurrence)` | `dose.time ≥ due − 60 min`; among several schedules, the due instant nearest the dose's time | 11.9 |
-| `.ask(question)` | no `.log`, and `due − 6 h ≤ dose.time < due − 60 min` for a next due instant; among several, the nearest | 11.10 |
+| `.log(occurrence)` | `dose.time ≥ due − 60 min`; among several schedules, the due instant nearest the dose's time; of two as near, the earlier due, then the lower schedule identity | 11.9 |
+| `.ask(question)` | no `.log`, and `due − 6 h ≤ dose.time < due − 60 min` for either occurrence (Q48); among several, the nearest, by the same order | 11.10 |
 | `.none` | otherwise | |
 
-`ScheduleQuestion` holds the occurrence, the dose's identity and the text `Is this your 19:30 basal?`. The alert on `RootTabs` shows it with `Yes` and `No`; `Yes` calls `confirm`, which writes the link and `loggedThrough` where the dose still exists and has no link (11.11). `No` and an unanswered question write nothing; the question is held in memory only.
+`ScheduleQuestion` holds the occurrence, the dose's identity and the text `Is this your 19:30 basal?`. The alert on `RootTabs` shows it with `Yes` and `No`, once no cover or sheet is up; `Yes` calls `confirm`, which writes the link and `loggedThrough` where the dose still exists and has no link (11.11). `No` and an unanswered question write nothing; the question is held in memory only.
 
-`HomeDosing` (`@MainActor @Observable`) observes the schedules and the latest dose of each kind, re-evaluates at each minute and at the next due instant, and publishes `cards: [ScheduledDoseCard]`, earliest due first (11.8). A card holds the occurrence, units, kind, due time and `hoursSinceLast`: whole hours, rounded down, since the latest dose of that kind, nil where there is none within 72 hours. The card's `Log 15 U basal` control is a `SaveButton` over `log(occurrence, at: now)`; `Adjust` sets `EntryPrefill.insulin = .adjust(occurrence)` and opens the insulin sheet; the third control selects the Settings tab and shows Insulin settings.
+`HomeDosing` (`@MainActor @Observable`) follows the records and the schedules while Home shows (`observe`), works out again at each change of either and at the start of each minute, which is when a dose comes due, and publishes `cards: [HomeDosing.Card]`, earliest due first (11.8), and the lines of [Lows](#lows). A card holds the occurrence, units, kind and `hoursSinceLast`: whole hours, rounded down, since the latest dose of that kind, nil where there is none within 72 hours. `ScheduledDoseCard` draws one: its `Log 15 U basal` control is a `SaveButton` over `log(occurrence)`, which logs at the instant it is chosen; `Adjust` sets `EntryPrefill.insulin = .adjust(occurrence)` and opens the insulin sheet; the third control selects the Settings tab and shows Insulin settings. `RootTabs` keeps the Settings tab's navigation path for that.
 
 ### Reminders
 
@@ -402,11 +411,26 @@ public struct PlannedReminder: Equatable, Sendable {
     public var schedule: UUID, dueDay: String
 }
 public protocol NotificationCentre: Sendable { /* the calls of UNUserNotificationCenter this design uses */ }
-public struct ReminderScheduler: Sendable {
+public actor ReminderScheduler {
+    public init(schedules: ScheduledDoseStore, centre: any NotificationCentre)
+    public func run() async              // refresh, then again after each `InsulinSettingsStore.changes()`
     public func refresh() async          // plan, then make pending and delivered match it
-    public func requestPermissionIfUndetermined() async -> PermissionState
+    public func permission() async -> PermissionState                          // asks for nothing
+    public func requestPermissionIfUndetermined() async -> PermissionState     // refreshes after the answer
+}
+public struct ReminderResponse: Equatable, Sendable {       // read from the action and the notification's request
+    public enum Action: String, Sendable { case log, adjust, open }
+    public let action: Action, schedule: UUID, dueDay: String
+    public static var category: UNNotificationCategory
+}
+public struct ReminderActions: Sendable {
+    public init(schedules: ScheduledDoseStore?, reminders: ReminderScheduler?,       // nil where the database could not be opened
+                adjust: @escaping @MainActor @Sendable (Occurrence?) -> Void, openHome: @escaping @MainActor @Sendable () -> Void)
+    public func handle(_ response: ReminderResponse) async
 }
 ```
+
+Refreshes run one after another, and each reads the schedules as it starts, so the last to run has seen every change. The scheduler reads through a `ScheduledDoseStore` of its own; the app's store has the `afterChange` that calls it.
 
 | Rule | Mechanism | Criteria |
 | --- | --- | --- |
@@ -414,19 +438,20 @@ public struct ReminderScheduler: Sendable {
 | Which reminders | For `k` in `0…repeats`: `due + k × interval`, kept only where it is after `now` and before the schedule's next due instant | 12.1, 12.2, 11.4 |
 | The system's limit | The plan is sorted by fire time and cut to the first 64. Each schedule has at most `repeats + 1` reminders in any 24 hours, so the cut never shortens the `days` of 12.6 | 12.6 |
 | Trigger | `UNCalendarNotificationTrigger` on the date components, not repeating, so each fires on the device's local clock with the app not running | 11.3, 12.6 |
-| Content | Title only (`15 U basal`), default sound, category `scheduledDose`, `userInfo` with the schedule and the due day. No body, badge, subtitle or interruption level | 12.1, 12.7 |
-| Refresh | Pending requests not in the plan are removed and missing ones added. Delivered notifications whose occurrence is not outstanding are removed | 12.3 |
+| Content | Title only (`15 U basal`), default sound, category `scheduledDose`, `userInfo` with the schedule and the due day. Interruption level time-sensitive, which the entitlement `com.apple.developer.usernotifications.time-sensitive` in `Config/Medata.entitlements` allows. No body, badge or subtitle | 12.1, 12.7 |
+| Refresh | Pending requests not in the plan are removed and missing ones added; one that holds another title or time under the same identifier is replaced. Delivered notifications whose occurrence is not outstanding are removed | 12.3 |
+| With the app open | The delegate's `willPresent` shows the reminder as at any other time | 12.1 |
 | When | At every launch, foreground or background; on entering the foreground; after any change to a schedule, the interval or the repeat count; after any log | 12.3, 12.6 |
 | Logged early | Its occurrence is not in the plan, so nothing is delivered | 12.1 |
 
 Dosing is the only user of local notifications, so the whole of the system's 64 is its own.
 
-`MedataApp.init` registers the category and sets the notification delegate, so both exist for a background launch. `ReminderActions.handle(_ response:)` resolves the occurrence from the schedule and the due day in the current zone:
+`MedataApp.init` registers the category and sets the notification delegate, `ReminderDelegate`, so both exist for a background launch. `ReminderActions.handle(_:)` resolves the occurrence from the schedule and the due day in the current zone:
 
 | Response | Behaviour | Criteria |
 | --- | --- | --- |
 | `Log` (no foreground option) | `ScheduledDoseStore.log(occurrence, at: now)` in the background launch, then `refresh`. Where the occurrence is not the outstanding one, nothing is written. On a throw nothing is refreshed, so the pending reminders stand | 12.4, 12.5, 11.5 |
-| `Adjust` (foreground option) | Sets `EntryPrefill.insulin = .adjust(occurrence)` and calls `router.open(.entry(.insulin))`, deferred as [platform 6.10](../platform/requirements.md#6.10) says | 12.4, 11.6 |
+| `Adjust` (foreground option) | Sets `EntryPrefill.insulin = .adjust(occurrence)` and calls `router.open(.entry(.insulin))`, deferred as [platform 6.10](../platform/requirements.md#6.10) says. Where the scheduled dose is no longer stored, the sheet opens with no prefill | 12.4, 11.6 |
 | The notification itself | `router.select(.home)` | 12.4 |
 
 Permission is requested by `requestPermissionIfUndetermined` when a scheduled dose is switched on while the state is undetermined (12.8). Insulin settings shows the platform's `PermissionNotice` beside the scheduled doses while the state is denied; schedules, cards and logging do not read the permission (12.9).
@@ -437,7 +462,9 @@ Permission is requested by `requestPermissionIfUndetermined` when a scheduled do
 public struct InsulinSettingsStore: Sendable {
     public func read() -> InsulinSettings                 // UserDefaults key `dosing.settings`, one JSON value
     public func changes() -> AsyncStream<Void>
-    public func set<V: RangedSetting>(_ keyPath: WritableKeyPath<InsulinSettings, V>, to value: V.Raw) throws
+    public func set<V: RangedSetting>(_ setting: WritableKeyPath<InsulinSettings, V>, to value: V.RawValue) throws
+    public func set<V: RangedSetting>(_ setting: WritableKeyPath<InsulinSettings, V?>, to value: V.RawValue?) throws   // nil clears
+    public func clearUsualMeal()
 }
 ```
 
@@ -455,7 +482,7 @@ Each setting is a small type with a failable initialiser that holds its range; `
 | Reminder interval | 5 to 240 minutes in steps of 5 | 30 | 12.2 |
 | Repeat count | 0 to 12 | 4 | 12.2 |
 
-The page (10.1) is one list in that order with the scheduled doses after the usual meal. A ratio row shows the band's name and hours, the ratio, and `= N U per 10 g` from `roundedQuotient(1000, ratio.raw)` in tenths (10.3). A scheduled dose row edits its time, units, kind and switch in place; `Add` is disabled at four (11.1).
+The page (10.1) is one list in that order with the scheduled doses after the usual meal. A ratio row shows the band's name and hours, the ratio, and `= N U per 10 g` from `roundedQuotient(1000, ratio.raw)` in tenths (10.3). A number or a name is stored as its editing ends, and the row then shows what is stored; an emptied field clears the target or a sensitivity and leaves any other setting as it was. A scheduled dose row edits its time, units, kind and switch in place; a new dose is off, and `Add` is disabled at four (11.1). `InsulinSettingsModel` holds what the page shows. It reads the permission to notify as the page opens and each time the app becomes active, and requests it only as a dose is switched on (12.8, 12.9).
 
 ### Lows
 
@@ -471,7 +498,7 @@ public struct UnansweredLow: Equatable, Sendable {
 }
 ```
 
-`HomeDosing` loads the glucose readings below `lowerBound` from 25 hours before `now`, the meals and intakes of the same period and the `noeat` rows, and calls `find`:
+`HomeDosing` loads the glucose readings from 25 hours before `now`, the meals and intakes of the same period and the `noeat` rows, keeps the readings below `lowerBound` and calls `find`. `MedataKit` sets `lowerBound` from glucose's target range and after each change to it.
 
 | Step | Rule | Criteria |
 | --- | --- | --- |
@@ -480,7 +507,7 @@ public struct UnansweredLow: Equatable, Sendable {
 | Dismissed | A `noeat` time from the low's time to its last reading | 15.4 |
 | Shown | Unanswered, not dismissed, and `now` from 30 minutes to 24 hours after the low's time; latest first | 15.2 |
 
-`entryTime` is the low's time; it is the one place that default is set. The line shows `low at 04:10 · add what you had` and a `noeat` button, and makes no sound, haptic or notification (15.5). Tapping the line sets `EntryPrefill.time = entryTime` and calls `router.open(.entry(.intake))` (15.3). `noeat` inserts one `low_dismissal` row. The line follows the observation, so it goes when the low is answered or its readings are deleted (15.6).
+`entryTime` is the low's time; it is the one place that default is set. The line shows `low at 04:10 · add what you had` and a `noeat` button, and makes no sound, haptic or notification (15.5). Tapping the line sets `EntryPrefill.time = entryTime` and calls `router.open(.entry(.intake))` (15.3). `Enter amount` hands the amount form the time the preset list shows, so one the user changed there is kept. `noeat` inserts one `low_dismissal` row. The line follows the observation, so it goes when the low is answered or its readings are deleted (15.6).
 
 ## Data Models
 
@@ -540,13 +567,24 @@ Dosing supplies both to the export as `ExportSetting` rows. It keeps nothing in 
 | A fifth scheduled dose | `add` throws; the page's `Add` is disabled at four. |
 | `InsulinDoseSaver.save` throws | The transaction is rolled back: no event, snapshot or link, and the occurrence stays outstanding. `SaveButton` keeps the sheet open with its values (11.7). |
 | `log` throws from the Home card | As above; the card stays. |
-| `log` throws from a notification, including `Storage.init` failing before first unlock | Nothing is written and the reminders are not refreshed, so the rest are delivered (12.5). |
+| `log` throws from a notification, including `Storage.init` failing before first unlock | Nothing is written and the reminders are not refreshed, so the rest are delivered (12.5). A throw is logged in the `code=` of `event=reminder_action`. |
+| The read of the schedules throws in a refresh | The notifications stay as they are; logged as `event=reminder_read_failed`. |
 | A snapshot names a record deleted while the sheet was open | The dose is saved with no snapshot. |
 | `Log` on a notification whose occurrence has ended | Nothing is written (11.5); the next refresh removes the notification. |
 | The dose-context read throws | `working` becomes nil and no pill is drawn; `Log(category: "dosing")` records `event=dose_read_failed` with no value. |
 | Adding a notification request fails | Logged as `event=reminder_add_failed` with a count; the next refresh tries again. Home's card does not depend on it. |
+| The read behind Home's cards and lines throws | What shows stays, and the next minute reads again; logged as `event=home_read_failed`. |
+| The write of a `noeat` choice throws | The line stays; logged as `event=noeat_failed`. |
 
-`Log` calls in Dosing carry identities, counts and codes only ([platform 2.5](../platform/requirements.md#2.5)).
+`Log` calls in Dosing carry identities, counts, durations and codes only ([platform 2.5](../platform/requirements.md#2.5)). Every line is made by `DosingLog`, and `DosingLogTests` renders each one and checks its fields. Beside the failures above, the phone checks read these, all in the category `dosing`:
+
+| Line | Written |
+| --- | --- |
+| `event=dose_read ms=` | Each read behind a suggested dose, from its start to the end of the calculation |
+| `event=reminders_refreshed pending= delivered_removed=` | Each refresh that read the schedules: the reminders the system now holds, and those it removed from the delivered ones |
+| `event=reminder_action action=log\|adjust\|open written=0\|1` | Each response to a reminder, with whether it wrote a dose |
+| `event=notification_permission_requested` | The request for permission to notify |
+| `event=occurrence_logged schedule=` | Each occurrence logged, however it was |
 
 ## Risks and Assumptions
 
@@ -568,13 +606,13 @@ Package tests use Swift Testing and run on macOS with `swift test`. The clock, t
 | `DoseCalculator`, cases | One per rule: absent total gives nil (1.3); each absent input alone (1.4, 4.4); a reading 30 and 31 minutes old (4.1); a negative correction against uncovered carbohydrate (5.6); the floor with its removed amount (7.5); a correction with and without activity (3.4); the greatest reduction applied once (3.2); a bolus at 0, 359 and 360 minutes (5.3); the subject left out of the uncovered sum by identity; an earlier intake with its own reduction and its own band (5.4); a basal dose changes nothing; a result above 60 U is not capped (7.8); an intake of 0 g adds nothing and gets no line (7.11). |
 | `DoseCalculator`, usual meal | A bolus in the window with no food is covered; food 45 and 46 minutes away; the subject 45 and 46 minutes away; the item is marked assumed; a later intake removes it (14.2 to 14.5). |
 | `DoseCalculator`, properties | Seeded random inputs through a parameterised test: the same inputs give the same working (1.5); the five terms sum to `sum` and `result = max(sum, 0)` (7.1); `suggested = wholeUnits(result)`; an intake needing `N.0` U with an `N` U bolus at the same time gives equal `remaining` and `uncovered` at every minute to 360 (Decision 2); shuffling the event arrays changes nothing. |
-| Rule version | Golden files of inputs and their `DoseWorking` JSON, named by `DoseRule.version`. A change of output fails the test with the instruction to raise the version and write new files (9.6). |
+| Rule version | Golden files of inputs and their `DoseWorking` JSON, named by `DoseRule.version`, one value a line with sorted keys. The folder holds exactly the declared cases. A change of output fails the test with the instruction to raise the version and write new files (9.6). |
 | `WorkingLines` | Each row of the working table; the verbatim strings of 7.6, 7.10 and 7.11; zero terms have no line; the result line's terms sum to its figure. |
 | `DoseContextLoader`, `SuggestedDoseModel` | Against a temporary database: the windows; a write of an event or setting reaches `working`; setting `subject` reads nothing; computing writes nothing, checked by the database's change counter (1.7); `given` at 45 and 46 minutes (6.5). |
 | `InsulinSheetContext` | One test per row of the opening table and per condition of 8.3; the cap at 60; a kind switch chooses again; `shouldOfferBolus` at 45 and 46 minutes and below 1 U (8.6). |
 | `InsulinDoseSaver`, snapshots | A snapshot for rows 2, 3 and 4 whatever units are saved, none for basal or rows 1, 5 and 6 (9.1, 9.3); editing the dose and changing a named record leave the JSON byte-identical (9.4); deleting the dose removes the snapshot and link only (13.1); deleting a named meal, intake, reading or activity removes the snapshot and leaves the dose, its link and the other records (13.4); a forced failure leaves nothing written (11.7). |
 | `ScheduleClock`, `ScheduledDoseStore` | Seed rows (11.2); one test per row of the rules table; clock-change days; a zone change. A property test drives seeded random sequences of switch, retime, log, delete-dose and clock advance and checks: at most one outstanding per schedule; a logged occurrence is never outstanding again; `log` on one not outstanding writes nothing (11.4, 11.5, 13.2). |
-| `ScheduleMatcher` | The 60-minute and 6-hour edges; another kind never matches; nearest of several; a dose logs at most one occurrence (11.9 to 11.11). |
+| `ScheduleMatcher` | The 60-minute and 6-hour edges; another kind never matches; nearest of several, and the same one whatever order the schedules are in; a dose logs at most one occurrence (11.9 to 11.11). |
 | `ReminderPlan`, `ReminderScheduler` | The plan never exceeds 64 and covers the days of 12.6 for every combination of 1 to 4 schedules and 0 to 12 repeats; reminders stop before the next due instant; an early-logged occurrence has none; against a fake centre, refresh removes pending and delivered reminders of an ended occurrence and leaves the rest (12.1 to 12.3); a failed `Log` leaves the pending set unchanged (12.5); content has a title and nothing else but the sound (12.1, 12.7). |
 | `InsulinSettingsStore` | Each range's edges; a rejected value leaves the setting as it was (10.4); a settings write changes nothing else (10.5); clearing the target, a sensitivity and the usual meal. |
 | `Lows` | Runs split at 60 minutes; answered by a meal and by an intake above 0 g, not by one of 0 g; the 30-minute and 24-hour edges; dismissal by time survives a change of bound; deleting the first reading removes the `noeat` row (15.1 to 15.6). |

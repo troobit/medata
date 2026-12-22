@@ -14,7 +14,7 @@ How `specs/glucose/tasks.md` tasks 16–18 are built, and what is not obvious fr
 - `TimelineView(.everyMinute)` gives a tick dated at the start of its minute. A reading stored since then would be "after the instant" and not current, so the header evaluates `current(at: max(context.date, .now))`. The `home` debug seed ends five seconds before launch to hold this.
 - The header is one `Button`; its parts reach XCUITest as the button's label, `4.0, Rising slowly, cgm, 0 minutes`, and also as static texts under `HomePage`.
 - `HomePage` is a container (`accessibilityElement(children: .contain)`), so tests find it with `descendants(matching: .any)["HomePage"]`, not as a static text.
-- The dosing slot and the developer-mode slot are `EmptyView`s until their specs supply them.
+- What dosing adds between the header and the grid is in `dosing-home.md`. The developer-mode slot is an `EmptyView` until a spec supplies it.
 
 ## Glucose settings
 
@@ -32,7 +32,7 @@ How `specs/glucose/tasks.md` tasks 16–18 are built, and what is not obvious fr
 - `MEDATA_FAKE_SOURCES` (Debug only) replaces the HealthKit store, the LibreLinkUp transport, the Bluetooth link, the decoder and the credentials with `DebugSources`. Options, comma-separated: `health-empty`, `bluetooth-denied`. What each fake answers is in the header of `MedataUITests/GlucoseSettingsTests.swift`.
 - `MEDATA_GLUCOSE_SETTINGS` holds `GlucoseSettings` as JSON, stored before the service reads them, so a test starts at a bound.
 - A launch given `MEDATA_DIRECTORY` keeps `snapshot.json` and the request gate under that directory, not in the App Group container. Otherwise one test's LibreLinkUp request closes the gate for the next for five minutes.
-- Debug seeds: `home` (a rising `cgm` run ending at 4.0 five seconds ago, and three older single readings at 3.2, 12.0 and 6.0) and `disputed` (three readings, two marked).
+- Debug seeds: `home` (a rising `cgm` run ending at 4.0 five seconds ago, three older single readings at 3.2, 12.0 and 6.0, and an intake after the 3.2) and `disputed` (three readings, two marked).
 - `MedataUITests/StatusColour.swift` reads a text's colour from a screenshot of its element; for a Records row it skips the leading 60 points, where the symbol has its series colour.
 
 ## Widgets

@@ -9,7 +9,14 @@ How the skeleton from `specs/platform/tasks.md` tasks 1–4 is put together, and
 - The iOS 27.3 simulator runtime did not come with Xcode; it was installed with `xcodebuild -downloadPlatform iOS` (about 9 GB). `make test` uses `iPhone 18 Pro` with `OS=latest`; override with `make test SIMULATOR='<name>'`.
 - Release device builds sign automatically with team `6G974YC4Z2`; `make release` passes `-allowProvisioningUpdates`.
 - A full `make test` takes about 18 minutes: script and package tests under half a minute, then the app's tests on the simulator (142 tests; the 45 UI tests are nearly all of the time, and three Records UI tests take about a minute each).
+- The app's tests take about 7 minutes when split over four simulators. Run `build-for-testing` once, copy `.build/DerivedData/Build/Products` (`cp -cR`), then run `xcodebuild test-without-building -xctestrun <copy>/….xctestrun` with `-only-testing:` and a simulator for each group, and the Makefile's `TEST_LIMITS`.
+- Do not run the package tests while simulators start. `SizeTests` and `GlucoseSourcesTests` have time limits of their own and fail on a machine that busy.
 - `make test` gives each app test 180 seconds and runs a failed test once more; why, and what that costs, is under Test limits below.
+
+## Running the app tests in parts
+
+- `make test` runs the app's tests one after another on one simulator. They can also be built once and split over several, which took 13 minutes for the 251 tests on three; the machine is busy enough that each test is slower than alone: `xcodebuild … build-for-testing`, then one `xcodebuild … test-without-building -only-testing:<target>/<class> …` for each simulator at the same time, with the same `TEST_LIMITS`. Each UI test has a data directory of its own, so the parts do not meet.
+- Give each part its own `-resultBundlePath`, and do not build while a part runs: they share the products in `.build/DerivedData`.
 
 ## Test limits
 

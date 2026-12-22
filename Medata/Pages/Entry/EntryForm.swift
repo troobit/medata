@@ -1,3 +1,4 @@
+import Dosing
 import Records
 import SwiftUI
 import Tokens
@@ -10,6 +11,8 @@ struct EntryForm<Fields: Equatable, Rows: View, Actions: View>: View {
     @Bindable var model: EntryFormModel<Fields>
     let services: EntryServices
     let holdsWork: (Bool) -> Void
+    /// Writes a form that saves more than its own record; nil for `model.save`.
+    var save: (() async throws -> Void)?
     @ViewBuilder let rows: (Binding<Fields>) -> Rows
     /// Further actions under the save control.
     @ViewBuilder let actions: () -> Actions
@@ -23,7 +26,12 @@ struct EntryForm<Fields: Equatable, Rows: View, Actions: View>: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: Spacing.s) {
                 SaveButton(model.saveLabel) {
-                    services.finish(try await model.save(), editing: model.editing != nil, holdsWork: holdsWork)
+                    if let save {
+                        try await save()
+                        holdsWork(false)
+                    } else {
+                        await services.finish(try await model.save(), editing: model.editing != nil, holdsWork: holdsWork)
+                    }
                 }
                 .disabled(!model.canSave)
                 .accessibilityIdentifier("EntrySave")
@@ -38,19 +46,19 @@ struct EntryForm<Fields: Equatable, Rows: View, Actions: View>: View {
 extension EntryForm where Actions == EmptyView {
     init(
         name: String, model: EntryFormModel<Fields>, services: EntryServices, holdsWork: @escaping (Bool) -> Void,
-        @ViewBuilder rows: @escaping (Binding<Fields>) -> Rows
+        save: (() async throws -> Void)? = nil, @ViewBuilder rows: @escaping (Binding<Fields>) -> Rows
     ) {
-        self.init(name: name, model: model, services: services, holdsWork: holdsWork, rows: rows) { EmptyView() }
+        self.init(name: name, model: model, services: services, holdsWork: holdsWork, save: save, rows: rows) { EmptyView() }
     }
 }
 
 extension EntryServices {
     /// After a form's write has returned: the surface holds no work, and a new carbohydrate intake
     /// goes to dosing, which may open the insulin mode (records design, Entry sheet).
-    func finish(_ record: Record, editing: Bool, holdsWork: (Bool) -> Void) {
+    func finish(_ record: Record, editing: Bool, holdsWork: (Bool) -> Void) async {
         holdsWork(false)
         if !editing, case .event(let event) = record, event.type == .intake {
-            afterCarbohydrateSave(event)
+            await afterCarbohydrateSave(event)
         }
     }
 }
@@ -74,20 +82,30 @@ struct CarbohydrateEntryForm: View {
     private let services: EntryServices
     private let holdsWork: (Bool) -> Void
     @State private var model: EntryFormModel<CarbohydrateAmount>
+    @State private var dose: SuggestedDoseModel
+    @State private var showsWorking = false
 
     init(configuration: EntryConfiguration, services: EntryServices, holdsWork: @escaping (Bool) -> Void) {
         self.configuration = configuration
         self.services = services
         self.holdsWork = holdsWork
         _model = State(initialValue: EntryFormModel(configuration: configuration, services: services))
+        _dose = State(initialValue: services.suggestedDose(editing: configuration.editing))
     }
 
     var body: some View {
         EntryForm(name: "carbohydrate", model: model, services: services, holdsWork: holdsWork) { amount in
-            CarbohydrateAmountForm(amount: amount, focusedOnAppear: true)
+            CarbohydrateAmountForm(amount: amount, focusedOnAppear: true, suggestedDose: dose.working?.suggested) { showsWorking = true }
         } actions: {
             if configuration.showsPresetAction {
                 PresetAction(model: model, services: services, holdsWork: holdsWork)
+            }
+        }
+        .onChange(of: model.subject, initial: true) { dose.subject = model.subject }
+        .task { await dose.observe() }
+        .pageSheet(DoseWorkingPage.sheetName, isPresented: $showsWorking) {
+            if let working = dose.working {
+                DoseWorkingPage(working: working)
             }
         }
     }
@@ -125,7 +143,7 @@ private struct PresetAction: View {
     private func save() async {
         await action.run {
             let record = try await model.saveAndAddPreset(named: name, to: services.presets)
-            services.finish(record, editing: false, holdsWork: holdsWork)
+            await services.finish(record, editing: false, holdsWork: holdsWork)
         } feedback: {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         } dismiss: {
@@ -134,27 +152,55 @@ private struct PresetAction: View {
     }
 }
 
+/// A new dose opens on the value dosing gives it, named by the line beneath it, with the correction's
+/// suggested dose beside it where that shows (dosing 6.1, section 8).
 struct InsulinEntryForm: View {
     private let services: EntryServices
     private let holdsWork: (Bool) -> Void
-    @State private var model: EntryFormModel<InsulinFields>
+    @State private var model: InsulinFormModel
+    @State private var correction: SuggestedDoseModel
+    @State private var showsWorking = false
 
     init(configuration: EntryConfiguration, services: EntryServices, holdsWork: @escaping (Bool) -> Void) {
         self.services = services
         self.holdsWork = holdsWork
-        _model = State(initialValue: EntryFormModel(configuration: configuration, services: services))
+        _model = State(initialValue: InsulinFormModel(configuration: configuration, services: services))
+        _correction = State(initialValue: services.correction())
     }
 
     var body: some View {
-        EntryForm(name: "insulin", model: model, services: services, holdsWork: holdsWork) { fields in
-            NumberField("Units", entry: fields.units, unit: "U", focusedOnAppear: true)
-                .accessibilityIdentifier("EntryField.units")
-            Picker("Kind", selection: fields.kind) {
+        EntryForm(name: "insulin", model: model.form, services: services, holdsWork: holdsWork, save: model.save) { fields in
+            VStack(alignment: .trailing, spacing: Spacing.xs) {
+                HStack(spacing: Spacing.m) {
+                    // The source line stands for the unit where there is one.
+                    NumberField("Units", entry: fields.units, unit: model.sourceLine == nil ? "U" : "", focusedOnAppear: true)
+                        .accessibilityIdentifier("EntryField.units")
+                    if let shown = model.shown(correction.working) {
+                        DosePill(units: shown.suggested, tier: nil) { showsWorking = true }
+                    }
+                }
+                if let sourceLine = model.sourceLine {
+                    Text(sourceLine)
+                        .font(.metadata.monospacedDigit())
+                        .foregroundStyle(Color.textSecondary)
+                        .accessibilityIdentifier("EntrySource")
+                }
+            }
+            Picker("Kind", selection: Binding(get: { fields.wrappedValue.kind }, set: model.select)) {
                 Text("Bolus").tag(InsulinKind.bolus)
                 Text("Basal").tag(InsulinKind.basal)
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("EntryInsulinKind")
+        }
+        .task { await model.fill() }
+        .task {
+            if model.form.editing == nil { await correction.observe() }
+        }
+        .pageSheet(DoseWorkingPage.sheetName, isPresented: $showsWorking) {
+            if let working = correction.working {
+                DoseWorkingPage(working: working)
+            }
         }
     }
 }

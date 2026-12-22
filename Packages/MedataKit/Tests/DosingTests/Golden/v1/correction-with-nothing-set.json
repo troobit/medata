@@ -1,0 +1,72 @@
+{
+  "inputs" : {
+    "activities" : [
+
+    ],
+    "boluses" : [
+
+    ],
+    "carbohydrate" : [
+
+    ],
+    "reference" : {
+      "instant" : 1800018000000,
+      "utcOffsetMinutes" : 0
+    },
+    "settings" : {
+      "lookbackHours" : 36,
+      "ratios" : {
+
+      },
+      "reductions" : {
+
+      },
+      "sensitivities" : {
+
+      }
+    }
+  },
+  "working" : {
+    "correction" : {
+      "absent" : [
+        "target",
+        "sensitivity",
+        "reading"
+      ],
+      "band" : "lunch",
+      "units" : 0
+    },
+    "reduction" : {
+      "activities" : [
+
+      ],
+      "lookbackHours" : 36,
+      "percent" : 0,
+      "units" : 0
+    },
+    "reference" : {
+      "instant" : 1800018000000,
+      "utcOffsetMinutes" : 0
+    },
+    "remaining" : {
+      "items" : [
+
+      ],
+      "units" : 0
+    },
+    "removed" : 0,
+    "result" : 0,
+    "ruleVersion" : 1,
+    "suggested" : 0,
+    "sum" : 0,
+    "unbolused" : [
+
+    ],
+    "uncovered" : {
+      "items" : [
+
+      ],
+      "units" : 0
+    }
+  }
+}

@@ -19,6 +19,10 @@ public enum SchemaCatalogue {
         "glucose_reading": .records,
         "glucose_state": .internal,
         "glucose_health_writer": .internal,
+        "insulin_schedule_link": .records,
+        "dose_snapshot": .records,
+        "dose_snapshot_name": .records,
+        "low_dismissal": .records,
         "grdb_migrations": .internal,
     ]
 

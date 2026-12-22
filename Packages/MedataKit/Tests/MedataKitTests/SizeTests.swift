@@ -1,12 +1,14 @@
+import Dosing
 import Foundation
+import Glucose
 import GRDB
 import Platform
 import Records
 import Testing
 @testable import MedataKit
 
-/// The bounded operations at the sizes the requirements name (records 9.8, 10.12, 11.14), each on
-/// its own copy of `EventSeeder`'s database. One at a time, so no test's time is another's work.
+/// The bounded operations at the sizes the requirements name (records 9.8, 10.12, 11.14; dosing 6.6),
+/// each on its own copy of `EventSeeder`'s database. One at a time, so no test's time is another's work.
 @MainActor
 @Suite(.serialized)
 final class SizeTests {
@@ -42,6 +44,10 @@ final class SizeTests {
         #expect(row["readings"] as Int >= EventSeeder.readings)
         #expect(row["events"] as Int == EventSeeder.events)
         #expect(row["month"] as Int == EventSeeder.monthReadings)
+        #expect(try rows("dose_snapshot") == EventSeeder.snapshots)
+        #expect(try rows("dose_snapshot_name") >= 4 * (EventSeeder.snapshots - 1))
+        #expect(try rows("insulin_schedule_link") == EventSeeder.snapshots)
+        #expect(try rows("low_dismissal") == EventSeeder.dismissals)
         #expect(try read { try self.log.latestReading(kind: "cgm", before: .distantFuture, in: $0) }?.time == seeded.now)
     }
 
@@ -78,8 +84,8 @@ final class SizeTests {
             exportDirectory: directory.appending(path: "export", directoryHint: .isDirectory)
         )
         try write { try EventSeeder.addDependents($0) }
-        #expect(try read { try Int.fetchOne($0, sql: "SELECT count(*) FROM note") } == EventSeeder.events)
-        #expect((try read { try Int.fetchOne($0, sql: "SELECT count(*) FROM reading_note") } ?? 0) >= EventSeeder.readings / 100)
+        #expect(try rows("note") == EventSeeder.events)
+        #expect(try rows("reading_note") >= EventSeeder.readings / 100)
         let upTo = try read { try self.log.highWater(in: $0) }
         // Three records that arrive after the count, each with what another module keeps about it.
         let (meal, dose, reading) = try write { db in
@@ -101,6 +107,9 @@ final class SizeTests {
         #expect(try read { try Int64.fetchAll($0, sql: "SELECT seq FROM reading") } == [reading.seq])
         #expect(try read { try String.fetchAll($0, sql: "SELECT event FROM note ORDER BY rowid") } == [meal.id.uuidString, dose.id.uuidString])
         #expect(try read { try Int64.fetchAll($0, sql: "SELECT reading_seq FROM reading_note") } == [reading.seq])
+        for table in ["dose_snapshot", "dose_snapshot_name", "insulin_schedule_link", "low_dismissal"] {
+            #expect(try rows(table) == 0, "\(table)")
+        }
         #expect(try firstRows([.meal, .intake, .insulin, .bgl, .cgm, .activity]).map(\.id) == [
             .reading(reading.seq), .event(dose.seq), .event(meal.seq),
         ])
@@ -122,6 +131,33 @@ final class SizeTests {
         #expect(time < .milliseconds(150), "\(time)")
     }
 
+    // MARK: Dosing 6.6
+
+    /// The read behind a suggested dose with glucose's own rule for the current reading, and the
+    /// calculation. The requirement's limit is for the phone; here it is a guard.
+    @Test func aDoseIsReadAndWorkedOutWithin300Milliseconds() throws {
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let glucose = GlucoseService(
+            storage: storage, eventLog: log, defaults: defaults, container: directory.appending(path: "glucose"), reloadWidgets: {}
+        )
+        let settings = InsulinSettingsStore(defaults: defaults)
+        try settings.set(\.lookback, to: 72)
+        let loader = DoseContextLoader(log: log, sources: DoseSources(glucose: glucose), settings: settings)
+        let now = LocalInstant(seeded.now, in: .gmt)
+
+        var working: DoseWorking?
+        let time = try clock.measure {
+            var inputs = try read { try loader.load($0, reference: now) }
+            inputs.subject = Subject(id: nil, time: now, grams: 60)
+            working = DoseCalculator.calculate(inputs)
+        }
+
+        #expect(working?.correction.reading?.time == seeded.now)
+        #expect(working?.remaining.items.isEmpty == false)
+        #expect(working?.uncovered.items.isEmpty == false)
+        #expect(time < .milliseconds(300), "\(time)")
+    }
+
     // MARK: Helpers
 
     /// The minutes of the padded month, each of which holds one of the million readings.
@@ -138,6 +174,11 @@ final class SizeTests {
             )
         }
         return read.days.flatMap { Timeline.rows($0, opened: []) }
+    }
+
+    /// How many rows a table holds.
+    private func rows(_ table: String) throws -> Int {
+        try read { try Int.fetchOne($0, sql: "SELECT count(*) FROM \(table)") } ?? 0
     }
 
     /// The synchronous read and write, which an asynchronous test would otherwise have to await.

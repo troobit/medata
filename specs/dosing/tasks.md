@@ -8,13 +8,13 @@ references:
 
 ## Calculation
 
-- [ ] 1. Dosing module, schema and deletion cascades <!-- id:dszap9z -->
+- [x] 1. Dosing module, schema and deletion cascades <!-- id:dszap9z -->
   - Starts after the platform, records and glucose task lists: it needs `Storage`, `SaveButton`, `PermissionNotice`, the router, `EventLog`, `HandEntry`, the Entry sheet, `RecordDeletion`, `SchemaCatalogue`, `ExportSetting`, `EventSeeder`, glucose's `current(at:in:)`, the target range and the Home page.
   - Every numbered task ends with `make debug`, `make test` and `make lint` passing. A test subtask may leave tests failing until the subtask after it.
   - Resolves two design risks before anything is built on the tables: that a cascade into `dose_snapshot_name` fires the trigger (if it does not, the trigger becomes `BEFORE DELETE ON event`), and that the cascades keep `Delete All Records…` inside Records' bound (if not, it is Records' risk to resolve; dosing adds no clean-up of its own).
   - Stream: 1
   - Requirements: [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [13.1](requirements.md#13.1), [13.4](requirements.md#13.4), [15.4](requirements.md#15.4)
-  - [ ] 1.1. Write tests for `DosingSchema` and its cascades <!-- id:dszapa0 -->
+  - [x] 1.1. Write tests for `DosingSchema` and its cascades <!-- id:dszapa0 -->
     - `Packages/MedataKit/Tests/DosingTests/`, Swift Testing, against a database in a temporary directory with Records' schema created first. Rows are inserted with plain SQL here; the saver arrives later.
     - The four tables, the two indices and the trigger of the design's Data Models exist; all four tables are `records` in `SchemaCatalogue`.
     - Deleting through `RecordDeletion.delete` the insulin event a snapshot belongs to removes the snapshot, its name rows and its `insulin_schedule_link` row, and no event.
@@ -25,7 +25,7 @@ references:
     - With `EventSeeder`'s 1,000,000 readings and 20,000 other events and 1,000 snapshots with their name rows, `RecordDeletion.delete(.all)` returns within Records' 2 s Mac bound and leaves the four tables empty.
     - Stream: 1
     - Requirements: [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [13.1](requirements.md#13.1), [13.4](requirements.md#13.4), [15.4](requirements.md#15.4)
-  - [ ] 1.2. Create the `Dosing` target and `DosingSchema.create` <!-- id:dszapa1 -->
+  - [x] 1.2. Create the `Dosing` target and `DosingSchema.create` <!-- id:dszapa1 -->
     - `Packages/MedataKit/Sources/Dosing/`, depending on `Platform`, `Records` and GRDB; `MedataKit` depends on it and lists `DosingSchema.create` after Records' schema function.
     - The SQL is the design's Data Models block as written: foreign keys to `event(id)` and `reading(seq)` with `ON DELETE CASCADE`, `dose_snapshot_name` `WITHOUT ROWID`, the trigger `dose_snapshot_named_deleted`. Instants are integer milliseconds in UTC; identities are bound as `uuidString`.
     - `EventSeeder` gains dosing's dependents: snapshots with name rows on a share of its insulin events.
@@ -33,44 +33,44 @@ references:
     - Stream: 1
     - Requirements: [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [13.1](requirements.md#13.1), [13.4](requirements.md#13.4), [15.4](requirements.md#15.4)
 
-- [ ] 2. Tenths and bands <!-- id:dszapa2 -->
+- [x] 2. Tenths and bands <!-- id:dszapa2 -->
   - Blocked-by: dszap9z (Dosing module, schema and deletion cascades)
   - Stream: 1
   - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2)
-  - [ ] 2.1. Write tests for `Tenths` and `Band` <!-- id:dszapa3 -->
+  - [x] 2.1. Write tests for `Tenths` and `Band` <!-- id:dszapa3 -->
     - `roundedQuotient` at halves with both signs (half away from zero); `tenths(_:)` at `0.05` and `−0.05`; `wholeUnits` gives 4 for `3.5` and 0 for `0.4`.
     - Each boundary hour (00:00, 06:00, 11:00, 16:00) belongs to the band it starts, and the minute before to the band before; the same instant with two offsets gives two bands.
     - Blocked-by: dszap9z (Dosing module, schema and deletion cascades)
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2)
-  - [ ] 2.2. Implement `Tenths.swift` and `Band.swift` <!-- id:dszapa4 -->
+  - [x] 2.2. Implement `Tenths.swift` and `Band.swift` <!-- id:dszapa4 -->
     - `Tenths` is an integer count of tenths; `roundedQuotient(_:_:)`, `tenths(_:)`, `wholeUnits(_:)` as the design's Arithmetic gives them.
     - `LocalInstant` holds an instant and `utcOffsetMinutes`; `Band.init(_:)` takes the local hour from the instant plus the offset, with no time-zone database. `Band.defaultRatio` is 10.0, 5.0, 10.0, 10.0 g/U.
     - Blocked-by: dszapa3 (Write tests for `Tenths` and `Band`)
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2)
 
-- [ ] 3. Insulin curve <!-- id:dszapa5 -->
+- [x] 3. Insulin curve <!-- id:dszapa5 -->
   - Blocked-by: dszap9z (Dosing module, schema and deletion cascades)
   - Stream: 1
   - Requirements: [5.1](requirements.md#5.1), [5.2](requirements.md#5.2)
-  - [ ] 3.1. Write tests for `InsulinCurve` <!-- id:dszapa6 -->
+  - [x] 3.1. Write tests for `InsulinCurve` <!-- id:dszapa6 -->
     - 0.930 at 30 minutes, 0.694 at 75, 0.450 at 120, 0.208 at 180, 0.073 at 240 and 0.014 at 300, each within 0.001.
     - 1 at 0 and at negative minutes; 0 at 360 and beyond; never rising across 0 to 360 in one-minute steps.
     - Blocked-by: dszap9z (Dosing module, schema and deletion cascades)
     - Stream: 1
     - Requirements: [5.1](requirements.md#5.1), [5.2](requirements.md#5.2)
-  - [ ] 3.2. Implement `InsulinCurve.fractionRemaining(minutes:)` <!-- id:dszapa7 -->
+  - [x] 3.2. Implement `InsulinCurve.fractionRemaining(minutes:)` <!-- id:dszapa7 -->
     - The formula of 5.1 with peak 75 and duration 360 as the only constants; `τ`, `a` and `S` are derived from them (101.786, 0.5655, 2.0830).
     - Blocked-by: dszapa6 (Write tests for `InsulinCurve`)
     - Stream: 1
     - Requirements: [5.1](requirements.md#5.1), [5.2](requirements.md#5.2)
 
-- [ ] 4. Insulin settings store <!-- id:dszapa8 -->
+- [x] 4. Insulin settings store <!-- id:dszapa8 -->
   - Blocked-by: dszapa2 (Tenths and bands)
   - Stream: 1
   - Requirements: [2.4](requirements.md#2.4), [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [4.3](requirements.md#4.3), [10.2](requirements.md#10.2), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [12.2](requirements.md#12.2), [14.1](requirements.md#14.1)
-  - [ ] 4.1. Write tests for `InsulinSettingsStore` <!-- id:dszapa9 -->
+  - [x] 4.1. Write tests for `InsulinSettingsStore` <!-- id:dszapa9 -->
     - Against a `UserDefaults` suite made for the test. One parameterised test per row of the design's settings table at each edge, inside and outside: product name 1 and 40 characters, 0 and 41; ratio 1.0 and 60.0; target 4.0 and 10.0; sensitivity 0.1 and 20.0; reduction 0 and 100; lookback 1 and 72; usual-meal grams 1 and 999; interval 5 and 240 and a value that is not a step of 5; repeats 0 and 12.
     - A rejected value throws and `read()` gives the value held before.
     - Until set: `Fiasp` and `Lantus`, lookback 36, every reduction 0, interval 30, repeats 4; ratios, target, sensitivities and usual meal absent. The usual meal is on only with start, end and grams all set.
@@ -80,7 +80,7 @@ references:
     - Blocked-by: dszapa2 (Tenths and bands)
     - Stream: 1
     - Requirements: [2.4](requirements.md#2.4), [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [4.3](requirements.md#4.3), [10.2](requirements.md#10.2), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [12.2](requirements.md#12.2), [14.1](requirements.md#14.1)
-  - [ ] 4.2. Implement `InsulinSettings.swift` <!-- id:dszapaa -->
+  - [x] 4.2. Implement `InsulinSettings.swift` <!-- id:dszapaa -->
     - `InsulinSettings` as one `Codable` value under the `UserDefaults` key `dosing.settings`; each setting a small `RangedSetting` type whose failable initialiser holds its range. One-decimal values are held as `Tenths`.
     - `InsulinSettingsStore`: `read()`, `changes()`, `set(_:to:)` throwing before any write.
     - `DoseSettings`, the part the calculation reads: ratios, sensitivities, target, reductions, lookback and usual meal.
@@ -89,11 +89,11 @@ references:
     - Stream: 1
     - Requirements: [2.4](requirements.md#2.4), [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [4.3](requirements.md#4.3), [10.2](requirements.md#10.2), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [12.2](requirements.md#12.2), [14.1](requirements.md#14.1)
 
-- [ ] 5. Dose calculation <!-- id:dszapab -->
+- [x] 5. Dose calculation <!-- id:dszapab -->
   - Blocked-by: dszapa2 (Tenths and bands), dszapa5 (Insulin curve), dszapa8 (Insulin settings store)
   - Stream: 1
   - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [1.6](requirements.md#1.6), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [3.2](requirements.md#3.2), [3.4](requirements.md#3.4), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.4](requirements.md#4.4), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [5.6](requirements.md#5.6), [5.7](requirements.md#5.7), [7.5](requirements.md#7.5), [7.8](requirements.md#7.8), [7.11](requirements.md#7.11)
-  - [ ] 5.1. Write tests for `DoseCalculator.calculate` <!-- id:dszapac -->
+  - [x] 5.1. Write tests for `DoseCalculator.calculate` <!-- id:dszapac -->
     - The worked table, with the design's fixture (reference 07:30; subject 60 g; ratios unset; breakfast sensitivity 2.5; target 6.0; `cgm` 9.5 at 07:25; run at 10 per cent, one run ended 06:30; a 20 g intake and a 4 U bolus at 05:30): tenths 120, 12, 14, 18, 9, sum 113, `11 U`.
     - A subject with absent grams gives nil; a correction has no coverage.
     - Each absent input alone (target, sensitivity, reading) gives a correction of 0, is listed in `absent`, and leaves the other terms as they were.
@@ -110,7 +110,7 @@ references:
     - Blocked-by: dszapa2 (Tenths and bands), dszapa5 (Insulin curve), dszapa8 (Insulin settings store)
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [1.6](requirements.md#1.6), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [3.2](requirements.md#3.2), [3.4](requirements.md#3.4), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.4](requirements.md#4.4), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [5.6](requirements.md#5.6), [5.7](requirements.md#5.7), [7.5](requirements.md#7.5), [7.8](requirements.md#7.8), [7.11](requirements.md#7.11)
-  - [ ] 5.2. Implement `DoseInputs`, `DoseWorking` and steps 0 to 4 and 6 to 8 of `DoseCalculator.calculate` <!-- id:dszapad -->
+  - [x] 5.2. Implement `DoseInputs`, `DoseWorking` and steps 0 to 4 and 6 to 8 of `DoseCalculator.calculate` <!-- id:dszapad -->
     - `Sources/Dosing/DoseCalculator.swift` holds the whole rule. `calculate` reads only its argument: no clock, database, locale or earlier result. The loader passes supersets; every window, exclusion and rounding is applied here.
     - Terms in tenths as the design's Arithmetic table gives them; the two curve sums are added unrounded and rounded once.
     - Every 45-minute interval is closed at both ends.
@@ -120,29 +120,29 @@ references:
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [1.6](requirements.md#1.6), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [3.2](requirements.md#3.2), [3.4](requirements.md#3.4), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.4](requirements.md#4.4), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [5.6](requirements.md#5.6), [5.7](requirements.md#5.7), [7.5](requirements.md#7.5), [7.8](requirements.md#7.8), [7.11](requirements.md#7.11)
 
-- [ ] 6. Assumed usual meal, calculation properties and the rule version <!-- id:dszapae -->
+- [x] 6. Assumed usual meal, calculation properties and the rule version <!-- id:dszapae -->
   - Blocked-by: dszapab (Dose calculation)
   - Stream: 1
   - Requirements: [1.5](requirements.md#1.5), [5.5](requirements.md#5.5), [9.6](requirements.md#9.6), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5)
-  - [ ] 6.1. Write tests for the usual meal, the properties and the golden files <!-- id:dszapaf -->
+  - [x] 6.1. Write tests for the usual meal, the properties and the golden files <!-- id:dszapaf -->
     - Usual meal: a bolus in the window with no food is covered, and the uncovered sum gains an item marked `.assumed` with the bolus's id, units and time and the usual meal's grams; a carbohydrate event 45 minutes from the bolus prevents it and one 46 minutes away does not; the same for the subject's time; a later intake within 45 minutes removes it at the next call; the window is judged on the bolus's own stored offset; a window whose end is earlier than its start runs through midnight; coverage is unchanged by the assumption.
     - Properties, seeded random inputs through a parameterised test: the same inputs give an equal `DoseWorking`; the five `units` sum to `sum`, `result = max(sum, 0)` and `suggested = wholeUnits(result)`; an intake needing `N.0` U with an `N` U bolus at the same time gives equal `remaining` and `uncovered` at every minute to 360; shuffling the event arrays changes nothing.
     - Golden files under `Tests/DosingTests/Golden/v<DoseRule.version>/`: inputs and their `DoseWorking` JSON, the worked table among them. A differing output fails with the instruction to raise `DoseRule.version` and write new files.
     - Blocked-by: dszapab (Dose calculation)
     - Stream: 1
     - Requirements: [1.5](requirements.md#1.5), [5.5](requirements.md#5.5), [9.6](requirements.md#9.6), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5)
-  - [ ] 6.2. Implement step 5 of `calculate`, `DoseRule.version` and the golden files <!-- id:dszapag -->
+  - [x] 6.2. Implement step 5 of `calculate`, `DoseRule.version` and the golden files <!-- id:dszapag -->
     - An assumed intake exists only inside one call and enters step 6 as an intake at the bolus's time; nothing is written.
     - `DoseRule.version = 1`, written into every `DoseWorking`. `DoseWorking` encodes with sorted keys so the files are stable.
     - Blocked-by: dszapaf (Write tests for the usual meal, the properties and the golden files)
     - Stream: 1
     - Requirements: [1.5](requirements.md#1.5), [5.5](requirements.md#5.5), [9.6](requirements.md#9.6), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5)
 
-- [ ] 7. Working lines <!-- id:dszapah -->
+- [x] 7. Working lines <!-- id:dszapah -->
   - Blocked-by: dszapae (Assumed usual meal, calculation properties and the rule version)
   - Stream: 1
   - Requirements: [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [7.4](requirements.md#7.4), [7.5](requirements.md#7.5), [7.6](requirements.md#7.6), [7.7](requirements.md#7.7), [7.8](requirements.md#7.8), [7.9](requirements.md#7.9), [7.10](requirements.md#7.10), [7.11](requirements.md#7.11), [7.13](requirements.md#7.13)
-  - [ ] 7.1. Write tests for `WorkingLines.make` <!-- id:dszapai -->
+  - [x] 7.1. Write tests for `WorkingLines.make` <!-- id:dszapai -->
     - One test per row of the design's working table: when the line is shown and what it holds.
     - Verbatim strings: `no target`, `no sensitivity`, `no reading in 30 min`; `assumed usual meal 40 g · 6 U at 07:40`; `no bolus recorded for 60 g at 13:05`; `default` on an unset ratio; the result line `12.0 − 1.4 = 10.6 → 11 U`.
     - A term of zero has no line; a correction has no coverage line; the result line's terms sum to its figure for the seeded inputs of the property test.
@@ -153,7 +153,7 @@ references:
     - Blocked-by: dszapae (Assumed usual meal, calculation properties and the rule version)
     - Stream: 1
     - Requirements: [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [7.4](requirements.md#7.4), [7.5](requirements.md#7.5), [7.6](requirements.md#7.6), [7.7](requirements.md#7.7), [7.8](requirements.md#7.8), [7.9](requirements.md#7.9), [7.10](requirements.md#7.10), [7.11](requirements.md#7.11), [7.13](requirements.md#7.13)
-  - [ ] 7.2. Implement `WorkingLines.swift` <!-- id:dszapaj -->
+  - [x] 7.2. Implement `WorkingLines.swift` <!-- id:dszapaj -->
     - `WorkingLines.make(_:zone:tier:markers:) -> [WorkingLine]`, pure. An `unbolused` line carries the subject's id and time so the sheet can make it a button.
     - No line holds text other than arithmetic and its inputs.
     - Blocked-by: dszapai (Write tests for `WorkingLines.make`)
@@ -162,12 +162,12 @@ references:
 
 ## Suggested dose
 
-- [ ] 8. Loading and the suggested-dose model <!-- id:dszapak -->
+- [x] 8. Loading and the suggested-dose model <!-- id:dszapak -->
   - Carries the design's risk that the dose read misses 300 ms at 1,000,000 readings and 20,000 other events. The Mac timing below is the guard; the limit is checked on the phone. If it is missed there, the observation is narrowed to the insulin, meal, intake and activity types and the glucose read is refreshed on the minute tick.
   - Blocked-by: dszapae (Assumed usual meal, calculation properties and the rule version)
   - Stream: 1
   - Requirements: [1.6](requirements.md#1.6), [1.7](requirements.md#1.7), [5.7](requirements.md#5.7), [6.2](requirements.md#6.2), [6.5](requirements.md#6.5), [6.6](requirements.md#6.6)
-  - [ ] 8.1. Write tests for `DoseContextLoader` and `SuggestedDoseModel` <!-- id:dszapal -->
+  - [x] 8.1. Write tests for `DoseContextLoader` and `SuggestedDoseModel` <!-- id:dszapal -->
     - Against a temporary database with a stub `DoseSources`. Windows: boluses and meals and intakes from 405 minutes before to 45 minutes after the reference; activities from 360 minutes plus the lookback before, to the reference; rows a millisecond outside each are not loaded; basal doses are never loaded; each event carries its stored offset; a meal with NULL `value` loads with absent grams.
     - A written event, a deleted event and a changed setting each reach `working`; setting `subject` recalculates with no database read; computing leaves the database's change counter as it was.
     - `.present` takes the reference from the injected clock and the device's offset and recalculates on the minute tick; `.at` uses the instant and offset given.
@@ -177,7 +177,7 @@ references:
     - Blocked-by: dszapae (Assumed usual meal, calculation properties and the rule version)
     - Stream: 1
     - Requirements: [1.6](requirements.md#1.6), [1.7](requirements.md#1.7), [5.7](requirements.md#5.7), [6.2](requirements.md#6.2), [6.5](requirements.md#6.5), [6.6](requirements.md#6.6)
-  - [ ] 8.2. Implement `DoseSources`, `DoseContextLoader`, `SuggestedDoseModel` and the wiring in `MedataKit` <!-- id:dszapam -->
+  - [x] 8.2. Implement `DoseSources`, `DoseContextLoader`, `SuggestedDoseModel` and the wiring in `MedataKit` <!-- id:dszapam -->
     - `DoseSources.currentGlucose` is built once at launch by `MedataKit` from glucose's `current(at:in:)`, mapped to Dosing's own `GlucoseReading` (`seq`, value in tenths, time, provenance). A point with no `seq` is passed as no reading.
     - `load(_:reference:)` is one read in one transaction through Records' queries; `SuggestedDoseModel` holds a `ValueObservation` over it and listens to `InsulinSettingsStore.changes()`.
     - A read that throws logs `event=dose_read_failed` through `Log(category: "dosing")` with no value.
@@ -185,11 +185,11 @@ references:
     - Stream: 1
     - Requirements: [1.6](requirements.md#1.6), [1.7](requirements.md#1.7), [5.7](requirements.md#5.7), [6.2](requirements.md#6.2), [6.5](requirements.md#6.5), [6.6](requirements.md#6.6)
 
-- [ ] 9. Dose pill and working sheet <!-- id:dszapan -->
+- [x] 9. Dose pill and working sheet <!-- id:dszapan -->
   - Blocked-by: dszapah (Working lines), dszapak (Loading and the suggested-dose model)
   - Stream: 1
   - Requirements: [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.7](requirements.md#6.7), [7.7](requirements.md#7.7), [7.9](requirements.md#7.9), [7.12](requirements.md#7.12)
-  - [ ] 9.1. Write UI tests for the pill on the amount form and for the working sheet <!-- id:dszapao -->
+  - [x] 9.1. Write UI tests for the pill on the amount form and for the working sheet <!-- id:dszapao -->
     - On the stub build: the carbohydrate amount form shows `N U` for a typed amount and follows each keystroke; with the amount empty no pill is drawn; `0 U` is shown when the dose is zero.
     - The pill holds the `syringe` symbol and the units only, and is neutral with no tier.
     - Tapping it presents the working sheet with the same figure on its result line; the database's change counter is unchanged by the tap.
@@ -197,7 +197,7 @@ references:
     - Blocked-by: dszapah (Working lines), dszapak (Loading and the suggested-dose model)
     - Stream: 1
     - Requirements: [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.7](requirements.md#6.7), [7.7](requirements.md#7.7), [7.9](requirements.md#7.9), [7.12](requirements.md#7.12)
-  - [ ] 9.2. Implement `DosePill`, `Pages/DoseWorking/` and `EntryPrefill` <!-- id:dszapap -->
+  - [x] 9.2. Implement `DosePill`, `Pages/DoseWorking/` and `EntryPrefill` <!-- id:dszapap -->
     - `Shared/Components/DosePill.swift`: `DosePill(units:tier:onTap:)`, glass-prominent, tinted with the tier's confidence token or neutral; never larger than the carbohydrate figure. Listed in `visual/components.md` already.
     - `Pages/DoseWorking/`, presented with `.pageSheet("doseWorking")`, renders `WorkingLines.make` for the `DoseWorking` the pill shows, with the tier and markers its presenter passes.
     - `Shared/EntryPrefill.swift`: one observable holder with `time` and `insulin` (`InsulinPrefill.adjust`, `.unbolused`). A caller sets it, then calls `router.open`.
@@ -209,11 +209,11 @@ references:
 
 ## Scheduled doses
 
-- [ ] 10. Schedule clock and scheduled-dose store <!-- id:dszapaq -->
+- [x] 10. Schedule clock and scheduled-dose store <!-- id:dszapaq -->
   - Blocked-by: dszapa8 (Insulin settings store)
   - Stream: 1
   - Requirements: [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.7](requirements.md#11.7), [11.11](requirements.md#11.11), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3)
-  - [ ] 10.1. Write tests for `ScheduleClock` and `ScheduledDoseStore`, including a property test <!-- id:dszapar -->
+  - [x] 10.1. Write tests for `ScheduleClock` and `ScheduledDoseStore`, including a property test <!-- id:dszapar -->
     - Clock and zone are parameters. Seeds: with the key absent, `all()` gives 15 U basal at 07:30 and 19:30, both off; a deleted seed is absent from a new store.
     - One test per row of the design's rules table: first due at the next time after switch-on and after a change of time; ended when the next comes due; ended by switch-off, delete and a new time; logged and never outstanding again; logged early and never outstanding; an ended occurrence writes no event.
     - `latestDue` and `nextDue` on both clock-change days in `Europe/Dublin`; after a zone change the occurrence follows the new local clock.
@@ -226,7 +226,7 @@ references:
     - Blocked-by: dszapa8 (Insulin settings store)
     - Stream: 1
     - Requirements: [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.7](requirements.md#11.7), [11.11](requirements.md#11.11), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3)
-  - [ ] 10.2. Implement `ScheduledDose`, `Occurrence`, `ScheduleClock` and `ScheduledDoseStore` <!-- id:dszapas -->
+  - [x] 10.2. Implement `ScheduledDose`, `Occurrence`, `ScheduleClock` and `ScheduledDoseStore` <!-- id:dszapas -->
     - `Sources/Dosing/ScheduledDoses.swift`. The doses are one JSON array under the `UserDefaults` key `dosing.schedules`, written with the two seeds only when the key is absent. There is no occurrence table.
     - `outstanding` is the occurrence at `latestDue(atOrBefore: now)` where the schedule is on, that instant is after `effectiveFrom`, and it is not logged.
     - `update` sets `effectiveFrom` when `isOn` becomes true or `minuteOfDay` changes.
@@ -237,11 +237,11 @@ references:
     - Stream: 1
     - Requirements: [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.7](requirements.md#11.7), [11.11](requirements.md#11.11), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3)
 
-- [ ] 11. Schedule matcher <!-- id:dszapat -->
+- [x] 11. Schedule matcher <!-- id:dszapat -->
   - Blocked-by: dszapaq (Schedule clock and scheduled-dose store)
   - Stream: 1
   - Requirements: [11.9](requirements.md#11.9), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11)
-  - [ ] 11.1. Write tests for `ScheduleMatcher.match` <!-- id:dszapau -->
+  - [x] 11.1. Write tests for `ScheduleMatcher.match` <!-- id:dszapau -->
     - A dose 60 minutes before the due time gives `.log`; 60 minutes and a millisecond before gives `.ask`; 6 hours before gives `.ask`; a millisecond earlier gives `.none`.
     - A dose timed while an occurrence is outstanding gives `.log` for it, whatever the units.
     - A schedule of the other kind, or switched off, never matches.
@@ -251,7 +251,7 @@ references:
     - Blocked-by: dszapaq (Schedule clock and scheduled-dose store)
     - Stream: 1
     - Requirements: [11.9](requirements.md#11.9), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11)
-  - [ ] 11.2. Implement `ScheduleMatcher` and `ScheduleQuestion` <!-- id:dszapav -->
+  - [x] 11.2. Implement `ScheduleMatcher` and `ScheduleQuestion` <!-- id:dszapav -->
     - `match(dose:schedules:now:zone:) -> Match`, pure. For each schedule that is on and of the dose's kind it considers the outstanding occurrence and the next one due and not yet logged.
     - `ScheduleQuestion` holds the occurrence, the dose's identity and the text.
     - Blocked-by: dszapau (Write tests for `ScheduleMatcher.match`)
@@ -260,11 +260,11 @@ references:
 
 ## Insulin sheet
 
-- [ ] 12. Insulin sheet opening value <!-- id:dszapaw -->
+- [x] 12. Insulin sheet opening value <!-- id:dszapaw -->
   - Blocked-by: dszapak (Loading and the suggested-dose model), dszapaq (Schedule clock and scheduled-dose store)
   - Stream: 1
   - Requirements: [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.6](requirements.md#8.6)
-  - [ ] 12.1. Write tests for `InsulinSheetContext` and `shouldOfferBolus` <!-- id:dszapax -->
+  - [x] 12.1. Write tests for `InsulinSheetContext` and `shouldOfferBolus` <!-- id:dszapax -->
     - One test per row of the opening table, each with the rows above it not applying: units and the verbatim source line (`scheduled basal`, `scheduled bolus`, `for 60 g at 13:05`, `from 60 g at 5 g/U` followed by the markers passed in, `correction from 12.4`, `last bolus`, `last basal`, `U` with 5).
     - Rows 2, 3 and 4 give 60 for a suggested dose above 60 U and carry their `DoseWorking`; rows 1, 5 and 6 carry none.
     - The conditions of 8.3 one at a time: the latest meal or intake 45 minutes old applies and 46 does not; a bolus timed after it; a suggested dose of 0 U; kind basal.
@@ -274,7 +274,7 @@ references:
     - Blocked-by: dszapak (Loading and the suggested-dose model), dszapaq (Schedule clock and scheduled-dose store)
     - Stream: 1
     - Requirements: [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.6](requirements.md#8.6)
-  - [ ] 12.2. Implement `InsulinSheet.swift` <!-- id:dszapay -->
+  - [x] 12.2. Implement `InsulinSheet.swift` <!-- id:dszapay -->
     - `loadInsulinSheetContext(_:prefill:now:)` reads once, in one transaction, through `DoseContextLoader`; `opening(for:markers:)` is the table as a pure function, first row that applies.
     - `lastUnits` is the stored dose with the latest time, per kind.
     - `shouldOfferBolus(_:subject:now:)` for the pages that write a meal or intake.
@@ -282,11 +282,11 @@ references:
     - Stream: 1
     - Requirements: [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.6](requirements.md#8.6)
 
-- [ ] 13. Saving a new insulin dose <!-- id:dszapaz -->
+- [x] 13. Saving a new insulin dose <!-- id:dszapaz -->
   - Blocked-by: dszapat (Schedule matcher), dszapaw (Insulin sheet opening value)
   - Stream: 1
   - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [10.5](requirements.md#10.5), [11.6](requirements.md#11.6), [11.7](requirements.md#11.7), [11.9](requirements.md#11.9), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11), [13.1](requirements.md#13.1), [13.4](requirements.md#13.4), [14.4](requirements.md#14.4)
-  - [ ] 13.1. Write tests for `InsulinDoseSaver` <!-- id:dszapb0 -->
+  - [x] 13.1. Write tests for `InsulinDoseSaver` <!-- id:dszapb0 -->
     - A snapshot is stored for openings from rows 2, 3 and 4 whatever units are saved; none for a basal dose, for rows 1, 5 and 6, or with no opening.
     - The stored `working` decodes to the opening's `DoseWorking`, which holds every item of 9.2, an assumed item included; `rule_version`, `reference_time` and `suggested_units` match it; `reading_seq` is the reading used or NULL.
     - `dose_snapshot_name` holds one row each for the subject, the reduction's activities and the stored items of both sums, and none for an assumed item.
@@ -299,7 +299,7 @@ references:
     - Blocked-by: dszapat (Schedule matcher), dszapaw (Insulin sheet opening value)
     - Stream: 1
     - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [10.5](requirements.md#10.5), [11.6](requirements.md#11.6), [11.7](requirements.md#11.7), [11.9](requirements.md#11.9), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11), [13.1](requirements.md#13.1), [13.4](requirements.md#13.4), [14.4](requirements.md#14.4)
-  - [ ] 13.2. Implement `InsulinDoseSaver` and `ScheduledDoseStore.confirm` <!-- id:dszapb1 -->
+  - [x] 13.2. Implement `InsulinDoseSaver` and `ScheduledDoseStore.confirm` <!-- id:dszapb1 -->
     - `save(_:opening:adjust:)` is one write transaction in the design's order: `EventLog.insert` of `HandEntry.insulin` with the product name read from the insulin settings; the snapshot and its names for a bolus with `opening.working`; the adjust log; otherwise `ScheduleMatcher`.
     - No code path updates `dose_snapshot`.
     - The saver calls the same after-change closure as the store once the save has committed.
@@ -307,11 +307,11 @@ references:
     - Stream: 1
     - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [10.5](requirements.md#10.5), [11.6](requirements.md#11.6), [11.7](requirements.md#11.7), [11.9](requirements.md#11.9), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11), [13.1](requirements.md#13.1), [13.4](requirements.md#13.4), [14.4](requirements.md#14.4)
 
-- [ ] 14. Insulin form wiring on the Entry page <!-- id:dszapb2 -->
+- [x] 14. Insulin form wiring on the Entry page <!-- id:dszapb2 -->
   - Blocked-by: dszapan (Dose pill and working sheet), dszapaz (Saving a new insulin dose)
   - Stream: 1
   - Requirements: [6.1](requirements.md#6.1), [7.12](requirements.md#7.12), [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.6](requirements.md#8.6), [9.1](requirements.md#9.1), [11.6](requirements.md#11.6), [11.10](requirements.md#11.10)
-  - [ ] 14.1. Write UI tests for the insulin sheet <!-- id:dszapb3 -->
+  - [x] 14.1. Write UI tests for the insulin sheet <!-- id:dszapb3 -->
     - On the stub build with an injected clock. The sheet opens by itself after the amount form's save and after a preset tap, with the `from … g at … g/U` line; it does not after an edit of a stored intake, after an entry backdated more than 45 minutes, or below 1 U; dismissing it writes nothing and opening insulin mode again shows the same source.
     - The source line for each row of the table; one tap on the save control stores the opening value.
     - Switching kind before changing the value chooses value and source again; after a changed value the line reads `U` and a switch keeps the value.
@@ -322,9 +322,9 @@ references:
     - Blocked-by: dszapan (Dose pill and working sheet), dszapaz (Saving a new insulin dose)
     - Stream: 1
     - Requirements: [6.1](requirements.md#6.1), [7.12](requirements.md#7.12), [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.6](requirements.md#8.6), [9.1](requirements.md#9.1), [11.6](requirements.md#11.6), [11.10](requirements.md#11.10)
-  - [ ] 14.2. Wire dosing into `EntryPage` and `RootTabs` <!-- id:dszapb4 -->
-    - `EntryConfiguration` takes `EntryPrefill` as the page appears, or as it changes while the insulin form is showing, and clears it.
-    - The insulin form loads `InsulinSheetContext` once as it opens, hands `opening(for:)` to `NumberEntry` as `prefilled`, calls it again on a kind switch until the value is changed, and then holds no `Opening.working`.
+  - [x] 14.2. Wire dosing into `EntryPage` and `RootTabs` <!-- id:dszapb4 -->
+    - `RootTabs` takes `EntryPrefill` as the entry sheet is about to show, or as it changes while the insulin form is showing with nothing typed, clears it and gives it to the page in `EntryConfiguration`.
+    - The insulin form loads `InsulinSheetContext` once as it opens, hands `opening(for:)` to `NumberEntry` as `prefilled` and calls it again on a kind switch until the value is changed. It holds the last opening chosen, which the save stores with a bolus whatever units are saved.
     - Its `SaveButton` calls `InsulinDoseSaver.save` for every new dose; an edit stays Records' own update and nothing in Dosing runs.
     - The closure Records calls after a carbohydrate save calls `shouldOfferBolus`; on true it clears the held-work flag and calls `router.open(.entry(.insulin))`. The meal review's `Record` calls the same function in the estimation task list.
     - `Shared/Components/ScheduleQuestion.swift`: one alert on `RootTabs` showing a `.ask` outcome with `Yes` (calls `confirm`) and `No`; the question is held in memory only.
@@ -334,11 +334,11 @@ references:
 
 ## Reminders
 
-- [ ] 15. Reminder plan <!-- id:dszapb5 -->
+- [x] 15. Reminder plan <!-- id:dszapb5 -->
   - Blocked-by: dszapaq (Schedule clock and scheduled-dose store)
   - Stream: 1
   - Requirements: [12.1](requirements.md#12.1), [12.2](requirements.md#12.2), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7)
-  - [ ] 15.1. Write tests for `ReminderPlan.make` <!-- id:dszapb6 -->
+  - [x] 15.1. Write tests for `ReminderPlan.make` <!-- id:dszapb6 -->
     - For every combination of 1 to 4 schedules on and 0 to 12 repeats: the plan never exceeds 64 and covers `min(7, ⌊64 ÷ (schedules on × (repeats + 1))⌋)` days for each schedule.
     - For `k` in `0…repeats` a reminder at `due + k × interval`, kept only after `now` and before the schedule's next due instant.
     - An outstanding occurrence keeps its remaining reminders; one logged early has none; a schedule that is off has none.
@@ -346,17 +346,17 @@ references:
     - Blocked-by: dszapaq (Schedule clock and scheduled-dose store)
     - Stream: 1
     - Requirements: [12.1](requirements.md#12.1), [12.2](requirements.md#12.2), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7)
-  - [ ] 15.2. Implement `ReminderPlan` and `PlannedReminder` <!-- id:dszapb7 -->
+  - [x] 15.2. Implement `ReminderPlan` and `PlannedReminder` <!-- id:dszapb7 -->
     - `Sources/Dosing/Reminders.swift`, pure: the plan is sorted by fire time and cut to the first 64.
     - Blocked-by: dszapb6 (Write tests for `ReminderPlan.make`)
     - Stream: 1
     - Requirements: [12.1](requirements.md#12.1), [12.2](requirements.md#12.2), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7)
 
-- [ ] 16. Reminder scheduler and notification actions <!-- id:dszapb8 -->
+- [x] 16. Reminder scheduler and notification actions <!-- id:dszapb8 -->
   - Blocked-by: dszapaz (Saving a new insulin dose), dszapb5 (Reminder plan)
   - Stream: 1
   - Requirements: [11.5](requirements.md#11.5), [12.1](requirements.md#12.1), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [12.5](requirements.md#12.5), [12.7](requirements.md#12.7), [12.8](requirements.md#12.8)
-  - [ ] 16.1. Write tests for `ReminderScheduler` and `ReminderActions` <!-- id:dszapb9 -->
+  - [x] 16.1. Write tests for `ReminderScheduler` and `ReminderActions` <!-- id:dszapb9 -->
     - Against a fake `NotificationCentre`. `refresh` adds the plan's missing requests, removes pending ones not in it, removes delivered notifications whose occurrence is not outstanding, and leaves the rest.
     - Each request has a title, the default sound, category `scheduledDose` and `userInfo` with the schedule and due day; no body, subtitle, badge or interruption level; its trigger is a non-repeating calendar trigger.
     - `Log` on the outstanding occurrence writes one dose timed at the injected clock and refreshes; on an ended occurrence it writes nothing; when the write throws, the pending set is unchanged.
@@ -366,7 +366,7 @@ references:
     - Blocked-by: dszapaz (Saving a new insulin dose), dszapb5 (Reminder plan)
     - Stream: 1
     - Requirements: [11.5](requirements.md#11.5), [12.1](requirements.md#12.1), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [12.5](requirements.md#12.5), [12.7](requirements.md#12.7), [12.8](requirements.md#12.8)
-  - [ ] 16.2. Implement `ReminderScheduler`, `ReminderActions` and the launch wiring <!-- id:dszapba -->
+  - [x] 16.2. Implement `ReminderScheduler`, `ReminderActions` and the launch wiring <!-- id:dszapba -->
     - `NotificationCentre` is a protocol over the calls of `UNUserNotificationCenter` used, so the module builds and tests on macOS.
     - `MedataApp.init` registers the `scheduledDose` category (`Log` with no foreground option, `Adjust` with it) and sets the notification delegate, so both exist at a background launch.
     - `refresh` runs at every launch, on entering the foreground, and from the after-change closure of `ScheduledDoseStore` and `InsulinDoseSaver`; a change of interval or repeat count reaches it through `InsulinSettingsStore.changes()`.
@@ -378,11 +378,11 @@ references:
 
 ## Home, settings and export
 
-- [ ] 17. Lows <!-- id:dszapbb -->
+- [x] 17. Lows <!-- id:dszapbb -->
   - Blocked-by: dszap9z (Dosing module, schema and deletion cascades)
   - Stream: 1
   - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.4](requirements.md#15.4)
-  - [ ] 17.1. Write tests for `Lows.find` and the `noeat` store <!-- id:dszapbc -->
+  - [x] 17.1. Write tests for `Lows.find` and the `noeat` store <!-- id:dszapbc -->
     - Readings 59 minutes apart are one low and 60 minutes apart are two; both provenances count; the low's time is its first reading's.
     - Answered by a meal, and by an intake above 0 g, timed from the low's time to 30 minutes after its last reading; not by an intake of 0 g, nor by one a millisecond outside either end.
     - Shown from 30 minutes to 24 hours after the low's time, both ends included, latest first; a low that began more than 24 hours before `now` is dropped.
@@ -392,18 +392,18 @@ references:
     - Blocked-by: dszap9z (Dosing module, schema and deletion cascades)
     - Stream: 1
     - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.4](requirements.md#15.4)
-  - [ ] 17.2. Implement `Lows.swift` <!-- id:dszapbd -->
+  - [x] 17.2. Implement `Lows.swift` <!-- id:dszapbd -->
     - `Lows.find(readings:carbohydrate:dismissals:now:)`, pure, and the `noeat` store over `low_dismissal`.
     - `entryTime` is set in this one place; the open question on the best default time (design, Not yet designed, 15.3) changes it here.
     - Blocked-by: dszapbc (Write tests for `Lows.find` and the `noeat` store)
     - Stream: 1
     - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.4](requirements.md#15.4)
 
-- [ ] 18. Home: scheduled-dose cards and the low line <!-- id:dszapbe -->
+- [x] 18. Home: scheduled-dose cards and the low line <!-- id:dszapbe -->
   - Blocked-by: dszapb2 (Insulin form wiring on the Entry page), dszapb8 (Reminder scheduler and notification actions), dszapbb (Lows)
   - Stream: 1
   - Requirements: [11.6](requirements.md#11.6), [11.8](requirements.md#11.8), [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6)
-  - [ ] 18.1. Write tests for `HomeDosing` and UI tests for Home <!-- id:dszapbf -->
+  - [x] 18.1. Write tests for `HomeDosing` and UI tests for Home <!-- id:dszapbf -->
     - Model, with an injected clock: one card per outstanding occurrence, earliest due first; `hoursSinceLast` is whole hours rounded down and nil with no dose of that kind within 72 hours; a card appears at its due instant with no other change; lows are loaded from 25 hours before `now` below `lowerBound`, and a change of `lowerBound` regroups them.
     - The line goes when an intake answers the low and when its readings are deleted, with no call from the page.
     - UI: a card shows units, kind, due time and `last basal 16 h ago`; `Log 15 U basal` writes the dose and removes the card; `Adjust` opens the insulin sheet on the schedule's kind and units with `scheduled basal`, and saving removes the card; the third control shows Insulin settings.
@@ -412,7 +412,7 @@ references:
     - Blocked-by: dszapb2 (Insulin form wiring on the Entry page), dszapb8 (Reminder scheduler and notification actions), dszapbb (Lows)
     - Stream: 1
     - Requirements: [11.6](requirements.md#11.6), [11.8](requirements.md#11.8), [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6)
-  - [ ] 18.2. Implement `HomeDosing`, `ScheduledDoseCard` and `LowLine` <!-- id:dszapbg -->
+  - [x] 18.2. Implement `HomeDosing`, `ScheduledDoseCard` and `LowLine` <!-- id:dszapbg -->
     - `Sources/Dosing/HomeDosing.swift`, `@MainActor @Observable`: observes the schedules, the latest dose of each kind, the low readings, the meals and intakes of the period and the `noeat` rows; re-evaluates at each minute and at the next due instant.
     - `MedataKit` sets `HomeDosing.lowerBound` from glucose's target range at launch and on every change.
     - `Pages/Home/ScheduledDoseCard.swift`: the log control is a `SaveButton` over `log(occurrence, at: now)`, so a throw leaves the card; `Adjust` sets `EntryPrefill.insulin = .adjust(occurrence)` and opens the insulin mode.
@@ -422,11 +422,11 @@ references:
     - Stream: 1
     - Requirements: [11.6](requirements.md#11.6), [11.8](requirements.md#11.8), [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6)
 
-- [ ] 19. Insulin settings page <!-- id:dszapbh -->
+- [x] 19. Insulin settings page <!-- id:dszapbh -->
   - Blocked-by: dszapb8 (Reminder scheduler and notification actions)
   - Stream: 1
   - Requirements: [10.1](requirements.md#10.1), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [11.1](requirements.md#11.1), [12.2](requirements.md#12.2), [12.8](requirements.md#12.8), [12.9](requirements.md#12.9), [14.1](requirements.md#14.1)
-  - [ ] 19.1. Write UI tests for Insulin settings <!-- id:dszapbi -->
+  - [x] 19.1. Write UI tests for Insulin settings <!-- id:dszapbi -->
     - Every row of 10.1 is present, in the design's order: product names, four ratios, target, four sensitivities, a reduction per activity kind, lookback, usual meal, scheduled doses, reminder interval and repeat count.
     - A ratio row shows the band's name and hours, the ratio and `= 2.0 U per 10 g` for 5.0 g/U.
     - An out-of-range value is not kept and the row shows the value it had; the target, a sensitivity and the usual meal can be cleared.
@@ -435,7 +435,7 @@ references:
     - Blocked-by: dszapb8 (Reminder scheduler and notification actions)
     - Stream: 1
     - Requirements: [10.1](requirements.md#10.1), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [11.1](requirements.md#11.1), [12.2](requirements.md#12.2), [12.8](requirements.md#12.8), [12.9](requirements.md#12.9), [14.1](requirements.md#14.1)
-  - [ ] 19.2. Implement `Pages/Settings/Insulin/` <!-- id:dszapbj -->
+  - [x] 19.2. Implement `Pages/Settings/Insulin/` <!-- id:dszapbj -->
     - One list, every value edited in place through `InsulinSettingsStore.set` and `ScheduledDoseStore`; `= N U per 10 g` comes from `roundedQuotient(1000, ratio.raw)` in tenths.
     - Switching a dose on calls `requestPermissionIfUndetermined`; the platform's `PermissionNotice` shows while the state is denied. Schedules, cards and logging do not read the permission.
     - Linked from the Settings page's Insulin row.
@@ -443,18 +443,18 @@ references:
     - Stream: 1
     - Requirements: [10.1](requirements.md#10.1), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [11.1](requirements.md#11.1), [12.2](requirements.md#12.2), [12.8](requirements.md#12.8), [12.9](requirements.md#12.9), [14.1](requirements.md#14.1)
 
-- [ ] 20. Export and logged quantities <!-- id:dszapbk -->
+- [x] 20. Export and logged quantities <!-- id:dszapbk -->
   - Blocked-by: dszapbe (Home: scheduled-dose cards and the low line), dszapbh (Insulin settings page)
   - Stream: 1
   - Requirements: [6.6](requirements.md#6.6), [15.4](requirements.md#15.4)
-  - [ ] 20.1. Write tests for dosing's part of the export and for its log lines <!-- id:dszapbl -->
+  - [x] 20.1. Write tests for dosing's part of the export and for its log lines <!-- id:dszapbl -->
     - An archive built by `ExportArchive` holds the four dosing tables with their rows, a `noeat` row among them, and `exported_setting` rows for `dosing.settings` and `dosing.schedules`.
     - After a deleted reading, its `noeat` row and any snapshot that used it are absent from the archive.
     - Each log line named below is written once per operation and carries identities, counts, codes and durations only: no units, grams or glucose value.
     - Blocked-by: dszapbe (Home: scheduled-dose cards and the low line), dszapbh (Insulin settings page)
     - Stream: 1
     - Requirements: [6.6](requirements.md#6.6), [15.4](requirements.md#15.4)
-  - [ ] 20.2. Make the export tests pass and log what the phone checks read <!-- id:dszapbm -->
+  - [x] 20.2. Make the export tests pass and log what the phone checks read <!-- id:dszapbm -->
     - Through `Log(category: "dosing")`: the dose read and calculation as `event=dose_read ms=`; each `refresh` as `event=reminders_refreshed pending= delivered_removed=`; a notification response as `event=reminder_action action=log|adjust|open written=0|1`, with `code=` on a throw; `event=notification_permission_requested`; an occurrence logged as `event=occurrence_logged schedule=`.
     - `Delete All Records…` is timed by Records' own log line; dosing adds none.
     - Blocked-by: dszapbl (Write tests for dosing's part of the export and for its log lines)

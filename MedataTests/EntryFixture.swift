@@ -1,25 +1,34 @@
+import Dosing
 import Foundation
 import GRDB
 @testable import Medata
 import MedataKit
 import Platform
 import Records
+import Synchronization
 
 /// A database, presets and a clock of the test's own, for the entry sheet's models.
 @MainActor
 final class EntryFixture {
     /// 2027-01-15 08:00:00 UTC.
-    static let start = Date(timeIntervalSince1970: 1_800_000_000)
+    nonisolated static let start = Date(timeIntervalSince1970: 1_800_000_000)
 
-    @MainActor
-    final class Clock {
-        var now = EntryFixture.start
+    nonisolated final class Clock: Sendable {
+        private let time = Mutex(EntryFixture.start)
+        var now: Date {
+            get { time.withLock { $0 } }
+            set { time.withLock { $0 = newValue } }
+        }
     }
 
     let clock = Clock()
     let storage: Storage
     let log: EventLog
     let presets: Presets
+    /// Reads the test's own insulin settings, and has no glucose.
+    let dose: DoseContextLoader
+    let settings: InsulinSettingsStore
+    let schedules: ScheduledDoseStore
     let deletion: RecordDeletion
     private let directory = FileManager.default.temporaryDirectory.appending(path: "EntryTests-\(UUID())")
     private let suite = "EntryTests-\(UUID())"
@@ -29,6 +38,9 @@ final class EntryFixture {
         log = EventLog(storage: storage)
         let defaults = UserDefaults(suiteName: suite) ?? .standard
         presets = Presets(defaults: defaults)
+        settings = InsulinSettingsStore(defaults: defaults)
+        dose = DoseContextLoader(log: log, sources: DoseSources { _, _ in nil }, settings: settings)
+        schedules = ScheduledDoseStore(storage: storage, log: log, settings: settings, defaults: defaults, now: { [clock] in clock.now })
         deletion = RecordDeletion(
             storage: storage, log: log, artefacts: ArtefactStore(directory: directory),
             developerMode: DeveloperMode(defaults: defaults), exportDirectory: directory.appending(path: "export")
@@ -42,7 +54,7 @@ final class EntryFixture {
 
     var services: EntryServices {
         let clock = clock
-        return EntryServices(database: storage.database, log: log, presets: presets, now: { clock.now })
+        return EntryServices(database: storage.database, log: log, presets: presets, dose: dose, schedules: schedules, now: { clock.now })
     }
 
     /// Every stored event of a type, oldest first.

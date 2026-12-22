@@ -16,7 +16,7 @@ import Observation
 
     private var presented: [Presented] = []
     /// A destination waiting for the surfaces above it to close; tried again at each close (6.10, 6.11).
-    private var pending: Destination?
+    public private(set) var pending: Destination?
 
     public init() {}
 
@@ -50,6 +50,11 @@ import Observation
     public func setHoldsWork(_ holds: Bool, for surface: Surface) {
         guard let index = surfaces.firstIndex(of: surface) else { return }
         presented[index].holdsWork = holds
+    }
+
+    /// Whether a presented surface holds unsaved input or an estimate in progress (6.10).
+    public func holdsWork(_ surface: Surface) -> Bool {
+        presented.contains { $0.surface == surface && $0.holdsWork }
     }
 
     /// The entry sheet's own mode menu. The new mode is what a later link is compared with (6.12).

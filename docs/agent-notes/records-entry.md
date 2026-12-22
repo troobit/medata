@@ -24,17 +24,19 @@ How `specs/records/tasks.md` tasks 2–5 are built, and what is not obvious from
 - One JSON array, stored as a string, under `records.presets`. `stored()` writes `Presets.starting` when the key is absent; `save` on a fresh store therefore adds to the starting three.
 - The starting presets have fixed identities (`…0001` to `…0003`).
 - `Presets.validated(_:)` returns the preset with its name trimmed; `save` stores that.
-- `changes()` listens to `UserDefaults.didChangeNotification` for its `UserDefaults` and passes on only a change of this key, so any `Presets` over the same store announces to all.
+- `changes()` is `UserDefaults.changes(of:)` (`Platform/DefaultsChanges.swift`), which listens to `UserDefaults.didChangeNotification` for its `UserDefaults` and passes on only a change of the one key, so any `Presets` over the same store announces to all. It compares the stored string, so a write of the same text announces nothing.
 - `UserDefaults` is not `Sendable`; `Presets` holds it `nonisolated(unsafe)`.
 - `en_IE` ordering puts `🥣 Weetbix` before `A pint`.
 - `ExportSetting` is in `Platform`, not `MedataKit`, because `Records`, dosing and glucose each supply rows and none can import `MedataKit`.
 
 ## The entry sheet
 
-- `EntryServices` (database, `EventLog`, `Presets`, `now`, `product`, `afterCarbohydrateSave`) is made in `MedataApp` and passed to `RootTabs`, which builds `EntryConfiguration(mode:)` from the router. `product` gives nil and `afterCarbohydrateSave` does nothing until dosing sets them; dosing's `EntryPrefill` joins the configuration in `RootTabs`.
+- `EntryServices` (database, `EventLog`, `Presets`, dosing's `DoseContextLoader` and `ScheduledDoseStore`, `now`, `product`, `afterCarbohydrateSave`, `ask`) is made in `MedataApp` and passed to `RootTabs`, which builds `EntryConfiguration(mode:carrying:)` from the router and dosing's `EntryPrefill`. `RootTabs` sets `afterCarbohydrateSave` and `ask` on the copy it gives the entry sheet; the copies Records and the Graph edit through leave both empty. What dosing adds to the insulin form is in `dosing-insulin-sheet.md`.
+- A new event is stored with `EntryFormModel.newID`, decided when the form is made; why is in `dosing-suggested-dose.md`.
 - `EntryFormModel<Fields>` is one model for the four forms; an extension per `Fields` type (`CarbohydrateAmount`, `InsulinFields`, `NumberEntry` for glucose, `ActivityFields`) gives the initialiser that fills it and the closure that builds its draft. `draft` is nil while `HandEntry` refuses the values, which is what disables the save control.
 - The form views make their model in `init` with `State(initialValue:)`, so a model is built and thrown away at each parent render. Nothing in a model's initialiser may read the database; the activity form reads the last kind in `.task` (`openOnLastKind`).
 - `EntryForm` is the shared scaffold: the rows, the time row, and the save controls in `safeAreaInset(edge: .bottom)`, which keeps them above the number pad.
+- `EntryForm` takes an optional `save` for a form that writes more than its own record (insulin); `EntryFormModel.save(_:)` runs that write with the form's values and time.
 - After a write returns, `EntryServices.finish` first reports that the form holds no work and then hands a new intake to `afterCarbohydrateSave`, in that order, so a link dosing opens is not deferred.
 - `Save and add preset` checks the name before it writes anything; the alert's `Save` is disabled for a name that is not a preset's. The intake is written first and the preset after its commit.
 - The carbohydrate amount form focuses its carbohydrate field as it appears, which is what makes a typed entry "digits + 1".
