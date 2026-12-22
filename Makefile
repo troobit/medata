@@ -6,14 +6,18 @@
 #   make test        build-script and lint tests and package tests on the Mac, then the app's tests on a simulator
 #                    (each app test limited to 180 seconds and retried once)
 #   make lint        SwiftLint (.swiftlint.yml), then a secret scan of the tracked files
+#   make dev         Debug build of a tag, installed on a phone: make dev TAG=records-merged
+#                    (TAG and DEVICE may also be set in the environment)
 #
 # Secret scanner: gitleaks (brew install gitleaks), run by Config/scripts/secret-scan.sh.
 # SIMULATOR names the simulator `make test` runs on; the newest iOS runtime with that name is used.
+# DEVICE names the phone `make dev` installs on, as `xcrun devicectl list devices` shows it.
 
 PROJECT    := Medata.xcodeproj
 SCHEME     := Medata
 DERIVED    := .build/DerivedData
 SIMULATOR  ?= iPhone 18 Pro
+DEVICE     ?= you
 XCODEBUILD := xcodebuild -quiet -project $(PROJECT) -scheme $(SCHEME) -derivedDataPath $(DERIVED)
 
 # Each app test gets 180 seconds, and a test that fails is run once more. Without the limit a UI test
@@ -22,7 +26,7 @@ XCODEBUILD := xcodebuild -quiet -project $(PROJECT) -scheme $(SCHEME) -derivedDa
 TEST_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 180 \
 	-retry-tests-on-failure -test-iterations 2
 
-.PHONY: debug debug-stub release test lint
+.PHONY: debug debug-stub release test lint dev
 
 debug:
 	$(XCODEBUILD) -configuration Debug -destination 'generic/platform=iOS Simulator' build
@@ -42,3 +46,6 @@ test:
 lint:
 	Config/scripts/lint.sh
 	Config/scripts/secret-scan.sh
+
+dev:
+	Config/scripts/dev.sh '$(TAG)' '$(DEVICE)'
