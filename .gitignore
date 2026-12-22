@@ -27,6 +27,7 @@ Thumbs.db
 
 # Orbit task management
 **/.orbit/
+specs/**/comparison-report/
 
 # Swift / Xcode build artefacts
 .build/
