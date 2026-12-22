@@ -1,0 +1,1168 @@
+{
+  "edition": "fixture",
+  "food_list_version": "1",
+  "foods": [
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.white_rice",
+        "value": 32.0
+      },
+      "density": {
+        "source": "FAO_DENS, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.white_rice",
+        "value": 0.73
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.white_rice",
+        "value": 580.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.white_rice",
+        "value": 0.3
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.white_rice",
+        "value": 0.1
+      },
+      "id": "white_rice",
+      "kind": "solid",
+      "name": "White rice",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.white_rice",
+        "value": 2.7
+      },
+      "serving": {
+        "grams": 50.0,
+        "plural": "spoons",
+        "step": 1.0,
+        "unit": "spoon"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.brown_rice",
+        "value": 32.0
+      },
+      "density": {
+        "source": "EST_BULK, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.brown_rice",
+        "value": 0.76
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.brown_rice",
+        "value": 606.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.brown_rice",
+        "value": 0.9
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.brown_rice",
+        "value": 0.8
+      },
+      "id": "brown_rice",
+      "kind": "solid",
+      "name": "Brown rice",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.brown_rice",
+        "value": 2.6
+      },
+      "serving": {
+        "grams": 50.0,
+        "plural": "spoons",
+        "step": 1.0,
+        "unit": "spoon"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.pasta",
+        "value": 26.0
+      },
+      "density": {
+        "source": "FAO_DENS, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.pasta",
+        "value": 0.58
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.pasta",
+        "value": 625.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.pasta",
+        "value": 0.7
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.pasta",
+        "value": 1.6
+      },
+      "id": "pasta",
+      "kind": "solid",
+      "name": "Pasta",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.pasta",
+        "value": 4.5
+      },
+      "serving": {
+        "grams": 50.0,
+        "plural": "spoons",
+        "step": 1.0,
+        "unit": "spoon"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.bread_white",
+        "value": 48.0
+      },
+      "density": {
+        "source": "MEASURED, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.bread_white",
+        "value": 0.38
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.bread_white",
+        "value": 1048.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.bread_white",
+        "value": 1.9
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.bread_white",
+        "value": 1.5
+      },
+      "id": "white_bread",
+      "kind": "solid",
+      "name": "White bread",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.bread_white",
+        "value": 8.4
+      },
+      "serving": {
+        "grams": 36.0,
+        "plural": "slices",
+        "step": 0.5,
+        "unit": "slice"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.bread_wholemeal",
+        "value": 38.0
+      },
+      "density": {
+        "source": "MEASURED, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.bread_wholemeal",
+        "value": 0.4
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.bread_wholemeal",
+        "value": 946.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.bread_wholemeal",
+        "value": 2.7
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.bread_wholemeal",
+        "value": 5.0
+      },
+      "id": "wholemeal_bread",
+      "kind": "solid",
+      "name": "Wholemeal bread",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.bread_wholemeal",
+        "value": 9.4
+      },
+      "serving": {
+        "grams": 36.0,
+        "plural": "slices",
+        "step": 0.5,
+        "unit": "slice"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.potato_boiled",
+        "value": 17.0
+      },
+      "density": {
+        "source": "FAO_DENS, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.potato_boiled",
+        "value": 0.59
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.potato_boiled",
+        "value": 318.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.potato_boiled",
+        "value": 0.1
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.potato_boiled",
+        "value": 1.1
+      },
+      "id": "boiled_potato",
+      "kind": "solid",
+      "name": "Boiled potato",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.potato_boiled",
+        "value": 1.8
+      },
+      "serving": {
+        "grams": 58.0,
+        "plural": "potatoes",
+        "step": 0.5,
+        "unit": "potato"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.potato_mashed",
+        "value": 15.5
+      },
+      "density": {
+        "source": "EST_SOLID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.potato_mashed",
+        "value": 0.9
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.potato_mashed",
+        "value": 380.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.potato_mashed",
+        "value": 4.5
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.potato_mashed",
+        "value": 1.0
+      },
+      "id": "mashed_potato",
+      "kind": "solid",
+      "name": "Mashed potato",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.potato_mashed",
+        "value": 1.8
+      },
+      "serving": {
+        "grams": 60.0,
+        "plural": "scoops",
+        "step": 1.0,
+        "unit": "scoop"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.chips_fries",
+        "value": 33.0
+      },
+      "density": {
+        "source": "DEHAIS17, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.chips_fries",
+        "value": 0.5
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.chips_fries",
+        "value": 1037.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.chips_fries",
+        "value": 12.5
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.chips_fries",
+        "value": 2.3
+      },
+      "id": "chips",
+      "kind": "solid",
+      "name": "Chips",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.chips_fries",
+        "value": 3.3
+      },
+      "serving": {
+        "grams": 55.0,
+        "plural": "handfuls",
+        "step": 1.0,
+        "unit": "handful"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.chicken",
+        "value": 0.0
+      },
+      "density": {
+        "source": "EST_SOLID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.chicken",
+        "value": 0.9
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.chicken",
+        "value": 736.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.chicken",
+        "value": 3.6
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.chicken",
+        "value": 0.0
+      },
+      "id": "chicken",
+      "kind": "solid",
+      "name": "Chicken",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.chicken",
+        "value": 31.0
+      },
+      "serving": {
+        "grams": 90.0,
+        "plural": "palm-sized pieces",
+        "step": 0.5,
+        "unit": "palm-sized piece"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beef",
+        "value": 0.0
+      },
+      "density": {
+        "source": "EST_SOLID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beef",
+        "value": 0.93
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beef",
+        "value": 886.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beef",
+        "value": 7.0
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beef",
+        "value": 0.0
+      },
+      "id": "beef",
+      "kind": "solid",
+      "name": "Beef",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beef",
+        "value": 29.0
+      },
+      "serving": {
+        "grams": 90.0,
+        "plural": "palm-sized pieces",
+        "step": 0.5,
+        "unit": "palm-sized piece"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.pork",
+        "value": 0.0
+      },
+      "density": {
+        "source": "EST_SOLID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.pork",
+        "value": 0.89
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.pork",
+        "value": 795.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.pork",
+        "value": 5.5
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.pork",
+        "value": 0.0
+      },
+      "id": "pork",
+      "kind": "solid",
+      "name": "Pork",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.pork",
+        "value": 28.0
+      },
+      "serving": {
+        "grams": 90.0,
+        "plural": "palm-sized pieces",
+        "step": 0.5,
+        "unit": "palm-sized piece"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.fish_white",
+        "value": 0.0
+      },
+      "density": {
+        "source": "EST_SOLID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.fish_white",
+        "value": 0.87
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.fish_white",
+        "value": 464.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.fish_white",
+        "value": 2.5
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.fish_white",
+        "value": 0.0
+      },
+      "id": "white_fish",
+      "kind": "solid",
+      "name": "White fish",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.fish_white",
+        "value": 20.5
+      },
+      "serving": {
+        "grams": 90.0,
+        "plural": "palm-sized pieces",
+        "step": 0.5,
+        "unit": "palm-sized piece"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.egg",
+        "value": 0.5
+      },
+      "density": {
+        "source": "EST_SOLID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.egg",
+        "value": 1.03
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.egg",
+        "value": 624.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.egg",
+        "value": 9.5
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.egg",
+        "value": 0.0
+      },
+      "id": "egg",
+      "kind": "solid",
+      "name": "Egg",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.egg",
+        "value": 12.5
+      },
+      "serving": {
+        "grams": 50.0,
+        "plural": "eggs",
+        "step": 0.5,
+        "unit": "egg"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.cheese",
+        "value": 0.1
+      },
+      "density": {
+        "source": "EST_SOLID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.cheese",
+        "value": 1.1
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.cheese",
+        "value": 1725.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.cheese",
+        "value": 34.4
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.cheese",
+        "value": 0.0
+      },
+      "id": "cheese",
+      "kind": "solid",
+      "name": "Cheese",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.cheese",
+        "value": 24.9
+      },
+      "serving": {
+        "grams": 30.0,
+        "plural": "matchbox pieces",
+        "step": 0.5,
+        "unit": "matchbox piece"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.salad_leaves",
+        "value": 1.2
+      },
+      "density": {
+        "source": "MEASURED, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.salad_leaves",
+        "value": 0.15
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.salad_leaves",
+        "value": 54.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.salad_leaves",
+        "value": 0.4
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.salad_leaves",
+        "value": 1.5
+      },
+      "id": "salad_leaves",
+      "kind": "solid",
+      "name": "Salad leaves",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.salad_leaves",
+        "value": 1.8
+      },
+      "serving": {
+        "grams": 20.0,
+        "plural": "handfuls",
+        "step": 1.0,
+        "unit": "handful"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.broccoli",
+        "value": 1.1
+      },
+      "density": {
+        "source": "EST_BULK, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.broccoli",
+        "value": 0.55
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.broccoli",
+        "value": 129.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.broccoli",
+        "value": 0.8
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.broccoli",
+        "value": 2.6
+      },
+      "id": "broccoli",
+      "kind": "solid",
+      "name": "Broccoli",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.broccoli",
+        "value": 3.1
+      },
+      "serving": {
+        "grams": 27.0,
+        "plural": "heaped tablespoons",
+        "step": 1.0,
+        "unit": "heaped tablespoon"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.carrot",
+        "value": 4.4
+      },
+      "density": {
+        "source": "FAO_DENS, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.carrot",
+        "value": 0.73
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.carrot",
+        "value": 108.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.carrot",
+        "value": 0.4
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.carrot",
+        "value": 2.5
+      },
+      "id": "carrot",
+      "kind": "solid",
+      "name": "Carrot",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.carrot",
+        "value": 0.6
+      },
+      "serving": {
+        "grams": 27.0,
+        "plural": "heaped tablespoons",
+        "step": 1.0,
+        "unit": "heaped tablespoon"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.peas",
+        "value": 10.0
+      },
+      "density": {
+        "source": "FAO_DENS, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.peas",
+        "value": 0.75
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.peas",
+        "value": 323.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.peas",
+        "value": 0.9
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.peas",
+        "value": 5.5
+      },
+      "id": "peas",
+      "kind": "solid",
+      "name": "Peas",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.peas",
+        "value": 6.0
+      },
+      "serving": {
+        "grams": 27.0,
+        "plural": "heaped tablespoons",
+        "step": 1.0,
+        "unit": "heaped tablespoon"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beans_baked",
+        "value": 11.0
+      },
+      "density": {
+        "source": "MEASURED, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beans_baked",
+        "value": 1.05
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beans_baked",
+        "value": 312.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beans_baked",
+        "value": 0.6
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beans_baked",
+        "value": 3.7
+      },
+      "id": "baked_beans",
+      "kind": "solid",
+      "name": "Baked beans",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beans_baked",
+        "value": 5.2
+      },
+      "serving": {
+        "grams": 37.0,
+        "plural": "tablespoons",
+        "step": 1.0,
+        "unit": "tablespoon"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.lentils",
+        "value": 16.0
+      },
+      "density": {
+        "source": "FAO_DENS, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.lentils",
+        "value": 0.85
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.lentils",
+        "value": 410.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.lentils",
+        "value": 0.4
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.lentils",
+        "value": 3.8
+      },
+      "id": "lentils",
+      "kind": "solid",
+      "name": "Lentils",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.lentils",
+        "value": 8.8
+      },
+      "serving": {
+        "grams": 37.0,
+        "plural": "tablespoons",
+        "step": 1.0,
+        "unit": "tablespoon"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.apple",
+        "value": 11.0
+      },
+      "density": {
+        "source": "EST_SOLID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.apple",
+        "value": 0.55
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.apple",
+        "value": 200.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.apple",
+        "value": 0.1
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.apple",
+        "value": 1.7
+      },
+      "id": "apple",
+      "kind": "solid",
+      "name": "Apple",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.apple",
+        "value": 0.4
+      },
+      "serving": {
+        "grams": 80.0,
+        "plural": "apples",
+        "step": 0.5,
+        "unit": "apple"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.banana",
+        "value": 20.0
+      },
+      "density": {
+        "source": "EST_SOLID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.banana",
+        "value": 0.87
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.banana",
+        "value": 403.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.banana",
+        "value": 0.3
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.banana",
+        "value": 1.1
+      },
+      "id": "banana",
+      "kind": "solid",
+      "name": "Banana",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.banana",
+        "value": 1.2
+      },
+      "serving": {
+        "grams": 80.0,
+        "plural": "bananas",
+        "step": 0.5,
+        "unit": "banana"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.tomato",
+        "value": 3.0
+      },
+      "density": {
+        "source": "EST_SOLID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.tomato",
+        "value": 0.65
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.tomato",
+        "value": 73.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.tomato",
+        "value": 0.3
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.tomato",
+        "value": 1.0
+      },
+      "id": "tomato",
+      "kind": "solid",
+      "name": "Tomato",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.tomato",
+        "value": 0.7
+      },
+      "serving": {
+        "grams": 80.0,
+        "plural": "tomatoes",
+        "step": 0.5,
+        "unit": "tomato"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.mixed_vegetables",
+        "value": 4.5
+      },
+      "density": {
+        "source": "MEASURED, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.mixed_vegetables",
+        "value": 0.65
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.mixed_vegetables",
+        "value": 150.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.mixed_vegetables",
+        "value": 0.5
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.mixed_vegetables",
+        "value": 2.0
+      },
+      "id": "mixed_vegetables",
+      "kind": "solid",
+      "name": "Mixed vegetables",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.mixed_vegetables",
+        "value": 2.5
+      },
+      "serving": {
+        "grams": 27.0,
+        "plural": "heaped tablespoons",
+        "step": 1.0,
+        "unit": "heaped tablespoon"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.cereal",
+        "value": 13.3
+      },
+      "density": {
+        "source": "EST_SOLID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.cereal",
+        "value": 1.03
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.cereal",
+        "value": 472.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.cereal",
+        "value": 4.7
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.cereal",
+        "value": 0.9
+      },
+      "id": "cereal",
+      "kind": "solid",
+      "name": "Cereal",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.cereal",
+        "value": 4.9
+      },
+      "serving": {
+        "grams": 50.0,
+        "plural": "spoons",
+        "step": 1.0,
+        "unit": "spoon"
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.water",
+        "value": 0.0
+      },
+      "density": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.water",
+        "value": 1.0
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.water",
+        "value": 0.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.water",
+        "value": 0.0
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.water",
+        "value": 0.0
+      },
+      "id": "water",
+      "kind": "liquid",
+      "name": "Water",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.water",
+        "value": 0.0
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.coffee",
+        "value": 0.3
+      },
+      "density": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.coffee",
+        "value": 1.0
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.coffee",
+        "value": 8.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.coffee",
+        "value": 0.0
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.coffee",
+        "value": 0.0
+      },
+      "id": "coffee",
+      "kind": "liquid",
+      "name": "Coffee",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.coffee",
+        "value": 0.2
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.tea",
+        "value": 0.0
+      },
+      "density": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.tea",
+        "value": 1.0
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.tea",
+        "value": 2.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.tea",
+        "value": 0.0
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.tea",
+        "value": 0.0
+      },
+      "id": "tea",
+      "kind": "liquid",
+      "name": "Tea",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.tea",
+        "value": 0.1
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.milk",
+        "value": 4.8
+      },
+      "density": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.milk",
+        "value": 1.03
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.milk",
+        "value": 195.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.milk",
+        "value": 1.8
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.milk",
+        "value": 0.0
+      },
+      "id": "milk",
+      "kind": "liquid",
+      "name": "Milk",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.milk",
+        "value": 3.6
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.fruit_juice",
+        "value": 9.1
+      },
+      "density": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.fruit_juice",
+        "value": 1.04
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.fruit_juice",
+        "value": 153.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.fruit_juice",
+        "value": 0.1
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.fruit_juice",
+        "value": 0.1
+      },
+      "id": "fruit_juice",
+      "kind": "liquid",
+      "name": "Fruit juice",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.fruit_juice",
+        "value": 0.6
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.soup",
+        "value": 5.5
+      },
+      "density": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.soup",
+        "value": 1.02
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.soup",
+        "value": 155.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.soup",
+        "value": 0.8
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.soup",
+        "value": 1.0
+      },
+      "id": "soup",
+      "kind": "liquid",
+      "name": "Soup",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.soup",
+        "value": 1.1
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beer",
+        "value": 2.3
+      },
+      "density": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beer",
+        "value": 1.01
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beer",
+        "value": 122.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beer",
+        "value": 0.0
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beer",
+        "value": 0.0
+      },
+      "id": "beer",
+      "kind": "liquid",
+      "name": "Beer",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.beer",
+        "value": 0.3
+      }
+    },
+    {
+      "calibration": {},
+      "carbohydrate": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.wine",
+        "value": 2.6
+      },
+      "density": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.wine",
+        "value": 0.99
+      },
+      "energy": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.wine",
+        "value": 283.0
+      },
+      "fat": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.wine",
+        "value": 0.0
+      },
+      "fibre": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.wine",
+        "value": 0.0
+      },
+      "id": "wine",
+      "kind": "liquid",
+      "name": "Wine",
+      "protein": {
+        "source": "CoFID, research:MedataCore/Sources/Foods/Resources/cofid_db.sqlite foods.wine",
+        "value": 0.1
+      }
+    }
+  ],
+  "licence": [
+    {
+      "sources": [
+        {
+          "attribution": "McCance and Widdowson's The Composition of Foods Integrated Dataset (CoFID), Food Standards Agency, Crown Copyright, Open Government Licence v3. https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid",
+          "kind": "dataset",
+          "licence": "OGL-3.0",
+          "name": "CoFID",
+          "version": "2024"
+        }
+      ],
+      "strictest": [
+        "OGL-3.0"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "dataset": "research_cofid_db",
+      "version": "CoFID 2024"
+    }
+  ]
+}

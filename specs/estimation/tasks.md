@@ -8,13 +8,13 @@ references:
 
 ## Capture input, foods and stub models
 
-- [ ] 1. Geometry and capture input <!-- id:b4jmff3 -->
+- [x] 1. Geometry and capture input <!-- id:b4jmff3 -->
   - Starts after the platform and records task lists: it needs `Storage`, `ArtefactStore`, `Credentials`, `DeveloperMode`, `Log`, `SaveButton`, `PermissionNotice`, `EstimatingMark`, the router, `EventLog`, `RecordDeletion`, `Presets` and `NumberField`. The dosing task list is done before task 18: the review and meal detail place its `DosePill` and hand the recorded meal to its insulin sheet.
   - Order of the list: the whole 1-view path runs under `MODEL_STUB` first (phases 1 to 6), then 2-view, remote estimation and the model host, then the Core ML wrappers. The model files themselves come from the training task list.
   - Every numbered task ends with `make debug`, `make test` and `make lint` passing. A test subtask may leave tests failing until the subtask after it.
   - Stream: 1
   - Requirements: [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [4.9](requirements.md#4.9)
-  - [ ] 1.1. Write tests for the geometry types <!-- id:b4jmff4 -->
+  - [x] 1.1. Write tests for the geometry types <!-- id:b4jmff4 -->
     - `Packages/MedataKit/Tests/EstimationTests/`, Swift Testing, on macOS.
     - `RigidTransform.inverse()` composed with the original is the identity for rotated poses; `between` of two downward poses 25° apart gives 25°.
     - `CapturedFrame.init` from ARKit-form values multiplies metres by 1,000 once; `CameraPose.init(arkitWorldFromCamera:)` flips +y and +z.
@@ -22,7 +22,7 @@ references:
     - A depth pixel with no distance is `NaN`, never 0; `CaptureInput` round-trips through `Codable` to equal bytes.
     - Stream: 1
     - Requirements: [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [4.9](requirements.md#4.9)
-  - [ ] 1.2. Implement `Estimation/Capture/` value types <!-- id:b4jmff5 -->
+  - [x] 1.2. Implement `Estimation/Capture/` value types <!-- id:b4jmff5 -->
     - Add the `Estimation` target (Core ML, Core Graphics, ImageIO, GRDB, `Platform`, `Records`) and `EstimationTests` to `Package.swift`; `MedataKit` depends on it.
     - `CapturedFrame`, `CaptureInput`, `CaptureSettings`, `CapturePath`, `PhotoRole`, `PixelSize`, `LensParameters`, `CameraPose`, `RigidTransform`, `DepthMap` (distances with one confidence byte per pixel), `World.up`, `Tilt`, `Orientation`, as the design's Geometry table and code give them.
     - Nothing here imports ARKit; the ARKit initialisers take plain matrices and arrays.
@@ -30,11 +30,11 @@ references:
     - Stream: 1
     - Requirements: [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [4.9](requirements.md#4.9)
 
-- [ ] 2. Food list and food database <!-- id:b4jmff6 -->
+- [x] 2. Food list and food database <!-- id:b4jmff6 -->
   - Blocked-by: b4jmff3 (Geometry and capture input)
   - Stream: 1
   - Requirements: [3.2](requirements.md#3.2), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [5.5](requirements.md#5.5), [5.6](requirements.md#5.6)
-  - [ ] 2.1. Write tests for `FoodList` and `FoodDatabase` <!-- id:b4jmff7 -->
+  - [x] 2.1. Write tests for `FoodList` and `FoodDatabase` <!-- id:b4jmff7 -->
     - `FoodList` holds indices 0 to 24 the solids and 25 to 32 the liquids in the order of 3.2, then 33 background, 34 `Unknown food`, 35 unsupported liquid, and a version.
     - Every food-list entry is present in the fixture with a density, the five per-100 g values and a source for each; a serving is optional.
     - A file whose `foodListVersion` differs from `FoodList.version` fails to load.
@@ -42,7 +42,7 @@ references:
     - Blocked-by: b4jmff3 (Geometry and capture input)
     - Stream: 1
     - Requirements: [3.2](requirements.md#3.2), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [5.5](requirements.md#5.5), [5.6](requirements.md#5.6)
-  - [ ] 2.2. Implement `Segmentation/FoodList` and `Foods/FoodDatabase` <!-- id:b4jmff8 -->
+  - [x] 2.2. Implement `Segmentation/FoodList` and `Foods/FoodDatabase` <!-- id:b4jmff8 -->
     - `FoodDatabase`, `Food`, `FoodKind`, `Sourced`, `Serving`, `CalibrationFactor`, `CalibrationStatus`, `CalibrationLineage`, `SourceTable`, as the design's runtime form; the app does no conversion of carbohydrate values.
     - `Tests/EstimationTests/Fixtures/FoodDatabase.json` in that form, with every food of 3.2.
     - `Medata/Resources/FoodDatabase.json` is written by training's `bundle.py food-database`. Until that exists the fixture is copied there so the stub build runs.
@@ -50,12 +50,12 @@ references:
     - Stream: 1
     - Requirements: [3.2](requirements.md#3.2), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [5.5](requirements.md#5.5), [5.6](requirements.md#5.6)
 
-- [ ] 3. Model protocols, stub models and `ModelProvider` <!-- id:b4jmff9 -->
+- [x] 3. Model protocols, stub models and `ModelProvider` <!-- id:b4jmff9 -->
   - Carries the design's risk about sensor-orientation input (phone check 2): if the segmenter loses accuracy there, `Letterbox` turns the photo upright first and `FoodMask` records the turn; geometry stays in sensor coordinates.
   - Blocked-by: b4jmff3 (Geometry and capture input), b4jmff6 (Food list and food database)
   - Stream: 1
   - Requirements: [3.1](requirements.md#3.1), [7.6](requirements.md#7.6), [15.1](requirements.md#15.1)
-  - [ ] 3.1. Write tests for `PhotoDecoder`, `Letterbox` and the stub models <!-- id:b4jmffa -->
+  - [x] 3.1. Write tests for `PhotoDecoder`, `Letterbox` and the stub models <!-- id:b4jmffa -->
     - `PhotoDecoder` gives the same pixels for the same `Data` on every call.
     - `Letterbox`: the photo is scaled to fit the side with its aspect kept and placed at the top-left; padding equals the value black takes after normalisation with the means and deviations of the design's contract.
     - Segmenter stub: white rice over a disc at the centre with a radius of 20 % of the width, background elsewhere, 36 classes.
@@ -64,7 +64,7 @@ references:
     - Blocked-by: b4jmff3 (Geometry and capture input), b4jmff6 (Food list and food database)
     - Stream: 1
     - Requirements: [3.1](requirements.md#3.1), [7.6](requirements.md#7.6), [15.1](requirements.md#15.1)
-  - [ ] 3.2. Implement the model protocols, `ModelProvider` and the stubs <!-- id:b4jmffb -->
+  - [x] 3.2. Implement the model protocols, `ModelProvider` and the stubs <!-- id:b4jmffb -->
     - `SegmenterModel`, `LetterboxedImage`, `ClassScores` (16-bit floats as given, cropped to the photo's part of the square) in `Segmentation/`; `ReconstructionModel`, `DepthCompletionModel`, `DepthImage`, `Reconstruction` in `Volume/`; `ModelIdentity` and `ModelProvider` in `Pipeline/`.
     - `ModelProvider` gives the segmenter, the depth-completion model and an optional reconstruction model.
     - The app's provider gives the stubs under `MODEL_STUB`; the stub types compile for `swift test`. The Core ML wrappers arrive in task 29, and until then a build without `MODEL_STUB` has no provider and the capture surface shows the `error` pair.
@@ -72,11 +72,11 @@ references:
     - Stream: 1
     - Requirements: [3.1](requirements.md#3.1), [7.6](requirements.md#7.6), [15.1](requirements.md#15.1)
 
-- [ ] 4. Detected foods <!-- id:b4jmffc -->
+- [x] 4. Detected foods <!-- id:b4jmffc -->
   - Blocked-by: b4jmff9 (Model protocols, stub models and `ModelProvider`)
   - Stream: 1
   - Requirements: [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [3.7](requirements.md#3.7), [3.8](requirements.md#3.8), [3.9](requirements.md#3.9), [7.1](requirements.md#7.1), [9.2](requirements.md#9.2)
-  - [ ] 4.1. Write tests for `FoodFinder`, `OtherFoods` and `Outlines` <!-- id:b4jmffd -->
+  - [x] 4.1. Write tests for `FoodFinder`, `OtherFoods` and `Outlines` <!-- id:b4jmffd -->
     - Fixtures are synthetic score arrays.
     - `FoodFinder`: ties go to the lower index; one region at exactly 90 % of the food area takes one food and just under does not; a food at exactly 5 % stays and just under is merged; a small food in two areas goes to two neighbours; an isolated small area stays; a photo's only food is never merged.
     - Each 2-view case of step 4: the oblique takes the top-down's food; the top-down `Unknown food` with a listed oblique food gives both the oblique's.
@@ -86,7 +86,7 @@ references:
     - Blocked-by: b4jmff9 (Model protocols, stub models and `ModelProvider`)
     - Stream: 1
     - Requirements: [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [3.7](requirements.md#3.7), [3.8](requirements.md#3.8), [3.9](requirements.md#3.9), [7.1](requirements.md#7.1), [9.2](requirements.md#9.2)
-  - [ ] 4.2. Implement `FoodFinder`, `FoodMask`, `OtherFoods` and `Outlines` <!-- id:b4jmffe -->
+  - [x] 4.2. Implement `FoodFinder`, `FoodMask`, `OtherFoods` and `Outlines` <!-- id:b4jmffe -->
     - `FoodFinder.find(top:oblique:) -> FoundFoods`, steps 1 to 6 of the design's table; 8-connected regions for step 2, 4-connected borders for step 3.
     - `OtherFoods.rank` samples every fourth pixel in both axes; its call is wrapped and logs `others.failed`.
     - `FoodMask`: one 8-bit class index per pixel at the scores' resolution, mapped to the photo by one scale.
