@@ -14,6 +14,12 @@ public struct ModelIdentity: Sendable, Codable, Equatable {
     }
 }
 
+/// The three models an estimate may run, as the meal records them.
+public enum ModelRole: String, Sendable, Codable {
+    case segmenter, reconstruction
+    case depthCompletion = "depth_completion"
+}
+
 /// Gives the pipeline its three models. Each call gives the model ready to run, loading it where
 /// it has to be loaded; a throw is a model that failed its load checks. A build may carry no
 /// reconstruction model, which is not a failure.

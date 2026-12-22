@@ -4,6 +4,11 @@
 
 ### Added
 
+- The volume step for one photo, behind `VolumeMeasuring`: `StandardVolume` runs the reconstruction model for every capture and the depth-completion model where depth is usable, one after the other, each timed and limited to 30 seconds, and records their outputs. From those it works out each food's volume by `depth`, `fused`, `scaled` and `own`, chooses one by the estimate order, and refuses with `no surface`, `uneven surface`, `no scale` or `no volume` (estimation 4.1, 4.10–4.14, 4.17, 4.20, 4.23, 7.1, 14.6).
+- `DepthUse`, the depth coverage of the food area and whether depth is usable at 30 %, and `RestingSurface`, the surface the food rests on: a ring 8 to 25 mm round the food, or 25 to 60 mm where that is not enough, with a trimmed plane through it and its residual. Each method measures from its own plane at those pixels (estimation 4.2, 4.3, 4.11–4.13).
+- `HeightGrid`, which turns a depth image, a plane and a mask into a volume for each food on 2 mm cells, with nothing below the plane counted and no cell counted for two foods (estimation 4.4, 4.7).
+- `EstimateOrder`, the build's `estimate-order.json` with the default order where it is absent, the user's order in its place, and the chosen method; and `Calibrated`, where a measured volume meets its calibration factor and a blend its weights (estimation 4.8, 4.17–4.19, 4.22).
+- A scene renderer for the volume tests: a plane, solids of known volume and a card seen through a pinhole camera, as a depth image, a depth map, a mask and a textured photo.
 - The `Estimation` module, with the values a capture is estimated from: `CapturedFrame` and `CaptureInput`, camera poses, lens parameters and depth maps in one convention (millimetres, +y up, the image's axes), converted from ARKit's values in one place. Tilt has one definition, 0° looking straight down (estimation design, Geometry).
 - `FoodList`, the 25 solid foods and 8 liquids in the segmenter's class order with its version, and `FoodDatabase`, the bundled file of each food's density, composition, sources, serving and calibration factors. A file for another food list does not load (estimation 3.2, 5.3–5.6).
 - `Medata/Resources/FoodDatabase.json`, with the `research` branch's values and their sources, so a stub build has a database.

@@ -64,6 +64,7 @@ struct MedataApp: App {
         #endif
         let developerMode = DeveloperMode()
         log.launch(stubModels: Self.stubModels, developerMode: developerMode.isOn)
+        _ = AppModels.estimateOrder
 
         let directory = Self.dataDirectory
         do {
