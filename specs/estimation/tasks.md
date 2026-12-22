@@ -214,11 +214,11 @@ references:
 
 ## Estimate
 
-- [ ] 10. Confidence and tier <!-- id:b4jmffu -->
+- [x] 10. Confidence and tier <!-- id:b4jmffu -->
   - Blocked-by: b4jmffr (`StandardVolume` in 1-view)
   - Stream: 1
   - Requirements: [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4)
-  - [ ] 10.1. Write tests for `StandardConfidence` and `Confidence.combine` <!-- id:b4jmffv -->
+  - [x] 10.1. Write tests for `StandardConfidence` and `Confidence.combine` <!-- id:b4jmffv -->
     - Each row of the table of 6.2 at its boundaries: view 1.00, 0.75 and 0.90; scale by method, with depth coverage at 0.30, 0.50 and 0.80, a blend taking the lowest of its methods and an unlisted method 0.35.
     - Surface e^(−residual ÷ 5 mm) with usable depth and 0.80 without, × 0.8 for `surrounding`; occlusion 0.80 in 1-view at five height-step pairs and 1.00 at four; tilt as the cosine of the larger deviation.
     - Segmentation is the mean softmax probability of the assigned class over top-down pixels of list foods.
@@ -227,18 +227,18 @@ references:
     - Blocked-by: b4jmffr (`StandardVolume` in 1-view)
     - Stream: 1
     - Requirements: [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4)
-  - [ ] 10.2. Implement `ConfidenceScoring`, `StandardConfidence` and `Confidence` <!-- id:b4jmffw -->
+  - [x] 10.2. Implement `ConfidenceScoring`, `StandardConfidence` and `Confidence` <!-- id:b4jmffw -->
     - `StandardConfidence` takes the scores, the masks and the `VolumeResult` and returns the named factors; every one is kept for the record.
     - The tier for a remote answer applied is set in `MealDraft.apply` (task 25).
     - Blocked-by: b4jmffv (Write tests for `StandardConfidence` and `Confidence.combine`)
     - Stream: 1
     - Requirements: [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4)
 
-- [ ] 11. Estimate, meal state, corrections and signals <!-- id:b4jmffx -->
+- [x] 11. Estimate, meal state, corrections and signals <!-- id:b4jmffx -->
   - Blocked-by: b4jmffo (Estimate order, chosen method and calibrated volume), b4jmffu (Confidence and tier)
   - Stream: 1
   - Requirements: [5.7](requirements.md#5.7), [5.8](requirements.md#5.8), [7.5](requirements.md#7.5), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.5](requirements.md#10.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10), [10.11](requirements.md#10.11), [10.12](requirements.md#10.12), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [12.5](requirements.md#12.5), [12.11](requirements.md#12.11), [12.12](requirements.md#12.12)
-  - [ ] 11.1. Write tests for `MealState` and `Signals`, including a property test <!-- id:b4jmffy -->
+  - [x] 11.1. Write tests for `MealState` and `Signals`, including a property test <!-- id:b4jmffy -->
     - Each row of the design's change table: `food` listed (amount from the measured volume, the chosen food's factor for the chosen method and its density, unless the user set the amount) and named; `amount` clamped to 0 to 9,999 g; `remove` and `restore`; `keepEstimate`, with the correction kept in the list; `add` at one serving or 100 g; `portion`; `remote` whole and named.
     - The fraction replaces and never compounds; an amount set under `½` shows as set; choosing a food for `Unknown food` gives it an amount and nutrients.
     - A change then its opposite restores the totals; totals, plate mass and fat are each absent when no row has the value; a removed row is outside them.
@@ -250,7 +250,7 @@ references:
     - Blocked-by: b4jmffo (Estimate order, chosen method and calibrated volume), b4jmffu (Confidence and tier)
     - Stream: 1
     - Requirements: [5.7](requirements.md#5.7), [5.8](requirements.md#5.8), [7.5](requirements.md#7.5), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.5](requirements.md#10.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10), [10.11](requirements.md#10.11), [10.12](requirements.md#10.12), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [12.5](requirements.md#12.5), [12.11](requirements.md#12.11), [12.12](requirements.md#12.12)
-  - [ ] 11.2. Implement `Estimate`, `Correction`, `MealState` and `Signals` <!-- id:b4jmffz -->
+  - [x] 11.2. Implement `Estimate`, `Correction`, `MealState` and `Signals` <!-- id:b4jmffz -->
     - `Pipeline/Estimate` holds exactly the fields of 8.2 and the two `FoodMask`s, with `Estimate.total(by:)` for any one worked-out method; `EstimateOutcome`; `Refusal`.
     - `Meal/`: `Correction`, `Change`, `FoodChoice`, `ChoiceSource`, `Fraction`, `Author`; `MealState` as a fold of the estimate and the corrections in order, storing no totals; `totals`, `estimatedTotal`, `corrected`, `modelTag` and the row caption, each one function.
     - `MealEditor`, the `@Observable` model both pages use: `apply(_:)` appends to the draft on the review; the meal-detail path through `MealStore.append` is added in task 13.
@@ -258,11 +258,11 @@ references:
     - Stream: 1
     - Requirements: [5.7](requirements.md#5.7), [5.8](requirements.md#5.8), [7.5](requirements.md#7.5), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.5](requirements.md#10.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10), [10.11](requirements.md#10.11), [10.12](requirements.md#10.12), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [12.5](requirements.md#12.5), [12.11](requirements.md#12.11), [12.12](requirements.md#12.12)
 
-- [ ] 12. The estimator <!-- id:b4jmfg0 -->
+- [x] 12. The estimator <!-- id:b4jmfg0 -->
   - Blocked-by: b4jmffc (Detected foods), b4jmffr (`StandardVolume` in 1-view), b4jmffx (Estimate, meal state, corrections and signals)
   - Stream: 1
   - Requirements: [2.8](requirements.md#2.8), [3.6](requirements.md#3.6), [4.9](requirements.md#4.9), [4.10](requirements.md#4.10), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [7.1](requirements.md#7.1), [7.6](requirements.md#7.6), [8.2](requirements.md#8.2), [14.5](requirements.md#14.5), [15.1](requirements.md#15.1), [15.5](requirements.md#15.5)
-  - [ ] 12.1. Write tests for `Estimator` <!-- id:b4jmfg1 -->
+  - [x] 12.1. Write tests for `Estimator` <!-- id:b4jmfg1 -->
     - The pipeline's tests use `FixedVolumes`, a test double that returns a `VolumeResult` given to it.
     - `estimate` run twice on one fixture gives byte-equal encoded outcomes.
     - Mass is calibrated volume × density and each nutrient mass × value per 100 g ÷ 100, stored unrounded, with the density, per-100 g values and sources used.
@@ -275,7 +275,7 @@ references:
     - Blocked-by: b4jmffc (Detected foods), b4jmffr (`StandardVolume` in 1-view), b4jmffx (Estimate, meal state, corrections and signals)
     - Stream: 1
     - Requirements: [2.8](requirements.md#2.8), [3.6](requirements.md#3.6), [4.9](requirements.md#4.9), [4.10](requirements.md#4.10), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [7.1](requirements.md#7.1), [7.6](requirements.md#7.6), [8.2](requirements.md#8.2), [14.5](requirements.md#14.5), [15.1](requirements.md#15.1), [15.5](requirements.md#15.5)
-  - [ ] 12.2. Implement `Pipeline/Estimator`, `ModelOutputs` and `AttemptObserver` <!-- id:b4jmfg2 -->
+  - [x] 12.2. Implement `Pipeline/Estimator`, `ModelOutputs` and `AttemptObserver` <!-- id:b4jmfg2 -->
     - `runModels` (async: `segment.top`, `segment.oblique`, `foods`, `volume.prepare`) gives `ModelOutputs`; `estimate` (pure, synchronous: `volume.measure`, `nutrients`, `confidence`) gives `EstimateOutcome`; `run(_:)` does both and returns the `AttemptRecord` training's recorder and replay take.
     - `Double` throughout, foods by food-list index, pixels row-major, methods in the order the volume step returns them, no parallel reduction. No stage reads `UserDefaults`, `DeveloperMode` or a clock except to time itself.
     - `AttemptRecord` and its `context` (the food database's bytes and edition, the order used, the food-list version, the build stamp) as the design lists.

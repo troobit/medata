@@ -12,14 +12,27 @@ public enum Calibrated {
     /// order, the weighted mean of its methods' calibrated volumes, and nothing where any of them has
     /// none. Nil where the method was not worked out or gave the food no volume.
     public static func volume(of number: Int, food: Food?, by method: MethodName, in result: VolumeResult) -> Double? {
-        if let measured = result.methods.first(where: { $0.method == method }) {
-            return measured.volumes[number].map { $0 * factor(food: food, method: method) }
+        volume(
+            by: method, order: result.order,
+            measured: { name in result.methods.first { $0.method == name }?.volumes[number] },
+            factor: { factor(food: food, method: $0) }
+        )
+    }
+
+    /// One food's volume by `method` from its measured volume by each method and the factor for each:
+    /// measured × factor, or for a blend of `order` the weighted mean of its methods' calibrated
+    /// volumes, and nothing where any of them has none.
+    public static func volume(
+        by method: MethodName, order: PathOrder, measured: (MethodName) -> Double?, factor: (MethodName) -> Double
+    ) -> Double? {
+        if let volume = measured(method) {
+            return volume * factor(method)
         }
-        guard let weights = result.order.blend(method) else { return nil }
+        guard let weights = order.blend(method) else { return nil }
         var (sum, total) = (0.0, 0.0)
         for weight in weights {
-            guard let part = result.methods.first(where: { $0.method == weight.method })?.volumes[number] else { return nil }
-            sum += weight.weight * part * factor(food: food, method: weight.method)
+            guard let part = measured(weight.method) else { return nil }
+            sum += weight.weight * part * factor(weight.method)
             total += weight.weight
         }
         return total > 0 ? sum / total : nil

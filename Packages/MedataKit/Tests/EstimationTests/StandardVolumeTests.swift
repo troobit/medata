@@ -15,7 +15,8 @@ struct StandardVolumeTests {
     @Test func prepareRecordsTheReconstructionWithAModelAndTheCompletionOnlyWithUsableDepth() async throws {
         let output = try await Self.capture.volume().prepare(Self.capture.request)
         #expect(output.blobs.keys.sorted() == ["completion", "reconstruction"])
-        #expect(output.models.map(\.version) == ["reconstruction-test", "completion-test"])
+        #expect(output.models.map(\.identity.version) == ["reconstruction-test", "completion-test"])
+        #expect(output.models.map(\.role) == [.reconstruction, .depthCompletion])
         let blob = try JSONDecoder().decode(ReconstructionBlob.self, from: try #require(output.blobs["reconstruction"]))
         #expect(blob.depth.millimetres.elementsEqual(Self.capture.reconstruction.depth.millimetres) { $0.bitPattern == $1.bitPattern })
         #expect(blob.reliability == 1 && blob.scaleThreshold == 0.5)
@@ -24,11 +25,11 @@ struct StandardVolumeTests {
         let noSensor = VolumeCapture(Self.dome, hasDepthSensor: false)
         let reconstructionOnly = try await noSensor.volume().prepare(noSensor.request)
         #expect(reconstructionOnly.blobs.keys.sorted() == ["reconstruction"])
-        #expect(reconstructionOnly.models.map(\.version) == ["reconstruction-test"])
+        #expect(reconstructionOnly.models.map(\.identity.version) == ["reconstruction-test"])
 
         let completionOnly = try await Self.capture.volume(withReconstruction: false).prepare(Self.capture.request)
         #expect(completionOnly.blobs.keys.sorted() == ["completion"])
-        #expect(completionOnly.models.map(\.version) == ["completion-test"])
+        #expect(completionOnly.models.map(\.identity.version) == ["completion-test"])
     }
 
     @Test func theShapeModelsRunOneAfterTheOtherEachBetweenItsOwnLogLines() async throws {

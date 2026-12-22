@@ -44,6 +44,16 @@ public struct FoodDatabase: Sendable, Codable, Equatable {
         }
         return database
     }
+
+    /// The food with a food-list key.
+    public func food(_ key: String) -> Food? {
+        foods.first { $0.id == key }
+    }
+
+    /// The food of a class index; nil for the three special classes.
+    public func food(classIndex: Int) -> Food? {
+        foods.indices.contains(classIndex) ? foods[classIndex] : nil
+    }
 }
 
 public enum FoodDatabaseError: Error, Equatable {

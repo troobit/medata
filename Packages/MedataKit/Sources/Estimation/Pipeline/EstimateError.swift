@@ -5,21 +5,15 @@ public protocol EstimateError: Error {
 
 /// A shape model threw, or ran past its 30 seconds (14.6).
 public struct ShapeModelError: EstimateError, Equatable {
-    /// The model's role, as the log and the meal's model rows name it.
-    public enum Role: String, Sendable {
-        case reconstruction
-        case depthCompletion = "depth_completion"
-    }
-
     public enum Failure: String, Sendable {
         case failed
         case timedOut = "timed out"
     }
 
-    public var role: Role
+    public var role: ModelRole
     public var failure: Failure
 
-    public init(role: Role, failure: Failure) {
+    public init(role: ModelRole, failure: Failure) {
         self.role = role
         self.failure = failure
     }

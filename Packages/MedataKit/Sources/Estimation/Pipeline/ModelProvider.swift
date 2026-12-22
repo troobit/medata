@@ -14,6 +14,23 @@ public struct ModelIdentity: Sendable, Codable, Equatable {
     }
 }
 
+/// Which of the pipeline's models made an output (15.1).
+public enum ModelRole: String, Sendable, Codable {
+    case segmenter, reconstruction
+    case depthCompletion = "depth_completion"
+}
+
+/// One model run, as the meal records it: its role, source and version (15.1).
+public struct ModelRun: Sendable, Codable, Equatable {
+    public var role: ModelRole
+    public var identity: ModelIdentity
+
+    public init(role: ModelRole, identity: ModelIdentity) {
+        self.role = role
+        self.identity = identity
+    }
+}
+
 /// The models the pipeline runs. A build may carry no reconstruction model; that is not a failure.
 public protocol ModelProvider: Sendable {
     var segmenter: any SegmenterModel { get }

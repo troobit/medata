@@ -273,7 +273,7 @@ public struct VolumeRequest: Sendable, Codable {
 }
 
 public struct VolumeModelOutput: Sendable, Codable {
-    public var models: [ModelIdentity]         // source and version of each model run
+    public var models: [ModelRun]              // role, source and version of each model run
     public var blobs: [String: Data]           // named, opaque to the pipeline
 }
 
@@ -491,18 +491,18 @@ Checked in this order; the first that holds is returned, with whatever was worke
 
 #### Confidence (section 6)
 
-`StandardConfidence` is the one conformance of `ConfidenceScoring`, whose single function takes the scores, the masks and the `VolumeResult` and returns the named factors of 6.2.
+`StandardConfidence` is the one conformance of `ConfidenceScoring`, whose single function takes the path, the top-down scores and mask, the `VolumeResult` and each photo's tilt deviation, and returns the named factors of 6.2.
 
 | Factor | Mechanism |
 | --- | --- |
-| Segmentation | The mean, over top-down pixels whose class is a list food, of the softmax probability of that class |
+| Segmentation | The mean, over top-down pixels whose class is a list food, of the softmax probability of that class; 0 where no pixel is a list food |
 | View | From the path and the `topDownOnly` notes |
 | Scale | From the chosen method and the depth coverage; a blend takes the lowest value among its methods; a method outside the table of 6.2 takes 0.35 |
 | Surface | With usable depth, e^(−residual ÷ 5 mm); otherwise 0.80. Multiplied by 0.8 for kind `surrounding` |
 | Occlusion | 0.80 in 1-view when five or more pairs of edge-adjacent cells of the chosen method's grid belong to different foods and differ in height by more than 10 mm; for a blend, the grid of the first method it names. Otherwise 1.00 |
 | Tilt | The cosine of the larger of the two photos' deviations from their targets |
 
-The tier (6.3) is set in the `confidence` stage: where the order holds a bound for the chosen entry on the capture's path, from bound × the carbohydrate total; otherwise from the confidence value. When a remote answer is applied, `MealDraft.apply` sets the tier from the bound of that remote entry, or to none where the order holds no bound for it (6.4). The record keeps the bound used.
+The tier (6.3) is set in the `confidence` stage: where the order holds a bound for the chosen entry on the capture's path, from bound × the carbohydrate total, and none where there is no total; otherwise from the confidence value. When a remote answer is applied, `MealDraft.apply` sets the tier from the bound of that remote entry, or to none where the order holds no bound for it (6.4). The record keeps the bound used.
 
 #### The card (4.15, 4.16, and the card row of 2.1)
 
@@ -587,7 +587,7 @@ public enum EstimateOutcome: Sendable, Codable {
 
 `Estimate` holds exactly the fields of 8.2, in the shape of the tables under Data Models, plus the two `FoodMask`s. `Estimate.total(by:)` gives the carbohydrate total any one worked-out method's volumes would give, through `Calibrated.volume` and the recorded densities and compositions; training's benchmark scores every method with it ([training 14.1](../training/requirements.md#14.1)). `FoundFoods` lists the classes merged away by steps 2 and 3, which replay reads ([training 8.12](../training/requirements.md#8.12)).
 
-`Confidence.combine(segmentation:geometry:)` returns the geometric mean of the two factors, each raised to at least 0.01, and the tier by the thresholds of 6.3. It is called once, in the `confidence` stage; no correction and no remote answer calls it (6.4). A meal made without measurements has no `Confidence` value. The factors come from `StandardConfidence`, which receives the scores, the masks and the `VolumeResult`; the record keeps every named factor it returns.
+`Confidence.combine(segmentation:geometry:)` returns the geometric mean of the two factors, each raised to at least 0.01, and the tier by the thresholds of 6.3. It is called once, in the `confidence` stage; no correction and no remote answer calls it (6.4). A meal made without measurements has no `Confidence` value. The factors come from `StandardConfidence`; the record keeps every named factor it returns.
 
 `Signals.of(_ state: MealState) -> [Signal]` is a pure function of the meal as estimated and its current rows, giving the rows of the second table of section 7 in that table's order (7.5). The calibration signal reads the chosen method's `CalibrationFactor` on each solid list food as recorded. `SignalRow` takes its copy from [meal-review.md](../platform/visual/pages/meal-review.md).
 
@@ -650,9 +650,9 @@ Derived from the state, each by one function:
 
 | Value | Rule | Criterion |
 | --- | --- | --- |
-| `totals` | Sum of carbohydrate, of mass and of fat over rows not removed that have the value; each absent when no row has it | 5.7, 5.8 |
+| `totals` | Over rows not removed: the sum of carbohydrate over rows that have it, the plate mass over the same rows, and the sum of fat over rows that have it; each absent when no row has it | 5.7, 5.8 |
 | `estimatedTotal` | The same function over the estimate with no corrections | 11.1 |
-| `corrected` | The fraction is not `All`, or some row has `setBy == .user` and differs from `estimated` in name, amount or `removed`, or an added row by the user is not removed | 11.5 |
+| `corrected` | The fraction is not `All`; or a row of the estimate is removed, or has `setBy == .user` and differs from `estimated` in name or whole grams; or an added row is the user's and not removed, or a model's and removed. Only the user removes a row | 11.5 |
 | `modelTag` | The tag of the first row with `setBy == .model` whose name, whole grams and whole grams of carbohydrate do not all equal the on-device row's | 11.5, 12.11 |
 | Row caption | `estimated N g` when the row's whole grams differ from the estimate's; `added`; the tag after the name under the `modelTag` test for that row | 10.8, 10.12, 12.11 |
 

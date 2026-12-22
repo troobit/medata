@@ -85,13 +85,13 @@ public struct VolumeFood: Sendable, Codable, Equatable {
     }
 }
 
-/// What `prepare` ran: each model's source and version, and named outputs the pipeline records and
+/// What `prepare` ran: each model's role, source and version, and named outputs the pipeline records and
 /// passes back without reading.
 public struct VolumeModelOutput: Sendable, Codable, Equatable {
-    public var models: [ModelIdentity]
+    public var models: [ModelRun]
     public var blobs: [String: Data]
 
-    public init(models: [ModelIdentity], blobs: [String: Data]) {
+    public init(models: [ModelRun], blobs: [String: Data]) {
         self.models = models
         self.blobs = blobs
     }

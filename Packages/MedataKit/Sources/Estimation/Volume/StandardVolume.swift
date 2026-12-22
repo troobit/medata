@@ -54,20 +54,20 @@ public struct StandardVolume: VolumeMeasuring {
             let made = try await run(.reconstruction) { try await reconstruction.reconstruct(photo: top.photo, lens: top.lens) }
             let blob = ReconstructionBlob(depth: made.depth, reliability: made.reliability, scaleThreshold: reconstruction.scaleThreshold)
             output.blobs[Blob.reconstruction] = try Blob.encode(blob)
-            output.models.append(reconstruction.identity)
+            output.models.append(ModelRun(role: .reconstruction, identity: reconstruction.identity))
         }
         if DepthUse.assess(top, hasDepthSensor: request.hasDepthSensor).usable, let depth = top.depth {
             let completion = depthCompletion
             let made = try await run(.depthCompletion) { try await completion.complete(photo: top.photo, lens: top.lens, depth: depth) }
             output.blobs[Blob.completion] = try Blob.encode(made)
-            output.models.append(completion.identity)
+            output.models.append(ModelRun(role: .depthCompletion, identity: completion.identity))
         }
         return output
     }
 
     /// One shape model's run, between its `model.start` and `model.end` lines, raced against its limit.
     private func run<Output: Sendable>(
-        _ role: ShapeModelError.Role, _ body: @escaping @Sendable () async throws -> Output
+        _ role: ModelRole, _ body: @escaping @Sendable () async throws -> Output
     ) async throws -> Output {
         log.info("model.start", .code(role.rawValue))
         let start = ContinuousClock.now
