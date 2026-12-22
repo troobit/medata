@@ -389,8 +389,8 @@ public struct ScheduledDoseStore: Sendable {
 
 | Result | Condition | Criteria |
 | --- | --- | --- |
-| `.log(occurrence)` | `dose.time ≥ due − 60 min`; among several schedules, the due instant nearest the dose's time | 11.9 |
-| `.ask(question)` | no `.log`, and `due − 6 h ≤ dose.time < due − 60 min` for either occurrence (Q48); among several, the nearest | 11.10 |
+| `.log(occurrence)` | `dose.time ≥ due − 60 min`; among several schedules, the due instant nearest the dose's time; of two as near, the earlier due, then the lower schedule identity | 11.9 |
+| `.ask(question)` | no `.log`, and `due − 6 h ≤ dose.time < due − 60 min` for either occurrence (Q48); among several, the nearest, by the same order | 11.10 |
 | `.none` | otherwise | |
 
 `ScheduleQuestion` holds the occurrence, the dose's identity and the text `Is this your 19:30 basal?`. The alert on `RootTabs` shows it with `Yes` and `No`, once no cover or sheet is up; `Yes` calls `confirm`, which writes the link and `loggedThrough` where the dose still exists and has no link (11.11). `No` and an unanswered question write nothing; the question is held in memory only.
@@ -576,7 +576,7 @@ Dosing supplies both to the export as `ExportSetting` rows. It keeps nothing in 
 | The read behind Home's cards and lines throws | What shows stays, and the next minute reads again; logged as `event=home_read_failed`. |
 | The write of a `noeat` choice throws | The line stays; logged as `event=noeat_failed`. |
 
-`Log` calls in Dosing carry identities, counts, durations and codes only ([platform 2.5](../platform/requirements.md#2.5)). Beside the failures above, the phone checks read these, all in the category `dosing`:
+`Log` calls in Dosing carry identities, counts, durations and codes only ([platform 2.5](../platform/requirements.md#2.5)). Every line is made by `DosingLog`, and `DosingLogTests` renders each one and checks its fields. Beside the failures above, the phone checks read these, all in the category `dosing`:
 
 | Line | Written |
 | --- | --- |
@@ -606,13 +606,13 @@ Package tests use Swift Testing and run on macOS with `swift test`. The clock, t
 | `DoseCalculator`, cases | One per rule: absent total gives nil (1.3); each absent input alone (1.4, 4.4); a reading 30 and 31 minutes old (4.1); a negative correction against uncovered carbohydrate (5.6); the floor with its removed amount (7.5); a correction with and without activity (3.4); the greatest reduction applied once (3.2); a bolus at 0, 359 and 360 minutes (5.3); the subject left out of the uncovered sum by identity; an earlier intake with its own reduction and its own band (5.4); a basal dose changes nothing; a result above 60 U is not capped (7.8); an intake of 0 g adds nothing and gets no line (7.11). |
 | `DoseCalculator`, usual meal | A bolus in the window with no food is covered; food 45 and 46 minutes away; the subject 45 and 46 minutes away; the item is marked assumed; a later intake removes it (14.2 to 14.5). |
 | `DoseCalculator`, properties | Seeded random inputs through a parameterised test: the same inputs give the same working (1.5); the five terms sum to `sum` and `result = max(sum, 0)` (7.1); `suggested = wholeUnits(result)`; an intake needing `N.0` U with an `N` U bolus at the same time gives equal `remaining` and `uncovered` at every minute to 360 (Decision 2); shuffling the event arrays changes nothing. |
-| Rule version | Golden files of inputs and their `DoseWorking` JSON, named by `DoseRule.version`. A change of output fails the test with the instruction to raise the version and write new files (9.6). |
+| Rule version | Golden files of inputs and their `DoseWorking` JSON, named by `DoseRule.version`, one value a line with sorted keys. The folder holds exactly the declared cases. A change of output fails the test with the instruction to raise the version and write new files (9.6). |
 | `WorkingLines` | Each row of the working table; the verbatim strings of 7.6, 7.10 and 7.11; zero terms have no line; the result line's terms sum to its figure. |
 | `DoseContextLoader`, `SuggestedDoseModel` | Against a temporary database: the windows; a write of an event or setting reaches `working`; setting `subject` reads nothing; computing writes nothing, checked by the database's change counter (1.7); `given` at 45 and 46 minutes (6.5). |
 | `InsulinSheetContext` | One test per row of the opening table and per condition of 8.3; the cap at 60; a kind switch chooses again; `shouldOfferBolus` at 45 and 46 minutes and below 1 U (8.6). |
 | `InsulinDoseSaver`, snapshots | A snapshot for rows 2, 3 and 4 whatever units are saved, none for basal or rows 1, 5 and 6 (9.1, 9.3); editing the dose and changing a named record leave the JSON byte-identical (9.4); deleting the dose removes the snapshot and link only (13.1); deleting a named meal, intake, reading or activity removes the snapshot and leaves the dose, its link and the other records (13.4); a forced failure leaves nothing written (11.7). |
 | `ScheduleClock`, `ScheduledDoseStore` | Seed rows (11.2); one test per row of the rules table; clock-change days; a zone change. A property test drives seeded random sequences of switch, retime, log, delete-dose and clock advance and checks: at most one outstanding per schedule; a logged occurrence is never outstanding again; `log` on one not outstanding writes nothing (11.4, 11.5, 13.2). |
-| `ScheduleMatcher` | The 60-minute and 6-hour edges; another kind never matches; nearest of several; a dose logs at most one occurrence (11.9 to 11.11). |
+| `ScheduleMatcher` | The 60-minute and 6-hour edges; another kind never matches; nearest of several, and the same one whatever order the schedules are in; a dose logs at most one occurrence (11.9 to 11.11). |
 | `ReminderPlan`, `ReminderScheduler` | The plan never exceeds 64 and covers the days of 12.6 for every combination of 1 to 4 schedules and 0 to 12 repeats; reminders stop before the next due instant; an early-logged occurrence has none; against a fake centre, refresh removes pending and delivered reminders of an ended occurrence and leaves the rest (12.1 to 12.3); a failed `Log` leaves the pending set unchanged (12.5); content has a title and nothing else but the sound (12.1, 12.7). |
 | `InsulinSettingsStore` | Each range's edges; a rejected value leaves the setting as it was (10.4); a settings write changes nothing else (10.5); clearing the target, a sensitivity and the usual meal. |
 | `Lows` | Runs split at 60 minutes; answered by a meal and by an intake above 0 g, not by one of 0 g; the 30-minute and 24-hour edges; dismissal by time survives a change of bound; deleting the first reading removes the `noeat` row (15.1 to 15.6). |

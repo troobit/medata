@@ -2,6 +2,7 @@
 
 How `specs/dosing/tasks.md` task 19 (phase `Home, settings and export`) is built, and what is not obvious from the code. App: `Medata/Pages/Settings/Insulin/`; tests: `MedataTests/InsulinSettingsModelTests`, `MedataUITests/InsulinSettingsTests`. The ranges and the store are in `Packages/MedataKit/Sources/Dosing/InsulinSettings.swift`.
 
+- `InsulinSettingsStore.store` holds one `Mutex` for every store in the process while it reads, changes and writes the JSON, so two writers cannot each store over the other's change.
 - `InsulinSettingsModel` is made in `MedataApp` and put in the environment, so `SettingsPage.Row.page` needs no argument for it. It copies the settings and the doses and reads them again after each of its own writes.
 - A number or a name is stored when its editing ends: the field loses the keyboard, or its row goes away with the keyboard up. The row then shows what is stored, so a value outside its range visibly goes back (10.4). Storing at each key would put `1.2` in force on the way to `12.5`.
 - `NumberField(editingEnded:)` reports the end, and a field given one has `Done` above the number pad, which has no return key. The item is there only while the field has the keyboard, or every field on the page would add one. As a `.keyboard` toolbar item appears, iOS 27 logs `Invalid frame dimension (negative or non-finite)`, with a `Spacer` in it or without; nothing is drawn wrong. A drag of the list ends the editing too.

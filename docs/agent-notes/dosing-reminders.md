@@ -28,7 +28,7 @@ How `specs/dosing/tasks.md` tasks 15–16 (phase `Reminders`) are built, and wha
 
 ## Log lines
 
-- Category `dosing`: `reminders_refreshed pending= delivered_removed=` at the end of each refresh, `reminder_action action= written=` for each response, `notification_permission_requested`, and `occurrence_logged schedule=`, which `ScheduledDoseStore.setLogged` writes for a log of any origin. A `Log` that throws has the error's `code=` in its `reminder_action` line and is followed by no refresh.
+- Every `dosing` line is a factory of `DosingLog` (`DosingLog.swift`), so platform 2.5 is checked in one place: `DosingLogTests` renders each and allows only counts, durations, identities and codes. A new line goes there and into that test's list. `Log.info(_:)` and `Log.error(_:)` take a `LogLine`. The app's `EntryServices` uses the public `DosingLog.failed`. Category `dosing`: `reminders_refreshed pending= delivered_removed=` at the end of each refresh, `reminder_action action= written=` for each response, `notification_permission_requested`, and `occurrence_logged schedule=`, which `ScheduledDoseStore.setLogged` writes for a log of any origin. A `Log` that throws has the error's `code=` in its `reminder_action` line and is followed by no refresh.
 - `pending` is the size of the plan less the requests refused, not a count read back from the system.
 
 ## Checking against the system

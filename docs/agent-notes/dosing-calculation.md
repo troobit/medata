@@ -32,7 +32,7 @@ How `specs/dosing/tasks.md` tasks 1–7 (phase `Calculation`) are built, and wha
 
 ## Rule version and golden files
 
-- `Tests/DosingTests/Golden/v<version>/` holds inputs with their working, one file a case. The test reads them from the source folder (`#filePath`), and the target excludes the folder.
+- `Tests/DosingTests/Golden/v<version>/` holds inputs with their working, one file a case, one value a line (`DoseJSON.encode(_:pretty:)`) so a change reads in a diff. A file in the folder that is no case in `GoldenTests.cases` fails the test. The test reads them from the source folder (`#filePath`), and the target excludes the folder.
 - If a rule change makes `GoldenTests` fail, raise `DoseRule.version` and run `MEDATA_WRITE_GOLDEN=1 swift test --package-path Packages/MedataKit --filter GoldenTests`. It writes only files that are missing, so it cannot replace a version's answers.
 - `DoseJSON` is the one encoder for a calculation: instants in milliseconds, amounts as counts of tenths, keys sorted. The snapshot should use it. The files hold the curve's fractions in full, so another `exp` in the last digit would also fail the test.
 - The version 1 files were checked against a separate implementation written from the requirements; all agreed.

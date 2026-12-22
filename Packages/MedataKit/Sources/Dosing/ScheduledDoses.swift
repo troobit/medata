@@ -2,6 +2,7 @@ import Foundation
 import GRDB
 import Platform
 import Records
+import Synchronization
 
 /// A regular dose: whole units of one kind at a local time of day, on or off (dosing 11.1).
 public struct ScheduledDose: Identifiable, Equatable, Codable, Sendable {
@@ -108,7 +109,8 @@ public enum ScheduleMatcher {
     /// For each schedule that is on and of the dose's kind, the occurrence outstanding at `now` and
     /// the next one to come are considered, where not yet logged. From an hour before its due time
     /// the dose is taken as that occurrence's; from six hours before, the user is asked. Of several
-    /// that qualify, the one due nearest the dose's time is taken.
+    /// that qualify, the one due nearest the dose's time is taken; of two as near, the earlier, and
+    /// then by identity, so the order of `schedules` never decides what is stored.
     ///
     /// `dose` is the event as stored, and `schedules` are those of `ScheduledDoseStore.all(in:)`.
     public static func match(dose: Event, schedules: [ScheduledDose], now: Date, zone: TimeZone) -> Match {
@@ -121,7 +123,10 @@ public enum ScheduleMatcher {
         }
         func nearest(within hours: Double) -> Occurrence? {
             occurrences.filter { dose.time >= $0.due - hours * 3600 }
-                .min { abs($0.due.timeIntervalSince(dose.time)) < abs($1.due.timeIntervalSince(dose.time)) }
+                .min { first, second in
+                    let gaps = (abs(first.due.milliseconds - dose.time.milliseconds), abs(second.due.milliseconds - dose.time.milliseconds))
+                    return (gaps.0, first.due, first.schedule.uuidString) < (gaps.1, second.due, second.schedule.uuidString)
+                }
         }
         if let occurrence = nearest(within: 1) { return .log(occurrence) }
         guard let occurrence = nearest(within: 6) else { return .none }
@@ -163,6 +168,9 @@ public struct ScheduledDoseStore: Sendable {
     private let diagnostics: Log
     /// `UserDefaults` is documented as thread-safe but is not declared `Sendable`.
     private nonisolated(unsafe) let defaults: UserDefaults
+    /// Held for each read-and-store of the doses, by every store, so two writers cannot each store
+    /// over the other's change.
+    private static let writing = Mutex(())
 
     /// `zone` gives the device's time zone at each read. `afterChange` runs after each change to the
     /// doses and each log.
@@ -186,11 +194,7 @@ public struct ScheduledDoseStore: Sendable {
     /// The doses as they were set. The starting two are written when the key is absent and never
     /// otherwise, so a deleted one stays deleted (11.2).
     public func all() -> [ScheduledDose] {
-        guard let text = defaults.string(forKey: Self.key) else {
-            store(Self.starting)
-            return Self.starting
-        }
-        return (try? DoseJSON.decode([ScheduledDose].self, from: text)) ?? []
+        stored() ?? Self.writing.withLock { _ in seeded() }
     }
 
     /// The doses for `ScheduleClock`: whatever asks if an occurrence is outstanding reads these. An
@@ -291,7 +295,7 @@ public struct ScheduledDoseStore: Sendable {
             guard let index = doses.firstIndex(where: { $0.id == occurrence.schedule }) else { return }
             doses[index].setLogged(occurrence.due)
         }
-        diagnostics.info("occurrence_logged", .named("schedule", .id(occurrence.schedule)))
+        diagnostics.info(DosingLog.occurrenceLogged(occurrence.schedule))
     }
 
     // MARK: Export
@@ -309,10 +313,25 @@ public struct ScheduledDoseStore: Sendable {
     }
 
     private func change(_ edit: (inout [ScheduledDose]) -> Void) {
-        var doses = all()
-        edit(&doses)
-        store(doses)
+        Self.writing.withLock { _ in
+            var doses = seeded()
+            edit(&doses)
+            store(doses)
+        }
         afterChange()
+    }
+
+    /// Nil until storage holds the doses.
+    private func stored() -> [ScheduledDose]? {
+        guard let text = defaults.string(forKey: Self.key) else { return nil }
+        return (try? DoseJSON.decode([ScheduledDose].self, from: text)) ?? []
+    }
+
+    /// The doses, written as the starting two where storage holds none yet. Called with `writing` held.
+    private func seeded() -> [ScheduledDose] {
+        if let doses = stored() { return doses }
+        store(Self.starting)
+        return Self.starting
     }
 
     private func store(_ doses: [ScheduledDose]) {

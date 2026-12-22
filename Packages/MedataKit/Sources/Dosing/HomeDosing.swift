@@ -75,7 +75,7 @@ public final class HomeDosing {
         do {
             try await dismissals.dismiss(low)
         } catch {
-            report("noeat_failed", error)
+            diagnostics.error(DosingLog.failed(.noeat, error))
         }
     }
 
@@ -119,7 +119,7 @@ public final class HomeDosing {
             } catch {
                 guard !Task.isCancelled else { return }
                 // What shows stays, and the next minute reads again.
-                self?.report("home_read_failed", error)
+                self?.diagnostics.error(DosingLog.failed(.homeRead, error))
             }
         }
     }
@@ -139,11 +139,6 @@ public final class HomeDosing {
             readings: stored.readings.filter { $0.value < lowerBound }.map { LowReading(seq: $0.seq, time: $0.time) },
             carbohydrate: stored.carbohydrate, dismissals: stored.dismissals, now: now
         )
-    }
-
-    private func report(_ event: StaticString, _ error: any Error) {
-        let error = error as NSError
-        diagnostics.error(event, .code("\(error.domain).\(error.code)"))
     }
 
     private static func hours(since time: Date, now: Date) -> Int? {

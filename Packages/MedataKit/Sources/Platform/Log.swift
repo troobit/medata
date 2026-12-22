@@ -46,6 +46,12 @@ public struct Log: Sendable {
         observer?(.info, line)
     }
 
+    public func error(_ line: LogLine) {
+        let line = line.rendered
+        logger.error("\(line, privacy: .public)")
+        observer?(.error, line)
+    }
+
     /// The line logged once at every launch (5.2): the build stamp, the configuration, whether
     /// the models are bundled (`model`) or stubs (`stub`), and whether developer mode is on.
     public func launch(stubModels: Bool, developerMode: Bool) {

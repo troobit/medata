@@ -1,1 +1,163 @@
-{"inputs":{"activities":[],"boluses":[{"id":"00000000-0000-4000-8000-000000000001","time":{"instant":1800047084948,"utcOffsetMinutes":-240},"units":10},{"id":"00000000-0000-4000-8000-000000000002","time":{"instant":1800043004948,"utcOffsetMinutes":-360},"units":12},{"id":"00000000-0000-4000-8000-000000000003","time":{"instant":1800036404948,"utcOffsetMinutes":-120},"units":12}],"carbohydrate":[{"grams":135,"id":"00000000-0000-4000-8000-000000000065","kind":"intake","time":{"instant":1800051404948,"utcOffsetMinutes":-240}}],"reference":{"instant":1800051104948,"utcOffsetMinutes":240},"settings":{"lookbackHours":25,"ratios":{"breakfast":210,"overnight":439},"reductions":{"cycle":53,"gym":26,"other":89,"run":1,"swim":38,"walk":87,"water polo":92},"sensitivities":{"breakfast":112,"dinner":10,"lunch":41,"overnight":51},"target":86},"subject":{"grams":204,"id":"00000000-0000-4000-8000-000000000065","time":{"instant":1800048104948,"utcOffsetMinutes":-720}}},"working":{"correction":{"absent":["reading"],"band":"overnight","sensitivity":51,"target":86,"units":0},"coverage":{"band":"breakfast","grams":204,"ratio":210,"ratioIsDefault":false,"units":97},"reduction":{"activities":[],"lookbackHours":25,"percent":0,"units":0},"reference":{"instant":1800051104948,"utcOffsetMinutes":240},"remaining":{"items":[{"fraction":0.06531949784090019,"id":"00000000-0000-4000-8000-000000000003","time":{"instant":1800036404948,"utcOffsetMinutes":-120},"units":12},{"fraction":0.37881878068221364,"id":"00000000-0000-4000-8000-000000000002","time":{"instant":1800043004948,"utcOffsetMinutes":-360},"units":12},{"fraction":0.7398741221737717,"id":"00000000-0000-4000-8000-000000000001","time":{"instant":1800047084948,"utcOffsetMinutes":-240},"units":10}],"units":127},"removed":30,"result":0,"ruleVersion":1,"subject":{"grams":204,"id":"00000000-0000-4000-8000-000000000065","time":{"instant":1800048104948,"utcOffsetMinutes":-720}},"suggested":0,"sum":-30,"unbolused":[],"uncovered":{"items":[],"units":0}}}
+{
+  "inputs" : {
+    "activities" : [
+
+    ],
+    "boluses" : [
+      {
+        "id" : "00000000-0000-4000-8000-000000000001",
+        "time" : {
+          "instant" : 1800047084948,
+          "utcOffsetMinutes" : -240
+        },
+        "units" : 10
+      },
+      {
+        "id" : "00000000-0000-4000-8000-000000000002",
+        "time" : {
+          "instant" : 1800043004948,
+          "utcOffsetMinutes" : -360
+        },
+        "units" : 12
+      },
+      {
+        "id" : "00000000-0000-4000-8000-000000000003",
+        "time" : {
+          "instant" : 1800036404948,
+          "utcOffsetMinutes" : -120
+        },
+        "units" : 12
+      }
+    ],
+    "carbohydrate" : [
+      {
+        "grams" : 135,
+        "id" : "00000000-0000-4000-8000-000000000065",
+        "kind" : "intake",
+        "time" : {
+          "instant" : 1800051404948,
+          "utcOffsetMinutes" : -240
+        }
+      }
+    ],
+    "reference" : {
+      "instant" : 1800051104948,
+      "utcOffsetMinutes" : 240
+    },
+    "settings" : {
+      "lookbackHours" : 25,
+      "ratios" : {
+        "breakfast" : 210,
+        "overnight" : 439
+      },
+      "reductions" : {
+        "cycle" : 53,
+        "gym" : 26,
+        "other" : 89,
+        "run" : 1,
+        "swim" : 38,
+        "walk" : 87,
+        "water polo" : 92
+      },
+      "sensitivities" : {
+        "breakfast" : 112,
+        "dinner" : 10,
+        "lunch" : 41,
+        "overnight" : 51
+      },
+      "target" : 86
+    },
+    "subject" : {
+      "grams" : 204,
+      "id" : "00000000-0000-4000-8000-000000000065",
+      "time" : {
+        "instant" : 1800048104948,
+        "utcOffsetMinutes" : -720
+      }
+    }
+  },
+  "working" : {
+    "correction" : {
+      "absent" : [
+        "reading"
+      ],
+      "band" : "overnight",
+      "sensitivity" : 51,
+      "target" : 86,
+      "units" : 0
+    },
+    "coverage" : {
+      "band" : "breakfast",
+      "grams" : 204,
+      "ratio" : 210,
+      "ratioIsDefault" : false,
+      "units" : 97
+    },
+    "reduction" : {
+      "activities" : [
+
+      ],
+      "lookbackHours" : 25,
+      "percent" : 0,
+      "units" : 0
+    },
+    "reference" : {
+      "instant" : 1800051104948,
+      "utcOffsetMinutes" : 240
+    },
+    "remaining" : {
+      "items" : [
+        {
+          "fraction" : 0.06531949784090019,
+          "id" : "00000000-0000-4000-8000-000000000003",
+          "time" : {
+            "instant" : 1800036404948,
+            "utcOffsetMinutes" : -120
+          },
+          "units" : 12
+        },
+        {
+          "fraction" : 0.37881878068221364,
+          "id" : "00000000-0000-4000-8000-000000000002",
+          "time" : {
+            "instant" : 1800043004948,
+            "utcOffsetMinutes" : -360
+          },
+          "units" : 12
+        },
+        {
+          "fraction" : 0.7398741221737717,
+          "id" : "00000000-0000-4000-8000-000000000001",
+          "time" : {
+            "instant" : 1800047084948,
+            "utcOffsetMinutes" : -240
+          },
+          "units" : 10
+        }
+      ],
+      "units" : 127
+    },
+    "removed" : 30,
+    "result" : 0,
+    "ruleVersion" : 1,
+    "subject" : {
+      "grams" : 204,
+      "id" : "00000000-0000-4000-8000-000000000065",
+      "time" : {
+        "instant" : 1800048104948,
+        "utcOffsetMinutes" : -720
+      }
+    },
+    "suggested" : 0,
+    "sum" : -30,
+    "unbolused" : [
+
+    ],
+    "uncovered" : {
+      "items" : [
+
+      ],
+      "units" : 0
+    }
+  }
+}

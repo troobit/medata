@@ -1,6 +1,7 @@
 import Foundation
 import Platform
 import Records
+import Synchronization
 
 /// One value of the insulin settings. Its failable initialiser holds its range, so a value
 /// outside it cannot be made, set or read back (dosing 10.4).
@@ -260,6 +261,9 @@ public struct InsulinSettingsStore: Sendable {
 
     /// `UserDefaults` is documented as thread-safe but is not declared `Sendable`.
     private nonisolated(unsafe) let defaults: UserDefaults
+    /// Held for each read-and-store of the settings, by every store, so two writers cannot each
+    /// store over the other's change.
+    private static let writing = Mutex(())
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -304,9 +308,11 @@ public struct InsulinSettingsStore: Sendable {
     // MARK: Private
 
     private func store(_ change: (inout InsulinSettings) -> Void) {
-        var settings = read()
-        change(&settings)
-        defaults.set(Self.json(settings), forKey: Self.key)
+        Self.writing.withLock { _ in
+            var settings = read()
+            change(&settings)
+            defaults.set(Self.json(settings), forKey: Self.key)
+        }
     }
 
     private static func json(_ settings: InsulinSettings) -> String {

@@ -82,14 +82,12 @@ public final class SuggestedDoseModel {
                 for try await (inputs, start) in observation.values(in: database) {
                     guard !Task.isCancelled else { return }
                     self?.take(inputs)
-                    // The read and the calculation, which have 300 ms (6.6).
-                    log.info("dose_read", .ms(since: start))
+                    log.info(DosingLog.doseRead(since: start))
                 }
             } catch {
                 guard !Task.isCancelled else { return }
                 self?.take(nil)
-                let error = error as NSError
-                log.error("dose_read_failed", .code("\(error.domain).\(error.code)"))
+                log.error(DosingLog.failed(.doseRead, error))
             }
         }
     }

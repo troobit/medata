@@ -55,6 +55,7 @@
 | Q49 | 2026-12-21 | On the day the clock goes forward, a scheduled time the clock skips (01:30) is due as the clock passes it (02:00); on the day it goes back, a time that comes twice is due at the first | Every schedule then comes due exactly once on each local day |
 | Q50 | 2026-12-21 | A suggested correction of 1 U or more with no reading, target or sensitivity is named `correction`, with no glucose value | With an input absent the correction itself is 0 U (1.4, 4.4), so the units come from food with no bolus yet (5.6) and no reading entered them. `correction from 12.4` would name a value that was not used |
 | Q51 | 2026-12-21 | A reminder that comes while the app is open is shown and sounds as at any other time | 12.1 has no exception for an open app, and iOS drops the notification unless the app asks for it. Home's card shows only on Home |
+| Q52 | 2026-12-22 | The Home card's `Log` gives the success haptic when its dose is written, as every save does. The card and the low line give none when they appear, and `noeat` gives none | User decision. The control is the shared `SaveButton`, which gives success feedback after every write ([platform design](../platform/design.md), Saving), so a dose logged from Home feels like one saved from the sheet; 15.5 covers the low line |
 
 ## Decision 1: A snapshot belongs to its bolus and goes with any record it names
 

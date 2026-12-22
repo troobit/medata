@@ -117,6 +117,18 @@ struct ScheduleMatcherTests {
         }
     }
 
+    /// What is stored never goes by the order the schedules are held in.
+    @Test func ofTwoAsNearTheEarlierIsLoggedAndOfTwoAtOneTimeTheFirstByIdentity() {
+        let (first, second) = (scheduled(18, from: Self.since, id: 302), scheduled(19, from: Self.since, id: 303))
+        let (twin, other) = (scheduled(19, from: Self.since, id: 304), scheduled(19, from: Self.since, id: 303))
+        for schedules in [[first, second], [second, first]] {
+            #expect(match(dose(at(18, 30).instant), schedules) == .log(occurrence(first)))
+        }
+        for schedules in [[twin, other], [other, twin]] {
+            #expect(match(dose(at(18, 40).instant), schedules) == .log(occurrence(other)))
+        }
+    }
+
     @Test func theNearestDueTimeIsAskedAbout() {
         let logged = at(23, day: -1).instant
         let (first, second) = (

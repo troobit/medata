@@ -4,9 +4,10 @@ import Foundation
 /// milliseconds since 1970, amounts as counts of tenths, and keys in alphabetical order, so one
 /// value has one text.
 enum DoseJSON {
-    static func encode(_ value: some Encodable) throws -> String {
+    /// `pretty` puts each value on its own line, for a file that is read in a diff.
+    static func encode(_ value: some Encodable, pretty: Bool = false) throws -> String {
         let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
+        encoder.outputFormatting = pretty ? [.sortedKeys, .prettyPrinted] : .sortedKeys
         encoder.dateEncodingStrategy = .custom { date, encoder in
             var container = encoder.singleValueContainer()
             try container.encode(date.milliseconds)

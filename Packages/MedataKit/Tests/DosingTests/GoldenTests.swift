@@ -4,7 +4,7 @@ import Testing
 @testable import Dosing
 
 /// What this version of the rule gives for stored inputs (dosing 9.6), one file a case under
-/// `Golden/v<version>/`. A snapshot names the version it was made by, so a rule that gives another
+/// `Golden/v<version>/`, one value a line so that a change reads in a diff. A snapshot names the version it was made by, so a rule that gives another
 /// answer must have another version.
 ///
 /// To add a case, or the files of a new version, add it to `cases` and run
@@ -52,6 +52,9 @@ struct GoldenTests {
         if ProcessInfo.processInfo.environment["MEDATA_WRITE_GOLDEN"] != nil {
             try write()
         }
+        // A case that was renamed or removed leaves no file behind.
+        let files = try FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)
+        #expect(Set(files.map(\.lastPathComponent)) == Set(Self.cases.keys.map { "\($0).json" }))
         for name in Self.cases.keys.sorted() {
             let file = Self.folder.appending(path: "\(name).json")
             let text = try #require(try? String(contentsOf: file, encoding: .utf8), "no golden file for \(name) at version \(DoseRule.version)")
@@ -59,7 +62,7 @@ struct GoldenTests {
             let working = DoseCalculator.calculate(golden.inputs)
             #expect(working == golden.working, "\(name): the rule gives another answer. Raise DoseRule.version and write new golden files.")
             // The stored text holds every field, in a stable order.
-            #expect(try DoseJSON.encode(Golden(inputs: golden.inputs, working: working)) == text, "\(name): the JSON of a calculation has changed")
+            #expect(try Self.text(Golden(inputs: golden.inputs, working: working)) == text, "\(name): the JSON of a calculation has changed")
             // The example of the requirements is held at every version.
             if name == "worked-table" {
                 #expect(golden.inputs == .workedTable)
@@ -74,7 +77,11 @@ struct GoldenTests {
             let file = Self.folder.appending(path: "\(name).json")
             guard !FileManager.default.fileExists(atPath: file.path) else { continue }
             let golden = Golden(inputs: inputs, working: DoseCalculator.calculate(inputs))
-            try Data(try DoseJSON.encode(golden).utf8).write(to: file)
+            try Data(try Self.text(golden).utf8).write(to: file)
         }
+    }
+
+    private static func text(_ golden: Golden) throws -> String {
+        try DoseJSON.encode(golden, pretty: true) + "\n"
     }
 }

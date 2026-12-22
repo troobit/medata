@@ -169,7 +169,7 @@ public actor ReminderScheduler {
     public func requestPermissionIfUndetermined() async -> PermissionState {
         let state = await permission()
         guard state == .undetermined else { return state }
-        log.info("notification_permission_requested")
+        log.info(DosingLog.permissionRequested)
         _ = try? await centre.requestAuthorization(options: [.alert, .sound])
         // The system took no reminder before the answer.
         await refresh()
@@ -193,8 +193,7 @@ public actor ReminderScheduler {
         do {
             doses = try await schedules.storage.database.read { [schedules] in try schedules.all(in: $0) }
         } catch {
-            let error = error as NSError
-            log.error("reminder_read_failed", .code("\(error.domain).\(error.code)"))
+            log.error(DosingLog.failed(.reminderRead, error))
             return
         }
         let (now, zone, settings) = (schedules.now(), schedules.zone(), schedules.settings.read())
@@ -210,7 +209,7 @@ public actor ReminderScheduler {
         for reminder in plan where !held.contains(reminder) {
             do { try await centre.add(reminder.request) } catch { refused += 1 }
         }
-        if refused > 0 { log.error("reminder_add_failed", .count(refused)) }
+        if refused > 0 { log.error(DosingLog.remindersNotAdded(refused)) }
 
         let ended = delivered.filter { request in
             guard let (schedule, dueDay) = PlannedReminder.occurrence(of: request) else { return true }
@@ -218,7 +217,7 @@ public actor ReminderScheduler {
             return due.map { ScheduleClock.day(of: $0, zone: zone) } != dueDay
         }
         centre.removeDeliveredNotifications(withIdentifiers: ended.map(\.identifier))
-        log.info("reminders_refreshed", .named("pending", .count(plan.count - refused)), .named("delivered_removed", .count(ended.count)))
+        log.info(DosingLog.remindersRefreshed(pending: plan.count - refused, deliveredRemoved: ended.count))
     }
 }
 
@@ -304,8 +303,7 @@ public struct ReminderActions: Sendable {
         do {
             if let schedules, let occurrence { written = try schedules.log(occurrence, at: schedules.now()) }
         } catch {
-            let error = error as NSError
-            log.error("reminder_action", Self.action(.log), Self.written(false), .code("\(error.domain).\(error.code)"))
+            log.error(DosingLog.reminderAction(.log, written: false, failure: error))
             return
         }
         say(.log, written: written)
@@ -313,15 +311,6 @@ public struct ReminderActions: Sendable {
     }
 
     private func say(_ action: ReminderResponse.Action, written: Bool) {
-        log.info("reminder_action", Self.action(action), Self.written(written))
-    }
-
-    private static func action(_ action: ReminderResponse.Action) -> LogField {
-        .named("action", .code(action.rawValue))
-    }
-
-    /// Whether a dose was written, as 1 or 0.
-    private static func written(_ written: Bool) -> LogField {
-        .named("written", .count(written ? 1 : 0))
+        log.info(DosingLog.reminderAction(action, written: written))
     }
 }

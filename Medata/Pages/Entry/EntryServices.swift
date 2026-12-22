@@ -96,7 +96,7 @@ struct EntryServices {
         do {
             try schedules.confirm(question)
         } catch {
-            report("schedule_confirm_failed", error)
+            errors.error(DosingLog.failed(.scheduleConfirm, error))
         }
     }
 
@@ -106,14 +106,9 @@ struct EntryServices {
         } catch is CancellationError {
             return nil
         } catch {
-            report("dose_read_failed", error)
+            errors.error(DosingLog.failed(.doseRead, error))
             return nil
         }
-    }
-
-    private func report(_ event: StaticString, _ error: any Error) {
-        let error = error as NSError
-        errors.error(event, .code("\(error.domain).\(error.code)"))
     }
 
     /// The kind the activity form opens with (7.2).

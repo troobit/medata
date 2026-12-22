@@ -1,1 +1,186 @@
-{"inputs":{"activities":[{"id":"00000000-0000-4000-8000-0000000000C9","kind":"run","time":{"instant":1799994600000,"utcOffsetMinutes":0}}],"boluses":[{"id":"00000000-0000-4000-8000-000000000001","time":{"instant":1799995500000,"utcOffsetMinutes":0},"units":6},{"id":"00000000-0000-4000-8000-000000000002","time":{"instant":1799997000000,"utcOffsetMinutes":0},"units":5}],"carbohydrate":[{"grams":20,"id":"00000000-0000-4000-8000-000000000065","kind":"intake","time":{"instant":1799991000000,"utcOffsetMinutes":0}}],"glucose":{"provenance":"cgm","seq":7,"time":1799997900000,"value":95},"reference":{"instant":1799998200000,"utcOffsetMinutes":0},"settings":{"lookbackHours":36,"ratios":{},"reductions":{"run":10},"sensitivities":{"breakfast":25},"target":60},"subject":{"grams":15,"id":"00000000-0000-4000-8000-000000000064","time":{"instant":1799998200000,"utcOffsetMinutes":0}}},"working":{"correction":{"absent":[],"band":"breakfast","reading":{"provenance":"cgm","seq":7,"time":1799997900000,"value":95},"sensitivity":25,"target":60,"units":14},"coverage":{"band":"breakfast","grams":15,"ratio":50,"ratioIsDefault":true,"units":30},"reduction":{"activities":[{"id":"00000000-0000-4000-8000-0000000000C9","kind":"run","time":{"instant":1799994600000,"utcOffsetMinutes":0}}],"lookbackHours":36,"percent":10,"units":3},"reference":{"instant":1799998200000,"utcOffsetMinutes":0},"remaining":{"items":[{"fraction":0.8597812232441501,"id":"00000000-0000-4000-8000-000000000001","time":{"instant":1799995500000,"utcOffsetMinutes":0},"units":6},{"fraction":0.9659746550047483,"id":"00000000-0000-4000-8000-000000000002","time":{"instant":1799997000000,"utcOffsetMinutes":0},"units":5}],"units":100},"removed":50,"result":0,"ruleVersion":1,"subject":{"grams":15,"id":"00000000-0000-4000-8000-000000000064","time":{"instant":1799998200000,"utcOffsetMinutes":0}},"suggested":0,"sum":-50,"unbolused":[{"grams":20,"id":"00000000-0000-4000-8000-000000000065","time":{"instant":1799991000000,"utcOffsetMinutes":0}}],"uncovered":{"items":[{"band":"overnight","fraction":0.44975231269576144,"grams":20,"needed":20,"ratio":100,"ratioIsDefault":true,"reductionPercent":0,"source":{"stored":{"id":"00000000-0000-4000-8000-000000000065"}},"time":{"instant":1799991000000,"utcOffsetMinutes":0}}],"units":9}}}
+{
+  "inputs" : {
+    "activities" : [
+      {
+        "id" : "00000000-0000-4000-8000-0000000000C9",
+        "kind" : "run",
+        "time" : {
+          "instant" : 1799994600000,
+          "utcOffsetMinutes" : 0
+        }
+      }
+    ],
+    "boluses" : [
+      {
+        "id" : "00000000-0000-4000-8000-000000000001",
+        "time" : {
+          "instant" : 1799995500000,
+          "utcOffsetMinutes" : 0
+        },
+        "units" : 6
+      },
+      {
+        "id" : "00000000-0000-4000-8000-000000000002",
+        "time" : {
+          "instant" : 1799997000000,
+          "utcOffsetMinutes" : 0
+        },
+        "units" : 5
+      }
+    ],
+    "carbohydrate" : [
+      {
+        "grams" : 20,
+        "id" : "00000000-0000-4000-8000-000000000065",
+        "kind" : "intake",
+        "time" : {
+          "instant" : 1799991000000,
+          "utcOffsetMinutes" : 0
+        }
+      }
+    ],
+    "glucose" : {
+      "provenance" : "cgm",
+      "seq" : 7,
+      "time" : 1799997900000,
+      "value" : 95
+    },
+    "reference" : {
+      "instant" : 1799998200000,
+      "utcOffsetMinutes" : 0
+    },
+    "settings" : {
+      "lookbackHours" : 36,
+      "ratios" : {
+
+      },
+      "reductions" : {
+        "run" : 10
+      },
+      "sensitivities" : {
+        "breakfast" : 25
+      },
+      "target" : 60
+    },
+    "subject" : {
+      "grams" : 15,
+      "id" : "00000000-0000-4000-8000-000000000064",
+      "time" : {
+        "instant" : 1799998200000,
+        "utcOffsetMinutes" : 0
+      }
+    }
+  },
+  "working" : {
+    "correction" : {
+      "absent" : [
+
+      ],
+      "band" : "breakfast",
+      "reading" : {
+        "provenance" : "cgm",
+        "seq" : 7,
+        "time" : 1799997900000,
+        "value" : 95
+      },
+      "sensitivity" : 25,
+      "target" : 60,
+      "units" : 14
+    },
+    "coverage" : {
+      "band" : "breakfast",
+      "grams" : 15,
+      "ratio" : 50,
+      "ratioIsDefault" : true,
+      "units" : 30
+    },
+    "reduction" : {
+      "activities" : [
+        {
+          "id" : "00000000-0000-4000-8000-0000000000C9",
+          "kind" : "run",
+          "time" : {
+            "instant" : 1799994600000,
+            "utcOffsetMinutes" : 0
+          }
+        }
+      ],
+      "lookbackHours" : 36,
+      "percent" : 10,
+      "units" : 3
+    },
+    "reference" : {
+      "instant" : 1799998200000,
+      "utcOffsetMinutes" : 0
+    },
+    "remaining" : {
+      "items" : [
+        {
+          "fraction" : 0.8597812232441501,
+          "id" : "00000000-0000-4000-8000-000000000001",
+          "time" : {
+            "instant" : 1799995500000,
+            "utcOffsetMinutes" : 0
+          },
+          "units" : 6
+        },
+        {
+          "fraction" : 0.9659746550047483,
+          "id" : "00000000-0000-4000-8000-000000000002",
+          "time" : {
+            "instant" : 1799997000000,
+            "utcOffsetMinutes" : 0
+          },
+          "units" : 5
+        }
+      ],
+      "units" : 100
+    },
+    "removed" : 50,
+    "result" : 0,
+    "ruleVersion" : 1,
+    "subject" : {
+      "grams" : 15,
+      "id" : "00000000-0000-4000-8000-000000000064",
+      "time" : {
+        "instant" : 1799998200000,
+        "utcOffsetMinutes" : 0
+      }
+    },
+    "suggested" : 0,
+    "sum" : -50,
+    "unbolused" : [
+      {
+        "grams" : 20,
+        "id" : "00000000-0000-4000-8000-000000000065",
+        "time" : {
+          "instant" : 1799991000000,
+          "utcOffsetMinutes" : 0
+        }
+      }
+    ],
+    "uncovered" : {
+      "items" : [
+        {
+          "band" : "overnight",
+          "fraction" : 0.44975231269576144,
+          "grams" : 20,
+          "needed" : 20,
+          "ratio" : 100,
+          "ratioIsDefault" : true,
+          "reductionPercent" : 0,
+          "source" : {
+            "stored" : {
+              "id" : "00000000-0000-4000-8000-000000000065"
+            }
+          },
+          "time" : {
+            "instant" : 1799991000000,
+            "utcOffsetMinutes" : 0
+          }
+        }
+      ],
+      "units" : 9
+    }
+  }
+}
