@@ -44,7 +44,7 @@ public protocol VolumeMethod: Sendable {
 }
 
 /// A shape model that failed or ran too long; `kind` names it for the log and the refusal (7.2).
-public struct ShapeModelError: Error, Equatable {
+public struct ShapeModelError: EstimateError, Equatable {
     public enum Cause: String, Sendable {
         case failed, timeout
     }
@@ -97,13 +97,13 @@ public struct StandardVolume: VolumeMeasuring {
         var output = VolumeModelOutput()
         // One after the other: each call returns, and lets its model go, before the next loads (14.4).
         if let (identity, blob) = try await reconstruct(request) {
-            output.models.append(identity)
+            output.models.append(RecordedModel(role: .reconstruction, identity: identity))
             output.blobs[Blob.reconstruction] = blob
         }
         let top = request.top
         if let depth = top.depth, DepthUse.isUsable(hasDepthSensor: request.hasDepthSensor, mask: top.mask, depth: depth) {
             let (identity, blob) = try await complete(request, depth: depth)
-            output.models.append(identity)
+            output.models.append(RecordedModel(role: .depthCompletion, identity: identity))
             output.blobs[Blob.completion] = blob
         }
         return output

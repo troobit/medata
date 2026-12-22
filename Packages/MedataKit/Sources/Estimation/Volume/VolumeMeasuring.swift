@@ -83,12 +83,12 @@ public struct VolumeFood: Sendable, Codable, Equatable {
 }
 
 public struct VolumeModelOutput: Sendable, Codable, Equatable {
-    /// The source and version of each model run.
-    public var models: [ModelIdentity]
+    /// Each model run, with its source and version.
+    public var models: [RecordedModel]
     /// Named, and opaque to the pipeline.
     public var blobs: [String: Data]
 
-    public init(models: [ModelIdentity] = [], blobs: [String: Data] = [:]) {
+    public init(models: [RecordedModel] = [], blobs: [String: Data] = [:]) {
         self.models = models
         self.blobs = blobs
     }

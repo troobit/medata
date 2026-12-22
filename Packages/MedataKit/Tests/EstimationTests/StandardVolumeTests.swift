@@ -121,7 +121,7 @@ struct StandardVolumeTests {
 
         let with = try await step.prepare(scene.request(depth: scene.depthMap(size: half)))
         #expect(Set(with.blobs.keys) == ["reconstruction", "completion"])
-        #expect(with.models == [ModelIdentity(source: .bundled, version: "shape-1"), ModelIdentity(source: .host, version: "fill-2")])
+        #expect(with.models == [RecordedModel(.reconstruction, .bundled, "shape-1"), RecordedModel(.depthCompletion, .host, "fill-2")])
 
         for request in [
             scene.request(depth: nil),
@@ -130,7 +130,7 @@ struct StandardVolumeTests {
         ] {
             let without = try await step.prepare(request)
             #expect(Set(without.blobs.keys) == ["reconstruction"])
-            #expect(without.models == [ModelIdentity(source: .bundled, version: "shape-1")])
+            #expect(without.models == [RecordedModel(.reconstruction, .bundled, "shape-1")])
         }
     }
 
@@ -543,7 +543,7 @@ struct StandardVolumeTests {
         let request = VolumeRequest(path: .oneView, top: top, foods: [VolumeFood(number: 1, index: 0, kind: .solid)], hasDepthSensor: false)
         let step = StandardVolume(models: StubModels(), order: .default)
         let output = try await step.prepare(request)
-        #expect(output.models == [ModelIdentity(source: .stub, version: "stub")])
+        #expect(output.models == [RecordedModel(.reconstruction, .stub, "stub")])
         let result = step.measure(request, output)
         #expect(result.chosen == .own)
         #expect(try #require(volume(result, .own)) > 100)

@@ -92,6 +92,16 @@ public struct PathOrder: Sendable, Codable, Equatable {
         }
     }
 
+    /// The measured bound the build ships for an entry, where it ships one (6.3).
+    public func bound(for entry: OrderEntry) -> Double? {
+        bounds[entry.boundKey]
+    }
+
+    /// The bound for the chosen method or blend, by its name.
+    public func bound(forChosen name: MethodName) -> Double? {
+        bounds[name.rawValue]
+    }
+
     /// The weights of the blend an entry of this order names.
     public func weights(ofBlend name: MethodName) -> [MethodName: Double]? {
         for case .blend(name, let weights) in entries { return weights }
@@ -129,6 +139,15 @@ public enum OrderEntry: Sendable, Codable, Equatable {
         switch self {
         case .method(let name), .blend(let name, _): name
         case .remote: nil
+        }
+    }
+
+    /// The key of the entry's bound in the build's file: a method's or blend's name, or
+    /// `remote:<model identifier>:<way>`.
+    public var boundKey: String {
+        switch self {
+        case .method(let name), .blend(let name, _): name.rawValue
+        case .remote(let model, let way): "remote:\(model):\(way.rawValue)"
         }
     }
 

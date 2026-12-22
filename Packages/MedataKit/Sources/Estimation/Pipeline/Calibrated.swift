@@ -14,11 +14,17 @@ public struct Calibrated: Sendable {
     }
 
     /// The volume in cm³ of the food numbered `number`, taken as `food`, by a method or a blend
-    /// of the order; `food` is nothing for `Unknown food`. A blend gives the weighted mean of its
-    /// methods' calibrated volumes, and nothing where any of them has none.
+    /// of the order; `food` is nothing for `Unknown food`, which gives the measured volume. A
+    /// blend gives the weighted mean of its methods' calibrated volumes, and nothing where any
+    /// of them has none.
     public func volume(food: Food?, number: Int, method: MethodName) -> Double? {
+        volume(number: number, method: method) { Self.factor(food: food, method: $0) }
+    }
+
+    /// The same, with the factor of each method given: the recorded factors of a meal, for one.
+    public func volume(number: Int, method: MethodName, factor: (MethodName) -> Double) -> Double? {
         if let measured = methods.first(where: { $0.method == method }) {
-            return measured.volumes[number].map { $0 * Self.factor(food: food, method: method) }
+            return measured.volumes[number].map { $0 * factor(method) }
         }
         guard let weights = order.weights(ofBlend: method) else { return nil }
         var (sum, total) = (0.0, 0.0)
@@ -26,7 +32,7 @@ public struct Calibrated: Sendable {
         for measured in methods {
             guard let weight = weights[measured.method] else { continue }
             guard let volume = measured.volumes[number] else { return nil }
-            sum += weight * volume * Self.factor(food: food, method: measured.method)
+            sum += weight * volume * factor(measured.method)
             total += weight
         }
         let allWorkedOut = weights.keys.allSatisfy { name in methods.contains { $0.method == name } }

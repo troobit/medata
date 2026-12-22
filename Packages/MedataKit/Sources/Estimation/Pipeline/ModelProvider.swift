@@ -20,6 +20,21 @@ public enum ModelRole: String, Sendable, Codable {
     case depthCompletion = "depth_completion"
 }
 
+/// A model an estimate ran, by its role, as the meal records it (15.1).
+public struct RecordedModel: Sendable, Codable, Equatable {
+    public var role: ModelRole
+    public var identity: ModelIdentity
+
+    public init(role: ModelRole, identity: ModelIdentity) {
+        self.role = role
+        self.identity = identity
+    }
+
+    public init(_ role: ModelRole, _ source: ModelSource, _ version: String) {
+        self.init(role: role, identity: ModelIdentity(source: source, version: version))
+    }
+}
+
 /// Gives the pipeline its three models. Each call gives the model ready to run, loading it where
 /// it has to be loaded; a throw is a model that failed its load checks. A build may carry no
 /// reconstruction model, which is not a failure.

@@ -273,7 +273,7 @@ public struct VolumeRequest: Sendable, Codable {
 }
 
 public struct VolumeModelOutput: Sendable, Codable {
-    public var models: [ModelIdentity]         // source and version of each model run
+    public var models: [RecordedModel]         // role, source and version of each model run
     public var blobs: [String: Data]           // named, opaque to the pipeline
 }
 
@@ -491,7 +491,7 @@ Checked in this order; the first that holds is returned, with whatever was worke
 
 #### Confidence (section 6)
 
-`StandardConfidence` is the one conformance of `ConfidenceScoring`, whose single function takes the scores, the masks and the `VolumeResult` and returns the named factors of 6.2.
+`StandardConfidence` is the one conformance of `ConfidenceScoring`, whose single function takes the scores, the masks, the `VolumeResult` and the capture's path and tilt deviations, and returns the named factors of 6.2.
 
 | Factor | Mechanism |
 | --- | --- |
