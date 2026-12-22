@@ -56,7 +56,7 @@ struct RootTabs: View {
         }
         .fullScreenCover(isPresented: $showsCapture, onDismiss: { router.didDismiss(.capture) }) {
             NavigationStack {
-                CapturePage(model: capture)
+                CapturePage(model: capture) { meal in Task { await entry.offerBolus(for: meal, through: router) } }
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
                             CloseButton()

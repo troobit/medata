@@ -1,0 +1,65 @@
+import Estimation
+import Foundation
+@testable import Medata
+import Testing
+
+/// What the review and meal detail read of a meal (estimation 5.2, 9.1, 9.4, 9.5, 10.14, 11.1).
+struct MealTextTests {
+    private let potato = Serving(unit: "potato", plural: "potatoes", gramsPerUnit: 90, step: 0.5)
+
+    @Test func gramsAndVolumeAreRoundedToTheNearestWholeNumber() {
+        #expect(MealText.grams(179.5) == "180 g")
+        #expect(MealText.grams(179.49) == "179 g")
+        #expect(MealText.volume(89.6) == "90 cm³")
+        #expect(MealText.total(46.7) == "47 g carbs")
+    }
+
+    @Test func servingsAreRoundedToTheNearestHalfUnit() {
+        #expect(MealText.amount(180, serving: potato) == "≈ 2 potatoes · 180 g")
+        #expect(MealText.amount(90, serving: potato) == "≈ 1 potato · 90 g")
+        #expect(MealText.amount(140, serving: potato) == "≈ 1½ potatoes · 140 g")
+        #expect(MealText.amount(40, serving: potato) == "≈ ½ potato · 40 g")
+        #expect(MealText.amount(200, serving: potato) == "≈ 2 potatoes · 200 g")
+        #expect(MealText.amount(10, serving: potato) == "≈ 0 potatoes · 10 g")
+    }
+
+    @Test func aFoodWithNoServingShowsGramsAlone() {
+        #expect(MealText.amount(180.4, serving: nil) == "180 g")
+    }
+
+    @Test func theRecordLabelFollowsTheTotalAndIsRecordAloneWithNone() {
+        #expect(MealText.record(46.6) == "Record 47 g")
+        #expect(MealText.record(nil) == "Record")
+    }
+
+    @Test func theMassLineAddsFatOnlyWithAFatTotal() {
+        #expect(MealText.massLine(plate: 214.2, fat: nil) == "≈ 214 g on plate")
+        #expect(MealText.massLine(plate: 214.2, fat: 11.8) == "≈ 214 g on plate · 12 g fat")
+    }
+
+    @Test func theCaptureLineNamesThePathTheMethodAndTheTime() throws {
+        let zone = try #require(TimeZone(identifier: "Europe/Dublin"))
+        let time = try #require(ISO8601DateFormatter().date(from: "2026-08-25T13:32:00Z"))
+        #expect(MealText.captureLine(path: .oneView, method: .depth, time: time, zone: zone) == "1-VIEW · depth · 25 Aug 2026, 14:32")
+        #expect(MealText.captureLine(path: .twoView, method: nil, time: time, zone: zone) == "2-VIEW · 25 Aug 2026, 14:32")
+    }
+
+    @Test func theQuickAddNameJoinsTheFirstTwoNamesAndCountsTheRest() {
+        #expect(QuickAddName.make(["White rice"]) == "White rice")
+        #expect(QuickAddName.make(["White rice", "Chicken"]) == "White rice + Chicken")
+        #expect(QuickAddName.make(["White rice", "Chicken", "Peas", "Milk"]) == "White rice + Chicken +2")
+        #expect(QuickAddName.make([]).isEmpty)
+    }
+
+    @Test func eachNameIsCutAtItsFirstComma() {
+        #expect(QuickAddName.make(["Potato, boiled, in skin", "Beans, baked"]) == "Potato + Beans")
+    }
+
+    @Test func aQuickAddNeedsATotalFrom1To999Grams() {
+        #expect(!QuickAddName.allows(nil))
+        #expect(!QuickAddName.allows(0.4))
+        #expect(QuickAddName.allows(0.6))
+        #expect(QuickAddName.allows(999.4))
+        #expect(!QuickAddName.allows(999.6))
+    }
+}

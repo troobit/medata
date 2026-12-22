@@ -87,7 +87,7 @@ actor LiveReader {
         guard let image = camera.image() else { throw NoFrame() }
         var frame = camera.frame
         frame.role = role
-        frame.photo = try PhotoEncoder.heic(image)
+        frame.photo = try PhotoEncoder.heic(image, orientation: frame.displayOrientation)
         return frame
     }
 }

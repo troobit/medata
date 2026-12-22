@@ -59,12 +59,35 @@ public enum PhotoEncoder {
 
     public static let quality = 0.9
 
-    public static func heic(_ image: CGImage) throws -> Data {
+    /// `orientation` is how the pixels are turned to be shown upright. It is kept in the file, so
+    /// a stored photo shows as the capture did; the pixels stay in sensor orientation.
+    public static func heic(_ image: CGImage, orientation: Orientation = .up) throws -> Data {
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, "public.heic" as CFString, 1, nil) else { throw Failure() }
-        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+        var properties: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: quality]
+        // A photo shown as it is holds no orientation, and so no metadata block at all.
+        if orientation != .up { properties[kCGImagePropertyOrientation] = orientation.exif }
+        CGImageDestinationAddImage(destination, image, properties as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { throw Failure() }
         return data as Data
+    }
+}
+
+extension Orientation {
+    /// The image-property value of the turn.
+    var exif: Int {
+        switch self {
+        case .up: 1
+        case .down: 3
+        case .right: 6
+        case .left: 8
+        }
+    }
+
+    /// The turn a photo's file records; `up` where it records none.
+    public init(ofPhoto data: Data) {
+        let properties = CGImageSourceCreateWithData(data as CFData, nil).flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) } as? [CFString: Any]
+        self = Self.allCases.first { $0.exif == properties?[kCGImagePropertyOrientation] as? Int } ?? .up
     }
 }
 

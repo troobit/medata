@@ -24,6 +24,15 @@ final class AppDatabase {
         try integer("SELECT count(*) FROM \(table)")
     }
 
+    /// The first column of the first row, or nothing where there is no row or no value.
+    func text(_ sql: String) throws -> String? {
+        var statement: OpaquePointer?
+        defer { sqlite3_finalize(statement) }
+        guard sqlite3_prepare_v2(database, sql, -1, &statement, nil) == SQLITE_OK else { throw Unreadable() }
+        guard sqlite3_step(statement) == SQLITE_ROW, let text = sqlite3_column_text(statement, 0) else { return nil }
+        return String(cString: text)
+    }
+
     private func integer(_ sql: String) throws -> Int64 {
         var statement: OpaquePointer?
         defer { sqlite3_finalize(statement) }

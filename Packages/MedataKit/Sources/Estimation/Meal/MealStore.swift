@@ -101,6 +101,20 @@ public struct MealStore: Sendable {
         }
     }
 
+    /// The list foods the user chose, in changes of food on recorded meals, for rows estimated as
+    /// `food` (nothing is `Unknown food`), most recent first (10.4).
+    public func recentChoices(forEstimated food: String?) throws -> [String] {
+        let payloads = try storage.database.read { db in
+            try String.fetchAll(db, sql: """
+                SELECT c.payload FROM meal_correction c JOIN meal_food f ON f.event = c.event AND f.number = c.row
+                WHERE c.kind = 'food' AND c.author = 'user' AND f.food IS ? ORDER BY c.at DESC, c.sequence DESC
+                """, arguments: [food])
+        }
+        return try payloads.compactMap { payload in
+            if case .food(_, .listed(let key), _) = try Self.decode(payload, "payload") as Change { key } else { nil }
+        }
+    }
+
     // MARK: The summary
 
     /// What the meal's event shows of it: the displayed total as `value`, and the plate mass, the

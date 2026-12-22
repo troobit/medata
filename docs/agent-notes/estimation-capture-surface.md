@@ -40,7 +40,7 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) are buil
 - `CaptureServices.init` runs the load checks. `try? models.reconstruction()` flattens "no model" and "threw" into one nil, so that check is a `do`/`catch`.
 - The load-failure kinds are `food database`, `no models`, `segmenter`, `depth completion` and `reconstruction`, logged once as `capture.unavailable`.
 - `RefusalCopy.words` shows a failure's kind with `.` and `_` as spaces, cut to three words.
-- The review is a placeholder (`MealReviewPage` identifier) pushed with `navigationDestination(isPresented:)`; going back sends `retake`.
+- The review is `MealReviewPage`, pushed with `navigationDestination(isPresented:)`; see `estimation-review-detail.md`.
 
 ## Simulator, stubs and tests
 

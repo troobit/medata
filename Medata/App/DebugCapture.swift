@@ -9,7 +9,9 @@ import Platform
 /// `denied` (camera access is denied), `close` (the food is 20 cm away), `tilted` (the camera is
 /// 10° from straight down), `no-models` (the build has no models), `slow` (the estimate takes three seconds longer),
 /// `refuse-<reason>` (the volume step refuses with that `RefusalReason`), `fail` (the estimate
-/// throws an error that names no kind) and `fail-memory` (one whose kind is `out of memory`).
+/// throws an error that names no kind), `fail-memory` (one whose kind is `out of memory`), `unknown`
+/// (the disc is `Unknown food`) and `plate` (four foods, one a liquid and one unknown, beside an
+/// unsupported liquid, each food measured at a fixed volume).
 /// Anything else, as `1`, asks for the fixed frame as it is.
 nonisolated struct DebugCapture {
     private let options: Set<String>
@@ -26,10 +28,12 @@ nonisolated struct DebugCapture {
         let step = Volume(
             refusal: options.lazy.compactMap { $0.hasPrefix("refuse-") ? RefusalReason(rawValue: String($0.dropFirst(7))) : nil }.first,
             failure: options.contains("fail-memory") ? .named : options.contains("fail") ? .unnamed : nil,
-            slow: options.contains("slow")
+            slow: options.contains("slow"), fixed: options.contains("plate")
         )
+        let scene: Scene? = options.contains("plate") ? .plate : options.contains("unknown") ? .unknown : nil
+        let models: (any ModelProvider)? = AppModels.provider.map { provider in scene.map { Models(scene: $0, standard: provider) } ?? provider }
         var services = CaptureServices(
-            models: options.contains("no-models") ? nil : AppModels.provider, foodDatabase: AppModels.foodDatabase, order: AppModels.estimateOrder,
+            models: options.contains("no-models") ? nil : models, foodDatabase: AppModels.foodDatabase, order: AppModels.estimateOrder,
             developerMode: developerMode, volume: { step.over(StandardVolume(models: $0, order: AppModels.estimateOrder)) },
             makeSource: { FixedFrameSource(distance: distance, tilt: tilt) }
         )
@@ -37,7 +41,57 @@ nonisolated struct DebugCapture {
         return services
     }
 
-    /// The standard volume step, made to refuse, fail or take longer.
+    /// What the segmenter is made to see in place of the disc of rice.
+    enum Scene {
+        case unknown, plate
+    }
+
+    /// The build's models with a segmenter that sees a scene.
+    struct Models: ModelProvider {
+        let scene: Scene
+        let standard: any ModelProvider
+
+        func segmenter() throws -> any SegmenterModel { Segmenter(scene: scene, inputSide: try standard.segmenter().inputSide) }
+        func depthCompletion() throws -> any DepthCompletionModel { try standard.depthCompletion() }
+        func reconstruction() throws -> (any ReconstructionModel)? { try standard.reconstruction() }
+    }
+
+    struct Segmenter: SegmenterModel {
+        let scene: Scene
+        let identity = ModelIdentity(source: .stub, version: "stub")
+        let foodListVersion = FoodList.version
+        let inputSide: Int
+
+        /// Each disc as its centre and radius, in shares of the width, with its class. The discs
+        /// of the plate stand apart, so each is a food of its own.
+        private var discs: [(x: Double, y: Double, radius: Double, index: Int)] {
+            switch scene {
+            case .unknown:
+                [(0, 0, 0.2, FoodList.unknownFood)]
+            case .plate:
+                [
+                    (-0.13, -0.13, 0.09, 0), (0.13, -0.13, 0.09, 8), (-0.13, 0.13, 0.09, 28), (0.13, 0.13, 0.09, FoodList.unknownFood),
+                    (-0.38, 0, 0.05, FoodList.unsupportedLiquid),
+                ]
+            }
+        }
+
+        func scores(for input: LetterboxedImage) async throws -> ClassScores {
+            let size = input.content
+            let (width, height) = (Double(size.width), Double(size.height))
+            var scores = [Float16](repeating: 0, count: FoodList.classCount * size.count)
+            for y in 0..<size.height {
+                for x in 0..<size.width {
+                    let (dx, dy) = ((Double(x) + 0.5 - width / 2) / width, (Double(y) + 0.5 - height / 2) / width)
+                    let disc = discs.first { ((dx - $0.x) * (dx - $0.x) + (dy - $0.y) * (dy - $0.y)).squareRoot() <= $0.radius }
+                    scores[(disc?.index ?? FoodList.background) * size.count + y * size.width + x] = 10
+                }
+            }
+            return ClassScores(classes: FoodList.classCount, size: size, photo: input.photo, scores: scores)
+        }
+    }
+
+    /// The standard volume step, made to refuse, fail, take longer or give fixed volumes.
     struct Volume: VolumeMeasuring {
         enum Failure {
             case named, unnamed
@@ -52,9 +106,12 @@ nonisolated struct DebugCapture {
         var refusal: RefusalReason?
         var failure: Failure?
         var slow = false
+        /// Every food is measured by `depth` at 60 cm³ and 20 more for each number, on a flat resting surface.
+        var fixed = false
         private var standard: (any VolumeMeasuring)?
 
-        init(refusal: RefusalReason? = nil, failure: Failure? = nil, slow: Bool = false) {
+        init(refusal: RefusalReason? = nil, failure: Failure? = nil, slow: Bool = false, fixed: Bool = false) {
+            self.fixed = fixed
             self.refusal = refusal
             self.failure = failure
             self.slow = slow
@@ -78,6 +135,15 @@ nonisolated struct DebugCapture {
 
         func measure(_ request: VolumeRequest, _ models: VolumeModelOutput) -> VolumeResult {
             var result = standard?.measure(request, models) ?? VolumeResult(methods: [], chosen: nil, order: .default, refusal: .noSurface)
+            if fixed {
+                let volumes = Dictionary(uniqueKeysWithValues: request.foods.map { ($0.number, 60 + 20 * Double($0.number)) })
+                result.methods = [MethodVolumes(method: .depth, volumes: volumes, mayBeChosen: true)]
+                result.chosen = .depth
+                result.refusal = nil
+                result.surface = SurfaceFacts(kind: .resting, source: "depth", residual: 1)
+                result.depthCoverage = 1
+                result.foodNotes = Dictionary(uniqueKeysWithValues: request.foods.filter { $0.kind == .liquid }.map { ($0.number, .liquidMeasured) })
+            }
             if let refusal {
                 result.refusal = refusal
                 result.chosen = nil

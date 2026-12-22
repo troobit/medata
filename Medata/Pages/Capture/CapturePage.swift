@@ -8,10 +8,13 @@ import UIKit
 /// camera is the content; the chrome over it carries data only. Every decision is the model's flow.
 struct CapturePage: View {
     let model: CaptureModel
+    /// Given a meal's identifier once `Record` has written it; dosing may then open the insulin sheet (9.5).
+    let recorded: (UUID) -> Void
 
     @Environment(AppRouter.self) private var router
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
+    @Environment(MealServices.self) private var meals: MealServices?
 
     var body: some View {
         ZStack {
@@ -22,7 +25,7 @@ struct CapturePage: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("CapturePage")
         .toolbarBackground(.hidden, for: .navigationBar)
-        .navigationDestination(isPresented: reviewShown) { reviewPlaceholder }
+        .navigationDestination(isPresented: reviewShown) { review }
         .task {
             model.close = { dismiss() }
             await model.appeared()
@@ -160,10 +163,15 @@ struct CapturePage: View {
         )
     }
 
-    /// Stands where the meal review will be.
-    private var reviewPlaceholder: some View {
-        Text("Meal review")
-            .accessibilityIdentifier("MealReviewPage")
+    /// The review reads the draft and nothing of the camera (9.9).
+    @ViewBuilder private var review: some View {
+        if case .review(let draft) = model.flow.state, let meals {
+            MealReviewPage(draft: draft, services: meals, send: model.send) { meal in
+                model.services.observers.mealRecorded(attempt: meal)
+                recorded(meal)
+            }
+            .id(draft.input.attempt)
+        }
     }
 
     /// How a frame in sensor orientation is turned to be shown upright, as the interface stands.

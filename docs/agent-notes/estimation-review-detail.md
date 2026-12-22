@@ -1,0 +1,58 @@
+# Estimation: the review, the change-food sheet, meal detail and the capture settings
+
+How `specs/estimation/tasks.md` tasks 18–21 (phase `Review, meal detail and settings`) are built, and what is not obvious from the code. App sources: `Medata/Pages/Capture/MealReview/`, `Pages/ChangeFood/`, `Pages/MealDetail/`, `Pages/Settings/Capture/`, `Shared/Components/` (`MealContent`, `TotalBlock`, `FoodRow`, `OutlinedPhoto`, `MealMarkers`), `Shared/Formatters/MealText.swift` and `App/MealServices.swift`. Package: `Estimation/Meal/Shortlist.swift` and `MealStore.recentChoices`. Tests: `ShortlistTests` in the package, `MedataTests/MealTextTests` and `CaptureModelTests`, and `MedataUITests/MealReviewTests`, `ChangeFoodTests`, `MealDetailTests` and `CaptureSettingsTests`.
+
+## Shape
+
+- `MealContent` is the list both pages share: photo, total block, the page's own rows (the review's `Record`), signals, food rows, `Add a food`. It owns the selection, the three sheets (`doseWorking`, `changeFood`, `addFood`) and the gram editor. A page gives it a `MealEditor`, a `SuggestedDoseModel` and the dose's subject.
+- Every correction goes through `MealEditor.apply(_:failed:)` (an extension in `MealContent.swift`). A write that throws sets `FailedCorrection`, `.row(n)` or `.meal`, and `Couldn't save` shows beneath that row or the total block. The next correction that is written clears it.
+- `MealServices` is made once in `MedataApp.init` and reaches the pages through the environment, as an optional: it is nil when the database or the food database did not open, and the capture page then pushes no review.
+- `CapturePage` takes `recorded`, which `RootTabs` supplies: it calls `EntryServices.offerBolus`. The page tells the attempt observers before it.
+- The review is given `.id(attempt)`, so a retaken capture starts with a new editor.
+- The review hides the back button. `Retake` and `Discard` are in its menu, and `Close` on the cover drops the draft.
+- `SaveButton` dismisses after the write. On the review that pops a page the flow has already left, which does nothing.
+
+## Photo and outlines
+
+- `PhotoOutlines` traces the outlines once, when the page is made; `OutlinedPhoto` draws them in a `Canvas` over the image. A food is outlined by the class of its estimated food, so a change of food keeps its outline.
+- A photo's display orientation is written into the HEIC's image properties by `PhotoEncoder.heic(_:orientation:)`, and read back with `Orientation(ofPhoto:)`. A recorded meal has no other record of it. An upright photo (the fixed frame's) is written with no orientation, so its file has no metadata block at all; a turned one has an Exif block holding only the orientation.
+- `UIImage(mealPhoto:)` applies that orientation. `OutlinedPhoto` is given the same orientation to place the outlines, which are in sensor pixels.
+- The `Canvas` is not in the accessibility tree. `OutlinedPhoto` is one element whose value reads `outlined 1 2, selected none`, which is what the UI tests check.
+- The photo row has a fixed height of six `Spacing.xxl`. `containerRelativeFrame` in a `List` row measured the row, not the list, and drew the photo a few points high.
+
+## Rows
+
+- A `FoodRow` holds three controls: the name (opens the sheet), the amount (opens the gram editor) and the stepper. They work separately because the row's button style is `.borderless`.
+- The gram editor is a `NumberField` row beneath the food's row; the amount is stored when the field loses the number pad. `Add a food` opens it on the new row.
+- A stepper or editor that leaves the whole grams as they are writes no correction, so the stepper at 0 g adds nothing.
+- `Keep <estimated name>` shows when the row's current values differ from its estimated ones and the estimate's row came from the device.
+- `Not in the database` is disabled until something is typed in the search field.
+- Rounding and copy are in `MealText`; `QuickAddName` is beside it. `Save as quick-add` stores the total and, where there is one, the fat total.
+
+## Shortlist
+
+- `MealStore.recentChoices(forEstimated:)` reads `food` corrections by the user joined to `meal_food` on the row's number, newest first. An estimated `Unknown food` is a NULL `food`.
+- `Shortlist.make(for:in:store:db:)` is what the app calls; the form that takes `recent` and `others` is pure. A read that throws leaves the segmenter's other foods.
+- An added row has no other foods, so its shortlist is recent choices for a NULL food or nothing.
+
+## Meal detail
+
+- The page reads the meal through `MealStore.observe` and makes its editor at the first value. Later values are ignored, since the editor holds what it wrote; nil means the meal was deleted and the page pops.
+- `Delete` only calls `RecordDeletion.delete`; the observation's nil is what leaves the page.
+- The Records row and the Graph's row take `corrected` and the tag from the event's `detail` keys through `MealMarkers(event)`, drawn by `RecordRow` after the value. A row's accessibility label is then `<value>, corrected, <date and time>`.
+
+## Settings
+
+- `CaptureSettingsPage` binds the path with `@AppStorage("capturePath")`. `CaptureModel.appeared()` reads the stored path, so a change shows at the next opening.
+- `EstimateOrderSetting.inEffect` gives the list: the stored names, or the methods of the build's order for the selected path, each followed by the methods it lacks. `estimateOrder` is written only by a move and removed by `Reset`.
+- The two developer switches show only while developer mode is on. `CaptureModel.settingsNow()` and `AppModels.capture` combine each with `DeveloperMode.isOn`.
+
+## Debug options and UI tests
+
+- `MEDATA_CAPTURE=unknown` makes the disc `Unknown food`; `plate` gives four separate discs (white rice, chicken, milk, `Unknown food`) and a patch of unsupported liquid, each food measured at 60 cm³ plus 20 for each number by `depth`. `plate` replaces the volume step's result, because the fixed frame's depth map has a dome only at the centre.
+- `plate` shows three signals. The calibration signal never shows on a stub meal, and `Made without measurements` needs a remote answer.
+- `MEDATA_REFUSE_INSERTS=<tables>` makes inserts into those tables fail: `meal` for `Record`, `meal_correction` for a correction in meal detail.
+- `MealTestCase` is the base class of the four UI test classes. A recorded meal with a total suggests a dose, so the insulin sheet opens after `Record` (dosing 8.6); `mealRow` closes it before it goes to Records.
+- A UI test removes a meal's `top.mask.png` or `top.heic` from its own data directory to meet a meal with no mask or no photo.
+- Identifiers: `MealReviewPage` and `MealDetailPage` (collection views), `MealRecord`, `MealTotal`, `MassLine`, `CorrectedMarker`, `ModelTag`, `PlaceholderEstimate`, `EstimatedTotal`, `CaptureLine`, `OutlinedPhoto`, `PhotoPlaceholder`, `SignalRow.<signal>`, `FoodRow.<n>`, `FoodAmount.<n>`, `FoodCarbs.<n>`, `FoodVolume.<n>`, `FoodStepper.<n>-Increment`, `FoodRestore.<n>`, `GramEditor`, `CouldntSave.<n|meal>`, `AddFood`, `MealMenu`, `ChangeFoodSheet`, `Shortlist.<position>`, `Food.<key>`, `NotInDatabase`, `KeepEstimate`, `RemoveFood`, `AddFoodSheet`, `CapturePathSetting`, `EstimateOrder.<method>`, `EstimateOrderReset`, `ObliqueTiltUnlockedSwitch`, `DepthSensorOffSwitch`.
+- A meal event with no row in `meal` (the debug seed's meals) shows an empty page and is not popped: only a meal that was shown and then is no longer stored counts as deleted.

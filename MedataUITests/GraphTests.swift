@@ -161,7 +161,7 @@ final class GraphTests: XCTestCase {
         XCTAssertEqual(app.buttons.matching(controls).count, 0)
 
         meal.tap()
-        XCTAssertTrue(app.staticTexts["MealDetailPage"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.collectionViews["MealDetailPage"].waitForExistence(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(dayRow("meal", in: app).waitForExistence(timeout: 5))
 

@@ -10,6 +10,8 @@ struct RecordRow<Value: View>: View {
     /// The word beside the value: `manual`, `Bolus`, `cgm`.
     let note: String?
     let time: String
+    /// A meal's `corrected` and model tag, after its value (estimation 11.5).
+    var markers = MealMarkers()
     @ViewBuilder let value: () -> Value
 
     var body: some View {
@@ -22,6 +24,8 @@ struct RecordRow<Value: View>: View {
                     value()
                         .font(.row)
                         .foregroundStyle(Color.textPrimary)
+                    if markers.corrected { CorrectedMarker() }
+                    if let tag = markers.tag { ModelTag(tag: tag) }
                     if let note {
                         Text(note)
                             .font(.secondaryValue)
@@ -43,7 +47,8 @@ extension RecordRow where Value == Text {
     }
 
     init(_ event: Event) {
-        self.init(symbol: RecordSymbol(event), line: EventText.valueLine(event), time: EventText.dateTime(event.time))
+        let line = EventText.valueLine(event)
+        self.init(symbol: RecordSymbol(event), note: line.note, time: EventText.dateTime(event.time), markers: MealMarkers(event)) { Text(line.value) }
     }
 }
 

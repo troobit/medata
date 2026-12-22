@@ -8,6 +8,8 @@ struct DeveloperPage: View {
     @Environment(DeveloperMode.self) private var developerMode
     @State private var collectedBytes: Int64 = 0
     @State private var confirmsDelete = false
+    @AppStorage(CaptureDefaults.obliqueTiltUnlocked) private var obliqueTiltUnlocked = false
+    @AppStorage(CaptureDefaults.depthSensorOff) private var depthSensorOff = false
 
     private let log = Log(category: "developer")
 
@@ -32,9 +34,19 @@ struct DeveloperPage: View {
         .onAppear { collectedBytes = developerMode.collectedBytes() }
     }
 
-    /// The slot for the developer settings the training and estimation specs define (4.5).
+    /// The slot for the developer settings the training and estimation specs define (4.5). They
+    /// show while developer mode is on, and what they set is read only while it is (estimation 13.9, 13.11).
     @ViewBuilder
-    private var developerSettings: some View {}
+    private var developerSettings: some View {
+        if developerMode.isOn {
+            Section {
+                Toggle("Oblique tilt unlocked", isOn: $obliqueTiltUnlocked)
+                    .accessibilityIdentifier("ObliqueTiltUnlockedSwitch")
+                Toggle("Depth sensor off", isOn: $depthSensorOff)
+                    .accessibilityIdentifier("DepthSensorOffSwitch")
+            }
+        }
+    }
 
     private func deleteCollected() {
         do {

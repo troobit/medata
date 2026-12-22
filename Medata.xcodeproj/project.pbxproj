@@ -73,7 +73,6 @@
 		A00000000000000000000411 /* Exceptions for "Medata" folder in "Medata" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Shared/Formatters/.gitkeep,
 			);
 			target = A00000000000000000000101 /* Medata */;
 		};

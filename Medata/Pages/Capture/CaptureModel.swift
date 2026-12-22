@@ -170,13 +170,16 @@ import UIKit
     }
 
     func shutterTapped() {
-        let now = Date.now
-        let defaults = services.defaults
-        let settings = CaptureSettings(
+        send(.shutterTapped(CaptureFlow.Tap(gate: liveGate(at: .now), settings: settingsNow(), attempt: UUID())))
+    }
+
+    /// The settings as stored at this moment. Read at the shutter tap, so a change in Settings
+    /// applies from the next capture (13.12).
+    func settingsNow() -> CaptureSettings {
+        CaptureSettings(
             path: flow.path, hasDepthSensor: source?.hasDepthSensor ?? false, obliqueTiltUnlocked: obliqueTiltUnlocked,
-            estimateOrder: defaults.stringArray(forKey: CaptureDefaults.estimateOrder)?.map(MethodName.init(rawValue:))
+            estimateOrder: services.defaults.stringArray(forKey: CaptureDefaults.estimateOrder)?.map(MethodName.init(rawValue:))
         )
-        send(.shutterTapped(CaptureFlow.Tap(gate: liveGate(at: now), settings: settings, attempt: UUID())))
     }
 
     func retry() {

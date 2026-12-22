@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
 @testable import Estimation
 
@@ -161,6 +162,17 @@ struct LiveViewTests {
         // An ISO base media file of the HEIC brand, with no Exif or location block.
         #expect(String(data: data[4..<12], encoding: .ascii) == "ftypheic")
         #expect(data.range(of: Data("Exif".utf8)) == nil)
+        #expect(Orientation(ofPhoto: data) == .up)
+        // A photo taken with the phone upright keeps how it is turned, and nothing of the device or the place.
+        let turned = try PhotoEncoder.heic(image, orientation: .right)
+        #expect(Orientation(ofPhoto: turned) == .right)
+        let properties = try #require(
+            CGImageSourceCreateWithData(turned as CFData, nil).flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) } as? [CFString: Any]
+        )
+        #expect(properties[kCGImagePropertyGPSDictionary] == nil)
+        #expect((properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any])?[kCGImagePropertyTIFFModel] == nil)
+        #expect(properties[kCGImagePropertyMakerAppleDictionary] == nil)
+        #expect(try PhotoDecoder.decode(turned).size == PhotoDecoder.decode(data).size)
         #expect(try PhotoDecoder.decode(data).size == PixelSize(width: width, height: height))
         // The frame in memory decodes to the bytes it was made from.
         let decoded = try PhotoDecoder.decode(image)

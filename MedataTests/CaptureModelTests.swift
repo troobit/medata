@@ -334,4 +334,43 @@ struct CaptureModelTests {
         #expect(RefusalCopy.hint(.error(kind: "depth_completion.timeout")) == "depth completion timeout")
         #expect(RefusalCopy.hint(.error(kind: "a.b.c.d")) == "a b c")
     }
+
+    // MARK: Settings read at the shutter tap (13.9, 13.11, 13.12)
+
+    @Test func theEstimateOrderIsReadAtEachTapSoAChangeAppliesFromTheNextCapture() {
+        let model = model()
+        #expect(model.settingsNow().estimateOrder == nil)
+
+        defaults.set(EstimateOrderSetting.moved(EstimateOrder.defaultMethods, from: [5], to: 0), forKey: CaptureDefaults.estimateOrder)
+        #expect(model.settingsNow().estimateOrder == [.own, .depth, .fused, .scaled, .card, .stereo])
+
+        defaults.removeObject(forKey: CaptureDefaults.estimateOrder)
+        #expect(model.settingsNow().estimateOrder == nil)
+    }
+
+    @Test func theStoredOrderHoldsMethodNamesOnly() {
+        let build = EstimateOrder(version: "t", paths: [.oneView: PathOrder(entries: [
+            .method(.fused), .blend(MethodName("depth+fused"), weights: [.depth: 0.5, .fused: 0.5]), .remote("m", way: .named), .method(.depth),
+        ])])
+        // With none stored: the build's methods for the path, then the methods it lacks; no blend, no remote entry.
+        let shown = EstimateOrderSetting.inEffect(stored: nil, build: build, path: .oneView)
+        #expect(shown == [.fused, .depth, .scaled, .card, .stereo, .own])
+        #expect(EstimateOrderSetting.inEffect(stored: nil, build: build, path: .twoView) == EstimateOrder.defaultMethods)
+
+        let stored = EstimateOrderSetting.moved(shown, from: [5], to: 0)
+        #expect(stored == ["own", "fused", "depth", "scaled", "card", "stereo"])
+        #expect(EstimateOrderSetting.inEffect(stored: stored, build: build, path: .twoView) == [.own, .fused, .depth, .scaled, .card, .stereo])
+        // A stored order that lacks a method shows it after its own.
+        #expect(EstimateOrderSetting.inEffect(stored: ["own"], build: .default, path: .oneView) == [.own, .depth, .fused, .scaled, .card, .stereo])
+    }
+
+    @Test func theObliqueTiltUnlockHasNoEffectWhileDeveloperModeIsOff() {
+        let developerMode = DeveloperMode(defaults: defaults)
+        let model = model()
+        defaults.set(true, forKey: CaptureDefaults.obliqueTiltUnlocked)
+        developerMode.isOn = false
+        #expect(!model.settingsNow().obliqueTiltUnlocked)
+        developerMode.isOn = true
+        #expect(self.model().settingsNow().obliqueTiltUnlocked)
+    }
 }

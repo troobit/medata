@@ -1,0 +1,100 @@
+import Dosing
+import Estimation
+import Platform
+import Records
+import SwiftUI
+import Tokens
+import UIKit
+
+/// The meal review (estimation section 9): what was found, with every correction a touch or two
+/// away, and `Record`. It holds the estimate and its corrections unsaved, and reads nothing from
+/// the camera, so `Record`, `Retake` and `Discard` work whatever the camera's state (9.6, 9.9).
+struct MealReviewPage: View {
+    let draft: MealDraft
+    let services: MealServices
+    /// `recorded`, `retake` or `discard`, to the capture flow.
+    let send: (CaptureFlow.Event) -> Void
+    /// Given the meal's identifier once `Record` has written it.
+    let recorded: (UUID) -> Void
+
+    @Environment(DeveloperMode.self) private var developerMode
+    @State private var editor: MealEditor
+    @State private var dose: SuggestedDoseModel
+    @State private var outlines: PhotoOutlines
+    @State private var photo: UIImage?
+    @State private var failed: FailedCorrection?
+    @State private var namesQuickAdd = false
+    @State private var quickAddName = ""
+
+    init(draft: MealDraft, services: MealServices, send: @escaping (CaptureFlow.Event) -> Void, recorded: @escaping (UUID) -> Void) {
+        self.draft = draft
+        self.services = services
+        self.send = send
+        self.recorded = recorded
+        _editor = State(initialValue: MealEditor(estimate: draft.estimate, corrections: draft.corrections, database: services.foods))
+        _dose = State(initialValue: services.suggestedDose(.present))
+        _outlines = State(initialValue: PhotoOutlines(estimate: draft.estimate))
+        _photo = State(initialValue: UIImage(mealPhoto: draft.input.top.photo))
+    }
+
+    var body: some View {
+        MealContent(
+            editor: editor, photo: photo, orientation: draft.input.top.displayOrientation, outlines: outlines, services: services,
+            dose: dose, subject: subject, failed: $failed
+        ) {
+            SaveButton(MealText.record(editor.state.totals.carbohydrate), write: record)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .accessibilityIdentifier("MealRecord")
+        } footer: {}
+        .accessibilityIdentifier("MealReviewPage")
+        .navigationBarBackButtonHidden()
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { menu }
+        }
+        .alert("Save as quick-add", isPresented: $namesQuickAdd) {
+            TextField("Name", text: $quickAddName)
+            Button("Save", action: saveQuickAdd)
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    private var menu: some View {
+        Menu("More", systemImage: "ellipsis") {
+            PortionPicker(editor: editor, failed: $failed)
+            Button("Save as quick-add") {
+                quickAddName = QuickAddName.make(rows: editor.state.rows)
+                namesQuickAdd = true
+            }
+            .disabled(!QuickAddName.allows(editor.state.totals.carbohydrate))
+            Button("Retake") { send(.retake) }
+            Button("Discard", role: .destructive) { send(.discard) }
+            if developerMode.isOn { weighedMass }
+        }
+        .accessibilityIdentifier("MealMenu")
+    }
+
+    /// The slot for `Weighed mass`, which the training spec fills (10.13).
+    @ViewBuilder
+    private var weighedMass: some View {}
+
+    /// The meal the dose is for: stored, it will have the attempt's identity, so it is not counted twice.
+    private func subject(_ grams: Int?) -> Subject {
+        Subject(id: draft.input.attempt, time: LocalInstant(draft.input.top.takenAt, in: .current), grams: grams)
+    }
+
+    private func record() async throws {
+        var draft = draft
+        draft.corrections = editor.corrections
+        let meal = try await services.recorder.recordMeal(draft)
+        send(.recorded)
+        recorded(meal)
+    }
+
+    /// The preset of records 4.7: the name, the total and the fat total where there is one.
+    private func saveQuickAdd() {
+        let totals = editor.state.totals
+        guard let carbs = totals.carbohydrate.map(MealText.whole) else { return }
+        try? services.presets.save(Preset(name: quickAddName, carbs: carbs, fat: totals.fat.map(MealText.whole)))
+    }
+}

@@ -172,7 +172,7 @@ public struct LensParameters: Sendable, Codable, Equatable {
 }
 
 /// How the sensor-orientation image is turned to be shown upright. Used only to draw.
-public enum Orientation: String, Sendable, Codable {
+public enum Orientation: String, Sendable, Codable, CaseIterable {
     /// Shown as it is.
     case up
     /// Turned a quarter clockwise, as for a phone held upright.
