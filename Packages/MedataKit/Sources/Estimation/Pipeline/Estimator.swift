@@ -191,7 +191,10 @@ public struct Estimator: Sendable {
 
     static func volumeRequest(_ input: CaptureInput, _ found: FoundFoods) -> VolumeRequest {
         let view = { (frame: CapturedFrame, mask: FoodMask) in
-            ViewInput(photo: frame.photo, size: frame.size, lens: frame.lens, pose: frame.pose, depth: frame.depth, mask: mask)
+            ViewInput(
+                photo: frame.photo, size: frame.size, lens: frame.lens, pose: frame.pose, depth: frame.depth, mask: mask,
+                sessionGeneration: frame.sessionGeneration
+            )
         }
         var oblique: ViewInput?
         if let frame = input.oblique, let mask = found.oblique {

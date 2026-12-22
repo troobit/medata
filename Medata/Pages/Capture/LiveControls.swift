@@ -63,6 +63,7 @@ struct LiveControls: View {
             .buttonStyle(.glass)
             .disabled(disabled)
             .accessibilityIdentifier("CaptureTorch")
+            .accessibilityValue(model.torchOn ? "on" : "off")
             .frame(maxWidth: .infinity)
         }
     }

@@ -9,6 +9,13 @@ enum Photos {
     static func encoded(
         width: Int, height: Int, type: String = "public.png", _ pixel: (Int, Int) -> (UInt8, UInt8, UInt8)
     ) -> Data {
+        let data = encode(image(width: width, height: height, pixel), type: type)
+        precondition(data != nil, "The test photo could not be encoded as \(type)")
+        return data!
+    }
+
+    /// An sRGB image whose pixels `pixel(x, y)` gives.
+    static func image(width: Int, height: Int, _ pixel: (Int, Int) -> (UInt8, UInt8, UInt8)) -> CGImage {
         var rgba = [UInt8](repeating: 255, count: width * height * 4)
         for y in 0..<height {
             for x in 0..<width {
@@ -18,16 +25,22 @@ enum Photos {
             }
         }
         let provider = CGDataProvider(data: Data(rgba) as CFData)!
-        let image = CGImage(
+        return CGImage(
             width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
             provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
         )!
+    }
+
+    static func png(_ image: CGImage) -> Data? {
+        encode(image, type: "public.png")
+    }
+
+    private static func encode(_ image: CGImage, type: String) -> Data? {
         let data = NSMutableData()
-        let destination = CGImageDestinationCreateWithData(data, type as CFString, 1, nil)!
+        guard let destination = CGImageDestinationCreateWithData(data, type as CFString, 1, nil) else { return nil }
         CGImageDestinationAddImage(destination, image, nil)
-        precondition(CGImageDestinationFinalize(destination), "The test photo could not be encoded as \(type)")
-        return data as Data
+        return CGImageDestinationFinalize(destination) ? data as Data : nil
     }
 
     /// A photo of one colour, as the decoder gives it.

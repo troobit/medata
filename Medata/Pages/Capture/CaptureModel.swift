@@ -219,6 +219,9 @@ struct CaptureServices {
         let effects = flow.handle(event)
         if flow.path != path { defaults.set(flow.path.rawValue, forKey: Self.pathKey) }
         source.segmentsLive = if case .live = flow.state { true } else { false }
+        // The card is looked for live only where the gate asks for one (design, The card).
+        let awaitsTop = if case .live(.topDown, _) = flow.state { true } else { false }
+        source.detectsCards = awaitsTop && flow.path == .twoView && !source.hasDepthSensor
         for effect in effects {
             perform(effect)
         }
@@ -242,10 +245,15 @@ struct CaptureServices {
         }
     }
 
+    /// In 2-view the detector runs on both photos: the top-down's card goes into the capture, and the
+    /// oblique is blanked over any it finds and over the held top-down's card (4.16).
     private func take(_ role: PhotoRole) {
+        let top: HeldTop? = if case .estimating(let estimating) = flow.state { estimating.held } else { nil }
+        let findsCard = flow.path == .twoView
         Task {
             do {
-                send(.photoTaken(try await source.takePhoto(role)))
+                let photo = try await source.takePhoto(role, findsCard: findsCard, top: top)
+                send(.photoTaken(photo.frame, card: photo.card))
             } catch {
                 let kind = (error as? any EstimateError)?.kind
                 send(.photoFailed(kind: kind))

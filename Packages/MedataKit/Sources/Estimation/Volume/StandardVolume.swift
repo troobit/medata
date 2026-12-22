@@ -49,21 +49,32 @@ public struct StandardVolume: VolumeMeasuring {
 
     /// Runs the shape models one after the other, each released before the next is loaded (14.4): the
     /// reconstruction model where there is one, then the depth-completion model where depth is usable.
-    /// A model that throws or runs past its limit makes this throw a `ShapeModelError` naming it.
+    /// A model that throws or runs past its limit makes this throw a `ShapeModelError` naming it. In
+    /// 2-view it then places points from the two photos (4.21).
     public func prepare(_ request: VolumeRequest) async throws -> VolumeModelOutput {
         var output = VolumeModelOutput(models: [], blobs: [:])
         let top = request.top
+        var reconstructed: DepthImage?
         if let reconstruction {
             let made = try await run(.reconstruction) { try await reconstruction.reconstruct(photo: top.photo, lens: top.lens) }
             let blob = ReconstructionBlob(depth: made.depth, reliability: made.reliability, scaleThreshold: reconstruction.scaleThreshold)
             output.blobs[Blob.reconstruction] = try Blob.encode(blob)
             output.models.append(ModelRun(role: .reconstruction, identity: reconstruction.identity))
+            reconstructed = made.depth
         }
-        if DepthUse.assess(top, hasDepthSensor: request.hasDepthSensor).usable, let depth = top.depth {
+        let usable = DepthUse.assess(top, hasDepthSensor: request.hasDepthSensor).usable
+        if usable, let depth = top.depth {
             let completion = depthCompletion
             let made = try await run(.depthCompletion) { try await completion.complete(photo: top.photo, lens: top.lens, depth: depth) }
             output.blobs[Blob.completion] = try Blob.encode(made)
             output.models.append(ModelRun(role: .depthCompletion, identity: completion.identity))
+        }
+        if request.path == .twoView, let oblique = request.oblique {
+            try Task.checkCancellation()
+            // Candidates may lie on the surface the food rests on, found as `measure` finds it.
+            let surface = RestingSurface.find(top: top, depthUsable: usable, reconstruction: reconstructed, card: request.card)
+            let points = try StereoPoints.place(top: top, oblique: oblique, surface: surface?.pixels ?? [], card: request.card)
+            output.blobs[Blob.stereo] = try Blob.encode(StereoBlob(points: points))
         }
         return output
     }
@@ -105,7 +116,8 @@ public struct StandardVolume: VolumeMeasuring {
     // MARK: Measure
 
     /// Pure and synchronous. Reads the request's masks, depth, poses and card corners and `prepare`'s
-    /// recorded output, and no photo pixels.
+    /// recorded output, and no photo pixels. In 2-view every method's volumes are carved by the
+    /// oblique photo's outline (4.5, 4.6).
     public func measure(_ request: VolumeRequest, _ models: VolumeModelOutput) -> VolumeResult {
         let order = order.order(for: request.path, userOrder: request.userOrder, methods: methods)
         var result = VolumeResult(
@@ -118,6 +130,15 @@ public struct StandardVolume: VolumeMeasuring {
         let reconstruction = models.blobs[Blob.reconstruction].flatMap { try? JSONDecoder().decode(ReconstructionBlob.self, from: $0) }
         let completion = models.blobs[Blob.completion].flatMap { try? JSONDecoder().decode(DepthImage.self, from: $0) }
         result.ownScaleReliability = reconstruction?.reliability
+        let twoView = request.path == .twoView
+        let stereo = twoView ? models.blobs[Blob.stereo].flatMap { try? JSONDecoder().decode(StereoBlob.self, from: $0) }?.points : nil
+        result.stereoPoints = stereo?.count
+        let outline = twoView ? request.oblique.map { ObliqueOutline(top: top.pose, oblique: $0.pose, lens: $0.lens, mask: $0.mask) } : nil
+        if let outline {
+            for food in request.foods where !outline.shows(food.classIndex) {
+                result.foodNotes[food.number] = .topDownOnly
+            }
+        }
 
         // The resting surface: found once, from depth where it is usable (Decision 7).
         guard let surface = RestingSurface.find(top: top, depthUsable: usable, reconstruction: reconstruction?.depth, card: request.card) else {
@@ -132,7 +153,8 @@ public struct StandardVolume: VolumeMeasuring {
 
         let inputs = MethodInputs(
             rays: MaskRays(mask: top.mask, lens: top.lens), foods: request.foods, surface: surface, depthUsable: usable,
-            sensor: usable ? top.depth.map(DepthReader.readings) : nil, reconstruction: reconstruction, completion: completion
+            sensor: usable ? top.depth.map(DepthReader.readings) : nil, reconstruction: reconstruction, completion: completion,
+            card: twoView ? request.card.flatMap { try? CardPose.solve($0, lens: top.lens, pose: top.pose) } : nil, stereo: stereo
         )
         result.depthScaleFactor = inputs.scaledFactor
         result.ownScale = inputs.reconstructionPlane.flatMap(inputs.millimetresPerPixel)
@@ -141,7 +163,8 @@ public struct StandardVolume: VolumeMeasuring {
         var grids: [MethodName: (grid: HeightGrid, plane: Plane)] = [:]
         for row in rows {
             guard let setUp = row.setUp(inputs) else { continue }
-            let grid = HeightGrid.build(reader: setUp.depth, plane: setUp.plane, rays: inputs.rays, foods: request.foods)
+            var grid = HeightGrid.build(reader: setUp.depth, plane: setUp.plane, rays: inputs.rays, foods: request.foods)
+            if let outline { grid = grid.carved(by: outline, foods: request.foods) }
             result.methods.append(MethodVolumes(method: row.name, volumes: grid.volumes(), mayBeChosen: setUp.mayBeChosen))
             grids[row.name] = (grid, setUp.plane)
         }
@@ -220,10 +243,17 @@ struct MethodInputs {
     let reconstructionPlane: Plane?
     /// The factor of 4.12, where depth is usable and there is a reconstruction.
     let scaledFactor: Double?
+    /// The `card` factor, where the card passed its checks and there is a reconstruction.
+    let cardFactor: Double?
+    /// The `stereo` factor, where 20 or more points were placed and there is a reconstruction.
+    let stereoFactor: Double?
+
+    /// Points placed from two photos needed for `stereo` (4.21, Q39).
+    static let stereoPointsNeeded = 20
 
     init(
         rays: MaskRays, foods: [VolumeFood], surface: RestingSurface, depthUsable: Bool, sensor: DepthReader?,
-        reconstruction: ReconstructionBlob?, completion: DepthImage?
+        reconstruction: ReconstructionBlob?, completion: DepthImage?, card: CardPose? = nil, stereo: [PlacedPoint]? = nil
     ) {
         self.rays = rays
         self.foods = foods
@@ -236,12 +266,21 @@ struct MethodInputs {
         reconstructionImage = image
         reconstructionPlane = image.flatMap { Self.plane(through: $0, surface: surface, rays: rays) }
         scaledFactor = Self.scaledFactor(sensor: sensor, reconstruction: image, foods: foods, rays: rays)
+        cardFactor = card.flatMap { Self.cardFactor($0, reconstruction: image, rays: rays) }
+        stereoFactor = stereo.flatMap { Self.stereoFactor($0, reconstruction: image, lens: rays.lens) }
     }
 
     /// The reconstruction at the `scaled` factor.
     var scaledImage: DepthReader? {
         guard let factor = scaledFactor, let image = reconstructionImage else { return nil }
         return image.scaled(by: factor)
+    }
+
+    /// The reconstruction and its plane at a factor: the rows that size the reconstruction by
+    /// something other than itself.
+    func reconstruction(at factor: Double?) -> MethodRow.SetUp? {
+        guard let factor, let image = reconstructionImage, let plane = reconstructionPlane else { return nil }
+        return MethodRow.SetUp(depth: image.scaled(by: factor), plane: plane.scaled(by: factor), mayBeChosen: true)
     }
 
     /// A plane fitted by the one fit through a depth image at the surface pixels (Decision 7).
@@ -266,6 +305,35 @@ struct MethodInputs {
         return ratios.isEmpty ? nil : median(ratios)
     }
 
+    /// The median, over the top-down mask pixels inside the card, of the card plane's depth divided
+    /// by the reconstruction's at that pixel.
+    private static func cardFactor(_ card: CardPose, reconstruction: DepthReader?, rays: MaskRays) -> Double? {
+        guard let reconstruction else { return nil }
+        let mask = rays.mask
+        let corners = card.corners.map { corner in
+            PixelPoint(x: rays.lens.cx + rays.lens.fx * corner.x / corner.z, y: rays.lens.cy + rays.lens.fy * corner.y / corner.z)
+        }
+        var ratios: [Double] = []
+        for pixel in mask.classes.indices {
+            let centre = PixelPoint(x: (Double(pixel % mask.size.width) + 0.5) * mask.scale, y: (Double(pixel / mask.size.width) + 0.5) * mask.scale)
+            guard RestingSurface.isInside(centre, corners) else { continue }
+            let ray = rays.ray(pixel)
+            if let onCard = card.plane.meeting(ray), let own = reconstruction.distance(ray), own > 0 { ratios.append(onCard.z / own) }
+        }
+        return ratios.isEmpty ? nil : median(ratios)
+    }
+
+    /// The median, over the points placed, of each point's depth divided by the reconstruction's at
+    /// its pixel; nil with fewer than 20 points.
+    private static func stereoFactor(_ points: [PlacedPoint], reconstruction: DepthReader?, lens: LensParameters) -> Double? {
+        guard points.count >= stereoPointsNeeded, let reconstruction else { return nil }
+        let ratios = points.compactMap { point -> Double? in
+            let ray = SIMD2((point.pixel.x - lens.cx) / lens.fx, (point.pixel.y - lens.cy) / lens.fy)
+            return reconstruction.distance(ray).flatMap { $0 > 0 ? point.depth / $0 : nil }
+        }
+        return ratios.isEmpty ? nil : median(ratios)
+    }
+
     /// Millimetres per top-down photo pixel where a plane lies under the food area's centroid.
     func millimetresPerPixel(_ plane: Plane) -> Double? {
         let centre = rays.centroid(of: rays.foodArea)
@@ -285,8 +353,8 @@ struct MethodRow: Sendable {
     let name: MethodName
     let setUp: @Sendable (MethodInputs) -> SetUp?
 
-    /// The 1-view rows of the method table (4.10), in its order.
-    static let table = [depth, fused, scaled, own]
+    /// The rows of the method table (4.10), in its order.
+    static let table = [depth, fused, scaled, card, stereo, own]
 
     /// The sensor's depth; at a food pixel with no reading among its four neighbours, the `scaled`
     /// image where there is a reconstruction, and otherwise no point.
@@ -305,9 +373,17 @@ struct MethodRow: Sendable {
 
     /// The reconstruction, sized so that its distances agree with depth's.
     static let scaled = MethodRow(name: .scaled) { inputs in
-        guard inputs.depthUsable, let factor = inputs.scaledFactor, let image = inputs.reconstructionImage,
-              let plane = inputs.reconstructionPlane else { return nil }
-        return SetUp(depth: image.scaled(by: factor), plane: plane.scaled(by: factor), mayBeChosen: true)
+        inputs.depthUsable ? inputs.reconstruction(at: inputs.scaledFactor) : nil
+    }
+
+    /// The reconstruction, sized by the card in 2-view (4.15).
+    static let card = MethodRow(name: .card) { inputs in
+        inputs.reconstruction(at: inputs.cardFactor)
+    }
+
+    /// The reconstruction, sized to agree with the points placed from the two photos (4.21).
+    static let stereo = MethodRow(name: .stereo) { inputs in
+        inputs.reconstruction(at: inputs.stereoFactor)
     }
 
     /// The reconstruction at its own scale, which may be chosen when its reliability is at or above the

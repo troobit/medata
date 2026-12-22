@@ -20,6 +20,12 @@ public struct HeightGrid: Sendable {
     public let cellSide: Double
     /// Row by row, then column by column.
     public let cells: [Cell]
+    /// Step 1's frame, in the top-down camera's frame: a cell's corner nearest the origin is at
+    /// origin + column × side × u + row × side × v, and heights run along the plane's normal.
+    let origin: SIMD3<Double>
+    let u: SIMD3<Double>
+    let v: SIMD3<Double>
+    let normal: SIMD3<Double>
 
     /// Steps 1 to 4 of the design's table on one depth image, its distances multiplied by `scale`,
     /// measured from `plane` (in the top-down camera's frame, at the same scale). `lens` is the
@@ -71,7 +77,36 @@ public struct HeightGrid: Sendable {
             let mean = entries[owner].height / Double(entries[owner].points)
             return Cell(column: key.column, row: key.row, number: foods[owner].number, height: max(0, mean))
         }
-        return HeightGrid(cellSide: cellSide, cells: cells)
+        return HeightGrid(cellSide: cellSide, cells: cells, origin: origin, u: u, v: v, normal: n)
+    }
+
+    /// The height of the steps a column is cut into for the carve; a column's last step is partial.
+    static let columnStep = 2.0
+
+    /// Steps 5 and 6: each column of a food the oblique mask shows is cut into 2 mm steps from the
+    /// plane up, and only the steps whose centres land on food of any kind in the oblique photo, or
+    /// outside its frame, are counted. A column every step of which counts keeps its height exactly.
+    /// A food the oblique mask does not show keeps its columns whole.
+    func carved(by outline: ObliqueOutline, foods: [VolumeFood]) -> HeightGrid {
+        let seen = Set(foods.filter { outline.shows($0.classIndex) }.map(\.number))
+        let cells = cells.map { cell in
+            guard seen.contains(cell.number), cell.height > 0 else { return cell }
+            let foot = origin + (Double(cell.column) + 0.5) * cellSide * u + (Double(cell.row) + 0.5) * cellSide * v
+            var (counted, every) = (0.0, true)
+            for step in 0..<Int((cell.height / Self.columnStep).rounded(.up)) {
+                let bottom = Double(step) * Self.columnStep
+                let length = min(Self.columnStep, cell.height - bottom)
+                if outline.counts(foot + (bottom + length / 2) * normal) {
+                    counted += length
+                } else {
+                    every = false
+                }
+            }
+            var carved = cell
+            if !every { carved.height = counted }
+            return carved
+        }
+        return HeightGrid(cellSide: cellSide, cells: cells, origin: origin, u: u, v: v, normal: normal)
     }
 
     /// Step 4 and step 7: food number → cm³, the sum of height × cell area over its cells. A food whose
@@ -96,5 +131,37 @@ public struct HeightGrid: Sendable {
             }
         }
         return steps
+    }
+}
+
+/// The oblique photo as the carve reads it (4.5; estimation design, From surface to volume, step 5):
+/// its foods' mask, its lens parameters and where its camera was against the top-down one.
+struct ObliqueOutline {
+    /// From the top-down camera's frame to the oblique camera's.
+    let transform: RigidTransform
+    let lens: LensParameters
+    let mask: FoodMask
+
+    init(top: CameraPose, oblique: CameraPose, lens: LensParameters, mask: FoodMask) {
+        transform = RigidTransform.between(top, oblique)
+        self.lens = lens
+        self.mask = mask
+    }
+
+    /// Whether a point in the top-down camera's frame, taken to the oblique camera and projected,
+    /// lands on a pixel of any food in the oblique mask, or outside the oblique photo's frame.
+    func counts(_ point: SIMD3<Double>) -> Bool {
+        let seen = transform.apply(point)
+        guard seen.z > 0 else { return true }
+        let (x, y) = (lens.cx + lens.fx * seen.x / seen.z, lens.cy + lens.fy * seen.y / seen.z)
+        guard x >= 0, y >= 0, x < Double(lens.size.width), y < Double(lens.size.height) else { return true }
+        let column = min(Int(x / mask.scale), mask.size.width - 1)
+        let row = min(Int(y / mask.scale), mask.size.height - 1)
+        return FoodList.isFoodArea(mask.classAt(x: column, y: row))
+    }
+
+    /// Whether any pixel of the oblique mask holds a class (4.6).
+    func shows(_ classIndex: Int) -> Bool {
+        mask.classes.contains(UInt8(truncatingIfNeeded: classIndex))
     }
 }

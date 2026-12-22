@@ -127,3 +127,59 @@ struct ImmediateClock: Clock {
         try Task.checkCancellation()
     }
 }
+
+/// A rendered 2-view capture for `StandardVolume`'s tests: `VolumeCapture`'s top-down photo, the
+/// oblique photo's mask from 25°, the top-down card's corners where the scene has a card, and the
+/// points placed. `measure` reads no photo pixels, so the points are given rather than found.
+struct TwoViewCapture {
+    var capture: VolumeCapture
+    var stereo: [PlacedPoint]?
+
+    init(
+        _ scene: Scene, obliqueMask: FoodMask? = nil, hasDepthSensor: Bool = false, ownScale: Double = 0.8, reliability: Double = 1,
+        stereo: [PlacedPoint]? = nil
+    ) {
+        capture = VolumeCapture(scene, hasDepthSensor: hasDepthSensor, ownScale: ownScale, reliability: reliability)
+        var oblique = SceneRenderer(scene: scene, camera: .oblique()).view(depth: nil)
+        if let obliqueMask { oblique.mask = obliqueMask }
+        capture.request.path = .twoView
+        capture.request.oblique = oblique
+        capture.request.card = SceneRenderer(scene: scene, camera: .down()).cardCorners
+        self.stereo = stereo
+    }
+
+    /// The shape models' outputs as `prepare` records them, with the points placed, then `measure`.
+    func result(withReconstruction: Bool = true, threshold: Double = 0.5) async throws -> VolumeResult {
+        let volume = capture.volume(withReconstruction: withReconstruction, threshold: threshold)
+        var models = capture.request
+        models.path = .oneView
+        var output = try await volume.prepare(models)
+        if let stereo { output.blobs["stereo"] = try Blob.encode(StereoBlob(points: stereo)) }
+        return volume.measure(capture.request, output)
+    }
+
+    /// `count` points of the scene at their true depths, seen from straight down at 350 mm: every
+    /// other one on the food at the photo's centre, the rest on the table around it.
+    static func points(_ count: Int, of scene: Scene) -> [PlacedPoint] {
+        let renderer = SceneRenderer(scene: scene, camera: .down())
+        return (0..<count).map { k in
+            let angle = 2 * Double.pi * Double(k) / Double(count)
+            let radius = k.isMultiple(of: 2) ? 40.0 : 140
+            let pixel = PixelPoint(x: 480 + radius * cos(angle), y: 360 + radius * sin(angle))
+            return PlacedPoint(pixel: pixel, depth: renderer.trace(ray: renderer.ray(photo: pixel))!.distance)
+        }
+    }
+}
+
+extension FoodMask {
+    /// The same mask with each pixel `change` names given the class it returns.
+    func with(_ change: (_ x: Int, _ y: Int, _ classIndex: Int) -> Int) -> FoodMask {
+        var mask = self
+        for y in 0..<size.height {
+            for x in 0..<size.width {
+                mask.classes[y * size.width + x] = UInt8(change(x, y, Int(classes[y * size.width + x])))
+            }
+        }
+        return mask
+    }
+}

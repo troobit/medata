@@ -13,6 +13,9 @@ protocol FrameSource: AnyObject {
     var onReadings: ((LiveReadings) -> Void)? { get set }
     /// Whether the live segmenter runs. The page sets it only while the flow is `live` (design, Live segmenter).
     var segmentsLive: Bool { get set }
+    /// Whether the card detector runs live, giving `cardSeenAt`. The page sets it only on a phone with
+    /// no depth sensor in 2-view while the top-down photo is awaited (design, The card).
+    var detectsCards: Bool { get set }
     /// Camera access, asked of the system the first time (platform 3.4).
     func requestAccess() async -> PermissionState
     /// Starts tracking again from the beginning and raises `generation`.
@@ -20,8 +23,16 @@ protocol FrameSource: AnyObject {
     func pause()
     /// Lights the scene continuously while on (1.2).
     func setTorch(_ on: Bool)
-    /// The newest frame as a photo for `role`, encoded once.
-    func takePhoto(_ role: PhotoRole) async throws -> CapturedFrame
+    /// The newest frame as a photo for `role`, encoded once after any card is blanked (4.16).
+    /// `findsCard` runs the card detector on the frame, as in 2-view; `top` is the held top-down
+    /// photo, whose card is blanked in the oblique too.
+    func takePhoto(_ role: PhotoRole, findsCard: Bool, top: HeldTop?) async throws -> TakenPhoto
+}
+
+/// A photo and the card the detector found in it, in its pixels.
+struct TakenPhoto: Sendable {
+    let frame: CapturedFrame
+    let card: CardCorners?
 }
 
 /// Why a photo could not be taken, in at most three words (7.2).

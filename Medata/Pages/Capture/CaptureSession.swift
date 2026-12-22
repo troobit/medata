@@ -3,18 +3,16 @@ import AVFoundation
 import CoreImage
 import Estimation
 import Foundation
-import ImageIO
 import Platform
 import Synchronization
 import UIKit
-import UniformTypeIdentifiers
 
 /// The only type that touches ARKit (estimation design, Capture surface). It owns the `ARSession`,
-/// turns frames into the package's values, encodes the photo once and sets the torch. Every decision
-/// is `CaptureFlow`'s.
+/// turns frames into the package's values, blanks any card and encodes the photo once, and sets the
+/// torch. Every decision is `CaptureFlow`'s.
 ///
-/// Frames arrive on a queue of their own; converting them, measuring the distance and the live
-/// segmenter run there and in detached tasks, never on the main actor (14.1).
+/// Frames arrive on a queue of their own; converting them, measuring the distance, the live
+/// segmenter and the card detector run there and in detached tasks, never on the main actor (14.1).
 final class CaptureSession: NSObject, FrameSource {
     /// The session `CameraPreview` draws.
     let session = ARSession()
@@ -24,6 +22,9 @@ final class CaptureSession: NSObject, FrameSource {
     var onReadings: ((LiveReadings) -> Void)?
     var segmentsLive = true {
         didSet { processor.setSegmenting(segmentsLive) }
+    }
+    var detectsCards = false {
+        didSet { processor.setDetectingCards(detectsCards) }
     }
     private var torchOn = false
     private let processor: FrameProcessor
@@ -97,19 +98,26 @@ final class CaptureSession: NSObject, FrameSource {
         }
     }
 
-    func takePhoto(_ role: PhotoRole) async throws -> CapturedFrame {
+    func takePhoto(_ role: PhotoRole, findsCard: Bool, top: HeldTop?) async throws -> TakenPhoto {
         guard isRunning, let frame = session.currentFrame else { throw PhotoError.noFrame }
         let parts = FrameParts(frame)
         let generation = generation
         let orientation = Self.displayOrientation()
         let takenAt = Date.now - (ProcessInfo.processInfo.systemUptime - frame.timestamp)
+        // Detached so that converting, detecting and encoding stay off the main actor (14.1).
         return try await Task.detached(priority: .userInitiated) {
-            guard let photo = PhotoEncoder.heic(parts.image) else { throw PhotoError.notEncoded }
-            return CapturedFrame(
-                role: role, takenAt: takenAt, photo: photo, size: parts.size, arkitIntrinsics: parts.intrinsics,
+            var frame = CapturedFrame(
+                role: role, takenAt: takenAt, photo: Data(), size: parts.size, arkitIntrinsics: parts.intrinsics,
                 arkitWorldFromCamera: parts.transform, arkitDepth: parts.depth.map(FrameParts.read), sessionGeneration: generation,
                 displayOrientation: orientation
             )
+            let card = findsCard ? CardDetector.card(in: parts.image) : nil
+            let areas = CardBlanking.areas(found: card, lens: frame.lens, pose: frame.pose, top: top)
+            guard let image = PhotoEncoder.image(parts.image), let photo = CardBlanking.encode(image, areas: areas) else {
+                throw PhotoError.notEncoded
+            }
+            frame.photo = photo
+            return TakenPhoto(frame: frame, card: card)
         }.value
     }
 
@@ -167,17 +175,16 @@ nonisolated struct FrameParts: @unchecked Sendable {
     }
 }
 
-/// Encodes the camera's image once, in sensor orientation, with no location or device metadata.
+/// Converts the camera's image, in sensor orientation, for the photo's one encoding and for the
+/// live segmenter.
 nonisolated enum PhotoEncoder {
     static let context = CIContext()
 
-    static func heic(_ buffer: CVPixelBuffer) -> Data? {
+    /// The image as one `CGImage`, which `CardBlanking.encode` blanks and encodes with no location
+    /// or device metadata.
+    static func image(_ buffer: CVPixelBuffer) -> CGImage? {
         let image = CIImage(cvPixelBuffer: buffer)
-        guard let cgImage = context.createCGImage(image, from: image.extent) else { return nil }
-        let data = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(data, UTType.heic.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, cgImage, nil)
-        return CGImageDestinationFinalize(destination) ? data as Data : nil
+        return context.createCGImage(image, from: image.extent)
     }
 
     /// The image as 8-bit red, green and blue, scaled to fit `side`, for the live segmenter.
@@ -202,8 +209,8 @@ nonisolated enum PhotoEncoder {
 }
 
 /// Takes the session's frames on its own queue: tracking, tilt and distance at most ten times a
-/// second and whenever tracking changes, and the live segmenter at most four times a second with
-/// one run in flight. It keeps no frame.
+/// second and whenever tracking changes, and the live segmenter and the card detector each at most
+/// four times a second with one run in flight. It keeps no frame.
 nonisolated final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
     let queue = DispatchQueue(label: "rtob.MeData.capture.frames", qos: .userInitiated)
     private let segmenter: (any SegmenterModel)?
@@ -222,6 +229,9 @@ nonisolated final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
         /// The newest run's food mask, in the photo's pixels.
         var food: FoodMask?
         var foodSeenAt: Date?
+        var cardRuns = LiveRuns()
+        var detectingCards = false
+        var cardSeenAt: Date?
     }
 
     init(segmenter: (any SegmenterModel)?, log: Log) {
@@ -236,11 +246,17 @@ nonisolated final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
     }
 
     func reset(generation: Int, hasDepthSensor: Bool) {
-        state.withLock { $0 = State(generation: generation, hasDepthSensor: hasDepthSensor, segmenting: $0.segmenting) }
+        state.withLock {
+            $0 = State(generation: generation, hasDepthSensor: hasDepthSensor, segmenting: $0.segmenting, detectingCards: $0.detectingCards)
+        }
     }
 
     func setSegmenting(_ on: Bool) {
         state.withLock { $0.segmenting = on }
+    }
+
+    func setDetectingCards(_ on: Bool) {
+        state.withLock { $0.detectingCards = on }
     }
 
     func session(_ session: ARSession, didUpdate frame: ARFrame) {
@@ -253,16 +269,18 @@ nonisolated final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
         let seenAt = Date.now - (ProcessInfo.processInfo.systemUptime - frame.timestamp)
         let normal = if case .normal = frame.camera.trackingState { true } else { false }
 
-        let (publish, startRun, food, hasDepthSensor) = state.withLock { state in
+        let (publish, startRun, startCardRun, food, hasDepthSensor) = state.withLock { state in
             state.everTracked = state.everTracked || normal
             let tracking: Tracking = normal ? .normal : state.everTracked ? .lost : .initialising
             let changed = tracking != state.tracking
             state.tracking = tracking
             let publish = state.telemetry.allows(at: frame.timestamp) || changed
             let startRun = state.segmenting && state.runs.start(at: frame.timestamp)
-            return (publish ? tracking : nil, startRun, state.food, state.hasDepthSensor)
+            let startCardRun = state.detectingCards && state.cardRuns.start(at: frame.timestamp)
+            return (publish ? tracking : nil, startRun, startCardRun, state.food, state.hasDepthSensor)
         }
         if startRun { segment(frame.capturedImage, photo: size, seenAt: seenAt) }
+        if startCardRun { detectCard(frame.capturedImage, seenAt: seenAt) }
         guard let tracking = publish else { return }
 
         let depth = frame.sceneDepth.map { DepthMap(arkit: FrameParts.read(($0.depthMap, $0.confidenceMap)), imageLens: lens) }
@@ -276,7 +294,7 @@ nonisolated final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
         }
         let readings = LiveReadings(
             tracking: tracking, distance: FoodDistance.measure(food: food, lens: lens, pose: pose, depth: depth, planeHeight: planeHeight),
-            tilt: Tilt.degrees(pose), foodSeenAt: state.withLock { $0.foodSeenAt }, cardSeenAt: nil, at: .now,
+            tilt: Tilt.degrees(pose), foodSeenAt: state.withLock { $0.foodSeenAt }, cardSeenAt: state.withLock { $0.cardSeenAt }, at: .now,
             hasDepthSensor: hasDepthSensor, obliqueTiltUnlocked: false
         )
         log.debug("live.readings", .code(tracking.rawValue))
@@ -306,6 +324,21 @@ nonisolated final class FrameProcessor: NSObject, ARSessionDelegate, Sendable {
                 if found != nil { state.foodSeenAt = seenAt }
             }
             log.debug("live.segmented", .flag(found != nil))
+        }
+    }
+
+    /// One run of the card detector, off the frame queue; its result counts only for the session it began in.
+    private func detectCard(_ image: CVPixelBuffer, seenAt: Date) {
+        let generation = state.withLock { $0.generation }
+        let buffer = FrameParts.Buffer(image)
+        Task.detached(priority: .utility) { [self] in
+            let found = CardDetector.card(in: buffer.value) != nil
+            state.withLock { state in
+                guard state.generation == generation else { return }
+                state.cardRuns.finish()
+                if found { state.cardSeenAt = seenAt }
+            }
+            log.debug("live.card", .flag(found))
         }
     }
 }

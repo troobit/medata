@@ -2,11 +2,11 @@ import XCTest
 
 /// Settings › Capture and estimation's developer switches on the stub build (estimation 1.1, 4.18,
 /// 4.19, 13.1, 13.9, 13.11, 13.12). The build ships no estimate order, so the default is in effect,
-/// listing the methods the build carries: `depth`, `fused`, `scaled`, `own` (`card` and `stereo` come
-/// with 2-view). The fixed frame has depth, so `depth` is chosen unless the user's order says otherwise.
+/// listing the methods the build carries. The fixed frame has depth, so `depth` is chosen unless the
+/// user's order says otherwise.
 final class CaptureSettingsTests: XCTestCase {
     private let directory = "/tmp/medata-ui-\(UUID().uuidString)"
-    private let defaultOrder = ["depth", "fused", "scaled", "own"]
+    private let defaultOrder = ["depth", "fused", "scaled", "card", "stereo", "own"]
 
     override func setUp() {
         continueAfterFailure = false
@@ -49,7 +49,7 @@ final class CaptureSettingsTests: XCTestCase {
         XCTAssertEqual(order(in: app), defaultOrder, "the build's methods in the order in effect")
 
         drag("own", above: "depth", in: app)
-        XCTAssertEqual(order(in: app), ["own", "depth", "fused", "scaled"])
+        XCTAssertEqual(order(in: app), ["own", "depth", "fused", "scaled", "card", "stereo"])
 
         app.openCapture()
         app.takeMeal()
@@ -105,7 +105,39 @@ final class CaptureSettingsTests: XCTestCase {
         XCTAssertTrue(MealFiles.files(of: second, in: directory).contains("top.depth"), "no effect while developer mode is off")
     }
 
+    /// With `Depth sensor off` the scale comes from a card in 2-view, so the shutter waits for one;
+    /// 1-view looks for no card (2.1).
+    @MainActor
+    func testWithTheDepthSensorOffTwoViewWaitsForACardAndOneViewDoesNot() {
+        let app = XCUIApplication.meals(directory: directory)
+        turnDepthSensorOff(in: app)
+        app.openCapture()
+        let shutter = app.buttons["CaptureShutter"]
+        app.segmentedControls["CapturePath"].buttons["2-VIEW"].tap()
+        XCTAssertTrue(shutter.waitForValue("blocked"), "no card by the plate")
+        shutter.tap()
+        let status = app.staticTexts["CaptureStatus"]
+        XCTAssertTrue(status.waitForExistence(timeout: 1))
+        XCTAssertEqual(status.label, "No card in view")
+        app.terminate()
+
+        let carded = XCUIApplication.meals(directory: directory, environment: ["MEDATA_CAPTURE": "card"])
+        turnDepthSensorOff(in: carded)
+        carded.openCapture()
+        carded.segmentedControls["CapturePath"].buttons["2-VIEW"].tap()
+        XCTAssertTrue(carded.buttons["CaptureShutter"].waitForValue("ready"), "the card is seen")
+    }
+
     // MARK: Support
+
+    @MainActor
+    private func turnDepthSensorOff(in app: XCUIApplication) {
+        openDeveloper(in: app)
+        set(app.switches["DeveloperModeSwitch"], on: true)
+        let depth = app.switches["DepthSensorOff"]
+        XCTAssertTrue(depth.waitForExistence(timeout: 5))
+        set(depth, on: true)
+    }
 
     @MainActor
     private func openCaptureSettings(in app: XCUIApplication) {

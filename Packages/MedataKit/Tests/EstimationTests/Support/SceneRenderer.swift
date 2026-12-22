@@ -83,6 +83,11 @@ struct SceneCamera {
         SceneCamera(lens: standardLens, pose: Poses.down(at: [0, distance, 0]))
     }
 
+    /// The same camera `degrees` from straight down, looking at the plane's origin from `distance` mm.
+    static func oblique(_ degrees: Double = 25, from distance: Double = 350) -> SceneCamera {
+        SceneCamera(lens: standardLens, pose: Poses.oblique(degrees, from: distance))
+    }
+
     static let standardLens = LensParameters(fx: 720, fy: 720, cx: 480, cy: 360, size: PixelSize(width: 960, height: 720))
 }
 
@@ -174,11 +179,19 @@ struct SceneRenderer {
     /// The card's corners in the photo's pixels, in the order of its long side then its short side.
     var cardCorners: CardCorners? {
         guard let card = scene.card else { return nil }
-        let corners = cardCornersOnPlane(card).map { world -> PixelPoint in
-            let point = camera.pose.worldFromCamera.inverse().apply(world)
-            return PixelPoint(x: camera.lens.cx + camera.lens.fx * point.x / point.z, y: camera.lens.cy + camera.lens.fy * point.y / point.z)
-        }
+        let corners = cardCornersOnPlane(card).map(pixel)
         return CardCorners(topLeft: corners[0], topRight: corners[1], bottomRight: corners[2], bottomLeft: corners[3])
+    }
+
+    /// The card's corners in the camera's frame, in the order of `cardCorners`.
+    var cardCornersInCamera: [SIMD3<Double>] {
+        scene.card.map { cardCornersOnPlane($0).map(camera.pose.worldFromCamera.inverse().apply) } ?? []
+    }
+
+    /// Where a world point lies in the photo.
+    func pixel(of world: SIMD3<Double>) -> PixelPoint {
+        let point = camera.pose.worldFromCamera.inverse().apply(world)
+        return PixelPoint(x: camera.lens.cx + camera.lens.fx * point.x / point.z, y: camera.lens.cy + camera.lens.fy * point.y / point.z)
     }
 
     /// The direction through a pixel's centre, as x ÷ z and y ÷ z in the camera's frame.
@@ -244,7 +257,7 @@ struct SceneRenderer {
         return (millimetres, confidence)
     }
 
-    private func cardCornersOnPlane(_ card: Card) -> [SIMD3<Double>] {
+    func cardCornersOnPlane(_ card: Card) -> [SIMD3<Double>] {
         let (u, v) = scene.plane.axes
         let angle = card.angle * .pi / 180
         let along = cos(angle) * u + sin(angle) * v
@@ -349,6 +362,15 @@ extension SceneRenderer {
             photo: Data(), size: camera.lens.size, lens: camera.lens, pose: camera.pose,
             depth: depthSize.map { depthMap(size: $0, options) }, mask: mask(size: maskSize)
         )
+    }
+
+    /// The grey photo at the camera's size, encoded as PNG, which the photo decoder reads as it does HEIC.
+    var photo: Data {
+        let grey = grey()
+        return Photos.encoded(width: grey.size.width, height: grey.size.height) { x, y in
+            let value = grey.pixels[y * grey.size.width + x]
+            return (value, value, value)
+        }
     }
 
     /// The scene's foods, numbered from 1 by food-list index.

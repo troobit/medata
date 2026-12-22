@@ -96,11 +96,14 @@ public struct HeldTop: Sendable, Equatable {
     public var frame: CapturedFrame
     /// Position tracking was lost after it was taken (7.1).
     public var pairBroken: Bool
+    /// The card the detector found in it, in its pixels (4.16).
+    public var card: CardCorners?
 
-    public init(attempt: UUID, frame: CapturedFrame, pairBroken: Bool) {
+    public init(attempt: UUID, frame: CapturedFrame, pairBroken: Bool, card: CardCorners? = nil) {
         self.attempt = attempt
         self.frame = frame
         self.pairBroken = pairBroken
+        self.card = card
     }
 }
 
@@ -148,7 +151,8 @@ public struct CaptureFlow: Sendable, Equatable {
         /// `attempt` is a new identifier, used when the tap starts a capture; `userOrder` is the
         /// user's estimate order as stored at the tap (13.12).
         case shutterTapped(LiveReadings, attempt: UUID, userOrder: [MethodName]?)
-        case photoTaken(CapturedFrame)
+        /// `card` is what the card detector found in the photo, which it runs in 2-view only (4.16).
+        case photoTaken(CapturedFrame, card: CardCorners? = nil)
         /// The session could not give a photo; `kind` names why in at most three words.
         case photoFailed(kind: String?)
         case stageStarted(Stage, attempt: UUID)
@@ -262,8 +266,8 @@ public struct CaptureFlow: Sendable, Equatable {
             }
         case .shutterTapped(let readings, let attempt, let userOrder):
             return tapped(readings, attempt: attempt, userOrder: userOrder)
-        case .photoTaken(let frame):
-            return photoTaken(frame)
+        case .photoTaken(let frame, let card):
+            return photoTaken(frame, card: card)
         case .photoFailed(let kind):
             if case .taking(let role, _, let held) = state {
                 state = .live(awaiting: role, held: held)
@@ -342,10 +346,10 @@ public struct CaptureFlow: Sendable, Equatable {
         return [.logFired(attempt: attempt, role: role), .takePhoto(role)]
     }
 
-    private mutating func photoTaken(_ frame: CapturedFrame) -> [Effect] {
+    private mutating func photoTaken(_ frame: CapturedFrame, card: CardCorners?) -> [Effect] {
         switch state {
         case .taking(let role, let attempt, _) where frame.role == role:
-            state = .live(awaiting: .oblique, held: HeldTop(attempt: attempt, frame: frame, pairBroken: false))
+            state = .live(awaiting: .oblique, held: HeldTop(attempt: attempt, frame: frame, pairBroken: false, card: card))
             return []
         case .estimating(var estimating) where estimating.input == nil:
             let awaited: PhotoRole = estimating.held == nil ? .topDown : .oblique
@@ -357,7 +361,7 @@ public struct CaptureFlow: Sendable, Equatable {
                     return [.logRefused(attempt: estimating.attempt, reason: reason)]
                 }
                 input = CaptureInput(
-                    attempt: estimating.attempt, path: estimating.settings.path, top: held.frame, oblique: frame, card: nil,
+                    attempt: estimating.attempt, path: estimating.settings.path, top: held.frame, oblique: frame, card: held.card,
                     settings: estimating.settings
                 )
             } else {

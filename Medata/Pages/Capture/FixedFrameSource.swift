@@ -2,7 +2,6 @@
 import CoreGraphics
 import Estimation
 import Foundation
-import ImageIO
 import Platform
 import simd
 import UIKit
@@ -13,20 +12,28 @@ import UIKit
 /// the phone is held for the oblique, and after an oblique photo or a restart it is over the plate again.
 ///
 /// `MEDATA_CAPTURE` changes it for a UI test, as a comma-separated list: `denied` (camera access is
-/// denied), `distance=<mm>` (the food's distance), `tilt=<degrees>` (the top-down tilt) and `nodepth`
-/// (a phone with no depth sensor).
+/// denied), `distance=<mm>` (the food's distance), `tilt=<degrees>` (the top-down tilt), `nodepth`
+/// (a phone with no depth sensor), `card` (a card lies by the plate, which the detector finds at
+/// `card`'s corners) and `lose` (position tracking is lost once, just after the first top-down photo).
 final class FixedFrameSource: FrameSource {
     struct Options: Equatable {
         var access: PermissionState = .granted
         var distance: Double = 350
         var topTilt: Double = 0
         var hasDepthSensor = true
+        var hasCard = false
+        var losesTracking = false
 
-        init(access: PermissionState = .granted, distance: Double = 350, topTilt: Double = 0, hasDepthSensor: Bool = true) {
+        init(
+            access: PermissionState = .granted, distance: Double = 350, topTilt: Double = 0, hasDepthSensor: Bool = true,
+            hasCard: Bool = false, losesTracking: Bool = false
+        ) {
             self.access = access
             self.distance = distance
             self.topTilt = topTilt
             self.hasDepthSensor = hasDepthSensor
+            self.hasCard = hasCard
+            self.losesTracking = losesTracking
         }
 
         init(_ text: String) {
@@ -35,6 +42,8 @@ final class FixedFrameSource: FrameSource {
                 switch (parts.first, parts.count == 2 ? Double(parts[1]) : nil) {
                 case ("denied", _): access = .denied
                 case ("nodepth", _): hasDepthSensor = false
+                case ("card", _): hasCard = true
+                case ("lose", _): losesTracking = true
                 case ("distance", let value?): distance = value
                 case ("tilt", let value?): topTilt = value
                 default: break
@@ -46,6 +55,11 @@ final class FixedFrameSource: FrameSource {
     static let size = PixelSize(width: 640, height: 480)
     static let lens = LensParameters(fx: 500, fy: 500, cx: 320, cy: 240, size: size)
     static let depthSize = PixelSize(width: 256, height: 192)
+    /// Where the card lies with `card`: 122 by 77 pixels, an ID-1 card's shape, in the corner clear of the plate.
+    static let card = CardCorners(
+        topLeft: PixelPoint(x: 16, y: 16), topRight: PixelPoint(x: 138, y: 16), bottomRight: PixelPoint(x: 138, y: 93),
+        bottomLeft: PixelPoint(x: 16, y: 93)
+    )
 
     let options: Options
     var hasDepthSensor: Bool { options.hasDepthSensor }
@@ -56,14 +70,21 @@ final class FixedFrameSource: FrameSource {
     var onReadings: ((LiveReadings) -> Void)?
     /// The stored frame always shows food; there is no segmenter to run.
     var segmentsLive = true
+    /// While on, the readings have the card seen now, where there is one.
+    var detectsCards = false
+    /// The stored frame, as the preview shows it and before any card is blanked.
+    let image: CGImage?
     /// The photo the phone is held for.
     private var aim: PhotoRole = .topDown
     private var publishing: Task<Void, Never>?
+    /// With `lose`: whether tracking has been lost.
+    private var lost = false
     /// The depth, made once from the stub reconstruction's dome so the stub models measure the plate.
     private let depth = Task { await FixedFrameSource.makeDepth() }
 
     init(options: Options = Options()) {
         self.options = options
+        image = Self.makeImage(card: options.hasCard)
     }
 
     /// The source a launch asks for with `MEDATA_CAPTURE`; `depthSensorOff` makes it a phone with no
@@ -75,9 +96,6 @@ final class FixedFrameSource: FrameSource {
         }
         return FixedFrameSource(options: options)
     }
-
-    /// The stored photo, as the preview shows it.
-    static let photo = makePhoto()
 
     func requestAccess() async -> PermissionState {
         options.access
@@ -108,15 +126,26 @@ final class FixedFrameSource: FrameSource {
         torchOn = on
     }
 
-    func takePhoto(_ role: PhotoRole) async throws -> CapturedFrame {
+    /// The stored frame, its card blanked and encoded once as a PNG, which the photo decoder reads as
+    /// it does a HEIC.
+    func takePhoto(_ role: PhotoRole, findsCard: Bool, top: HeldTop?) async throws -> TakenPhoto {
         let depth = hasDepthSensor ? await depth.value : nil
         guard isRunning else { throw PhotoError.noFrame }
+        let pose = pose(for: role)
+        let card = findsCard && options.hasCard ? Self.card : nil
+        let areas = CardBlanking.areas(found: card, lens: Self.lens, pose: pose, top: top)
+        guard let image, let photo = CardBlanking.encode(image, areas: areas, type: "public.png") else { throw PhotoError.notEncoded }
         let frame = CapturedFrame(
-            role: role, takenAt: .now, photo: Self.photo, size: Self.size, lens: Self.lens, pose: pose(for: role), depth: depth,
+            role: role, takenAt: .now, photo: photo, size: Self.size, lens: Self.lens, pose: pose, depth: depth,
             sessionGeneration: generation, displayOrientation: .right
         )
         aim = role == .topDown ? .oblique : .topDown
-        return frame
+        if role == .topDown, options.losesTracking, !lost {
+            lost = true
+            // Reported in a task of its own, which runs once the page holds the photo.
+            Task { [weak self] in self?.loseTracking() }
+        }
+        return TakenPhoto(frame: frame, card: card)
     }
 
     /// Reports position tracking lost in one set of readings; the next reports it normal again.
@@ -128,8 +157,8 @@ final class FixedFrameSource: FrameSource {
         guard isRunning else { return }
         let now = Date.now
         onReadings?(LiveReadings(
-            tracking: tracking, distance: options.distance, tilt: Tilt.degrees(pose(for: aim)), foodSeenAt: now, cardSeenAt: nil, at: now,
-            hasDepthSensor: hasDepthSensor, obliqueTiltUnlocked: false
+            tracking: tracking, distance: options.distance, tilt: Tilt.degrees(pose(for: aim)), foodSeenAt: now,
+            cardSeenAt: detectsCards && options.hasCard ? now : nil, at: now, hasDepthSensor: hasDepthSensor, obliqueTiltUnlocked: false
         ))
     }
 
@@ -150,30 +179,29 @@ final class FixedFrameSource: FrameSource {
         )
     }
 
-    /// A plate on a table, as a PNG, which the photo decoder reads as it does a HEIC.
-    private static func makePhoto() -> Data {
+    /// A plate on a table and, with `card`, a white card printed with dark bands. The bands stop short
+    /// of the card's edges: a band across its whole width breaks its outline, and Vision then finds no card.
+    private static func makeImage(card: Bool) -> CGImage? {
         let (width, height) = (size.width, size.height)
         var rgb = [UInt8](repeating: 0, count: size.count * 4)
         for y in 0..<height {
             for x in 0..<width {
                 let distance = ((Double(x) - 320) * (Double(x) - 320) + (Double(y) - 240) * (Double(y) - 240)).squareRoot()
-                let colour: (UInt8, UInt8, UInt8) = distance < 128 ? (214, 196, 150) : distance < 190 ? (236, 236, 232) : (92, 70, 54)
+                var colour: (UInt8, UInt8, UInt8) = distance < 128 ? (214, 196, 150) : distance < 190 ? (236, 236, 232) : (92, 70, 54)
+                if card, (16..<138).contains(x), (16..<93).contains(y) {
+                    let printed = ((30..<44).contains(y) && (26..<128).contains(x)) || ((60..<84).contains(y) && (28..<70).contains(x))
+                    colour = printed ? (40, 60, 120) : (246, 246, 246)
+                }
                 let index = (y * width + x) * 4
                 (rgb[index], rgb[index + 1], rgb[index + 2], rgb[index + 3]) = (colour.0, colour.1, colour.2, 255)
             }
         }
-        let data = NSMutableData()
-        guard let provider = CGDataProvider(data: Data(rgb) as CFData),
-              let image = CGImage(
-                  width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
-                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
-                  provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
-              ),
-              let destination = CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil)
-        else { return Data() }
-        CGImageDestinationAddImage(destination, image, nil)
-        CGImageDestinationFinalize(destination)
-        return data as Data
+        guard let provider = CGDataProvider(data: Data(rgb) as CFData) else { return nil }
+        return CGImage(
+            width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
+        )
     }
 }
 #endif

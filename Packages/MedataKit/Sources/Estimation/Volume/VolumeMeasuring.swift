@@ -46,14 +46,20 @@ public struct ViewInput: Sendable, Codable, Equatable {
     public var depth: DepthMap?
     /// The detected foods' mask for this photo (3.9).
     public var mask: FoodMask
+    /// The AR session's generation when the photo was taken: two photos are placed against each
+    /// other only when theirs match (4.21).
+    public var sessionGeneration: Int
 
-    public init(photo: Data, size: PixelSize, lens: LensParameters, pose: CameraPose, depth: DepthMap?, mask: FoodMask) {
+    public init(
+        photo: Data, size: PixelSize, lens: LensParameters, pose: CameraPose, depth: DepthMap?, mask: FoodMask, sessionGeneration: Int = 0
+    ) {
         self.photo = photo
         self.size = size
         self.lens = lens
         self.pose = pose
         self.depth = depth
         self.mask = mask
+        self.sessionGeneration = sessionGeneration
     }
 }
 

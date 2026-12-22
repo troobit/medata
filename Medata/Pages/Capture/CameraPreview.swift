@@ -12,8 +12,8 @@ struct CameraPreview: View {
             ARPreview(session: session.session)
         } else {
             #if DEBUG
-            if source is FixedFrameSource, let image = UIImage(data: FixedFrameSource.photo) {
-                FilledImage(image: image)
+            if let image = (source as? FixedFrameSource)?.image {
+                FilledImage(image: UIImage(cgImage: image))
             }
             #endif
         }

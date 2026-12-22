@@ -135,6 +135,64 @@ final class CaptureTests: XCTestCase {
         XCTAssertFalse(element("CaptureHeldTop", in: app).exists)
     }
 
+    // MARK: 2-view (1.2, 2.4, 4.16, 7.1, 8.3)
+
+    /// With a card by the plate: the top-down photo first, then the oblique beside the held top-down,
+    /// the torch as set throughout, and the meal recorded with both photos and the card's corners.
+    @MainActor
+    func testTwoViewTakesTheTopDownThenTheObliqueAndRecordsBothPhotosAndTheCard() throws {
+        let directory = "/tmp/medata-ui-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(atPath: directory) }
+        let app = XCUIApplication.meals(directory: directory, environment: ["MEDATA_CAPTURE": "card"])
+        app.openCapture()
+        app.segmentedControls["CapturePath"].buttons["2-VIEW"].tap()
+        XCTAssertTrue(waitForLabel("2-VIEW · NADIR", of: app.staticTexts["CaptureAwaited"]))
+        let torch = element("CaptureTorch", in: app)
+        XCTAssertEqual(torch.value as? String, "off")
+        torch.tap()
+        XCTAssertTrue(waitForValue("on", of: torch))
+
+        readyShutter(in: app).tap()
+        XCTAssertTrue(waitForLabel("2-VIEW · OBLIQUE · Target 25°", of: app.staticTexts["CaptureAwaited"]))
+        XCTAssertTrue(element("CaptureHeldTop", in: app).exists)
+        XCTAssertEqual(torch.value as? String, "on", "the torch is kept between the photos")
+
+        readyShutter(in: app).tap()
+        XCTAssertTrue(app.mealReview.waitForExistence(timeout: 60), "the review opens with no tap")
+        app.recordMeal()
+
+        let meal = try XCTUnwrap(MealFiles.meals(in: directory).first)
+        let files = MealFiles.files(of: meal, in: directory)
+        for file in ["top.heic", "oblique.heic", "oblique.mask.png", "card.json"] {
+            XCTAssertTrue(files.contains(file), "\(file) in \(files)")
+        }
+        let card = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "\(directory)/meals/\(meal)/card.json")))
+        let corners = try XCTUnwrap(card as? [String: [String: Double]])
+        XCTAssertEqual(corners["topLeft"], ["x": 16, "y": 16])
+        XCTAssertEqual(corners["topRight"], ["x": 138, "y": 16])
+        XCTAssertEqual(corners["bottomRight"], ["x": 138, "y": 93])
+        XCTAssertEqual(corners["bottomLeft"], ["x": 16, "y": 93])
+    }
+
+    /// Tracking lost after the top-down photo refuses the oblique; `Retry` returns to the oblique with
+    /// the top-down kept, as the session has not restarted (7.1, 7.3).
+    @MainActor
+    func testTrackingLostBetweenThePhotosRefusesAndRetryKeepsTheTopDown() {
+        let app = openCapture(capture: "lose")
+        app.segmentedControls["CapturePath"].buttons["2-VIEW"].tap()
+        readyShutter(in: app).tap()
+        XCTAssertTrue(waitForLabel("2-VIEW · OBLIQUE · Target 25°", of: app.staticTexts["CaptureAwaited"]))
+
+        readyShutter(in: app).tap()
+        XCTAssertTrue(element("RefusalChip", in: app).waitForExistence(timeout: 10))
+        XCTAssertEqual(element("RefusalChip", in: app).label, "tracking lost")
+        XCTAssertEqual(element("RefusalHint", in: app).label, "Retake second photo")
+
+        app.buttons["RefusalRetry"].tap()
+        XCTAssertTrue(waitForLabel("2-VIEW · OBLIQUE · Target 25°", of: app.staticTexts["CaptureAwaited"]))
+        XCTAssertTrue(element("CaptureHeldTop", in: app).exists, "the top-down is kept")
+    }
+
     // MARK: Access and closing (1.7, 2.7)
 
     @MainActor

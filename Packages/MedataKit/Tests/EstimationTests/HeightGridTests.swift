@@ -125,6 +125,82 @@ struct HeightGridTests {
         #expect(try encoder.encode(Self.grid(renderer).volumes()) == encoder.encode(Self.grid(renderer).volumes()))
     }
 
+    // MARK: The oblique carve (4.5, 4.6)
+
+    /// A box of rice 80 mm wide, centred under the lens.
+    static let wide = SceneRenderer(scene: Scene(solids: [Solid(.box(width: 80, length: 60, height: 30), classIndex: Scores.rice)]), camera: .down())
+
+    /// The scene's oblique photo from 25° as the carve reads it, its mask changed by `change` and,
+    /// where `cropped`, its frame cut at the lens centre so that the right half lies outside it. The
+    /// oblique camera is turned about its own +x axis, which is the top-down camera's, so a point
+    /// right of the top-down lens centre lands right of the oblique one.
+    static func outline(_ renderer: SceneRenderer, cropped: Bool = false, _ change: (Int, Int, Int) -> Int = { $2 }) -> ObliqueOutline {
+        let camera = SceneCamera.oblique()
+        var mask = SceneRenderer(scene: renderer.scene, camera: camera).mask(size: SceneRenderer.maskSize).with(change)
+        var lens = camera.lens
+        if cropped {
+            let half = PixelSize(width: mask.size.width / 2, height: mask.size.height)
+            let classes = (0..<half.count).map { mask.classes[($0 / half.width) * mask.size.width + $0 % half.width] }
+            mask = FoodMask(size: half, scale: mask.scale, classes: classes)
+            lens.size.width /= 2
+        }
+        return ObliqueOutline(top: renderer.camera.pose, oblique: camera.pose, lens: lens, mask: mask)
+    }
+
+    /// Left of the oblique lens centre as it is, right of it `classIndex`.
+    static func rightHalf(_ classIndex: Int) -> (Int, Int, Int) -> Int {
+        { x, _, food in x >= SceneRenderer.maskSize.width / 2 ? classIndex : food }
+    }
+
+    @Test func aBoxWiderThanItsObliqueOutlineLosesExactlyThePartOutsideIt() throws {
+        let grid = Self.grid(Self.wide)
+        let carved = grid.carved(by: Self.outline(Self.wide, Self.rightHalf(FoodList.background)), foods: Self.wide.foods)
+        // Cells are counted from the food's centre, which is on the lens axis: column 0 is the first right of it.
+        #expect(carved.cells.filter { $0.column >= 0 }.allSatisfy { $0.height == 0 })
+        let whole = try #require(grid.volumes()[1])
+        let left = try #require(carved.volumes()[1])
+        #expect(abs(left / whole - 0.5) < 0.01, "\(left) of \(whole) cm³")
+    }
+
+    @Test func aPartLandingOnAnotherFoodOrOutsideTheObliqueFrameIsKept() {
+        let grid = Self.grid(Self.wide)
+        let onChicken = grid.carved(by: Self.outline(Self.wide, Self.rightHalf(Scores.chicken)), foods: Self.wide.foods)
+        let outside = grid.carved(by: Self.outline(Self.wide, cropped: true), foods: Self.wide.foods)
+        let right = { (grid: HeightGrid) in grid.cells.filter { $0.column >= 0 } }
+        #expect(!right(grid).isEmpty)
+        #expect(right(onChicken) == right(grid))
+        #expect(right(outside) == right(grid))
+    }
+
+    @Test func aFoodAbsentFromTheObliqueMaskIsNotCarved() {
+        let renderer = SceneRenderer(scene: StandardVolumeTests.pair, camera: .down())
+        let grid = Self.grid(renderer)
+        let unseen = Self.outline(renderer) { _, _, food in food == Scores.chicken ? FoodList.background : food }
+        let carved = grid.carved(by: unseen, foods: renderer.foods)
+        #expect(carved.cells.filter { $0.number == 2 } == grid.cells.filter { $0.number == 2 })
+        #expect(carved.volumes()[1]! < grid.volumes()[1]!)
+    }
+
+    @Test(arguments: 1...8)
+    func theCarveNeverIncreasesAVolumeAndCountsNoSpaceForTwoFoods(seed: UInt64) {
+        var random = Seeded(seed)
+        let renderer = Self.randomScene(&random)
+        let tilt = Double.random(in: 10...40, using: &random)
+        let camera = SceneCamera(lens: SceneCamera.standardLens, pose: Poses.oblique(tilt, from: Double.random(in: 250...500, using: &random)))
+        let mask = SceneRenderer(scene: renderer.scene, camera: camera).mask(size: SceneRenderer.maskSize)
+        let outline = ObliqueOutline(top: renderer.camera.pose, oblique: camera.pose, lens: camera.lens, mask: mask)
+        let grid = Self.grid(renderer)
+        let carved = grid.carved(by: outline, foods: renderer.foods)
+        let (before, after) = (grid.volumes(), carved.volumes())
+        #expect(Set(after.keys).isSubset(of: Set(before.keys)))
+        for (number, volume) in after {
+            #expect(volume <= before[number]!, "food \(number)")
+        }
+        // Each cell keeps its one food, and no cell appears twice.
+        #expect(carved.cells.map { [$0.column, $0.row, $0.number] } == grid.cells.map { [$0.column, $0.row, $0.number] })
+        #expect(Set(carved.cells.map { [$0.column, $0.row] }).count == carved.cells.count)
+    }
+
     /// One to three solids of random shape, size, place and food, seen from 25 to 50 cm at up to 15°.
     static func randomScene(_ random: inout Seeded) -> SceneRenderer {
         let foods = [Scores.rice, Scores.pasta, Scores.chicken, Scores.water]

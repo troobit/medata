@@ -69,11 +69,11 @@ final class CaptureModelTests {
         let (model, source) = make()
         await model.appeared()
         model.sceneChanged(to: .background)
-        #expect(await (try? source.takePhoto(.topDown)) == nil)
+        #expect(await (try? source.takePhoto(.topDown, findsCard: false, top: nil)) == nil)
 
         model.sceneChanged(to: .active)
         #expect(model.readings != nil)
-        let frame = try await source.takePhoto(.topDown)
+        let frame = try await source.takePhoto(.topDown, findsCard: false, top: nil).frame
         #expect(frame.sessionGeneration == 2)
     }
 
@@ -95,6 +95,81 @@ final class CaptureModelTests {
         model.choosePath(.twoView)
         #expect(defaults.string(forKey: CaptureModel.pathKey) == "twoView")
         #expect(make().model.flow.path == .twoView)
+    }
+
+    // MARK: 2-view and the card (2.1, 2.4, 4.16)
+
+    /// The detector runs live only where the gate asks for a card: 2-view, no depth sensor, the
+    /// top-down awaited (design, The card).
+    @Test func theCardIsLookedForLiveOnlyInTwoViewWithNoDepthSensorWhileTheTopDownIsAwaited() async throws {
+        let (model, source) = make(FixedFrameSource.Options(hasDepthSensor: false, hasCard: true))
+        await model.appeared()
+        #expect(!source.detectsCards, "1-view")
+
+        model.choosePath(.twoView)
+        #expect(source.detectsCards)
+        try await until { model.readings?.cardSeenAt != nil && model.shutterReady }
+        model.shutterTapped()
+        try await until { Self.holdsTop(model) }
+        #expect(!source.detectsCards, "the oblique is awaited")
+
+        let (withDepth, depthSource) = make(FixedFrameSource.Options(hasCard: true))
+        await withDepth.appeared()
+        withDepth.choosePath(.twoView)
+        #expect(!depthSource.detectsCards, "a phone with a depth sensor")
+    }
+
+    @Test func withNoDepthSensorTwoViewWaitsForACard() async throws {
+        let (model, _) = make(FixedFrameSource.Options(hasDepthSensor: false))
+        await model.appeared()
+        try await until { model.shutterReady }
+        model.choosePath(.twoView)
+        #expect(!model.shutterReady)
+        model.shutterTapped()
+        #expect(model.chip == .noCard)
+    }
+
+    /// The top-down's card goes into the capture, and both stored photos are blanked over it.
+    @Test func theTopDownsCardGoesIntoTheCaptureAndBothPhotosAreBlanked() async throws {
+        defaults.set(CapturePath.twoView.rawValue, forKey: CaptureModel.pathKey)
+        let (model, _) = make(FixedFrameSource.Options(hasCard: true))
+        await model.appeared()
+        try await until { model.shutterReady }
+        model.shutterTapped()
+        try await until { Self.holdsTop(model) }
+        let draft = try await review(model)
+
+        #expect(draft.input.card == FixedFrameSource.card)
+        let centre = PixelPoint(x: 77, y: 54)
+        #expect(try Self.pixel(at: centre, of: draft.input.top.photo) == [128, 128, 128])
+        let oblique = try #require(draft.input.oblique)
+        let top = HeldTop(attempt: draft.input.attempt, frame: draft.input.top, pairBroken: false, card: FixedFrameSource.card)
+        let projected = try #require(CardBlanking.areas(found: nil, lens: oblique.lens, pose: oblique.pose, top: top).first)
+        let middle = PixelPoint(x: projected.map(\.x).reduce(0, +) / 4, y: projected.map(\.y).reduce(0, +) / 4)
+        #expect(try Self.pixel(at: middle, of: oblique.photo) == [128, 128, 128], "the top-down card projected into the oblique")
+        #expect(try Self.pixel(at: centre, of: oblique.photo) == [128, 128, 128], "the card found in the oblique")
+    }
+
+    @Test func oneViewUsesNoCard() async throws {
+        let (model, _) = make(FixedFrameSource.Options(hasCard: true))
+        await model.appeared()
+        let draft = try await review(model)
+        #expect(draft.input.card == nil)
+        #expect(try Self.pixel(at: PixelPoint(x: 77, y: 54), of: draft.input.top.photo) != [128, 128, 128], "not blanked")
+    }
+
+    /// The torch stays as set through both photos of a 2-view capture (1.2).
+    @Test func theTorchStaysAsSetThroughBothPhotos() async throws {
+        defaults.set(CapturePath.twoView.rawValue, forKey: CaptureModel.pathKey)
+        let (model, source) = make()
+        await model.appeared()
+        model.setTorch(true)
+        try await until { model.shutterReady }
+        model.shutterTapped()
+        try await until { Self.holdsTop(model) }
+        #expect(model.torchOn && source.torchOn)
+        _ = try await review(model)
+        #expect(model.torchOn && source.torchOn)
     }
 
     // MARK: Estimating (2.5, 2.6, 2.7)
@@ -246,6 +321,13 @@ final class CaptureModelTests {
         try await until { if case .review = model.flow.state { true } else { false } }
         guard case .review(let draft) = model.flow.state else { throw TimedOut() }
         return draft
+    }
+
+    /// The red, green and blue of a photo's pixel.
+    private static func pixel(at point: PixelPoint, of photo: Data) throws -> [UInt8] {
+        let decoded = try PhotoDecoder.decode(photo)
+        let index = (Int(point.y) * decoded.size.width + Int(point.x)) * 3
+        return Array(decoded.rgb[index..<index + 3])
     }
 
     private static func holdsTop(_ model: CaptureModel) -> Bool {

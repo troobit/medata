@@ -27,6 +27,7 @@ How the skeleton from `specs/platform/tasks.md` tasks 1–4 is put together, and
 - A UI test can stop for good at `Wait for rtob.MeData to idle`. XCTest's in-app library counts UIKit's `animationDidStart:` and `animationDidStop:finished:` callbacks and calls the app idle when the count is zero. That wait has no time limit of its own.
 - On the iOS 27.3 simulator, when a form's list is removed while a UIKit animation block is running (picking a mode from the entry sheet's menu does this), the stop callback for a position and a size animation on one layer of the list's scroll-edge effect (`Replay`, `ReplayMask` or `Pocket` under `UIKit.ScrollEdgeEffectView`) is sometimes never delivered. The count stays at 1, the app is idle and usable, and every later idle wait in that launch blocks.
 - Seen in `EntryTests.testTheModeMenuSwitchesToEachOtherMode`, about once in 10 to 20 runs, alone or in the suite. Any test that swaps a list out during an animation can meet it.
+- The rate rises with load. With four simulators booted on the Mac (load average about 2.5), it stopped in 3 of 7 runs, twice in a row in one `make test`, which failed the run.
 - With the limits, that test fails at 180 seconds with a spindump, the app is relaunched and the test runs again. Two stops in a row (about 1 in 100 to 400 by the rate above) fail the run after six minutes.
 - 60 seconds is too short an allowance: three Records UI tests take about 70 seconds each. Allowances are whole minutes, so 120 leaves those tests 50 seconds of slack on a loaded machine; 180 was chosen for that.
 

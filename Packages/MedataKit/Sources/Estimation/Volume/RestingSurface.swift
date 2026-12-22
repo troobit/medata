@@ -59,7 +59,7 @@ public struct RestingSurface: Sendable, Equatable {
         let fromFood = Self.distances(size: mask.size, inside: isFood)
         let centre = rays.centroid(of: area)
         let quadrilateral = card.map { corners in
-            [corners.topLeft, corners.topRight, corners.bottomRight, corners.bottomLeft].map {
+            corners.points.map {
                 PixelPoint(x: $0.x / mask.scale, y: $0.y / mask.scale)
             }
         }
