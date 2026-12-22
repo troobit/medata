@@ -152,7 +152,7 @@ struct MealStateTests {
         #expect(!restored.corrected)
     }
 
-    @Test func keepEstimateReturnsTheRowAndTheCorrectionsStayInTheList() async {
+    @Test func keepEstimateReturnsTheRowAndTheCorrectionsStayInTheList() async throws {
         let changes: [Change] = [.food(row: 1, to: .listed("pasta"), from: .allFoods), .amount(row: 1, grams: 200), .keepEstimate(row: 1)]
         let kept = state(changes[0], changes[1], changes[2])
         #expect(kept.rows[0] == state().rows[0])
@@ -160,7 +160,7 @@ struct MealStateTests {
         #expect(!kept.corrected)
 
         let editor = await MealEditor(estimate: estimate, database: database)
-        for change in changes { await editor.apply(Correction(change: change)) }
+        for change in changes { try await editor.apply(Correction(change: change)) }
         #expect(await editor.corrections.map(\.change) == changes)
         #expect(await editor.state == kept)
     }

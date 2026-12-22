@@ -59,7 +59,8 @@ let package = Package(
         // The golden files are read from the source folder, where a new version's are written.
         .testTarget(name: "DosingTests", dependencies: ["Dosing", "MedataKit", "Platform", "Records"], exclude: ["Golden"]),
         .testTarget(
-            name: "EstimationTests", dependencies: ["Estimation", "Platform"], resources: [.copy("Fixtures")]
+            name: "EstimationTests", dependencies: ["Estimation", "Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")],
+            resources: [.copy("Fixtures")]
         ),
         .testTarget(name: "MedataKitTests", dependencies: ["MedataKit"]),
     ],

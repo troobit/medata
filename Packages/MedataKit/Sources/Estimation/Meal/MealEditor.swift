@@ -8,15 +8,29 @@ public final class MealEditor {
     public private(set) var state: MealState
     public private(set) var corrections: [Correction]
     private let database: FoodDatabase
+    /// On meal detail, the write each correction goes through first (10.1).
+    private let write: ((Correction) throws -> Void)?
 
     public init(estimate: Estimate, corrections: [Correction] = [], database: FoodDatabase) {
         self.corrections = corrections
         self.database = database
+        write = nil
         state = MealState(estimate: estimate, corrections: corrections, database: database)
     }
 
-    /// Appends a correction; the state is folded again from the estimate, so nothing is updated in place.
-    public func apply(_ correction: Correction) {
+    /// For meal detail: each correction is written to the recorded meal as it is made.
+    public init(meal: RecordedMeal, store: MealStore, database: FoodDatabase) {
+        corrections = meal.corrections
+        self.database = database
+        write = { try store.append($0, to: meal.id) }
+        state = MealState(estimate: meal.estimate, corrections: meal.corrections, database: database)
+    }
+
+    /// Appends a correction; the state is folded again from the estimate, so nothing is updated
+    /// in place. On meal detail the correction is written first, and a write that throws leaves
+    /// the state as it was.
+    public func apply(_ correction: Correction) throws {
+        try write?(correction)
         corrections.append(correction)
         state = MealState(estimate: state.estimate, corrections: corrections, database: database)
     }

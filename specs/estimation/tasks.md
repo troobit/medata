@@ -286,11 +286,11 @@ references:
 
 ## Meal record
 
-- [ ] 13. Meal schema and `MealStore` <!-- id:b4jmfg3 -->
+- [x] 13. Meal schema and `MealStore` <!-- id:b4jmfg3 -->
   - Blocked-by: b4jmfg0 (The estimator)
   - Stream: 1
   - Requirements: [8.2](requirements.md#8.2), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [8.8](requirements.md#8.8), [10.1](requirements.md#10.1), [11.3](requirements.md#11.3), [11.5](requirements.md#11.5), [12.9](requirements.md#12.9)
-  - [ ] 13.1. Write tests for the schema and `MealStore` <!-- id:b4jmfg4 -->
+  - [x] 13.1. Write tests for the schema and `MealStore` <!-- id:b4jmfg4 -->
     - Against a database in a temporary directory, with Records' schema.
     - Insert then `meal(_:)` gives an equal estimate, corrections and remote record, absent values as NULL and never 0.
     - A failed transaction leaves no row in any table; deleting the event leaves no row in any of the eight tables.
@@ -301,7 +301,7 @@ references:
     - Blocked-by: b4jmfg0 (The estimator)
     - Stream: 1
     - Requirements: [8.2](requirements.md#8.2), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [8.8](requirements.md#8.8), [10.1](requirements.md#10.1), [11.3](requirements.md#11.3), [11.5](requirements.md#11.5), [12.9](requirements.md#12.9)
-  - [ ] 13.2. Implement the `Estimation` schema and `Meal/MealStore` <!-- id:b4jmfg5 -->
+  - [x] 13.2. Implement the `Estimation` schema and `Meal/MealStore` <!-- id:b4jmfg5 -->
     - The eight tables of the design's Data Models, each `event` column referencing `event(id)` with `ON DELETE CASCADE`, registered as `records` in `SchemaCatalogue` and in `MedataKit`'s schema list. Identities are bound as `uuidString`.
     - `MealStore`: `insert(_:event:_:)`, `append(_:to:)`, `meal(_:)`, `observe(_:)`; the summary goes through `EventLog.insert` and `update`.
     - `MealEditor` on meal detail calls `append` first and changes its state when the write returns.
@@ -309,11 +309,11 @@ references:
     - Stream: 1
     - Requirements: [8.2](requirements.md#8.2), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [8.8](requirements.md#8.8), [10.1](requirements.md#10.1), [11.3](requirements.md#11.3), [11.5](requirements.md#11.5), [12.9](requirements.md#12.9)
 
-- [ ] 14. Recording a meal <!-- id:b4jmfg6 -->
+- [x] 14. Recording a meal <!-- id:b4jmfg6 -->
   - Blocked-by: b4jmfg3 (Meal schema and `MealStore`)
   - Stream: 1
   - Requirements: [3.9](requirements.md#3.9), [8.1](requirements.md#8.1), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.8](requirements.md#8.8)
-  - [ ] 14.1. Write tests for `recordMeal` and the artefacts <!-- id:b4jmfg7 -->
+  - [x] 14.1. Write tests for `recordMeal` and the artefacts <!-- id:b4jmfg7 -->
     - `recordMeal` writes one meal event timed at the top-down photo's `takenAt`, with the meal's identifier equal to the attempt's, the estimate, the review's corrections and the remote record, in one transaction that also runs `extras`.
     - The artefacts: `top.heic` equal to the captured bytes; `top.depth` with its 16-byte header, little-endian `Float32` millimetres and confidence bytes; `top.mask.png` as 8-bit grey class indices equal to the mask measured from; no depth file where the phone gave none.
     - An artefact write that fails is logged and the meal is still recorded.
@@ -323,7 +323,7 @@ references:
     - Blocked-by: b4jmfg3 (Meal schema and `MealStore`)
     - Stream: 1
     - Requirements: [3.9](requirements.md#3.9), [8.1](requirements.md#8.1), [8.3](requirements.md#8.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.8](requirements.md#8.8)
-  - [ ] 14.2. Implement `MealDraft` and `MedataKit.recordMeal` <!-- id:b4jmfg8 -->
+  - [x] 14.2. Implement `MealDraft` and `MedataKit.recordMeal` <!-- id:b4jmfg8 -->
     - `MealDraft`: the estimate, its masks, the capture input, the review's corrections and the remote record.
     - `recordMeal(_ draft:, extras:)` in `Sources/MedataKit/`, steps 1 to 3 of the design. Every artefact file is written before the transaction commits and none after.
     - The oblique artefacts and `card.json` use the same writer and are exercised in task 24. `extras` is the slot training fills with a weighed record.

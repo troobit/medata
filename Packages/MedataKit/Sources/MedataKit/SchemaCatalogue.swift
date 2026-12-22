@@ -23,6 +23,14 @@ public enum SchemaCatalogue {
         "dose_snapshot": .records,
         "dose_snapshot_name": .records,
         "low_dismissal": .records,
+        "meal": .records,
+        "meal_model": .records,
+        "meal_factor": .records,
+        "meal_food": .records,
+        "meal_food_method": .records,
+        "meal_food_other": .records,
+        "meal_correction": .records,
+        "meal_remote": .records,
         "grdb_migrations": .internal,
     ]
 
