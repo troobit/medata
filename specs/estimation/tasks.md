@@ -97,18 +97,18 @@ references:
 
 ## Volume in 1-view
 
-- [ ] 5. Scene renderer for volume tests <!-- id:b4jmfff -->
+- [x] 5. Scene renderer for volume tests <!-- id:b4jmfff -->
   - Blocked-by: b4jmff3 (Geometry and capture input)
   - Stream: 1
   - Requirements: [4.4](requirements.md#4.4), [4.9](requirements.md#4.9)
-  - [ ] 5.1. Write tests for the scene renderer <!-- id:b4jmffg -->
+  - [x] 5.1. Write tests for the scene renderer <!-- id:b4jmffg -->
     - A plane seen straight down from 350 mm renders 350 mm at the principal point and the pinhole distance elsewhere; a tilted camera gives the distances along +z that the pose implies.
     - A box, a hemisphere and a cone on the plane each render the analytic depth at their centre and edge, and a class mask that covers their footprint.
     - The same scene renders to equal bytes twice.
     - Blocked-by: b4jmff3 (Geometry and capture input)
     - Stream: 1
     - Requirements: [4.4](requirements.md#4.4), [4.9](requirements.md#4.9)
-  - [ ] 5.2. Implement `SceneRenderer` in `Tests/EstimationTests/Support/` <!-- id:b4jmffh -->
+  - [x] 5.2. Implement `SceneRenderer` in `Tests/EstimationTests/Support/` <!-- id:b4jmffh -->
     - Inputs: a plane, solids of known volume each with a food number, an optional ID-1 card on the plane, a pinhole camera with lens parameters and a pose in the design's convention.
     - Outputs: a `DepthImage`, a `DepthMap` at a chosen size with a confidence byte per pixel, a `FoodMask`, and an 8-bit grey photo with a seeded texture for the placed-points tests.
     - Options the later tasks use: a scale factor applied to the depth image, an offset added to it, readings removed or lowered in confidence over a region, and outliers on a share of pixels.
@@ -116,11 +116,11 @@ references:
     - Stream: 1
     - Requirements: [4.4](requirements.md#4.4), [4.9](requirements.md#4.9)
 
-- [ ] 6. Volume seam, depth use and the resting surface <!-- id:b4jmffi -->
+- [x] 6. Volume seam, depth use and the resting surface <!-- id:b4jmffi -->
   - Blocked-by: b4jmffc (Detected foods), b4jmfff (Scene renderer for volume tests)
   - Stream: 1
   - Requirements: [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.11](requirements.md#4.11), [4.12](requirements.md#4.12), [4.13](requirements.md#4.13), [7.1](requirements.md#7.1)
-  - [ ] 6.1. Write tests for `DepthUse` and `RestingSurface` <!-- id:b4jmffj -->
+  - [x] 6.1. Write tests for `DepthUse` and `RestingSurface` <!-- id:b4jmffj -->
     - `DepthUse.coverage` counts only food pixels whose nearest depth-map pixel has confidence 2; 0.30 is usable and just under is not; `hasDepthSensor` false and a frame with no depth map each give not usable.
     - `RestingSurface.find` on rendered scenes: a tilted plane is recovered to 0.1 mm and 0.1°; a plate on a table gives the plate, not the table.
     - A ring with four empty sectors falls to the outer ring and reports `surrounding`; neither ring sufficient gives `noSurface`.
@@ -130,7 +130,7 @@ references:
     - Blocked-by: b4jmffc (Detected foods), b4jmfff (Scene renderer for volume tests)
     - Stream: 1
     - Requirements: [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.11](requirements.md#4.11), [4.12](requirements.md#4.12), [4.13](requirements.md#4.13), [7.1](requirements.md#7.1)
-  - [ ] 6.2. Implement the seam types, `DepthUse` and `RestingSurface` <!-- id:b4jmffk -->
+  - [x] 6.2. Implement the seam types, `DepthUse` and `RestingSurface` <!-- id:b4jmffk -->
     - `Volume/`: `VolumeMeasuring`, `VolumeRequest`, `ViewInput`, `VolumeFood`, `VolumeModelOutput`, `MethodName`, `MethodVolumes`, `VolumeResult`, `SurfaceFacts`, `SurfaceKind`, `FoodNote`, exactly as the design's code gives them.
     - `RestingSurface.find`: rings at 8 to 25 mm and 25 to 60 mm, eight sectors, five with 20 or more pixels, a least-squares plane and three trimming rounds at 2.5 scaled median absolute deviations, no random sampling. It returns the surface pixels, the plane, the kind and the residual.
     - The plane fit is one function, used again by each method at the surface pixels (Decision 7).
@@ -138,12 +138,12 @@ references:
     - Stream: 1
     - Requirements: [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.11](requirements.md#4.11), [4.12](requirements.md#4.12), [4.13](requirements.md#4.13), [7.1](requirements.md#7.1)
 
-- [ ] 7. Height grid in 1-view <!-- id:b4jmffl -->
+- [x] 7. Height grid in 1-view <!-- id:b4jmffl -->
   - Carries the design's risk that summing from the pixels over-reads a tall food off the axis (phone check 19, and the off-axis test below): if the box 10 cm off the axis misses 8 %, a cell's height is taken from the points nearest the plane's normal through it.
   - Blocked-by: b4jmffi (Volume seam, depth use and the resting surface)
   - Stream: 1
   - Requirements: [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.4](requirements.md#4.4), [4.7](requirements.md#4.7)
-  - [ ] 7.1. Write tests for `HeightGrid` <!-- id:b4jmffm -->
+  - [x] 7.1. Write tests for `HeightGrid` <!-- id:b4jmffm -->
     - A hemisphere, a box and a cone on a plane under the lens each give their volume to 2 % from 25, 35 and 50 cm; a box 10 cm off the axis to 8 %.
     - Two touching foods share no cell and sum to the whole; a cell goes to the food with the most points, ties to the lower number.
     - Nothing below the plane counts: a cell whose mean height is negative holds 0, and a plate's own height is not food when the plane is the plate.
@@ -152,7 +152,7 @@ references:
     - Blocked-by: b4jmffi (Volume seam, depth use and the resting surface)
     - Stream: 1
     - Requirements: [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.4](requirements.md#4.4), [4.7](requirements.md#4.7)
-  - [ ] 7.2. Implement `HeightGrid.build` and `HeightGrid.volumes` for one photo <!-- id:b4jmffn -->
+  - [x] 7.2. Implement `HeightGrid.build` and `HeightGrid.volumes` for one photo <!-- id:b4jmffn -->
     - Steps 1 to 4 and 7 of the design's table: the frame on the method's plane, 2 mm cells, one point per top-down food pixel sampled bilinearly, volume as height × 4 mm² in cm³.
     - It also counts the pairs of edge-adjacent cells of different foods more than 10 mm apart, for `VolumeResult.heightSteps`.
     - Callable on a depth image, a plane and a mask alone, which training uses. The 2-view carve is added in task 23.
@@ -160,11 +160,11 @@ references:
     - Stream: 1
     - Requirements: [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.4](requirements.md#4.4), [4.7](requirements.md#4.7)
 
-- [ ] 8. Estimate order, chosen method and calibrated volume <!-- id:b4jmffo -->
+- [x] 8. Estimate order, chosen method and calibrated volume <!-- id:b4jmffo -->
   - Blocked-by: b4jmff6 (Food list and food database), b4jmffi (Volume seam, depth use and the resting surface)
   - Stream: 1
   - Requirements: [4.8](requirements.md#4.8), [4.17](requirements.md#4.17), [4.18](requirements.md#4.18), [4.19](requirements.md#4.19), [4.22](requirements.md#4.22)
-  - [ ] 8.1. Write tests for `EstimateOrder` and `Calibrated` <!-- id:b4jmffp -->
+  - [x] 8.1. Write tests for `EstimateOrder` and `Calibrated` <!-- id:b4jmffp -->
     - The design's example file decodes: `method`, `blend` with weights and `remote` with its way, and the bounds.
     - The default order (`depth`, `fused`, `scaled`, `card`, `stereo`, `own`, no blend, no remote entry, no bound) is used when the file is absent, does not decode, or lacks the path.
     - The user's order replaces it for both paths, holds methods only, appends the build's methods it lacks, sets `setByUser`, and still reads bounds from the build's file.
@@ -174,7 +174,7 @@ references:
     - Blocked-by: b4jmff6 (Food list and food database), b4jmffi (Volume seam, depth use and the resting surface)
     - Stream: 1
     - Requirements: [4.8](requirements.md#4.8), [4.17](requirements.md#4.17), [4.18](requirements.md#4.18), [4.19](requirements.md#4.19), [4.22](requirements.md#4.22)
-  - [ ] 8.2. Implement `Volume/EstimateOrder` and `Pipeline/Calibrated` <!-- id:b4jmffq -->
+  - [x] 8.2. Implement `Volume/EstimateOrder` and `Pipeline/Calibrated` <!-- id:b4jmffq -->
     - `EstimateOrder`, `PathOrder`, `OrderEntry`, `EstimateOrder.default`, and the function that picks the chosen entry from the methods worked out and their `mayBeChosen`.
     - `estimate-order.json` is decoded once at launch; a failure is logged once. The first build ships no file. The file has no writer in the app.
     - `Calibrated.volume(food:method:)` is the one place a measured volume meets its factor.
@@ -182,12 +182,12 @@ references:
     - Stream: 1
     - Requirements: [4.8](requirements.md#4.8), [4.17](requirements.md#4.17), [4.18](requirements.md#4.18), [4.19](requirements.md#4.19), [4.22](requirements.md#4.22)
 
-- [ ] 9. `StandardVolume` in 1-view <!-- id:b4jmffr -->
+- [x] 9. `StandardVolume` in 1-view <!-- id:b4jmffr -->
   - Carries the design's risk that a shape model exceeds 30 seconds or the app's memory (phone checks 9 and 15): the export's input size is reduced by training, and if it still cannot run the build carries no reconstruction model. The cases below marked `no reconstruction` are that build's rules and are built here.
   - Blocked-by: b4jmff9 (Model protocols, stub models and `ModelProvider`), b4jmffl (Height grid in 1-view), b4jmffo (Estimate order, chosen method and calibrated volume)
   - Stream: 1
   - Requirements: [4.1](requirements.md#4.1), [4.10](requirements.md#4.10), [4.12](requirements.md#4.12), [4.14](requirements.md#4.14), [4.20](requirements.md#4.20), [4.23](requirements.md#4.23), [7.1](requirements.md#7.1), [14.4](requirements.md#14.4), [14.6](requirements.md#14.6)
-  - [ ] 9.1. Write tests for `StandardVolume.prepare` and `measure` with one photo <!-- id:b4jmffs -->
+  - [x] 9.1. Write tests for `StandardVolume.prepare` and `measure` with one photo <!-- id:b4jmffs -->
     - Rendered scenes with fake shape models that return rendered depth images.
     - `prepare`: the `reconstruction` blob whenever a reconstruction model is available, `completion` only when depth is usable; the models run one after the other and the first is released before the second loads; the blobs and `models` identities round-trip through `Codable`.
     - A shape model that throws, or runs past 30 seconds on an injected clock, makes `prepare` throw an error whose kind names it.
@@ -202,7 +202,7 @@ references:
     - Blocked-by: b4jmff9 (Model protocols, stub models and `ModelProvider`), b4jmffl (Height grid in 1-view), b4jmffo (Estimate order, chosen method and calibrated volume)
     - Stream: 1
     - Requirements: [4.1](requirements.md#4.1), [4.10](requirements.md#4.10), [4.12](requirements.md#4.12), [4.14](requirements.md#4.14), [4.20](requirements.md#4.20), [4.23](requirements.md#4.23), [7.1](requirements.md#7.1), [14.4](requirements.md#14.4), [14.6](requirements.md#14.6)
-  - [ ] 9.2. Implement `Volume/StandardVolume` for one photo <!-- id:b4jmfft -->
+  - [x] 9.2. Implement `Volume/StandardVolume` for one photo <!-- id:b4jmfft -->
     - Built with the shape models and the build's estimate order; the user's order arrives in the request.
     - `prepare` logs its own start and end line for each shape model inside `volume.prepare`, with the duration.
     - Methods are rows of one table: a depth image, a scale and the plane fitted through that image at the surface pixels; the reconstruction's plane is fitted once and scaled with it. `measure` returns them in the table's order.
