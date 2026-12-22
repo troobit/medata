@@ -10,6 +10,9 @@ struct EntryPage: View {
     let services: EntryServices
     /// The mode menu's choice; the presenter gives it to the router.
     var setMode: (EntryMode) -> Void = { _ in }
+    /// The time the preset list shows as `Enter amount` leaves it, nil where it shows none; the
+    /// presenter gives it to the amount form (dosing 15.3).
+    var setTime: (Date?) -> Void = { _ in }
     /// Whether the form holds unsaved input; the presenter gives it to the router (platform 6.10).
     var holdsWork: (Bool) -> Void = { _ in }
 
@@ -27,7 +30,10 @@ struct EntryPage: View {
     private var form: some View {
         switch configuration.mode {
         case .intake:
-            IntakePage(configuration: configuration, services: services) { setMode(.carbohydrate) }
+            IntakePage(configuration: configuration, services: services) { time in
+                setTime(time)
+                setMode(.carbohydrate)
+            }
         case .carbohydrate:
             CarbohydrateEntryForm(configuration: configuration, services: services, holdsWork: holdsWork)
         case .insulin:

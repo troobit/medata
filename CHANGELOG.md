@@ -5,7 +5,7 @@
 ### Added
 
 - A card on Home for each scheduled dose that is due: its units, kind and time, how long ago the last dose of that kind was, `Log 15 U basal`, `Adjust`, and a control that opens Insulin settings. It goes once the dose is logged (dosing 11.5–11.8).
-- A line on Home for each low of the last day with no carbohydrate recorded, `low at 04:10 · add what you had`. A tap opens the presets at the low's time, and `noeat` removes the line for good. It makes no sound and sends no notification (dosing 15.1–15.6).
+- A line on Home for each low of the last day with no carbohydrate recorded, `low at 04:10 · add what you had`. A tap opens the presets at the low's time, a time changed there is the amount form's too, and `noeat` removes the line for good. It makes no sound and sends no notification (dosing 15.1–15.6).
 - Insulin settings: product names, the ratio, sensitivity and hours of each band with the ratio as units per 10 g, the correction target, the activity reductions and lookback, the usual meal, up to four scheduled doses, and the reminder interval and repeats, each changed in place. A value outside its range is not kept. The first dose switched on asks for permission to notify, and while that is denied the page says so beside the doses (dosing 10.1–10.4, 11.1, 12.2, 12.8, 12.9, 14.1).
 - Log lines under the category `dosing` for the phone checks: each read behind a suggested dose with its duration, each refresh of the reminders with its counts, each response to a reminder with whether it wrote a dose, the request for permission, and each scheduled dose logged. They hold identities, counts, durations and codes only.
 - `LogField.named`, a log field under a key of its own.

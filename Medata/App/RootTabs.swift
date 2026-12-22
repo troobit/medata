@@ -70,7 +70,7 @@ struct RootTabs: View {
                 NavigationStack {
                     EntryPage(
                         configuration: EntryConfiguration(mode: entryMode, carrying: carried), services: entryServices,
-                        setMode: router.setEntryMode, holdsWork: setEntryHoldsWork
+                        setMode: router.setEntryMode, setTime: setEntryTime, holdsWork: setEntryHoldsWork
                     )
                         .id(prefillsTaken)
                         .toolbar {
@@ -150,6 +150,11 @@ struct RootTabs: View {
         guard let pending = router.pending else { return }
         if pending != .entry(.insulin) { prefill.insulin = nil }
         if pending != .entry(.intake) { prefill.time = nil }
+    }
+
+    /// The amount form opens on the time the preset list showed, which the user may have changed (dosing 15.3).
+    private func setEntryTime(_ time: Date?) {
+        carried.time = time
     }
 
     private func setEntryHoldsWork(_ holds: Bool) {

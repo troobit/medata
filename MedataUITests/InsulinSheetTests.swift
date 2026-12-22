@@ -91,15 +91,7 @@ final class InsulinSheetTests: XCTestCase {
         app.buttons["EnterAmount"].tap()
         XCTAssertTrue(app.keyboards.keys["1"].waitForExistence(timeout: 5))
         type("62", in: app)
-        let time = app.datePickers["EntryTime"].buttons.matching(NSPredicate(format: "label CONTAINS '17:3'")).firstMatch
-        XCTAssertTrue(time.waitForExistence(timeout: 5))
-        time.tap()
-        let hour = app.pickerWheels.firstMatch
-        XCTAssertTrue(hour.waitForExistence(timeout: 5))
-        hour.adjust(toPickerWheelValue: "15")
-        // The bar's title is the mode menu, so the wheel is closed from the bar's empty end.
-        app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-        XCTAssertTrue(hour.waitForNonExistence(timeout: 5))
+        app.turnEntryTime(showing: "17:3", through: ["16", "15"])
         app.buttons["EntrySave"].tap()
         expectNoSheet(in: app)
 

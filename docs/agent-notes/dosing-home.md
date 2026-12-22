@@ -20,6 +20,7 @@ How `specs/dosing/tasks.md` tasks 17–18 (phase `Home, settings and export`) ar
 ## The page
 
 - Home is a `ScrollView` that bounces only when it overflows: four cards and a line or two are taller than the screen.
+- The low's time goes to the preset list in `carried`, and `Enter amount` puts the time the list then shows back there (`RootTabs.setEntryTime`), since the amount form is a new page made from `carried`. A time the user changed on the list is so the amount form's too.
 - The card's third control sets the Settings tab's navigation path, which `RootTabs` keeps and gives `SettingsPage` as a binding, and selects the tab.
 - **The entry sheet's closure captures `carried` and `prefillsTaken` explicitly.** They are read nowhere else in `RootTabs.body`. Read only inside the closure, they do not make the body run again, and the sheet is presented with the closure of the pass before the prefill was taken: a preset list with no time.
 

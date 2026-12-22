@@ -48,6 +48,6 @@ How `specs/dosing/tasks.md` tasks 12–14 (phase `Insulin sheet`) are built, and
 ## Tests
 
 - `InsulinSheetTests` (UI) shares `AppDatabase` with `DosePillTests`: a second connection that counts rows and reads `PRAGMA data_version`. The line beneath the value is `staticTexts["EntrySource"]`.
-- To backdate an entry in a UI test, tap the time in `datePickers["EntryTime"]`, turn `pickerWheels.firstMatch` (the hour), and tap the empty right end of the navigation bar to close the wheel (its title is the mode menu).
-- `testABackdatedIntakeOpensNothing` fails about two runs in three, on a quiet machine too. The wheel turns from 17 to 15 and rests on 15, but `EntryTime` keeps 16:30 and the intake is stored at 16:30: the form gets the hour the wheel passed and not the one it stopped on. The control still reads 16:30 five seconds later, so waiting does not help, and holding the picker's upper limit (`...Date.now` in `EntryTimeRow`) still does not stop it. Not solved, and not known whether a finger on the wheel can do the same.
+- To backdate an entry in a UI test, call `app.turnEntryTime(showing:through:)` (`Destinations.swift`) with each hour on the way: `["16", "15"]`, not `["15"]`. `adjust(toPickerWheelValue:)` from 17 straight to 15 sends two changes, 16:30 and 15:30, 2 to 10 ms apart. SwiftUI's `DatePicker` writes the bound value back after the first, so the second change reads that value again: the wheel rests on 15 and the form holds 16:30.
+- A touch does not do this. A slow drag over several hours, a fast flick and a single step each send one change, for the hour the wheel comes to rest on, so what the user picks is what is stored.
 - `EntryFixture` has a clock the store's `@Sendable` closures can read, held in a `Mutex`.

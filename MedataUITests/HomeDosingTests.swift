@@ -112,6 +112,25 @@ final class HomeDosingTests: XCTestCase {
         XCTAssertTrue(record("intake", "40 g, quick add, 25 Aug 2026, 04:10", in: app).waitForExistence(timeout: 10))
     }
 
+    /// The time is the low's until the user changes it (15.3), and the amount form keeps the change.
+    @MainActor
+    func testATimeChangedOnThePresetListIsTheAmountFormsToo() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["LowLine"].waitForExistence(timeout: 5))
+        app.buttons["LowLine"].tap()
+        XCTAssertTrue(app.entryPage("intake").waitForExistence(timeout: 5))
+        app.turnEntryTime(showing: "4:10", through: ["05"])
+
+        app.buttons["EnterAmount"].tap()
+        XCTAssertTrue(app.keyboards.keys["1"].waitForExistence(timeout: 5))
+        app.keyboards.keys["1"].tap()
+        app.keyboards.keys["5"].tap()
+        app.buttons["EntrySave"].tap()
+        XCTAssertTrue(app.entryPage("carbohydrate").waitForNonExistence(timeout: 5))
+        app.tabBars.buttons["Records"].tap()
+        XCTAssertTrue(record("intake", "15 g, manual, 25 Aug 2026, 05:10", in: app).waitForExistence(timeout: 10))
+    }
+
     @MainActor
     func testNoeatRemovesTheLineForGood() throws {
         var app = launch()

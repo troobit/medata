@@ -156,7 +156,8 @@ final class InsulinSettingsTests: XCTestCase {
         on.tap()
         XCTAssertTrue(notice.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Open Settings"].exists)
-        XCTAssertEqual(on.value as? String, "1")
+        // The notice comes in above the doses, and can move the row off the screen.
+        XCTAssertEqual(reveal("ScheduleOn.0", in: app, as: .switch).value as? String, "1")
     }
 
     @MainActor

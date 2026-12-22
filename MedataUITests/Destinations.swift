@@ -54,6 +54,24 @@ extension XCUIApplication {
         }
     }
 
+    /// Turns the hour of the entry sheet's time from the one it shows, `time`, through each of `hours`.
+    ///
+    /// Each is the hour next to the one before. Given one two hours away, `adjust` sends a change for
+    /// each hour within a few milliseconds, which a touch on the wheel does not, and SwiftUI's
+    /// `DatePicker` keeps the first.
+    @MainActor
+    func turnEntryTime(showing time: String, through hours: [String]) {
+        let shown = datePickers["EntryTime"].buttons.matching(NSPredicate(format: "label CONTAINS %@", time)).firstMatch
+        XCTAssertTrue(shown.waitForExistence(timeout: 5), time)
+        shown.tap()
+        let wheel = pickerWheels.firstMatch
+        XCTAssertTrue(wheel.waitForExistence(timeout: 5))
+        hours.forEach(wheel.adjust(toPickerWheelValue:))
+        // The row left of its date and time does nothing itself, on the preset list and on a form alike.
+        datePickers["EntryTime"].coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: -60, dy: 0)).tap()
+        XCTAssertTrue(wheel.waitForNonExistence(timeout: 5))
+    }
+
     /// Taps a control once it has stopped moving. A sheet takes a tap on its Close button while it
     /// is still sliding in, from a cold start, and then stays open.
     @MainActor

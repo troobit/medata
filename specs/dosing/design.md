@@ -507,7 +507,7 @@ public struct UnansweredLow: Equatable, Sendable {
 | Dismissed | A `noeat` time from the low's time to its last reading | 15.4 |
 | Shown | Unanswered, not dismissed, and `now` from 30 minutes to 24 hours after the low's time; latest first | 15.2 |
 
-`entryTime` is the low's time; it is the one place that default is set. The line shows `low at 04:10 · add what you had` and a `noeat` button, and makes no sound, haptic or notification (15.5). Tapping the line sets `EntryPrefill.time = entryTime` and calls `router.open(.entry(.intake))` (15.3). `noeat` inserts one `low_dismissal` row. The line follows the observation, so it goes when the low is answered or its readings are deleted (15.6).
+`entryTime` is the low's time; it is the one place that default is set. The line shows `low at 04:10 · add what you had` and a `noeat` button, and makes no sound, haptic or notification (15.5). Tapping the line sets `EntryPrefill.time = entryTime` and calls `router.open(.entry(.intake))` (15.3). `Enter amount` hands the amount form the time the preset list shows, so one the user changed there is kept. `noeat` inserts one `low_dismissal` row. The line follows the observation, so it goes when the low is answered or its readings are deleted (15.6).
 
 ## Data Models
 
