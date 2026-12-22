@@ -218,7 +218,7 @@ final class ReminderSchedulerTests {
 
     // MARK: What a notification holds (12.1, 12.7)
 
-    @Test func aNotificationHoldsATitleAndASoundAndNothingElse() throws {
+    @Test func aNotificationIsTimeSensitiveAndHoldsATitleAndASoundAndNothingElse() throws {
         let reminder = try #require(ReminderPlan.make(schedules: [dose], interval: 30, repeats: 0, now: base, zone: .gmt).first)
         let request = reminder.request
         #expect(request.identifier == reminder.identifier)
@@ -231,7 +231,7 @@ final class ReminderSchedulerTests {
         #expect(content.body.isEmpty)
         #expect(content.subtitle.isEmpty)
         #expect(content.badge == nil)
-        #expect(content.interruptionLevel == UNNotificationContent().interruptionLevel, "not set")
+        #expect(content.interruptionLevel == .timeSensitive)
 
         let trigger = try #require(request.trigger as? UNCalendarNotificationTrigger)
         #expect(!trigger.repeats)

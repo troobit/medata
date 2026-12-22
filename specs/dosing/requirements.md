@@ -212,7 +212,7 @@ In the example a 20 g snack two hours ago (2.0 U at 10.0 g/U) was dosed with 4 U
 4. <a name="12.4"></a>The notification SHALL offer `Log`, which acts as 11.5 without opening the app, and `Adjust`, which opens the app as 11.6 ([platform 6.7](../platform/requirements.md#6.7), [platform 6.10](../platform/requirements.md#6.10)); tapping the notification itself SHALL open Home.  
 5. <a name="12.5"></a>IF the write behind a notification's `Log` fails, THEN the remaining reminders for that occurrence SHALL still be delivered.  
 6. <a name="12.6"></a>Reminders SHALL be delivered with the app not running, for at least `min(7, ⌊64 ÷ (schedules on × (repeat count + 1))⌋)` days after the app was last opened.  
-7. <a name="12.7"></a>Notifications SHALL be ordinary local notifications: none SHALL be time-sensitive or critical, and none SHALL be sent from off the device.  
+7. <a name="12.7"></a>Notifications SHALL be time-sensitive local notifications, so that one is delivered through a Focus that allows them; none SHALL be critical, and none SHALL be sent from off the device.  
 8. <a name="12.8"></a>Notification permission SHALL be requested when a scheduled dose is first switched on ([platform 3.4](../platform/requirements.md#3.4)).  
 9. <a name="12.9"></a>WHILE notification permission is denied, scheduled doses SHALL still come due and show on Home (11.8), and the denied state ([platform 3.6](../platform/requirements.md#3.6)) SHALL show beside the scheduled doses in Settings.  
 

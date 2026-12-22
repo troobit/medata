@@ -96,12 +96,13 @@ extension PlannedReminder {
         static let schedule = "schedule", dueDay = "dueDay"
     }
 
-    /// An ordinary local notification with a title and the default sound (12.1, 12.7), which fires
-    /// once with the app not running.
+    /// A time-sensitive local notification with a title and the default sound (12.1, 12.7), which
+    /// fires once with the app not running.
     var request: UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = title
         content.sound = .default
+        content.interruptionLevel = .timeSensitive
         content.categoryIdentifier = Self.category
         content.userInfo = [Key.schedule: schedule.uuidString, Key.dueDay: dueDay]
         return UNNotificationRequest(identifier: identifier, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: fire, repeats: false))

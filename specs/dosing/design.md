@@ -438,7 +438,7 @@ Refreshes run one after another, and each reads the schedules as it starts, so t
 | Which reminders | For `k` in `0…repeats`: `due + k × interval`, kept only where it is after `now` and before the schedule's next due instant | 12.1, 12.2, 11.4 |
 | The system's limit | The plan is sorted by fire time and cut to the first 64. Each schedule has at most `repeats + 1` reminders in any 24 hours, so the cut never shortens the `days` of 12.6 | 12.6 |
 | Trigger | `UNCalendarNotificationTrigger` on the date components, not repeating, so each fires on the device's local clock with the app not running | 11.3, 12.6 |
-| Content | Title only (`15 U basal`), default sound, category `scheduledDose`, `userInfo` with the schedule and the due day. No body, badge, subtitle or interruption level | 12.1, 12.7 |
+| Content | Title only (`15 U basal`), default sound, category `scheduledDose`, `userInfo` with the schedule and the due day. Interruption level time-sensitive, which the entitlement `com.apple.developer.usernotifications.time-sensitive` in `Config/Medata.entitlements` allows. No body, badge or subtitle | 12.1, 12.7 |
 | Refresh | Pending requests not in the plan are removed and missing ones added; one that holds another title or time under the same identifier is replaced. Delivered notifications whose occurrence is not outstanding are removed | 12.3 |
 | With the app open | The delegate's `willPresent` shows the reminder as at any other time | 12.1 |
 | When | At every launch, foreground or background; on entering the foreground; after any change to a schedule, the interval or the repeat count; after any log | 12.3, 12.6 |

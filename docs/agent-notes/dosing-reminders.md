@@ -24,6 +24,7 @@ How `specs/dosing/tasks.md` tasks 15–16 (phase `Reminders`) are built, and wha
 - `Adjust` on an occurrence that has ended still opens the sheet on the scheduled dose; a save is then matched like any other dose.
 - `ReminderDelegate` uses the completion-handler forms of the delegate methods and calls the handler on the main thread. `UNNotificationRequest` and `UNNotificationResponse` are not `Sendable`, so the response is read into a `ReminderResponse` first.
 - With the app open iOS drops a notification unless `willPresent` asks for it (Q51).
+- Reminders are time-sensitive (12.7, Q53): `interruptionLevel` on the content, and `com.apple.developer.usernotifications.time-sensitive` in `Config/Medata.entitlements`. Without the entitlement the system delivers them as ordinary ones, with no error. One comes through a Focus only while that Focus allows time-sensitive notifications for Medata; whether a banner stays until dismissed is the user's Banner Style setting, which an app cannot set.
 - `Log` before the first unlock after a restart finds no `Storage` and writes nothing. That process keeps no `Storage` for as long as it lives (`platform-services.md`, Start-up), so `Log` on a later reminder also writes nothing until the system has ended it.
 
 ## Log lines
