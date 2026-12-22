@@ -180,6 +180,23 @@ final class SuggestedDoseModelTests {
         #expect(model.working?.suggested == 6)
     }
 
+    @Test func eachReadIsLoggedOnceWithItsDurationAndNothingElse() async throws {
+        let model = model()
+        try await eventually { model.working?.suggested == 6 }
+        #expect(lines.all.count == 1)
+
+        try database.insert(.insulin, minutes: 0, value: 4)
+        try await eventually { model.working?.suggested == 2 }
+        #expect(lines.all.count == 2)
+        for line in lines.all {
+            #expect(line.wholeMatch(of: /event=dose_read ms=[0-9]+/) != nil, "\(line)")
+        }
+
+        // A new subject is calculated on the context held, with no read.
+        model.subject = Subject(time: reference, grams: 30)
+        #expect(lines.all.count == 2)
+    }
+
     @Test func aReadThatThrowsGivesNoWorkingAndLogsItWithNoValue() async throws {
         let model = model()
         try await eventually { model.working != nil }
@@ -188,7 +205,7 @@ final class SuggestedDoseModelTests {
         try database.insert(.insulin, minutes: 0, value: 4)
         try await eventually { model.working == nil }
         #expect(model.given == nil)
-        #expect(lines.all == ["event=dose_read_failed"])
+        #expect(lines.all.filter { !$0.hasPrefix("event=dose_read ") } == ["event=dose_read_failed"])
 
         // A later setting change reads again.
         database.glucose.fails = false

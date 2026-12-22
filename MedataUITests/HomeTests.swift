@@ -38,7 +38,8 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(parts.contains { $0.range(of: "^[0-9]+ (min|minutes?)$", options: .regularExpression) != nil }, "an age: \(glucose.label)")
         XCTAssertTrue(parts.contains("Rising slowly"), "the arrow of a rise of 0.1 mmol/L a minute: \(glucose.label)")
         XCTAssertEqual(StatusColour.of(glucose), .green, "4.0 is in the range it starts with")
-        assertHomeHoldsOnlyTheGlucoseAndTheGrid(in: app)
+        // The readings below the range in the last hour are one low with nothing recorded for it (dosing 15.2).
+        assertHomeHoldsOnlyTheGlucoseAndTheGrid(in: app, lowLines: 1)
     }
 
     @MainActor
@@ -139,16 +140,19 @@ final class HomeTests: XCTestCase {
         return app
     }
 
-    /// No chart, total, source state or summary (10.7): Home's elements are the glucose and the
-    /// four buttons, and every text on it belongs to one of them.
+    /// No chart, total, source state or summary (10.7): Home's elements are the glucose, what
+    /// dosing supplies between it and the grid (10.5), here a line for each unanswered low, and
+    /// the four buttons. Every text on it belongs to one of them.
     @MainActor
-    private func assertHomeHoldsOnlyTheGlucoseAndTheGrid(in app: XCUIApplication) {
+    private func assertHomeHoldsOnlyTheGlucoseAndTheGrid(in app: XCUIApplication, lowLines: Int = 0) {
         let home = app.descendants(matching: .any)["HomePage"]
         XCTAssertTrue(home.exists)
         let buttons = home.buttons.allElementsBoundByIndex.map(\.identifier)
-        XCTAssertEqual(buttons, ["HomeGlucose"] + grid.map { "HomeEntry.\($0.1)" })
+        let lines = Array(repeating: ["LowLine", "LowLine.noeat"], count: lowLines).flatMap { $0 }
+        XCTAssertEqual(buttons, ["HomeGlucose"] + lines + grid.map { "HomeEntry.\($0.1)" })
         // The glucose button's own parts are texts too.
-        let allowed = Set(grid.map(\.0) + app.buttons["HomeGlucose"].label.components(separatedBy: ", "))
+        var allowed = Set(grid.map(\.0) + app.buttons["HomeGlucose"].label.components(separatedBy: ", "))
+        allowed.formUnion(home.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'LowLine'")).allElementsBoundByIndex.map(\.label))
         for text in home.staticTexts.allElementsBoundByIndex {
             XCTAssertTrue(allowed.contains(text.label), "unexpected text on Home: \(text.label)")
         }

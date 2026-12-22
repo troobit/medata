@@ -81,6 +81,11 @@ enum DebugSeed {
                 EventDraft(type: .insulin, time: now - 8 * 3600, value: 7, kind: "bolus", mark: "manual"),
                 EventDraft(type: .insulin, time: now - 20 * 3600, value: 14, kind: "basal", mark: "manual"),
             ]
+        case "lows":
+            // Two `cgm` readings below the range at 04:10 and 04:15 on 25 August 2026, with no
+            // carbohydrate recorded (dosing 15.2), and a basal dose 16 hours before now.
+            readings = [(10, 3.1), (15, 3.3)].map { ReadingDraft(time: at(4, $0.0), value: $0.1, kind: "cgm", mark: "sensor") }
+            events = [EventDraft(type: .insulin, time: now - 16 * 3600, value: 14, kind: "basal", mark: "manual")]
         case "disputed":
             // Three `cgm` readings, the first two marked disputed (glucose 2.3).
             readings = (0..<3).map { ReadingDraft(time: .now - Double($0 + 1) * 600, value: 6.0, kind: "cgm", mark: "sensor") }

@@ -2,7 +2,6 @@ import Foundation
 import GRDB
 import Platform
 import Records
-import Synchronization
 
 /// A dose the user takes at the same local time each day (11.1).
 public struct ScheduledDose: Identifiable, Equatable, Codable, Sendable {
@@ -119,7 +118,9 @@ public struct ScheduledDoseStore: Sendable {
     let now: @Sendable () -> Date
     let zone: @Sendable () -> TimeZone
     private(set) var afterChange: @Sendable () -> Void
-    private let writer = Writer()
+    /// Where a logged occurrence is noted; `log` is the event log.
+    private let diagnostics: Log
+    private let subscribers = Subscribers()
 
     /// Stores the two seeded doses, 15 U basal at 07:30 and 19:30, both off, where the key is
     /// absent and never otherwise, so one the user deletes does not return (11.2). `afterChange`
@@ -127,7 +128,7 @@ public struct ScheduledDoseStore: Sendable {
     public init(
         storage: Storage, log: EventLog, settings: InsulinSettingsStore, defaults: UserDefaults = .standard,
         now: @escaping @Sendable () -> Date = { .now }, zone: @escaping @Sendable () -> TimeZone = { .current },
-        afterChange: @escaping @Sendable () -> Void = {}
+        afterChange: @escaping @Sendable () -> Void = {}, diagnostics: Log = Log(category: "dosing")
     ) {
         self.storage = storage
         self.log = log
@@ -136,6 +137,7 @@ public struct ScheduledDoseStore: Sendable {
         self.now = now
         self.zone = zone
         self.afterChange = afterChange
+        self.diagnostics = diagnostics
         if defaults.object(forKey: Self.key) == nil {
             let seeds = [450, 1170].map { ScheduledDose(minuteOfDay: $0, units: 15, kind: .basal) }
             defaults.set(try? Self.json(seeds), forKey: Self.key)
@@ -149,6 +151,12 @@ public struct ScheduledDoseStore: Sendable {
         var store = self
         store.afterChange = afterChange
         return store
+    }
+
+    /// One element after each change of the stored doses, a logged occurrence included. Copies
+    /// of one store share their subscribers.
+    public func changes() -> AsyncStream<Void> {
+        subscribers.subscribe()
     }
 
     /// The scheduled doses in the order they were added; none where they cannot be read.
@@ -222,8 +230,7 @@ public struct ScheduledDoseStore: Sendable {
             return true
         }
         guard logged else { return false }
-        // The link row already marks it logged, so a failure here loses nothing.
-        try? markLogged(occurrence)
+        didLog(occurrence)
         afterChange()
         return true
     }
@@ -244,7 +251,7 @@ public struct ScheduledDoseStore: Sendable {
             return free
         }
         guard linked else { return }
-        try? markLogged(question.occurrence)
+        didLog(question.occurrence)
         afterChange()
     }
 
@@ -264,11 +271,19 @@ public struct ScheduledDoseStore: Sendable {
         )
     }
 
+    /// What follows the commit of an occurrence's link row, by any route: the schedule is told,
+    /// and the log says which schedule. The link row already marks it logged, so a failure to
+    /// store `loggedThrough` loses nothing.
+    func didLog(_ occurrence: Occurrence) {
+        try? markLogged(occurrence)
+        diagnostics.info(DosingLog.occurrenceLogged(occurrence.schedule))
+    }
+
     /// Records on the schedule that the occurrence is logged, after the transaction that linked
     /// it has committed. Nothing lowers `loggedThrough`, so a logged occurrence never returns
     /// (11.11), and one logged before its due time never becomes outstanding (11.4).
     func markLogged(_ occurrence: Occurrence) throws {
-        try writer.exclusively {
+        try subscribers.announcing {
             var doses = all()
             guard let index = doses.firstIndex(where: { $0.id == occurrence.schedule }), !doses[index].hasLogged(occurrence.due)
             else { return }
@@ -292,7 +307,7 @@ public struct ScheduledDoseStore: Sendable {
     }
 
     private func change(_ body: (inout [ScheduledDose]) throws -> Void) throws {
-        try writer.exclusively {
+        try subscribers.announcing {
             var doses = all()
             try body(&doses)
             defaults.set(try Self.json(doses), forKey: Self.key)
@@ -316,15 +331,6 @@ public struct ScheduledDoseStore: Sendable {
     /// A due instant is a whole minute, so rounding only removes floating-point error.
     private static func milliseconds(_ date: Date) -> Int64 {
         Int64((date.timeIntervalSince1970 * 1000).rounded())
-    }
-}
-
-/// One change of the stored doses at a time, so two writers cannot each store over the other's.
-private final class Writer: Sendable {
-    private let lock = Mutex(())
-
-    func exclusively(_ body: () throws -> Void) throws {
-        try lock.withLock { _ in try body() }
     }
 }
 

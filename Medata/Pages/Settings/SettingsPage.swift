@@ -5,11 +5,13 @@ import SwiftUI
 /// Settings' top level (platform 8.1): rows that open a page, and Export, which performs one action.
 struct SettingsPage: View {
     @Environment(DeveloperMode.self) private var developerMode
+    @Environment(SettingsNavigation.self) private var navigation
     /// What the Export row builds.
     let export: ExportArchive
 
     var body: some View {
-        NavigationStack {
+        @Bindable var navigation = navigation
+        NavigationStack(path: $navigation.path) {
             List(Row.shown(developerMode: developerMode.isOn), id: \.self, rowContent: row)
                 .accessibilityIdentifier("SettingsPage")
                 .navigationTitle("Settings")

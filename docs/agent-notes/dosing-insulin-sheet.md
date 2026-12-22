@@ -41,7 +41,7 @@ How the `Insulin sheet` phase of `specs/dosing/tasks.md` (tasks 12 to 14) is bui
 ## Debug hooks and UI tests
 
 - `MEDATA_NOW` (seconds since 1970, Debug only) holds `MedataApp.now` at one instant. The entry services, the scheduled-dose store, the saver, the insulin sheet's read, the suggested-dose models and the `dose`, `missed`, `high`, `level` and `doses` seeds use it. The glucose service and the other seeds still read the real clock.
-- `MEDATA_SCHEDULES` stores the `dosing.schedules` JSON before the store is made; `effectiveFrom` is in milliseconds. `MEDATA_ADJUST` sets `EntryPrefill.insulin` to the first outstanding occurrence at launch, standing in for Home's `Adjust` until the card exists.
+- `MEDATA_SCHEDULES` stores the `dosing.schedules` JSON before the store is made; `effectiveFrom` is in milliseconds. `MEDATA_ADJUST` sets `EntryPrefill.insulin` to the first outstanding occurrence at launch, as Home's `Adjust` does.
 - `InsulinSheetTests` (UI) runs at 17:30 on 25 August 2026 local and reads the result of a save with `SELECT count(*)` on a read-only SQLite connection to the app's database file.
 - The compact `EntryTime` picker has two buttons; the first opens the calendar. A tap near the top of the window closes it.
 - `MedataTests/InsulinSheetModelTests` builds the same closures `MedataApp.entryServices` does. Its clock closure must not touch the main actor: `InsulinDoseSaver.save` reads it off the main actor.

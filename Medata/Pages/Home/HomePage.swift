@@ -1,3 +1,4 @@
+import Dosing
 import Glucose
 import Navigation
 import Platform
@@ -11,6 +12,9 @@ struct HomePage: View {
     @Environment(AppRouter.self) private var router
     @Environment(GlucoseService.self) private var glucose
     @Environment(DeveloperMode.self) private var developerMode
+    @Environment(HomeDosing.self) private var homeDosing
+    @Environment(EntryPrefill.self) private var prefill
+    @Environment(SettingsNavigation.self) private var settings
 
     private static let entries: [(title: String, mode: EntryMode, identifier: String)] = [
         ("Carbs", .intake, "intake"), ("Insulin", .insulin, "insulin"),
@@ -18,19 +22,23 @@ struct HomePage: View {
     ]
 
     var body: some View {
-        VStack(spacing: Spacing.l) {
-            header
-            dosing
-            grid
-            if developerMode.isOn {
-                developer
+        // With four cards and a line or two the page is taller than the screen.
+        ScrollView {
+            VStack(spacing: Spacing.l) {
+                header
+                dosing
+                grid
+                if developerMode.isOn {
+                    developer
+                }
             }
+            .padding(Spacing.m)
+            .frame(maxWidth: .infinity, alignment: .top)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("HomePage")
         }
-        .padding(Spacing.m)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .scrollBounceBehavior(.basedOnSize)
         .background(Color.surfacePrimary)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("HomePage")
     }
 
     /// The current glucose, worked out again each minute so the hold window ends on time (10.2).
@@ -52,9 +60,29 @@ struct HomePage: View {
         }
     }
 
-    /// What dosing's design supplies for Home (10.5). Empty until dosing is built.
+    /// What dosing supplies for Home (10.5): one card for each outstanding scheduled dose,
+    /// earliest due first, then one line for each unanswered low, latest first (dosing 11.8, 15.2).
+    @ViewBuilder
     private var dosing: some View {
-        EmptyView()
+        ForEach(homeDosing.cards) { card in
+            ScheduledDoseCard(card: card) {
+                try await homeDosing.log(card.occurrence)
+            } adjust: {
+                prefill.insulin = .adjust(card.occurrence)
+                router.open(.entry(.insulin))
+            } openSettings: {
+                settings.path = [.insulin]
+                router.select(.settings)
+            }
+        }
+        ForEach(homeDosing.lows) { low in
+            LowLine(low: low) {
+                prefill.time = low.entryTime
+                router.open(.entry(.intake))
+            } dismiss: {
+                Task { try? await homeDosing.dismiss(low) }
+            }
+        }
     }
 
     /// The four entry modes, two by two (10.6).

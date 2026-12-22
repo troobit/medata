@@ -281,11 +281,12 @@ struct ReminderSchedulerTests {
     func aFailedAddIsLoggedWithACountAndTriedAgainAtTheNextRefresh() async {
         centre.state.withLock { $0.refusals = 3 }
         await scheduler.refresh()
-        #expect(lines.value == ["event=reminder_add_failed count=3"])
+        #expect(lines.value == ["event=reminder_add_failed count=3", "event=reminders_refreshed pending=32 delivered_removed=0"])
         #expect(centre.pendingIdentifiers.count == 32)
 
         await scheduler.refresh()
-        #expect(lines.value.count == 1)
+        #expect(lines.value.last == "event=reminders_refreshed pending=35 delivered_removed=0")
+        #expect(lines.value.count == 3)
         #expect(centre.pendingIdentifiers.count == 35)
     }
 
@@ -421,6 +422,53 @@ struct ReminderSchedulerTests {
         #expect(await scheduler.requestPermissionIfUndetermined() == .denied)
         #expect(centre.state.withLock { $0.asked } == 1)
         #expect(centre.added.isEmpty)
+    }
+
+    // MARK: Log lines
+
+    @Test
+    func eachRefreshLogsOneLineWithWhatIsPendingAndWhatDeliveredItRemoved() async {
+        await scheduler.refresh()
+        #expect(lines.value == ["event=reminders_refreshed pending=35 delivered_removed=0"])
+
+        // A notification of an occurrence that has ended, still in Notification Centre.
+        centre.state.withLock { $0.delivered = [identifier("20270114", 0)] }
+        await scheduler.refresh()
+        #expect(lines.value.count == 2)
+        #expect(lines.value.last == "event=reminders_refreshed pending=35 delivered_removed=1")
+    }
+
+    @Test
+    func eachResponseLogsOneActionLineWithWhetherItWrote() async throws {
+        _ = outstanding()
+        await actions.handle(response(ReminderActions.log))
+        await actions.handle(response(ReminderActions.log))
+        await actions.handle(response(ReminderActions.adjust))
+        await actions.handle(response(UNNotificationDefaultActionIdentifier))
+        await actions.handle(response(UNNotificationDismissActionIdentifier))
+        #expect(lines.value.filter { $0.hasPrefix("event=reminder_action") } == [
+            "event=reminder_action action=log written=1", "event=reminder_action action=log written=0",
+            "event=reminder_action action=adjust written=0", "event=reminder_action action=open written=0",
+        ])
+    }
+
+    @Test
+    func aLogThatThrowsLogsItsCodeAndNoRefresh() async throws {
+        _ = outstanding()
+        try await fixture.storage.database.write { db in
+            try db.execute(sql: "CREATE TRIGGER forced BEFORE INSERT ON insulin_schedule_link BEGIN SELECT RAISE(ABORT, 'forced'); END")
+        }
+        await actions.handle(response(ReminderActions.log))
+        #expect(lines.value.count == 1)
+        #expect(lines.value.first?.wholeMatch(of: /event=reminder_action action=log written=0 code=[A-Za-z.]+[0-9]+/) != nil, "\(lines.value)")
+    }
+
+    @Test
+    func thePermissionRequestIsLoggedOnceWhenItIsMade() async {
+        centre.state.withLock { $0.status = .notDetermined }
+        _ = await scheduler.requestPermissionIfUndetermined()
+        _ = await scheduler.requestPermissionIfUndetermined()
+        #expect(lines.value.filter { $0 == "event=notification_permission_requested" }.count == 1)
     }
 
     // MARK: The store's after-change closure

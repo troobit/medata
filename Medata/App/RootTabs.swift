@@ -55,7 +55,9 @@ struct RootTabs: View {
                     }
             }
         }
-        .sheet(isPresented: $showsEntry, onDismiss: entryDidDismiss) {
+        // `taken` is read only in the sheet's content, so it is named here: without that the
+        // sheet is first made with what was taken for the open before.
+        .sheet(isPresented: $showsEntry, onDismiss: entryDidDismiss) { [taken] in
             if let entryMode {
                 NavigationStack {
                     EntryPage(

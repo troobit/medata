@@ -92,16 +92,18 @@ import Platform
         generation += 1
         let (generation, loader, reference, now, zone) = (generation, loader, reference, now, zone)
         let observation = ValueObservation.tracking { db in
-            switch reference {
+            let start = ContinuousClock.now
+            let context = switch reference {
             case .present: try loader.load(db, reference: LocalInstant(now(), in: zone()))
             case .at(let instant): try loader.load(db, reference: instant)
             }
+            return Read(context: context, duration: ContinuousClock.now - start)
         }
         let database = database
         observing = Task { [weak self] in
             do {
-                for try await context in observation.values(in: database) {
-                    self?.take(context, generation)
+                for try await read in observation.values(in: database) {
+                    self?.take(read, generation)
                 }
             } catch {
                 self?.fail(generation)
@@ -109,14 +111,24 @@ import Platform
         }
     }
 
-    private func take(_ context: DoseContext, _ generation: Int) {
+    /// One read of the context and how long it took.
+    private struct Read: Sendable {
+        var context: DoseContext
+        var duration: Duration
+    }
+
+    /// Takes a read, calculates on it and logs how long the two took together (6.6).
+    private func take(_ read: Read, _ generation: Int) {
         guard generation == self.generation else { return }
+        let start = ContinuousClock.now
+        let context = read.context
         self.context = context
         let near = context.boluses.filter {
             abs($0.time.instant.timeIntervalSince(context.reference.instant)) <= DoseCalculator.pairing * 60
         }
         given = near.isEmpty ? nil : near.reduce(0) { $0 + $1.units }
         calculate()
+        log.info(DosingLog.doseRead(read.duration + (ContinuousClock.now - start)))
     }
 
     /// The read threw: no dose is shown, and the log says so with no value.

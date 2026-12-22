@@ -378,11 +378,11 @@ references:
 
 ## Home, settings and export
 
-- [ ] 17. Lows <!-- id:dszapbb -->
+- [x] 17. Lows <!-- id:dszapbb -->
   - Blocked-by: dszap9z (Dosing module, schema and deletion cascades)
   - Stream: 1
   - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.4](requirements.md#15.4)
-  - [ ] 17.1. Write tests for `Lows.find` and the `noeat` store <!-- id:dszapbc -->
+  - [x] 17.1. Write tests for `Lows.find` and the `noeat` store <!-- id:dszapbc -->
     - Readings 59 minutes apart are one low and 60 minutes apart are two; both provenances count; the low's time is its first reading's.
     - Answered by a meal, and by an intake above 0 g, timed from the low's time to 30 minutes after its last reading; not by an intake of 0 g, nor by one a millisecond outside either end.
     - Shown from 30 minutes to 24 hours after the low's time, both ends included, latest first; a low that began more than 24 hours before `now` is dropped.
@@ -392,18 +392,18 @@ references:
     - Blocked-by: dszap9z (Dosing module, schema and deletion cascades)
     - Stream: 1
     - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.4](requirements.md#15.4)
-  - [ ] 17.2. Implement `Lows.swift` <!-- id:dszapbd -->
+  - [x] 17.2. Implement `Lows.swift` <!-- id:dszapbd -->
     - `Lows.find(readings:carbohydrate:dismissals:now:)`, pure, and the `noeat` store over `low_dismissal`.
     - `entryTime` is set in this one place; the open question on the best default time (design, Not yet designed, 15.3) changes it here.
     - Blocked-by: dszapbc (Write tests for `Lows.find` and the `noeat` store)
     - Stream: 1
     - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.4](requirements.md#15.4)
 
-- [ ] 18. Home: scheduled-dose cards and the low line <!-- id:dszapbe -->
+- [x] 18. Home: scheduled-dose cards and the low line <!-- id:dszapbe -->
   - Blocked-by: dszapb2 (Insulin form wiring on the Entry page), dszapb8 (Reminder scheduler and notification actions), dszapbb (Lows)
   - Stream: 1
   - Requirements: [11.6](requirements.md#11.6), [11.8](requirements.md#11.8), [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6)
-  - [ ] 18.1. Write tests for `HomeDosing` and UI tests for Home <!-- id:dszapbf -->
+  - [x] 18.1. Write tests for `HomeDosing` and UI tests for Home <!-- id:dszapbf -->
     - Model, with an injected clock: one card per outstanding occurrence, earliest due first; `hoursSinceLast` is whole hours rounded down and nil with no dose of that kind within 72 hours; a card appears at its due instant with no other change; lows are loaded from 25 hours before `now` below `lowerBound`, and a change of `lowerBound` regroups them.
     - The line goes when an intake answers the low and when its readings are deleted, with no call from the page.
     - UI: a card shows units, kind, due time and `last basal 16 h ago`; `Log 15 U basal` writes the dose and removes the card; `Adjust` opens the insulin sheet on the schedule's kind and units with `scheduled basal`, and saving removes the card; the third control shows Insulin settings.
@@ -412,7 +412,7 @@ references:
     - Blocked-by: dszapb2 (Insulin form wiring on the Entry page), dszapb8 (Reminder scheduler and notification actions), dszapbb (Lows)
     - Stream: 1
     - Requirements: [11.6](requirements.md#11.6), [11.8](requirements.md#11.8), [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6)
-  - [ ] 18.2. Implement `HomeDosing`, `ScheduledDoseCard` and `LowLine` <!-- id:dszapbg -->
+  - [x] 18.2. Implement `HomeDosing`, `ScheduledDoseCard` and `LowLine` <!-- id:dszapbg -->
     - `Sources/Dosing/HomeDosing.swift`, `@MainActor @Observable`: observes the schedules, the latest dose of each kind, the low readings, the meals and intakes of the period and the `noeat` rows; re-evaluates at each minute and at the next due instant.
     - `MedataKit` sets `HomeDosing.lowerBound` from glucose's target range at launch and on every change.
     - `Pages/Home/ScheduledDoseCard.swift`: the log control is a `SaveButton` over `log(occurrence, at: now)`, so a throw leaves the card; `Adjust` sets `EntryPrefill.insulin = .adjust(occurrence)` and opens the insulin mode.
@@ -422,11 +422,11 @@ references:
     - Stream: 1
     - Requirements: [11.6](requirements.md#11.6), [11.8](requirements.md#11.8), [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6)
 
-- [ ] 19. Insulin settings page <!-- id:dszapbh -->
+- [x] 19. Insulin settings page <!-- id:dszapbh -->
   - Blocked-by: dszapb8 (Reminder scheduler and notification actions)
   - Stream: 1
   - Requirements: [10.1](requirements.md#10.1), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [11.1](requirements.md#11.1), [12.2](requirements.md#12.2), [12.8](requirements.md#12.8), [12.9](requirements.md#12.9), [14.1](requirements.md#14.1)
-  - [ ] 19.1. Write UI tests for Insulin settings <!-- id:dszapbi -->
+  - [x] 19.1. Write UI tests for Insulin settings <!-- id:dszapbi -->
     - Every row of 10.1 is present, in the design's order: product names, four ratios, target, four sensitivities, a reduction per activity kind, lookback, usual meal, scheduled doses, reminder interval and repeat count.
     - A ratio row shows the band's name and hours, the ratio and `= 2.0 U per 10 g` for 5.0 g/U.
     - An out-of-range value is not kept and the row shows the value it had; the target, a sensitivity and the usual meal can be cleared.
@@ -435,7 +435,7 @@ references:
     - Blocked-by: dszapb8 (Reminder scheduler and notification actions)
     - Stream: 1
     - Requirements: [10.1](requirements.md#10.1), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [11.1](requirements.md#11.1), [12.2](requirements.md#12.2), [12.8](requirements.md#12.8), [12.9](requirements.md#12.9), [14.1](requirements.md#14.1)
-  - [ ] 19.2. Implement `Pages/Settings/Insulin/` <!-- id:dszapbj -->
+  - [x] 19.2. Implement `Pages/Settings/Insulin/` <!-- id:dszapbj -->
     - One list, every value edited in place through `InsulinSettingsStore.set` and `ScheduledDoseStore`; `= N U per 10 g` comes from `roundedQuotient(1000, ratio.raw)` in tenths.
     - Switching a dose on calls `requestPermissionIfUndetermined`; the platform's `PermissionNotice` shows while the state is denied. Schedules, cards and logging do not read the permission.
     - Linked from the Settings page's Insulin row.
@@ -443,18 +443,18 @@ references:
     - Stream: 1
     - Requirements: [10.1](requirements.md#10.1), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [11.1](requirements.md#11.1), [12.2](requirements.md#12.2), [12.8](requirements.md#12.8), [12.9](requirements.md#12.9), [14.1](requirements.md#14.1)
 
-- [ ] 20. Export and logged quantities <!-- id:dszapbk -->
+- [x] 20. Export and logged quantities <!-- id:dszapbk -->
   - Blocked-by: dszapbe (Home: scheduled-dose cards and the low line), dszapbh (Insulin settings page)
   - Stream: 1
   - Requirements: [6.6](requirements.md#6.6), [15.4](requirements.md#15.4)
-  - [ ] 20.1. Write tests for dosing's part of the export and for its log lines <!-- id:dszapbl -->
+  - [x] 20.1. Write tests for dosing's part of the export and for its log lines <!-- id:dszapbl -->
     - An archive built by `ExportArchive` holds the four dosing tables with their rows, a `noeat` row among them, and `exported_setting` rows for `dosing.settings` and `dosing.schedules`.
     - After a deleted reading, its `noeat` row and any snapshot that used it are absent from the archive.
     - Each log line named below is written once per operation and carries identities, counts, codes and durations only: no units, grams or glucose value.
     - Blocked-by: dszapbe (Home: scheduled-dose cards and the low line), dszapbh (Insulin settings page)
     - Stream: 1
     - Requirements: [6.6](requirements.md#6.6), [15.4](requirements.md#15.4)
-  - [ ] 20.2. Make the export tests pass and log what the phone checks read <!-- id:dszapbm -->
+  - [x] 20.2. Make the export tests pass and log what the phone checks read <!-- id:dszapbm -->
     - Through `Log(category: "dosing")`: the dose read and calculation as `event=dose_read ms=`; each `refresh` as `event=reminders_refreshed pending= delivered_removed=`; a notification response as `event=reminder_action action=log|adjust|open written=0|1`, with `code=` on a throw; `event=notification_permission_requested`; an occurrence logged as `event=occurrence_logged schedule=`.
     - `Delete All Records…` is timed by Records' own log line; dosing adds none.
     - Blocked-by: dszapbl (Write tests for dosing's part of the export and for its log lines)

@@ -51,6 +51,8 @@ final class ScheduleFixture {
     let zone = Box(dublin)
     /// How often the store's after-change closure ran.
     let changes = Box(0)
+    /// The lines a store made by `makeStore` logs.
+    let lines = Box<[String]>([])
     let defaults: UserDefaults
     private let directory = FileManager.default.temporaryDirectory.appending(path: "ScheduleTests-\(UUID())")
     private let suite = "ScheduleTests-\(UUID())"
@@ -75,10 +77,11 @@ final class ScheduleFixture {
 
     /// A store over the fixture's defaults; each call is a new one, as a new launch makes.
     func makeStore() -> ScheduledDoseStore {
-        let clock = clock, zone = zone, changes = changes
+        let clock = clock, zone = zone, changes = changes, lines = lines
         return ScheduledDoseStore(
             storage: storage, log: log, settings: settings, defaults: defaults,
-            now: { clock.value }, zone: { zone.value }, afterChange: { changes.value += 1 }
+            now: { clock.value }, zone: { zone.value }, afterChange: { changes.value += 1 },
+            diagnostics: Log(category: "dosing") { _, line in lines.value.append(line) }
         )
     }
 

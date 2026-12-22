@@ -254,8 +254,10 @@ struct ScheduledDoseStoreTests {
         #expect(try store.log(occurrence, at: fixture.clock.value))
         #expect(try fixture.outstanding(store).isEmpty)
         #expect(fixture.makeStore().all().first?.loggedThrough == occurrence.due)
+        #expect(fixture.lines.value == ["event=occurrence_logged schedule=\(dose.id.uuidString)"])
 
         #expect(try !store.log(occurrence, at: fixture.clock.value))
+        #expect(fixture.lines.value.count == 1)
         #expect(try fixture.doses().count == 1)
         #expect(try fixture.links().count == 1)
 
@@ -280,6 +282,7 @@ struct ScheduledDoseStoreTests {
         // Not yet due at the instant passed in.
         #expect(try !store.log(occurrence, at: utc(1, 7, 29)))
         #expect(try fixture.doses().isEmpty)
+        #expect(fixture.lines.value.isEmpty)
         #expect(try fixture.links().isEmpty)
         #expect(try fixture.outstanding(store) == [occurrence])
     }

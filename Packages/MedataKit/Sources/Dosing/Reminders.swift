@@ -144,7 +144,7 @@ public struct ReminderScheduler: Sendable {
 
     let schedules: ScheduledDoseStore
     private let centre: any NotificationCentre
-    private let log: Log
+    let log: Log
     private let queue = SerialQueue()
 
     /// Reads the schedules, the reminder settings, the clock and the zone through `schedules`.
@@ -175,6 +175,7 @@ public struct ReminderScheduler: Sendable {
     public func requestPermissionIfUndetermined() async -> PermissionState {
         let state = await permission()
         guard state == .undetermined else { return state }
+        log.info(DosingLog.permissionRequested)
         guard (try? await centre.requestAuthorization(options: [.alert, .sound])) == true else { return await permission() }
         await refresh()
         return .granted
@@ -224,6 +225,7 @@ public struct ReminderScheduler: Sendable {
         if !ended.isEmpty {
             centre.removeDeliveredNotifications(withIdentifiers: ended)
         }
+        log.info(DosingLog.remindersRefreshed(pending: plan.count - failed, deliveredRemoved: ended.count))
     }
 
     /// A title, the default sound, the category and the occurrence, and nothing else: no body,
@@ -321,16 +323,23 @@ public struct ReminderActions: Sendable {
         let schedules = scheduler.schedules
         let occurrence = schedules.all().first { $0.id == response.schedule }
             .flatMap { ReminderPlan.occurrence(of: $0, dueDay: response.dueDay, zone: schedules.zone()) }
+        let log = scheduler.log
         switch response.action {
         case Self.log:
-            // The schedule is gone: the refresh removes its notifications.
-            guard let occurrence else { return await scheduler.refresh() }
-            guard (try? schedules.log(occurrence, at: schedules.now())) != nil else { return }
+            do {
+                // With the schedule gone nothing is written, and the refresh removes its notifications.
+                let written = try occurrence.map { try schedules.log($0, at: schedules.now()) } ?? false
+                log.info(DosingLog.reminderAction(.log, written: written))
+            } catch {
+                return log.error(DosingLog.reminderAction(.log, written: false, failure: error))
+            }
             await scheduler.refresh()
         case Self.adjust:
+            log.info(DosingLog.reminderAction(.adjust, written: false))
             guard let occurrence else { return }
             await adjust(occurrence)
         case UNNotificationDefaultActionIdentifier:
+            log.info(DosingLog.reminderAction(.open, written: false))
             await openHome()
         default:
             break

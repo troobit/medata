@@ -22,6 +22,8 @@ struct MedataApp: App {
     static let router = AppRouter()
     /// What an in-app open of the entry sheet carries (dosing design, Insulin sheet).
     static let prefill = EntryPrefill()
+    /// Which page Settings shows, so Home's scheduled-dose card can show Insulin settings (dosing 11.8).
+    static let settingsNavigation = SettingsNavigation()
     private let developerMode: DeveloperMode
     /// Nil when the database could not be opened. Nothing is then written, and the app shows only
     /// that it could not open its data (platform design, Error Handling).
@@ -54,6 +56,10 @@ struct MedataApp: App {
     /// The notification centre holds its delegate weakly. Nil when `storage` is: `Log` on a
     /// reminder then writes nothing and the reminders stand (dosing 12.5).
     private let reminderDelegate: ReminderDelegate?
+    /// Home's scheduled-dose cards and low lines (dosing design, Scheduled doses and Lows). Nil when `storage` is.
+    private let homeDosing: HomeDosing?
+    /// The model behind Insulin settings. Nil when `storage` is.
+    private let insulinSettingsModel: InsulinSettingsModel?
     /// The question a saved dose raised about a scheduled dose (dosing 11.10); held in memory only.
     private let question = ScheduleQuestionHolder()
     @Environment(\.scenePhase) private var scenePhase
@@ -98,12 +104,19 @@ struct MedataApp: App {
             let insulinSettings = insulinSettings
             // Made at launch, so the seeded doses are stored with the database (dosing 11.2).
             let stored = ScheduledDoseStore(storage: storage, log: eventLog, settings: insulinSettings, now: Self.now)
-            let reminders = ReminderScheduler(centre: UNUserNotificationCenter.current(), schedules: stored)
+            var centre: any NotificationCentre = UNUserNotificationCenter.current()
+            #if DEBUG
+            centre = DebugNotifications() ?? centre
+            #endif
+            let reminders = ReminderScheduler(centre: centre, schedules: stored)
             // Every change to a schedule and every dose saved or logged refreshes the reminders.
             let scheduledDoses = stored.notifying { Task { await reminders.refresh() } }
             self.scheduledDoses = scheduledDoses
             self.reminders = reminders
             reminderDelegate = Self.startReminders(reminders, settings: insulinSettings)
+            let homeDosing = HomeDosing(schedules: scheduledDoses)
+            self.homeDosing = homeDosing
+            insulinSettingsModel = InsulinSettingsModel(settings: insulinSettings, schedules: scheduledDoses, reminders: reminders)
             #if DEBUG
             DebugSeed.adjustIfAsked(scheduledDoses, storage: storage, prefill: Self.prefill, now: Self.now())
             #endif
@@ -128,6 +141,8 @@ struct MedataApp: App {
                 reloadWidgets: { WidgetCenter.shared.reloadAllTimelines() }
             )
             self.glucose = glucose
+            // Home's lows are the readings below glucose's lower bound, now and after every change of it.
+            homeDosing.follow(glucose)
             doseLoader = DoseContextLoader(sources: DoseSources(glucose: glucose), log: eventLog, settings: insulinSettings)
             sources = Self.startSources(storage: storage, eventLog: eventLog, glucose: glucose, container: container)
         } else {
@@ -135,6 +150,8 @@ struct MedataApp: App {
             scheduledDoses = nil
             reminders = nil
             reminderDelegate = nil
+            homeDosing = nil
+            insulinSettingsModel = nil
             export = nil
             glucose = nil
             doseLoader = nil
@@ -152,7 +169,8 @@ struct MedataApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let storage, let eventLog, let deletion, let export, let glucose, let sources, let doseLoader, let scheduledDoses, let reminders {
+                if let storage, let eventLog, let deletion, let export, let glucose, let sources, let doseLoader, let scheduledDoses, let reminders,
+                   let homeDosing, let insulinSettingsModel {
                     RootTabs(
                         entry: entryServices(storage: storage, log: eventLog, loader: doseLoader, schedules: scheduledDoses),
                         deletion: deletion, export: export, question: question,
@@ -160,6 +178,9 @@ struct MedataApp: App {
                     )
                         .environment(Self.router)
                         .environment(Self.prefill)
+                        .environment(Self.settingsNavigation)
+                        .environment(homeDosing)
+                        .environment(insulinSettingsModel)
                         .environment(developerMode)
                         .environment(glucose)
                         .environment(sources)

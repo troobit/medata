@@ -4,6 +4,14 @@
 
 ### Added
 
+- Home shows a card for each outstanding scheduled dose, earliest due first: its units, kind and due time, the whole hours since the last dose of that kind (`last basal 16 h ago`), `Log 15 U basal`, `Adjust`, and a control that shows Insulin settings. `HomeDosing` works the cards out again at each minute and at the next due instant (dosing 11.8).
+- Home shows `low at 04:10 · add what you had` for a low with no carbohydrate recorded, from 30 minutes to 24 hours after it, below the cards. A tap opens the carbohydrate entry at the low's time; `noeat` dismisses the line and is kept as a `low_dismissal` row. The line goes by itself when the low is answered or its readings are deleted (`Lows.find`, `NoEatStore`; dosing section 15).
+- The Insulin settings page: product names, band ratios with the same ratio as units per 10 g, the correction target and sensitivities, the reduction for each activity kind and the lookback, the usual meal, the scheduled doses, and the reminder interval and repeat count, each edited in place. A value outside its range is not kept. Notification access is asked for when a scheduled dose is first switched on, and a notice shows beside the doses while it is denied (dosing section 10, 11.1, 12.8, 12.9, 14.1).
+- Log lines under the category `dosing` for the phone checks: `dose_read`, `reminders_refreshed`, `reminder_action`, `notification_permission_requested` and `occurrence_logged`, holding identities, counts, codes and durations only (`DosingLog`).
+- `LogField.labelled`, which gives a field a key fixed in the source (`pending=3`), and `Log.error(_:)` for a `LogLine`.
+- Tests that the export archive holds dosing's four tables and its `dosing.settings` and `dosing.schedules` rows, and that a deleted reading takes its `noeat` row and the snapshot that used it.
+- Debug-only `MEDATA_NOTIFICATIONS` and the `lows` seed for the UI tests.
+
 - Reminders for scheduled doses: a local notification titled with the units and kind (`15 U basal`) at the due time and at each reminder interval after it, up to the repeat count, while the occurrence is outstanding. `ReminderPlan.make` plans them for the coming days within the system's limit of 64, and `ReminderScheduler.refresh` makes the pending and delivered notifications match at launch, on entering the foreground and after any change to a schedule, the insulin settings or a logged dose (dosing 12.1 to 12.3, 12.6, 12.7).
 - `Log` on a reminder writes the dose without opening the app, `Adjust` opens the insulin sheet for it and a tap opens Home; where the write behind `Log` fails the remaining reminders stand (dosing 12.4, 12.5).
 - `ReminderScheduler.requestPermissionIfUndetermined`, which asks for notification access only while it has not been asked for (dosing 12.8).

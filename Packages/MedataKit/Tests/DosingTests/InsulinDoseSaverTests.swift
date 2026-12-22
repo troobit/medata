@@ -20,10 +20,11 @@ struct InsulinDoseSaverTests {
     init() throws {
         fixture = try ScheduleFixture()
         log = EventLog(storage: fixture.storage) { dublin }
-        let clock = fixture.clock, zone = fixture.zone, changes = fixture.changes
+        let clock = fixture.clock, zone = fixture.zone, changes = fixture.changes, lines = fixture.lines
         store = ScheduledDoseStore(
             storage: fixture.storage, log: log, settings: fixture.settings, defaults: fixture.defaults,
-            now: { clock.value }, zone: { zone.value }, afterChange: { changes.value += 1 }
+            now: { clock.value }, zone: { zone.value }, afterChange: { changes.value += 1 },
+            diagnostics: Log(category: "dosing") { _, line in lines.value.append(line) }
         )
         saver = InsulinDoseSaver(schedules: store)
     }
@@ -417,6 +418,7 @@ struct InsulinDoseSaverTests {
         #expect(loggedThrough(schedule) == occurrence.due)
         #expect(try fixture.outstanding(store).isEmpty)
         #expect(fixture.changes.value == changes + 1)
+        #expect(fixture.lines.value == ["event=occurrence_logged schedule=\(schedule.id.uuidString)"])
     }
 
     @Test
@@ -457,6 +459,7 @@ struct InsulinDoseSaverTests {
         // A second dose of that kind has no occurrence left to log.
         #expect(try await saver.save(NewInsulinDose(units: 10, kind: .basal, time: utc(0, 7, 50)), opening: nil, adjust: nil) == .saved)
         #expect(try fixture.links().count == 1)
+        #expect(fixture.lines.value == ["event=occurrence_logged schedule=\(schedule.id.uuidString)"])
     }
 
     @Test
@@ -481,6 +484,7 @@ struct InsulinDoseSaverTests {
         #expect(question.text == "Is this your 19:30 basal?")
         #expect(try fixture.links().isEmpty)
         #expect(loggedThrough(evening) == nil)
+        #expect(fixture.lines.value.isEmpty)
 
         // Left unanswered, it comes due as usual.
         fixture.clock.value = utc(0, 19, 30)
@@ -511,6 +515,7 @@ struct InsulinDoseSaverTests {
         #expect(try fixture.links().count == 1)
         #expect(loggedThrough(evening) == question.occurrence.due)
         #expect(fixture.changes.value == changes + 1)
+        #expect(fixture.lines.value == ["event=occurrence_logged schedule=\(evening.id.uuidString)"])
     }
 
     @Test
@@ -528,6 +533,7 @@ struct InsulinDoseSaverTests {
         try store.confirm(question)
         #expect(try fixture.links().isEmpty)
         #expect(loggedThrough(evening) == nil)
+        #expect(fixture.lines.value.isEmpty)
     }
 
     // MARK: Failure (11.7)

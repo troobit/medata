@@ -307,8 +307,8 @@ public struct InsulinSettingsStore: Sendable {
     }
 }
 
-/// Who listens for a change of the settings.
-private final class Subscribers: Sendable {
+/// Who listens for a change of the settings, or of the scheduled doses.
+final class Subscribers: Sendable {
     private let continuations = Mutex<[UUID: AsyncStream<Void>.Continuation]>([:])
 
     /// With no store left nothing more can be sent, so each stream ends.

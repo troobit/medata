@@ -166,7 +166,7 @@ public struct Log: Sendable {
 public enum LogField { case id(UUID), count(Int), ms(Int), flag(Bool), code(String) }
 ```
 
-`Log` wraps `os.Logger`. A line is `event=<event>` followed by each field as `id=`, `count=`, `ms=`, `flag=` or `code=`. `LogField` has no case for a measured quantity, a free string or data, so logging a health value, image or credential needs a deliberate change to this type (2.5). Anything emitted more than once a second uses `debug` (5.3). The launch line is `event=launch stamp=<stamp> configuration=<Debug|Release> model_source=<model|stub> developer_mode=<true|false>` (5.2); its keys are not `LogField` cases, so `launch` writes it.
+`Log` wraps `os.Logger`. A line is `event=<event>` followed by each field as `id=`, `count=`, `ms=`, `flag=` or `code=`, or one of those under a key fixed in the source (`labelled`: `pending=3`). `LogField` has no case for a measured quantity, a free string or data, so logging a health value, image or credential needs a deliberate change to this type (2.5). Anything emitted more than once a second uses `debug` (5.3). The launch line is `event=launch stamp=<stamp> configuration=<Debug|Release> model_source=<model|stub> developer_mode=<true|false>` (5.2); its keys are not `LogField` cases, so `launch` writes it.
 
 ### Build
 

@@ -46,6 +46,13 @@ public struct Log: Sendable {
         observer?(.info, line)
     }
 
+    /// A failure's line built elsewhere.
+    public func error(_ line: LogLine) {
+        let line = line.rendered
+        logger.error("\(line, privacy: .public)")
+        observer?(.error, line)
+    }
+
     /// The line logged once at every launch (5.2): the build stamp, the configuration, whether
     /// the models are bundled (`model`) or stubs (`stub`), and whether developer mode is on.
     public func launch(stubModels: Bool, developerMode: Bool) {
@@ -73,6 +80,10 @@ public struct LogLine: Sendable {
     let fields: [LogField]
 
     public init(_ event: StaticString, _ fields: LogField...) {
+        self.init(event, fields)
+    }
+
+    public init(_ event: StaticString, _ fields: [LogField]) {
         self.event = event
         self.fields = fields
     }
@@ -85,12 +96,15 @@ public struct LogLine: Sendable {
 
 /// What a log line may carry besides its event. There is no case for a measured quantity, a free
 /// string or data (2.5); `code` is for short fixed identifiers such as a source or a failure kind.
-public enum LogField: Sendable {
+/// `labelled` gives one of the others a key fixed in the source, so two counts in one line can be
+/// told apart: `pending=3`.
+public indirect enum LogField: Sendable {
     case id(UUID)
     case count(Int)
     case ms(Int)
     case flag(Bool)
     case code(String)
+    case labelled(StaticString, LogField)
 
     /// The time since `start` in whole milliseconds, for an operation with a stated bound.
     public static func ms(since start: ContinuousClock.Instant) -> LogField {
@@ -98,12 +112,28 @@ public enum LogField: Sendable {
     }
 
     var rendered: String {
+        "\(key)=\(value)"
+    }
+
+    private var key: String {
         switch self {
-        case .id(let id): "id=\(id.uuidString)"
-        case .count(let count): "count=\(count)"
-        case .ms(let ms): "ms=\(ms)"
-        case .flag(let flag): "flag=\(flag)"
-        case .code(let code): "code=\(code)"
+        case .id: "id"
+        case .count: "count"
+        case .ms: "ms"
+        case .flag: "flag"
+        case .code: "code"
+        case .labelled(let label, _): "\(label)"
+        }
+    }
+
+    private var value: String {
+        switch self {
+        case .id(let id): id.uuidString
+        case .count(let count): "\(count)"
+        case .ms(let ms): "\(ms)"
+        case .flag(let flag): "\(flag)"
+        case .code(let code): code
+        case .labelled(_, let field): field.value
         }
     }
 }

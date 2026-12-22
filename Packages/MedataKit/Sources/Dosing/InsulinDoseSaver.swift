@@ -70,8 +70,7 @@ public struct InsulinDoseSaver: Sendable {
             }
         }
         if case .logged(let occurrence) = outcome {
-            // The link row already marks it logged, so a failure here loses nothing.
-            try? schedules.markLogged(occurrence)
+            schedules.didLog(occurrence)
         }
         schedules.afterChange()
         return outcome
