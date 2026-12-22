@@ -51,4 +51,4 @@ How `specs/platform/tasks.md` tasks 9–14 are built, and what is not obvious fr
 - `Storage` is opened once per process; nothing tries again. A process launched in the background before the first unlock after a restart keeps `storage` nil, and if the user then brings that same process to the foreground, it shows the failure screen until the app is relaunched. Glucose's sources and a reminder's `Log` (`dosing-reminders.md`) launch the app in the background; neither opens `Storage` again.
 - In a Debug build `MEDATA_RESET_DEFAULTS` in the launch environment removes the app's `UserDefaults` persistent domain before `DeveloperMode` is made, as on a first launch.
 - In a Debug build `MEDATA_DIRECTORY` in the launch environment replaces the data directory; `StartupTests` sets it to `/dev/null/Medata`, under which nothing can be created.
-- Model source is `stub` when the app is compiled with `MODEL_STUB` (`make debug-stub`).
+- Model source is `stub` when the app is compiled with `MODEL_STUB` (`make debug-stub`, and the app `make test` builds).

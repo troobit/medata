@@ -1,9 +1,10 @@
 import Estimation
 import Foundation
+import Platform
 
-/// The models the app gives the estimation pipeline (estimation 15). A build with `MODEL_STUB`
-/// (`make debug-stub`) gives a stub for every model. Any other build has no provider until the
-/// Core ML wrappers exist, and the capture surface then shows the `error` pair.
+/// The models and data files the app gives the estimation pipeline (estimation 15). A build with
+/// `MODEL_STUB` (`make debug-stub`) gives a stub for every model. Any other build has no provider
+/// until the Core ML wrappers exist, and the capture surface then shows the `error` pair.
 enum AppModels {
     static var provider: (any ModelProvider)? {
         #if MODEL_STUB
@@ -18,4 +19,27 @@ enum AppModels {
     static let estimateOrder = EstimateOrder.bundled(
         Bundle.main.url(forResource: "estimate-order", withExtension: "json").flatMap { try? Data(contentsOf: $0) }
     )
+
+    /// The bundled food database (estimation 5.3), decoded once, at launch. Nothing where the file
+    /// is absent or is for another food list.
+    static let foodDatabase: FoodDatabase? = Bundle.main.url(forResource: "FoodDatabase", withExtension: "json")
+        .flatMap { try? Data(contentsOf: $0) }
+        .flatMap { try? FoodDatabase.load($0) }
+
+    /// What the capture page works through: the estimator over the build's models and data, and
+    /// the camera. The simulator has no AR camera, so a Debug build there takes its frames from one
+    /// stored frame and asks for no camera access.
+    static func capture(developerMode: DeveloperMode) -> CaptureServices {
+        #if DEBUG
+        if let debug = DebugCapture() { return debug.services(developerMode: developerMode) }
+        #endif
+        var services = CaptureServices(models: provider, foodDatabase: foodDatabase, order: estimateOrder, developerMode: developerMode) {
+            CaptureSession { developerMode.isOn && UserDefaults.standard.bool(forKey: CaptureDefaults.depthSensorOff) }
+        }
+        #if DEBUG && targetEnvironment(simulator)
+        services.camera = .fixed(true)
+        services.makeSource = { FixedFrameSource() }
+        #endif
+        return services
+    }
 }

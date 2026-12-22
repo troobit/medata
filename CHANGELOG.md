@@ -4,6 +4,12 @@
 
 ### Added
 
+- The capture page: the live camera with the path control `1-VIEW | 2-VIEW`, `Torch`, a level, the line `tilt 1.8° · dist 34 cm` and one status at a time; a shutter that fires only while every condition holds and otherwise shows the failing condition's chip for 1.5 seconds; `Estimating` with the step in progress over the frozen photo; and a refusal's chip and hint with `Retry`, `2-view` and `Cancel`. Denied camera access shows `Camera access denied` with `Open Settings` (estimation 1.1–1.8, 2.1–2.8, 7.2, 7.3).
+- `ShutterGate`, the shutter's conditions in the order of their table, and `CaptureFlow`, the capture surface's state machine: every transition is taken in one synchronous step, so a second tap takes no photo, and closing or leaving the app during an estimate abandons it (estimation 2.1–2.7, 7.1, 7.3).
+- `CaptureSession`, the AR session behind the page: each frame converted to a `CapturedFrame` off the main actor, the photo encoded once as HEIC with no metadata, the torch, and the depth sensor left out where `Depth sensor off` asks. The camera runs only while the page is shown and the app is active (estimation 1.2, 1.8, 13.11, 14.1).
+- The live view's measurements: the distance to the food in view, from depth or from the plane the session estimates, the live segmenter at most four times a second with one run in flight, and tilt and distance at most ten times a second (estimation 1.3–1.5, 14.1).
+- The app builds the estimator at launch from the bundled food database, the estimate order and the build's models, and About lists the food database's licence records. A food database or model that fails its load checks shows the `error` pair on the capture page with the shutter disabled.
+- On the simulator a Debug build takes its frames from one stored frame, so a stub build can take a photo there, and `MEDATA_CAPTURE` gives the UI tests each state of the page.
 - The meal record: eight tables for a meal as estimated, its corrections and its remote request's record, each belonging to the meal's event and deleted with it. They are in the export archive (estimation 8.2, 8.6, 8.8, 12.9).
 - `MealStore`, which writes a meal once and adds each correction beside the estimate, never over it. Each write puts the meal's summary on its event: the total and plate mass in whole grams, the food names, `corrected`, the model tag and the tier. `observe` gives the meal again after each change (estimation 8.7, 10.1, 11.3, 11.5).
 - `MealRecorder.recordMeal`, the write behind `Record`: the meal's photos, depth, mask and card corners as files, then the meal event, the estimate, the review's corrections and the remote record in one transaction. A file that cannot be written is logged and the meal is still recorded; a transaction that fails removes the files (estimation 8.1, 8.3–8.5).
@@ -198,6 +204,7 @@
 
 ### Changed
 
+- `make test` builds the app with stub models (`MODEL_STUB`), which the capture page's UI tests need.
 - The Graph's chart has the page: the Day range lists the day's records only while the new `Records` button is on, and an empty day lists nothing in place of `No records`. The grams scale is on the left in the bars' colour, in the glucose labels' column, and the trailing axis is gone (records 11.4, 11.12).
 - The widget extension links `Tokens` for the status colours.
 - A launch given its own data directory keeps the glucose snapshot and request gate there.

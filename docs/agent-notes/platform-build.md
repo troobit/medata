@@ -65,7 +65,7 @@ Not checked: a run in which a test fails and then passes on the retry. The flags
 - **Stamp.** `stamp.sh` writes `#define MEDATA_BUILD_STAMP <sha>[-dirty]-<YYYYMMDD-HHMMSS>` (local time) to `$(DERIVED_FILE_DIR)/Stamp.h`; `INFOPLIST_PREPROCESS` with that prefix header fills `MedataBuildStamp`. Dirty is `git diff --quiet HEAD`: tracked files only. The Info.plist is reprocessed on every build.
 - **Info.plist preprocessing runs the C preprocessor.** A `//` in a plist value (a URL) starts a comment, the plist becomes unreadable and the build fails. Any token equal to a macro name is also replaced.
 - **Check stub / Check models.** Both do nothing unless `CONFIGURATION` is `Release`. The model check maps `bundled.json` kinds to files: `segmenter` → `Segmenter.mlpackage`, `reconstruction` → `Reconstruction.mlpackage`, `depth-completion` → `DepthCompletion.mlpackage` (training design, Bundling); other kinds are not models. It reads JSON with `/usr/bin/jq`, which macOS ships. `make release` fails until training's `bundle.py` writes `Config/bundled.json`; to try a Release build before then, write `{}` there temporarily.
-- **MODEL_STUB.** `make debug-stub` sets `SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) MODEL_STUB` on the xcodebuild command line, which reaches package targets as well as the app.
+- **MODEL_STUB.** `make debug-stub` sets `SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) MODEL_STUB` on the xcodebuild command line, which reaches package targets as well as the app. `make test` sets it the same way for the simulator stage, because the capture UI tests need the stub models (`estimation-capture-surface.md`).
 
 ## Lint
 

@@ -53,6 +53,9 @@ struct MedataApp: App {
     /// The three glucose sources and the `cgm` connection choice (glucose design, Sources). Nil
     /// when `storage` is, so no source is started without a database.
     private let sources: GlucoseSources?
+    /// The capture page's state, and the estimator over the build's models, food database and
+    /// estimate order, each decoded here once (estimation design, Capture surface).
+    private let capture: CaptureModel
     @Environment(\.scenePhase) private var scenePhase
 
     /// Everything is created here, not in a scene, so it exists for background launches.
@@ -64,7 +67,7 @@ struct MedataApp: App {
         #endif
         let developerMode = DeveloperMode()
         log.launch(stubModels: Self.stubModels, developerMode: developerMode.isOn)
-        _ = AppModels.estimateOrder
+        capture = CaptureModel(services: AppModels.capture(developerMode: developerMode))
 
         let directory = Self.dataDirectory
         do {
@@ -162,7 +165,7 @@ struct MedataApp: App {
                             database: storage.database, log: eventLog, presets: Presets(), dose: dose, schedules: schedules, now: Self.now,
                             product: { InsulinSettingsStore().read().product(for: $0) }
                         ),
-                        deletion: deletion, export: export
+                        deletion: deletion, export: export, capture: capture
                     )
                         .environment(Self.router)
                         .environment(prefill)

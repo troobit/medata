@@ -1,0 +1,323 @@
+import Estimation
+import Foundation
+import Observation
+import Platform
+import UIKit
+
+/// The capture page's state: the flow, what the live view reads, and the work the flow asks for
+/// (estimation design, Capture surface). One lives for the app's life, so a capture closed
+/// part-way leaves the live camera at the next opening (2.7).
+@Observable final class CaptureModel {
+    /// A photo as the estimating and refused states show it, frozen.
+    struct Frozen: Identifiable {
+        let id: PhotoRole
+        let image: UIImage
+    }
+
+    private(set) var flow: CaptureFlow
+    /// In degrees from straight down.
+    private(set) var tilt = 0.0
+    /// To the food, in millimetres.
+    private(set) var distance: Double?
+    private(set) var tracking = CaptureFlow.Tracking.initialising
+    /// The blocked tap's chip, for its 1.5 seconds.
+    private(set) var chip: ShutterCondition?
+    private(set) var frozen: [Frozen] = []
+    /// The top-down photo of a 2-view capture while the oblique is awaited (2.4).
+    private(set) var heldTop: Frozen?
+    /// Off whenever the page appears (1.2).
+    private(set) var torchOn = false
+    /// The source, once the page has appeared.
+    private(set) var source: (any FrameSource)?
+    /// Closes the capture surface. Set by the page.
+    @ObservationIgnored var close: () -> Void = {}
+
+    let services: CaptureServices
+    @ObservationIgnored private let reader: LiveReader
+    @ObservationIgnored private var foodSeenAt: Date?
+    @ObservationIgnored private var presented = false
+    @ObservationIgnored private var active = true
+    @ObservationIgnored private(set) var isRunning = false
+    @ObservationIgnored private var reading: Task<Void, Never>?
+    @ObservationIgnored private var estimating: Task<Void, Never>?
+    @ObservationIgnored private var hidingChip: Task<Void, Never>?
+    /// Counts the photos asked for, so one that arrives for a capture since dropped is not taken for the next.
+    @ObservationIgnored private var photosAsked = 0
+
+    init(services: CaptureServices) {
+        self.services = services
+        reader = LiveReader(segmenter: services.segmenter, log: services.log)
+        flow = CaptureFlow(path: Self.storedPath(services.defaults))
+    }
+
+    private static func storedPath(_ defaults: UserDefaults) -> CapturePath {
+        defaults.string(forKey: CaptureDefaults.path).flatMap(CapturePath.init) ?? .oneView
+    }
+
+    // MARK: what the page shows
+
+    var path: CapturePath { flow.path }
+
+    var status: CaptureFlow.Status? {
+        flow.status(tracking: tracking, chip: chip, tilt: tilt)
+    }
+
+    /// The `error` pair shown from opening, where the food database or a model failed its load checks.
+    var unavailable: Refusal? {
+        services.unavailable.map { .error(kind: $0) }
+    }
+
+    /// Whether every condition of the shutter holds (2.1).
+    var shutterEnabled: Bool {
+        flow.awaiting != nil && services.unavailable == nil && ShutterGate.failing(flow.gate(liveGate(at: .now))).isEmpty
+    }
+
+    /// An estimate is in progress or a review is open, so a link waits for the surface to close (platform 6.10).
+    var holdsWork: Bool {
+        switch flow.state {
+        case .estimating, .review: true
+        case .denied, .live, .taking, .refused: false
+        }
+    }
+
+    // MARK: the page's life
+
+    /// The page appeared: the torch is off, the stored path is taken, and the camera runs once access is given.
+    func appeared() async {
+        presented = true
+        torchOn = false
+        let source = source ?? services.makeSource()
+        self.source = source
+        source.setTorch(false)
+        send(.pathChosen(Self.storedPath(services.defaults)))
+        // Asked when the page first appears (platform 3.4).
+        let granted = services.camera.state() == .granted ? true : await services.camera.request()
+        guard presented else { return }
+        send(granted ? .cameraGranted : .cameraDenied)
+        if granted { run() }
+    }
+
+    /// The surface began to close.
+    func closed() {
+        presented = false
+        stop()
+        send(.closed)
+    }
+
+    /// The scene became active, or stopped being so. The camera pauses in the same turn (1.8).
+    func sceneActive(_ isActive: Bool) {
+        active = isActive
+        if isActive {
+            if presented, flow.state != .denied { run() }
+        } else {
+            stop()
+            send(.leftForeground)
+        }
+    }
+
+    private func run() {
+        guard presented, active, !isRunning, let source else { return }
+        isRunning = true
+        tracking = .initialising
+        distance = nil
+        foodSeenAt = nil
+        source.start()
+        if torchOn { source.setTorch(true) }
+        if reading == nil {
+            let (frames, reader) = (source.frames, reader)
+            reading = Task { [weak self] in
+                for await frame in frames {
+                    guard let reading = await reader.ingest(frame) else { continue }
+                    self?.take(reading)
+                }
+            }
+        }
+    }
+
+    private func stop() {
+        guard isRunning else { return }
+        isRunning = false
+        source?.pause()
+        Task { [reader] in await reader.forget() }
+    }
+
+    private func take(_ reading: LiveReading) {
+        guard isRunning, reading.sessionGeneration == source?.sessionGeneration else { return }
+        tilt = reading.tilt
+        distance = reading.distance
+        foodSeenAt = reading.foodSeenAt
+        if reading.tracking {
+            tracking = .established
+        } else if tracking != .initialising {
+            if tracking == .established { send(.trackingLost) }
+            tracking = .lost
+        }
+    }
+
+    // MARK: the controls
+
+    func choose(_ path: CapturePath) {
+        send(.pathChosen(path))
+    }
+
+    func setTorch(_ isOn: Bool) {
+        torchOn = isOn
+        source?.setTorch(isOn)
+    }
+
+    func orientationChanged(_ orientation: Estimation.Orientation) {
+        source?.orientation = orientation
+    }
+
+    func shutterTapped() {
+        let now = Date.now
+        let defaults = services.defaults
+        let settings = CaptureSettings(
+            path: flow.path, hasDepthSensor: source?.hasDepthSensor ?? false, obliqueTiltUnlocked: obliqueTiltUnlocked,
+            estimateOrder: defaults.stringArray(forKey: CaptureDefaults.estimateOrder)?.map(MethodName.init(rawValue:))
+        )
+        send(.shutterTapped(CaptureFlow.Tap(gate: liveGate(at: now), settings: settings, attempt: UUID())))
+    }
+
+    func retry() {
+        send(.retry(sessionGeneration: source?.sessionGeneration ?? 0))
+    }
+
+    private var obliqueTiltUnlocked: Bool {
+        services.developerMode.isOn && services.defaults.bool(forKey: CaptureDefaults.obliqueTiltUnlocked)
+    }
+
+    /// The live view as the gate reads it. The flow sets the awaited photo, the path and `busy`.
+    private func liveGate(at now: Date) -> GateInput {
+        GateInput(
+            awaiting: .topDown, path: flow.path, trackingEstablished: tracking == .established, busy: false, distance: distance,
+            tilt: tilt, foodSeenAt: foodSeenAt, cardSeenAt: nil, at: now, hasDepthSensor: source?.hasDepthSensor ?? false,
+            obliqueTiltUnlocked: obliqueTiltUnlocked
+        )
+    }
+
+    // MARK: the flow
+
+    func send(_ event: CaptureFlow.Event) {
+        let path = flow.path
+        let effects = flow.handle(event)
+        // The path control and `2-view` on a refusal write the setting; nothing else does (1.1).
+        if flow.path != path {
+            services.defaults.set(flow.path.rawValue, forKey: CaptureDefaults.path)
+        }
+        freeze(after: event)
+        effects.forEach(perform)
+    }
+
+    /// Keeps the photos the estimating and refused states show.
+    private func freeze(after event: CaptureFlow.Event) {
+        switch flow.state {
+        case .live(_, let held), .taking(_, let held):
+            frozen = []
+            if held == nil {
+                heldTop = nil
+            } else if heldTop == nil {
+                heldTop = held.flatMap(Self.frozen)
+            }
+        case .estimating(.some(let input), _):
+            if frozen.isEmpty { frozen = [input.top, input.oblique].compactMap { $0 }.compactMap(Self.frozen) }
+        case .refused(_, let held):
+            // A refusal of the pair, made before any estimate: the held photo and the one that just arrived.
+            if frozen.isEmpty, case .photoTaken(let last) = event {
+                frozen = [held, last].compactMap { $0 }.compactMap(Self.frozen)
+            }
+        case .estimating:
+            frozen = []
+        case .denied, .review:
+            frozen = []
+            heldTop = nil
+        }
+    }
+
+    private static func frozen(_ frame: CapturedFrame) -> Frozen? {
+        guard let image = UIImage(data: frame.photo)?.cgImage else { return nil }
+        let orientation: UIImage.Orientation = switch frame.displayOrientation {
+        case .up: .up
+        case .right: .right
+        case .down: .down
+        case .left: .left
+        }
+        return Frozen(id: frame.role, image: UIImage(cgImage: image, scale: 1, orientation: orientation))
+    }
+
+    private func perform(_ effect: CaptureFlow.Effect) {
+        let log = services.log
+        switch effect {
+        case .logFired(let attempt, let role):
+            log.info("shutter.fired", .id(attempt), .code(role.rawValue))
+        case .logBlocked(let condition):
+            log.info("shutter.blocked", .code(condition.rawValue))
+        case .logRefused(let attempt, let reason):
+            log.info("estimate.refused", .id(attempt), .code(reason.rawValue))
+        case .takePhoto(let role):
+            takePhoto(role)
+        case .startEstimate(let input):
+            estimate(input)
+        case .startRemote:
+            // No request is sent yet, so the on-device result stands.
+            send(.remoteFinished(nil))
+        case .cancelEstimate:
+            estimating?.cancel()
+            estimating = nil
+        case .warningHaptic:
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        case .showChip(let condition):
+            chip = condition
+            hidingChip?.cancel()
+            hidingChip = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(CaptureFlow.chipSeconds))
+                if !Task.isCancelled { self?.chip = nil }
+            }
+        case .closeSurface:
+            close()
+        }
+    }
+
+    private func takePhoto(_ role: PhotoRole) {
+        photosAsked += 1
+        let asked = photosAsked
+        Task { [reader] in
+            do {
+                let frame = try await reader.photo(role)
+                if asked == photosAsked { send(.photoTaken(frame)) }
+            } catch {
+                if asked == photosAsked { send(.photoFailed(kind: (error as? any EstimateError)?.kind)) }
+            }
+        }
+    }
+
+    private func estimate(_ input: CaptureInput) {
+        guard let estimator = services.estimator else {
+            send(.estimateFinished(.failed(kind: services.unavailable)))
+            return
+        }
+        let observers = services.observers
+        estimating = Task { [weak self] in
+            let record = await Self.run(estimator, input) { stage in
+                Task { @MainActor in self?.stageStarted(stage, of: input.attempt) }
+            }
+            guard !Task.isCancelled, let self else { return }
+            send(.estimateFinished(record.outcome))
+            // Told once the result is on screen.
+            observers.attemptFinished(record)
+        }
+    }
+
+    private func stageStarted(_ stage: Stage, of attempt: UUID) {
+        if case .estimating(.some(let input), _) = flow.state, input.attempt == attempt {
+            send(.stageStarted(stage))
+        }
+    }
+
+    /// The estimate, off the main actor.
+    @concurrent nonisolated private static func run(
+        _ estimator: Estimator, _ input: CaptureInput, onStage: @escaping @Sendable (Stage) -> Void
+    ) async -> AttemptRecord {
+        await estimator.run(input, onStage: onStage)
+    }
+}

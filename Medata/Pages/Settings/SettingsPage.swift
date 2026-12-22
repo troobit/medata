@@ -69,9 +69,9 @@ struct SettingsPage: View {
             case .insulin: InsulinSettingsPage()
             case .remoteEstimation: RemoteEstimationSettingsPage()
             case .export: EmptyView()
-            // Training and estimation supply the licence records and the remote status; until then
-            // there are none and remote estimation is off.
-            case .about: AboutPage(modelLicences: [], foodDatabaseLicences: [], remoteEstimation: .off)
+            // Training and estimation supply the models' licence records and the remote status; until
+            // then there are none and remote estimation is off.
+            case .about: AboutPage(modelLicences: [], foodDatabaseLicences: AppModels.foodDatabase?.licence ?? [], remoteEstimation: .off)
             case .developer: DeveloperPage()
             case .estimationLog: EstimationLogPage()
             case .benchmark: BenchmarkPage()

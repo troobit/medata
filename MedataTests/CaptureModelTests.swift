@@ -1,0 +1,337 @@
+import Estimation
+import Foundation
+@testable import Medata
+import Platform
+import Synchronization
+import Testing
+
+/// The capture page's model over the fixed frame source (estimation tasks 16 and 17): the camera's
+/// life, the torch, the shutter's log trail, and what the page shows of a refusal.
+@MainActor
+struct CaptureModelTests {
+    /// The log lines a model and its estimator write.
+    private final class Lines: Sendable {
+        private let lines = Mutex<[String]>([])
+
+        var all: [String] { lines.withLock { $0 } }
+        func add(_ line: String) { lines.withLock { $0.append(line) } }
+    }
+
+    private struct Timeout: Error {}
+
+    private let defaults: UserDefaults
+    private let lines = Lines()
+
+    init() throws {
+        let suite = "capture-\(UUID().uuidString)"
+        defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    private func model(
+        source: FixedFrameSource = FixedFrameSource(), models: (any ModelProvider)? = StubModels(), camera: CameraAccess = .fixed(true),
+        volume: DebugCapture.Volume? = nil
+    ) -> CaptureModel {
+        let lines = lines
+        var services = CaptureServices(
+            models: models, foodDatabase: AppModels.foodDatabase, order: .default, developerMode: DeveloperMode(defaults: defaults),
+            volume: volume.map { step in { step.over(StandardVolume(models: $0, order: .default)) } },
+            log: Log(category: "Capture") { level, line in if level != .debug { lines.add(line) } },
+            makeSource: { source }
+        )
+        services.camera = camera
+        services.defaults = defaults
+        return CaptureModel(services: services)
+    }
+
+    private func wait(for what: Comment, until holds: () -> Bool) async throws {
+        for _ in 0..<500 {
+            if holds() { return }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        Issue.record("timed out waiting for \(what)")
+        throw Timeout()
+    }
+
+    private func isReview(_ model: CaptureModel) -> Bool {
+        if case .review = model.flow.state { true } else { false }
+    }
+
+    private func refusal(_ model: CaptureModel) -> Refusal? {
+        if case .refused(let refusal, _) = model.flow.state { refusal } else { nil }
+    }
+
+    private let live = CaptureFlow.State.live(awaiting: .topDown, heldTop: nil)
+
+    // MARK: the camera's life
+
+    @Test func theSessionGenerationRisesOnEveryStart() async throws {
+        let source = FixedFrameSource()
+        let model = model(source: source)
+        #expect(source.sessionGeneration == 0)
+        await model.appeared()
+        #expect(source.sessionGeneration == 1)
+        model.sceneActive(false)
+        model.sceneActive(true)
+        #expect(source.sessionGeneration == 2)
+        model.closed()
+        await model.appeared()
+        #expect(source.sessionGeneration == 3)
+    }
+
+    @Test func theCameraRunsOnlyWhileThePageIsPresentedAndTheSceneIsActive() async throws {
+        let source = FixedFrameSource()
+        let model = model(source: source)
+        #expect(!source.isRunning)
+        await model.appeared()
+        #expect(source.isRunning)
+        model.closed()
+        #expect(!source.isRunning)
+        // The scene becoming active with the page closed starts nothing.
+        model.sceneActive(false)
+        model.sceneActive(true)
+        #expect(!source.isRunning)
+    }
+
+    @Test func leavingTheForegroundPausesInTheSameTurnAndDropsAHeldTopDownPhoto() async throws {
+        defaults.set(CapturePath.twoView.rawValue, forKey: CaptureDefaults.path)
+        let source = FixedFrameSource()
+        let model = model(source: source)
+        await model.appeared()
+        #expect(model.path == .twoView)
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        model.shutterTapped()
+        try await wait(for: "the top-down photo") { model.flow.awaiting == .oblique }
+        #expect(model.heldTop != nil)
+
+        model.sceneActive(false)
+        #expect(!source.isRunning)
+        #expect(model.flow.state == live)
+        #expect(model.heldTop == nil)
+    }
+
+    @Test func returningToTheForegroundGivesFramesAgain() async throws {
+        let model = model()
+        await model.appeared()
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        model.sceneActive(false)
+        model.sceneActive(true)
+        // Tracking is to be established again, and food seen again, before the shutter is.
+        #expect(model.tracking == .initialising)
+        #expect(!model.shutterEnabled)
+        try await wait(for: "frames after the return") { model.shutterEnabled }
+        #expect(model.tracking == .established)
+    }
+
+    @Test func theLiveViewReadsTheFixedFramesTiltAndDistance() async throws {
+        let model = model()
+        await model.appeared()
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        #expect(abs(model.tilt) < 1e-6)
+        // The median depth over the food: the dome is up to 30 mm above a surface 350 mm away.
+        let distance = try #require(model.distance)
+        #expect((320...350).contains(distance))
+        #expect(model.status == nil)
+    }
+
+    // MARK: the torch
+
+    @Test func theTorchIsOffWheneverThePageAppears() async throws {
+        let source = FixedFrameSource()
+        let model = model(source: source)
+        await model.appeared()
+        #expect(!model.torchOn)
+        model.setTorch(true)
+        #expect(model.torchOn)
+        #expect(source.torchOn)
+        // It stays as set through a photo.
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        model.shutterTapped()
+        #expect(source.torchOn)
+
+        model.closed()
+        await model.appeared()
+        #expect(!model.torchOn)
+        #expect(!source.torchOn)
+    }
+
+    // MARK: access and load checks
+
+    @Test func deniedAccessStartsNoCamera() async throws {
+        let source = FixedFrameSource()
+        let model = model(source: source, camera: .fixed(false))
+        await model.appeared()
+        #expect(model.flow.state == .denied)
+        #expect(!source.isRunning)
+        #expect(!model.shutterEnabled)
+    }
+
+    @Test func aBuildWhoseModelsFailTheirLoadChecksShowsTheErrorPairWithTheShutterDisabled() async throws {
+        let model = model(models: nil)
+        #expect(model.unavailable == .error(kind: "no models"))
+        #expect(lines.all == ["event=capture.unavailable code=no models"])
+        await model.appeared()
+        try await wait(for: "tracking") { model.tracking == .established }
+        #expect(!model.shutterEnabled)
+
+        struct NoSegmenter: ModelProvider {
+            struct Failed: Error {}
+            func segmenter() throws -> any SegmenterModel { throw Failed() }
+            func depthCompletion() throws -> any DepthCompletionModel { StubDepthCompletion() }
+            func reconstruction() throws -> (any ReconstructionModel)? { nil }
+        }
+        #expect(self.model(models: NoSegmenter()).unavailable == .error(kind: "segmenter"))
+        // A build with no reconstruction model is not a failure.
+        #expect(self.model(models: StubModels(hasReconstruction: false)).unavailable == nil)
+    }
+
+    // MARK: a capture and its log trail
+
+    @Test func aTapThatFiresIsLoggedWithEachStageAndOpensTheReview() async throws {
+        let model = model()
+        await model.appeared()
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        model.shutterTapped()
+        // Estimating shows in the tap's own turn (14.1), and a second tap takes no second photo.
+        #expect(model.flow.state == .estimating(input: nil, phase: .device(.findingFood)))
+        #expect(model.holdsWork)
+        model.shutterTapped()
+        try await wait(for: "the review") { isReview(model) }
+        #expect(model.holdsWork)
+
+        guard case .review(let draft) = model.flow.state else { return }
+        let attempt = draft.input.attempt.uuidString
+        #expect(lines.all.filter { $0.hasPrefix("event=shutter") } == ["event=shutter.fired id=\(attempt) code=topDown"])
+        let stages = ["segment.top", "foods", "volume.prepare", "volume.measure", "nutrients", "confidence"]
+        #expect(lines.all.filter { $0.hasPrefix("event=stage.start") } == stages.map { "event=stage.start id=\(attempt) code=\($0)" })
+        #expect(lines.all.filter { $0.hasPrefix("event=stage.end") }.count == stages.count)
+        // The photo is the frame, encoded once as HEIC, and the settings are those read at the tap.
+        #expect(try PhotoDecoder.decode(draft.input.top.photo).size == FixedFrameSource.size)
+        #expect(draft.input.settings == CaptureSettings(path: .oneView, hasDepthSensor: true, obliqueTiltUnlocked: false))
+        #expect(draft.estimate.stub)
+        #expect(draft.estimate.chosenMethod == .depth)
+        #expect(draft.estimate.foods.map(\.name) == ["White rice"])
+    }
+
+    @Test func aBlockedTapIsLoggedWithItsConditionAndShowsItsChip() async throws {
+        let model = model(source: FixedFrameSource(distance: 200))
+        await model.appeared()
+        try await wait(for: "tracking") { model.tracking == .established && model.distance != nil }
+        #expect(!model.shutterEnabled)
+        model.shutterTapped()
+        #expect(model.flow.state == live)
+        #expect(model.chip == .tooClose)
+        #expect(model.status == .blocked(.tooClose))
+        #expect(lines.all == ["event=shutter.blocked code=tooClose"])
+        // The chip goes after its 1.5 seconds.
+        try await Task.sleep(for: .seconds(1))
+        #expect(model.chip == .tooClose)
+        try await wait(for: "the chip to go") { model.chip == nil }
+    }
+
+    @Test func aRefusalAndAFailureAreLoggedWithTheirReasonAndKind() async throws {
+        let refused = model(volume: DebugCapture.Volume(refusal: .noSurface))
+        await refused.appeared()
+        try await wait(for: "the shutter") { refused.shutterEnabled }
+        refused.shutterTapped()
+        try await wait(for: "the refusal") { refusal(refused) != nil }
+        #expect(refusal(refused) == .reason(.noSurface))
+        #expect(!refused.holdsWork)
+        #expect(refused.frozen.map(\.id) == [.topDown])
+        #expect(lines.all.contains { $0.hasPrefix("event=estimate.refused") && $0.hasSuffix("code=noSurface") })
+
+        let named = model(volume: DebugCapture.Volume(failure: .named))
+        await named.appeared()
+        try await wait(for: "the shutter") { named.shutterEnabled }
+        named.shutterTapped()
+        try await wait(for: "the failure") { refusal(named) != nil }
+        #expect(refusal(named) == .error(kind: "out of memory"))
+        #expect(lines.all.contains { $0.hasPrefix("event=estimate.failed") && $0.hasSuffix("code=out of memory") })
+
+        let unnamed = model(volume: DebugCapture.Volume(failure: .unnamed))
+        await unnamed.appeared()
+        try await wait(for: "the shutter") { unnamed.shutterEnabled }
+        unnamed.shutterTapped()
+        try await wait(for: "the failure") { refusal(unnamed) != nil }
+        #expect(refusal(unnamed) == .error(kind: nil))
+        #expect(lines.all.contains { $0.hasPrefix("event=estimate.failed") && $0.hasSuffix("code=none") })
+    }
+
+    @Test func retryAndCancelReturnToTheLiveCameraAndTwoViewSetsTheStoredPath() async throws {
+        let model = model(volume: DebugCapture.Volume(refusal: .noScale))
+        await model.appeared()
+        for action in [model.retry, { model.send(.cancel) }, { model.send(.useTwoView) }] {
+            try await wait(for: "the shutter") { model.shutterEnabled }
+            model.shutterTapped()
+            try await wait(for: "the refusal") { refusal(model) != nil }
+            action()
+            #expect(model.flow.state == live)
+            #expect(model.frozen.isEmpty)
+        }
+        #expect(model.path == .twoView)
+        #expect(defaults.string(forKey: CaptureDefaults.path) == "twoView")
+    }
+
+    @Test func closingDuringAnEstimateLeavesTheLiveCameraAtTheNextOpening() async throws {
+        let model = model(volume: DebugCapture.Volume(slow: true))
+        await model.appeared()
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        model.shutterTapped()
+        try await wait(for: "the photo") { if case .estimating(.some, _) = model.flow.state { true } else { false } }
+        model.closed()
+        #expect(model.flow.state == live)
+        await model.appeared()
+        // The abandoned estimate's result changes nothing when it arrives.
+        try await Task.sleep(for: .seconds(4))
+        #expect(model.flow.state == live)
+    }
+
+    // MARK: the path
+
+    @Test func thePathIs1ViewAtFirstUseAndIsKeptWhenChosen() async throws {
+        let first = model()
+        #expect(first.path == .oneView)
+        await first.appeared()
+        first.choose(.twoView)
+        #expect(defaults.string(forKey: CaptureDefaults.path) == "twoView")
+        #expect(model().path == .twoView)
+
+        // A path set elsewhere while the page is closed shows at its next opening.
+        first.closed()
+        defaults.set("oneView", forKey: CaptureDefaults.path)
+        await first.appeared()
+        #expect(first.path == .oneView)
+        #expect(defaults.string(forKey: CaptureDefaults.path) == "oneView")
+    }
+
+    // MARK: copy
+
+    @Test func theTelemetryLineShowsTiltToOneDecimalAndDistanceInWholeCentimetres() {
+        #expect(CaptureCopy.telemetry(tilt: 1.84, distance: 338) == "tilt 1.8° · dist 34 cm")
+        #expect(CaptureCopy.telemetry(tilt: 0, distance: 350) == "tilt 0.0° · dist 35 cm")
+        #expect(CaptureCopy.telemetry(tilt: 25.05, distance: nil) == "tilt 25.1° · dist – cm")
+        #expect(CaptureCopy.awaiting(.topDown, path: .oneView) == "1-VIEW")
+        #expect(CaptureCopy.awaiting(.topDown, path: .twoView) == "2-VIEW · NADIR")
+        #expect(CaptureCopy.awaiting(.oblique, path: .twoView) == "2-VIEW · OBLIQUE")
+    }
+
+    @Test func eachRefusalHasTheChipAndHintOfCaptureErrorMd() {
+        let expected: [(RefusalReason, String, String)] = [
+            (.tooTilted, "too tilted", "Target 25°"), (.trackingLost, "tracking lost", "Retake second photo"),
+            (.noFood, "no food", "Show the meal clearly"), (.noSurface, "no surface", "Use a flat surface"),
+            (.unevenSurface, "uneven surface", "Use a flat surface"), (.noScale, "no scale", "Use two-view mode"),
+            (.noCard, "no card", "Lay a card by the plate"), (.noVolume, "no volume", "Retake the photo"),
+        ]
+        #expect(expected.map(\.0) == RefusalReason.allCases)
+        for (reason, chip, hint) in expected {
+            #expect(RefusalCopy.chip(.reason(reason)) == chip)
+            #expect(RefusalCopy.hint(.reason(reason)) == hint)
+        }
+        #expect(RefusalCopy.chip(.error(kind: "out of memory")) == "error")
+        #expect(RefusalCopy.hint(.error(kind: "out of memory")) == "out of memory")
+        #expect(RefusalCopy.hint(.error(kind: nil)) == "no reason given")
+        // A kind is shown in at most three words.
+        #expect(RefusalCopy.hint(.error(kind: "depth_completion.timeout")) == "depth completion timeout")
+        #expect(RefusalCopy.hint(.error(kind: "a.b.c.d")) == "a b c")
+    }
+}

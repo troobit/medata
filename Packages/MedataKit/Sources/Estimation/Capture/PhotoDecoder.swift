@@ -21,9 +21,14 @@ public enum PhotoDecoder {
 
     public static func decode(_ data: Data) throws -> DecodedPhoto {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-              let space = CGColorSpace(name: CGColorSpace.sRGB)
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
         else { throw Failure() }
+        return try decode(image)
+    }
+
+    /// The pixels of an image already in memory, as the live view's frames are.
+    public static func decode(_ image: CGImage) throws -> DecodedPhoto {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { throw Failure() }
         let (width, height) = (image.width, image.height)
         var rgbx = [UInt8](repeating: 0, count: width * height * 4)
         let drawn = rgbx.withUnsafeMutableBytes { buffer -> Bool in
@@ -45,4 +50,24 @@ public enum PhotoDecoder {
         }
         return DecodedPhoto(size: PixelSize(width: width, height: height), rgb: rgb)
     }
+}
+
+/// The one encoder of a photo: HEIC, made once, at capture. Only the pixels are written, so the
+/// file holds no location and no device metadata.
+public enum PhotoEncoder {
+    public struct Failure: Error, Equatable {}
+
+    public static let quality = 0.9
+
+    public static func heic(_ image: CGImage) throws -> Data {
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, "public.heic" as CFString, 1, nil) else { throw Failure() }
+        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { throw Failure() }
+        return data as Data
+    }
+}
+
+extension PhotoEncoder.Failure: EstimateError {
+    public var kind: String { "photo.failed" }
 }

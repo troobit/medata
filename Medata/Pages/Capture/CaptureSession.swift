@@ -1,0 +1,161 @@
+import ARKit
+import AVFoundation
+import Estimation
+import Foundation
+import Platform
+import Synchronization
+import UIKit
+
+/// The AR session behind the capture page, and the only type that touches ARKit (estimation
+/// design, Capture surface). It is thin: it owns the `ARSession`, converts each frame to the
+/// package's `CapturedFrame` and sets the torch. Every decision is `CaptureFlow`'s.
+final class CaptureSession: NSObject, FrameSource, ARSessionDelegate {
+    let arSession = ARSession()
+    let frames: AsyncStream<CameraFrame>
+    private(set) var hasDepthSensor = false
+    private(set) var sessionGeneration = 0
+    var session: ARSession? { arSession }
+    let still: CGImage? = nil
+    var orientation = Estimation.Orientation.right {
+        didSet { shared.withLock { $0.orientation = orientation } }
+    }
+
+    private let continuation: AsyncStream<CameraFrame>.Continuation
+    /// `DeveloperMode.isOn` and the stored switch, read at each start (13.11).
+    private let depthSensorOff: () -> Bool
+    private var torchOn = false
+    /// What the frame conversion reads, on the session's own queue.
+    private let shared = Mutex(Shared())
+
+    private struct Shared {
+        var generation = 0
+        var orientation = Estimation.Orientation.right
+        var planeHeight: Double?
+        var planes = Throttle(interval: Telemetry.interval)
+    }
+
+    init(depthSensorOff: @escaping () -> Bool) {
+        (frames, continuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
+        self.depthSensorOff = depthSensorOff
+        super.init()
+        arSession.delegate = self
+        // Frames are converted off the main actor (14.1).
+        arSession.delegateQueue = DispatchQueue(label: "rtob.MeData.capture.frames", qos: .userInitiated)
+    }
+
+    deinit {
+        continuation.finish()
+    }
+
+    func start() {
+        sessionGeneration += 1
+        hasDepthSensor = !depthSensorOff() && ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth)
+        let (generation, orientation) = (sessionGeneration, orientation)
+        shared.withLock {
+            $0.generation = generation
+            $0.orientation = orientation
+            $0.planeHeight = nil
+        }
+        let configuration = ARWorldTrackingConfiguration()
+        configuration.planeDetection = [.horizontal]
+        if hasDepthSensor { configuration.frameSemantics.insert(.sceneDepth) }
+        arSession.run(configuration, options: [.resetTracking, .removeExistingAnchors])
+        // The torch does not survive a start, so it is set again after each (design, Risks).
+        applyTorch()
+    }
+
+    func pause() {
+        arSession.pause()
+    }
+
+    func setTorch(_ on: Bool) {
+        torchOn = on
+        applyTorch()
+    }
+
+    private func applyTorch() {
+        guard let device = ARWorldTrackingConfiguration.configurableCaptureDeviceForPrimaryCamera, device.hasTorch,
+              (try? device.lockForConfiguration()) != nil
+        else { return }
+        device.torchMode = torchOn ? .on : .off
+        device.unlockForConfiguration()
+    }
+
+    // MARK: ARSessionDelegate
+
+    nonisolated func session(_ session: ARSession, didUpdate frame: ARFrame) {
+        // The plane under the frame's centre is asked for at the rate the distance is shown.
+        let now = Date.now
+        let (generation, orientation, planeHeight) = shared.withLock { shared in
+            if shared.planes.pass(at: now) {
+                let query = frame.raycastQuery(from: CGPoint(x: 0.5, y: 0.5), allowing: .estimatedPlane, alignment: .horizontal)
+                if let hit = session.raycast(query).first {
+                    shared.planeHeight = Double(hit.worldTransform.columns.3.y) * 1000
+                }
+            }
+            return (shared.generation, shared.orientation, shared.planeHeight)
+        }
+        let image = frame.capturedImage
+        let intrinsics = frame.camera.intrinsics
+        let transform = frame.camera.transform
+        let converted = CapturedFrame(
+            role: .topDown, takenAt: now, photo: Data(),
+            size: PixelSize(width: CVPixelBufferGetWidth(image), height: CVPixelBufferGetHeight(image)),
+            arkitIntrinsics: [intrinsics.columns.0, intrinsics.columns.1, intrinsics.columns.2].map { [$0.x, $0.y, $0.z] },
+            arkitWorldFromCamera: [transform.columns.0, transform.columns.1, transform.columns.2, transform.columns.3].map { [$0.x, $0.y, $0.z, $0.w] },
+            arkitDepth: frame.sceneDepth.flatMap(Self.depth), sessionGeneration: generation, displayOrientation: orientation
+        )
+        var tracking = false
+        if case .normal = frame.camera.trackingState { tracking = true }
+        continuation.yield(CameraFrame(frame: converted, pixels: .buffer(image), tracking: tracking, planeHeight: planeHeight))
+    }
+
+    /// The sensor's depth map in metres with its confidence, row by row through each buffer's stride.
+    nonisolated private static func depth(_ data: ARDepthData) -> SensorDepth? {
+        let map = data.depthMap
+        let size = PixelSize(width: CVPixelBufferGetWidth(map), height: CVPixelBufferGetHeight(map))
+        guard let metres: [Float] = values(of: map, size: size) else { return nil }
+        // Where the sensor gives no confidence every reading counts as its highest.
+        let confidence: [UInt8] = data.confidenceMap.flatMap { values(of: $0, size: size) } ?? [UInt8](repeating: DepthMap.highestConfidence, count: size.count)
+        return SensorDepth(size: size, metres: metres, confidence: confidence)
+    }
+
+    nonisolated private static func values<Value: BitwiseCopyable>(of buffer: CVPixelBuffer, size: PixelSize) -> [Value]? {
+        CVPixelBufferLockBaseAddress(buffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(buffer),
+              CVPixelBufferGetWidth(buffer) == size.width, CVPixelBufferGetHeight(buffer) == size.height
+        else { return nil }
+        let stride = CVPixelBufferGetBytesPerRow(buffer)
+        var values: [Value] = []
+        values.reserveCapacity(size.count)
+        for row in 0..<size.height {
+            let start = base.advanced(by: row * stride).assumingMemoryBound(to: Value.self)
+            values.append(contentsOf: UnsafeBufferPointer(start: start, count: size.width))
+        }
+        return values
+    }
+}
+
+/// Camera access, asked when the capture page first appears (platform 3.4).
+nonisolated struct CameraAccess: Sendable {
+    var state: @Sendable () -> PermissionState
+    /// Asks the user where they have not been asked; gives whether access is granted.
+    var request: @Sendable () async -> Bool
+
+    static let system = CameraAccess(
+        state: {
+            switch AVCaptureDevice.authorizationStatus(for: .video) {
+            case .authorized: .granted
+            case .notDetermined: .undetermined
+            default: .denied
+            }
+        },
+        request: { await AVCaptureDevice.requestAccess(for: .video) }
+    )
+
+    /// Access as given, with nothing asked of the system.
+    static func fixed(_ granted: Bool) -> CameraAccess {
+        CameraAccess(state: { granted ? .granted : .denied }, request: { granted })
+    }
+}

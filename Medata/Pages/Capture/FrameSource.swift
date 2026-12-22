@@ -1,0 +1,169 @@
+import ARKit
+import CoreGraphics
+import Estimation
+import Foundation
+import VideoToolbox
+
+/// One camera frame as a source gives it: the frame's geometry as the package's `CapturedFrame`,
+/// whose photo is empty until the frame is taken as one, with the pixels beside it.
+nonisolated struct CameraFrame: @unchecked Sendable {
+    // `@unchecked`: a pixel buffer and an image are not `Sendable` in the SDK. Both are only read here.
+    enum Pixels {
+        case buffer(CVPixelBuffer)
+        case image(CGImage)
+    }
+
+    var frame: CapturedFrame
+    var pixels: Pixels
+    /// The camera's position tracking is normal.
+    var tracking: Bool
+    /// The world height, in millimetres, of the horizontal plane the session estimates under the frame's centre.
+    var planeHeight: Double?
+
+    func image() -> CGImage? {
+        switch pixels {
+        case .image(let image):
+            return image
+        case .buffer(let buffer):
+            var image: CGImage?
+            VTCreateCGImageFromCVPixelBuffer(buffer, options: nil, imageOut: &image)
+            return image
+        }
+    }
+}
+
+/// Where the capture page's frames come from (estimation design, Capture surface): `CaptureSession`
+/// on a phone, and a fixed frame for a stub build on the simulator, which has no AR camera.
+protocol FrameSource: AnyObject {
+    /// As it stood at the last start. `Depth sensor off` makes it false (13.11).
+    var hasDepthSensor: Bool { get }
+    /// Raised by every start. Two photos pair only when theirs match.
+    var sessionGeneration: Int { get }
+    /// Every frame while the source runs; a slow reader gets the newest.
+    var frames: AsyncStream<CameraFrame> { get }
+    /// The AR session whose camera the preview draws, where there is one.
+    var session: ARSession? { get }
+    /// The picture a source with no camera shows in the preview's place.
+    var still: CGImage? { get }
+    /// How frames are turned to be shown upright, as the interface stands.
+    var orientation: Estimation.Orientation { get set }
+
+    /// Starts, or starts again after a pause.
+    func start()
+    func pause()
+    func setTorch(_ on: Bool)
+}
+
+#if DEBUG
+/// One stored frame, given ten times a second while started: looking straight down from 35 cm at
+/// the stub models' disc, with depth and tracking established, so a stub build on the simulator
+/// can take a photo and the app's tests can run the page (estimation tasks, 16).
+final class FixedFrameSource: FrameSource {
+    static let size = PixelSize(width: 480, height: 360)
+
+    let hasDepthSensor = true
+    private(set) var sessionGeneration = 0
+    let frames: AsyncStream<CameraFrame>
+    let session: ARSession? = nil
+    var still: CGImage? { image }
+    var orientation = Estimation.Orientation.up
+    /// Whether the torch was last set on.
+    private(set) var torchOn = false
+    private(set) var isRunning = false
+
+    private let continuation: AsyncStream<CameraFrame>.Continuation
+    private let image: CGImage
+    private let stored: CapturedFrame
+    private var giving: Task<Void, Never>?
+
+    /// `distance` is from the camera to the surface the food is on, in millimetres, and `tilt` the
+    /// camera's angle from straight down, in degrees.
+    init(distance: Double = 350, tilt: Double = 0) {
+        (frames, continuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
+        image = Self.picture()
+        let size = Self.size
+        let lens = LensParameters(fx: 350, fy: 350, cx: Double(size.width) / 2, cy: Double(size.height) / 2, size: size)
+        var pose = RigidTransform.rotation(about: Vector3(1, 0, 0), degrees: tilt)
+            * RigidTransform(xAxis: Vector3(1, 0, 0), yAxis: Vector3(0, 0, 1), zAxis: Vector3(0, -1, 0), translation: Vector3(0, 0, 0))
+        pose.translation = Vector3(0, distance, 0)
+        stored = CapturedFrame(
+            role: .topDown, takenAt: .now, photo: Data(), size: size, lens: lens, pose: CameraPose(worldFromCamera: pose),
+            depth: Self.depth(lens: lens, distance: distance), sessionGeneration: 0, displayOrientation: .up
+        )
+    }
+
+    deinit {
+        giving?.cancel()
+        continuation.finish()
+    }
+
+    func start() {
+        sessionGeneration += 1
+        isRunning = true
+        giving?.cancel()
+        let (stored, image, generation, continuation) = (stored, image, sessionGeneration, continuation)
+        giving = Task {
+            while !Task.isCancelled {
+                var frame = stored
+                frame.takenAt = .now
+                frame.sessionGeneration = generation
+                continuation.yield(CameraFrame(frame: frame, pixels: .image(image), tracking: true, planeHeight: 0))
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+    }
+
+    func pause() {
+        isRunning = false
+        giving?.cancel()
+        giving = nil
+    }
+
+    func setTorch(_ on: Bool) {
+        torchOn = on
+    }
+
+    /// What the sensor would see of the stub models' scene: a flat surface with a dome 30 mm high
+    /// over the disc at the centre, whose radius is 20 % of the width.
+    private static func depth(lens: LensParameters, distance: Double) -> DepthMap {
+        let size = PixelSize(width: Self.size.width / 2, height: Self.size.height / 2)
+        let radius = Double(size.width) * 0.2
+        var distances = [Float](repeating: Float(distance), count: size.count)
+        for y in 0..<size.height {
+            for x in 0..<size.width {
+                let (dx, dy) = (Double(x) + 0.5 - Double(size.width) / 2, Double(y) + 0.5 - Double(size.height) / 2)
+                let reach = (dx * dx + dy * dy).squareRoot() / radius
+                if reach < 1 {
+                    distances[y * size.width + x] = Float(distance - 30 * (1 - reach * reach).squareRoot())
+                }
+            }
+        }
+        return DepthMap(size: size, lens: lens.scaled(to: size), millimetres: distances, confidence: [UInt8](repeating: 2, count: size.count))
+    }
+
+    /// A grey table with a lighter disc where the stub segmenter finds its food.
+    private static func picture() -> CGImage {
+        let (width, height) = (size.width, size.height)
+        let radius = Double(width) * 0.2
+        var pixels = [UInt8](repeating: 255, count: width * height * 4)
+        for y in 0..<height {
+            for x in 0..<width {
+                let (dx, dy) = (Double(x) + 0.5 - Double(width) / 2, Double(y) + 0.5 - Double(height) / 2)
+                let grey: UInt8 = (dx * dx + dy * dy).squareRoot() <= radius ? 225 : 70
+                for channel in 0..<3 {
+                    pixels[(y * width + x) * 4 + channel] = grey
+                }
+            }
+        }
+        guard let provider = CGDataProvider(data: Data(pixels) as CFData),
+              let image = CGImage(
+                  width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                  space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: provider, decode: nil,
+                  shouldInterpolate: false, intent: .defaultIntent
+              )
+        else { preconditionFailure("the fixed frame's picture is made from its own bytes") }
+        return image
+    }
+}
+#endif
