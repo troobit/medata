@@ -66,9 +66,14 @@ final class FixedFrameSource: FrameSource {
         self.options = options
     }
 
-    /// The source a launch asks for with `MEDATA_CAPTURE`.
-    static func fromEnvironment() -> FixedFrameSource {
-        FixedFrameSource(options: Options(ProcessInfo.processInfo.environment["MEDATA_CAPTURE"] ?? ""))
+    /// The source a launch asks for with `MEDATA_CAPTURE`; `depthSensorOff` makes it a phone with no
+    /// depth sensor, as `Depth sensor off` does to the AR session (13.11).
+    static func fromEnvironment(depthSensorOff: Bool) -> FixedFrameSource {
+        var options = Options(ProcessInfo.processInfo.environment["MEDATA_CAPTURE"] ?? "")
+        if depthSensorOff {
+            options.hasDepthSensor = false
+        }
+        return FixedFrameSource(options: options)
     }
 
     /// The stored photo, as the preview shows it.

@@ -1,5 +1,6 @@
 import AppIntents
 import Dosing
+import Estimation
 import Foundation
 import Glucose
 import LibreLinkUp
@@ -55,6 +56,9 @@ struct MedataApp: App {
     private let sources: GlucoseSources?
     /// The estimator and the camera the capture page uses (estimation design, Capture surface).
     private let capture: CaptureServices
+    /// What the meal review and meal detail read and write through (estimation design, Recording a
+    /// meal). Nil when `storage` is, or the food database failed its load checks.
+    private let meals: MealServices?
     @Environment(\.scenePhase) private var scenePhase
 
     /// Everything is created here, not in a scene, so it exists for background launches.
@@ -83,13 +87,18 @@ struct MedataApp: App {
         if let storage, ProcessInfo.processInfo.environment["MEDATA_REFUSE_DELETES"] != nil {
             DebugSeed.refuseDeletes(storage)
         }
+        if let storage, let tables = ProcessInfo.processInfo.environment["MEDATA_REFUSE_WRITES"] {
+            DebugSeed.refuseWrites(storage, tables: tables.split(separator: ",").map(String.init))
+        }
         #endif
         let artefacts = ArtefactStore(directory: directory)
         self.artefacts = artefacts
         self.developerMode = developerMode
-        capture = CaptureServices.load(models: AppModels.provider, developerMode: developerMode)
+        let capture = CaptureServices.load(models: AppModels.provider, developerMode: developerMode)
+        self.capture = capture
         if let storage, let eventLog {
-            deletion = RecordDeletion(storage: storage, log: eventLog, artefacts: artefacts, developerMode: developerMode)
+            let deletion = RecordDeletion(storage: storage, log: eventLog, artefacts: artefacts, developerMode: developerMode)
+            self.deletion = deletion
             // Files a deletion could not remove, or did not reach before the app stopped (records 10.9).
             let sweep = FileSweep(storage: storage, log: eventLog, artefacts: artefacts)
             Task.detached(priority: .utility) { await sweep.run() }
@@ -122,7 +131,15 @@ struct MedataApp: App {
                 reloadWidgets: { WidgetCenter.shared.reloadAllTimelines() }
             )
             self.glucose = glucose
-            dose = DoseContextLoader(log: eventLog, sources: DoseSources(glucose: glucose))
+            let dose = DoseContextLoader(log: eventLog, sources: DoseSources(glucose: glucose))
+            self.dose = dose
+            meals = capture.foodDatabase.map { foods in
+                let store = MealStore(storage: storage, log: eventLog, foodDatabase: foods)
+                return MealServices(
+                    store: store, recorder: MealRecorder(storage: storage, store: store, artefacts: artefacts), artefacts: artefacts,
+                    deletion: deletion, presets: Presets(), database: storage.database, dose: dose, observers: capture.observers, now: Self.now
+                )
+            }
             homeDosing = HomeDosing(schedules: schedules, glucose: glucose)
             sources = Self.startSources(storage: storage, eventLog: eventLog, glucose: glucose, container: container)
         } else {
@@ -130,6 +147,7 @@ struct MedataApp: App {
             export = nil
             glucose = nil
             dose = nil
+            meals = nil
             homeDosing = nil
             insulinSettings = nil
             schedules = nil
@@ -164,7 +182,7 @@ struct MedataApp: App {
                             database: storage.database, log: eventLog, presets: Presets(), dose: dose, schedules: schedules, now: Self.now,
                             product: { InsulinSettingsStore().read().product(for: $0) }
                         ),
-                        deletion: deletion, export: export, capture: capture
+                        deletion: deletion, export: export, capture: capture, meals: meals
                     )
                         .environment(Self.router)
                         .environment(prefill)

@@ -406,11 +406,11 @@ references:
 
 ## Review, meal detail and settings
 
-- [ ] 18. Meal review page <!-- id:b4jmfgi -->
+- [x] 18. Meal review page <!-- id:b4jmfgi -->
   - Blocked-by: b4jmfgf (Capture page)
   - Stream: 1
   - Requirements: [5.2](requirements.md#5.2), [6.5](requirements.md#6.5), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [9.6](requirements.md#9.6), [9.7](requirements.md#9.7), [9.8](requirements.md#9.8), [9.9](requirements.md#9.9), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.13](requirements.md#10.13), [10.14](requirements.md#10.14)
-  - [ ] 18.1. Write tests for the review page <!-- id:b4jmfgj -->
+  - [x] 18.1. Write tests for the review page <!-- id:b4jmfgj -->
     - Formatter tests: grams and cm³ to the nearest whole number, servings to the nearest half unit (`≈ 2 potatoes · 180 g`), grams alone with no serving; `QuickAddName.make` joins the first two names with ` + `, adds ` +N`, and cuts each name at its first comma.
     - UI tests on the stub build: record unchanged in 2 interactions from the shutter tap, step one food and record in 3, set the portion and record in 5.
     - `Record N g` follows the total and is `Record` alone with no total; with no total the total, the pill and the mass line are absent; the mass line adds ` · N g fat` with a fat total.
@@ -423,7 +423,7 @@ references:
     - Blocked-by: b4jmfgf (Capture page)
     - Stream: 1
     - Requirements: [5.2](requirements.md#5.2), [6.5](requirements.md#6.5), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [9.6](requirements.md#9.6), [9.7](requirements.md#9.7), [9.8](requirements.md#9.8), [9.9](requirements.md#9.9), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.13](requirements.md#10.13), [10.14](requirements.md#10.14)
-  - [ ] 18.2. Implement `MealReviewPage` and the shared meal elements <!-- id:b4jmfgk -->
+  - [x] 18.2. Implement `MealReviewPage` and the shared meal elements <!-- id:b4jmfgk -->
     - `Shared/Components/`: `TotalBlock` (total, markers, dosing's `DosePill`, mass line; nothing for an absent total), `CorrectedMarker`, `ModelTag`, `OutlinedPhoto` (`Canvas`, stroked paths, badges, tap resolved from the mask), `FoodRow` (number, name, amount, carbohydrate, `Stepper`, `NumberField` for grams), `SignalRow` with the copy of `meal-review.md`. Rounding lives only in `Shared/Formatters`.
     - `Pages/Capture/MealReview/MealReviewPage`: a `List` of those elements with `SaveButton`; signals and food rows come after `SaveButton` in scroll order.
     - The tier is passed to `DosePill` and used nowhere else; the page looks the same at every tier.
@@ -434,11 +434,11 @@ references:
     - Stream: 1
     - Requirements: [5.2](requirements.md#5.2), [6.5](requirements.md#6.5), [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [9.6](requirements.md#9.6), [9.7](requirements.md#9.7), [9.8](requirements.md#9.8), [9.9](requirements.md#9.9), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.13](requirements.md#10.13), [10.14](requirements.md#10.14)
 
-- [ ] 19. Change-food sheet and `Add a food` <!-- id:b4jmfgl -->
+- [x] 19. Change-food sheet and `Add a food` <!-- id:b4jmfgl -->
   - Blocked-by: b4jmfgi (Meal review page)
   - Stream: 1
   - Requirements: [9.8](requirements.md#9.8), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7), [10.10](requirements.md#10.10), [10.11](requirements.md#10.11), [10.12](requirements.md#10.12)
-  - [ ] 19.1. Write tests for `Shortlist` and the change-food sheet <!-- id:b4jmfgm -->
+  - [x] 19.1. Write tests for `Shortlist` and the change-food sheet <!-- id:b4jmfgm -->
     - `Shortlist.make`: foods the user chose for the same estimated food in recorded meals first, most recent first, then the row's other foods in rank order; repeats, the row's current food and foods of the other kind dropped; five at most; `Recent` when every entry is of the first kind, otherwise `Suggested`; an empty shortlist has no section; an `Unknown food` row lists both kinds.
     - UI tests: change one food from the shortlist and record in 4 interactions; the sheet lists the shortlist, `All foods` with search, `Not in the database`, `Remove`.
     - The correction keeps the chosen food's shortlist position and heading, or that it came from `All foods`.
@@ -449,7 +449,7 @@ references:
     - Blocked-by: b4jmfgi (Meal review page)
     - Stream: 1
     - Requirements: [9.8](requirements.md#9.8), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7), [10.10](requirements.md#10.10), [10.11](requirements.md#10.11), [10.12](requirements.md#10.12)
-  - [ ] 19.2. Implement `Meal/Shortlist` and `Pages/ChangeFood/ChangeFoodSheet` <!-- id:b4jmfgn -->
+  - [x] 19.2. Implement `Meal/Shortlist` and `Pages/ChangeFood/ChangeFoodSheet` <!-- id:b4jmfgn -->
     - `Shortlist.make(for:db:)` reads `food` corrections of recorded meals through `MealStore`.
     - `ChangeFoodSheet` presented with `.pageSheet`, also serving `Add a food`; choosing a shortlist entry closes the sheet.
     - The food search is reusable: training's weighed-mass page presents it.
@@ -457,11 +457,11 @@ references:
     - Stream: 1
     - Requirements: [9.8](requirements.md#9.8), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7), [10.10](requirements.md#10.10), [10.11](requirements.md#10.11), [10.12](requirements.md#10.12)
 
-- [ ] 20. Meal detail page <!-- id:b4jmfgo -->
+- [x] 20. Meal detail page <!-- id:b4jmfgo -->
   - Blocked-by: b4jmfgl (Change-food sheet and `Add a food`)
   - Stream: 1
   - Requirements: [7.5](requirements.md#7.5), [7.6](requirements.md#7.6), [8.4](requirements.md#8.4), [8.7](requirements.md#8.7), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5)
-  - [ ] 20.1. Write UI tests for meal detail <!-- id:b4jmfgp -->
+  - [x] 20.1. Write UI tests for meal detail <!-- id:b4jmfgp -->
     - Each correction (change of food, remove and restore, stepper, gram editor, `Add a food`, `Portion eaten`) is written as it is made and changes the Records row without a reload; remove then restore returns the total.
     - The page shows `estimated N g` only while the estimated total exists and differs; the capture line reads `1-VIEW · depth · 25 Aug 2026, 14:32`, with no method where the meal has none; added foods follow the estimated rows.
     - The Records row and the Graph day-list row show `corrected` and the model tag exactly as the page does.
@@ -472,7 +472,7 @@ references:
     - Blocked-by: b4jmfgl (Change-food sheet and `Add a food`)
     - Stream: 1
     - Requirements: [7.5](requirements.md#7.5), [7.6](requirements.md#7.6), [8.4](requirements.md#8.4), [8.7](requirements.md#8.7), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5)
-  - [ ] 20.2. Implement `Pages/MealDetail/MealDetailPage` <!-- id:b4jmfgq -->
+  - [x] 20.2. Implement `Pages/MealDetail/MealDetailPage` <!-- id:b4jmfgq -->
     - The review's shared elements over `MealStore.observe`, with a `MealEditor` that writes through `MealStore.append`; the suggested dose is dosing's pill for a recorded meal.
     - The menu holds `Portion eaten`, `Delete` (`RecordDeletion.delete`, then pop) and the `Weighed mass` slot.
     - The Records row and the Graph day list push this page in place of Records' placeholder, and their value lines take the markers from the event's `detail` keys.
@@ -480,11 +480,11 @@ references:
     - Stream: 1
     - Requirements: [7.5](requirements.md#7.5), [7.6](requirements.md#7.6), [8.4](requirements.md#8.4), [8.7](requirements.md#8.7), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5)
 
-- [ ] 21. Capture settings and developer switches <!-- id:b4jmfgr -->
+- [x] 21. Capture settings and developer switches <!-- id:b4jmfgr -->
   - Blocked-by: b4jmfgf (Capture page)
   - Stream: 1
   - Requirements: [1.1](requirements.md#1.1), [4.18](requirements.md#4.18), [4.19](requirements.md#4.19), [13.1](requirements.md#13.1), [13.9](requirements.md#13.9), [13.11](requirements.md#13.11), [13.12](requirements.md#13.12)
-  - [ ] 21.1. Write UI tests for Settings › Capture and the developer switches <!-- id:b4jmfgs -->
+  - [x] 21.1. Write UI tests for Settings › Capture and the developer switches <!-- id:b4jmfgs -->
     - The path set in Settings shows on the capture surface and survives a relaunch.
     - `Estimate order` lists the build's methods in the order in effect; a method dragged to the top is the chosen method of the next stub capture and the meal records that the user set the order; `Reset` removes `estimateOrder` and restores the default.
     - Model test: the stored order holds method names only and is read at the shutter tap into `CaptureSettings`, so a change applies from the next capture.
@@ -492,7 +492,7 @@ references:
     - Blocked-by: b4jmfgf (Capture page)
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [4.18](requirements.md#4.18), [4.19](requirements.md#4.19), [13.1](requirements.md#13.1), [13.9](requirements.md#13.9), [13.11](requirements.md#13.11), [13.12](requirements.md#13.12)
-  - [ ] 21.2. Implement `Pages/Settings/Capture` and the two developer rows <!-- id:b4jmfgt -->
+  - [x] 21.2. Implement `Pages/Settings/Capture` and the two developer rows <!-- id:b4jmfgt -->
     - A `Picker` bound to `capturePath`; `Estimate order` as a `List` with `.onMove` and an always-active edit mode, writing the whole list on a move; a `Reset` button.
     - `obliqueTiltUnlocked` and `depthSensorOff` in the Developer slot; `CapturePage` passes `DeveloperMode.isOn && obliqueTiltUnlocked` to the gate.
     - Blocked-by: b4jmfgs (Write UI tests for Settings › Capture and the developer switches)

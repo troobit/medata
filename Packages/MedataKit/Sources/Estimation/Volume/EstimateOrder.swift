@@ -53,6 +53,17 @@ extension EstimateOrder {
         }
         return PathOrder(entries: names.map(OrderEntry.method), bounds: shipped?.bounds ?? [:], setByUser: true)
     }
+
+    /// The build's `methods` as Settings › Capture lists them (13.12): in the order a capture on
+    /// `path` uses, with blends and remote entries left out, then each method that order lacks.
+    public func methods(for path: CapturePath, userOrder: [MethodName]?, methods: [MethodName]) -> [MethodName] {
+        var names: [MethodName] = []
+        for case .method(let name) in order(for: path, userOrder: userOrder, methods: methods).entries
+        where methods.contains(name) && !names.contains(name) {
+            names.append(name)
+        }
+        return names + methods.filter { !names.contains($0) }
+    }
 }
 
 /// One path's order: its entries, first to last, and the measured bound of each entry that has one

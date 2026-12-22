@@ -41,9 +41,33 @@ extension RecordRow where Value == Text {
     init(symbol: RecordSymbol, line: EventText.ValueLine, time: String) {
         self.init(symbol: symbol, note: line.note, time: time) { Text(line.value) }
     }
+}
 
+extension RecordRow where Value == EventValue {
     init(_ event: Event) {
-        self.init(symbol: RecordSymbol(event), line: EventText.valueLine(event), time: EventText.dateTime(event.time))
+        self.init(symbol: RecordSymbol(event), note: EventText.valueLine(event).note, time: EventText.dateTime(event.time)) {
+            EventValue(event: event)
+        }
+    }
+}
+
+/// An event's value line; a meal's is followed by its markers, read from the event's `detail` keys
+/// `corrected` and `tag`, which meal detail's total also shows (estimation 11.5).
+struct EventValue: View {
+    let event: Event
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+            Text(EventText.valueLine(event).value)
+            if event.type == .meal {
+                MealMarkers(corrected: event.detail["corrected"] == .bool(true), tag: tag)
+            }
+        }
+    }
+
+    private var tag: String? {
+        guard case .string(let tag) = event.detail["tag"] else { return nil }
+        return tag
     }
 }
 

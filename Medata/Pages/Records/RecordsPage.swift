@@ -14,6 +14,8 @@ struct RecordsPage: View {
 
     /// What the editor writes through (8.1).
     let services: EntryServices
+    /// What meal detail reads and writes through.
+    let mealServices: MealServices?
 
     @Environment(AppRouter.self) private var router
     /// The target range a glucose row's status colour is worked out against.
@@ -27,8 +29,9 @@ struct RecordsPage: View {
     /// The deletion waiting for its confirmation, with the count the confirmation names.
     @State private var confirming: (scope: DeletionScope, count: Int)?
 
-    init(services: EntryServices, deletion: RecordDeletion) {
+    init(services: EntryServices, deletion: RecordDeletion, mealServices: MealServices?) {
         self.services = services
+        self.mealServices = mealServices
         _model = State(initialValue: RecordsModel(database: services.database, log: services.log, deletion: deletion))
     }
 
@@ -44,7 +47,7 @@ struct RecordsPage: View {
                             .accessibilityIdentifier("RecordsDeleting")
                     }
                 }
-                .navigationDestination(for: UUID.self) { MealDetailPage(meal: $0) }
+                .navigationDestination(for: UUID.self) { MealDetailPage(meal: $0, meals: mealServices) }
         }
         .pageSheet(Self.editorSheet, isPresented: $showsEditor) { editor }
         .pageSheet(DeleteByDatePage.sheetName, isPresented: $showsDeleteByDate) {

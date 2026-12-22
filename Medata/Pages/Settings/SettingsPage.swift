@@ -1,3 +1,4 @@
+import Estimation
 import MedataKit
 import Platform
 import SwiftUI
@@ -11,13 +12,15 @@ struct SettingsPage: View {
     let export: ExportArchive
     /// The bundled food database's licence records, for About.
     let foodDatabaseLicences: [LicenceRecord]
+    /// The build's estimate order, which Settings › Capture lists.
+    let estimateOrder: EstimateOrder
 
     var body: some View {
         NavigationStack(path: $path) {
             List(Row.shown(developerMode: developerMode.isOn), id: \.self, rowContent: row)
                 .accessibilityIdentifier("SettingsPage")
                 .navigationTitle("Settings")
-                .navigationDestination(for: Row.self) { $0.page(foodDatabaseLicences: foodDatabaseLicences) }
+                .navigationDestination(for: Row.self) { $0.page(foodDatabaseLicences: foodDatabaseLicences, estimateOrder: estimateOrder) }
         }
     }
 
@@ -64,10 +67,10 @@ struct SettingsPage: View {
         }
 
         @ViewBuilder
-        func page(foodDatabaseLicences: [LicenceRecord]) -> some View {
+        func page(foodDatabaseLicences: [LicenceRecord], estimateOrder: EstimateOrder) -> some View {
             switch self {
             case .glucose: GlucoseSettingsPage()
-            case .capture: CaptureSettingsPage()
+            case .capture: CaptureSettingsPage(order: estimateOrder)
             case .insulin: InsulinSettingsPage()
             case .remoteEstimation: RemoteEstimationSettingsPage()
             case .export: EmptyView()

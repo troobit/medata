@@ -11,8 +11,17 @@ struct CaptureServices {
     /// Why there is no estimator, in at most three words.
     let failure: String?
     let observers: AttemptObservers
+    /// The bundled food database, decoded once; nil where it failed its load checks. Meal detail and
+    /// the meal store fold corrections with it.
+    let foodDatabase: FoodDatabase?
+    /// The build's `estimate-order.json`, or the default order; Settings › Capture lists its methods.
+    let order: EstimateOrder
+    /// What `Oblique tilt unlocked` and `Depth sensor off` count only while on (13.9, 13.11).
+    let developerMode: DeveloperMode
     /// The food database's licence records, for About (platform 8.2).
-    let foodDatabaseLicences: [LicenceRecord]
+    var foodDatabaseLicences: [LicenceRecord] {
+        foodDatabase?.licence ?? []
+    }
     /// The camera, made each time the page opens.
     let makeSource: @MainActor () -> any FrameSource
     #if DEBUG
@@ -30,15 +39,15 @@ struct CaptureServices {
         let database = read("FoodDatabase")
         var estimator: Estimator?
         var failure: String?
-        var licences: [LicenceRecord] = []
+        var foods: FoodDatabase?
         if let database {
             do {
                 if let models {
                     let made = try Estimator(models: models, foodDatabase: database, order: order, log: log)
                     estimator = made
-                    licences = made.foodDatabase.licence
+                    foods = made.foodDatabase
                 } else {
-                    licences = try FoodDatabase.load(database).licence
+                    foods = try FoodDatabase.load(database)
                     failure = "no models"
                 }
             } catch {
@@ -51,8 +60,8 @@ struct CaptureServices {
             log.error("estimator.unavailable", .code(failure.replacingOccurrences(of: " ", with: "_")))
         }
         var services = CaptureServices(
-            estimator: estimator, failure: failure, observers: AttemptObservers([], log: log), foodDatabaseLicences: licences,
-            makeSource: { Self.makeSource(developerMode: developerMode) }
+            estimator: estimator, failure: failure, observers: AttemptObservers([], log: log), foodDatabase: foods, order: order,
+            developerMode: developerMode, makeSource: { Self.makeSource(developerMode: developerMode) }
         )
         #if DEBUG
         services.scripted = ScriptedEstimates.fromEnvironment()
@@ -63,7 +72,7 @@ struct CaptureServices {
     /// The AR camera on a phone; on the simulator under `MODEL_STUB`, the fixed frame.
     private static func makeSource(developerMode: DeveloperMode) -> any FrameSource {
         #if MODEL_STUB && targetEnvironment(simulator)
-        FixedFrameSource.fromEnvironment()
+        FixedFrameSource.fromEnvironment(depthSensorOff: developerMode.isOn && UserDefaults.standard.bool(forKey: CaptureModel.depthSensorOffKey))
         #else
         CaptureSession(segmenter: AppModels.provider?.segmenter, developerMode: developerMode)
         #endif
@@ -75,6 +84,11 @@ struct CaptureServices {
 @MainActor @Observable final class CaptureModel {
     /// Where the path is kept between launches (1.1); Settings › Capture binds the same key.
     static let pathKey = "capturePath"
+    /// The user's estimate order, a list of method names, absent until they rearrange it (13.12).
+    static let orderKey = "estimateOrder"
+    /// The developer switches (13.9, 13.11).
+    static let obliqueTiltKey = "obliqueTiltUnlocked"
+    static let depthSensorOffKey = "depthSensorOff"
 
     private(set) var flow: CaptureFlow
     /// The newest live readings; nil while the camera is not running.
@@ -119,7 +133,7 @@ struct CaptureServices {
 
     /// The one status the live camera shows (1.6).
     var status: CaptureStatus? {
-        flow.status(readings ?? Self.noReadings(source), chip: chip)
+        flow.status(readings ?? noReadings, chip: chip)
     }
 
     /// Whether the gate lets the shutter fire now (2.1). The shutter still takes a tap while it fails,
@@ -175,15 +189,18 @@ struct CaptureServices {
     private func received(_ new: LiveReadings) {
         guard source.isRunning else { return }
         if readings?.tracking == .normal, new.tracking == .lost { send(.trackingLost) }
+        var new = new
+        new.obliqueTiltUnlocked = obliqueTiltUnlocked
         readings = new
     }
 
     // MARK: Controls
 
     func shutterTapped() {
-        var current = readings ?? Self.noReadings(source)
+        var current = readings ?? noReadings
         current.at = .now
-        send(.shutterTapped(current, attempt: UUID(), userOrder: nil))
+        current.obliqueTiltUnlocked = obliqueTiltUnlocked
+        send(.shutterTapped(current, attempt: UUID(), userOrder: userOrder))
     }
 
     func choosePath(_ path: CapturePath) {
@@ -242,12 +259,12 @@ struct CaptureServices {
         #if DEBUG
         if let scripted = services.scripted {
             estimate = Task {
-                let outcome = await scripted.next()
+                let next = await scripted.next()
                 guard !Task.isCancelled else { return }
-                if let outcome {
-                    finished(outcome, record: nil, attempt: attempt)
-                } else {
-                    run(input)
+                switch next {
+                case .outcome(let outcome): finished(outcome, record: nil, attempt: attempt)
+                case .reshaped(let meal): run(input) { meal.reshape($0, database: $1) }
+                case nil: run(input)
                 }
             }
             return
@@ -256,8 +273,9 @@ struct CaptureServices {
         run(input)
     }
 
-    /// Runs the estimator off the main actor (14.1); each stage's start is handed back here.
-    private func run(_ input: CaptureInput) {
+    /// Runs the estimator off the main actor (14.1); each stage's start is handed back here. A Debug
+    /// build's UI tests can have the outcome reshaped before it is shown.
+    private func run(_ input: CaptureInput, reshape: (@Sendable (EstimateOutcome, FoodDatabase) -> EstimateOutcome)? = nil) {
         let attempt = input.attempt
         guard let estimator = services.estimator else {
             logFailed(services.failure)
@@ -269,7 +287,8 @@ struct CaptureServices {
             let record = await estimator.run(input) { stage in
                 Task { @MainActor in self?.send(.stageStarted(stage, attempt: attempt)) }
             }
-            await self?.finished(record.outcome, record: record, attempt: attempt)
+            let outcome = reshape?(record.outcome, estimator.foodDatabase) ?? record.outcome
+            await self?.finished(outcome, record: record, attempt: attempt)
         }
     }
 
@@ -303,10 +322,21 @@ struct CaptureServices {
     }
 
     /// What the gate sees before the camera's first readings: tracking not yet established.
-    private static func noReadings(_ source: any FrameSource) -> LiveReadings {
+    private var noReadings: LiveReadings {
         LiveReadings(
             tracking: .initialising, distance: nil, tilt: 0, foodSeenAt: nil, cardSeenAt: nil, at: .now, hasDepthSensor: source.hasDepthSensor,
-            obliqueTiltUnlocked: false
+            obliqueTiltUnlocked: obliqueTiltUnlocked
         )
+    }
+
+    /// `Oblique tilt unlocked`, which counts only while developer mode is on (13.9).
+    private var obliqueTiltUnlocked: Bool {
+        services.developerMode.isOn && defaults.bool(forKey: Self.obliqueTiltKey)
+    }
+
+    /// The user's estimate order, read at each shutter tap so a change applies from the next capture
+    /// (13.12); nil while they have not set one.
+    private var userOrder: [MethodName]? {
+        defaults.stringArray(forKey: Self.orderKey).map { $0.map { MethodName($0) } }
     }
 }

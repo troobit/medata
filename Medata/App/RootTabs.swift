@@ -18,6 +18,8 @@ struct RootTabs: View {
     let export: ExportArchive
     /// What the capture page estimates with.
     let capture: CaptureServices
+    /// What the review and meal detail read and write through; nil where the food database failed its load checks.
+    let meals: MealServices?
     @State private var selection: Selection = .tab(.home)
     /// The Settings pages open, kept here so Home can open one.
     @State private var settingsPath: [SettingsPage.Row] = []
@@ -46,17 +48,24 @@ struct RootTabs: View {
                 }
             }
             Tab("Graph", systemImage: "chart.xyaxis.line", value: Selection.tab(.graph)) {
-                GraphPage(services: entry, target: glucose.settings.target.lower...glucose.settings.target.upper)
+                GraphPage(services: entry, mealServices: meals, target: glucose.settings.target.lower...glucose.settings.target.upper)
             }
-            Tab("Records", systemImage: "list.bullet", value: Selection.tab(.records)) { RecordsPage(services: entry, deletion: deletion) }
-            Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage(path: $settingsPath, export: export, foodDatabaseLicences: capture.foodDatabaseLicences) }
+            Tab("Records", systemImage: "list.bullet", value: Selection.tab(.records)) { RecordsPage(services: entry, deletion: deletion, mealServices: meals) }
+            Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) {
+                SettingsPage(
+                    path: $settingsPath, export: export, foodDatabaseLicences: capture.foodDatabaseLicences, estimateOrder: capture.order
+                )
+            }
             Tab("Capture", systemImage: "camera", value: Selection.capture, role: .prominent) {
                 Color.clear.onAppear { router.open(.capture) }
             }
         }
         .fullScreenCover(isPresented: $showsCapture, onDismiss: { router.didDismiss(.capture) }) {
             NavigationStack {
-                CapturePage(services: capture)
+                CapturePage(services: capture, meals: meals) { [entry, router] meal in
+                    // Dosing opens the insulin sheet as the cover closes, where the meal suggests a dose (dosing 8.6).
+                    Task { await entry.offerBolus(for: meal, through: router) }
+                }
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
                             CloseButton()

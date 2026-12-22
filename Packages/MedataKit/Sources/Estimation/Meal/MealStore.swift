@@ -33,7 +33,7 @@ public struct MealStore: Sendable {
         var summary = EventDraft(id: event, type: .meal, time: draft.input.top.takenAt)
         summary.value = Self.summarise(state, into: &summary.detail)
         try eventLog.insert(summary, in: db)
-        try MealRows.insert(draft.estimate, event: event, db)
+        try MealRows.insert(draft.estimate, displayOrientation: draft.input.top.displayOrientation, event: event, db)
         for (sequence, correction) in draft.corrections.enumerated() {
             try MealRows.insert(correction, sequence: sequence, event: event, db)
         }
@@ -46,7 +46,7 @@ public struct MealStore: Sendable {
     /// Throws `MealStoreError.notFound` for a meal that is not stored; a throw writes nothing.
     public func append(_ correction: Correction, to meal: UUID) async throws {
         try await storage.database.write { db in
-            guard var recorded = try MealRows.meal(meal, db), var event = try eventLog.event(meal, in: db) else {
+            guard var event = try eventLog.event(meal, in: db), var recorded = try MealRows.meal(event, db) else {
                 throw MealStoreError.notFound
             }
             try MealRows.insert(correction, sequence: recorded.corrections.count, event: meal, db)
@@ -59,13 +59,20 @@ public struct MealStore: Sendable {
 
     /// The meal, or nil when it is not stored.
     public func meal(_ id: UUID) async throws -> RecordedMeal? {
-        try await storage.database.read { try MealRows.meal(id, $0) }
+        try await storage.database.read { try Self.meal(id, eventLog, $0) }
+    }
+
+    /// The list foods the user chose in `food` corrections of recorded meals for rows estimated as
+    /// `food`, most recent first and each once: the first part of the shortlist (10.4).
+    public func recentChoices(for food: EstimatedFood) async throws -> [String] {
+        try await storage.database.read { try MealRows.recentChoices(key: food.food, kind: food.kind, $0) }
     }
 
     /// The meal now and after every change to it, until the stream is dropped; nil while it is not
     /// stored (11.3). A read that fails is logged and ends the stream.
     public func observe(_ id: UUID) -> AsyncStream<RecordedMeal?> {
-        let observation = ValueObservation.tracking { try MealRows.meal(id, $0) }.removeDuplicates()
+        let eventLog = eventLog
+        let observation = ValueObservation.tracking { try Self.meal(id, eventLog, $0) }.removeDuplicates()
         let (database, log) = (storage.database, log)
         return AsyncStream { continuation in
             let task = Task {
@@ -81,6 +88,11 @@ public struct MealStore: Sendable {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    /// The meal with its event, or nil when it is not stored.
+    private static func meal(_ id: UUID, _ eventLog: EventLog, _ db: Database) throws -> RecordedMeal? {
+        try eventLog.event(id, in: db).flatMap { try MealRows.meal($0, db) }
     }
 
     /// Sets estimation's keys of the summary from the state and gives the event's value.

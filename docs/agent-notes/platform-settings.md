@@ -7,7 +7,7 @@ How `specs/platform/tasks.md` tasks 19–20 are built, and what is not obvious f
 - `SettingsPage.Row` is the one table of rows: its `CaseIterable` order is the order shown, `Row.shown(developerMode:)` drops Estimation log and Benchmark while developer mode is off, and `Row.page` maps each row to the page it pushes. `SettingsPage` has its own `NavigationStack`, whose path `RootTabs` keeps so that Home can open a page of it, and the `List` carries the accessibility identifier `SettingsPage`, so in UI tests the page is `app.collectionViews["SettingsPage"]`, not a static text. Each row carries `Row.identifier`, `SettingsRow.<case>` from the enum's raw value, so the UI tests find rows by identifier and adding a row means one enum case and one entry in the tests' lists.
 - `DeveloperMode` reaches the pages through the environment (`MedataApp` puts it on `RootTabs`). The list re-reads `isOn` on every render, so the developer rows come and go without a relaunch.
 - Export is `Pages/Settings/ExportRow.swift`, which carries its own identifier (`records-export.md`). `SettingsPage` takes the `ExportArchive` from `RootTabs`.
-- Glucose settings (`glucose-surfaces.md`) and Insulin settings (`dosing-insulin-settings.md`) are built. The pages owned by later specs (`Capture/CaptureSettingsPage`, `RemoteEstimation/RemoteEstimationSettingsPage`, `EstimationLog/EstimationLogPage`, `Benchmark/BenchmarkPage`) are empty: each shows its name with its type name as the accessibility identifier. Type names carry `Settings` where the bare name would clash with another page (`CapturePage`).
+- Glucose settings (`glucose-surfaces.md`), Insulin settings (`dosing-insulin-settings.md`) and Capture settings (`estimation-meal-pages.md`) are built. The pages owned by later tasks (`RemoteEstimation/RemoteEstimationSettingsPage`, `EstimationLog/EstimationLogPage`, `Benchmark/BenchmarkPage`) are empty: each shows its name with its type name as the accessibility identifier. Type names carry `Settings` where the bare name would clash with another page (`CapturePage`).
 
 ## Developer (`Developer/DeveloperPage.swift`)
 
@@ -15,7 +15,7 @@ How `specs/platform/tasks.md` tasks 19–20 are built, and what is not obvious f
 - Identifiers: the `List` is `DeveloperPage`, the switch `DeveloperModeSwitch`, the size `CollectedData`, the delete button `DeleteCollectedData`. About's `List` is `AboutPage`.
 - `Collected data` shows `collectedBytes()` formatted with `.byteCount(style: .file)` (`Zero KB` with no collectors). The value is read on appear and after a delete, not observed: collectors are not observable.
 - `Delete collected data` asks through a `.confirmationDialog` (the task and `components.md` name it). A throw is logged as `event=delete_collected_failed code=<domain>.<code>`, and the size is read again, so what a failed collector kept stays visible.
-- `developerSettings` is the empty slot for training's `TrainingRows` and estimation's developer switches.
+- `developerSettings` is the slot for the other specs' developer rows. It holds estimation's `Oblique tilt unlocked` and `Depth sensor off` while developer mode is on (`estimation-meal-pages.md`); training's `TrainingRows` join it.
 
 ## About (`About/AboutPage.swift`)
 

@@ -660,7 +660,7 @@ A change followed by its opposite gives the earlier state, because the fold stor
 
 `MealEditor` is the one `@Observable` model behind both pages. It holds a `MealState`. On the review `apply(_:)` appends a `Correction` to the draft at once, so a menu's picker changes the state in the same turn; on meal detail `append(_:)` calls `MealStore.append` first and updates its state when the write returns (10.1, 11.2).
 
-**Shortlist (10.3, 10.4).** `Shortlist.make(for row:, db:) -> (heading: Heading?, foods: [Food])` takes, first, the list foods the user chose in `food` corrections on recorded meals for rows with the same estimated food, most recent first, and then the row's other foods (3.8) in rank order; it drops repeats, the row's current food and foods of the other kind, and keeps five. The heading is `Recent` when every entry came from the first source, otherwise `Suggested`; an empty shortlist has no section. `All foods` lists the database's foods of the row's kind through `.searchable`. An `Unknown food` row lists both kinds.
+**Shortlist (10.3, 10.4).** `Shortlist.make(for row:, in state:, recent:) -> Shortlist` (a heading, nil when empty, and the foods) takes, first, `recent`: the list foods the user chose in `food` corrections on recorded meals for rows with the same estimated food, most recent first, as `MealStore.recentChoices(for:)` reads them; and then the row's other foods (3.8) in rank order; it drops repeats, the row's current food and foods of the other kind, and keeps five. The heading is `Recent` when every entry came from the first source, otherwise `Suggested`; an empty shortlist has no section. `All foods` lists the database's foods of the row's kind through `.searchable`. An `Unknown food` row lists both kinds.
 
 ### Meal review and meal detail
 
@@ -694,7 +694,7 @@ Before step 1 nothing about the estimate is on disk (8.5). A meal is deleted onl
 public struct MealStore: Sendable {
     public func insert(_ draft: MealDraft, event: UUID, _ db: Database) throws
     public func append(_ correction: Correction, to meal: UUID) async throws     // one transaction; also updates the event's summary
-    public func meal(_ id: UUID) async throws -> RecordedMeal?                   // estimate, corrections, remote record
+    public func meal(_ id: UUID) async throws -> RecordedMeal?                   // event, estimate, corrections, remote record, display orientation
     public func observe(_ id: UUID) -> AsyncStream<RecordedMeal?>
 }
 ```
@@ -768,7 +768,7 @@ The `Estimation` schema function creates these. Every table's `event` column ref
 
 | Table | Columns |
 | --- | --- |
-| `meal` | `event` (key; also the attempt's identity), `path`, `chosen_method`, `estimate_order` (JSON: the path's entries as read, with any blend's weights and whether the user set it), `carbohydrate`, `plate_mass`, `fat` (totals as estimated), `confidence`, `tier`, `segmentation_factor`, `geometry_factor`, `tilt_deviation_top`, `tilt_deviation_oblique`, `tier_bound`, `surface_kind`, `surface_source`, `surface_residual`, `depth_coverage`, `depth_scale_factor`, `own_scale`, `own_scale_reliability`, `stereo_points`, `degraded`, `unsupported_liquid`, `stub`, `food_list_version`, `food_database_edition`, `build_stamp`, `segmenter_input_side`, `photo_width`, `photo_height` |
+| `meal` | `event` (key; also the attempt's identity), `path`, `chosen_method`, `estimate_order` (JSON: the path's entries as read, with any blend's weights and whether the user set it), `carbohydrate`, `plate_mass`, `fat` (totals as estimated), `confidence`, `tier`, `segmentation_factor`, `geometry_factor`, `tilt_deviation_top`, `tilt_deviation_oblique`, `tier_bound`, `surface_kind`, `surface_source`, `surface_residual`, `depth_coverage`, `depth_scale_factor`, `own_scale`, `own_scale_reliability`, `stereo_points`, `degraded`, `unsupported_liquid`, `stub`, `food_list_version`, `food_database_edition`, `build_stamp`, `segmenter_input_side`, `photo_width`, `photo_height`, `display_orientation` (how the top-down photo is turned to be drawn upright) |
 | `meal_model` | `event`, `role` (`segmenter`, `reconstruction`, `depth_completion`), `source`, `version` |
 | `meal_factor` | `event`, `name`, `value`: one row per named confidence factor |
 | `meal_food` | `event`, `number`, `origin` (`device` or `remote`), `food` (list key or `NULL`), `name`, `kind`, `volume` (measured, chosen method), `mass`, `carbohydrate`, `protein`, `fat`, `fibre`, `energy`, `density`, `composition` (JSON: the density and per-100 g values used, each with its source), `note` |

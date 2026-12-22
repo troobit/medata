@@ -13,7 +13,8 @@ public enum EstimationSchema {
         "meal", "meal_model", "meal_factor", "meal_food", "meal_food_method", "meal_food_other", "meal_correction", "meal_remote",
     ]
 
-    /// - `meal`: the meal as estimated, one row (8.2).
+    /// - `meal`: the meal as estimated, one row (8.2), with how its top-down photo is turned to be
+    ///   drawn upright (`display_orientation`).
     /// - `meal_model`: each model's source and version (15.1).
     /// - `meal_factor`: each named confidence factor (6.2).
     /// - `meal_food`: each food as estimated, with the density and composition used.
@@ -54,7 +55,8 @@ public enum EstimationSchema {
                 build_stamp            TEXT    NOT NULL,
                 segmenter_input_side   INTEGER,
                 photo_width            INTEGER NOT NULL,
-                photo_height           INTEGER NOT NULL
+                photo_height           INTEGER NOT NULL,
+                display_orientation    TEXT    NOT NULL
             );
 
             CREATE TABLE meal_model (

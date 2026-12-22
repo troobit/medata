@@ -13,10 +13,13 @@ struct GraphPage: View {
     /// Whether the Day range lists the day's records below the chart. Off at every launch.
     @State private var showsRecords = false
     private let target: ClosedRange<Double>?
+    /// What meal detail reads and writes through.
+    private let mealServices: MealServices?
 
     /// `target` is glucose's target range (11.7); the band follows a change of it (glucose 9.2).
-    init(services: EntryServices, target: ClosedRange<Double>? = nil) {
+    init(services: EntryServices, mealServices: MealServices?, target: ClosedRange<Double>? = nil) {
         self.target = target
+        self.mealServices = mealServices
         _model = State(initialValue: GraphModel(database: services.database, log: services.log, target: target))
     }
 
@@ -44,7 +47,7 @@ struct GraphPage: View {
             .navigationTitle("Graph")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
-            .navigationDestination(for: UUID.self) { MealDetailPage(meal: $0) }
+            .navigationDestination(for: UUID.self) { MealDetailPage(meal: $0, meals: mealServices) }
         }
         .pageSheet(GraphOptionsPage.sheetName, isPresented: $showsOptions) {
             NavigationStack {

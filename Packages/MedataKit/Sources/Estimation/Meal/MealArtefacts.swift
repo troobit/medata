@@ -20,6 +20,7 @@ public struct MealArtefact: Sendable {
 
 public enum MealArtefactError: Error {
     case unencodable
+    case unreadable
 }
 
 extension MealDraft {
@@ -86,5 +87,23 @@ extension FoodMask {
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else { throw MealArtefactError.unencodable }
         return data as Data
+    }
+
+    /// A mask read back from the file `png()` makes, its pixels' bytes taken as they are stored. One
+    /// of its pixels covers `photoWidth ÷` its width photo pixels.
+    public init(png: Data, photoWidth: Int) throws {
+        guard let source = CGImageSourceCreateWithData(png as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
+              image.bitsPerPixel == 8, image.width > 0,
+              let bytes = image.dataProvider?.data as Data?
+        else { throw MealArtefactError.unreadable }
+        let (width, height, stride) = (image.width, image.height, image.bytesPerRow)
+        guard bytes.count >= stride * (height - 1) + width else { throw MealArtefactError.unreadable }
+        var classes: [UInt8] = []
+        classes.reserveCapacity(width * height)
+        for row in 0..<height {
+            classes += bytes[bytes.startIndex + row * stride ..< bytes.startIndex + row * stride + width]
+        }
+        self.init(size: PixelSize(width: width, height: height), scale: Double(photoWidth) / Double(width), classes: classes)
     }
 }

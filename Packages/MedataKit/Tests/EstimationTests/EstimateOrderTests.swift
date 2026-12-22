@@ -80,6 +80,23 @@ struct EstimateOrderTests {
         #expect(twoView.bounds.isEmpty && twoView.setByUser)
     }
 
+    @Test func settingsListsTheMethodsInTheOrderInEffectThenThoseItLacks() throws {
+        let order = try JSONDecoder().decode(EstimateOrder.self, from: Self.example)
+        let methods = EstimateOrder.tableMethods
+        #expect(order.methods(for: .oneView, userOrder: nil, methods: methods) == [.depth, .fused, .scaled, .card, .stereo, .own])
+        #expect(order.methods(for: .twoView, userOrder: nil, methods: methods) == methods)
+        let user: [MethodName] = [.own, .card]
+        #expect(order.methods(for: .oneView, userOrder: user, methods: methods) == [.own, .card, .depth, .fused, .scaled, .stereo])
+        #expect(order.methods(for: .twoView, userOrder: user, methods: methods) == [.own, .card, .depth, .fused, .scaled, .stereo])
+        #expect(order.methods(for: .oneView, userOrder: [MethodName("gone"), .stereo], methods: methods).first == .stereo)
+    }
+
+    /// Settings lists only the methods the build carries: the default order's others are left out.
+    @Test func settingsListsOnlyTheMethodsTheBuildCarries() {
+        #expect(EstimateOrder.default.methods(for: .oneView, userOrder: nil, methods: [.depth, .fused, .scaled, .own]) == [.depth, .fused, .scaled, .own])
+        #expect(EstimateOrder.default.methods(for: .twoView, userOrder: [.own, .card], methods: [.depth, .own]) == [.own, .depth])
+    }
+
     @Test func theChosenEntryIsTheFirstMethodOrBlendThatMayBeChosen() {
         let order = PathOrder(
             entries: [.remote(modelIdentifier: "m", way: .whole), .method(.own), Self.blend, .method(.depth)], bounds: [:], setByUser: false

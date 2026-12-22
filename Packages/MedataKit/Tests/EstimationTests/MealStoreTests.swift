@@ -19,7 +19,16 @@ struct MealStoreTests {
         #expect(meal.estimate == MealDrafts.stored(draft.estimate))
         #expect(meal.corrections == draft.corrections)
         #expect(meal.remote == draft.remote)
+        #expect(meal.displayOrientation == draft.input.top.displayOrientation && meal.event.id == draft.id)
+        #expect(meal.event.time == draft.input.top.takenAt)
         #expect(try await meals.store.meal(UUID()) == nil)
+    }
+
+    @Test func aMaskFileReadsBackWithItsClassesAndThePhotosScale() throws {
+        let mask = Scores.mask(width: 7, height: 5) { x, y in x < 3 ? Scores.rice : y < 2 ? FoodList.unknownFood : Scores.background }
+        let read = try FoodMask(png: try mask.png(), photoWidth: 28)
+        #expect(read.size == mask.size && read.classes == mask.classes && read.scale == 4)
+        #expect(throws: MealArtefactError.unreadable) { try FoodMask(png: Data([1, 2, 3]), photoWidth: 28) }
     }
 
     @Test func aMealWithNoCorrectionsAndNoRemoteRecordReadsBackSo() async throws {

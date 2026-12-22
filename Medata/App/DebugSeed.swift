@@ -97,6 +97,17 @@ enum DebugSeed {
         }
     }
 
+    /// Makes every insert into `tables` throw, for the UI tests of a failed write: `meal` for `Record`
+    /// (estimation 9.5), `meal_correction` for a correction made in meal detail (10.1). The trigger
+    /// lives on the writer's connection and is in no file.
+    static func refuseWrites(_ storage: Storage, tables: [String]) {
+        try? storage.database.writeWithoutTransaction { db in
+            for table in tables {
+                try db.execute(sql: "CREATE TEMP TRIGGER refuse_insert_\(table) BEFORE INSERT ON \(table) BEGIN SELECT RAISE(ABORT, 'refused'); END")
+            }
+        }
+    }
+
     /// Makes every deletion of a record throw, for the UI test of a failed delete (records 10.11).
     /// The trigger lives on the writer's connection and is in no file.
     static func refuseDeletes(_ storage: Storage) {

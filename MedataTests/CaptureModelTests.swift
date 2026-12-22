@@ -111,6 +111,40 @@ final class CaptureModelTests {
         try await until { if case .review = model.flow.state { true } else { false } }
     }
 
+    /// The order Settings › Capture stores is method names only, read at each shutter tap, so a change
+    /// applies from the next capture (4.19, 13.12).
+    @Test func theUsersOrderIsReadAtTheShutterTapSoAChangeAppliesFromTheNextCapture() async throws {
+        let (model, _) = make()
+        await model.appeared()
+        let first = try await review(model)
+        #expect(first.input.settings.userOrder == nil && first.estimate.order?.setByUser == false)
+        #expect(first.estimate.chosen == .depth)
+
+        defaults.set(["own", "depth"], forKey: CaptureModel.orderKey)
+        model.send(.retake)
+        let second = try await review(model)
+        #expect(second.input.settings.userOrder == [.own, .depth])
+        #expect(second.estimate.order?.setByUser == true)
+        #expect(second.estimate.order.map { Array($0.entries.prefix(2)) } == [.method(.own), .method(.depth)])
+        #expect(second.estimate.chosen == .own)
+
+        defaults.removeObject(forKey: CaptureModel.orderKey)
+        model.send(.retake)
+        #expect(try await review(model).estimate.chosen == .depth)
+    }
+
+    /// `Oblique tilt unlocked` reaches the gate and the capture only while developer mode is on (13.9).
+    @Test func obliqueTiltUnlockedCountsOnlyWhileDeveloperModeIsOn() async throws {
+        defaults.set(true, forKey: CaptureModel.obliqueTiltKey)
+        let (model, _) = make()
+        await model.appeared()
+        #expect(try await review(model).input.settings.obliqueTiltUnlocked == false)
+
+        DeveloperMode(defaults: defaults).isOn = true
+        model.send(.retake)
+        #expect(try await review(model).input.settings.obliqueTiltUnlocked == true)
+    }
+
     @Test func closingDuringAnEstimateLeavesTheLiveCamera() async throws {
         let (model, _) = make()
         await model.appeared()
@@ -203,6 +237,15 @@ final class CaptureModelTests {
         let services = CaptureServices.load(models: models, developerMode: DeveloperMode(defaults: defaults), log: log)
         let source = FixedFrameSource(options: options)
         return (CaptureModel(services: services, source: source, defaults: defaults, log: log), source)
+    }
+
+    /// Waits for the shutter to be ready, taps it and gives the draft the review opens with.
+    private func review(_ model: CaptureModel) async throws -> MealDraft {
+        try await until { model.shutterReady }
+        model.shutterTapped()
+        try await until { if case .review = model.flow.state { true } else { false } }
+        guard case .review(let draft) = model.flow.state else { throw TimedOut() }
+        return draft
     }
 
     private static func holdsTop(_ model: CaptureModel) -> Bool {

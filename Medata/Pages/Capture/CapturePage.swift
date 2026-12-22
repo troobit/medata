@@ -9,13 +9,17 @@ import Tokens
 /// The model is made when the page first appears, so a view update does not make a camera.
 struct CapturePage: View {
     let services: CaptureServices
+    /// What the review records through; nil where the database is not open.
+    let meals: MealServices?
+    /// Given each meal's identifier once it is recorded (estimation 9.5, dosing 8.6).
+    let recorded: (UUID) -> Void
     @State private var model: CaptureModel?
 
     var body: some View {
         ZStack {
             Color.captureBackground.ignoresSafeArea()
             if let model {
-                CaptureScreen(model: model)
+                CaptureScreen(model: model, meals: meals, recorded: recorded)
             }
         }
         .accessibilityElement(children: .contain)
@@ -30,6 +34,8 @@ struct CapturePage: View {
 
 private struct CaptureScreen: View {
     let model: CaptureModel
+    let meals: MealServices?
+    let recorded: (UUID) -> Void
     @Environment(AppRouter.self) private var router
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
@@ -46,7 +52,14 @@ private struct CaptureScreen: View {
         .onChange(of: model.flow.holdsWork, initial: true) { router.setHoldsWork(model.flow.holdsWork, for: .capture) }
         .onChange(of: model.closings) { dismiss() }
         .sensoryFeedback(.warning, trigger: model.warnings)
-        .navigationDestination(isPresented: reviewShown) { MealReviewPage() }
+        .navigationDestination(isPresented: reviewShown) { review }
+    }
+
+    @ViewBuilder
+    private var review: some View {
+        if case .review(let draft) = model.flow.state, let meals {
+            MealReviewPage(draft: draft, meals: meals, send: model.send, recorded: recorded)
+        }
     }
 
     @ViewBuilder

@@ -61,7 +61,7 @@ final class CaptureSession: NSObject, FrameSource {
     func start() {
         let configuration = ARWorldTrackingConfiguration()
         configuration.planeDetection = [.horizontal]
-        let depthSensorOff = developerMode.isOn && defaults.bool(forKey: "depthSensorOff")
+        let depthSensorOff = developerMode.isOn && defaults.bool(forKey: CaptureModel.depthSensorOffKey)
         hasDepthSensor = ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) && !depthSensorOff
         if hasDepthSensor {
             configuration.frameSemantics.insert(.sceneDepth)

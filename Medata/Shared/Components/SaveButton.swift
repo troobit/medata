@@ -13,12 +13,16 @@ struct SaveButton: View {
 
     private let label: String
     private let write: () async throws -> Void
+    /// Closes the surface in place of the environment's `dismiss`, for a page whose own dismiss
+    /// would mean something else: going back from the meal review is `Retake`.
+    private let close: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @State private var action = SaveAction()
 
-    init(_ label: String, write: @escaping () async throws -> Void) {
+    init(_ label: String, close: (() -> Void)? = nil, write: @escaping () async throws -> Void) {
         self.label = label
+        self.close = close
         self.write = write
     }
 
@@ -29,7 +33,7 @@ struct SaveButton: View {
                     await action.run(write) {
                         UINotificationFeedbackGenerator().notificationOccurred(.success)
                     } dismiss: {
-                        dismiss()
+                        if let close { close() } else { dismiss() }
                     }
                 }
             }

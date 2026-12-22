@@ -2,17 +2,22 @@ import Foundation
 import GRDB
 import Records
 
-/// A meal as `MealStore` reads it back: the estimate as estimated, without its masks, which are the
-/// meal's files (8.3); the corrections in order; and the remote request's record.
+/// A meal as `MealStore` reads it back: its event, with the meal's time and row summary; the
+/// estimate as estimated, without its masks, which are the meal's files (8.3); the corrections in
+/// order; the remote request's record; and how the top-down photo is turned to be drawn upright.
 public struct RecordedMeal: Sendable, Equatable {
+    public var event: Event
     public var estimate: Estimate
     public var corrections: [Correction]
     public var remote: RemoteRecord?
+    public var displayOrientation: Orientation
 
-    public init(estimate: Estimate, corrections: [Correction], remote: RemoteRecord?) {
+    public init(event: Event, estimate: Estimate, corrections: [Correction], remote: RemoteRecord?, displayOrientation: Orientation) {
+        self.event = event
         self.estimate = estimate
         self.corrections = corrections
         self.remote = remote
+        self.displayOrientation = displayOrientation
     }
 }
 
@@ -28,7 +33,7 @@ public enum MealStoreError: Error, Equatable {
 enum MealRows {
     // MARK: Writing
 
-    static func insert(_ estimate: Estimate, event: UUID, _ db: Database) throws {
+    static func insert(_ estimate: Estimate, displayOrientation: Orientation, event: UUID, _ db: Database) throws {
         let id = event.uuidString
         try insert("meal", [
             ("event", id), ("path", estimate.path.rawValue), ("chosen_method", estimate.chosen?.rawValue),
@@ -45,6 +50,7 @@ enum MealRows {
             ("food_list_version", estimate.foodListVersion), ("food_database_edition", estimate.foodDatabaseEdition),
             ("build_stamp", estimate.buildStamp), ("segmenter_input_side", estimate.segmenterInputSide),
             ("photo_width", estimate.photoSize.width), ("photo_height", estimate.photoSize.height),
+            ("display_orientation", displayOrientation.rawValue),
         ], db)
         for model in estimate.models {
             try insert("meal_model", [
@@ -115,13 +121,17 @@ enum MealRows {
 
     // MARK: Reading
 
-    static func meal(_ event: UUID, _ db: Database) throws -> RecordedMeal? {
-        let id = event.uuidString
+    /// The meal of `event`, or nil when the event is not a meal.
+    static func meal(_ event: Event, _ db: Database) throws -> RecordedMeal? {
+        let id = event.id.uuidString
         guard let row = try Row.fetchOne(db, sql: "SELECT * FROM meal WHERE event = ?", arguments: [id]) else { return nil }
         let corrections = try Row.fetchAll(db, sql: "SELECT * FROM meal_correction WHERE event = ? ORDER BY sequence", arguments: [id])
             .map(correction)
         let remote = try Row.fetchOne(db, sql: "SELECT * FROM meal_remote WHERE event = ?", arguments: [id]).map(remote)
-        return RecordedMeal(estimate: try estimate(row, id, db), corrections: corrections, remote: remote)
+        return RecordedMeal(
+            event: event, estimate: try estimate(row, id, db), corrections: corrections, remote: remote,
+            displayOrientation: try value(row, "meal", "display_orientation")
+        )
     }
 
     private static func estimate(_ row: Row, _ id: String, _ db: Database) throws -> Estimate {
@@ -171,6 +181,23 @@ enum MealRows {
             segmentation: try factor("segmentation"), view: try factor("view"), scale: try factor("scale"), surface: try factor("surface"),
             occlusion: try factor("occlusion"), tilt: try factor("tilt")
         )
+    }
+
+    /// The keys of the list foods the user chose for rows estimated with `key` and `kind`, most recent
+    /// first and each once. A payload this build cannot read is passed over.
+    static func recentChoices(key: String?, kind: VolumeFood.Kind, _ db: Database) throws -> [String] {
+        let payloads = try String.fetchAll(db, sql: """
+            SELECT c.payload FROM meal_correction c JOIN meal_food f ON f.event = c.event AND f.number = c.row
+            WHERE c.kind = 'food' AND c.author = 'user' AND f.food IS ? AND f.kind = ?
+            ORDER BY c.at DESC, c.sequence DESC
+            """, arguments: [key, kind.rawValue])
+        var keys: [String] = []
+        for payload in payloads {
+            guard case .food(_, .listed(let chosen), _) = try? decode(Change.self, payload, "meal_correction.payload"),
+                  !keys.contains(chosen) else { continue }
+            keys.append(chosen)
+        }
+        return keys
     }
 
     private static func foods(_ id: String, _ db: Database) throws -> [EstimatedFood] {
@@ -257,7 +284,7 @@ extension Change {
     }
 
     /// The row it changes; nil for a change to the whole meal.
-    var row: Int? {
+    public var row: Int? {
         switch self {
         case .food(let row, _, _), .amount(let row, _), .remove(let row), .restore(let row), .keepEstimate(let row), .add(let row, _, _):
             row

@@ -37,8 +37,11 @@ public struct StandardVolume: VolumeMeasuring {
         self.clock = clock
     }
 
-    /// The methods the build carries, in the table's order (13.12).
-    public var methods: [MethodName] {
+    /// The methods the build carries, in the table's order: what Settings › Capture lists (13.12).
+    public static let carried: [MethodName] = MethodRow.table.map(\.name)
+
+    /// The methods this step works out, in its rows' order.
+    var methods: [MethodName] {
         rows.map(\.name)
     }
 
