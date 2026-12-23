@@ -3,16 +3,32 @@ import Navigation
 import Testing
 
 struct DestinationTests {
-    @Test(arguments: [
-        ("medata://capture", Destination.capture),
+    /// The six links of 6.7 and what each opens.
+    private static let links: [(String, Destination)] = [
+        ("medata://capture", .capture),
         ("medata://entry/carbohydrate", .entry(.intake)),
         ("medata://entry/insulin", .entry(.insulin)),
         ("medata://entry/glucose", .entry(.glucose)),
         ("medata://entry/activity", .entry(.activity)),
         ("medata://graph", .graph),
-    ])
+    ]
+
+    @Test(arguments: links)
     func linkParses(_ link: String, to destination: Destination) throws {
         #expect(Destination(url: try #require(URL(string: link))) == destination)
+    }
+
+    /// `url` is the link itself, with nothing added, and leads back to the destination.
+    @Test(arguments: links)
+    func destinationGivesItsLink(_ link: String, of destination: Destination) {
+        #expect(destination.url.absoluteString == link)
+        #expect(Destination(url: destination.url) == destination)
+    }
+
+    /// No link opens the amount form, so its link is carbohydrate mode's, which opens the preset list.
+    @Test func theAmountFormGivesTheLinkToThePresetList() {
+        #expect(Destination.entry(.carbohydrate).url.absoluteString == "medata://entry/carbohydrate")
+        #expect(Destination(url: Destination.entry(.carbohydrate).url) == .entry(.intake))
     }
 
     @Test(arguments: [
