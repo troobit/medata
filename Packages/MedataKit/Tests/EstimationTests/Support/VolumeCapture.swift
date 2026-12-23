@@ -64,17 +64,29 @@ extension VolumeResult {
 /// What a fake shape model does when it is run.
 enum FakeAct: Sendable {
     case returns, fails, hangs
+    /// Goes on after it is cancelled, as a Core ML prediction may.
+    case carriesOn
 
     func perform() async throws {
         switch self {
         case .returns: return
         case .fails: throw FakeModelError()
         case .hangs: try await Task.sleep(for: .seconds(3600))
+        case .carriesOn: await Uncancellable.wait(.seconds(120))
         }
     }
 }
 
 struct FakeModelError: Error {}
+
+/// A wait that a cancellation does not end.
+enum Uncancellable {
+    static func wait(_ duration: Duration) async {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global().asyncAfter(deadline: .now() + duration / .seconds(1)) { continuation.resume() }
+        }
+    }
+}
 
 /// The fake shape models' calls, in order.
 final class ModelCalls: Sendable {

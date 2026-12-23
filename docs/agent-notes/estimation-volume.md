@@ -26,13 +26,13 @@ How `specs/estimation/tasks.md` tasks 5–9 (phase `Volume in 1-view`) and 22–
 
 ## Order and calibration
 
-- `EstimateOrder.load(_:log:)` decodes `estimate-order.json` and logs `order.default` with `code=absent` (info) or `code=undecodable` (error). Nothing in the app calls it yet; task 17.2 wires it into `MedataApp.init`.
+- `EstimateOrder.load(_:log:)` decodes `estimate-order.json` and logs `order.default` with `code=absent` (info) or `code=undecodable` (error). `CaptureServices.load` calls it at launch.
 - `PathOrder.chosen(from:)` passes over remote entries; a method entry needs `mayBeChosen`; a blend needs every method it names worked out. Blend weights decode in the order of the parts of the name split on `+`, unnamed ones after by name.
 - `Calibrated.factor` is 1 for a liquid, for `Unknown food` and where the food has no factor for the method. A blend is the weighted mean of calibrated volumes, nil if any part is missing.
 
 ## `StandardVolume`
 
-- `prepare` runs the reconstruction (when there is a model), then the completion (only when depth is usable), one after the other. Each runs in a task group raced against `modelLimit` (30 s) on the injected clock, between `model.start` and `model.end` log lines. A throw becomes `ShapeModelError(failure: .failed)`, the limit `.timedOut`; cancellation is passed on as it is.
+- `prepare` runs the reconstruction (when there is a model), then the completion (only when depth is usable), one after the other. Each runs under `Deadline.value` with `modelLimit` (30 s) on the injected clock, between `model.start` and `model.end` log lines. A throw becomes `ShapeModelError(failure: .failed)`, the limit `.timedOut`; cancellation is passed on as it is. A task group would not do: it returns only when its children finish, and a Core ML prediction does not stop when cancelled, so the estimate would wait past the limit.
 - Blobs are JSON with sorted keys, named `reconstruction` and `completion`. The reconstruction blob also records the model's `scaleThreshold`, so `measure` replays from the record alone whichever model made it.
 - `measure` refuses in this order: `noSurface`, `unevenSurface` (residual above 20 mm with usable depth), `noScale` (or `noCard` on the 2-view path) when no entry may be chosen, then `noVolume`. `ownScaleReliability` and `depthCoverage` are set before any refusal.
 - `ownScale` and `scaleAtSurface` are millimetres per top-down photo pixel, `z ÷ fx` where a plane meets the ray through the food centroid: the reconstruction's plane at its own scale, and the chosen method's plane.

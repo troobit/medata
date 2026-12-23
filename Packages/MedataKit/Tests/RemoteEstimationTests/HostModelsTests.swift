@@ -83,7 +83,7 @@ struct HostModelsTests {
         )
         #expect(StubProtocol.seen("8.8.8.8").isEmpty)
         #expect(sources(models) == [.bundled, .bundled, .bundled])
-        #expect(lines.all == ["event=host.refused"])
+        #expect(lines.all == ["event=host.refused id=\(input.attempt.uuidString) code=not_local"])
     }
 
     // MARK: Answers (15.1, 15.5)
@@ -205,6 +205,16 @@ struct HostModelsTests {
         ])
     }
 
+    /// Training stamps 2 on a model whose reliability predicts nothing about scale (training 16.6).
+    @Test("A threshold no capture reaches is a valid one, and the served scale is then never chosen")
+    func unreachableThreshold() async throws {
+        var reconstruction = Served.reconstruction
+        reconstruction["scaleThreshold"] = 2
+        let answer = Served.answer([reconstruction, Served.completion, Served.segmenter], try await Served.outputs())
+        let (models, lines) = await ask(try await HostCapture.input()) { _, _ in (200, answer) }
+        #expect(models.reconstruction?.identity.source == .host && models.reconstruction?.scaleThreshold == 2 && lines.isEmpty)
+    }
+
     @Test("An output the capture uses and the answer lacks leaves the bundled model, logged")
     func lacking() async throws {
         let input = try await HostCapture.input()
@@ -223,6 +233,24 @@ struct HostModelsTests {
         let (models, lines) = await ask(input) { _, _ in (200, Served.answer(Self.all, outputs)) }
         #expect(sources(models) == [.bundled, .host, .bundled])
         #expect(lines.isEmpty)
+    }
+
+    @Test("The log names each model's source, so a capture the host served can be told from one it did not")
+    func loggedSources() async throws {
+        let input = try await HostCapture.input()
+        var outputs = try await Served.outputs()
+        outputs["completion"] = nil
+        let answer = Served.answer(Self.all, outputs)
+        let (models, _) = await ask(input) { _, _ in (200, answer) }
+        let lines = LogLines()
+        let estimator = try Estimator(
+            models: BundledModels(), foodDatabase: HostCapture.foodDatabase, order: .default, buildStamp: "test", log: lines.log
+        )
+        _ = await estimator.using(models).run(input)
+        let sources = lines.all.filter { $0.hasPrefix("event=model.source ") }
+        #expect(sources == [("segmenter", "host"), ("reconstruction", "host"), ("depth_completion", "bundled")].map {
+            "event=model.source id=\(input.attempt.uuidString) code=\($0.0) source=\($0.1)"
+        })
     }
 
     @Test("With no bundled reconstruction and none served, the capture goes on without one")
@@ -249,7 +277,10 @@ struct HostModelsTests {
         let models = await HostModels.ask(
             input, address: address, bundled: bundled, log: lines.log, session: StubProtocol.session(), deadline: deadline
         )
-        return (models, lines.all)
+        // Each line names the attempt; the tests compare the rest.
+        let id = " id=\(input.attempt.uuidString)"
+        #expect(lines.all.allSatisfy { $0.contains(id) })
+        return (models, lines.all.map { $0.replacingOccurrences(of: id, with: "") })
     }
 
     /// Each model's source: the segmenter's, the reconstruction's and the completion's.

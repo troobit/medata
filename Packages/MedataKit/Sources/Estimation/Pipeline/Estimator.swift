@@ -92,6 +92,8 @@ public struct Estimator: Sendable {
     let order: EstimateOrder
     let buildStamp: String
     let log: Log
+    /// The memory left to the app, which `run` watches.
+    var availableMemory = MemoryWatch.available
 
     /// The pipeline with `StandardVolume` over the provider's shape models. Throws where the food
     /// database's food list is not `FoodList`.
@@ -133,8 +135,13 @@ public struct Estimator: Sendable {
 
     // MARK: Entry points
 
-    /// `runModels` then `estimate`, with each stage's duration. A throw is the outcome `failed`.
+    /// `runModels` then `estimate`, with each stage's duration. A throw is the outcome `failed`. Logs
+    /// the least memory left to the app once at its end, whatever the outcome (14.4).
     public func run(_ input: CaptureInput, stageStarted: @escaping StageStarted = { _ in }) async -> AttemptRecord {
+        let memory = MemoryWatch(availableMemory)
+        defer {
+            if let least = memory.finish() { log.info("estimate.memory", .id(input.attempt), .named("available_mb", .count(least >> 20))) }
+        }
         var stages = StageTimer(attempt: input.attempt, log: log, started: stageStarted)
         var outputs: ModelOutputs?
         let outcome: EstimateOutcome
@@ -191,10 +198,18 @@ public struct Estimator: Sendable {
             segmenter: ModelRun(role: .segmenter, identity: segmenter.identity), segmenterInputSide: segmenter.inputSide, top: top,
             oblique: oblique, foods: found, others: others, volume: nil
         )
+        logSource(outputs.segmenter, attempt: input.attempt)
         guard found.refusal == nil else { return outputs }
         let request = Self.volumeRequest(input, found)
-        outputs.volume = try await stages.time(.volumePrepare) { try await volume.prepare(request) }
+        let prepared = try await stages.time(.volumePrepare) { try await volume.prepare(request) }
+        for model in prepared.models { logSource(model, attempt: input.attempt) }
+        outputs.volume = prepared
         return outputs
+    }
+
+    /// Whether a model run was the build's, a stub or the model host's (15.1).
+    private func logSource(_ model: ModelRun, attempt: UUID) {
+        log.info("model.source", .id(attempt), .code(model.role.rawValue), .named("source", .code(model.identity.source.rawValue)))
     }
 
     private func segment(_ photo: Data) async throws -> ClassScores {

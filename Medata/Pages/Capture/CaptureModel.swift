@@ -6,9 +6,9 @@ import SwiftUI
 
 /// What the capture page estimates with, made once at launch (estimation tasks, 17.2).
 struct CaptureServices {
-    /// Nil where the build has no models, or the food database failed its load checks; the page
+    /// Nil where a model or the food database is absent or failed its load checks; the page
     /// then shows the `error` pair with `failure` and the shutter disabled (7.2).
-    let estimator: Estimator?
+    var estimator: Estimator?
     /// Why there is no estimator, in at most three words.
     let failure: String?
     var observers: AttemptObservers
@@ -22,6 +22,10 @@ struct CaptureServices {
     /// The food database's licence records, for About (platform 8.2).
     var foodDatabaseLicences: [LicenceRecord] {
         foodDatabase?.licence ?? []
+    }
+    /// The models' licence records, for About (platform 8.4).
+    var modelLicences: [LicenceRecord] {
+        models?.licences ?? []
     }
     /// The camera, made each time the page opens.
     let makeSource: @MainActor () -> any FrameSource
@@ -38,7 +42,7 @@ struct CaptureServices {
     /// estimator over the build's models. A Debug build given `MEDATA_ESTIMATE_ORDER` uses that order
     /// in place of the build's, so a UI test can place a remote entry.
     static func load(
-        models: (any ModelProvider)?, bundle: Bundle = .main, developerMode: DeveloperMode, remote: RemoteServices? = nil,
+        models: Result<any ModelProvider, ModelLoadError>, bundle: Bundle = .main, developerMode: DeveloperMode, remote: RemoteServices? = nil,
         log: Log = Log(category: "Capture")
     ) -> CaptureServices {
         let read = { (name: String) in bundle.url(forResource: name, withExtension: "json").flatMap { try? Data(contentsOf: $0) } }
@@ -54,13 +58,14 @@ struct CaptureServices {
         var foods: FoodDatabase?
         if let database {
             do {
-                if let models {
+                switch models {
+                case .success(let models):
                     let made = try Estimator(models: models, foodDatabase: database, order: order, log: log)
                     estimator = made
                     foods = made.foodDatabase
-                } else {
+                case .failure(let error):
                     foods = try FoodDatabase.load(database)
-                    failure = "no models"
+                    failure = error.kind
                 }
             } catch {
                 failure = "food database invalid"
@@ -71,9 +76,11 @@ struct CaptureServices {
         if let failure {
             log.error("estimator.unavailable", .code(failure.replacingOccurrences(of: " ", with: "_")))
         }
+        let provider = try? models.get()
         var services = CaptureServices(
             estimator: estimator, failure: failure, observers: AttemptObservers([], log: log), foodDatabase: foods, order: order,
-            developerMode: developerMode, makeSource: { Self.makeSource(developerMode: developerMode) }, remote: remote, models: models
+            developerMode: developerMode, makeSource: { Self.makeSource(segmenter: provider?.segmenter, developerMode: developerMode) }, remote: remote,
+            models: provider
         )
         #if DEBUG
         services.scripted = ScriptedEstimates.fromEnvironment()
@@ -82,11 +89,11 @@ struct CaptureServices {
     }
 
     /// The AR camera on a phone; on the simulator under `MODEL_STUB`, the fixed frame.
-    private static func makeSource(developerMode: DeveloperMode) -> any FrameSource {
+    private static func makeSource(segmenter: (any SegmenterModel)?, developerMode: DeveloperMode) -> any FrameSource {
         #if MODEL_STUB && targetEnvironment(simulator)
         FixedFrameSource.fromEnvironment(depthSensorOff: developerMode.isOn && UserDefaults.standard.bool(forKey: CaptureModel.depthSensorOffKey))
         #else
-        CaptureSession(segmenter: AppModels.provider?.segmenter, developerMode: developerMode)
+        CaptureSession(segmenter: segmenter, developerMode: developerMode)
         #endif
     }
 }

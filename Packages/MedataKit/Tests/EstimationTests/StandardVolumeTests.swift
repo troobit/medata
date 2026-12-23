@@ -65,6 +65,13 @@ struct StandardVolumeTests {
         await #expect(throws: ShapeModelError(role: .depthCompletion, failure: .timedOut)) { try await volume.prepare(Self.capture.request) }
     }
 
+    @Test func aModelThatCarriesOnPastItsLimitDoesNotHoldTheEstimate() async {
+        let volume = Self.capture.volume(reconstructionAct: .carriesOn, clock: ImmediateClock())
+        let start = ContinuousClock.now
+        await #expect(throws: ShapeModelError(role: .reconstruction, failure: .timedOut)) { try await volume.prepare(Self.capture.request) }
+        #expect(ContinuousClock.now - start < .seconds(60))
+    }
+
     // MARK: The method table
 
     @Test func withUsableDepthEveryOneViewMethodIsWorkedOutInTheTablesOrder() async throws {

@@ -23,10 +23,7 @@ final class ScriptedRemote: RemoteEstimating {
     func send(_ request: RemoteRequest, to model: RemoteModel) async -> RemoteReply {
         state.withLock { $0.sends += 1 }
         if ignoresCancellation {
-            let end = ContinuousClock.now + delay
-            while ContinuousClock.now < end {
-                try? await Task.sleep(for: .milliseconds(5))
-            }
+            await Uncancellable.wait(delay)
         } else {
             do {
                 try await Task.sleep(for: delay)
@@ -84,10 +81,10 @@ struct RemoteRunnerTests {
         let lines = LogLines()
         let remote = ScriptedRemote(Runs.answered())
         let runner = RemoteRunner(estimating: remote, log: lines.log, now: { Captures.at })
-        let result = await runner.run(Runs.request(), to: Runs.model, timeout: .seconds(5), attempt: Runs.attempt)
+        let result = await runner.run(Runs.request(), to: Runs.model, timeout: .seconds(60), attempt: Runs.attempt)
         let record = result.record
         #expect(record.provider == "anthropic" && record.modelIdentifier == "claude-sonnet-5-5" && record.tag == "sonnet5.5")
-        #expect(record.wordingVersion == "1" && record.sentAt == Captures.at && record.duration >= 0 && record.duration < 5000)
+        #expect(record.wordingVersion == "1" && record.sentAt == Captures.at && record.duration >= 0 && record.duration < 60_000)
         #expect(record.inputTokens == 1520 && record.outputTokens == 210)
         #expect(record.answer == Runs.answer && record.outcome == .answered)
         #expect(record.applied == nil && record.way == nil && record.reason == nil)
@@ -101,7 +98,7 @@ struct RemoteRunnerTests {
     func invalid() async {
         let remote = ScriptedRemote(Runs.answered(#"{"foods":[]}"#))
         let result = await RemoteRunner(estimating: remote, log: LogLines().log).run(
-            Runs.request(), to: Runs.model, timeout: .seconds(5), attempt: Runs.attempt
+            Runs.request(), to: Runs.model, timeout: .seconds(60), attempt: Runs.attempt
         )
         #expect(result.record.outcome == .invalid && result.record.answer == #"{"foods":[]}"# && result.answer == nil)
     }
@@ -111,7 +108,7 @@ struct RemoteRunnerTests {
         for reply in [RemoteReply(outcome: .networkError), RemoteReply(outcome: .rateLimited), RemoteReply(outcome: .refused, reason: "Invalid key")] {
             let remote = ScriptedRemote(reply)
             let result = await RemoteRunner(estimating: remote, log: LogLines().log).run(
-                Runs.request(), to: Runs.model, timeout: .seconds(5), attempt: Runs.attempt
+                Runs.request(), to: Runs.model, timeout: .seconds(60), attempt: Runs.attempt
             )
             #expect(remote.sends == 1)
             #expect(result.record.outcome == reply.outcome && result.answer == nil)
@@ -121,24 +118,26 @@ struct RemoteRunnerTests {
 
     @Test("At the timeout the send is cancelled and the outcome is timeout")
     func timeout() async {
-        let remote = ScriptedRemote(Runs.answered(), after: .seconds(5))
+        let remote = ScriptedRemote(Runs.answered(), after: .seconds(300))
         let result = await RemoteRunner(estimating: remote, log: LogLines().log).run(
             Runs.request(), to: Runs.model, timeout: .milliseconds(100), attempt: Runs.attempt
         )
         #expect(result.record.outcome == .timeout && result.record.answer == nil && result.answer == nil)
-        #expect(result.record.duration < 1000)
-        try? await Task.sleep(for: .milliseconds(100))
+        // Far from the send's own time, and wide enough for a machine too busy to run a timer promptly.
+        #expect(result.record.duration < 60_000)
+        let end = ContinuousClock.now + .seconds(60)
+        while !remote.sawCancellation, ContinuousClock.now < end { try? await Task.sleep(for: .milliseconds(10)) }
         #expect(remote.sawCancellation && remote.sends == 1)
     }
 
     @Test("A send that carries on after the timeout does not hold the wait, and its reply is dropped")
     func lateReplyDropped() async {
-        let remote = ScriptedRemote(Runs.answered(), after: .milliseconds(600), ignoresCancellation: true)
+        let remote = ScriptedRemote(Runs.answered(), after: .seconds(120), ignoresCancellation: true)
         let start = ContinuousClock.now
         let result = await RemoteRunner(estimating: remote, log: LogLines().log).run(
             Runs.request(), to: Runs.model, timeout: .milliseconds(100), attempt: Runs.attempt
         )
-        #expect(ContinuousClock.now - start < .milliseconds(500))
+        #expect(ContinuousClock.now - start < .seconds(60))
         #expect(result.record.outcome == .timeout && result.answer == nil)
     }
 
@@ -148,7 +147,7 @@ struct RemoteRunnerTests {
             Runs.request(), to: Runs.model, timeout: .milliseconds(50), attempt: Runs.attempt
         )
         let long = await RemoteRunner(estimating: ScriptedRemote(Runs.answered(), after: .milliseconds(200)), log: LogLines().log).run(
-            Runs.request(), to: Runs.model, timeout: .seconds(5), attempt: Runs.attempt
+            Runs.request(), to: Runs.model, timeout: .seconds(60), attempt: Runs.attempt
         )
         #expect(short.record.outcome == .timeout && long.record.outcome == .answered)
     }

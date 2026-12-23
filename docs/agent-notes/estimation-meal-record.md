@@ -21,7 +21,7 @@ How `specs/estimation/tasks.md` tasks 13–14 (phase `Meal record`) are built, a
 
 - `insert(_:event:_:)` inserts the meal's event itself, through `EventLog.insert`, at the top-down photo's `takenAt`; `recordMeal` inserts no event of its own.
 - The summary: `value` is `MealState.totals.carbohydrate`; `detail` keys `plate_g`, `foods` (current names of the rows not removed, in row order), `corrected`, `tag` and `tier` (`Confidence.Tier`'s raw value: `high`, `moderate`, `low`, `veryLow`). A key with no value is removed. `append` changes only these keys and `value` on the stored event, so keys other modules write are kept.
-- The tier in the summary is the estimate's as recorded. `MealDraft.apply` (task 25) sets the draft estimate's tier for a remote answer before `Record`.
+- The tier in the summary is the estimate's as recorded. `MealDraft.apply` sets the draft estimate's tier for a remote answer before `Record`.
 - `append` and `meal` are `async`: they run on GRDB's writer and on a pool reader, off the main actor, as Records' reads do. `insert` runs on the caller's `Database`, inside `recordMeal`'s transaction.
 - `append` reads the whole meal to fold the summary; the new correction's sequence is the stored corrections' count.
 - `meal` and `observe` read the event first and then the meal's rows: `RecordedMeal` carries the `Event` (time, zone offset, `seq` for deletion, the summary) and `displayOrientation`. An event with no `meal` row (the Debug seeds' meals) reads as nil.
@@ -40,7 +40,7 @@ How `specs/estimation/tasks.md` tasks 13–14 (phase `Meal record`) are built, a
 - `MealDraft.artefacts`, in order: `top.heic`, `top.depth` where the frame has depth, `top.mask.png` where the estimate has a mask, the same three for the oblique frame, then `card.json` (`CardCorners` as JSON with sorted keys) where there are card corners. Each file's bytes are made when it is written, so one that cannot be encoded fails alone.
 - `FoodMask(png:photoWidth:)` reads a `.mask.png` back from the image's `dataProvider` bytes, row by row with `bytesPerRow`, so no colour conversion can change a class index; drawing it into a grey context would. Its `scale` is the photo's width over the mask's.
 - `.depth`: four little-endian `UInt32` (width, height, 0, 0), the `Float32` bit patterns little-endian, then one confidence byte a pixel. `.mask.png`: device grey, 8 bits, no alpha, rows of exactly the width.
-- `RemoteRecord` has the shape of 12.9 and of `meal_remote`: `provider` is a string, `duration` is milliseconds, `applied` is `AppliedBy` (`order`, `user`). Task 25 makes it.
+- `RemoteRecord` has the shape of 12.9 and of `meal_remote`: `provider` is a string, `duration` is milliseconds, `applied` is `AppliedBy` (`order`, `user`). `RemoteRunner` makes it.
 
 ## Tests
 

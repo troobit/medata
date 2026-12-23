@@ -79,38 +79,23 @@ public struct StandardVolume: VolumeMeasuring {
         return output
     }
 
-    /// One shape model's run, between its `model.start` and `model.end` lines, raced against its limit.
+    /// One shape model's run, between its `model.start` and `model.end` lines, and no longer than its
+    /// limit: a prediction that carries on after it is cancelled does not hold the estimate.
     private func run<Output: Sendable>(
         _ role: ModelRole, _ body: @escaping @Sendable () async throws -> Output
     ) async throws -> Output {
         log.info("model.start", .code(role.rawValue))
         let start = ContinuousClock.now
         defer { log.info("model.end", .code(role.rawValue), .ms(since: start)) }
-        let clock = clock
-        do {
-            return try await withThrowingTaskGroup(of: Output?.self) { group in
-                group.addTask { try await body() }
-                group.addTask {
-                    try await Self.sleep(on: clock, for: Self.modelLimit)
-                    return nil
-                }
-                defer { group.cancelAll() }
-                guard let first = try await group.next(), let output = first else {
-                    throw ShapeModelError(role: role, failure: .timedOut)
-                }
-                return output
-            }
-        } catch let error as ShapeModelError {
-            throw error
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            throw ShapeModelError(role: role, failure: .failed)
+        let result = await Deadline.value(within: Self.modelLimit, clock: clock) { () async -> Result<Output, any Error> in
+            do { return .success(try await body()) } catch { return .failure(error) }
         }
-    }
-
-    private static func sleep<C: Clock>(on clock: C, for duration: Duration) async throws where C.Duration == Duration {
-        try await clock.sleep(until: clock.now.advanced(by: duration), tolerance: nil)
+        try Task.checkCancellation()
+        switch result {
+        case .success(let output): return output
+        case .failure: throw ShapeModelError(role: role, failure: .failed)
+        case nil: throw ShapeModelError(role: role, failure: .timedOut)
+        }
     }
 
     // MARK: Measure

@@ -28,6 +28,12 @@ public struct DepthImage: Sendable, Codable {
         self.lens = lens
         self.millimetres = millimetres
     }
+
+    /// A model's output in metres, for a photo taken with `photoLens`: the one place it becomes
+    /// millimetres. A distance not above zero, or not finite, is none.
+    public init(metres: [Float], size: PixelSize, photoLens: LensParameters) {
+        self.init(size: size, lens: photoLens.scaled(to: size), millimetres: metres.map { $0 > 0 && $0.isFinite ? $0 * 1000 : .nan })
+    }
 }
 
 /// A reconstruction at the model's own scale, with its reliability from 0 to 1.

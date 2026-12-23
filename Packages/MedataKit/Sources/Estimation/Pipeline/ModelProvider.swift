@@ -1,3 +1,5 @@
+import Platform
+
 /// Where a model's output came from (15.1).
 public enum ModelSource: String, Sendable, Codable {
     case bundled, stub, host
@@ -36,4 +38,11 @@ public protocol ModelProvider: Sendable {
     var segmenter: any SegmenterModel { get }
     var depthCompletion: any DepthCompletionModel { get }
     var reconstruction: (any ReconstructionModel)? { get }
+    /// The licence records the models carry, for About (platform 8.4).
+    var licences: [LicenceRecord] { get }
+}
+
+extension ModelProvider {
+    /// None: a stub derives from nothing.
+    public var licences: [LicenceRecord] { [] }
 }

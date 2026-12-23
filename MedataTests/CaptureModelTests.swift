@@ -295,11 +295,24 @@ final class CaptureModelTests {
         #expect(lines.events("estimate.failed").contains { $0.hasSuffix("code=out_of_memory") })
     }
 
-    @Test func aBuildWithNoModelsHasNoEstimatorAndSaysWhy() {
-        let services = CaptureServices.load(models: nil, developerMode: DeveloperMode(defaults: defaults))
-        #expect(services.estimator == nil)
-        #expect(services.failure == "no models")
-        #expect(!services.foodDatabaseLicences.isEmpty)
+    /// The page then shows the `error` pair and disables the shutter (7.2, design, Error Handling).
+    @Test(arguments: [
+        (ModelLoadError(role: .segmenter, reason: .missing), "no segmenter"),
+        (ModelLoadError(role: .depthCompletion, reason: .version), "depth completion invalid"),
+        (ModelLoadError(role: .reconstruction, reason: .threshold), "reconstruction invalid"),
+    ])
+    func aModelThatFailsItsLoadChecksLeavesNoEstimatorAndSaysWhy(error: ModelLoadError, failure: String) {
+        let services = CaptureServices.load(models: .failure(error), developerMode: DeveloperMode(defaults: defaults))
+        #expect(services.estimator == nil && services.failure == failure)
+        #expect(!services.foodDatabaseLicences.isEmpty && services.modelLicences.isEmpty)
+        let model = CaptureModel(services: services, source: FixedFrameSource(options: FixedFrameSource.Options()), defaults: defaults)
+        #expect(model.unavailable && model.failure == failure)
+    }
+
+    /// About shows what the build's models carry (platform 8.4).
+    @Test func theModelsLicenceRecordsReachAbout() {
+        let services = CaptureServices.load(models: .success(LicensedModels()), developerMode: DeveloperMode(defaults: defaults))
+        #expect(services.modelLicences == [LicensedModels.record])
     }
 
     // MARK: Support
@@ -309,7 +322,7 @@ final class CaptureModelTests {
     ) -> (model: CaptureModel, source: FixedFrameSource) {
         let lines = lines
         let log = Log(category: "Capture") { _, line in lines.append(line) }
-        let services = CaptureServices.load(models: models, developerMode: DeveloperMode(defaults: defaults), log: log)
+        let services = CaptureServices.load(models: .success(models), developerMode: DeveloperMode(defaults: defaults), log: log)
         let source = FixedFrameSource(options: options)
         return (CaptureModel(services: services, source: source, defaults: defaults, log: log), source)
     }
@@ -356,6 +369,16 @@ final class CaptureModelTests {
         func events(_ event: String) -> [String] {
             lines.withLock { $0.filter { $0.hasPrefix("event=\(event) ") || $0 == "event=\(event)" } }
         }
+    }
+
+    /// The stub models, carrying a licence record.
+    private nonisolated struct LicensedModels: ModelProvider {
+        static let record = LicenceRecord(sources: [], strictest: [], note: "licence not recorded")
+
+        let segmenter: any SegmenterModel = StubSegmenter()
+        let depthCompletion: any DepthCompletionModel = StubDepthCompletion()
+        let reconstruction: (any ReconstructionModel)? = nil
+        let licences = [record]
     }
 
     /// The stub models, but the segmenter runs out of memory.

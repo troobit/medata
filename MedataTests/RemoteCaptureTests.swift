@@ -15,7 +15,7 @@ final class RemoteCaptureTests {
     private let list: RemoteModelList
     private let observed = Observed()
 
-    static let answer = #"{"foods":[{"number":1,"name":"Basmati rice","closest":"white_rice","grams":150,"carbohydrate":42}]}"#
+    nonisolated static let answer = #"{"foods":[{"number":1,"name":"Basmati rice","closest":"white_rice","grams":150,"carbohydrate":42}]}"#
 
     init() throws {
         defaults = try #require(UserDefaults(suiteName: suite))
@@ -116,7 +116,7 @@ final class RemoteCaptureTests {
 
     private func make(_ remote: Remote, keyed: Bool) -> CaptureModel {
         var services = CaptureServices.load(
-            models: StubModels(), developerMode: DeveloperMode(defaults: defaults), remote: services(remote, keyed: keyed)
+            models: .success(StubModels()), developerMode: DeveloperMode(defaults: defaults), remote: services(remote, keyed: keyed)
         )
         services.observers = AttemptObservers([observed])
         return CaptureModel(services: services, source: FixedFrameSource(options: FixedFrameSource.Options()), defaults: defaults)

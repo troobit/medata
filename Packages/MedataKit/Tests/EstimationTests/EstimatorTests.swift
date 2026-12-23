@@ -40,6 +40,46 @@ struct EstimatorTests {
         return dx * dx + dy * dy < 100 ? Scores.unknown : Scores.background
     }
 
+    // MARK: Memory (14.4)
+
+    /// Whatever the outcome, one line at the end with the least seen, in whole megabytes.
+    @Test(arguments: [false, true])
+    func theLeastMemorySeenIsLoggedOnceAtTheEnd(fails: Bool) async throws {
+        let megabyte = 1 << 20
+        let lines = LogLines()
+        var volumes = FixedVolumes.measuring([(.depth, 150)])
+        if fails { volumes.error = ShapeModelError(role: .reconstruction, failure: .failed) }
+        var estimator = try Self.estimator(volume: volumes, log: lines.log)
+        estimator.availableMemory = Readings([900 * megabyte, 700 * megabyte + 5], then: 800 * megabyte).next
+        _ = await estimator.run(Captures.input())
+        let logged = lines.all.filter { $0.hasPrefix("event=estimate.memory") }
+        #expect(logged == ["event=estimate.memory id=\(Captures.input().attempt.uuidString) available_mb=700"])
+        #expect(lines.all.last == logged.first)
+    }
+
+    @Test func nothingIsLoggedWhereTheSystemGivesNoFigure() async throws {
+        let lines = LogLines()
+        var estimator = try Self.estimator(volume: FixedVolumes.measuring([(.depth, 150)]), log: lines.log)
+        estimator.availableMemory = { nil }
+        _ = await estimator.run(Captures.input())
+        #expect(!lines.all.contains { $0.hasPrefix("event=estimate.memory") })
+    }
+
+    /// Gives `values` in order, then `rest`.
+    private final class Readings: Sendable {
+        private let values: Mutex<[Int]>
+        private let rest: Int
+
+        init(_ values: [Int], then rest: Int) {
+            self.values = Mutex(values)
+            self.rest = rest
+        }
+
+        var next: @Sendable () -> Int? {
+            { self.values.withLock { $0.isEmpty ? self.rest : $0.removeFirst() } }
+        }
+    }
+
     // MARK: Determinism
 
     @Test func estimateRunTwiceOnOneFixtureGivesByteEqualEncodedOutcomes() async throws {

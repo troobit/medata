@@ -48,17 +48,17 @@ public struct HostModels: ModelProvider {
         _ input: CaptureInput, address: String, bundled: any ModelProvider, log: Log, session: URLSession, deadline: Duration
     ) async -> HostModels {
         let reply = await Deadline.value(within: deadline) { () async -> Result<Multipart, Failure> in
-            guard let url = localURL(address) else { return .failure(Failure(reason: "refused")) }
+            guard let url = localURL(address) else { return .failure(Failure(reason: notLocal)) }
             return await send(request(input, to: url), session: session)
         }
         switch reply ?? .failure(Failure(reason: "late")) {
-        case .failure(let failure) where failure.reason == "refused":
-            log.error("host.refused")
+        case .failure(let failure) where failure.reason == notLocal:
+            log.info("host.refused", .id(input.attempt), .code(notLocal))
         case .failure(let failure):
             if let status = failure.status {
-                log.error("host.failed", .code(failure.reason), .named("status", .count(status)))
+                log.info("host.failed", .id(input.attempt), .code(failure.reason), .named("status", .count(status)))
             } else {
-                log.error("host.failed", .code(failure.reason))
+                log.info("host.failed", .id(input.attempt), .code(failure.reason))
             }
         case .success(let answer):
             return HostModels(answer, input: input, bundled: bundled, log: log)
@@ -67,6 +67,9 @@ public struct HostModels: ModelProvider {
     }
 
     // MARK: The address (15.4)
+
+    /// `host.refused`'s reason.
+    private static let notLocal = "not_local"
 
     /// The request's URL where `address`, a host with an optional port, is on the local network: a
     /// `.local` name, or an address, or a name every one of whose addresses is private (10/8,

@@ -35,15 +35,16 @@ How `specs/estimation/tasks.md` tasks 10–12 (phase `Estimate`) are built, and 
 - The change table's rules that need state from outside the fold (the next row number, one serving or 100 g, the stepper's grams) are `nextNumber`, `addition(of:)` and `stepGrams(of:)`.
 - The `Unknown region` signal holds while an estimated `Unknown food` row is not removed and has neither a list food nor a carbohydrate value; naming it `Not in the database` keeps the signal.
 - `MealEditor` holds the corrections and the state. Its review and meal-detail forms are in [estimation-meal-record.md](estimation-meal-record.md).
-- `RemoteApplication` holds the way, the tag and a `RemoteAnswer`. Only the answer's shape exists so far; `RemoteAnswer.validate` and `RemoteApplication.decide` are task 25's.
+- `RemoteApplication` holds the way, the tag and a `RemoteAnswer`. `RemoteAnswer.validate` and `RemoteApplication.decide` are in [estimation-remote.md](estimation-remote.md).
 
 ## The estimator
 
 - `Estimator(models:foodDatabase:order:buildStamp:log:)` takes the food database's bytes, decodes them once with `FoodDatabase.load` (it throws on another food list), and keeps the bytes for `AttemptContext`. The internal init takes any `VolumeMeasuring`, which the tests use with `FixedVolumes`.
 - `ModelOutputs` holds the `foods` stage's `FoundFoods` and other foods as well as the scores and the volume step's output: `volume.prepare` needs the masks, so `foods` runs with the models, and `estimate` replays from the recorded masks without running `FoodFinder` again. `volume` is nil when `foods` refused.
-- `run(_:)` returns an `AttemptRecord` and never throws. It has no remote record yet; task 25 adds it.
+- `run(_:)` returns an `AttemptRecord` and never throws. `CaptureModel` adds the remote record before it tells the observers.
 - The estimator logs `estimate.refused` (`code` is the reason) and `estimate.failed` (`code` is the kind with spaces as underscores, so the line stays `key=value`; no `code` with no kind), both with the attempt's `id`. A `CancellationError` is not logged: the estimate was abandoned (2.7). The capture page must not log these again; it logs only the capture-stage refusals.
 - A refusal from the volume step keeps the volume facts and every food's per-method volumes in the partial estimate; the `nutrients` and `confidence` stages do not run, so their durations are absent.
+- `run` logs `model.source` once per model (`code` is the role, `source` is `bundled`, `stub` or `host`) and, at its end, `estimate.memory` with `available_mb`, the least of `MemoryWatch`'s readings. `os_proc_available_memory` answers 0 on the simulator and does not exist on the Mac, which `MemoryWatch` treats as no reading, so no line is logged there; tests set `Estimator.availableMemory`.
 - `StageTimer` reports each start through the callback, then logs `stage.start`, and logs `stage.end` with `ms` in a `defer`, so a throwing stage still ends its line.
 - `AttemptObservers` wraps the observers; a throw logs `observer.failed` at error level with the call's name as `code`.
 

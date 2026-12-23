@@ -4,6 +4,13 @@
 
 ### Added
 
+- `CoreMLSegmenter`, `CoreMLReconstruction` and `CoreMLDepthCompletion`, the bundled models behind the estimator. The segmenter loads at the first photo and is kept; each shape model is loaded for its run and released, so no two are in memory at once (estimation 3.1, 4.1, 4.20, 14.4).
+- Load checks at launch, read from each model's description without loading its weights: the version, the food-list version, the reconstruction's threshold, and the inputs and outputs. A model that fails is logged as `model.refused` and the capture surface shows the `error` pair naming it; a build with no reconstruction model works without one (estimation 4.1, 7.2).
+- About shows the bundled models' licence records (platform 8.2).
+- `model.source` in the log, once per model of each attempt with `bundled`, `stub` or `host`, and `estimate.memory` with the least memory left to the app during the estimate (estimation 14.4, 15.1).
+- A shape model's 30-second limit ends the wait even where Core ML does not stop when cancelled (estimation 14.6).
+- The model host's lines carry the attempt's id, and a served reconstruction whose threshold is above 1, which training stamps so that `own` is never chosen, is accepted (estimation 4.14, 15.3).
+
 - Remote estimation, off by default: after the on-device estimate, one request goes to the model selected in Settings, with the top-down photo outlined and numbered, each food's measured volume, the capture path and the scale. It carries no metadata and no food, mass or carbohydrate worked out on the phone. There is no retry, and after the timeout the on-device result shows (estimation 12.1, 12.2, 12.7, 12.10).
 - `RemoteAnswer.validate` accepts an answer only where every numbered food appears once with a name, grams and carbohydrate in range, and any further food has an outline (estimation 12.3).
 - A valid answer is applied as one correction, whole or by name only, before the review where the estimate order places the model above the chosen method; otherwise it is held for `Use <model tag>`. It changes no mask, volume or confidence (estimation 12.4–12.6, 12.11, 12.12).

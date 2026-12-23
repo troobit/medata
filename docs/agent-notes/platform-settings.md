@@ -19,7 +19,7 @@ How `specs/platform/tasks.md` tasks 19–20 are built, and what is not obvious f
 
 ## About (`About/AboutPage.swift`)
 
-- Inputs: `modelLicences`, `foodDatabaseLicences` (both `[LicenceRecord]`) and `remoteEstimation` (`RemoteEstimationStatus`). Two lists rather than one so that a record with `note` gives `Model — licence not recorded` or `Food database — licence not recorded` (`visual/pages/about.md`): the record's JSON does not say what carries it. `SettingsPage` passes `[]`, `[]`, `.off` until training and estimation supply them.
+- Inputs: `modelLicences`, `foodDatabaseLicences` (both `[LicenceRecord]`) and `remoteEstimation` (`RemoteEstimationStatus`). Two lists rather than one so that a record with `note` gives `Model — licence not recorded` or `Food database — licence not recorded` (`visual/pages/about.md`): the record's JSON does not say what carries it. `SettingsPage` passes the loaded models' licences, the food database's, and `RemoteServices.status`.
 - `attributions` gives one line per source, the source's `attribution` as recorded, in the order supplied. A line repeated across records (a dataset behind both a model and the calibration in the food database) shows once. A source with an empty `attribution` shows `<name> — <licence>`, which is about.md's rule for a licence outside its list.
 - `legalLines` and `method` are static, so `AboutPageTests` checks the wording without a UI test. The processing line is requirement 8.3's and about.md's: `All processing is on-device where possible.`
 - The method paragraph is prose written from the Method line of about.md. While remote estimation is on, one sentence naming the provider and model tag is appended.
@@ -27,7 +27,7 @@ How `specs/platform/tasks.md` tasks 19–20 are built, and what is not obvious f
 ## Platform types
 
 - `LicenceRecord` (`Platform/LicenceRecord.swift`) is `Codable` and matches the JSON training's tools write: `sources` (each `name`, `kind`, `version`, `licence`, `attribution`), `strictest`, and optional `note`. `LicenceRecordTests` decodes both forms. Estimation's design gives `FoodDatabase.licence` as `[LicenceRecord]`, while training's says the database holds one record; About takes a list either way.
-- `RemoteEstimationStatus` is `.off` or `.on(provider:modelTag:)`, which is what About's copy needs. Estimation's design (13.8) also gives the Settings row a display name; that is estimation's to add when it supplies the status.
+- `RemoteEstimationStatus` is `.off` or `.on(provider:model:modelTag:)`: About shows the provider and the tag, the Settings row the model's display name (estimation 13.8).
 
 ## UI tests
 

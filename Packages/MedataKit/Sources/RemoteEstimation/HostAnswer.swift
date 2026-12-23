@@ -10,7 +10,7 @@ struct ServedModel: Decodable {
     var version: String
     /// The reconstruction's reliability, from 0 to 1.
     var reliability: Double?
-    /// The reconstruction's own threshold, from 0 to 1 (training 16.6).
+    /// The reconstruction's own threshold (training 16.6); 2 where training found none, which no capture reaches.
     var scaleThreshold: Double?
 }
 
@@ -24,7 +24,7 @@ extension HostModels {
     /// answer lacks, or gives invalid, is logged and the bundled model stands.
     init(_ answer: Multipart, input: CaptureInput, bundled: any ModelProvider, log: Log) {
         guard let served = answer.part("models").flatMap({ try? JSONDecoder().decode([ServedModel].self, from: $0.body) }) else {
-            log.error("host.failed", .code("unparsable"))
+            log.info("host.failed", .id(input.attempt), .code("unparsable"))
             self.init(bundled)
             return
         }
@@ -41,7 +41,7 @@ extension HostModels {
             } else {
                 reason = "missing"
             }
-            log.error("host.failed", .code(reason), .named("role", .code(name)))
+            log.info("host.failed", .id(input.attempt), .code(reason), .named("role", .code(name)))
             return nil
         }
 
@@ -62,19 +62,16 @@ extension HostModels {
         ModelIdentity(source: .host, version: "\(model.name)@\(model.version)")
     }
 
-    /// A depth tensor in metres as a depth image in millimetres, with the photo's lens scaled to its
-    /// size. A distance not above zero, or not finite, is none.
+    /// A depth tensor in metres as a depth image of the photo.
     private static func depthImage(_ tensor: Tensor, lens: LensParameters) -> DepthImage? {
         guard tensor.shape.count == 2, tensor.shape.allSatisfy({ $0 > 0 }), let metres = tensor.floats else { return nil }
         let size = PixelSize(width: tensor.shape[1], height: tensor.shape[0])
-        let millimetres = metres.map { $0 > 0 && $0.isFinite ? $0 * Float(millimetresPerMetre) : .nan }
-        return DepthImage(size: size, lens: lens.scaled(to: size), millimetres: millimetres)
+        return DepthImage(metres: metres, size: size, photoLens: lens)
     }
 
     private static func reconstruction(_ model: ServedModel, _ tensor: Tensor, lens: LensParameters) -> (any ReconstructionModel)? {
-        let unit = 0.0...1.0
-        guard let depth = depthImage(tensor, lens: lens), let reliability = model.reliability, unit.contains(reliability),
-              let threshold = model.scaleThreshold, unit.contains(threshold)
+        guard let depth = depthImage(tensor, lens: lens), let reliability = model.reliability, (0.0...1.0).contains(reliability),
+              let threshold = model.scaleThreshold, threshold.isFinite, threshold >= 0
         else { return nil }
         return HostReconstruction(identity: identity(model), scaleThreshold: threshold, output: Reconstruction(depth: depth, reliability: reliability))
     }

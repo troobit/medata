@@ -10,6 +10,8 @@ struct SettingsPage: View {
     @Binding var path: [Row]
     /// What the Export row builds.
     let export: ExportArchive
+    /// The bundled models' licence records, for About.
+    let modelLicences: [LicenceRecord]
     /// The bundled food database's licence records, for About.
     let foodDatabaseLicences: [LicenceRecord]
     /// The build's estimate order, which Settings › Capture lists.
@@ -27,7 +29,8 @@ struct SettingsPage: View {
                 .navigationTitle("Settings")
                 .navigationDestination(for: Row.self) { row in
                     row.page(
-                        foodDatabaseLicences: foodDatabaseLicences, estimateOrder: estimateOrder, remote: remote, remoteStatus: remoteStatus
+                        modelLicences: modelLicences, foodDatabaseLicences: foodDatabaseLicences, estimateOrder: estimateOrder, remote: remote,
+                        remoteStatus: remoteStatus
                     )
                 }
         }
@@ -86,7 +89,8 @@ struct SettingsPage: View {
 
         @ViewBuilder
         func page(
-            foodDatabaseLicences: [LicenceRecord], estimateOrder: EstimateOrder, remote: RemoteServices?, remoteStatus: RemoteEstimationStatus
+            modelLicences: [LicenceRecord], foodDatabaseLicences: [LicenceRecord], estimateOrder: EstimateOrder, remote: RemoteServices?,
+            remoteStatus: RemoteEstimationStatus
         ) -> some View {
             switch self {
             case .glucose: GlucoseSettingsPage()
@@ -94,8 +98,7 @@ struct SettingsPage: View {
             case .insulin: InsulinSettingsPage()
             case .remoteEstimation: RemoteEstimationSettingsPage(remote: remote)
             case .export: EmptyView()
-            // Training supplies the models' licence records; until then there are none.
-            case .about: AboutPage(modelLicences: [], foodDatabaseLicences: foodDatabaseLicences, remoteEstimation: remoteStatus)
+            case .about: AboutPage(modelLicences: modelLicences, foodDatabaseLicences: foodDatabaseLicences, remoteEstimation: remoteStatus)
             case .developer: DeveloperPage()
             case .estimationLog: EstimationLogPage()
             case .benchmark: BenchmarkPage()

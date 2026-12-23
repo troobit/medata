@@ -95,7 +95,7 @@ struct MedataApp: App {
         self.artefacts = artefacts
         self.developerMode = developerMode
         let capture = CaptureServices.load(
-            models: AppModels.provider, developerMode: developerMode, remote: RemoteServices.load(log: Log(category: "Capture"))
+            models: AppModels.load(), developerMode: developerMode, remote: RemoteServices.load(log: Log(category: "Capture"))
         )
         self.capture = capture
         if let storage, let eventLog {

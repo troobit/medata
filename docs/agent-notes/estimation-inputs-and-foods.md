@@ -48,7 +48,7 @@ How `specs/estimation/tasks.md` tasks 1–4 (phase `Capture input, foods and stu
 - Stub segmenter: score 10 for the pixel's class and 0 for the rest; white rice where the pixel centre is within 20 % of the content width of the content's centre, background elsewhere.
 - Stub reconstruction: a depth image at the photo's size (from the lens parameters), 350 mm everywhere except a spherical cap 30 mm high over the same disc. Pixel distances become millimetres at 350 mm through `fx`.
 - Stub completion: each photo pixel takes the nearest depth-map pixel, NaN included.
-- The app's provider is `AppModels.provider` (`Medata/App/AppModels.swift`): `StubModels()` under `MODEL_STUB`, nil otherwise until the Core ML wrappers exist. Nothing reads it yet.
+- The app's provider is `AppModels.load` (`Medata/App/AppModels.swift`): `StubModels()` under `MODEL_STUB`, otherwise `BundledModels` ([estimation-models.md](estimation-models.md)). `CaptureServices.load` reads it.
 
 ## Detected foods
 
