@@ -8,6 +8,7 @@ dependencies = [
     "pillow>=13.0",
     "torch>=2.16",
     "torchvision>=0.29",
+    "transformers>=5.27",
 ]
 
 [dependency-groups]

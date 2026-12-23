@@ -360,7 +360,7 @@ public struct Reconstruction: Sendable, Codable { public var depth: DepthImage; 
 | File | `Reconstruction.mlpackage` | `DepthCompletion.mlpackage` |
 | Inputs | `image`: RGB, the size the model's input constraint states; `focal`: the lens `fx` in pixels of that image, where the model declares the input | `image` as for the reconstruction; `prompt`: the sensor's depth map in metres at its own size, every reading, whatever its confidence |
 | Outputs | `depth` in metres; `reliability`, one value from 0 to 1 | `depth` in metres |
-| Preprocessing | The photo is scaled to the input size with its aspect kept, bilinear, placed at the top-left, and the rest is black. Normalisation is inside the model file | The same; a sensor pixel with no distance is 0 in `prompt` |
+| Preprocessing | The photo is scaled to the input size with its aspect kept, bilinear, placed at the top-left, and the rest is black. Normalisation is inside the model file | The same; a sensor pixel with no distance is 0 in `prompt`, and the model file fills it in from the readings nearest to it before the network sees it ([training Q61](../training/decision_log.md)). With no reading at all `depth` is infinite at every pixel, and a distance that is not finite is none |
 | Metadata | `medata.modelVersion`, `medata.licenceRecord`, `medata.scaleThreshold` ([training 16.2](../training/requirements.md#16.2)) | `medata.modelVersion`, `medata.licenceRecord` |
 | Load checks | Refused with no version, no threshold, an output that is not one depth channel, no `reliability` output, or no `image` input of a fixed size | Refused with no version, a `depth` output that is not one depth channel, no `prompt` array, or no `image` input of a fixed size |
 

@@ -165,7 +165,7 @@ references:
   - Blocked-by: t8oa4jz (The `medata` package with `food-list` and `shape-volumes`), t8oa4kb (Bundling command and the build's printed versions), t8oa4ke (Shape pairs from Nutrition5k, MetaFood3D and the corpus)
   - Stream: 2
   - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3), [16.13](requirements.md#16.13)
-  - [ ] 8.1. Write tests for `shape/export.py` <!-- id:t8oa4ki -->
+  - [x] 8.1. Write tests for `shape/export.py` <!-- id:t8oa4ki -->
     - The package has the contract's inputs and outputs: `image` and, where the network takes it, `focal`; `depth` in metres; for `reconstruction`, `reliability`; for `completion`, the `prompt` input of the estimation design.
     - The export passes when the `agreement` table of `medata shape-volumes --checkpoint` says `yes` for every reference image, fails when it says `no` for one or has no row for it, and writes its report either way (16.3).
     - `--published` stamps `medata.modelVersion` (the first 12 digits of the weights file's SHA-256) and `medata.licenceRecord`; a `reconstruction` package also carries `medata.scaleThreshold`; a `completion` package carries none (16.2, 16.13).

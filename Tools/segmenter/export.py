@@ -36,7 +36,7 @@ def export(run: Path, reference_set: str) -> dict:
     folder.mkdir()
     file = folder / "Segmenter.mlpackage"
     network = load_network(run / "checkpoint.pt", lineage["settings"]["arch"])
-    model = convert(network, side)
+    model = convert(network, _example(side))
     model.user_defined_metadata["medata.modelVersion"] = lineage["model_version"]
     model.user_defined_metadata["medata.foodListVersion"] = lineage["food_list_version"]
     model.user_defined_metadata["medata.licenceRecord"] = json.dumps(lineage["licence"], ensure_ascii=False)
@@ -49,20 +49,28 @@ def export(run: Path, reference_set: str) -> dict:
     pixel_agreement, max_score_difference = agreement(
         (network_scores(network, photo), package_scores(package, photo)) for photo in photos
     )
-    weights = Path(package.weights_dir) / "weight.bin"
     report = {
         "model_version": lineage["model_version"],
         "food_list_version": lineage["food_list_version"],
-        "weights_sha256": file_sha256(weights),
-        "weights_bytes": weights.stat().st_size,
+        **weights_of(package),
         "channels": package.get_spec().description.output[0].type.multiArrayType.shape[-3],
         "channels_expected": len(json.loads(FOOD_LIST.read_text())["channels"]),
         "reference_set": reference_set,
         "pixel_agreement": pixel_agreement,
         "max_score_difference": max_score_difference,
     }
-    failures = failures_of(report)
-    report |= {"failures": failures, "passed": not failures}
+    return write_report(folder, report, failures_of(report))
+
+
+def weights_of(package) -> dict:
+    """What a report says of a package's weights."""
+    weights = Path(package.weights_dir) / "weight.bin"
+    return {"weights_sha256": file_sha256(weights), "weights_bytes": weights.stat().st_size}
+
+
+def write_report(folder: Path, figures: dict, failures: list[str]) -> dict:
+    """Writes `export.json`, pass or fail, and gives it."""
+    report = figures | {"failures": failures, "passed": not failures}
     (folder / "export.json").write_text(json.dumps(report, indent=2) + "\n")
     return report
 
@@ -84,16 +92,28 @@ def letterbox(photo: Image.Image, side: int) -> np.ndarray:
     """A photo as the app's `Letterbox` gives it to the model: scaled to fit the side, bilinear, at the
     top-left, normalised, black elsewhere; 1 × 3 × side × side. The training loader's differs: it averages
     when it makes a photo smaller."""
+    content = tuple(max(1, half_up(length * side / max(photo.size))) for length in photo.size)
+    square = fitted(photo, content, (side, side)) / 255
+    return ((square - MEAN) / DEVIATION).transpose(2, 0, 1)[None]
+
+
+def half_up(value: float) -> int:
+    """The nearest whole number as the app rounds: a half goes up, where Python's `round` goes to the even."""
+    return int(value + 0.5)
+
+
+def fitted(photo: Image.Image, content: tuple[int, int], size: tuple[int, int]) -> np.ndarray:
+    """A photo scaled to `content`, bilinear, at the top-left of a black picture of `size`, both width first;
+    height × width × 3, 0 to 255."""
     rgb = np.asarray(photo.convert("RGB"), dtype=np.float32)
-    # Halves are rounded up, where Python's `round` goes to the even number.
-    height, width = (max(1, int(length * side / max(rgb.shape[:2]) + 0.5)) for length in rgb.shape[:2])
+    width, height = content
     left, right, across = _samples(width, rgb.shape[1])
     upper, lower, down = _samples(height, rgb.shape[0])
     across, down = across[None, :, None], down[:, None, None]
     rows = [rgb[row][:, left] * (1 - across) + rgb[row][:, right] * across for row in (upper, lower)]
-    square = np.zeros((side, side, 3), dtype=np.float32)
-    square[:height, :width] = (rows[0] * (1 - down) + rows[1] * down) / 255
-    return ((square - MEAN) / DEVIATION).transpose(2, 0, 1)[None]
+    picture = np.zeros((size[1], size[0], 3), dtype=np.float32)
+    picture[:height, :width] = rows[0] * (1 - down) + rows[1] * down
+    return picture
 
 
 def _samples(count: int, length: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -121,20 +141,32 @@ def load_network(checkpoint: Path, arch: str):
     return Scores().eval()
 
 
-def convert(network, side: int):
-    """The network as a Core ML model with 16-bit weights, input and output. coremltools takes the input's
-    form from the exported program, so the program is given a 16-bit one."""
+def _example(side: int) -> tuple:
+    """coremltools takes the input's form from the exported program, so the program is given a 16-bit one."""
+    import torch
+
+    return (torch.zeros(1, 3, side, side, dtype=torch.float16),)
+
+
+IN_32_BITS = {"reduce_min", "reduce_max"}
+"""What Core ML can get wrong in 16 bits on the CPU: the least and the greatest value of a map."""
+
+
+def convert(network, example: tuple, inputs: list | None = None, outputs: list | None = None):
+    """The network as a Core ML model with 16-bit weights and output. `example` is what it is exported with;
+    `inputs` and `outputs` give them other names or types."""
     import coremltools as ct
     import torch
 
     with torch.no_grad():
-        image = torch.zeros(1, 3, side, side, dtype=torch.float16)
-        program = torch.export.export(network, (image,)).run_decompositions({})
+        program = torch.export.export(network, example).run_decompositions({})
     return ct.convert(
         program,
+        inputs=inputs,
+        outputs=outputs,
         convert_to="mlprogram",
         minimum_deployment_target=ct.target.iOS26,
-        compute_precision=ct.precision.FLOAT16,
+        compute_precision=ct.transform.FP16ComputePrecision(lambda op: op.op_type not in IN_32_BITS),
         skip_model_load=True,
     )
 
@@ -176,9 +208,13 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser.add_argument("--reference-set", required=True, help="an id under Tools/datasets/evaluation/")
     options = parser.parse_args(arguments)
 
-    report = export(options.run, options.reference_set)
+    return show(export(options.run, options.reference_set))
+
+
+def show(report: dict) -> int:
+    """Prints a report and gives the exit status."""
     for figure, value in report.items():
-        if figure != "failures":
+        if not isinstance(value, list):
             print(f"{figure:<22}{value}")
     for failure in report["failures"]:
         print(f"failed: {failure}")
