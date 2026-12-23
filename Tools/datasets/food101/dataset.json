@@ -1,0 +1,17 @@
+{
+  "id": "food101",
+  "name": "Food-101",
+  "version": "2014",
+  "source": "https://data.vision.ee.ethz.ch/cvl/food-101.tar.gz",
+  "files": [
+    {
+      "path": "food101/food-101.tar.gz",
+      "bytes": 4996278331,
+      "sha256": "d97d15e438b7f4498f96086a4f7e2fa42a32f2712e87d3295441b2b6314053a4"
+    }
+  ],
+  "licence": "Food-101 licence agreement (scientific fair use)",
+  "attribution": "Food-101. Lukas Bossard, Matthieu Guillaumin and Luc Van Gool, \"Food-101 – Mining Discriminative Components with Random Forests\", ECCV 2014. Images from Foodspotting",
+  "samples": 101000,
+  "classes": "classes.txt"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "openfoodfacts",
+  "name": "Open Food Facts",
+  "version": "not downloaded",
+  "source": "https://world.openfoodfacts.org/data",
+  "files": [],
+  "licence": "ODbL 1.0",
+  "attribution": "Contains data from Open Food Facts, https://world.openfoodfacts.org, available under the Open Database License",
+  "samples": 0,
+  "classes": "classes.txt"
+}

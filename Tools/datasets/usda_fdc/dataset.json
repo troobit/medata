@@ -1,0 +1,22 @@
+{
+  "id": "usda_fdc",
+  "name": "USDA FoodData Central",
+  "version": "Foundation Foods 2026-10-29, SR Legacy 2018-04",
+  "source": "https://fdc.nal.usda.gov/download-datasets",
+  "files": [
+    {
+      "path": "usda_fdc/FoodData_Central_foundation_food_json_2026-10-29.json",
+      "bytes": 9349340,
+      "sha256": "990e7731dcec30cecbbb212896a0fe4333f38c65ce7f525e2b679f0dc27658a1"
+    },
+    {
+      "path": "usda_fdc/FoodData_Central_sr_legacy_food_json_2018-04.json",
+      "bytes": 210758826,
+      "sha256": "70d4235ae3a2bdf48a7b9eaa1286a83fa67b6f3270436c9ce8b008213f500129"
+    }
+  ],
+  "licence": "CC0 1.0",
+  "attribution": "U.S. Department of Agriculture, Agricultural Research Service, FoodData Central. fdc.nal.usda.gov",
+  "samples": 8217,
+  "classes": "classes.txt"
+}

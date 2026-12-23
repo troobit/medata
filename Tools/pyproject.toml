@@ -1,0 +1,33 @@
+[project]
+name = "medata-tools"
+version = "0"
+requires-python = "==3.13.*"
+dependencies = [
+    "coremltools>=9.0",
+    "numpy>=2.5",
+    "pillow>=13.0",
+    "torch>=2.16",
+    "torchvision>=0.29",
+]
+
+[dependency-groups]
+dev = ["pytest>=9", "ruff>=0.14"]
+
+[build-system]
+requires = ["uv_build>=0.14,<0.15"]
+build-backend = "uv_build"
+
+# The project is installed editable, which puts Tools/ itself on the import path: every folder here
+# is a package under its own name (`from datasets.datasets import require`).
+[tool.uv.build-backend]
+module-root = ""
+module-name = "datasets"
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

@@ -1,0 +1,22 @@
+{
+  "id": "vlm_food_benchmark",
+  "name": "vlm-food-benchmark (GT_Mensa_2025)",
+  "version": "d715df0c0debe65da805618431e67f6d0fa01c71",
+  "source": "https://github.com/Metabolic-Intelligence-Lab/vlm-food-benchmark",
+  "files": [
+    {
+      "path": "vlm_food_benchmark/GT_Mensa_2025/resized_images/",
+      "bytes": 19728634,
+      "sha256": "6d075fc8dbfa4e874f6ba784010b13e000c4abb6c288a9ddf9b740d21d6f3037"
+    },
+    {
+      "path": "vlm_food_benchmark/labels_flat.csv",
+      "bytes": 26832,
+      "sha256": "463e4ebc5dec39e90888f1f344ae0c3e1800e472147ff85644fb0f7106f2d50f"
+    }
+  ],
+  "licence": "CC BY 4.0",
+  "attribution": "GT_Mensa_2025, Metabolic Intelligence Lab. Marchetti, Capezzone, Esposito, De Spirito and Maulucci, \"Benchmarking Open-Source Vision-Language Models for Food Image Recognition and Portion Size Estimation\", Nutrients 2026, 18(21), 3582, doi:10.3390/nu18213582",
+  "samples": 200,
+  "classes": "classes.txt"
+}

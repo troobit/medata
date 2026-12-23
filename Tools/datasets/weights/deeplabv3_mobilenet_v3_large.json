@@ -1,0 +1,15 @@
+{
+  "id": "deeplabv3_mobilenet_v3_large",
+  "name": "DeepLabV3 MobileNetV3-Large (torchvision)",
+  "version": "COCO_WITH_VOC_LABELS_V1",
+  "source": "https://download.pytorch.org/models/deeplabv3_mobilenet_v3_large-fc3c493d.pth",
+  "files": [
+    {
+      "path": "~/.cache/torch/hub/checkpoints/deeplabv3_mobilenet_v3_large-fc3c493d.pth",
+      "bytes": 44356159,
+      "sha256": "fc3c493d68e89cc31ef488c803d5d7dd2f3190fb570598faa49fef69be8e5e70"
+    }
+  ],
+  "licence": "BSD 3-Clause",
+  "attribution": "DeepLabV3 with a MobileNetV3-Large backbone, torchvision contributors, trained on the images of COCO train2017 that hold the 20 Pascal VOC categories. https://github.com/pytorch/vision"
+}

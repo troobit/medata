@@ -1,0 +1,45 @@
+{
+  "id": "nutrition5k",
+  "name": "Nutrition5k",
+  "version": "2021 release, downloaded 2026-07-02",
+  "source": "https://github.com/google-research-datasets/Nutrition5k",
+  "files": [
+    {
+      "path": "n5k/realsense_overhead/",
+      "bytes": 3178878531,
+      "sha256": "b9934c483636dfc578d9538a38b6b6311a2ebfda592dd18165d1f786c1cd5323"
+    },
+    {
+      "path": "metadata/dish_metadata_cafe1.csv",
+      "bytes": 2206282,
+      "sha256": "881df31f27c2343d0ce219964527e0796f6ddadd60701ce6840fa801e8c2a960"
+    },
+    {
+      "path": "metadata/dish_metadata_cafe2.csv",
+      "bytes": 101817,
+      "sha256": "ef9f800d7b9c2e7e9a9e7cda5cbb4cfe51c760a8c1af4c05786ccf051bf5d77d"
+    },
+    {
+      "path": "metadata/ingredients_metadata.csv",
+      "bytes": 21540,
+      "sha256": "87a9bbd1fd2e28f09f16305a04946ddbe31eb7d9d03686d7e2fb3d8f19f3effb"
+    },
+    {
+      "path": "dish_ids/splits/",
+      "bytes": 128528,
+      "sha256": "02826fe1eeb3704ff1ab0809528b9808fb32eebbe87ee21fe9da990ab92c8357"
+    }
+  ],
+  "licence": "CC BY 4.0",
+  "attribution": "Nutrition5k, Google Research. Quin Thames, Arjun Karpur, Wade Norris, Fangting Xia, Liviu Panait, Tobias Weyand and Jack Sim, \"Nutrition5k: Towards Automatic Nutritional Understanding of Generic Food\", CVPR 2021",
+  "samples": 3490,
+  "classes": "classes.txt",
+  "lens": {
+    "fx": 617,
+    "fy": 617,
+    "cx": 319.5,
+    "cy": 239.5,
+    "width": 640,
+    "height": 480
+  }
+}
