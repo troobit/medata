@@ -357,17 +357,17 @@ references:
     - Stream: 1
     - Requirements: [13.1](requirements.md#13.1), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
 
-- [ ] 17. Estimation log pages <!-- id:t8oa4l8 -->
+- [x] 17. Estimation log pages <!-- id:t8oa4l8 -->
   - Blocked-by: t8oa4kt (Recording an attempt)
   - Stream: 1
   - Requirements: [12.5](requirements.md#12.5), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7)
-  - [ ] 17.1. Write tests for the Estimation log list and detail <!-- id:t8oa4l9 -->
+  - [x] 17.1. Write tests for the Estimation log list and detail <!-- id:t8oa4l9 -->
     - The detail's rows are generated from the entry's own structure: a fixture entry with every member set gives a labelled row for every member, nested ones included (12.6).
     - UI tests on the stub build: the empty state titled `No estimates`; after a capture, a row with time, result and carbohydrate total, newest first (12.5); a refusal row shows no total; a tap opens the detail; neither page has an edit, swipe or delete control (12.7).
     - Blocked-by: t8oa4kt (Recording an attempt)
     - Stream: 1
     - Requirements: [12.5](requirements.md#12.5), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7)
-  - [ ] 17.2. Implement `Pages/Settings/EstimationLog/` <!-- id:t8oa4la -->
+  - [x] 17.2. Implement `Pages/Settings/EstimationLog/` <!-- id:t8oa4la -->
     - The list from `EstimationLogStore`'s observation ordered by time descending; `ContentUnavailableView` for the empty state; the detail pushed from the list.
     - Blocked-by: t8oa4l9 (Write tests for the Estimation log list and detail)
     - Stream: 1

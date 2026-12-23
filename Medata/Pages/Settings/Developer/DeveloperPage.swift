@@ -2,8 +2,8 @@ import Platform
 import SwiftUI
 
 /// The Developer page (platform 4.4, 4.7, 4.8): the Developer mode switch, the size of what it has
-/// collected, with the count and size of each kind, and `Delete collected data`. Size and delete show with the switch on or off, and turning
-/// the switch off deletes nothing.
+/// collected, with the count and size of each kind, and `Delete collected data`. All but the
+/// developer settings show with the switch on or off, and turning the switch off deletes nothing.
 struct DeveloperPage: View {
     @Environment(DeveloperMode.self) private var developerMode
     @Environment(TrainingServices.self) private var training
