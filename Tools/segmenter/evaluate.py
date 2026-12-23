@@ -16,6 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
+from datasets.copies import find_leaks
 from datasets.datasets import Refused
 from segmenter import archs, mask_quality
 from segmenter.lineage import read_lineage
@@ -32,9 +33,6 @@ from segmenter.prepared import (
     read_prepared,
 )
 
-NEAR = 5
-"""The most bits in which the difference hashes of two copies of one picture differ (5.2)."""
-
 ENOUGH_IMAGES = 20
 """A class with fewer held-out images has no row of its own (5.1)."""
 
@@ -50,22 +48,6 @@ class Leak(SystemExit):
         self.leaks = leaks
         pairs = [f"{leak['heldout']} is {leak['training']} ({leak['distance']} bits apart)" for leak in leaks]
         super().__init__("\n".join([f"{len(leaks)} held-out images were used in training:", *pairs]))
-
-
-def find_leaks(heldout: Sequence[dict], training: Sequence[dict]) -> list[dict]:
-    """Each held-out image that is, or nearly is, a training image, with the nearest one."""
-    if not training:
-        return []
-    hashes = np.array([int(image["difference_hash"], 16) for image in training], dtype=np.uint64)
-    same = {image["sha256"]: number for number, image in enumerate(training)}
-    leaks = []
-    for image in heldout:
-        distances = np.bitwise_count(hashes ^ np.uint64(int(image["difference_hash"], 16)))
-        nearest = same.get(image["sha256"], int(distances.argmin()))
-        if image["sha256"] in same or distances[nearest] <= NEAR:
-            found = {"training": training[nearest]["file"], "distance": int(distances[nearest])}
-            leaks.append({"heldout": image["file"]} | found)
-    return leaks
 
 
 def evaluate(run: Path, set_id: str, *, device: str, workers: int, log: Callable[[str], None]) -> dict:

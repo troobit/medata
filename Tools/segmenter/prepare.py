@@ -16,17 +16,17 @@ import math
 import os
 import random
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import partial
-from io import BytesIO
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
+from datasets.copies import find_leaks, fingerprint
 from datasets.datasets import Absent, Refused, dataset_checksum, locate, require
 from datasets.mapping import food_list, read_mapping
 from datasets.skips import SkipTally
@@ -35,7 +35,6 @@ SPLITS = ("train", "val", "heldout")
 BACKGROUND = "background"
 IGNORED = 255  # A pixel with no label; training and evaluation leave it out.
 ORIENTATION = 0x0112  # The EXIF tag.
-NEAR = 5  # Bits two difference hashes of the same picture may differ by (5.2).
 
 # The high-carbohydrate foods, in food-list order, each sure of a place among FoodSeg103's held-out images.
 STAPLES = (
@@ -118,9 +117,9 @@ def staple_quota(count: int) -> int:
     return min(max(3, math.ceil(HELDOUT_SHARE * count)), count // 3)
 
 
-def carve(foods: dict[str, set[str]], seed: int) -> dict[str, str]:
+def carve(foods: dict[str, set[str]], seed: int, share: float = HELDOUT_SHARE) -> dict[str, str]:
     """The split of each image, given the foods in it. Each staple's quota is held out first, then the rest is
-    shuffled and cut into what is still to be held out, `val` and `train`."""
+    shuffled and cut into what is still to be held out of the `share`, `val` and `train`."""
     names = sorted(foods)
     shuffle = random.Random(seed).shuffle
     heldout: set[str] = set()
@@ -133,7 +132,7 @@ def carve(foods: dict[str, set[str]], seed: int) -> dict[str, str]:
             heldout.update(candidates[:wanted])
     rest = [name for name in names if name not in heldout]
     shuffle(rest)
-    more = max(0, int(len(names) * HELDOUT_SHARE) - len(heldout))
+    more = max(0, int(len(names) * share) - len(heldout))
     val = more + int(len(names) * VAL_SHARE)
     splits = dict.fromkeys(names, "train") | dict.fromkeys(heldout | set(rest[:more]), "heldout")
     return splits | dict.fromkeys(rest[more:val], "val")
@@ -231,56 +230,19 @@ def _without(file: Path, channels: list[int]) -> Image.Image:
     return Image.fromarray(labels)
 
 
-# Copies (5.2)
-
-
-def difference_hash(photo: Image.Image) -> str:
-    """64 bits as 16 hexadecimal digits: the upright photo in grey at 9 × 8, a bit set where a pixel is
-    brighter than the one to its right, row by row."""
-    grey = ImageOps.exif_transpose(photo).convert("L").resize((9, 8), Image.Resampling.LANCZOS)
-    pixels = np.asarray(grey)
-    return np.packbits(pixels[:, :-1] > pixels[:, 1:]).tobytes().hex()
-
-
-def copies(heldout: list[dict], train: list[dict]) -> list[tuple[dict, dict]]:
-    """Each held-out image that is, or nearly is, a training image, with the nearest one."""
-    if not train:
-        return []
-    hashes = np.array([int(image["difference_hash"], 16) for image in train], dtype=np.uint64)
-    checksums = {image["sha256"]: image for image in train}
-    found = []
-    for image in heldout:
-        distances = np.bitwise_count(hashes ^ np.uint64(int(image["difference_hash"], 16)))
-        nearest = int(distances.argmin())
-        if image["sha256"] in checksums:
-            found.append((image, checksums[image["sha256"]]))
-        elif distances[nearest] <= NEAR:
-            found.append((image, train[nearest]))
-    return found
-
-
 # The set
 
 # What reads each source: given the channel of each of its classes, the seed and the tally of skips.
 SOURCES = {"foodseg103": foodseg103, "foodrec2022": foodrec2022}
 
 
-def _fingerprint(photo: Photo) -> dict | None:
+def _line(photo: Photo) -> dict | None:
     try:
-        content = photo.path.read_bytes()
-        with Image.open(BytesIO(content)) as image:
-            hash = difference_hash(image)
+        found = fingerprint(photo.path.read_bytes())
     except OSError:
         return None
     file = f"{photo.split}/images/{photo.source}_{photo.name}{photo.path.suffix}"
-    checksum = hashlib.sha256(content).hexdigest()
-    return {
-        "split": photo.split,
-        "file": file,
-        "source": photo.source,
-        "sha256": checksum,
-        "difference_hash": hash,
-    }
+    return {"split": photo.split, "file": file, "source": photo.source} | found
 
 
 def _write(photo: Photo, file: Path) -> Skip | None:
@@ -297,9 +259,23 @@ def _write(photo: Photo, file: Path) -> Skip | None:
     if (np.asarray(mask) == IGNORED).all():
         return Skip.NO_LABELS
     mask.save(file.parent.parent / "masks" / f"{file.stem}.png")
-    original = photo.path.resolve()
-    file.symlink_to(os.path.relpath(original, file.parent.resolve()))
+    link(photo.path, file)
     return None
+
+
+def link(photo: Path, file: Path) -> None:
+    """Puts an original photo in the set as a link relative to it."""
+    file.symlink_to(os.path.relpath(photo.resolve(), file.parent.resolve()))
+
+
+def copied(lines: list[dict], tally: SkipTally) -> set[str]:
+    """The held-out images that the leak rule finds among the training images (5.2), reported and counted."""
+    of = {split: [line for line in lines if line["split"] == split] for split in SPLITS}
+    leaks = find_leaks(of["heldout"], of["train"])
+    for leak in leaks:
+        tally.skip(Skip.COPY)
+        print(f"left out {leak['heldout']}: a copy of {leak['training']}")
+    return {leak["heldout"] for leak in leaks}
 
 
 def write_set(photos: list[Photo], out: Path, tally: SkipTally) -> list[dict]:
@@ -308,16 +284,12 @@ def write_set(photos: list[Photo], out: Path, tally: SkipTally) -> list[dict]:
         (out / split / "images").mkdir(parents=True)
         (out / split / "masks").mkdir()
     with ProcessPoolExecutor() as pool:
-        lines = list(pool.map(_fingerprint, photos, chunksize=32))
+        lines = list(pool.map(_line, photos, chunksize=32))
         for _ in range(lines.count(None)):
             tally.skip(Skip.UNREADABLE)
         read = [(photo, line) for photo, line in zip(photos, lines, strict=True) if line]
-        of = {split: [line for _, line in read if line["split"] == split] for split in SPLITS}
-        copied = {line["file"]: training["file"] for line, training in copies(of["heldout"], of["train"])}
-        for file, training in copied.items():
-            tally.skip(Skip.COPY)
-            print(f"left out {file}: a copy of {training}")
-        kept = [(photo, line) for photo, line in read if line["file"] not in copied]
+        copies = copied([line for _, line in read], tally)
+        kept = [(photo, line) for photo, line in read if line["file"] not in copies]
         files = [out / line["file"] for _, line in kept]
         skips = list(pool.map(_write, [photo for photo, _ in kept], files, chunksize=32))
     for skip in filter(None, skips):
@@ -325,18 +297,29 @@ def write_set(photos: list[Photo], out: Path, tally: SkipTally) -> list[dict]:
     return [line for (_, line), skip in zip(kept, skips, strict=True) if skip is None]
 
 
-def _present(ids: Sequence[str]) -> list[tuple[str, dict]]:
-    """The description of each source on this Mac; one that is absent is reported (2.8)."""
-    present = []
+def present(ids: Sequence[str], readable: Iterable[str], lacks: str) -> list[dict]:
+    """The description of each source on this Mac; one that is absent is reported (2.8). One no reader is for
+    is refused, as it `lacks` what the set is made of."""
+    descriptions = []
     for id in ids:
         try:
-            present.append((id, require(id)))
+            description = require(id)
         except Absent as absent:
             print(absent)
             continue
-        if id not in SOURCES:
-            raise Refused(f"{id}: no pixel labels to prepare")
-    return present
+        if id not in readable:
+            raise Refused(f"{id}: no {lacks} to prepare")
+        descriptions.append(description)
+    return descriptions
+
+
+def as_source(description: dict) -> dict:
+    """A dataset's entry in the set's `sources`."""
+    return {
+        "id": description["id"],
+        "version": description["version"],
+        "sha256": dataset_checksum(description),
+    }
 
 
 def folder_checksum(folder: Path) -> str:
@@ -348,6 +331,29 @@ def folder_checksum(folder: Path) -> str:
     return hashlib.sha256("".join(lines).encode()).hexdigest()
 
 
+def corpus_source(folder: Path) -> dict:
+    """The corpus's entry in `sources`, for the folder `medata derive` wrote."""
+    return {"id": "corpus", "version": "", "sha256": folder_checksum(folder)}
+
+
+def describe_set(out: Path, lines: list[dict], tally: SkipTally, **members) -> None:
+    """Writes `images.jsonl` and `prepared.json`, and prints what was skipped and what is there."""
+    listing = "".join(json.dumps(line) + "\n" for line in lines)
+    (out / "images.jsonl").write_text(listing)
+    foods = food_list()
+    prepared = {
+        "id": out.name,
+        **members,
+        "food_list_version": foods["version"],
+        "channels": foods["channels"],
+        "images": {split: sum(line["split"] == split for line in lines) for split in SPLITS},
+        "images_sha256": hashlib.sha256(listing.encode()).hexdigest(),
+    }
+    (out / "prepared.json").write_text(json.dumps(prepared, indent=2) + "\n")
+    print(tally)
+    print(f"{out.name}: " + ", ".join(f"{count} {split}" for split, count in prepared["images"].items()))
+
+
 def main(arguments: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="prepare.py", description="Prepares a set for the segmenter.")
     parser.add_argument("--sources", nargs="+", required=True, metavar="ID", help="described datasets")
@@ -357,43 +363,32 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True, help="a new folder; its name is the set's id")
     options = parser.parse_args(arguments)
 
-    foods = food_list()
-    channel = {name: number for number, name in enumerate(foods["channels"])}
+    channel = {name: number for number, name in enumerate(food_list()["channels"])}
     tally = SkipTally(Skip)
     sources, mappings, photos = [], {}, []
-    for id, description in _present(options.sources):
-        mapping = read_mapping(description)
+    for description in present(options.sources, SOURCES, "pixel labels"):
+        id, mapping = description["id"], read_mapping(description)
         channels = {name: channel[food] for name, food in mapping["map"].items()}
         photos += SOURCES[id](channels, options.split_seed, tally)
-        sources.append({"id": id, "version": description["version"], "sha256": dataset_checksum(description)})
+        sources.append(as_source(description))
         mappings[id] = mapping["version"]
     if options.corpus_labels:
         photos += corpus(options.corpus_labels, options.exclude_label_source, tally)
-        checksum = folder_checksum(options.corpus_labels / "labels")
-        sources.append({"id": "corpus", "version": "", "sha256": checksum})
+        sources.append(corpus_source(options.corpus_labels / "labels"))
 
     if not sources:
         raise Refused("no source to prepare")
 
     options.out.mkdir(parents=True)
     lines = write_set(photos, options.out, tally)
-    listing = "".join(json.dumps(line) + "\n" for line in lines)
-    (options.out / "images.jsonl").write_text(listing)
-    prepared = {
-        "id": options.out.name,
-        "sources": sources,
-        "mappings": mappings,
-        "split_seed": options.split_seed,
-        "food_list_version": foods["version"],
-        "channels": foods["channels"],
-        "excluded_label_sources": options.exclude_label_source,
-        "images": {split: sum(line["split"] == split for line in lines) for split in SPLITS},
-        "images_sha256": hashlib.sha256(listing.encode()).hexdigest(),
-    }
-    (options.out / "prepared.json").write_text(json.dumps(prepared, indent=2) + "\n")
-    print(tally)
-    print(
-        f"{prepared['id']}: " + ", ".join(f"{count} {split}" for split, count in prepared["images"].items())
+    describe_set(
+        options.out,
+        lines,
+        tally,
+        sources=sources,
+        mappings=mappings,
+        split_seed=options.split_seed,
+        excluded_label_sources=options.exclude_label_source,
     )
     return 0
 
