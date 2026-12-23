@@ -116,8 +116,7 @@ nonisolated struct DebugCapture {
         let foodListVersion = FoodList.version
         let inputSide: Int
 
-        /// Each disc as its centre and radius, in shares of the width, with its class. The discs
-        /// of the plate stand apart, so each is a food of its own.
+        /// Each disc as its centre and radius, in shares of the width, with its class.
         private var discs: [(x: Double, y: Double, radius: Double, index: Int)] {
             switch scene {
             case .unknown:
