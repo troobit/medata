@@ -373,18 +373,18 @@ references:
     - Stream: 1
     - Requirements: [12.5](requirements.md#12.5), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7)
 
-- [ ] 18. Benchmark page <!-- id:t8oa4lb -->
+- [x] 18. Benchmark page <!-- id:t8oa4lb -->
   - Blocked-by: t8oa4kk (Benchmark arithmetic, verdicts, skip tallies and the calibration split), t8oa4kt (Recording an attempt), t8oa4l5 (Weighed mass sheet)
   - Stream: 1
   - Requirements: [1.5](requirements.md#1.5), [1.6](requirements.md#1.6), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5), [14.6](requirements.md#14.6), [14.7](requirements.md#14.7), [14.8](requirements.md#14.8), [14.9](requirements.md#14.9), [14.10](requirements.md#14.10), [17.5](requirements.md#17.5)
-  - [ ] 18.1. Write tests for `BenchmarkModel` and the Benchmark page <!-- id:t8oa4lc -->
-    - Model: only meals on the scoring side with a complete weighed record, an on-device total and every model `bundled` are scored, once per method through `Estimate.total(by:)`; a meal with a `stub` or `host` model, and a fit-side meal, are not scored and their attempts are out of the completion rate (1.5, 17.5, 7.6).
+  - [x] 18.1. Write tests for `BenchmarkModel` and the Benchmark page <!-- id:t8oa4lc -->
+    - Model: only meals on the scoring side with a complete weighed record, an on-device total and every model `bundled` are scored, once per method through `Estimate.total(by:)`. A meal with a `stub` or `host` model is not scored and its attempt is out of the completion rate (1.5, 17.5). A fit-side meal is not scored and its attempt counts in the completion rate (7.6, 14.3).
     - The figures follow a weighed record being saved, replaced and deleted with no call from the page (14.8); partial records are counted and not scored (14.9); the count of complete records on the fit side is given.
     - UI tests on the stub build with `bundled` fixture rows: the empty state titled `No weighed meals` (14.7); one section per capture path with a row per method, the chosen method's row marked, the completion rate beside the errors; a method with one scored meal shows its count and no error figures (14.4); the figures by tier (14.10); the scored meals newest first with date, estimated and weighed carbohydrate and the signed difference, a row pushing meal detail (14.6); the line `Meals were weighed when the developer chose to, not on days fixed in advance.` (1.6).
     - Blocked-by: t8oa4kk (Benchmark arithmetic, verdicts, skip tallies and the calibration split), t8oa4kt (Recording an attempt), t8oa4l5 (Weighed mass sheet)
     - Stream: 1
     - Requirements: [1.5](requirements.md#1.5), [1.6](requirements.md#1.6), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5), [14.6](requirements.md#14.6), [14.7](requirements.md#14.7), [14.8](requirements.md#14.8), [14.9](requirements.md#14.9), [14.10](requirements.md#14.10), [17.5](requirements.md#17.5)
-  - [ ] 18.2. Implement `Pages/Settings/Benchmark/` and `BenchmarkModel` <!-- id:t8oa4ld -->
+  - [x] 18.2. Implement `Pages/Settings/Benchmark/` and `BenchmarkModel` <!-- id:t8oa4ld -->
     - `BenchmarkModel` observes the weighed, meal and log tables with one GRDB `ValueObservation`, builds `ScoredMeal` and `AttemptOutcome` values from estimation's per-meal request and the log, and calls `benchmark()`.
     - Blocked-by: t8oa4lc (Write tests for `BenchmarkModel` and the Benchmark page)
     - Stream: 1

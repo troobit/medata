@@ -9,6 +9,8 @@ import Training
     let entries: EstimationLogStore
     let bundles: BundleStore
     let weighed: WeighedStore
+    /// What the Benchmark page follows.
+    let benchmark: BenchmarkModel
 
     /// The log entries come before the bundles: `Delete collected data` goes in this order, and a
     /// bundle still being written is dropped once its log row has gone.
@@ -19,5 +21,6 @@ import Training
         entries = EstimationLogStore(storage: storage)
         bundles = BundleStore(storage: storage)
         weighed = WeighedStore(storage: storage)
+        benchmark = BenchmarkModel(storage: storage)
     }
 }
