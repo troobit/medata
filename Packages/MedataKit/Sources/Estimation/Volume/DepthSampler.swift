@@ -32,6 +32,12 @@ struct DepthSampler {
         self.init(values: values, valid: values.map(\.isFinite), size: image.size, target: target)
     }
 
+    /// Every pixel the sensor gives a distance for, whatever its confidence.
+    init(_ map: DepthMap, at target: PixelSize) {
+        let values = map.distances
+        self.init(values: values, valid: values.map(\.isFinite), size: map.size, target: target)
+    }
+
     /// The sensor's depth readings only: its pixels at the highest confidence (4.11).
     init(readings map: DepthMap, at target: PixelSize) {
         let values = map.distances

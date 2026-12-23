@@ -364,12 +364,13 @@ public struct StandardVolume: VolumeMeasuring {
 
     /// The `depth` method's image, at the mask's size: the sensor's depth sampled bilinearly from
     /// readings only and, at a food pixel with no reading among its four neighbours, the `scaled`
-    /// image where there is a reconstruction.
+    /// image or, with no reconstruction, the sensor's own distance whatever its confidence (Q65).
     private static func depthImage(sensor: DepthMap, capture: MethodCapture) -> DepthImage {
         let top = capture.request.top
         let size = top.mask.size
         let readings = DepthSampler(readings: sensor, at: size)
-        let scaled = zip(capture.reconstruction, capture.scaledFactor).map { (DepthSampler($0.depth, at: size), $1) }
+        let (fallback, factor) = zip(capture.reconstruction, capture.scaledFactor).map { (DepthSampler($0.depth, at: size), $1) }
+            ?? (DepthSampler(sensor, at: size), 1)
         let classes = top.mask.indices
         var distances = [Float](repeating: .nan, count: size.count)
         for y in 0..<size.height {
@@ -377,7 +378,7 @@ public struct StandardVolume: VolumeMeasuring {
                 let pixel = y * size.width + x
                 if let distance = readings.value(x: x, y: y) {
                     distances[pixel] = Float(distance)
-                } else if FoodList.isFoodArea(Int(classes[pixel])), let (shape, factor) = scaled, let distance = shape.value(x: x, y: y) {
+                } else if FoodList.isFoodArea(Int(classes[pixel])), let distance = fallback.value(x: x, y: y) {
                     distances[pixel] = Float(distance * factor)
                 }
             }

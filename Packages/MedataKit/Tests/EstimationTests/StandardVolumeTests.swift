@@ -334,9 +334,22 @@ struct StandardVolumeTests {
     private let leftOfTheFood: (Int, Int) -> Bool = { x, y in x < 120 && x >= 90 && abs(y - 90) < 30 }
     private let box = Solid(shape: .box(width: 60, depth: 40, height: 30), food: 0)
 
+    /// The map with one confidence over a patch, and every distance there multiplied by `scale`.
+    private func patched(_ map: DepthMap, _ patch: (Int, Int) -> Bool, confidence: UInt8, scale: Float = 1) -> DepthMap {
+        var (distances, confidences) = (map.distances, map.confidences)
+        for y in 0..<map.size.height {
+            for x in 0..<map.size.width where patch(x, y) {
+                distances[y * map.size.width + x] *= scale
+                confidences[y * map.size.width + x] = confidence
+            }
+        }
+        return DepthMap(size: map.size, lens: map.lens, millimetres: distances, confidence: confidences)
+    }
+
     @Test func depthTakesTheScaledImageOnlyAtFoodPixelsWithNoReadingAmongTheirFourNeighbours() async throws {
-        // No reading over the left half of a box. The reconstruction, shrunk to 0.8, is right
-        // there and has a spike on the right half, where depth has readings.
+        // No reading over the left half of a box, where the sensor's own distances are far out. The
+        // reconstruction, shrunk to 0.8, is right there and has a spike on the right half, where
+        // depth has readings.
         let scene = scene([box])
         var distances = scene.depthImage(DepthOptions(scale: 0.8)).distances
         for y in 165..<195 {
@@ -344,7 +357,8 @@ struct StandardVolumeTests {
         }
         var models = models(scene)
         models.shape = .success(Reconstruction(depth: DepthImage(size: scene.camera.lens.size, lens: scene.camera.lens, millimetres: distances), reliability: 0.9))
-        let result = try await measured(scene.request(depth: scene.depthMap(size: half, DepthOptions(lowConfidence: leftOfTheFood))), models)
+        let depth = patched(scene.depthMap(size: half), leftOfTheFood, confidence: 1, scale: 0.7)
+        let result = try await measured(scene.request(depth: depth), models)
 
         #expect(near(result.depthCoverage, 0.5, within: 0.05))
         #expect(near(result.depthScaleFactor, 1.25, within: 1e-3))
@@ -381,13 +395,33 @@ struct StandardVolumeTests {
         #expect(result.ownScale == nil)
         #expect(result.ownScaleReliability == nil)
 
-        // `depth` gives no point at a pixel with no reading: half the box, not the whole. The cut
-        // face adds a column of cells and the blended edge a little more.
+        // `depth` gives no point where the sensor gave no distance: half the box, not the whole. The
+        // cut face adds a column of cells and the blended edge a little more.
         let boxed = self.scene([box])
-        let holed = boxed.depthMap(size: half, DepthOptions(lowConfidence: leftOfTheFood))
+        let holed = boxed.depthMap(size: half, DepthOptions(removed: leftOfTheFood))
         let partial = try await measured(boxed.request(depth: holed), self.models(boxed, hasReconstruction: false))
         #expect(near(volume(partial, .depth), box.volume / 2, within: 0.2))
         #expect(near(volume(partial, .fused), box.volume))
+    }
+
+    @Test func withNoReconstructionDepthTakesTheSensorsOwnDistanceAtAFoodPixelWithNoReading() async throws {
+        let scene = scene()
+        let models = models(scene, hasReconstruction: false)
+        let middle: (Int, Int) -> Bool = { x, y in abs(x - 120) < 12 && abs(y - 90) < 12 }
+        let whole = scene.depthMap(size: half)
+        let read = try await measured(scene.request(depth: whole), models)
+        let unsure = try await measured(scene.request(depth: patched(whole, middle, confidence: 1)), models)
+        let empty = try await measured(scene.request(depth: patched(whole, middle, confidence: 1, scale: .nan)), models)
+
+        // The food's highest part, at confidence 1, measures as it does at 2; with no distance it is not measured.
+        let volume = try #require(volume(read, .depth))
+        #expect(near(self.volume(unsure, .depth), volume, within: 0.005))
+        #expect(try #require(self.volume(empty, .depth)) < 0.92 * volume)
+
+        // Coverage is of the highest confidence alone, so the distance adds nothing to it (4.11).
+        #expect(read.depthCoverage == 1)
+        #expect(try #require(unsure.depthCoverage) < 0.95)
+        #expect(unsure.depthCoverage == empty.depthCoverage)
     }
 
     @Test func aBuildWithNoReconstructionRefusesNoSurfaceWhenDepthIsNotUsable() async throws {

@@ -195,7 +195,7 @@ references:
     - `depth` takes the `scaled` image only at food pixels with no reading among their four neighbours.
     - `scaled` recovers a known factor from a reconstruction shrunk by it, and that factor is `depthScaleFactor`.
     - Decision 7: with the completion image offset by 5 mm from the sensor's, `fused` and `depth` volumes agree, because each fits its own plane at the surface pixels.
-    - No reconstruction: `scaled` and `own` are not worked out; `depth` gives no point at a pixel with no reading; with depth not usable the refusal is `noSurface`.
+    - No reconstruction: `scaled` and `own` are not worked out; `depth` takes the sensor's own distance at a food pixel with no reading, and gives no point where the sensor gave none; with depth not usable the refusal is `noSurface`.
     - Refusals in the design's order, each carrying the facts worked out before it: `noSurface`, `unevenSurface`, `noScale`, `noVolume`.
     - A method outside the table, added as one more row in a test conformance, is returned in `methods` and chosen only through the order.
     - `measure` twice on one request and output gives byte-equal results; it reads no photo pixels.
@@ -1010,3 +1010,22 @@ references:
     - Blocked-by: b4jmfil (Write tests for an estimate by `depth` with neither shape model)
     - Stream: 1
     - Requirements: [4.10](requirements.md#4.10), [4.20](requirements.md#4.20)
+
+- [x] 44. `depth` takes the sensor's own distance where there is no reading and no reconstruction <!-- id:b4jmfiq -->
+  - Sources: Q65; the `depth` row of the design's method table and the paragraph on depth readings above it; the `Methods` row of its Testing Strategy.
+  - Blocked-by: b4jmfin (A build without the depth-completion model still estimates)
+  - Stream: 1
+  - Requirements: [4.10](requirements.md#4.10), [4.11](requirements.md#4.11)
+  - [x] 44.1. Write tests for a patch of lower confidence over the food <!-- id:b4jmfio -->
+    - `Packages/MedataKit/Tests/EstimationTests/StandardVolumeTests.swift`, with no reconstruction: a hemisphere with a patch of confidence 1 over its middle measures by `depth` within 0.5 % of one with none; with no distance in the patch it measures less, as there is no point there.
+    - Coverage is the same for both patches, and less than with none.
+    - With a reconstruction, distances of confidence 1 that are far out are not used: `depth` takes the `scaled` image there, and the `scaled` factor does not feel them.
+    - Blocked-by: b4jmfin (A build without the depth-completion model still estimates)
+    - Stream: 1
+    - Requirements: [4.10](requirements.md#4.10), [4.11](requirements.md#4.11)
+  - [x] 44.2. Fall back to the sensor's own distance <!-- id:b4jmfip -->
+    - `Packages/MedataKit/Sources/Estimation/Volume/StandardVolume.swift`: the `depth` image falls back to `scaled` or, with no reconstruction, to every distance the sensor gives. `DepthSampler` reads a `DepthMap` with or without the confidence rule.
+    - Update `docs/agent-notes/estimation-volume.md`.
+    - Blocked-by: b4jmfio (Write tests for a patch of lower confidence over the food)
+    - Stream: 1
+    - Requirements: [4.10](requirements.md#4.10)

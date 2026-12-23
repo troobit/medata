@@ -122,7 +122,7 @@ The tilt of the top-down photo does not gate the shutter.
 
 | Method | Surface | Scale | Worked out when | May be chosen when |
 | --- | --- | --- | --- | --- |
-| `depth` | The surface depth measures; at a food pixel with no depth reading, the surface of `scaled` | depth | depth is usable | worked out |
+| `depth` | The surface depth measures; at a food pixel with no depth reading (4.11), the surface of `scaled` or, in a build with no reconstruction model, the distance the sensor gives there at a lower confidence | depth | depth is usable | worked out |
 | `fused` | The completed surface (4.20) | depth | depth is usable | worked out |
 | `scaled` | The reconstruction | set so that its distances from the camera agree with depth over the food area | depth is usable | worked out |
 | `card` | The reconstruction | the card (4.15) | 2-view, and a card is found in the top-down photo | worked out |
