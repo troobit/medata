@@ -6,13 +6,15 @@ import math
 import pytest
 
 from datasets.datasets import Refused
+from datasets.mapping import food_list
 from segmenter import archs, loss_config, train
 from segmenter.evaluate import Leak
 from segmenter.lineage import read_lineage
 
 torch = pytest.importorskip("torch")
 
-BACKGROUND, IGNORED = 33, 255
+CHANNELS = food_list()["channels"]
+BACKGROUND, IGNORED = CHANNELS.index("background"), 255
 
 
 @pytest.fixture
@@ -84,7 +86,7 @@ def test_a_run_leaves_a_checkpoint_a_lineage_with_the_figures_and_a_log(start, r
 def test_the_checkpoint_loads_as_the_architecture_it_names(start, run):
     start("--epochs", "1")
     settings = read_lineage(run)["settings"]
-    model = archs.get(settings["arch"]).load_checkpoint(36, run / "checkpoint.pt")
+    model = archs.get(settings["arch"]).load_checkpoint(len(CHANNELS), run / "checkpoint.pt")
     assert same(model.state_dict(), weights_of(run))
 
 
@@ -120,7 +122,7 @@ def test_every_option_of_the_loss_trains_and_is_recorded(start, run):
 
 
 def test_a_class_in_no_image_is_no_trouble_to_the_loss_or_the_figures(start, run, kitchen, plates):
-    """Every pixel is one food and background, so 34 channels are in no split."""
+    """Every pixel is one food and background, so every channel but two is in no split."""
 
     def mask(split, number):
         labels = kitchen.random.integers(0, 2, (64, 64))
@@ -132,7 +134,7 @@ def test_a_class_in_no_image_is_no_trouble_to_the_loss_or_the_figures(start, run
     assert start(*options.split(), data=folder) == 0
     evaluation = read_lineage(run)["evaluation"]
     assert math.isfinite(evaluation["mean_iou"]["value"])
-    assert len(evaluation["absent"]) == 34
+    assert len(evaluation["absent"]) == len(CHANNELS) - 2
 
 
 @pytest.mark.parametrize(
@@ -331,13 +333,13 @@ LOSSES = [
 
 def loss_of(name: str, weighting: str = "none"):
     spec = loss_config.resolve_loss(name, weighting)
-    return train.build_loss(spec, lambda: [10 * (channel + 1) for channel in range(36)], "cpu")
+    return train.build_loss(spec, lambda: [10 * (channel + 1) for channel in range(len(CHANNELS))], "cpu")
 
 
 @pytest.fixture
 def batch():
     torch.manual_seed(0)
-    return torch.randn(2, 36, 8, 8, requires_grad=True), torch.randint(0, 36, (2, 8, 8))
+    return torch.randn(2, len(CHANNELS), 8, 8, requires_grad=True), torch.randint(0, len(CHANNELS), (2, 8, 8))
 
 
 @pytest.mark.parametrize("name, weighting", LOSSES)
@@ -366,19 +368,21 @@ def test_the_losses_are_pytorchs_own_and_the_dice_of_the_formula(batch):
     scores, labels = batch
     cross_entropy = torch.nn.functional.cross_entropy(scores, labels)
     assert loss_of("ce")(scores, labels).item() == pytest.approx(cross_entropy.item(), rel=1e-5)
-    weights = torch.tensor(loss_config.class_weights([10 * (channel + 1) for channel in range(36)]))
+    weights = torch.tensor(
+        loss_config.class_weights([10 * (channel + 1) for channel in range(len(CHANNELS))])
+    )
     weighted = torch.nn.functional.cross_entropy(scores, labels, weight=weights)
     found = loss_of("weighted_ce", "sqrt_inverse")(scores, labels)
     assert found.item() == pytest.approx(weighted.item(), rel=1e-5)
 
     shares = scores.softmax(dim=1).detach()
     overlaps = []
-    for channel in range(36):
+    for channel in range(len(CHANNELS)):
         share, truth = shares[:, channel], (labels == channel).float()
         smooth = loss_config.DICE_SMOOTH
         common = (share * truth).sum()
         overlaps.append((2 * common + smooth) / (share.sum() + truth.sum() + smooth))
-    dice = 1 - sum(overlaps) / 36
+    dice = 1 - sum(overlaps) / len(CHANNELS)
     assert loss_of("dice")(scores, labels).item() == pytest.approx(dice.item(), rel=1e-5)
     combined = 0.5 * dice + 0.5 * cross_entropy
     assert loss_of("combined")(scores, labels).item() == pytest.approx(combined.item(), rel=1e-5)

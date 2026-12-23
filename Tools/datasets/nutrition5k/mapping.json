@@ -2,7 +2,7 @@
   "version": "1",
   "dataset": "nutrition5k",
   "source_classes_sha256": "02d0a9d8f0b9b30cb4a03e26158e37a21e4ed70e4e50f63f2ff98b25bb69a586",
-  "food_list_version": "2026-12-11.1",
+  "food_list_version": "2026-12-24.1",
   "map": {
     "steak": "beef",
     "brown rice": "brown_rice",

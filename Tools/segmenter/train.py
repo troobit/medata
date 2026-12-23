@@ -265,13 +265,14 @@ def build_loss(spec: dict, count_pixels: Callable[[], Sequence[int]], device: st
         return (each * weights).sum() / shares.sum().clamp(min=1.0)
 
     def dice(scores, labels, valid):
+        """Summed by label, not over a mask for each class: with a hundred classes those masks take more
+        memory and time than the network."""
         shares = torch.softmax(scores, dim=1) * valid[:, None]
-        truth = functional.one_hot(labels, scores.shape[1]).permute(0, 3, 1, 2).to(shares.dtype)
-        truth = truth * valid[:, None]
-        over = (0, 2, 3)
+        none, label = shares.new_zeros(scores.shape[1]), labels.flatten()
+        common = none.index_add(0, label, shares.gather(1, labels[:, None]).flatten())
+        truth = none.index_add(0, label, valid.flatten())
         smooth = loss_config.DICE_SMOOTH
-        common = 2.0 * (shares * truth).sum(over) + smooth
-        return 1.0 - (common / (shares.sum(over) + truth.sum(over) + smooth)).mean()
+        return 1.0 - ((2.0 * common + smooth) / (shares.sum((0, 2, 3)) + truth + smooth)).mean()
 
     def loss(scores, labels, pixel_weights=None):
         labelled = labels != IGNORED
