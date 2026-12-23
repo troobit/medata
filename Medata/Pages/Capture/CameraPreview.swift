@@ -1,19 +1,20 @@
-import ARKit
+import RealityKit
 import SwiftUI
 
-/// The live camera, drawn by ARKit's own view (14.1).
-struct CameraPreview: UIViewRepresentable {
-    let session: ARSession
+/// The live camera, drawn by RealityKit from the capture's own session (14.1). In the hierarchy
+/// only while that session runs, so nothing renders the camera in a scene that is not in the
+/// foreground (1.9).
+struct CameraPreview: View {
+    let camera: CaptureSession
 
-    func makeUIView(context: Context) -> ARSCNView {
-        let view = ARSCNView()
-        view.session = session
-        view.automaticallyUpdatesLighting = false
-        view.isUserInteractionEnabled = false
-        return view
-    }
-
-    func updateUIView(_ view: ARSCNView, context: Context) {
-        if view.session !== session { view.session = session }
+    var body: some View {
+        RealityView { content in
+            await camera.attachToRealityView()
+            content.camera = .spatialTracking
+            // Effects for virtual content, of which there is none.
+            content.renderingEffects.motionBlur = .disabled
+            content.renderingEffects.depthOfField = .disabled
+            content.renderingEffects.cameraGrain = .disabled
+        }
     }
 }

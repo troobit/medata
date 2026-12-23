@@ -91,6 +91,19 @@ struct GeometryTests {
         #expect(abs(Tilt.degrees(Poses.tilted(90, height: 350)) - 90) < 1e-9)
     }
 
+    // MARK: Image orientation
+
+    @Test func theOrientationIsTheViewRotationAnglesQuarterTurnAndPortraitWithoutOne() {
+        let expected: [(Double?, Orientation)] = [
+            (0, .up), (90, .right), (180, .down), (270, .left), (nil, .right),
+            // Any other angle is at the nearest quarter turn.
+            (44, .up), (46, .right), (170, .down), (300, .left), (350, .up), (.nan, .right),
+        ]
+        for (angle, orientation) in expected {
+            #expect(Orientation(viewRotationAngle: angle) == orientation, "\(String(describing: angle))")
+        }
+    }
+
     // MARK: Level deviation
 
     @Test func theDeviationIsNothingOnEachTargetAndGrowsTowardTheRaisedEdge() {

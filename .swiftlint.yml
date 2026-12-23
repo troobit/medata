@@ -54,3 +54,13 @@ custom_rules:
       | \bASIdentifierManager\b
       | \bimport\s+(?:\w+\s+)?(?:AdSupport|CoreLocation)\b
       | \bCLLocation\w*'
+
+  # Estimation 14.1. Deprecated from iOS 26, for which the compiler gives no warning on iOS.
+  deprecated_scenekit:
+    name: Deprecated SceneKit
+    message: SceneKit is deprecated; the camera preview is a RealityView (estimation 14.1)
+    excluded_match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field, string]
+    severity: error
+    regex: '(?x)
+      \bimport\s+(?:\w+\s+)?SceneKit\b
+      | \b(?:ARSCNView|SCNView)\b'

@@ -69,7 +69,7 @@ Not checked: a run in which a test fails and then passes on the retry. The flags
 
 ## Lint
 
-- `.swiftlint.yml` runs only the three custom rules (`only_rules: [custom_rules]`), all errors: `colour_outside_tokens`, `network_outside_clients`, `device_identity_or_location`. SwiftLint's default style rules are off; several default to error level (identifier length, line length) and would fail builds for reasons the design does not give.
+- `.swiftlint.yml` runs only the custom rules (`only_rules: [custom_rules]`), all errors: `colour_outside_tokens`, `network_outside_clients`, `device_identity_or_location`, `deprecated_scenekit`. SwiftLint's default style rules are off; several default to error level (identifier length, line length) and would fail builds for reasons the design does not give.
 - `excluded` in a custom rule is a regular expression searched anywhere in the file's path, so `/Sources/Tokens/` exempts both the real module and its fixture copy. Matches in comments and strings are ignored (`excluded_match_kinds`).
 - Colour rule: colour initialisers (`Color(`, `UIColor(` …), `#colorLiteral`, `Color.<system name>`, and implicit members such as `.red`, `.secondary` and `.systemGreen` (not after an identifier, `)` or `]`, so `rgb.red` is not matched). `clear` is not a colour (`.glassEffect(.clear)` is glass). Token use such as `Color.textSecondary` passes.
 - Network rule: a regular expression cannot tell a remote URL from a file URL, so `Data(contentsOf:)` is flagged only when its URL is built inline with `URL(string:`.

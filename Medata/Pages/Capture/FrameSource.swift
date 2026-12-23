@@ -1,5 +1,5 @@
-import ARKit
 import CoreGraphics
+import CoreVideo
 import Estimation
 import Foundation
 import VideoToolbox
@@ -41,15 +41,11 @@ protocol FrameSource: AnyObject {
     var sessionGeneration: Int { get }
     /// Every frame while the source runs; a slow reader gets the newest.
     var frames: AsyncStream<CameraFrame> { get }
-    /// The AR session whose camera the preview draws, where there is one.
-    var session: ARSession? { get }
     /// The picture a source with no camera shows in the preview's place.
     var still: CGImage? { get }
-    /// How frames are turned to be shown upright, as the interface stands.
-    var orientation: Estimation.Orientation { get set }
 
-    /// Starts, or starts again after a pause.
-    func start()
+    /// Starts, or starts again after a pause. The source runs once it returns.
+    func start() async
     func pause()
     func setTorch(_ on: Bool)
 }
@@ -69,9 +65,7 @@ final class FixedFrameSource: FrameSource {
     var showsCard: Bool
     private(set) var sessionGeneration = 0
     let frames: AsyncStream<CameraFrame>
-    let session: ARSession? = nil
     var still: CGImage? { showsCard ? withCard : image }
-    var orientation = Estimation.Orientation.up
     /// Whether the torch was last set on.
     private(set) var torchOn = false
     private(set) var isRunning = false
@@ -106,7 +100,7 @@ final class FixedFrameSource: FrameSource {
         continuation.finish()
     }
 
-    func start() {
+    func start() async {
         sessionGeneration += 1
         isRunning = true
         giving?.cancel()

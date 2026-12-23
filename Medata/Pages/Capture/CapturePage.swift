@@ -2,7 +2,6 @@ import Estimation
 import Navigation
 import SwiftUI
 import Tokens
-import UIKit
 
 /// Capture: the live camera, the shutter and what follows a photo (estimation 1, 2 and 7). The
 /// camera is the content; the chrome over it carries data only. Every decision is the model's flow.
@@ -30,9 +29,12 @@ struct CapturePage: View {
             model.close = { dismiss() }
             await model.appeared()
         }
-        .onChange(of: scenePhase) { model.sceneActive(scenePhase == .active) }
+        // Read as the page appears too: a link can present it before the scene is active (1.9).
+        .onChange(of: scenePhase, initial: true) {
+            model.sceneActive(scenePhase == .active)
+            if scenePhase == .background { model.leftForeground() }
+        }
         .onChange(of: model.holdsWork, initial: true) { router.setHoldsWork(model.holdsWork, for: .capture) }
-        .onGeometryChange(for: CGSize.self, of: \.size) { _ in model.orientationChanged(Self.orientation) }
     }
 
     // MARK: the camera
@@ -43,8 +45,8 @@ struct CapturePage: View {
             if model.flow.state == .denied {
                 // No camera runs without access.
                 EmptyView()
-            } else if let session = model.source?.session {
-                CameraPreview(session: session)
+            } else if let camera = model.source as? CaptureSession {
+                if model.cameraState == .running { CameraPreview(camera: camera) }
             } else if let still = model.source?.still {
                 Image(decorative: still, scale: 1)
                     .resizable()
@@ -171,17 +173,6 @@ struct CapturePage: View {
                 recorded(meal)
             }
             .id(draft.input.attempt)
-        }
-    }
-
-    /// How a frame in sensor orientation is turned to be shown upright, as the interface stands.
-    private static var orientation: Estimation.Orientation {
-        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-        return switch scene?.effectiveGeometry.interfaceOrientation {
-        case .landscapeRight: .up
-        case .landscapeLeft: .down
-        case .portraitUpsideDown: .left
-        default: .right
         }
     }
 }

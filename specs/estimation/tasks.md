@@ -742,7 +742,7 @@ references:
   - Blocked-by: b4jmfhl (Level in two axes)
   - Stream: 1
   - Requirements: [1.8](requirements.md#1.8), [1.9](requirements.md#1.9), [2.7](requirements.md#2.7), [14.1](requirements.md#14.1)
-  - [ ] 32.1. Write tests for the camera's start, the scene phase, the view rotation angle and the SceneKit lint rule <!-- id:b4jmfhp -->
+  - [x] 32.1. Write tests for the camera's start, the scene phase, the view rotation angle and the SceneKit lint rule <!-- id:b4jmfhp -->
     - `MedataTests/CaptureModelTests.swift`, over `FixedFrameSource`: a model whose page appears while the scene is not active (`sceneActive(false)`, as `onChange(of: scenePhase, initial: true)` reports a phase other than `active`, then `appeared()`) starts nothing: the source is not running, its `sessionGeneration` is 0 and `cameraState` is `stopped`. `sceneActive(true)` then starts it: `sessionGeneration` 1, `cameraState` `running`, and the shutter enables once frames arrive.
     - A model told nothing of the scene starts nothing when its page appears: the scene is taken as not active.
     - With camera access not yet answered (a `CameraAccess` whose `request` waits until the test answers), the scene becoming active starts nothing; granting then starts the source, and denying leaves it stopped with the flow `denied`.

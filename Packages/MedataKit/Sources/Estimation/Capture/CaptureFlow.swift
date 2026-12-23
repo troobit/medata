@@ -104,6 +104,8 @@ public struct CaptureFlow: Sendable, Equatable {
         /// the answer applied or held, or the meal a valid answer made of a refusal. Nothing where
         /// a refusal stands.
         case remoteFinished(MealDraft?)
+        /// The camera stopped: the page closed, or the scene is no longer active (1.8).
+        case cameraStopped
         case closed, leftForeground
         /// `sessionGeneration` is the camera session's as it stands.
         case retry(sessionGeneration: Int)
@@ -228,12 +230,19 @@ public struct CaptureFlow: Sendable, Equatable {
             return estimateFinished(outcome)
         case .remoteFinished(let draft):
             return remoteFinished(draft)
+        case .cameraStopped:
+            // A held top-down photo can no longer be paired, and a photo being taken does not come.
+            // An estimate that has its photo needs no camera (1.8).
+            switch state {
+            case .live, .taking, .estimating(nil, _): reset()
+            case .denied, .estimating, .refused, .review: break
+            }
+            return []
         case .closed:
             guard state != .denied else { return [] }
             return abandon()
         case .leftForeground:
-            // The camera stops, so a held top-down photo can no longer be paired (1.8). A refusal
-            // and a review stay as they are (9.9).
+            // A refusal and a review stay as they are (9.9).
             switch state {
             case .live, .taking, .estimating: return abandon()
             case .denied, .refused, .review: return []

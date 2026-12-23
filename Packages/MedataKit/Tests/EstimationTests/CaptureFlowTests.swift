@@ -387,6 +387,32 @@ struct CaptureFlowTests {
         #expect(review.state == shown)
     }
 
+    @Test func theCameraStoppingDropsWhatNeedsItAndNothingElse() throws {
+        // A held top-down photo, a photo being taken, and an estimate whose photo has not arrived.
+        for before in [holding(), flow(.twoView, tap()), flow(.oneView, tap()), flow(.twoView, tap(), .photoTaken(top), tap())] {
+            var flow = before
+            #expect(flow.handle(.cameraStopped).isEmpty)
+            #expect(flow.state == live)
+            #expect(flow.path == before.path)
+            // The photo that arrives afterwards is dropped.
+            #expect(flow.handle(.photoTaken(top)).isEmpty)
+            #expect(flow.state == live)
+        }
+
+        // An estimate that has its photo needs no camera, on the device or waiting for a remote answer.
+        var remote = estimating(remoteTag: "sonnet5.5")
+        _ = remote.handle(.estimateFinished(.estimate(estimate)))
+        var refused = estimating()
+        _ = refused.handle(.estimateFinished(.refused(.noScale, partial: nil)))
+        var review = estimating()
+        _ = review.handle(.estimateFinished(.estimate(estimate)))
+        for before in [estimating(), remote, refused, refusedAtTheOblique(), review, flow(.oneView, .cameraDenied)] {
+            var flow = before
+            #expect(flow.handle(.cameraStopped).isEmpty)
+            #expect(flow == before)
+        }
+    }
+
     // MARK: the refusal's actions
 
     private func refusedAtTheOblique() -> CaptureFlow {
@@ -558,11 +584,17 @@ struct CaptureFlowTests {
                 #expect(effects == [.cancelEstimate])
                 #expect(flow.state == live)
             }
+
+            // `cameraStopped` leaves an estimate that has its photo as it was.
+            if case .estimating(.some, _) = before.state, event == .cameraStopped {
+                #expect(effects.isEmpty)
+                #expect(flow == before)
+            }
         }
     }
 
     private func randomEvent(_ random: inout SeededRandom) -> CaptureFlow.Event {
-        switch Int.random(in: 0..<20, using: &random) {
+        switch Int.random(in: 0..<21, using: &random) {
         case 0...5:
             // Half the taps meet a failing gate.
             let fails = Int.random(in: 0..<4, using: &random)
@@ -585,6 +617,7 @@ struct CaptureFlowTests {
         case 16: return .retry(sessionGeneration: Int.random(in: 1...2, using: &random))
         case 17: return [.cancel, .useTwoView, .retake][Int.random(in: 0..<3, using: &random)]
         case 18: return [.discard, .recorded, .photoFailed(kind: nil)][Int.random(in: 0..<3, using: &random)]
+        case 19: return .cameraStopped
         default: return .pathChosen(Bool.random(using: &random) ? .oneView : .twoView)
         }
     }

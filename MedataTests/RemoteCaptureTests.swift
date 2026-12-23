@@ -62,7 +62,10 @@ struct RemoteCaptureTests {
         services.defaults = defaults
         services.observers = AttemptObservers([records])
         services.remoteClient = { _, _ in provider }
-        return CaptureModel(services: services)
+        let model = CaptureModel(services: services)
+        // As the page reads the scene phase in the foreground.
+        model.sceneActive(true)
+        return model
     }
 
     private func wait(for what: Comment, until holds: () -> Bool) async throws {
@@ -238,7 +241,9 @@ struct RemoteCaptureTests {
             log.add(address)
             return bundled
         }
-        _ = try draft(await capture(CaptureModel(services: services)))
+        let hosted = CaptureModel(services: services)
+        hosted.sceneActive(true)
+        _ = try draft(await capture(hosted))
         #expect(log.all == ["192.168.1.5:8791"])
     }
 

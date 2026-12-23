@@ -206,6 +206,18 @@ public enum Orientation: String, Sendable, Codable, CaseIterable {
     case down
     /// Turned a quarter counter-clockwise.
     case left
+
+    /// From the angle, in degrees, that ARKit gives for turning the camera's image to be level with
+    /// the interface: the nearest quarter turn, and portrait until there is an angle.
+    public init(viewRotationAngle angle: Double?) {
+        let quarters = ((angle ?? 90) / 90).rounded()
+        self = switch quarters.truncatingRemainder(dividingBy: 4) {
+        case 0: .up
+        case 2: .down
+        case 3: .left
+        default: .right
+        }
+    }
 }
 
 /// Where the points of a sensor-orientation photo are once it is shown upright, and back. Points

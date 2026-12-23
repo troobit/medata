@@ -3,23 +3,24 @@ import AVFoundation
 import Estimation
 import Foundation
 import Platform
+import RealityKit
 import Synchronization
-import UIKit
 
 /// The AR session behind the capture page, and the only type that touches ARKit (estimation
 /// design, Capture surface). It is thin: it owns the `ARSession`, converts each frame to the
-/// package's `CapturedFrame` and sets the torch. Every decision is `CaptureFlow`'s.
+/// package's `CapturedFrame`, sets the torch and gives the preview its camera. Every decision is
+/// `CaptureFlow`'s.
 final class CaptureSession: NSObject, FrameSource, ARSessionDelegate {
-    let arSession = ARSession()
     let frames: AsyncStream<CameraFrame>
     private(set) var hasDepthSensor = false
     private(set) var sessionGeneration = 0
-    var session: ARSession? { arSession }
     let still: CGImage? = nil
-    var orientation = Estimation.Orientation.right {
-        didSet { shared.withLock { $0.orientation = orientation } }
-    }
 
+    private let arSession = ARSession()
+    private var configuration = ARWorldTrackingConfiguration()
+    /// What lets a `RealityView` draw `arSession`.
+    private let tracking = SpatialTrackingSession()
+    private var stopping: Task<Void, Never>?
     private let continuation: AsyncStream<CameraFrame>.Continuation
     /// `DeveloperMode.isOn` and the stored switch, read at each start (13.11).
     private let depthSensorOff: () -> Bool
@@ -29,7 +30,6 @@ final class CaptureSession: NSObject, FrameSource, ARSessionDelegate {
 
     private struct Shared {
         var generation = 0
-        var orientation = Estimation.Orientation.right
         var planeHeight: Double?
         var planes = Throttle(interval: Telemetry.interval)
     }
@@ -47,16 +47,17 @@ final class CaptureSession: NSObject, FrameSource, ARSessionDelegate {
         continuation.finish()
     }
 
-    func start() {
+    func start() async {
+        // So that a stop still under way does not end what this start sets up.
+        await stopping?.value
         sessionGeneration += 1
         hasDepthSensor = !depthSensorOff() && ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth)
-        let (generation, orientation) = (sessionGeneration, orientation)
+        let generation = sessionGeneration
         shared.withLock {
             $0.generation = generation
-            $0.orientation = orientation
             $0.planeHeight = nil
         }
-        let configuration = ARWorldTrackingConfiguration()
+        configuration = ARWorldTrackingConfiguration()
         configuration.planeDetection = [.horizontal]
         if hasDepthSensor { configuration.frameSemantics.insert(.sceneDepth) }
         arSession.run(configuration, options: [.resetTracking, .removeExistingAnchors])
@@ -66,6 +67,18 @@ final class CaptureSession: NSObject, FrameSource, ARSessionDelegate {
 
     func pause() {
         arSession.pause()
+        stopping = Task { [tracking] in await tracking.stop() }
+    }
+
+    /// Gives `arSession` to the `RealityView` that is being made, for its spatial tracking camera to
+    /// draw. RealityKit takes an app's own session only for a `RealityView` that exists, and a new
+    /// one with no session given to it starts a default session of its own, which would compete for
+    /// the camera. So every `RealityView` calls this as it is made, before it sets its camera.
+    func attachToRealityView() async {
+        // The call is in the device SDK alone. The simulator, which runs no ARKit, uses `FixedFrameSource`.
+        #if !targetEnvironment(simulator)
+        await tracking.run(.init(tracking: [.camera], sceneUnderstanding: [], camera: .back), session: arSession, arConfiguration: configuration)
+        #endif
     }
 
     func setTorch(_ on: Bool) {
@@ -86,14 +99,14 @@ final class CaptureSession: NSObject, FrameSource, ARSessionDelegate {
     nonisolated func session(_ session: ARSession, didUpdate frame: ARFrame) {
         // The plane under the frame's centre is asked for at the rate the distance is shown.
         let now = Date.now
-        let (generation, orientation, planeHeight) = shared.withLock { shared in
+        let (generation, planeHeight) = shared.withLock { shared in
             if shared.planes.pass(at: now) {
                 let query = frame.raycastQuery(from: CGPoint(x: 0.5, y: 0.5), allowing: .estimatedPlane, alignment: .horizontal)
                 if let hit = session.raycast(query).first {
                     shared.planeHeight = Double(hit.worldTransform.columns.3.y) * 1000
                 }
             }
-            return (shared.generation, shared.orientation, shared.planeHeight)
+            return (shared.generation, shared.planeHeight)
         }
         let image = frame.capturedImage
         let intrinsics = frame.camera.intrinsics
@@ -103,7 +116,8 @@ final class CaptureSession: NSObject, FrameSource, ARSessionDelegate {
             size: PixelSize(width: CVPixelBufferGetWidth(image), height: CVPixelBufferGetHeight(image)),
             arkitIntrinsics: [intrinsics.columns.0, intrinsics.columns.1, intrinsics.columns.2].map { [$0.x, $0.y, $0.z] },
             arkitWorldFromCamera: [transform.columns.0, transform.columns.1, transform.columns.2, transform.columns.3].map { [$0.x, $0.y, $0.z, $0.w] },
-            arkitDepth: frame.sceneDepth.flatMap(Self.depth), sessionGeneration: generation, displayOrientation: orientation
+            arkitDepth: frame.sceneDepth.flatMap(Self.depth), sessionGeneration: generation,
+            displayOrientation: Estimation.Orientation(viewRotationAngle: session.viewRotationAngle.map { Double($0) })
         )
         var tracking = false
         if case .normal = frame.camera.trackingState { tracking = true }
