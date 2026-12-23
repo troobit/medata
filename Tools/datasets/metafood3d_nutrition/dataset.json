@@ -1,0 +1,17 @@
+{
+  "id": "metafood3d_nutrition",
+  "name": "MetaFood3D nutrition workbook",
+  "version": "MetaFood3D_new, v2",
+  "source": "https://lorenz.ecn.purdue.edu/~food3d/",
+  "files": [
+    {
+      "path": "_MetaFood3D_new_complete_dataset_nutrition_v2.xlsx",
+      "bytes": 58777,
+      "sha256": "93032cd2cdbcac9785b0dbaa86bbac2bc48e55293001af9bc57244a4b5a818d2"
+    }
+  ],
+  "licence": "CC BY-NC 4.0",
+  "attribution": "MetaFood3D. Yuhao Chen, Jiangpeng He, Chris Czarnecki, Gautham Vinod, Talha Ibn Mahmud, Siddeshwar Raghavan, Jinge Ma, Dayou Mao, Saeejith Nair, Pengcheng Xi, Alexander Wong, Edward Delp and Fengqing Zhu, \"MetaFood3D: Large 3D Food Object Dataset with Nutrition Values\", arXiv:2409.01966, 2024",
+  "samples": 637,
+  "classes": "classes.txt"
+}

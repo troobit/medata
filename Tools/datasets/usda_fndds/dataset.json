@@ -1,0 +1,17 @@
+{
+  "id": "usda_fndds",
+  "name": "USDA Food and Nutrient Database for Dietary Studies",
+  "version": "2021-2023, published 2024-10-31",
+  "source": "https://api.nal.usda.gov/fdc/v1/food/2706418",
+  "files": [
+    {
+      "path": "usda_fndds/2706418.json",
+      "bytes": 14124,
+      "sha256": "126f238ca5cd7b830730175eecd956e4a63619e640c4191ff2a49846d1d11d02"
+    }
+  ],
+  "licence": "CC0 1.0",
+  "attribution": "U.S. Department of Agriculture, Agricultural Research Service, FoodData Central. fdc.nal.usda.gov",
+  "samples": 1,
+  "classes": "classes.txt"
+}

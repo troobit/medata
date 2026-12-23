@@ -144,7 +144,10 @@ struct CompositionRow {
     }
 
     /// The foods of the list that are eaten raw. Another food's record of it raw, or of any food dried, is not of it as served.
-    private static let eatenRaw: Set = ["salad_leaves", "apple", "banana", "tomato"]
+    private static let eatenRaw: Set = [
+        "salad_leaves", "apple", "banana", "tomato", "avocado", "strawberries", "blueberries", "raspberries", "grapes", "orange", "pear", "kiwi",
+        "melon", "mango", "pineapple", "peach", "plum", "cherries", "lemon", "cucumber", "pepper", "onion",
+    ]
 
     var isServedForm: Bool {
         form != "dried" && (form != "raw" || Self.eatenRaw.contains(food))

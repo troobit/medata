@@ -1,0 +1,17 @@
+{
+  "id": "iuna_portion_sizes",
+  "name": "Irish Food Portion Sizes Database",
+  "version": "First edition, 2013",
+  "source": "https://irp-cdn.multiscreensite.com/46a7ad27/files/uploaded/Irish-Food-Portion-Sizes-Database.pdf",
+  "files": [
+    {
+      "path": "iuna_portion_sizes/Irish-Food-Portion-Sizes-Database.pdf",
+      "bytes": 2024006,
+      "sha256": "fdb62e0afcbef87eb4c01e6913f407ea832127d75ee39e997e16b0f4191620df"
+    }
+  ],
+  "licence": "not recorded",
+  "attribution": "Lyons J & Giltinan M (2013) The Irish Food Portion Sizes Database, First Edition. Irish Universities Nutrition Alliance, http://www.iuna.net",
+  "samples": 0,
+  "classes": "classes.txt"
+}

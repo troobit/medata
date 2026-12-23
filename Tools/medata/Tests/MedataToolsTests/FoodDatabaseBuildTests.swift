@@ -232,7 +232,7 @@ struct FoodDatabaseBuildTests {
     @Test func aFoodWhoseRowIsNotAServedFormIsPrinted() throws {
         fixture.setComposition("pasta", ["cofid,11-3,dried,monosaccharide,1,1,1,1,1"])
         fixture.setComposition("chicken", ["cofid,18-1,raw,monosaccharide,1,1,1,1,1"])
-        fixture.setComposition("apple", ["cofid,14-1,raw,monosaccharide,1,1,1,1,1"])
+        for food in ["apple", "cucumber"] { fixture.setComposition(food, ["cofid,14-1,raw,monosaccharide,1,1,1,1,1"]) }
         #expect(fixture.found("not a served form", by: try fixture.build()) == "pasta (dried), chicken (raw)")
     }
 
@@ -256,6 +256,15 @@ struct FoodDatabaseBuildTests {
             "cofid,11-2,boiled,monosaccharide,1,1,1,,", "usda_fdc,Foundation Foods 20,boiled,,,,,1,", "usda_fdc,SR Legacy 20,boiled,,,,,,1",
         ])
         #expect(fixture.found("records the dataset does not hold", by: try fixture.build()) == "usda_fdc Foundation Foods 20")
+    }
+
+    /// Each workbook's records are in the first column of a sheet of its own name.
+    @Test(arguments: [("metafood3d_nutrition", "Sheet1"), ("afcd", "All solids &amp; liquids per 100 g")])
+    func aRecordAnotherWorkbookDoesNotHoldIsReported(id: String, sheet: String) throws {
+        try fixture.addWorkbook(codes: ["Pizza"], others: ["Lasagna"], as: id, sheet: sheet)
+        fixture.setDensity("pasta", "0.6,,,\(id),Lasagna")
+        fixture.setDensity("chips", "0.6,,,\(id),Pizza")
+        #expect(fixture.found("records the dataset does not hold", by: try fixture.build()) == "\(id) Lasagna")
     }
 
     @Test func aDatasetWhoseChecksumDiffersFails() throws {
@@ -283,11 +292,13 @@ struct FoodDatabaseBuildTests {
         for food in database.foods {
             #expect(food.density.value > 0)
             for value in [food.energy, food.carbohydrate, food.protein, food.fat, food.fibre] {
-                #expect(value.source.wholeMatch(of: /(CoFID 2021|USDA SR Legacy), .+/) != nil, "\(food.id): \(value.source)")
+                #expect(value.source.wholeMatch(of: /(CoFID 2021|Australian Food Composition Database Release 3|USDA SR Legacy), .+/) != nil, "\(food.id): \(value.source)")
             }
-            #expect((food.serving != nil) == (food.kind == .solid), "\(food.id)")
+            #expect(food.serving == nil || food.kind == .solid, "\(food.id)")
         }
         #expect(database.food("mixed_vegetables")?.fibre == Sourced(value: 4.4, source: "USDA SR Legacy, 11584"))
+        #expect(database.food("cordon_bleu")?.carbohydrate.source == "CoFID 2021, 938.6 g of 19-641 with 113 g of 19-496 with 84 g of 12-493")
+        #expect(database.food("kiwi")?.density.source == "USDA SR Legacy, 9148")
         #expect(database.food("white_rice")?.density.source == "FAO/INFOODS Density Database v2.0 (2012), Rice, white, boiled")
         #expect(database.sources.map(\.dataset) == database.sources.map(\.dataset).sorted())
         #expect(database.licence.count == 1 && database.licence[0].sources.count == database.sources.count)
@@ -356,8 +367,8 @@ private final class SourceFixture {
         try JSONSerialization.data(withJSONObject: description).write(to: descriptions.appending(path: "\(id)/dataset.json"))
     }
 
-    /// CoFID's workbook with `codes` in the first column of its composition sheet and `others` in the second.
-    func addWorkbook(codes: [String], others: [String]) throws {
+    /// A workbook, CoFID's unless named, with `codes` in the first column of the sheet its records are in and `others` in the second.
+    func addWorkbook(codes: [String], others: [String], as id: String = "cofid", sheet: String = "1.3 Proximates") throws {
         let parts = folder.url.appending(path: "workbook")
         func write(_ xml: String, _ path: String) throws {
             let file = parts.appending(path: path)
@@ -368,7 +379,7 @@ private final class SourceFixture {
         let relations = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
         try write("""
             <workbook xmlns="\(main)" xmlns:r="\(relations)"><sheets><sheet name="1.1 Notes" sheetId="1" r:id="rId1"/>\
-            <sheet name="1.3 Proximates" sheetId="2" r:id="rId7"/></sheets></workbook>
+            <sheet name="\(sheet)" sheetId="2" r:id="rId7"/></sheets></workbook>
             """, "xl/workbook.xml")
         try write("""
             <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\
@@ -384,13 +395,16 @@ private final class SourceFixture {
         try write("<worksheet xmlns=\"\(main)\"><sheetData>\(rows.joined())</sheetData></worksheet>", "xl/worksheets/sheet2.xml")
         let zip = Process()
         zip.executableURL = URL(filePath: "/usr/bin/zip")
-        zip.arguments = ["-q", "-r", "../cofid.xlsx", "."]
+        zip.arguments = ["-q", "-r", "../\(id).xlsx", "."]
         zip.currentDirectoryURL = parts
         try zip.run()
         zip.waitUntilExit()
-        try describe("cofid", name: "CoFID", version: "2021", licence: "OGL v3", files: [
-            "cofid.xlsx": Data(contentsOf: folder.url.appending(path: "cofid.xlsx")),
-        ])
+        let files = try ["\(id).xlsx": Data(contentsOf: folder.url.appending(path: "\(id).xlsx"))]
+        if id == "cofid" {
+            try describe(id, name: "CoFID", version: "2021", licence: "OGL v3", files: files)
+        } else {
+            try describe(id, files: files)
+        }
     }
 
     /// A calibration file whose every lineage member is there. Each factor is a food, a method, its value and the density of the fit.

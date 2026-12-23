@@ -24,3 +24,35 @@ banana,banana,bananas,80,0.5,bda_portion_sizes,Apple / pear / orange / banana
 tomato,tomato,tomatoes,80,0.5,bda_portion_sizes,
 mixed_vegetables,heaped tablespoon,heaped tablespoons,27,1,bda_portion_sizes,Peas / carrots / sweetcorn / mixed vegetables
 cereal,spoon,spoons,50,1,food_portion_sizes,
+breaded_chicken,nugget,nuggets,16,1,iuna_portion_sizes,Chicken nuggets/goujons
+breaded_fish,fish finger,fish fingers,28,0.5,iuna_portion_sizes,Fish fingers
+salmon,palm-sized piece,palm-sized pieces,140,0.5,bda_portion_sizes,"Cooked oily fish (salmon, mackerel, sardines)"
+sausages,sausage,sausages,25,0.5,iuna_portion_sizes,Sausages
+bacon,rasher,rashers,23,0.5,iuna_portion_sizes,Rashers
+ham,slice,slices,12.5,1,iuna_portion_sizes,Ham slices
+tofu,tablespoon,tablespoons,25,1,bda_portion_sizes,"Soya/tofu, plant-based meat alternative"
+yoghurt,pot,pots,125,0.5,bda_portion_sizes,Yoghurt
+strawberries,cupped handful,cupped handfuls,80,0.5,bda_portion_sizes,Berries
+blueberries,cupped handful,cupped handfuls,80,0.5,bda_portion_sizes,Berries
+raspberries,cupped handful,cupped handfuls,80,0.5,bda_portion_sizes,Berries
+grapes,handful,handfuls,80,0.5,bda_portion_sizes,Grapes
+orange,orange,oranges,161,0.5,iuna_portion_sizes,"Oranges, flesh only"
+pear,pear,pears,157,0.5,iuna_portion_sizes,Pears
+kiwi,kiwi,kiwis,40,0.5,bda_portion_sizes,Plums/apricots/kiwis/satsumas
+plum,plum,plums,40,0.5,bda_portion_sizes,Plums/apricots/kiwis/satsumas
+pepper,pepper,peppers,160,0.5,bda_portion_sizes,Pepper
+onion,slice,slices,20,1,iuna_portion_sizes,"Onions, raw"
+cauliflower,floret,florets,57,0.5,iuna_portion_sizes,"Cauliflower, boiled"
+cabbage,tablespoon,tablespoons,26,1,iuna_portion_sizes,"Cabbage, boiled"
+sweetcorn,heaped tablespoon,heaped tablespoons,27,1,bda_portion_sizes,Peas / carrots / sweetcorn / mixed vegetables
+nuts,handful,handfuls,30,0.5,bda_portion_sizes,Unsalted nuts or nut butter
+chickpeas,tablespoon,tablespoons,37.5,1,bda_portion_sizes,"Pulses (lentils, chickpeas)"
+kidney_beans,tablespoon,tablespoons,37.5,1,bda_portion_sizes,"Beans (kidney beans, butterbeans, black eyed beans)"
+pizza,half pizza,half pizzas,155,0.5,iuna_portion_sizes,"Pizza, total"
+biscuits,biscuit,biscuits,15,0.5,iuna_portion_sizes,Digestive biscuits
+ice_cream,scoop,scoops,60,0.5,iuna_portion_sizes,Ice cream
+chocolate,square,squares,6.25,1,iuna_portion_sizes,"Milk chocolate, no additions"
+crisps,bag,bags,25,0.5,iuna_portion_sizes,Potato crisps
+flatbread,wrap,wraps,57,0.5,iuna_portion_sizes,Tortilla wraps
+crackers,cracker,crackers,8,1,iuna_portion_sizes,Crackers
+dried_fruit,tablespoon,tablespoons,25,1,iuna_portion_sizes,Raisins/sultanas

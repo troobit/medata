@@ -1,36 +1,112 @@
-food,grams,dataset,record,name,form,convention,energy_kj,carbohydrate_g,protein_g,fat_g,fibre_g
-white_rice,,cofid,11-862,"Rice, white, long grain, boiled in unsalted water",boiled,monosaccharide,560,31.1,2.8,0.4,0.5
-brown_rice,,cofid,11-869,"Rice, brown, wholegrain, boiled in unsalted water",boiled,monosaccharide,562,29.2,3.6,0.9,1.5
-pasta,,cofid,11-720,"Pasta, white, twists, fusilli, dried, boiled in unsalted water",boiled,monosaccharide,623,32.9,4.8,0.4,2.6
-white_bread,,cofid,11-1145,"Bread, white, average",as sold,monosaccharide,1004,48.7,8.7,2.1,2.9
-wholemeal_bread,,cofid,11-981,"Bread, wholemeal, average",as sold,monosaccharide,922,42.0,9.4,2.5,7.0
-boiled_potato,,cofid,13-490,"Potatoes, old, boiled in unsalted water, flesh only",boiled,monosaccharide,315,17.5,1.8,0.1,1.6
-mashed_potato,,cofid,13-553,"Potatoes, old, mashed with butter",mashed,monosaccharide,430,15.9,1.9,3.9,1.4
-chips,,cofid,13-485,"Potato chips, fried in commercial oil, from takeaway fish and chip shops",fried,monosaccharide,902,33.2,3.5,8.4,3.2
-chicken,,cofid,18-323,"Chicken, breast, grilled without skin, meat only",grilled,monosaccharide,626,0.0,32.0,2.2,0.0
-beef,,cofid,18-474,"Beef, rump steak, grilled, lean only",grilled,monosaccharide,745,0.0,31.0,5.9,0.0
-pork,,cofid,18-524,"Pork, loin steaks, grilled, lean",grilled,monosaccharide,815,0,35.1,5.9,0
-white_fish,,cofid,16-373,"Cod, flesh only, baked",baked,monosaccharide,425,0.0,23.9,0.5,0.0
-egg,,cofid,12-940,"Eggs, chicken, whole, boiled",boiled,monosaccharide,595,0,14.1,9.6,0.0
-cheese,,cofid,12-346,"Cheese, Cheddar, English",as sold,monosaccharide,1725,0.1,25.4,34.9,0.0
-salad_leaves,,cofid,13-520,"Lettuce, average, raw",raw,monosaccharide,48,1.4,1.2,0.1,1.5
-broccoli,,cofid,13-503,"Broccoli, green, boiled in unsalted water",boiled,monosaccharide,120,2.8,3.3,0.5,2.8
-carrot,,cofid,13-497,"Carrots, old, boiled in unsalted water",boiled,monosaccharide,123,6.0,0.5,0.5,2.8
-peas,,cofid,13-439,"Peas, boiled in unsalted water",boiled,monosaccharide,329,10.0,6.7,1.6,5.6
-baked_beans,,cofid,13-532,"Baked beans, canned in tomato sauce",canned,monosaccharide,343,15.0,5.0,0.5,4.9
-lentils,,cofid,13-658,"Lentils, red, split, dried, boiled in unsalted water",boiled,monosaccharide,434,16.9,8.1,0.7,6.3
-apple,,cofid,14-319,"Apples, eating, raw, flesh and skin",raw,monosaccharide,215,11.6,0.6,0.5,1.2
-banana,,cofid,14-318,"Bananas, flesh only",raw,monosaccharide,348,20.3,1.2,0.1,1.4
-tomato,,cofid,13-517,"Tomatoes, standard, raw",raw,monosaccharide,61,3.0,0.5,0.1,1.0
-mixed_vegetables,,cofid,13-543,"Vegetables, mixed, frozen, boiled in unsalted water",boiled,monosaccharide,180,6.6,3.3,0.5,
-mixed_vegetables,,usda_fdc,SR Legacy 11584,"Vegetables, mixed, frozen, cooked, boiled, drained, without salt",boiled,,,,,,4.4
-cereal,37.5,cofid,11-773,"Breakfast cereal, wheat biscuits, Weetabix type, fortified",as sold,monosaccharide,1412,72.7,10.5,1.9,9.7
-cereal,128.75,cofid,12-313,"Milk, semi-skimmed, pasteurised, average",as sold,monosaccharide,195,4.7,3.5,1.7,0.0
-water,,cofid,17-377,"Water, distilled",as sold,monosaccharide,0,0.0,0.0,0.0,0.0
-coffee,,cofid,17-833,"Coffee, infusion, average",infusion,monosaccharide,8,0.3,0.2,0,0.0
-tea,,cofid,17-165,"Tea, black, infusion, average",infusion,monosaccharide,2,0,0.1,0,0.0
-milk,,cofid,12-313,"Milk, semi-skimmed, pasteurised, average",as sold,monosaccharide,195,4.7,3.5,1.7,0.0
-fruit_juice,,cofid,14-329,"Orange juice, chilled",as sold,monosaccharide,153,8.6,0.9,0,0
-soup,,cofid,17-711,"Soup, minestrone, canned",canned,monosaccharide,132,6.6,1.1,0.2,0.9
-beer,,cofid,17-506,"Beer, bitter, average (<4% ABV)",as sold,monosaccharide,124,2.2,0.3,0,0
-wine,,cofid,17-756,"Wine, white, medium",as sold,monosaccharide,313,3.0,0.1,0.0,0.0
+food,grams,dataset,record,name,form,convention,energy_kj,carbohydrate_g,protein_g,fat_g,fibre_g,starch_g,disaccharides_g,monosaccharides_g
+white_rice,,cofid,11-862,"Rice, white, long grain, boiled in unsalted water",boiled,monosaccharide,560,31.1,2.8,0.4,0.5,,,
+brown_rice,,cofid,11-869,"Rice, brown, wholegrain, boiled in unsalted water",boiled,monosaccharide,562,29.2,3.6,0.9,1.5,,,
+pasta,,cofid,11-720,"Pasta, white, twists, fusilli, dried, boiled in unsalted water",boiled,monosaccharide,623,32.9,4.8,0.4,2.6,,,
+white_bread,,cofid,11-1145,"Bread, white, average",as sold,monosaccharide,1004,48.7,8.7,2.1,2.9,,,
+wholemeal_bread,,cofid,11-981,"Bread, wholemeal, average",as sold,monosaccharide,922,42.0,9.4,2.5,7.0,,,
+boiled_potato,,cofid,13-490,"Potatoes, old, boiled in unsalted water, flesh only",boiled,monosaccharide,315,17.5,1.8,0.1,1.6,,,
+mashed_potato,,cofid,13-553,"Potatoes, old, mashed with butter",mashed,monosaccharide,430,15.9,1.9,3.9,1.4,,,
+chips,,cofid,13-485,"Potato chips, fried in commercial oil, from takeaway fish and chip shops",fried,monosaccharide,902,33.2,3.5,8.4,3.2,,,
+chicken,,cofid,18-323,"Chicken, breast, grilled without skin, meat only",grilled,monosaccharide,626,0.0,32.0,2.2,0.0,,,
+beef,,cofid,18-474,"Beef, rump steak, grilled, lean only",grilled,monosaccharide,745,0.0,31.0,5.9,0.0,,,
+pork,,cofid,18-524,"Pork, loin steaks, grilled, lean",grilled,monosaccharide,815,0,35.1,5.9,0,,,
+white_fish,,cofid,16-373,"Cod, flesh only, baked",baked,monosaccharide,425,0.0,23.9,0.5,0.0,,,
+egg,,cofid,12-940,"Eggs, chicken, whole, boiled",boiled,monosaccharide,595,0,14.1,9.6,0.0,,,
+cheese,,cofid,12-346,"Cheese, Cheddar, English",as sold,monosaccharide,1725,0.1,25.4,34.9,0.0,,,
+salad_leaves,,cofid,13-520,"Lettuce, average, raw",raw,monosaccharide,48,1.4,1.2,0.1,1.5,,,
+broccoli,,cofid,13-503,"Broccoli, green, boiled in unsalted water",boiled,monosaccharide,120,2.8,3.3,0.5,2.8,,,
+carrot,,cofid,13-497,"Carrots, old, boiled in unsalted water",boiled,monosaccharide,123,6.0,0.5,0.5,2.8,,,
+peas,,cofid,13-439,"Peas, boiled in unsalted water",boiled,monosaccharide,329,10.0,6.7,1.6,5.6,,,
+baked_beans,,cofid,13-532,"Baked beans, canned in tomato sauce",canned,monosaccharide,343,15.0,5.0,0.5,4.9,,,
+lentils,,cofid,13-658,"Lentils, red, split, dried, boiled in unsalted water",boiled,monosaccharide,434,16.9,8.1,0.7,6.3,,,
+apple,,cofid,14-319,"Apples, eating, raw, flesh and skin",raw,monosaccharide,215,11.6,0.6,0.5,1.2,,,
+banana,,cofid,14-318,"Bananas, flesh only",raw,monosaccharide,348,20.3,1.2,0.1,1.4,,,
+tomato,,cofid,13-517,"Tomatoes, standard, raw",raw,monosaccharide,61,3.0,0.5,0.1,1.0,,,
+mixed_vegetables,,cofid,13-543,"Vegetables, mixed, frozen, boiled in unsalted water",boiled,monosaccharide,180,6.6,3.3,0.5,,,,
+mixed_vegetables,,usda_fdc,SR Legacy 11584,"Vegetables, mixed, frozen, cooked, boiled, drained, without salt",boiled,,,,,,4.4,,,
+cereal,37.5,cofid,11-773,"Breakfast cereal, wheat biscuits, Weetabix type, fortified",as sold,monosaccharide,1412,72.7,10.5,1.9,9.7,,,
+cereal,128.75,cofid,12-313,"Milk, semi-skimmed, pasteurised, average",as sold,monosaccharide,195,4.7,3.5,1.7,0.0,,,
+breaded_chicken,,cofid,18-501,"Chicken pieces, coated, takeaway",fried,monosaccharide,1118,17.6,18.5,14.1,1.3,,,
+cordon_bleu,938.6,cofid,19-641,"Wiener schnitzel, homemade",homemade,monosaccharide,897,13.4,21.2,8.5,0.2,,,
+cordon_bleu,113,cofid,19-496,Ham,as sold,monosaccharide,451,1.0,18.4,3.3,0.1,,,
+cordon_bleu,84,cofid,12-493,"Cheese, Emmental",as sold,monosaccharide,1657,0.0,30.2,30.9,0.0,,,
+breaded_fish,,cofid,16-371,"Fish fingers, pollock, grilled",grilled,monosaccharide,897,20.0,13.9,9.2,2.0,,,
+salmon,,cofid,16-359,"Salmon, farmed, flesh only, baked",baked,monosaccharide,969,0.0,25.2,14.6,0.0,,,
+prawns,,cofid,16-384,"Prawns, standard, purchased cooked",cooked,monosaccharide,295,0.0,15.4,0.9,0.0,,,
+sausages,,cofid,19-509,"Sausages, pork, chilled, grilled",grilled,monosaccharide,1221,9.8,14.5,22.1,2.3,,,
+bacon,,cofid,19-500,"Bacon rashers, back, grilled",grilled,monosaccharide,1194,0.0,23.2,21.6,0.0,,,
+ham,,cofid,19-496,Ham,as sold,monosaccharide,451,1.0,18.4,3.3,0.1,,,
+salami,,cofid,19-517,Salami,as sold,monosaccharide,1814,0.5,20.9,39.2,0.4,,,
+tofu,,cofid,13-570,"Tofu, soya bean, steamed",steamed,monosaccharide,304,0.7,8.1,4.2,,,,
+tofu,,afcd,F009176,"Tofu (soy bean curd), firm, as purchased",as sold,,,,,,1,,,
+yoghurt,,cofid,12-184,"Yogurt, whole milk, plain",as sold,monosaccharide,333,7.8,5.7,3.0,0.0,,,
+hummus,,cofid,13-556,Houmous,as sold,monosaccharide,1272,10.5,6.8,26.7,4.9,,,
+avocado,,cofid,14-386,"Avocado, Hass, flesh only",raw,monosaccharide,703,1.8,1.8,17.4,3.1,,,
+strawberries,,cofid,14-324,"Strawberries, raw",raw,monosaccharide,126,6.1,0.6,0.5,3.8,,,
+blueberries,,cofid,14-325,Blueberries,raw,monosaccharide,169,9.1,0.9,0.2,1.5,,,
+raspberries,,cofid,14-375,"Raspberries, raw",raw,monosaccharide,106,5.1,0.8,0.3,3.7,,,
+grapes,,cofid,14-350,"Grapes, average",raw,monosaccharide,277,16.1,0.7,0.2,1.3,,,
+orange,,cofid,14-327,"Oranges, flesh only",raw,monosaccharide,152,8.2,0.8,0.2,1.2,,,
+pear,,cofid,14-321,"Pears, raw, flesh and skin",raw,monosaccharide,182,10.9,0.3,0.1,2.7,,,
+kiwi,,cofid,14-371,"Kiwi fruit, flesh only, raw",raw,monosaccharide,185,8.6,0.8,0.9,2.7,,,
+melon,,cofid,14-354,"Melon, flesh only, average",raw,monosaccharide,100,5.5,0.5,0.1,1.3,,,
+mango,,cofid,14-378,"Mangoes, ripe, flesh only, raw",raw,monosaccharide,205,10.7,0.7,0.6,1.1,,,
+pineapple,,cofid,14-376,"Pineapple, flesh only, raw",raw,monosaccharide,194,11.4,0.5,0.1,1.2,,,
+peach,,cofid,14-299,"Peaches, raw, flesh and skin",raw,monosaccharide,142,7.6,1.0,0.1,,,,
+peach,,afcd,F006573,"Peach, yellow, unpeeled, raw",raw,,,,,,1.6,,,
+plum,,cofid,14-372,"Plums, dessert, flesh and skin, raw",raw,monosaccharide,177,9.7,0.6,0.3,1.3,,,
+cherries,,cofid,14-382,"Cherries, flesh and skin, raw",raw,monosaccharide,268.8,14.6,1.2,0.4,1.9,,,
+fruit_salad,,cofid,14-333,"Fruit salad, homemade",homemade,monosaccharide,252,14.3,0.7,0.3,,,,
+fruit_salad,,afcd,F004141,"Fruit salad, canned in fruit juice",canned,,,,,,1.4,,,
+lemon,,cofid,14-128,"Lemons, whole, without pips",raw,monosaccharide,79,3.2,1.0,0.3,,,,
+lemon,,afcd,F005174,"Lemon, peeled, raw",raw,,,,,,2,,,
+green_beans,,cofid,13-515,"Beans, green, boiled in unsalted water",boiled,monosaccharide,108,4.0,2.1,0.3,4.1,,,
+cucumber,,cofid,13-523,"Cucumber, raw, flesh and skin",raw,monosaccharide,60,1.2,1.0,0.6,0.7,,,
+pepper,,cofid,13-524,"Pepper, capsicum, red, raw",raw,monosaccharide,89,4.3,0.8,0.2,2.2,,,
+onion,,cofid,13-499,"Onions, raw",raw,monosaccharide,150,8.0,1.0,0.1,2.2,,,
+mushrooms,,cofid,13-507,"Mushrooms, white, fried in rapeseed oil",fried,monosaccharide,437,0.4,1.4,11.0,1.0,,,
+courgette,,cofid,13-628,"Courgette, boiled in unsalted water",boiled,monosaccharide,62,1.8,1.3,0.3,0.8,,,
+aubergine,,cofid,13-669,"Aubergine, flesh and skin, roasted in rapeseed oil",roasted,monosaccharide,260,5.2,2.1,3.8,5.1,,,
+cauliflower,,cofid,13-513,"Cauliflower, boiled in unsalted water",boiled,monosaccharide,122,3.5,1.9,0.9,1.9,,,
+cabbage,,cofid,13-581,"Cabbage, average, boiled in unsalted water",boiled,monosaccharide,70,2.8,1.1,0.2,2.2,,,
+sweetcorn,,cofid,13-529,"Sweetcorn kernels, canned in water, drained",canned,monosaccharide,330,13.9,2.6,1.7,3.1,,,
+asparagus,,cofid,13-638,"Asparagus, steamed",steamed,monosaccharide,90,1.6,2.9,0.4,1.3,,,
+beetroot,,cofid,13-633,"Beetroot, cooked in unsalted water",boiled,monosaccharide,224,11.6,1.6,0.3,2.6,,,
+spinach,,cofid,13-550,"Spinach, baby, boiled in unsalted water",boiled,monosaccharide,86,0.2,3.2,0.7,1.2,,,
+sweet_potato,,cofid,13-671,"Sweet potato, steamed",steamed,monosaccharide,356,20.4,1.1,0.3,2.7,,,
+pumpkin,,cofid,13-644,"Squash, butternut, baked",baked,monosaccharide,168,8.4,1.4,0.2,2.1,,,
+olives,,cofid,14-340,"Olives, green, in brine, drained, flesh and skin",as sold,monosaccharide,422,0.0,0.9,11.0,,,,
+olives,,afcd,F006198,"Olive, green or black, drained",as sold,,,,,,3.2,,,
+nuts,,cofid,14-880,"Nuts, mixed",as sold,monosaccharide,2407,11.6,23.8,49.1,,,,
+nuts,,usda_fdc,SR Legacy 12135,"Nuts, mixed nuts, dry roasted, with peanuts, without salt added",as sold,,,,,,6.4,,,
+chickpeas,,cofid,13-670,"Beans, chick peas, canned, re-heated, drained",canned,monosaccharide,547,18.3,8.4,3,7.1,,,
+kidney_beans,,cofid,13-660,"Beans, red kidney, canned in water, re-heated, drained",canned,monosaccharide,425,15.1,8.6,1,6.8,,,
+couscous,,cofid,11-902,"Couscous, plain, cooked",boiled,monosaccharide,759,37.5,7.2,1.0,2.2,,,
+quinoa,,afcd,F007596,"Quinoa, cooked in water, no added salt",boiled,by_weight,404,16.3,3.6,1.8,3.4,15,0,1.3
+risotto,,cofid,11-999,"Risotto, plain, homemade",homemade,monosaccharide,778,35.6,3.3,4.7,0.9,,,
+noodles,,cofid,11-941,"Noodles, egg, fine, dried, boiled in unsalted water",boiled,monosaccharide,549,27.5,4.7,0.8,2.3,,,
+lasagne,,cofid,19-481,"Lasagne, homemade",homemade,monosaccharide,756,15.2,9.6,9.6,1.0,,,
+pizza,,cofid,11-936,"Pizza, cheese and tomato, retail",as sold,monosaccharide,1148,36.1,12.2,9.8,2.9,,,
+burger,,cofid,19-487,"Burger, Quarter Pounder with cheese, takeaway",as sold,monosaccharide,1102,21.2,16.3,13.2,1.6,,,
+sushi,,cofid,16-362,"Sushi, tuna nigiri",as sold,monosaccharide,720,30.3,8.4,2.5,1.2,,,
+curry,,cofid,19-520,"Curry, chicken, average, retail, reheated",reheated,monosaccharide,621,5.4,12.1,8.9,1.5,,,
+croissant,,cofid,11-988,Croissants,as sold,monosaccharide,1563,43.3,8.3,19.7,3.1,,,
+biscuits,,cofid,11-799,"Biscuits, digestive, plain",as sold,monosaccharide,1943,65.6,6.2,21.3,3.8,,,
+cake,,cofid,11-956,"Cake, sponge, homemade",homemade,monosaccharide,1935,53.1,6.4,26.4,1.1,,,
+fruit_pie,,cofid,11-921,"Pie, apple, pastry, double crust, retail",as sold,monosaccharide,1026,30.3,3.8,12.9,2.6,,,
+quiche,,cofid,12-936,"Quiche, Lorraine, shortcrust pastry, retail",as sold,monosaccharide,1121,19.7,9.1,17.6,1.3,,,
+ice_cream,,cofid,12-508,"Ice cream, dairy, vanilla, soft scoop",as sold,monosaccharide,711,22.0,3.2,8.2,0.2,,,
+chocolate,,cofid,17-648,"Chocolate, milk",as sold,monosaccharide,2171,56.0,7.3,31.1,2.3,,,
+crisps,,cofid,17-671,"Potato crisps, fried in sunflower oil",as sold,monosaccharide,2064,55.8,6.2,28.8,4.4,,,
+pancakes,,cofid,11-1143,"Pancakes, sweet, made with semi skimmed milk, homemade",homemade,monosaccharide,988,37.9,6.3,7.4,1.0,,,
+flatbread,,cofid,11-925,"Tortilla, wheat, soft",as sold,monosaccharide,1206,53.9,7.8,5.7,3.6,,,
+crackers,,cofid,11-820,Cream crackers,as sold,monosaccharide,1874,69.7,8.9,16.4,3.9,,,
+dried_fruit,,cofid,14-393,"Raisins, dried",as sold,monosaccharide,1090,62.6,3,1,2.7,,,
+water,,cofid,17-377,"Water, distilled",as sold,monosaccharide,0,0.0,0.0,0.0,0.0,,,
+coffee,,cofid,17-833,"Coffee, infusion, average",infusion,monosaccharide,8,0.3,0.2,0,0.0,,,
+tea,,cofid,17-165,"Tea, black, infusion, average",infusion,monosaccharide,2,0,0.1,0,0.0,,,
+milk,,cofid,12-313,"Milk, semi-skimmed, pasteurised, average",as sold,monosaccharide,195,4.7,3.5,1.7,0.0,,,
+fruit_juice,,cofid,14-329,"Orange juice, chilled",as sold,monosaccharide,153,8.6,0.9,0,0,,,
+soup,,cofid,17-711,"Soup, minestrone, canned",canned,monosaccharide,132,6.6,1.1,0.2,0.9,,,
+beer,,cofid,17-506,"Beer, bitter, average (<4% ABV)",as sold,monosaccharide,124,2.2,0.3,0,0,,,
+wine,,cofid,17-756,"Wine, white, medium",as sold,monosaccharide,313,3.0,0.1,0.0,0.0,,,
