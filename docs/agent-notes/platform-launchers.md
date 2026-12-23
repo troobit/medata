@@ -20,6 +20,9 @@ How `specs/platform/tasks.md` task 21 is built, and what is not obvious from the
 ## From a launcher to its page
 
 - The launchers are `TargetContentProvidingIntent`s, so the system hands them to the app's scene, and the root view's `.onAppIntentExecution` (beside `.onOpenURL` in `MedataApp`) opens the destination before the app comes to the foreground. `perform()` runs after it and opens the same destination; `AppRouter.open` then changes nothing (platform 6.12). It is what opens the destination when the system runs the intent without the scene.
+- Seen on the iOS 27.3 simulator with both controls in Control Centre, from a cold start and from the background: the scene's handler runs first, then `perform()` 0.2 to 2 seconds later. So the router is registered by then, and naming `SceneDelegate` does not keep the intent from SwiftUI. Neither of the two lines the design's phone check looks for was logged.
+- Each run logs two errors from `com.apple.appintents` that change nothing: `didFailHandling … nonConformingDelegate`, because `SceneDelegate` does not adopt `AppIntentSceneDelegate`, and `AsyncSignal already completed`.
+- [Apple's article](https://developer.apple.com/documentation/appintents/directing-app-intents-to-your-apps-scenes) asks for `UIApplicationSupportsMultipleScenes` to be `YES` for an intent to reach a scene at launch. The app has it `NO`, and the handler is called at launch all the same. With `YES` the handler was called twice at a cold start.
 - Each intent's static `launcher` is the one place that names its destination, read by the handler and by `perform()`.
 - `TargetContentProvidingIntent` and `onAppIntentExecution` are unavailable on macOS, one more reason the intents are iOS only.
 
@@ -42,4 +45,4 @@ How `specs/platform/tasks.md` task 21 is built, and what is not obvious from the
 - Phases: Stamp then Lint, then Sources, Frameworks, Resources. Info.plist preprocessing with the stamp header, as in the app; `MedataBuildStamp` is in `Config/MedataWidgets-Info.plist`. Lint runs the same whole-tree SwiftLint as the app's phase.
 - Default actor isolation is `MainActor`, as in the app. Entitlements in `Config/MedataWidgets.entitlements` are the app's (App Group, Keychain access group); check with `plutil -p` on `MedataWidgets.appex-Simulated.xcent` in DerivedData.
 - The app embeds it with a copy-files phase to `PlugIns` (`dstSubfolderSpec = 13`). `COPY_PHASE_STRIP = NO` in both xcconfigs: with the default YES, each build warns "not stripping binary because it is signed" for the extension.
-- No device check of the controls is part of the task list. The design's second risk (a control used before `MedataApp.init` registers the router) is still to be checked on the phone.
+- The simulator shows the controls working (above). The phone checks in the platform design's Testing Strategy are still to be made.
