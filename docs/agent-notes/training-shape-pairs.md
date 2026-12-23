@@ -4,7 +4,7 @@
 
 ## The sets
 
-- `$MEDATA_DATA/prepared/nutrition5k_metafood3d_reconstruction/` (6.8 GB) and `…_completion/` (7.5 GB) list the same 3,928 images: 3,157 train, 371 val, 400 held out. Each takes 3 to 6 minutes with six processes.
+- `$MEDATA_DATA/prepared/nutrition5k_metafood3d_reconstruction/` (6.8 GB) and `…_completion/` (7.5 GB) list the same 3,928 images: 3,157 train, 371 val, 400 held out. Each takes 3 to 6 minutes with six processes. A process holds 1 to 3 GB while it renders the large meshes, so six need more memory than is free beside a training run.
 
       MEDATA_DATA=… PYTHON_CPU_COUNT=6 uv run --project Tools Tools/shape/prepare.py --kind reconstruction \
           --sources nutrition5k metafood3d --split-seed 20260715 \
@@ -15,7 +15,7 @@
 | Nutrition5k dishes (plates) | 2,659 (1,046) | 308 (116) | 370 (140) | 148 copies, 4 `depth out of band`, 1 unreadable |
 | MetaFood3D objects | 498 | 63 | 30 | 46 copies |
 
-- `PYTHON_CPU_COUNT` limits the processes. The photos of Nutrition5k and the corpus are links relative to the set; the renders are files.
+- `PYTHON_CPU_COUNT` limits the processes. Stop a run by its parent and then its workers, which outlive it. The photos of Nutrition5k and the corpus are links relative to the set; the renders are files.
 - The same sources and seed give the same files, target for target: the plane's search has a fixed seed.
 - The exports' reference sets are `Tools/datasets/evaluation/<set>_reference.json`, 16 held-out pairs of 120 to 1,330 cm³, the same in both sets.
 - `medata shape-volumes` with a set's `targets/` as both `--predictions` and `--targets` gives the volume of every target. All 3,928 can be measured.
@@ -43,7 +43,7 @@ Nutrition5k, the dish's grams for each cm³ (3,337 dishes): median 0.55, quartil
 | over 75 % | 1,042 | 0.25 | 36 % | 0 % |
 
 - **The 3 mm rule takes in the plate.** The plates are dished: the rim stands 5 to 10 mm above the well, so it is food by the rule. On 51 % of dishes it is labelled food along more than half of the plate's outline, on 75 % along more than a quarter, and on 8 % along less than a tenth.
-- **It also misses food.** Where food covers the well, or the plate is a bowl, most readings lie on the food or the rim, and the plane with them. In a random 48 dishes, by eye, 9 had half or more of their food below the plane.
+- **It also misses food.** Where food covers the well, or the plate is a bowl, most readings lie on the food or the rim, and the plane with them. In 48 random dishes, by eye, 9 had half or more of their food below the plane (last section).
 - The heights are right either way. What is wrong is which pixels count as food, and so the volume and the class.
 - The published lens (fx = 617) is right to about 5 %: 37 single whole apples, sized by their mass at 0.82 g/cm³, give 563, with their outline found about 3 pixels inside the fruit on each side. The Nutrition5k paper's area of a pixel would be 465.
 
@@ -64,3 +64,19 @@ Nutrition5k, the dish's grams for each cm³ (3,337 dishes): median 0.55, quartil
 - A mesh's volume is the sum of the tetrahedra on its faces. Most scans have small holes; for nine in ten the volume is the same to 0.1 % wherever the tetrahedra meet.
 - `nutrition5k.read_dishes` puts a dish on the plate of the one before it when it holds at least as much of everything.
 - The corpus's form is tested with fixtures: `medata derive` does not exist yet.
+
+## The 48 dishes judged by eye
+
+Drawn at random from the 3,337, to compare another mask with the one of the 3 mm rule. Each number is a `dish_<number>` of `$MEDATA_DATA/n5k/realsense_overhead/`; its mask is the `food` of `targets/nutrition5k_dish_<number>.tensors`.
+
+| Rim or bowl labelled food | Food labelled food | Dishes |
+| --- | --- | --- |
+| all round | nearly all | 16: 1562169729, 1566414754, 1571931594, 1557853229, 1561405356, 1560443437, 1566934366, 1562611580, 1558723671, 1561577678, 1558640418, 1561134102, 1558629878, 1563217736, 1559667948, 1559678651 |
+| all round | under half | 3: 1563389114, 1563389626, 1566317742 |
+| in part | nearly all | 3: 1564170967, 1562688524, 1559751744 |
+| in part | most | 17: 1566333255, 1560454539, 1566938088, 1563391708, 1560441339, 1562686577, 1565208611, 1560443474, 1559578599, 1562871363, 1562700957, 1566847043, 1565811025, 1558460908, 1558547205, 1558030435, 1562168399 |
+| in part | under half | 1: 1566317801 |
+| none | most | 3: 1558114484, 1564590288, 1574443257 |
+| none | under half | 5: 1558640008, 1558375583, 1558114441, 1560975346, 1557862783 |
+
+In `1566414754` the mask also holds part of a second plate, and in `1557853229` patches of the paper under the bowl.
