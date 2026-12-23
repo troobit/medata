@@ -17,12 +17,10 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from datasets import datasets
-from datasets.datasets import Refused
+from segmenter import archs
 from segmenter.lineage import file_sha256, read_lineage
+from segmenter.prepared import DEVIATION, FOOD_LIST, MEAN, read_evaluation_set
 
-MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
-DEVIATION = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 LEAST_AGREEMENT = 0.99
 SCORE_DIFFERENCE = 0.5
 
@@ -30,8 +28,7 @@ SCORE_DIFFERENCE = 0.5
 def export(run: Path, reference_set: str) -> dict:
     """Writes the package and its report, and gives the report."""
     lineage = read_lineage(run)
-    photos = reference_photos(reference_set)
-    food_list = json.loads((datasets.REPOSITORY / "Tools/food_list.json").read_text())
+    reference = read_evaluation_set(reference_set, "reference")
     side = lineage["settings"]["target_size"]
 
     folder = run / "export"
@@ -46,9 +43,11 @@ def export(run: Path, reference_set: str) -> dict:
     model.save(str(file))
 
     package = open_package(file)
-    prepared = (letterbox(Image.open(photo), side) for photo in photos)
+    photos = (
+        letterbox(Image.open(reference.prepared.folder / image["file"]), side) for image in reference.images
+    )
     pixel_agreement, max_score_difference = agreement(
-        (network_scores(network, photo), package_scores(package, photo)) for photo in prepared
+        (network_scores(network, photo), package_scores(package, photo)) for photo in photos
     )
     weights = Path(package.weights_dir) / "weight.bin"
     report = {
@@ -57,7 +56,7 @@ def export(run: Path, reference_set: str) -> dict:
         "weights_sha256": file_sha256(weights),
         "weights_bytes": weights.stat().st_size,
         "channels": package.get_spec().description.output[0].type.multiArrayType.shape[-3],
-        "channels_expected": len(food_list["channels"]),
+        "channels_expected": len(json.loads(FOOD_LIST.read_text())["channels"]),
         "reference_set": reference_set,
         "pixel_agreement": pixel_agreement,
         "max_score_difference": max_score_difference,
@@ -81,21 +80,10 @@ def failures_of(figures: dict) -> list[str]:
     return failures
 
 
-def reference_photos(id: str) -> list[Path]:
-    """The images a reference set names, from the prepared set it is of."""
-    reference = json.loads((datasets.DESCRIPTIONS / "evaluation" / f"{id}.json").read_text())
-    folder = datasets.data_dir() / "prepared" / reference["prepared"]
-    lines = map(json.loads, (folder / "images.jsonl").read_text().splitlines())
-    files = {line["sha256"]: folder / line["file"] for line in lines}
-    missing = [checksum for checksum in reference["image_checksums"] if checksum not in files]
-    if missing:
-        raise Refused(f"{id}: not in {folder}: {', '.join(missing)}")
-    return [files[checksum] for checksum in reference["image_checksums"]]
-
-
 def letterbox(photo: Image.Image, side: int) -> np.ndarray:
     """A photo as the app's `Letterbox` gives it to the model: scaled to fit the side, bilinear, at the
-    top-left, normalised, black elsewhere; 1 × 3 × side × side."""
+    top-left, normalised, black elsewhere; 1 × 3 × side × side. The training loader's differs: it averages
+    when it makes a photo smaller."""
     rgb = np.asarray(photo.convert("RGB"), dtype=np.float32)
     # Halves are rounded up, where Python's `round` goes to the even number.
     height, width = (max(1, int(length * side / max(rgb.shape[:2]) + 0.5)) for length in rgb.shape[:2])
@@ -119,9 +107,7 @@ def load_network(checkpoint: Path, arch: str):
     """The checkpoint's network as a module that gives one score per class per pixel at the input's size."""
     import torch
 
-    from segmenter.archs import get
-
-    architecture = get(arch)
+    architecture = archs.get(arch)
     channels = torch.load(checkpoint, map_location="cpu")["channels"]
 
     class Scores(torch.nn.Module):

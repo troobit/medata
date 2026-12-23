@@ -185,7 +185,7 @@ All run with `uv run --project Tools`. A run directory is `$MEDATA_DATA/runs/<na
 | Size | The bytes of the package's weight file, reported; no size fails an export | 4.2 |
 | Classes | The model's output channels against `Tools/food_list.json`; fails on any difference in count | 4.3 |
 | Agreement | Every image of the reference set is preprocessed once and run through the checkpoint and the exported model. Passes when more than 99 % of all pixels take the same class and the largest absolute difference in class score before normalisation is below 0.5 | 4.4 |
-| Report | `export.json`, written last, pass or fail, with the checksum of the weight file it describes. A checkpoint that is not the one its lineage names, or a reference image that is not in its prepared set, is refused before anything is converted | 4.5 |
+| Report | `export.json`, written last, pass or fail, with the checksum of the weight file it describes. A checkpoint that is not the one its lineage names, or a reference set whose images are not those it was described with, is refused before anything is converted | 4.5 |
 
 The reference set is `Tools/datasets/evaluation/<id>.json` with `"role": "reference"`: 16 held-out images named by checksum.
 

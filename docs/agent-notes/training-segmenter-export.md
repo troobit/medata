@@ -8,7 +8,7 @@
 - PyTorch 2.16 has no `torch.jit.trace`. The path is `torch.export.export(...)`, then `.run_decompositions({})`, which coremltools asks for because it takes only the `ATEN` dialect, then `ct.convert`.
 - **16-bit input.** For an exported program coremltools takes the input's type from the program, so a 32-bit example gives a 32-bit input whatever the deployment target. The program is exported with a 16-bit example and the network widens it (`image.float()`), which the 16-bit pass removes. `inputs=` also changes the type, but its documentation says it is not supported for an exported program. The output follows `compute_precision`.
 - `compute_precision=FLOAT16` is what makes the weights 16-bit: 22.0 MB for the 11.0 million parameters of DeepLabV3 MobileNetV3-Large.
-- The input is named `image` and the output `upsample…`; the app takes the only one of each, whatever its name.
+- The input is named `image` and the output `upsample_bilinear2d_1`; the app takes the only one of each, whatever its name.
 - iOS 26 is the newest deployment target coremltools 9.0 has.
 - The class count comes from the checkpoint's `channels`, so a network of another count is exported and then fails its check with every figure reported.
 - `read_lineage` refuses a checkpoint that is not the one its lineage names, before `<run>/export` is touched. After that the folder is emptied first, so an export that breaks off leaves no earlier report beside a new package.
@@ -27,4 +27,4 @@ To run a package through the app's own code on the Mac, `BundledModels(segmenter
 ## The build's printed lines
 
 - `Config/print-bundled.sh` is the `Print bundled` build phase, after `Check models`. With no `Config/bundled.json`, or an empty one, it prints nothing.
-- Every `make` build passes `-quiet`, which hides the `bundled …` lines and shows only the script's warnings. They are in Xcode's build log and in the output of `xcodebuild` without `-quiet`. A `note:` prefix does not help: with `-quiet` a note shows only beside a warning.
+- Every `make` build passes `-quiet`, which hides a phase's output unless the phase printed a warning. So the `bundled …` lines show in the terminal only when a file does not match; otherwise they are in Xcode's build log and in the output of `xcodebuild` without `-quiet`. A `note:` prefix does not change that.

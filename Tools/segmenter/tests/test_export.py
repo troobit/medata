@@ -2,19 +2,18 @@
 (requirements 4.1 to 4.5; specs/estimation/design.md, Segmenter)."""
 
 import json
-import sys
-from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from PIL import Image
 
-from datasets import datasets
 from datasets.datasets import Refused
-from segmenter import export, lineage
+from segmenter import archs, export, lineage
+from segmenter.prepared import FOOD_LIST as FOOD_LIST_FILE
+from segmenter.prepared import image_list_sha256
 
 SIDE = 16
-FOOD_LIST = json.loads((datasets.REPOSITORY / "Tools/food_list.json").read_text())
+FOOD_LIST = json.loads(FOOD_LIST_FILE.read_text())
 CHANNELS = FOOD_LIST["channels"]
 MEAN, DEVIATION = np.array([0.485, 0.456, 0.406]), np.array([0.229, 0.224, 0.225])
 
@@ -101,41 +100,27 @@ def test_a_figure_at_its_bound_fails(figures, failures):
 
 
 @pytest.fixture
-def run(store, tmp_path, monkeypatch):
-    """A run directory whose network is one convolution, and a reference set of two of the three images
-    of its prepared set."""
+def run(kitchen, store, tmp_path, monkeypatch):
+    """A run directory whose network is one convolution, and `plates-reference`, a reference set of two of
+    the three held-out images of its prepared set."""
     torch = pytest.importorskip("torch")
 
-    def network(classes: int):
+    def network(classes: int, weights=None):
         return torch.nn.Conv2d(3, classes, 3, padding=1)
 
-    def load_checkpoint(classes: int, path):
-        model = network(classes)
-        model.load_state_dict(torch.load(path)["model"])
-        return model.eval()
+    monkeypatch.setitem(archs.ARCHS, "tiny", archs.Arch("tiny", network, lambda model, images: model(images)))
 
-    tiny = SimpleNamespace(
-        load_checkpoint=load_checkpoint, forward_logits=lambda model, images: {"out": model(images)}["out"]
+    prepared = kitchen.prepare("plates-1", {"train": 1, "heldout": 3})
+    images = [json.loads(line) for line in (prepared / "images.jsonl").read_text().splitlines()]
+    chosen = [images[1], images[3]]
+    kitchen.hold_out(
+        "plates-reference",
+        prepared,
+        role="reference",
+        images=2,
+        images_sha256=image_list_sha256(chosen),
+        image_checksums=[image["sha256"] for image in chosen],
     )
-    monkeypatch.setitem(sys.modules, "segmenter.archs", SimpleNamespace(get={"tiny": tiny}.__getitem__))
-
-    prepared = store.data / "prepared/plates-1"
-    (prepared / "heldout/images").mkdir(parents=True)
-    lines = []
-    for index in range(3):
-        noise = np.random.default_rng(index).integers(0, 256, (12, 20, 3), dtype=np.uint8)
-        file = prepared / f"heldout/images/{index}.png"
-        Image.fromarray(noise).save(file)
-        lines.append({"split": "heldout", "file": f"heldout/images/{index}.png"})
-        lines[-1]["sha256"] = lineage.file_sha256(file)
-    (prepared / "images.jsonl").write_text("".join(json.dumps(line) + "\n" for line in lines))
-
-    (store.descriptions / "evaluation").mkdir()
-    reference = {"id": "plates-reference", "role": "reference", "prepared": "plates-1", "split": "heldout"}
-    reference["image_checksums"] = [lines[2]["sha256"], lines[0]["sha256"]]
-    (store.descriptions / "evaluation/plates-reference.json").write_text(json.dumps(reference))
-
-    store.describe("plates", [], licence="Apache 2.0", attribution="Plates — by its authors")
     store.describe_weights("net", [store.write("net.pth", "weights")], licence="CC BY 4.0")
     folder = tmp_path / "run"
     folder.mkdir()
@@ -144,9 +129,7 @@ def run(store, tmp_path, monkeypatch):
         torch.manual_seed(0)
         checkpoint = {"model": network(len(channels)).state_dict(), "channels": channels, "settings": {}}
         torch.save(checkpoint, folder / "checkpoint.pt")
-        source = {"id": "plates", "version": "1", "sha256": "aa"}
-        described = {"id": "plates-1", "sources": [source], "mappings": {"plates": "1"}, "split_seed": 1}
-        described |= {"food_list_version": FOOD_LIST["version"], "images_sha256": "cc"}
+        described = json.loads((prepared / "prepared.json").read_text())
         settings = {"arch": "tiny", "target_size": SIDE}
         written = lineage.build_lineage(
             folder / "checkpoint.pt", prepared=described, weights="net", settings=settings, code_commit="abc"
@@ -211,20 +194,22 @@ def test_the_weights_are_16_bit(run):
     assert 2 * parameters <= report["weights_bytes"] < 2 * parameters + 512
 
 
-def test_the_images_are_those_the_reference_set_names(run, store):
-    run()
-    checksums = json.loads((store.descriptions / "evaluation/plates-reference.json").read_text())
-    names = [file.name for file in export.reference_photos("plates-reference")]
-    assert names == ["2.png", "0.png"]
-    assert len(names) == len(checksums["image_checksums"])
+def test_the_models_are_compared_on_the_images_the_reference_set_names(run, store, monkeypatch):
+    given, seen = export.letterbox, []
+    monkeypatch.setattr(
+        export, "letterbox", lambda photo, side: seen.append(photo.filename) or given(photo, side)
+    )
+    export.export(run(), "plates-reference")
+    folder = store.data / "prepared/plates-1/heldout/images"
+    assert seen == [str(folder / "000.png"), str(folder / "002.png")]
 
 
-def test_a_reference_image_the_prepared_set_does_not_hold_is_refused(run, store):
+def test_a_reference_set_that_is_not_the_one_described_is_refused_before_anything_is_converted(run, kitchen):
     folder = run()
-    file = store.descriptions / "evaluation/plates-reference.json"
-    file.write_text(json.dumps(json.loads(file.read_text()) | {"image_checksums": ["ee"]}))
-    with pytest.raises(Refused, match="ee"):
-        export.export(folder, "plates-reference")
+    kitchen.hold_out("changed", kitchen.data / "prepared/plates-1", role="reference", image_checksums=["ee"])
+    with pytest.raises(Refused, match="changed"):
+        export.export(folder, "changed")
+    assert not (folder / "export").exists()
 
 
 def test_another_number_of_classes_fails_and_is_reported(run, capsys):
