@@ -291,12 +291,12 @@ references:
     - Stream: 1
     - Requirements: [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8)
 
-- [ ] 14. Outbox and inbox <!-- id:t8oa4kz -->
+- [x] 14. Outbox and inbox <!-- id:t8oa4kz -->
   - Two design risks are read on the phone at the end. If `devicectl` cannot reach `Library/Application Support/Medata/developer/`, `outbox/` and `inbox/` move to `Documents/`, marked excluded from backup, so their location is one constant. If the snapshot takes longer than the system allows on entering the background, it is written only when the database has changed since the last one and a publish cut short leaves the earlier one in place.
   - Blocked-by: t8oa4kw (Notes store, collectors and the Developer rows)
   - Stream: 1
   - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.9](requirements.md#15.9)
-  - [ ] 14.1. Write tests for `Outbox`, `Inbox` and `PullManifest` <!-- id:t8oa4l0 -->
+  - [x] 14.1. Write tests for `Outbox`, `Inbox` and `PullManifest` <!-- id:t8oa4l0 -->
     - With developer mode on, the manifest lists exactly the complete notes and the bundles that have rows, with sizes and checksums, the snapshot's checksum, `databaseID` and the build stamp; the snapshot is renamed into `outbox/` before the manifest.
     - Developer mode off gives a manifest saying so and no snapshot (15.2).
     - A publish that fails leaves no snapshot and no manifest.
@@ -306,7 +306,7 @@ references:
     - Blocked-by: t8oa4kw (Notes store, collectors and the Developer rows)
     - Stream: 1
     - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.9](requirements.md#15.9)
-  - [ ] 14.2. Implement `Outbox/` and wire publish and process <!-- id:t8oa4l1 -->
+  - [x] 14.2. Implement `Outbox/` and wire publish and process <!-- id:t8oa4l1 -->
     - `PullManifest` (format 1), `Outbox.publish()` through GRDB's backup into `developer/tmp/`, `Inbox.process()`.
     - `publish` runs at launch, on entering the background and when the Developer mode switch changes; `process` at launch and on entering the foreground.
     - The closure `RecordDeletion` holds for training removes the outbox's snapshot and manifest.

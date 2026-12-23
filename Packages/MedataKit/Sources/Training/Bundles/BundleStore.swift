@@ -37,7 +37,7 @@ public actor BundleStore {
         let partial = temporary.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: partial) }
         try CaptureBundle.write(attempt, to: partial)
-        let (bytes, sha256) = try Self.checksum(partial)
+        let written = try SHA256.file(partial)
 
         let file = bundles.appending(path: Self.name(id))
         var isPlaced = false
@@ -47,7 +47,7 @@ public actor BundleStore {
                 else { return }
                 try db.execute(
                     sql: "INSERT INTO bundle (attempt, bytes, sha256, written_at) VALUES (?, ?, ?, ?)",
-                    arguments: [id.uuidString, bytes, sha256, Date.now.milliseconds]
+                    arguments: [id.uuidString, written.bytes, written.sha256, Date.now.milliseconds]
                 )
                 try entries.setBundle(.written, attempt: id, in: db)
                 // Last, and a link and not a rename, which would replace a file that is there.
@@ -78,6 +78,15 @@ public actor BundleStore {
         }
     }
 
+    /// Deletes the attempt's bundle with its row, where the row has this checksum.
+    nonisolated func delete(_ attempt: UUID, sha256: String) throws {
+        let isListed = try storage.database.write { db in
+            try db.execute(sql: "DELETE FROM bundle WHERE attempt = ? AND sha256 = ?", arguments: [attempt.uuidString, sha256])
+            return db.changesCount > 0
+        }
+        if isListed { try delete(meal: attempt) }
+    }
+
     private static func name(_ attempt: UUID) -> String {
         "\(attempt.uuidString).medatabundle"
     }
@@ -85,18 +94,6 @@ public actor BundleStore {
     private static func files(in folder: URL) throws -> [URL] {
         guard FileManager.default.fileExists(atPath: folder.path) else { return [] }
         return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-    }
-
-    /// Read back from the file a megabyte at a time.
-    private static func checksum(_ file: URL) throws -> (bytes: Int, sha256: String) {
-        let handle = try FileHandle(forReadingFrom: file)
-        defer { try? handle.close() }
-        var (hash, bytes) = (SHA256(), 0)
-        while let piece = try handle.read(upToCount: 1 << 20), !piece.isEmpty {
-            hash.update(data: piece)
-            bytes += piece.count
-        }
-        return (bytes, hash.finalize().hex)
     }
 }
 

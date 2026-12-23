@@ -100,7 +100,12 @@ struct MedataApp: App {
         self.artefacts = artefacts
         self.developerMode = developerMode
         if let storage, let eventLog {
-            let deletion = RecordDeletion(storage: storage, log: eventLog, artefacts: artefacts, developerMode: developerMode)
+            let training = TrainingServices(storage: storage, developerMode: developerMode)
+            self.training = training
+            let outbox = training.outbox
+            let deletion = RecordDeletion(
+                storage: storage, log: eventLog, artefacts: artefacts, developerMode: developerMode, dropOutboxSnapshot: { await outbox.withdraw() }
+            )
             self.deletion = deletion
             // Files a deletion could not remove, or did not reach before the app stopped (records 10.9).
             let sweep = FileSweep(storage: storage, log: eventLog, artefacts: artefacts)
@@ -120,12 +125,16 @@ struct MedataApp: App {
             // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
             export.sweep()
             self.export = export
-            let training = TrainingServices(storage: storage)
-            self.training = training
             training.stores.forEach(developerMode.register)
             // What a write cut short left, and what was collected of deleted meals (training 11.4, records 10.9). Here, before one can be written.
             training.bundles.cleanUp()
             training.notes.cleanUp()
+            // What a pull has finished with goes, then what the next may copy is published (training 15.1, 15.9).
+            let inbox = training.inbox
+            Task.detached(priority: .utility) {
+                await inbox.process()
+                await outbox.publish()
+            }
             // Told of each attempt once its result is on screen (training 11.5).
             captureServices.observers = AttemptObservers([
                 AttemptRecorder(storage: storage, bundles: training.bundles, developerMode: developerMode, inBackground: BackgroundWork.run),
@@ -205,12 +214,16 @@ struct MedataApp: App {
                         .environment(meals)
                         .environment(training)
                         .onChange(of: scenePhase) { _, phase in
+                            // As the app is left, with the system's time for it asked for at once (training 15.1).
+                            if phase == .background { Task.immediate { await BackgroundWork.run { await training.outbox.publish() } } }
                             // Every app open reads what each source's schedule allows (glucose design,
                             // Schedules), and plans the reminders of the days ahead (dosing 12.6).
                             guard phase == .active else { return }
                             Task { await sources.sceneBecameActive() }
                             Task { await reminders.refresh() }
+                            Task { await training.inbox.process() }
                         }
+                        .onChange(of: developerMode.isOn) { Task { await training.outbox.publish() } }
                         .onOpenURL { url in
                             // A link only opens its destination; it writes nothing (6.9). Unknown links are dropped.
                             if let destination = Destination(url: url) {

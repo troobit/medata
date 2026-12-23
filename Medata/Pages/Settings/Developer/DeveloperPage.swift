@@ -72,6 +72,8 @@ struct DeveloperPage: View {
         }
         // Whatever a failed collector kept is still counted here.
         readCollected()
+        // So that a pull takes no copy of what was deleted (Q64).
+        Task { await training.outbox.publish() }
     }
 
     private func readCollected() {

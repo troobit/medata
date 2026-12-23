@@ -63,6 +63,20 @@ public struct NoteStore: Sendable {
         try files().filter { $0.pathExtension == "json" }.compactMap { try? Note(json: Data(contentsOf: $0)) }
     }
 
+    /// Each note that is whole, for a pull's manifest: one that can be read, with the screenshot it names.
+    func listed() throws -> [PullManifest.Note] {
+        try files().filter { $0.pathExtension == "json" }.compactMap { file in
+            guard let json = try? Data(contentsOf: file), let note = try? Note(json: json) else { return nil }
+            var listed = PullManifest.Note(id: note.id, json: .init(bytes: json.count, sha256: SHA256.hash(data: json).hex))
+            if let screenshot = note.screenshot {
+                let image = folder.appending(path: screenshot.file)
+                guard let bytes = try? image.resourceValues(forKeys: [.fileSizeKey]).fileSize else { return nil }
+                listed.screenshot = .init(bytes: bytes, sha256: screenshot.sha256)
+            }
+            return listed
+        }
+    }
+
     private func files() throws -> [URL] {
         guard FileManager.default.fileExists(atPath: folder.path) else { return [] }
         return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey])

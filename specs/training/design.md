@@ -268,11 +268,12 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 
 **Outbox and inbox (15.1, 15.2, 15.9).** `devicectl` copies files and runs nothing on the phone, so the phone publishes what a pull needs.
 
-- `Outbox.publish()` runs at launch, when the app enters the background, and when the Developer mode switch changes. After a deletion's commit, `RecordDeletion` has the outbox remove its snapshot and manifest, so no copy a pull may take holds a deleted record; the next publish writes them again. A publish that fails leaves no snapshot.
+- `Outbox.publish()` runs at launch, when the app enters the background, when the Developer mode switch changes and after `Delete collected data` (Q64). After a deletion's commit, `RecordDeletion` has the outbox remove its snapshot and manifest, so no copy a pull may take holds a deleted record; the next publish writes them again. A publish that fails leaves no snapshot.
 - With developer mode on it writes a snapshot of the database to `developer/tmp/` through GRDB's backup, hashes it, writes the manifest, then renames the snapshot and then the manifest into `developer/outbox/`.
 - With developer mode off it writes a manifest saying so and removes the snapshot.
 - `Inbox.process()` runs at launch and on entering the foreground. For each `developer/inbox/pulled-<id>.json` that has a `pulled-<id>.ready` beside it, it deletes every listed bundle whose stored checksum equals the listed one, with its row, then deletes both files. It deletes nothing else.
 - The manifest's `developerMode` is a copy for the Mac alone; nothing on the phone reads it.
+- `PullFolder` names the folder that holds `outbox/` and `inbox/`, for the phone and for the Mac, and `PullManifest` and `PulledBundles` are the two files' types on both sides.
 
 ### App target
 
@@ -569,6 +570,14 @@ The entries are in the manifest's order, and a reader refuses an archive with an
   "snapshot": { "bytes": 0, "sha256": "…" },
   "notes":   [ { "id": "…", "json": { "bytes": 0, "sha256": "…" }, "screenshot": { "bytes": 0, "sha256": "…" } } ],
   "bundles": [ { "attempt": "…", "bytes": 0, "sha256": "…" } ] }
+```
+
+It lists each note that can be read and whose screenshot is there, and each bundle that has a row in the snapshot. With developer mode off it has no `databaseID` and no `snapshot`, and both lists are empty.
+
+**Pulled bundles.** `inbox/pulled-<id>.json`, with the entries of the manifest whose corpus copies passed verification:
+
+```json
+{ "bundles": [ { "attempt": "…", "bytes": 0, "sha256": "…" } ] }
 ```
 
 ### Mac: corpus

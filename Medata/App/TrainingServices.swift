@@ -2,22 +2,26 @@ import Observation
 import Platform
 import Training
 
-/// What training's pages work through: the stores of what developer mode collects. Made once, in
-/// `MedataApp.init`, and given to the pages through the environment.
+/// What training's pages work through: the stores of what developer mode collects, and what a wired
+/// pull copies and leaves. Made once, in `MedataApp.init`, and given to the pages through the environment.
 @Observable final class TrainingServices {
     let notes: NoteStore
     let entries: EstimationLogStore
     let bundles: BundleStore
     let weighed: WeighedStore
+    let outbox: Outbox
+    let inbox: Inbox
 
     /// The log entries come before the bundles: `Delete collected data` goes in this order, and a
     /// bundle still being written is dropped once its log row has gone.
     var stores: [any CollectedKindStore] { [notes, entries, bundles, weighed] }
 
-    init(storage: Storage) {
+    init(storage: Storage, developerMode: DeveloperMode) {
         notes = NoteStore(storage: storage)
         entries = EstimationLogStore(storage: storage)
         bundles = BundleStore(storage: storage)
         weighed = WeighedStore(storage: storage)
+        outbox = Outbox(storage: storage, notes: notes, developerMode: developerMode)
+        inbox = Inbox(storage: storage, bundles: bundles)
     }
 }

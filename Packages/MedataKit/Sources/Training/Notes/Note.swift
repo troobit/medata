@@ -3,7 +3,7 @@ import Foundation
 
 /// What the developer wrote of a screen, with where and when (training 10.7, 10.8). One JSON file
 /// under `developer/notes/`, beside its screenshot.
-public struct Note: Sendable, Codable, Equatable, Identifiable {
+public struct Note: Sendable, Equatable, Identifiable, PullFile {
     public struct Screenshot: Sendable, Codable, Equatable {
         /// The file's name in the same folder.
         public var file: String
@@ -85,22 +85,5 @@ extension Note {
             self.total = total
             self.foods = foods
         }
-    }
-}
-
-// MARK: the file
-
-extension Note {
-    public init(json: Data) throws {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        self = try decoder.decode(Note.self, from: json)
-    }
-
-    func encoded() throws -> Data {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        return try encoder.encode(self)
     }
 }
