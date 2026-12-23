@@ -706,14 +706,14 @@ references:
 
 ## Capture surface: level, preview and torch
 
-- [ ] 31. Level in two axes <!-- id:b4jmfhl -->
+- [x] 31. Level in two axes <!-- id:b4jmfhl -->
   - Starts from the finished capture page (tasks 15 to 17): `Tilt` in `Packages/MedataKit/Sources/Estimation/Capture/Geometry.swift`, `Level` in `ShutterGate.swift` beside it, `LiveReading` and `LiveReader` in `Medata/Pages/Capture/LiveReader.swift`, `CaptureModel`, and `LevelView` in `Medata/Pages/Capture/CaptureChrome.swift`.
   - Every numbered task ends with `make debug`, `make test` and `make lint` passing. A test subtask may leave tests failing until the subtask after it.
   - Sources: Q49; the design's Geometry table (Tilt and Level deviation rows), its Capture surface row for 1.3 and 1.4, and its Testing Strategy (Geometry row); the Level row of the Layout table in `specs/platform/visual/pages/capture.md`.
   - Blocked-by: b4jmfhi (Log lines the phone checks read)
   - Stream: 1
   - Requirements: [1.3](requirements.md#1.3), [1.4](requirements.md#1.4)
-  - [ ] 31.1. Write tests for `Tilt.deviation`, the level's target and the bubble's place <!-- id:b4jmfhm -->
+  - [x] 31.1. Write tests for `Tilt.deviation`, the level's target and the bubble's place <!-- id:b4jmfhm -->
     - `Packages/MedataKit/Tests/EstimationTests/GeometryTests.swift`, beside `tiltIsZeroLookingStraightDownAnd25AtTheObliqueTarget`: `Tilt.deviation(_:target:orientation:)` with `.up` is (0, 0) for `Poses.lookingDown` at target 0 and for `Poses.tilted(25, height:)` at target 25. `Poses.tilted(θ, height:)` raises the image's top edge by θ, so `along` is +10° for `tilted(10)` at 0 and `tilted(35)` at 25, and −10° for `tilted(-10)` at 0 and `tilted(15)` at 25. Turned +10° about the world's z axis from straight down, the image's right edge is raised: `across` −10°; turned −10°, the left edge: `across` +10°.
     - The deviation is in the screen's axes: for each of `.up`, `.right`, `.down` and `.left`, a pose with the screen's top edge raised 25° gives (0, 0) at target 25 and one raised 35° gives `along` +10°, and the screen's right edge raised 10° gives `across` −10° at target 0. In portrait (`.right`) the image's top is the screen's right, so `Poses.tilted(25, height:)` gives `across` −25° and `along` −25° at target 25: off target.
     - For the top-down target, `hypot(across, along)` is within 0.1° of `Tilt.degrees` for poses tipped up to 15° about the world's x axis, its z axis and between them.
@@ -723,7 +723,7 @@ references:
     - Blocked-by: b4jmfhi (Log lines the phone checks read)
     - Stream: 1
     - Requirements: [1.3](requirements.md#1.3), [1.4](requirements.md#1.4)
-  - [ ] 31.2. Implement `Tilt.deviation` and the two-axis `LevelView` <!-- id:b4jmfhn -->
+  - [x] 31.2. Implement `Tilt.deviation` and the two-axis `LevelView` <!-- id:b4jmfhn -->
     - `Geometry.swift`: `Tilt.Deviation` (`across` and `along` in degrees, `Sendable`, `Equatable`) and `Tilt.deviation(_ pose: CameraPose, target: Double, orientation: Orientation) -> Tilt.Deviation` as the Level deviation row gives it: `g` is `−World.up` in the camera frame, its x and y turned to the screen (`.up` (x, y), `.right` (−y, x), `.down` (−x, −y), `.left` (y, −x)) before `across = asin(g.x)` and `along = atan2(g.y, g.z) − target` are taken. Taking the target off in the image's axes is wrong in every orientation but `.up`. `Tilt`'s doc comment names the telemetry line, the gate and the estimate as what shares `Tilt.degrees`.
     - `ShutterGate.swift`: `Level.onTarget(_ deviation: Tilt.Deviation)` is `hypot(across, along) <= Level.tolerance`.
     - `LiveReading` carries `deviation` beside `tilt`, worked out with the frame's `displayOrientation` and published together at most 10 times a second through the same `Throttle`. `LiveReader.ingest` is given the awaited photo's target (`PhotoRole.targetTilt`) as it is given `wantsCard`; `CaptureModel` passes that of `flow.awaiting`, the top-down target when nothing is awaited, and holds `deviation` beside `tilt`.

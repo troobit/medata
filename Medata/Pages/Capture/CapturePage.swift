@@ -144,7 +144,7 @@ struct CapturePage: View {
                 .accessibilityIdentifier("CaptureNadir")
             }
             if live {
-                LevelView(tilt: model.tilt, awaiting: awaiting)
+                LevelView(deviation: model.deviation)
                 CaptureCapsule(text: CaptureCopy.telemetry(tilt: model.tilt, distance: model.distance))
                     .accessibilityIdentifier("CaptureTelemetry")
             }

@@ -17,6 +17,8 @@ import UIKit
     private(set) var flow: CaptureFlow
     /// In degrees from straight down.
     private(set) var tilt = 0.0
+    /// From the awaited photo's target, for the level (1.3).
+    private(set) var deviation = Tilt.Deviation(across: 0, along: 0)
     /// To the food, in millimetres.
     private(set) var distance: Double?
     private(set) var tracking = CaptureFlow.Tracking.initialising
@@ -136,9 +138,10 @@ import UIKit
             let (frames, reader) = (source.frames, reader)
             reading = Task { [weak self] in
                 for await frame in frames {
-                    guard let reading = await reader.ingest(frame, wantsFood: self?.wantsFood ?? false, wantsCard: self?.wantsCard ?? false) else {
-                        continue
-                    }
+                    guard let reading = await reader.ingest(
+                        frame, wantsFood: self?.wantsFood ?? false, wantsCard: self?.wantsCard ?? false,
+                        target: (self?.flow.awaiting ?? .topDown).targetTilt
+                    ) else { continue }
                     self?.take(reading)
                 }
             }
@@ -155,6 +158,7 @@ import UIKit
     private func take(_ reading: LiveReading) {
         guard isRunning, reading.sessionGeneration == source?.sessionGeneration else { return }
         tilt = reading.tilt
+        deviation = reading.deviation
         distance = reading.distance
         foodSeenAt = reading.foodSeenAt
         cardSeenAt = reading.cardSeenAt

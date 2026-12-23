@@ -7,6 +7,8 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 - A distance that cannot be measured fails as `tooFar`. The bounds are inclusive: 250 and 500 mm pass, as do exactly 750 ms and exactly ±15°.
 - `ShutterCondition.chip`, `CaptureFlow.Status.text` and `CaptureFlow.Step`'s raw values hold the copy of `capture.md`, in the package, so its tests check the wording. The refusal copy (`RefusalCopy`) and the rest of the page's (`CaptureCopy`) are in the app.
 - `Level.onTarget` and `PhotoRole.targetTilt` are in `ShutterGate.swift`.
+- The level alone reads `Tilt.deviation`, the tilt from the awaited photo's target in the screen's two axes; the telemetry line, the gate and the estimate read `Tilt.degrees`. The target is taken off after the axes are turned to the screen's: taken off in the image's axes it is wrong in every orientation but `.up`.
+- `LevelView.offset` puts the bubble at `−(across, along)`, so it moves toward the raised edge, and holds it at the ring from 15°.
 
 ## Capture flow
 

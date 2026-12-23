@@ -128,10 +128,30 @@ struct CaptureModelTests {
         await model.appeared()
         try await wait(for: "the shutter") { model.shutterEnabled }
         #expect(abs(model.tilt) < 1e-6)
+        #expect(abs(model.deviation.across) < 1e-6 && abs(model.deviation.along) < 1e-6)
         // The median depth over the food: the dome is up to 30 mm above a surface 350 mm away.
         let distance = try #require(model.distance)
         #expect((320...350).contains(distance))
         #expect(model.status == nil)
+
+        let tilted = self.model(source: FixedFrameSource(tilt: 10))
+        await tilted.appeared()
+        try await wait(for: "tracking") { tilted.tracking == .established }
+        #expect(abs(tilted.tilt - 10) < 0.1)
+        #expect(abs(tilted.deviation.along - 10) < 0.1 && abs(tilted.deviation.across) < 0.1)
+    }
+
+    @Test func theLevelReadsTheDeviationFromTheAwaitedPhotosTarget() async throws {
+        defaults.set(CapturePath.twoView.rawValue, forKey: CaptureDefaults.path)
+        let model = model()
+        await model.appeared()
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        #expect(abs(model.deviation.along) < 1e-6)
+        model.shutterTapped()
+        try await wait(for: "the top-down photo") { model.flow.awaiting == .oblique }
+        // The fixed frame still looks straight down, 25° short of the oblique target.
+        try await wait(for: "the oblique target") { abs(model.deviation.along + 25) < 1e-6 }
+        #expect(!Level.onTarget(model.deviation))
     }
 
     // MARK: the torch
@@ -366,6 +386,21 @@ struct CaptureModelTests {
         #expect(CaptureCopy.awaiting(.topDown, path: .oneView) == "1-VIEW")
         #expect(CaptureCopy.awaiting(.topDown, path: .twoView) == "2-VIEW · NADIR")
         #expect(CaptureCopy.awaiting(.oblique, path: .twoView) == "2-VIEW · OBLIQUE")
+    }
+
+    @Test func theLevelsBubbleMovesTowardTheRaisedEdgeAndReachesTheRingAt15Degrees() {
+        func expect(_ across: Double, _ along: Double, at x: CGFloat, _ y: CGFloat) {
+            let offset = LevelView.offset(Tilt.Deviation(across: across, along: along))
+            #expect(abs(offset.width - x) < 1e-9 && abs(offset.height - y) < 1e-9, "\(offset)")
+        }
+        #expect(LevelView.offset(Tilt.Deviation(across: 0, along: 0)) == .zero)
+        // The screen's top edge raised 10°: up, two thirds of the way. Its right edge: to the right.
+        expect(0, 10, at: 0, -16)
+        expect(-10, 0, at: 16, 0)
+        // Held at the ring beyond 15°, in the direction of the tilt.
+        expect(0, 30, at: 0, -24)
+        expect(-9, 12, at: 14.4, -19.2)
+        expect(-18, 24, at: 14.4, -19.2)
     }
 
     @Test func eachRefusalHasTheChipAndHintOfCaptureErrorMd() {
