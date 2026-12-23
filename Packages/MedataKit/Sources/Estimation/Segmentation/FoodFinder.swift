@@ -102,15 +102,16 @@ public enum FoodFinder {
 
         /// Step 1: the highest-scoring class at each pixel; ties to the lower index.
         private static func highest(_ scores: ClassScores) -> [UInt8] {
-            let values = scores.scores
             let count = scores.size.count
             var classes = [UInt8](repeating: 0, count: count)
-            var best = Array(values[0..<count])
-            for index in 1..<scores.classes {
-                let offset = index * count
-                for pixel in 0..<count where values[offset + pixel] > best[pixel] {
-                    best[pixel] = values[offset + pixel]
-                    classes[pixel] = UInt8(index)
+            scores.withScores { values in
+                var best = Array(values[0..<count])
+                for index in 1..<scores.classes {
+                    let offset = index * count
+                    for pixel in 0..<count where values[offset + pixel] > best[pixel] {
+                        best[pixel] = values[offset + pixel]
+                        classes[pixel] = UInt8(index)
+                    }
                 }
             }
             return classes

@@ -22,20 +22,21 @@ public struct StandardConfidence: ConfidenceScoring {
     /// that class. A photo with no such pixel gives 0: the segmenter named no food.
     static func segmentation(scores: ClassScores, mask: FoodMask) -> Double {
         guard scores.size == mask.size else { return 0 }
-        let values = scores.scores
         let count = mask.size.count
         var (sum, pixels) = (0.0, 0)
-        for (pixel, assigned) in mask.indices.enumerated() where FoodList.isListFood(Int(assigned)) {
-            var highest = -Double.infinity
-            for index in 0..<scores.classes {
-                highest = max(highest, Double(values[index * count + pixel]))
+        scores.withScores { values in
+            for (pixel, assigned) in mask.indices.enumerated() where FoodList.isListFood(Int(assigned)) {
+                var highest = -Double.infinity
+                for index in 0..<scores.classes {
+                    highest = max(highest, Double(values[index * count + pixel]))
+                }
+                var total = 0.0
+                for index in 0..<scores.classes {
+                    total += exp(Double(values[index * count + pixel]) - highest)
+                }
+                sum += exp(Double(values[Int(assigned) * count + pixel]) - highest) / total
+                pixels += 1
             }
-            var total = 0.0
-            for index in 0..<scores.classes {
-                total += exp(Double(values[index * count + pixel]) - highest)
-            }
-            sum += exp(Double(values[Int(assigned) * count + pixel]) - highest) / total
-            pixels += 1
         }
         return pixels > 0 ? sum / Double(pixels) : 0
     }

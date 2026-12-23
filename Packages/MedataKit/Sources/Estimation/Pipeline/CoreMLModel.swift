@@ -149,37 +149,28 @@ extension MLMultiArray {
         return array
     }
 
-    /// The values of the last three dimensions, read through the array's strides, whatever padding
-    /// they skip: each channel over the top-left `size` of its plane, row-major. Leading
-    /// dimensions are taken at index 0; an array of two dimensions is one channel. Nothing where
-    /// the array is smaller than `size` or its type is not a number Core ML gives.
-    func planes(cropTo size: PixelSize) -> [Float]? {
+    /// The values of the last three dimensions as `Scalar`s with no padding between them: each
+    /// channel over the top-left `size` of its plane, row-major. Core ML copies them through the
+    /// array's strides, whatever padding those skip. Leading dimensions are taken at index 0; an
+    /// array of two dimensions is one channel. Nothing where the array is smaller than `size`.
+    func planes<Scalar: MLShapedArrayScalar>(cropTo size: PixelSize, as _: Scalar.Type) throws -> Data? {
         let shape = self.shape.map(\.intValue)
-        let strides = self.strides.map(\.intValue)
         guard shape.count >= 2, shape[shape.count - 1] >= size.width, shape[shape.count - 2] >= size.height else { return nil }
         let channels = shape.count >= 3 ? shape[shape.count - 3] : 1
         let channelStride = shape.count >= 3 ? strides[shape.count - 3] : 0
-        let (rowStride, columnStride) = (strides[shape.count - 2], strides[shape.count - 1])
-        let type = dataType
-        guard [.float16, .float32, .double, .int32].contains(type) else { return nil }
-        return withUnsafeBytes { bytes in
-            var values = [Float]()
-            values.reserveCapacity(channels * size.count)
-            for channel in 0..<channels {
-                for y in 0..<size.height {
-                    for x in 0..<size.width {
-                        let offset = channel * channelStride + y * rowStride + x * columnStride
-                        switch type {
-                        case .float16: values.append(Float(bytes.loadUnaligned(fromByteOffset: offset * 2, as: Float16.self)))
-                        case .double: values.append(Float(bytes.loadUnaligned(fromByteOffset: offset * 8, as: Double.self)))
-                        case .int32: values.append(Float(bytes.loadUnaligned(fromByteOffset: offset * 4, as: Int32.self)))
-                        default: values.append(bytes.loadUnaligned(fromByteOffset: offset * 4, as: Float.self))
-                        }
-                    }
-                }
+        let part = [channels, size.height, size.width].map { NSNumber(value: $0) }
+        let packed = [size.count, size.width, 1].map { NSNumber(value: $0) }
+        var values = Data(count: channels * size.count * MemoryLayout<Scalar>.stride)
+        try values.withUnsafeMutableBytes { values in
+            try withUnsafeBytes { bytes in
+                guard let from = bytes.baseAddress, let to = values.baseAddress else { return }
+                let crop = try MLMultiArray(
+                    dataPointer: UnsafeMutableRawPointer(mutating: from), shape: part, dataType: dataType, strides: [channelStride] + strides.suffix(2)
+                )
+                crop.transfer(to: try MLMultiArray(dataPointer: to, shape: part, dataType: Scalar.multiArrayDataType, strides: packed))
             }
-            return values
         }
+        return values
     }
 
     /// The size of the last two dimensions.

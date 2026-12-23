@@ -54,10 +54,23 @@ public struct ClassScores: Sendable, Codable, Equatable {
         values = scores.withUnsafeBufferPointer { Data(buffer: $0) }
     }
 
+    /// Nothing unless `values` holds one 16-bit float per class per pixel.
+    init?(classes: Int, size: PixelSize, photo: PixelSize, values: Data) {
+        guard values.count == classes * size.count * MemoryLayout<Float16>.size else { return nil }
+        self.classes = classes
+        self.size = size
+        self.photo = photo
+        self.values = values
+    }
+
     public var scores: [Float16] {
-        var scores = [Float16](repeating: 0, count: values.count / MemoryLayout<Float16>.size)
-        _ = scores.withUnsafeMutableBytes { values.copyBytes(to: $0) }
-        return scores
+        withScores { Array($0) }
+    }
+
+    /// The scores where they lie, class by class, each row-major. They are tens of megabytes, so
+    /// a reader takes them here and copies none.
+    func withScores<Result>(_ body: (UnsafeBufferPointer<Float16>) throws -> Result) rethrows -> Result {
+        try values.withUnsafeBytes { try body($0.bindMemory(to: Float16.self)) }
     }
 
     public func score(class index: Int, x: Int, y: Int) -> Float16 {
