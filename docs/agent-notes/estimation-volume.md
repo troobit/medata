@@ -56,16 +56,18 @@ How `specs/estimation/tasks.md` tasks 5–9 (phase `Volume in 1-view`) and 22–
 ## Points placed from two photos (`StereoPoints`)
 
 - `place(top:oblique:surface:card:)` takes the two `ViewInput`s, the surface pixels (indices into the top-down mask) and the card. `prepare` finds the resting surface itself to give them, with the reconstruction it has just run, so `RestingSurface.find` runs in `prepare` and again in `measure`.
-- `ViewInput.sessionGeneration` is the frame's; it is what "the two frames' session generations differ" reads.
+- `isPair(top:oblique:)` is the one check before anything is placed: the same `ViewInput.sessionGeneration`, which is the frame's, and at least `leastMove` (50 mm) between the two camera positions (Q59).
 - The `stereo` blob is JSON of the points with sorted keys, and no bytes at all where none was placed. A plain `JSONEncoder` does not keep one key order between two encodings in one process, and the byte-equality test failed once in a full run before the keys were sorted. `decoded` gives an empty list for that, so `stereoPoints` is 0 in 2-view and nil in 1-view.
 - A point's `pixel` is in top-down photo pixels, at the centre of its pixel of the 640-wide grey image.
 - `GreyImage.resized(toWidth:)` averages a wider image down (each pixel the mean of what it covers) and spreads a narrower one bilinearly. Luma is `(77 r + 150 g + 29 b + 128) >> 8`.
 - Corner strength is from central differences; a corner needs a strength above 0, so a flat image gives none. "At least 8 pixels apart" is a distance of 8 or more between centres.
 - The surface pixels' bounding box grows by 10 % of its size about its centre, 5 % a side.
 - A patch pixel's ray is laid on the horizontal plane through the corner's point at the depth tried, taken to the oblique camera by `RigidTransform.between` and read bilinearly.
-- A corner is not placed when its patch leaves the oblique photo at any of the 256 depths. Without this rule, on a rendered textured plane four of some sixty points were 100 to 135 mm wrong: their true match was out of view and a chance match elsewhere on the line scored above 0.80. The line is about 235 pixels long at 640 wide with the cameras 25° apart at 35 cm, so corners far from the centre of the top-down photo are not placed.
-- A best score at the first or last depth is not accepted; there is no neighbour on one side for the parabola.
-- Two frames at one pose do not stop points being placed. Every depth then gives nearly the same match, so rounding picks the best score, the rival rule cannot fire, and a point can land at any depth inside the range. The stub 2-view capture has been seen to place 20 or more and work out `stereo`. The spec has no rule on the distance between the two cameras.
+- A depth at which the patch leaves the other photo has no score (`NaN`), so it is neither the best nor a rival. The line is about 235 pixels long at 640 wide with the cameras 25° apart at 35 cm, so many corners are out of view at the near depths and in view at their own.
+- `Search` runs either way. Each match is searched back from the pixel that holds it, which needs its whole patch inside the oblique photo, and has to return within 2 pixels of the corner. A lookalike elsewhere on the line is caught this way even where the corner's own match is hidden, because the way back leads to the lookalike's own place in the top-down photo.
+- A corner whose own match is out of view can still take a false one that the search back accepts. `stereo` uses a median, so the tests ask for the median and for no more than 1 point in 100 over 2 % off.
+- A best score at the first or last depth is not accepted. The parabola needs a score on both sides of the best; without both, the depth is the best one's own.
+- A camera tilted where it stands sees every depth at the same place, so any depth matches. The fixed frame source's two photos are at one pose, so a stub 2-view capture places no points and does not work out `stereo`.
 - The tests' scenes are 640 × 480 at a focal length of 467; a rendered photo takes a second or two, so the pairs are static and rendered once.
 
 ## The card and the 2-view methods

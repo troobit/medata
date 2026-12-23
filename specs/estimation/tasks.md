@@ -789,13 +789,13 @@ references:
 
 ## Models at launch, their time limit and points placed from two photos
 
-- [ ] 34. Model files described at launch and loaded at first use <!-- id:b4jmfhu -->
+- [x] 34. Model files described at launch and loaded at first use <!-- id:b4jmfhu -->
   - Sources: Q54; the Load checks rows of the design's Segmenter and Shape models tables, the `bundled` row of its Model sources table, its Error Handling and the `CoreMLSegmenter` row of its Testing Strategy.
   - The tag `estimation-opus` holds another build of this spec that reads descriptions this way: `git show estimation-opus:Packages/MedataKit/Sources/Estimation/Pipeline/CoreMLFile.swift`. Take from it the description read and the asynchronous load. Keep this build's `CoreMLModel`, `DeclaredModel`, `ModelRefusal`, `BundledModels` and its three wrappers.
   - Blocked-by: b4jmfhr (Torch symbol and the fixed layout)
   - Stream: 1
   - Requirements: [7.2](requirements.md#7.2), [14.4](requirements.md#14.4)
-  - [ ] 34.1. Write tests that the load checks read no weights and that a model loads once, at its first prediction <!-- id:b4jmfhv -->
+  - [x] 34.1. Write tests that the load checks read no weights and that a model loads once, at its first prediction <!-- id:b4jmfhv -->
     - `Packages/MedataKit/Tests/EstimationTests/CoreMLModelTests.swift`, on `TinyModel`: `aModelCoreMLLoadsIsReadForItsMetadataAndFormsAndRuns` holds as it is.
     - With `model.espresso.weights` deleted from the compiled folder, `BundledModels.loadFile` called on the main actor still gives the declared metadata, inputs and outputs, and the first `prediction` throws. With no file at the URL, `loadFile` throws.
     - Over a `FileModel` made with a load closure that counts and waits: making it loads nothing; two predictions started together load once and both answer; a third does not load again. After a load that throws, the next prediction loads again.
@@ -803,7 +803,7 @@ references:
     - Blocked-by: b4jmfhr (Torch symbol and the fixed layout)
     - Stream: 1
     - Requirements: [7.2](requirements.md#7.2), [14.4](requirements.md#14.4)
-  - [ ] 34.2. Read a model's description at launch and load its weights at its first prediction <!-- id:b4jmfhw -->
+  - [x] 34.2. Read a model's description at launch and load its weights at its first prediction <!-- id:b4jmfhw -->
     - `Pipeline/CoreMLModel.swift`: `FileModel` takes the place of `LoadedModel`. Its `init(contentsOf:configuration:)` reads `declared` from `MLModelAsset(url:)` through `modelDescription(completionHandler:)`, waiting on a `DispatchSemaphore`. Core ML calls back on a queue of its own, so the wait returns on the main thread; this was checked on macOS and on the iOS 27.3 simulator. An error from either call is thrown.
     - `prediction(from:)` loads the weights with `MLModel.load(contentsOf:configuration:)` the first time and keeps the model for as long as the `FileModel` lives. Predictions that arrive while it loads wait for the one load; a load that failed is not kept.
     - `BundledModels.loadFile` makes a `FileModel`. No call to the synchronous `MLModel(contentsOf:)` is left in `Packages/MedataKit/Sources`.
@@ -813,13 +813,13 @@ references:
     - Stream: 1
     - Requirements: [7.2](requirements.md#7.2), [14.4](requirements.md#14.4)
 
-- [ ] 35. The estimate ends at a shape model's time limit <!-- id:b4jmfhx -->
+- [x] 35. The estimate ends at a shape model's time limit <!-- id:b4jmfhx -->
   - Sources: Q55; the design's paragraph on the 30-second limit after the Shape models table, its Error Handling and the Methods row of its Testing Strategy.
   - `estimation-opus` has tests of the same behaviour in `Packages/MedataKit/Tests/EstimationTests/StandardVolumeTests.swift`: `aCompletionModelPastItsLimitFailsPrepare` and `aModelThatCarriesOnPastItsLimitDoesNotHoldTheEstimate`.
   - Blocked-by: b4jmfhu (Model files described at launch and loaded at first use)
   - Stream: 1
   - Requirements: [7.2](requirements.md#7.2), [14.6](requirements.md#14.6)
-  - [ ] 35.1. Write tests that `prepare` throws at the limit while the model still runs <!-- id:b4jmfhy -->
+  - [x] 35.1. Write tests that `prepare` throws at the limit while the model still runs <!-- id:b4jmfhy -->
     - `Packages/MedataKit/Tests/EstimationTests/StandardVolumeTests.swift`, in place of `aShapeModelThatRunsPastThirtySecondsOnTheInjectedClockMakesPrepareThrow`: with a limit of 200 ms, a reconstruction model that ignores cancellation and is held until the test releases it makes `prepare` throw `ShapeModelError(role: .reconstruction, cause: .timeout)` before it is released; the same for the depth-completion model. The test models' `onReconstruction` and `onCompletion` become `async` for this.
     - A model that returns inside the limit is used. `StandardVolume.modelLimit` is 30 seconds and is what a `StandardVolume` made with no limit has.
     - Each `model.start` line has one `model.end` line with a duration, for a model that returned, one that threw and one past the limit, whose duration is at least the limit.
@@ -827,7 +827,7 @@ references:
     - Blocked-by: b4jmfhu (Model files described at launch and loaded at first use)
     - Stream: 1
     - Requirements: [7.2](requirements.md#7.2), [14.6](requirements.md#14.6)
-  - [ ] 35.2. Race each shape model against its limit <!-- id:b4jmfhz -->
+  - [x] 35.2. Race each shape model against its limit <!-- id:b4jmfhz -->
     - `Volume/StandardVolume.swift`: `run` gives the work to `Deadline.value(by:of:)` (`Platform/Deadline.swift`) as a `Result`, with the deadline at the start plus the limit. Nothing back is `CancellationError` where the task is cancelled, and otherwise `ShapeModelError(role:, cause: .timeout)`.
     - The limit is an `init` parameter that defaults to `StandardVolume.modelLimit`, in place of `now`. The model is asked for inside the raced work, so loading its weights counts towards the limit and nothing else holds the model.
     - Update the StandardVolume section of `docs/agent-notes/estimation-volume.md`: the estimate stops waiting at the limit, and a model past it holds its memory until its prediction returns.
@@ -835,13 +835,13 @@ references:
     - Stream: 1
     - Requirements: [7.2](requirements.md#7.2), [14.6](requirements.md#14.6)
 
-- [ ] 36. Points placed from two photos are searched back and need the camera to have moved <!-- id:b4jmfi0 -->
+- [x] 36. Points placed from two photos are searched back and need the camera to have moved <!-- id:b4jmfi0 -->
   - Sources: Q53 and Q59; steps 2 and 3 of the design's table under Points placed from two photos and the line after it, and the `StereoPoints` row of its Testing Strategy.
   - `estimation-opus` has the search back in `StereoPoints.place` of `Packages/MedataKit/Sources/Estimation/Volume/StereoPoints.swift`. This build keeps its own rule that the best score is not at the first or the last depth.
   - Blocked-by: b4jmfhx (The estimate ends at a shape model's time limit)
   - Stream: 1
   - Requirements: [4.21](requirements.md#4.21)
-  - [ ] 36.1. Write tests for a corner out of view at some depths, a hidden match and a camera that stayed where it was <!-- id:b4jmfi1 -->
+  - [x] 36.1. Write tests for a corner out of view at some depths, a hidden match and a camera that stayed where it was <!-- id:b4jmfi1 -->
     - `Packages/MedataKit/Tests/EstimationTests/StereoPointsTests.swift`; `Pair` takes the camera's distance, 350 mm where none is given.
     - From 500 mm, some placed points are corners whose patch, projected at a depth of 200 mm, leaves the oblique photo, and each of them is within 2 % of its true depth.
     - A corner whose own match is painted flat in the oblique photo, while a copy of its patch stands elsewhere along its search line in both photos, is not placed.
@@ -851,7 +851,7 @@ references:
     - Blocked-by: b4jmfhx (The estimate ends at a shape model's time limit)
     - Stream: 1
     - Requirements: [4.21](requirements.md#4.21)
-  - [ ] 36.2. Pass over depths out of view, search each match back and leave out pairs less than 50 mm apart <!-- id:b4jmfi2 -->
+  - [x] 36.2. Pass over depths out of view, search each match back and leave out pairs less than 50 mm apart <!-- id:b4jmfi2 -->
     - `Search.depth(x:y:)` gives the depth and the match's position in the other photo. A depth whose patch leaves that photo is passed over and is neither the best nor a rival. The parabola is used where both neighbours of the best depth were compared; otherwise the depth is the best one's own.
     - `StereoPoints.place` makes a second `Search` from the oblique photo to the top-down photo. A corner is kept when the pixel that holds its match has a whole patch inside the oblique photo and the search from there accepts a match within `rivalDistance` (2 pixels) of the corner's centre.
     - One check, `StereoPoints.isPair(top:oblique:)`, takes the place of the session-generation guard in both `place` functions: the same session generation, and `RigidTransform.between(top.pose, oblique.pose)` with a translation of at least `leastMove` (50 mm).
