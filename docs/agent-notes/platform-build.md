@@ -93,7 +93,7 @@ Not checked: a run in which a test fails and then passes on the retry. The flags
 - `make dev TAG=<tag>` runs `Config/scripts/dev.sh`: it checks the tag out detached in a worktree at `.build/dev/src`, makes a Debug build for the phone into `.build/dev/DerivedData`, and installs it with `xcrun devicectl device install app`. `DEVICE` (default `you`) is the phone's name in `xcrun devicectl list devices`. Both may come from the environment.
 - `TAG` takes anything git resolves to a commit (a tag, a branch, `HEAD`, a sha).
 - The build is of the commit, not the working tree: uncommitted changes are not in it, and the stamp in About is the commit's sha without `-dirty`.
-- It is a Debug build; a Release build needs the models that `Config/bundled.json` lists.
+- It is a Debug build, with `Estimation` optimised; a Release build needs the models that `Config/bundled.json` lists.
 - The app is installed and not launched; launching fails on a locked phone.
 - Every tag is the same app (`rtob.MeData`), so an install replaces the one on the phone and keeps its data, except that a build whose schema differs from the stored one erases the database at first launch (`eraseDatabaseOnSchemaChange`, see platform design, Storage).
 - The worktree and derived data are reused between runs, so a second tag is an incremental build. Deleting `.build/` is safe; the script prunes the stale worktree entry.

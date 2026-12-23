@@ -40,7 +40,11 @@ let package = Package(
         ),
         .target(name: "Dosing", dependencies: ["Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")]),
         // Core ML, Core Graphics and ImageIO are system frameworks; no ARKit, so it builds for the Mac.
-        .target(name: "Estimation", dependencies: ["Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")]),
+        // Optimised in a Debug build as well: the live view reads 104 scores a pixel, which takes 2 s without.
+        .target(
+            name: "Estimation", dependencies: ["Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")],
+            swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]
+        ),
         .target(name: "RemoteEstimation", dependencies: ["Platform", "Estimation"]),
         .target(
             name: "MedataKit",
