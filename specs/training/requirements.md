@@ -49,6 +49,7 @@ An **attempt** is one run of the estimator on one capture, whether it ends in an
 6. <a name="2.6"></a>The model and the food database in a build SHALL each carry the record of 2.5 in a form the app reads ([platform 8.4](../platform/requirements.md#8.4)); a food database's record SHALL include that of the calibration built into it.  
 7. <a name="2.7"></a>IF a model or food database has no licence record, THEN the bundling command SHALL bundle it, SHALL print that it has none, and SHALL give it a record that says only `licence not recorded`.  
 8. <a name="2.8"></a>The tooling SHALL be able to read each dataset in the table below for the use the table names; a dataset that cannot be obtained SHALL be reported as absent and SHALL stop no other work.  
+9. <a name="2.9"></a>A mapping SHALL send breaded or battered fish, fish fingers included, to the unknown-food class and never to `white_fish`, and SHALL send green beans, French beans and snow peas to `mixed_vegetables` and never to `peas`.  
 
 | Dataset | Use |
 | --- | --- |

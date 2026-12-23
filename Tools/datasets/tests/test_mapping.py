@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 
@@ -142,6 +143,31 @@ def test_foodrec2022(source, food):
 )
 def test_the_other_datasets(id, source, food):
     assert committed(id)[source] == food
+
+
+def test_coated_fish_and_green_beans_have_no_class_of_another_carbohydrate():
+    """Requirement 2.9."""
+    fish = re.compile(r"fish.*(bread|batter|finger)|(bread|batter)\w*[ -](fish|cod)", re.IGNORECASE)
+    beans = re.compile(r"(gre+n|french)[ -]bean|snow peas", re.IGNORECASE)
+    found = {"fish": 0, "beans": 0}
+    for id in MAPPED:
+        for source, food in committed(id).items():
+            if fish.search(source):
+                assert food == "unknown_food", (id, source)
+                found["fish"] += 1
+            elif beans.search(source):
+                assert food != "peas", (id, source)
+                found["beans"] += 1
+    assert found["fish"] >= 5 and found["beans"] >= 5
+    for id, source in [
+        ("foodseg103", "snow peas"),
+        ("foodseg103", "green beans"),
+        ("foodseg103", "French beans"),
+        ("foodrec2022", "french-beans"),
+        ("foodrec2022", "green-bean-steamed-without-addition-of-salt"),
+    ]:
+        assert committed(id)[source] == "mixed_vegetables"
+    assert committed("foodrec2022")["peas"] == "peas"
 
 
 def test_every_dataset_of_foods_has_a_mapping():
