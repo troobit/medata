@@ -97,6 +97,7 @@ struct CapturePage: View {
                 refusal: refusal, offersTwoView: model.path == .oneView, retry: model.retry,
                 useTwoView: { model.send(.useTwoView) }, cancel: { model.send(.cancel) }
             )
+            .onAppear { model.resultShown() }
         case .review:
             EmptyView()
         }
@@ -176,6 +177,7 @@ struct CapturePage: View {
                 model.services.observers.mealRecorded(attempt: meal)
                 recorded(meal)
             }
+            .onAppear { model.resultShown() }
             .id(draft.input.attempt)
         }
     }

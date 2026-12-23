@@ -441,6 +441,32 @@ struct CaptureModelTests {
         guard case .review(let draft) = model.flow.state else { return }
         #expect(model.logEntry?.attempt == (developerMode ? draft.input.attempt : nil))
         #expect(model.logEntry?.carbohydrate == (developerMode ? draft.estimate.totals.carbohydrate : nil))
+        #expect(shown(model) == (developerMode ? ["event=result.shown id=\(draft.input.attempt.uuidString)"] : []))
+    }
+
+    /// The lines written as the page shows the model's result (training 11.5).
+    private func shown(_ model: CaptureModel) -> [String] {
+        let lines = Lines()
+        model.resultShown(log: Log(category: "training") { _, line in lines.add(line) })
+        return lines.all
+    }
+
+    @Test func aRefusalShownIsLoggedByItsAttemptAndOneMadeBeforeTheEstimatorRanIsNot() async throws {
+        DeveloperMode(defaults: defaults).isOn = true
+        let model = model(volume: DebugCapture.Volume(refusal: .noSurface))
+        await model.appeared()
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        model.shutterTapped()
+        try await wait(for: "the refusal") { refusal(model) == .reason(.noSurface) }
+        let attempt = try #require(model.logEntry?.attempt)
+        #expect(shown(model) == ["event=result.shown id=\(attempt.uuidString)"])
+
+        model.retry()
+        try await wait(for: "the shutter again") { model.shutterEnabled }
+        model.shutterTapped()
+        model.send(.photoFailed(kind: "no frame"))
+        #expect(refusal(model) == .error(kind: "no frame"))
+        #expect(shown(model) == [])
     }
 
     @Test func aBlockedTapIsLoggedWithItsConditionAndShowsItsChip() async throws {

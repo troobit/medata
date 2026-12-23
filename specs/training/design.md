@@ -824,8 +824,8 @@ Checked on the phone once the app is built:
 
 - The first three risks above.
 - A note raised on the capture surface has the camera image in its screenshot and no note sheet (10.2).
-- Dictation: first use asks for microphone and speech access and installs the language asset; with the phone in aeroplane mode and the asset installed it still transcribes; no audio file exists afterwards (10.4, 10.5).
-- A bundle is written after the review appears, and the review's appearance is not delayed with `Capture bundles` on (11.5).
+- Dictation: first use asks for microphone and speech access and installs the language asset; with the phone in aeroplane mode and the asset installed it still transcribes; no audio file exists afterwards; the log has a line for each access answer, the locale chosen and the asset's state before and after its download (10.4, 10.5).
+- A bundle is written after the review appears, which the log's `result.shown` and `bundle.started` lines for the attempt show, and the review's appearance is not delayed with `Capture bundles` on (11.5).
 - A pull with the phone on a cable and Wi-Fi off; an interrupted pull resumed; `--remove-pulled` frees the space after the next launch (15.4, 15.9).
 - A meal deleted on the phone is removed from the corpus by the next pull (15.8).
 - The first segmenter, trained, exported and bundled by these commands, reports its version in the launch line and in a bundle's manifest (4.1, 4.7).
