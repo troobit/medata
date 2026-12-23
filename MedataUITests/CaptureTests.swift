@@ -227,7 +227,10 @@ final class CaptureTests: XCTestCase {
 
             // Down the middle, from the top.
             let names = ["CaptureClose", "CapturePath", "CaptureAwaiting", "CaptureStatus", "CaptureLevel", "CaptureTelemetry", "CaptureShutter"]
-            let frames = names.map { app.descendants(matching: .any)[$0].firstMatch.frame }
+            // The turn is animated, so the frames are read until two readings are alike.
+            func read() -> [CGRect] { names.map { app.descendants(matching: .any)[$0].firstMatch.frame } }
+            var (frames, before) = (read(), [CGRect]())
+            while frames != before, Date.now < turned { (before, frames) = (frames, read()) }
             for (name, frame) in zip(names, frames) {
                 XCTAssertTrue(app.frame.contains(frame), "\(name) \(frame) is inside the screen")
             }
