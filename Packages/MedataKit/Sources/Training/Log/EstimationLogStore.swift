@@ -90,3 +90,18 @@ public struct EstimationLogStore: Sendable {
         .removeDuplicates().values(in: storage.database)
     }
 }
+
+extension EstimationLogStore: CollectedKindStore {
+    public var kind: CollectedKind { .logEntries }
+
+    public func summary() -> (count: Int, bytes: Int64) {
+        storage.summary(of: "estimation_log", size: "octet_length(entry)")
+    }
+
+    /// The row went with the meal's event, by the cascade.
+    public func delete(meal: UUID) {}
+
+    public func deleteAll() throws {
+        try storage.deleteAll(from: "estimation_log")
+    }
+}

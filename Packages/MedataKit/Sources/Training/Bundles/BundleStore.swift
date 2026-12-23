@@ -99,3 +99,26 @@ public actor BundleStore {
         return (bytes, hash.finalize().hex)
     }
 }
+
+extension BundleStore: CollectedKindStore {
+    public nonisolated var kind: CollectedKind { .bundles }
+
+    public nonisolated func summary() -> (count: Int, bytes: Int64) {
+        storage.summary(of: "bundle", size: "bytes")
+    }
+
+    /// The bundle's row went with the meal's event, by the cascade; its file goes here.
+    public nonisolated func delete(meal: UUID) throws {
+        let file = bundles.appending(path: Self.name(meal))
+        guard FileManager.default.fileExists(atPath: file.path) else { return }
+        try FileManager.default.removeItem(at: file)
+    }
+
+    /// The rows go first: a file left with none is removed at the next launch.
+    public nonisolated func deleteAll() throws {
+        try storage.deleteAll(from: "bundle")
+        for file in try Self.files(in: bundles) {
+            try FileManager.default.removeItem(at: file)
+        }
+    }
+}

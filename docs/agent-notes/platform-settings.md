@@ -13,9 +13,10 @@ How `specs/platform/tasks.md` tasks 19–20 are built, and what is not obvious f
 
 - The switch binds straight to `DeveloperMode.isOn` (`@Bindable` in `body`). Turning it off calls nothing.
 - Identifiers: the `List` is `DeveloperPage`, the switch `DeveloperModeSwitch`, the size `CollectedData`, the delete button `DeleteCollectedData`. About's `List` is `AboutPage`.
-- `Collected data` shows `collectedBytes()` formatted with `.byteCount(style: .file)` (`Zero KB` with no collectors). The value is read on appear and after a delete, not observed: collectors are not observable.
+- `Collected data` shows `collectedBytes()` formatted with `.byteCount(style: .file)` (`Zero KB` with nothing collected). The value is read on appear and after a delete, not observed: collectors are not observable.
 - `Delete collected data` asks through a `.confirmationDialog` (the task and `components.md` name it). A throw is logged as `event=delete_collected_failed code=<domain>.<code>`, and the size is read again, so what a failed collector kept stays visible.
-- `developerSettings` holds estimation's developer switches and the model host's rows; training's `TrainingRows` go there too.
+- `developerSettings` holds the `Capture bundles` switch, estimation's developer switches and the model host's rows. The model host's are the page's last and can be below the screen: a UI test scrolls to them.
+- `TrainingRows` is beside `Collected data`, one row for each kind (`Collected.<kind>`, as `Notes, 3 · 1.2 MB`), with the switch on or off ([training-notes.md](training-notes.md)).
 
 ## About (`About/AboutPage.swift`)
 

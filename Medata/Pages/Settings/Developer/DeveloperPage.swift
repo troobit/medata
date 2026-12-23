@@ -2,11 +2,13 @@ import Platform
 import SwiftUI
 
 /// The Developer page (platform 4.4, 4.7, 4.8): the Developer mode switch, the size of what it has
-/// collected and `Delete collected data`. Size and delete show with the switch on or off, and turning
+/// collected, with the count and size of each kind, and `Delete collected data`. Size and delete show with the switch on or off, and turning
 /// the switch off deletes nothing.
 struct DeveloperPage: View {
     @Environment(DeveloperMode.self) private var developerMode
+    @Environment(TrainingServices.self) private var training
     @State private var collectedBytes: Int64 = 0
+    @State private var collected: [TrainingRows.Collected] = []
     @State private var confirmsDelete = false
     @AppStorage(CaptureDefaults.obliqueTiltUnlocked) private var obliqueTiltUnlocked = false
     @AppStorage(CaptureDefaults.depthSensorOff) private var depthSensorOff = false
@@ -23,6 +25,7 @@ struct DeveloperPage: View {
             Section {
                 LabeledContent("Collected data", value: collectedBytes.formatted(.byteCount(style: .file)))
                     .accessibilityIdentifier("CollectedData")
+                TrainingRows(collected: collected)
                 Button("Delete collected data", role: .destructive) { confirmsDelete = true }
                     .accessibilityIdentifier("DeleteCollectedData")
                     .confirmationDialog("Delete collected data?", isPresented: $confirmsDelete, titleVisibility: .visible) {
@@ -33,7 +36,7 @@ struct DeveloperPage: View {
         }
         .accessibilityIdentifier("DeveloperPage")
         .navigationTitle("Developer")
-        .onAppear { collectedBytes = developerMode.collectedBytes() }
+        .onAppear(perform: readCollected)
     }
 
     /// The slot for the developer settings the training and estimation specs define (4.5). They
@@ -42,6 +45,7 @@ struct DeveloperPage: View {
     private var developerSettings: some View {
         if developerMode.isOn {
             Section {
+                CaptureBundlesSwitch()
                 Toggle("Oblique tilt unlocked", isOn: $obliqueTiltUnlocked)
                     .accessibilityIdentifier("ObliqueTiltUnlockedSwitch")
                 Toggle("Depth sensor off", isOn: $depthSensorOff)
@@ -67,6 +71,11 @@ struct DeveloperPage: View {
             log.error("delete_collected_failed", .code("\(error.domain).\(error.code)"))
         }
         // Whatever a failed collector kept is still counted here.
+        readCollected()
+    }
+
+    private func readCollected() {
         collectedBytes = developerMode.collectedBytes()
+        collected = training.stores.map(TrainingRows.Collected.init)
     }
 }

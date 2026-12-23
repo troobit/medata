@@ -29,7 +29,7 @@ How `specs/platform/tasks.md` tasks 9–14 are built, and what is not obvious fr
 
 - `@MainActor @Observable`, but `isOn` is a computed property over `UserDefaults` (key `developerMode`) with manual `access(keyPath:)` / `withMutation(keyPath:)`, so views still observe it and nothing caches it. A change made straight to `UserDefaults` is read on the next access but does not notify observers.
 - `deleteCollected` and `deleteCollected(meal:)` call every collector even when one throws, then throw the first error.
-- Collectors need the `developer/` location; nothing exposes it yet. Training adds that when it writes the first collector.
+- Collectors keep their files under `Storage.developer`. The app registers training's four stores in `MedataApp.init` ([training-notes.md](training-notes.md)).
 - `MedataApp` puts the one `DeveloperMode` in the environment on `RootTabs`; pages read it with `@Environment(DeveloperMode.self)`.
 
 ## Credentials

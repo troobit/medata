@@ -270,11 +270,11 @@ references:
     - Stream: 1
     - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.6](requirements.md#9.6), [11.1](requirements.md#11.1), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [12.1](requirements.md#12.1)
 
-- [ ] 13. Notes store, collectors and the Developer rows <!-- id:t8oa4kw -->
+- [x] 13. Notes store, collectors and the Developer rows <!-- id:t8oa4kw -->
   - Blocked-by: t8oa4kt (Recording an attempt)
   - Stream: 1
   - Requirements: [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8)
-  - [ ] 13.1. Write tests for `NoteStore`, the four collectors and the Developer rows <!-- id:t8oa4kx -->
+  - [x] 13.1. Write tests for `NoteStore`, the four collectors and the Developer rows <!-- id:t8oa4kx -->
     - A saved note decodes with every member of 10.7 and 10.8; `link` is absent without a context and holds exactly one of `attempt` and `refusalReason` with one; a failed write throws; a screenshot without JSON is removed at launch.
     - `summary()` counts and sizes for each `CollectedKind`: row count and summed JSON length, `bytes` for bundles, files for notes (9.3).
     - Delete-all empties the four kinds and leaves events, artefacts, presets and settings (9.4).
@@ -283,7 +283,7 @@ references:
     - Blocked-by: t8oa4kt (Recording an attempt)
     - Stream: 1
     - Requirements: [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8)
-  - [ ] 13.2. Implement `Notes/`, `CollectedKindStore` on the four stores and `Settings/Developer/TrainingRows` <!-- id:t8oa4ky -->
+  - [x] 13.2. Implement `Notes/`, `CollectedKindStore` on the four stores and `Settings/Developer/TrainingRows` <!-- id:t8oa4ky -->
     - `Note`, `NoteStore.save(_:screenshot:)` writing `developer/notes/<id>.png` then `<id>.json`, each by rename.
     - `CollectedKindStore` conformance for `NoteStore`, `BundleStore`, `EstimationLogStore` and `WeighedStore`, registered with `DeveloperMode` in `MedataApp.init`.
     - `Pages/Settings/Developer/TrainingRows` in the platform's Developer slot: the `Capture bundles` toggle and one row per kind with its count and size.

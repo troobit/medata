@@ -61,6 +61,8 @@ struct MedataApp: App {
     private let capture: CaptureModel
     /// What the meal review and meal detail work through. Nil when `storage` is, and when the food database did not load.
     private let meals: MealServices?
+    /// What training's pages work through, whose stores are what `DeveloperMode` counts and deletes. Nil when `storage` is.
+    private let training: TrainingServices?
     @Environment(\.scenePhase) private var scenePhase
 
     /// Everything is created here, not in a scene, so it exists for background launches.
@@ -118,12 +120,15 @@ struct MedataApp: App {
             // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
             export.sweep()
             self.export = export
-            let bundles = BundleStore(storage: storage)
-            // What a bundle write cut short left, and the bundles of deleted meals (training 11.4). Here, before one can be written.
-            bundles.cleanUp()
+            let training = TrainingServices(storage: storage)
+            self.training = training
+            training.stores.forEach(developerMode.register)
+            // What a write cut short left, and what was collected of deleted meals (training 11.4, records 10.9). Here, before one can be written.
+            training.bundles.cleanUp()
+            training.notes.cleanUp()
             // Told of each attempt once its result is on screen (training 11.5).
             captureServices.observers = AttemptObservers([
-                AttemptRecorder(storage: storage, bundles: bundles, developerMode: developerMode, inBackground: BackgroundWork.run),
+                AttemptRecorder(storage: storage, bundles: training.bundles, developerMode: developerMode, inBackground: BackgroundWork.run),
             ])
             // Made here, so the snapshot is published when a reading is stored with no scene (glucose 11.2).
             var container = SharedContainer.glucose ?? directory.appending(path: "glucose", directoryHint: .isDirectory)
@@ -152,6 +157,7 @@ struct MedataApp: App {
             glucose = nil
             dose = nil
             meals = nil
+            training = nil
             homeDosing = nil
             insulinSettings = nil
             schedules = nil
@@ -181,7 +187,7 @@ struct MedataApp: App {
         WindowGroup {
             Group {
                 if let storage, let eventLog, let deletion, let export, let glucose, let dose, let homeDosing, let insulinSettings, let schedules, let reminders,
-                    let sources {
+                    let sources, let training {
                     RootTabs(
                         entry: EntryServices(
                             database: storage.database, log: eventLog, presets: Presets(), dose: dose, schedules: schedules, now: Self.now,
@@ -197,6 +203,7 @@ struct MedataApp: App {
                         .environment(insulinSettings)
                         .environment(sources)
                         .environment(meals)
+                        .environment(training)
                         .onChange(of: scenePhase) { _, phase in
                             // Every app open reads what each source's schedule allows (glucose design,
                             // Schedules), and plans the reminders of the days ahead (dosing 12.6).
