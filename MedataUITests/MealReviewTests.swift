@@ -247,10 +247,8 @@ final class MealReviewTests: MealTestCase {
 
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the number pad shows")
         attachScreenshot(of: app, named: "The editor")
-        let editor = app.textFields["GramEditor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 5))
-        XCTAssertLessThanOrEqual(editor.frame.maxY, app.keyboards.firstMatch.frame.minY, "the editor is above the number pad")
-        XCTAssertGreaterThan(editor.frame.minY, app.buttons["FoodAmount.\(row)"].frame.minY)
+        expectEditorAboveTheNumberPad(in: app)
+        XCTAssertGreaterThan(app.textFields["GramEditor"].frame.minY, app.buttons["FoodAmount.\(row)"].frame.minY)
         type("45", in: app)
         expect(app.buttons["FoodAmount.\(row)"], toMatch: "^(.* · )?45 g$")
     }
@@ -267,7 +265,7 @@ final class MealReviewTests: MealTestCase {
         expectGone(app.collectionViews["AddFoodSheet"])
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the number pad shows")
         attachScreenshot(of: app, named: "The added food's editor")
-        XCTAssertLessThanOrEqual(app.textFields["GramEditor"].frame.maxY, app.keyboards.firstMatch.frame.minY, "the editor is above the number pad")
+        expectEditorAboveTheNumberPad(in: app)
         type("45", in: app)
         expect(app.buttons["FoodAmount.5"], toMatch: "^(.* · )?45 g$")
     }

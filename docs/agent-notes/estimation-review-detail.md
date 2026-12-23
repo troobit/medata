@@ -38,7 +38,7 @@ How `specs/estimation/tasks.md` tasks 18–21 (phase `Review, meal detail and se
 - Where the typed grams could not be written, the change after them is not made, so `Couldn't save` stays beneath their row.
 - A field that loses the number pad closes the editor only while it is still its own row's, so one that reports it late cannot close the next row's. No test holds this: `testOpeningAnotherRowsGramEditorKeepsWhatWasTyped` passes on iOS 27.3 without the check.
 - The app leaving the foreground does not take the number pad from the field. Meal detail closes the editor itself when the scene phase becomes `background`, so what was typed is written before the system can end the app, and on the way back the editor is closed. The review leaves its editor open with what was typed: its meal is stored only by `Record`, so there is nothing to write.
-- The list builds only the rows on screen. An editor that opens below them would have no field, and so no number pad, so `MealContent` scrolls the list to the editor's row as it opens. The field then takes the number pad as it appears, and the list keeps it above the pad.
+- The list builds only the rows on screen. An editor that opens below them would have no field, and so no number pad, so `MealContent` scrolls the list to the editor's row as it opens, and the field takes the number pad as it appears. The list keeps a focused field above the pad but not above the pad's `Done`, which covers the number, so `MealContent` scrolls the row to the middle again once the pad is up. Before that there is no room below the last row to do it.
 
 ## Shortlist
 

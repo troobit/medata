@@ -109,10 +109,17 @@ struct MealContent<Action: View, Footer: View>: View {
             list
                 // The list builds only the rows on screen, and an editor that is not built has no field
                 // to bring up the number pad.
-                .onChange(of: editing?.row) {
-                    if editing != nil { scroll.scrollTo(Self.gramEditor) }
+                .onChange(of: editing?.row) { showEditor(scroll) }
+                // Once the pad is up there is room below the last row to bring the editor clear of the
+                // pad's `Done`, which the list lets cover the number.
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                    withAnimation { showEditor(scroll) }
                 }
         }
+    }
+
+    private func showEditor(_ scroll: ScrollViewProxy) {
+        if editing != nil { scroll.scrollTo(Self.gramEditor, anchor: .center) }
     }
 
     /// The open gram editor's row in the list.
