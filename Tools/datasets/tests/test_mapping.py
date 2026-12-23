@@ -130,9 +130,6 @@ def test_foodrec2022(source, food):
         ("metafood3d", "French_Fry", "chips"),
         ("metafood3d", "Mashed_Potato", "mashed_potato"),
         ("metafood3d", "Rice", "unknown_food"),
-        ("food101", "french_fries", "chips"),
-        ("food101", "spaghetti_bolognese", "pasta"),
-        ("food101", "pizza", "unknown_food"),
         ("vlm_food_benchmark", "Wholemeal bread", "wholemeal_bread"),
         ("vlm_food_benchmark", "boiled potatoes", "boiled_potato"),
         ("vlm_food_benchmark", "Pasta with tomato sauce", "pasta"),
@@ -176,8 +173,6 @@ def test_every_dataset_of_foods_has_a_mapping():
         "foodrec2022",
         "nutrition5k",
         "metafood3d",
-        "food101",
-        "food201",
         "vlm_food_benchmark",
     }
     assert set(MAPPED) == foods

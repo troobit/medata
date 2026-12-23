@@ -7,8 +7,8 @@
 - `read_mapping(describe(id))["map"]` names a food-list class for every source class. A class left out of the file comes back as `unknown_food`, so a file lists only what has a food-list class.
 - Sauces, spreads, oils and herbs map to `background`, not to `unknown_food`: they are not foods the estimator weighs, and they lie on foods that are.
 - `nutrition5k` and `metafood3d` map only a food whose preparation is certain, as calibration needs; a name that could be two foods of the list (`rice`, `bread`, `potatoes`) is left out.
-- `food101` and `vlm_food_benchmark` follow what `foodrec2022` maps the same food to, since that is what the segmenter learns: baked potato is `boiled_potato`, courgette `mixed_vegetables`, pulses `lentils`. A dish named for one food of the list with something added has that food's class; one of several foods is left out. Two spellings of a name in `vlm_food_benchmark` have one class.
-- `food201` maps nothing, because its class list is inside an archive that cannot be downloaded. Its mapping is refused as soon as `classes.txt` has a line.
+- `vlm_food_benchmark` follows what `foodrec2022` maps the same food to, since that is what the segmenter learns: baked potato is `boiled_potato`, courgette `mixed_vegetables`, pulses `lentils`. A dish named for one food of the list with something added has that food's class; one of several foods is left out. Two spellings of a name in `vlm_food_benchmark` have one class.
+- Coated fish is `unknown_food`, and green beans, French beans and snow peas are `mixed_vegetables` (2.9, Q52).
 - When the food list's version changes, every mapping is refused until its `food_list_version` is set to the new one.
 
 ## The prepared set
@@ -18,7 +18,7 @@
       MEDATA_DATA=… uv run --project Tools Tools/segmenter/prepare.py --sources foodseg103 foodrec2022 \
           --split-seed 20260715 --out $MEDATA_DATA/prepared/foodseg103_foodrec2022
 
-- An absent source is reported and the others are prepared (2.8), so read the output before training on a set. `prepare.py` reads the two datasets that have pixel labels, and the corpus; it refuses another by name. The design names `food101` and `food201` as evidence for a whole image, which has no form in `images.jsonl` and no reader in training.
+- An absent source is reported and the others are prepared (2.8), so read the output before training on a set. `prepare.py` reads the two datasets that have pixel labels, and the corpus; it refuses another by name.
 - `--out` must not exist, and its name is the set's `id`. The same sources and seed give the same `images.jsonl`, so a set can be deleted and made again.
 - Masks are stored upright. A reader turns the photo with `ImageOps.exif_transpose` and leaves the mask alone. 17 of the photos named `.jpg` are PNG files.
 - Overlapping polygons of Food Recognition 2022 are painted largest first, by the area they enclose.
@@ -27,14 +27,15 @@
 
 ## What the labels hold
 
-- `baked_beans` has no image in either dataset. `brown_rice` (3), `mashed_potato` (4), `beer` (7), `milk` (12) and `cereal` (14) have fewer than 20 held-out images, so no figure of their own (5.1); `banana` has 19.
+- `baked_beans` has no image in either dataset. `peas` has 107 training photos. `peas` (2), `brown_rice` (3), `mashed_potato` (4), `beer` (7), `milk` (12) and `cereal` (14) have fewer than 20 held-out images, so no figure of their own (5.1); `banana` has 19.
 - `cereal` has 592 training photos, 50 of them porridge; two of its corn-flakes labels are a slice of cake.
 - 446 training masks are background alone: photos of butter, jam, a sauce or another spread and nothing else.
 
 ## Beside the `research` corpus
 
-`$MEDATA_DATA/merged_foodseg_foodrec2022` is what R16 was trained on. The training images are the same ones. The labels differ in 1,367 images of the set:
+`$MEDATA_DATA/merged_foodseg_foodrec2022` is what R16 was trained on. The training images are the same ones. The labels differ in these:
 
+- There, coated fish is `white_fish`, and green beans, French beans and snow peas are `peas` (2.9).
 - 1,336 FoodSeg103 masks there hold `sauce` and `other ingredients` as `wine`: `research:tools/segmenter/prepare_dataset.py` writes a dropped class as channel 32, which is `wine` in a list of 36 channels. A `wine` figure of a run on that corpus is mostly a figure for sauce.
 - The masks of 31 turned Food Recognition photos do not fit the upright photo there.
 

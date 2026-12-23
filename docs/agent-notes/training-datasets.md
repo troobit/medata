@@ -34,8 +34,6 @@ Paths in a description are not always under the dataset's identifier: Nutrition5
 | `usda_fdc` | JSON: `FoundationFoods[]` and `SRLegacyFoods[]`, record number `ndbNumber`, measures in `foodPortions`. The CSV archive of the 2026-10-29 Foundation Foods release has no `food.csv`, `food_nutrient.csv` or `food_portion.csv`; the JSON one is whole |
 | `usda_hg72` | The GovInfo copy of the PDF; the Agricultural Research Service's address answers 403 to a script |
 | `vlm_food_benchmark` | The photos and `labels_flat.csv` of one commit. Its class list is the 363 food names as written, 314 when case is ignored |
-| `food101` | Not downloaded (5 GB). The checksum is the one TensorFlow Datasets publishes |
-| `food201` | The published address answers 403. Its class list is inside the archive, so `classes.txt` is empty |
 | `fao_infoods_density` | A PDF of 638 densities. Most are of raw or dry foods in bulk; of the food list it has white rice, boiled potato, lentils and two entries for boiled pasta (0.55 and 0.59) |
 | `dehais_2017`, `research_branch`, `bda_portion_sizes`, `food_portion_sizes` | What the food database's densities and servings name as their source. No file is listed, so they read as `absent`. `research_branch` is the `research` branch's own weighings and estimates (`tools/food_db/generate.py`) |
 | `openfoodfacts` | Nothing cites a record yet, so nothing is downloaded |

@@ -26,7 +26,7 @@ references:
   - [x] 1.2. Implement the Python environment, `datasets.py`, `skips.py`, `licence.py` and the descriptions <!-- id:t8oa4jy -->
     - `Tools/pyproject.toml`: one uv environment with ruff and pytest settings. `$MEDATA_DATA` defaults to `data/` at the repository root, ignored by git.
     - `Tools/datasets/datasets.py` with `status`, `verify <id>` and `require(id, classes=…)`; `Tools/datasets/skips.py`; `Tools/datasets/licence.py` with `record(sources)`; `Tools/datasets/licence_order.json` as the design gives it.
-    - `Tools/datasets/<id>/dataset.json` and `classes.txt` in the design's form for `foodseg103`, `foodrec2022`, `nutrition5k`, `metafood3d`, `food101`, `food201`, `vlm_food_benchmark`, `cofid`, `afcd`, `usda_fdc`, `openfoodfacts` and `usda_hg72`. A dataset whose files cannot be downloaded keeps its description and reads as `absent`.
+    - `Tools/datasets/<id>/dataset.json` and `classes.txt` in the design's form for `foodseg103`, `foodrec2022`, `nutrition5k`, `metafood3d`, `vlm_food_benchmark`, `cofid`, `afcd`, `usda_fdc`, `openfoodfacts` and `usda_hg72`. A dataset whose files cannot be downloaded keeps its description and reads as `absent`.
     - `Tools/datasets/weights/<id>.json` in the same form for the segmenter's starting weights, Depth Pro and Prompt Depth Anything Small.
     - The Nutrition5k description records the lens parameters every dish takes: fx = fy = 617, cx = 319.5, cy = 239.5 at 640 × 480.
     - Blocked-by: t8oa4jx (Write tests for `datasets.py`, `skips.py` and `licence.py`)
@@ -73,7 +73,7 @@ references:
     - Stream: 3
     - Requirements: [2.6](requirements.md#2.6), [7.8](requirements.md#7.8), [7.9](requirements.md#7.9), [7.10](requirements.md#7.10), [7.11](requirements.md#7.11)
 
-- [ ] 4. Mappings and segmenter preparation <!-- id:t8oa4k5 -->
+- [x] 4. Mappings and segmenter preparation <!-- id:t8oa4k5 -->
   - Blocked-by: t8oa4jw (Tools environment, dataset descriptions and licence records), t8oa4jz (The `medata` package with `food-list` and `shape-volumes`)
   - Stream: 2
   - Requirements: [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [5.2](requirements.md#5.2), [15.10](requirements.md#15.10)
@@ -86,10 +86,9 @@ references:
     - Blocked-by: t8oa4jw (Tools environment, dataset descriptions and licence records), t8oa4jz (The `medata` package with `food-list` and `shape-volumes`)
     - Stream: 2
     - Requirements: [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [5.2](requirements.md#5.2), [15.10](requirements.md#15.10)
-  - [ ] 4.2. Carry the mappings and implement `segmenter/prepare.py` <!-- id:t8oa4k7 -->
-    - Mappings from `research:tools/segmenter/class_mapping_foodseg103.json`, `class_mapping_foodrec2022.json`, `build_class_mapping.py`, `build_class_mapping_foodrec2022.py`, `research:tools/metafood3d/mapping_metafood3d_to_palette.json` and `build_mapping.py`, `research:tools/nutrition5k/mapping_n5k_to_palette.json`, `mapping.py` and `build_mapping.py`, to `Tools/datasets/<id>/mapping.json`. Each gains `version`, `source_classes_sha256` and `food_list_version`. `food101`, `food201` and `vlm_food_benchmark` get mappings in the same form.
+  - [x] 4.2. Carry the mappings and implement `segmenter/prepare.py` <!-- id:t8oa4k7 -->
+    - Mappings from `research:tools/segmenter/class_mapping_foodseg103.json`, `class_mapping_foodrec2022.json`, `build_class_mapping.py`, `build_class_mapping_foodrec2022.py`, `research:tools/metafood3d/mapping_metafood3d_to_palette.json` and `build_mapping.py`, `research:tools/nutrition5k/mapping_n5k_to_palette.json`, `mapping.py` and `build_mapping.py`, to `Tools/datasets/<id>/mapping.json`. Each gains `version`, `source_classes_sha256` and `food_list_version`. `vlm_food_benchmark` gets a mapping in the same form. Coated fish and green beans are mapped as 2.9 says.
     - `prepare.py` from `research:tools/segmenter/prepare_dataset.py`, `merge_corpus_foodrec2022.py` and `rasterise_myfoodrepo.py`: one command, `--sources <id>… [--corpus-labels <dir>] [--exclude-label-source <source>…] --split-seed N --out <prepared dir>`, calling `require` for each source and writing remapped masks to `train/`, `val/` and `heldout/`.
-    - `food101` and `food201` are read as image-level evidence for a class and as the source the starting weights name.
     - `--corpus-labels` reads the form `medata derive` writes (task 23).
     - Blocked-by: t8oa4k6 (Write tests for the mappings and `segmenter/prepare.py`)
     - Stream: 2

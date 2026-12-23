@@ -142,7 +142,7 @@ Replay is exact because the bundle holds each model's output: with the models a 
 | `require(id, classes)` | Refuses when there is no description, when `verified.json` is missing or its checksums differ from the description's, or when a file's size or modification time differs from `verified.json`. Refuses when the description's class list differs from `classes`. | 2.1, 2.2 |
 
 - **Descriptions.** `Tools/datasets/<id>/dataset.json` with `classes.txt` beside it ([Data Models](#dataset-description)). Starting weights are described the same way under `Tools/datasets/weights/<id>.json`.
-- **Described datasets.** `foodseg103`, `foodrec2022`, `nutrition5k`, `metafood3d`, `food101`, `food201`, `vlm_food_benchmark`, `cofid`, `afcd`, `usda_fdc`, `openfoodfacts`, `usda_hg72`, and what the food database's densities and servings are from: `fao_infoods_density`, `dehais_2017`, `research_branch`, `bda_portion_sizes`, `food_portion_sizes`. A dataset whose files cannot be downloaded keeps its description and reads as `absent`.
+- **Described datasets.** `foodseg103`, `foodrec2022`, `nutrition5k`, `metafood3d`, `vlm_food_benchmark`, `cofid`, `afcd`, `usda_fdc`, `openfoodfacts`, `usda_hg72`, and what the food database's densities and servings are from: `fao_infoods_density`, `dehais_2017`, `research_branch`, `bda_portion_sizes`, `food_portion_sizes`. A dataset whose files cannot be downloaded keeps its description and reads as `absent`.
 - **Mappings (2.3).** `Tools/datasets/<id>/mapping.json` maps each source class to a food-list name. A source class absent from the map goes to `unknown food`. A tool refuses a mapping whose source-class checksum differs from the dataset's or whose food-list version differs from `Tools/food_list.json`.
 - **Food list.** `medata food-list --out Tools/food_list.json` writes the version and channel order from `Estimation`. A package test fails when the committed file differs.
 - **Licence order (2.4).** `Tools/datasets/licence_order.json` is a list of ranks, each a list of names: `[["Public domain", "CC0 1.0"], ["Apache 2.0"], ["OGL v3"], ["CC BY 4.0"], ["CC BY-NC 4.0"]]`. A name not in it ranks above all of them and is recorded as written. Starting weights with no description are used and recorded with the licence `not recorded`, which also ranks above all.
@@ -381,7 +381,6 @@ A capture with a relabel, a kept remote answer or a weighed record and no bundle
 | --- | --- | --- | --- |
 | `nutrition5k` | Overhead colour and depth of each dish, and its ingredient masses | `Tools/datasets/nutrition5k.py`, from `research:tools/nutrition5k/` | Ingredient to food-list name |
 | `metafood3d` | Scanned meshes | `Tools/datasets/metafood3d.py` and its renderer, from `research:tools/metafood3d/` | Category to food-list name |
-| `food101`, `food201` | Images and class names | `Tools/segmenter/prepare.py`, as image-level evidence for a class and as the source the starting weights name | Class to food-list name |
 | `vlm_food_benchmark` | Photos and each food's weighed grams | `medata outside-check` | Food to food-list name |
 | `cofid`, `afcd`, `usda_fdc`, `openfoodfacts`, `usda_hg72`, `fao_infoods_density` | Records the food database's source tables cite | `medata food-db build` checks each cited record exists | None |
 
