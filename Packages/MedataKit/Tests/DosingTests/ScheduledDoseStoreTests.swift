@@ -404,6 +404,47 @@ final class ScheduledDoseStoreTests {
         #expect(try stored(evening.schedule).loggedThrough == evening.due)
     }
 
+    /// 11.3: the dose is due at its new time today, though a later time of today was dismissed.
+    @Test func aDismissedDoseMovedEarlierComesDueToday() throws {
+        let evening = try addEvening()
+        clock.now = at(18).instant
+        store.dismiss(evening)
+        try change(evening.schedule) { $0.minuteOfDay = 19 * 60 }
+
+        let moved = Occurrence(schedule: evening.schedule, due: at(19).instant)
+        #expect(try shown() == moved)
+        let doses = try database.read(store.all(in:))
+        #expect(ReminderPlan.make(schedules: doses, interval: 30, repeats: 4, now: clock.now, zone: .gmt).first?.dueDay == "20270115")
+        clock.now = moved.due
+        #expect(try outstanding(evening.schedule) == moved)
+    }
+
+    /// The dose is in, so it is not asked for again until tomorrow.
+    @Test func aLoggedDoseMovedEarlierDoesNotComeDueASecondTimeToday() throws {
+        let evening = try addEvening()
+        clock.now = at(18).instant
+        #expect(try store.log(evening, at: clock.now))
+        try change(evening.schedule) { $0.minuteOfDay = 19 * 60 }
+
+        #expect(try shown() == nil)
+        clock.now = at(19).instant
+        #expect(try outstanding(evening.schedule) == nil)
+        clock.now = at(19, day: 1).instant
+        #expect(try outstanding(evening.schedule)?.due == clock.now)
+    }
+
+    /// Units, kind and the switch are not a new time.
+    @Test func aDismissedDoseSwitchedOffAndOnStaysDismissed() throws {
+        let evening = try addEvening()
+        clock.now = at(18).instant
+        store.dismiss(evening)
+        try change(evening.schedule) { $0.isOn = false }
+        try change(evening.schedule) { $0.isOn = true }
+        #expect(try shown() == nil)
+        clock.now = evening.due
+        #expect(try outstanding(evening.schedule) == nil)
+    }
+
     /// The app can stop after the dose is committed and before the schedule is written.
     @Test func aLinkAloneCountsAsLogged() throws {
         let evening = try addEvening()
