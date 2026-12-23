@@ -408,3 +408,27 @@ references:
     - Blocked-by: 51ldd7s (Write tests for the `glucose` log lines)
     - Stream: 1
     - Requirements: [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [7.5](requirements.md#7.5), [11.2](requirements.md#11.2), [11.5](requirements.md#11.5)
+
+## Small widget buttons as links
+
+- [ ] 20. Small widget buttons as links with emoji labels <!-- id:51ldd7u -->
+  - Starts from the built glucose widgets (task 18) and launchers (platform task 21), and needs `Destination.url` in `Packages/MedataKit/Sources/Navigation/Destination.swift`, which the platform task list's last phase adds and which is built before this phase.
+  - Every numbered task ends with `make debug`, `make test` and `make lint` passing. A test subtask may leave tests failing until the subtask after it.
+  - Sources: the glucose design's Widgets table (Small layout and Copy rows), Q28 and Q29; `specs/platform/visual/pages/glucose-widget.md` (Copy and Layout); the custom elements in `specs/platform/visual/components.md`; the platform design's Launchers row (two launcher intents).
+  - Stream: 1
+  - Requirements: [11.1](requirements.md#11.1), [11.7](requirements.md#11.7)
+  - [ ] 20.1. Write tests for the small layout's links, labels and rendering <!-- id:51ldd7v -->
+    - `MedataTests/GlucoseWidgetViewTests.swift`, in place of `onlyTheSmallLayoutHasTheThreeLaunchers`: `GlucoseLayout.small.launchers`, in order, give `emoji` `🍔`, `💉`, `📷`, `accessibilityLabel` `Carbs`, `Insulin`, `Capture`, and `destination` `.entry(.intake)`, `.entry(.insulin)`, `.capture`. For each of the three, `Destination(url: launcher.destination.url)` is the launcher's own destination. The circular and both rectangular layouts have no launchers.
+    - Rendering: the emoji keep their own colours in `ImageRenderer` in every mode, so for `.small` the `render` helper reads status hues only from the area above the button row, and counts `drawn` over the whole image. The status-hue checks then hold for all four layouts: the status hue alone in full colour, no status hue in accented and vibrant, and none with no reading. The small layout's button row draws in full-colour, accented and vibrant modes, with and without a reading.
+    - `MedataTests/LauncherIntentTests.swift`: `runsInTheAppInTheForeground` takes `CaptureIntent` and `LogDoseIntent` only.
+    - Stream: 1
+    - Requirements: [11.1](requirements.md#11.1), [11.7](requirements.md#11.7)
+  - [ ] 20.2. Build the small layout's `Link`s in `MedataWidgets/GlucoseWidgetViews.swift` and delete `LogCarbsIntent` <!-- id:51ldd7w -->
+    - `GlucoseLayout.Launcher` (`carbs`, `insulin`, `capture`) gives `emoji` (`🍔`, `💉`, `📷`), `accessibilityLabel` (`Carbs`, `Insulin`, `Capture`) and `destination` (`Destination.entry(.intake)`, `.entry(.insulin)`, `.capture`), in place of `title`.
+    - In `GlucoseWidgetContent` each launcher is a `Link(destination: launcher.destination.url)` with `.accessibilityLabel(launcher.accessibilityLabel)`. Its label is `Text(launcher.emoji)` alone, with no word, on a `Color.surfacePrimary` capsule that fills the link, with `.contentShape(.capsule)`, so the whole capsule takes the tap. The emoji is as large as the capsule allows: sized from the capsule's height less a small inset (for example a large font with `.minimumScaleFactor` in a fixed-height frame), not from a text style such as `.caption2`. The three capsules share the row's width equally.
+    - `GlucoseWidgetViews.swift` imports `Navigation` for `Destination`, and not `Launchers`; `MedataWidgets` reaches `Navigation` through its `Launchers` product. If the build cannot find the module, link the `Navigation` product to `MedataWidgets` in `project.pbxproj` as `Tokens` is linked (`docs/agent-notes/glucose-surfaces.md`).
+    - `GlucoseWidgetContent`'s doc comment: the content holds no text but the value, the age, the provenance and the buttons' emoji (11.7).
+    - `Packages/MedataKit/Sources/Launchers/Intents.swift` holds `CaptureIntent` and `LogDoseIntent`: delete `LogCarbsIntent`, and the file's comment on where an intent starts names a control, Siri and Shortcuts. Remove every other reference to `LogCarbsIntent`, so `grep -rn LogCarbsIntent Medata MedataWidgets MedataTests Packages` finds nothing and the built `Metadata.appintents/extract.actionsdata` of the app and of `MedataWidgets` holds no `LogCarbsIntent` action (`docs/agent-notes/platform-launchers.md`).
+    - Blocked-by: 51ldd7v (Write tests for the small layout's links, labels and rendering)
+    - Stream: 1
+    - Requirements: [11.1](requirements.md#11.1), [11.7](requirements.md#11.7)

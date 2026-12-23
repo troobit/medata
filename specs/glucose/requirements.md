@@ -193,7 +193,7 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 | Lock Screen, circular | nothing |
 | Lock Screen, rectangular | nothing |
 | Lock Screen, rectangular with chart | the `cgm` readings of the last 3 hours as a line |
-| Home Screen, small (also StandBy) | three buttons, `Carbs`, `Insulin` and `Capture`, each opening that destination in the app ([platform 6.7](../platform/requirements.md#6.7)) |
+| Home Screen, small (also StandBy) | three buttons, for carbohydrate entry, insulin entry and capture, each opening that destination in the app ([platform 6.7](../platform/requirements.md#6.7)) |
 
 ### 12. Glucose settings
 

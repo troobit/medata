@@ -27,7 +27,7 @@ The starting point for every UI element: the [Apple iOS 27 UI Kit](https://www.s
 | Secondary actions (`2-view`, `Retake`, `Retry`) | `Buttons/Regular/Glass` or `Glass Prominent`, neutral | `.buttonStyle(.glass)` / `.glassProminent` |
 | Destructive actions (`Delete`, `Remove`) | `Buttons/…/Destructive`, `Lists/Buttons` (Destructive) | `Button(role: .destructive)` |
 | Capture path `1-VIEW` / `2-VIEW` | `Segmented Controls/Glass` | `Picker` with `.segmented` |
-| `Torch` on the capture screen | `Buttons/Regular/Glass` as a toggle | `Toggle` with `.button` style |
+| Torch on the capture screen | `Buttons/Regular/Glass` as a toggle, symbol only: `flashlight.off.fill`, `flashlight.on.fill` while on | `Toggle` with `.button` style and `.labelStyle(.iconOnly)`, labelled `Torch` |
 | Graph range, scale Auto / Fixed, `Portion eaten` `All · ¾ · ½ · ¼` | `Segmented Controls` | `Picker` with `.segmented` |
 | Graph previous / next / `Today` | `Toolbars/iPhone/Top - Standard` buttons | `ToolbarItem` |
 | Toggles (Graph metrics in options, target band, remote estimation) | `Toggles` | `Toggle` |
@@ -42,6 +42,7 @@ The starting point for every UI element: the [Apple iOS 27 UI Kit](https://www.s
 | Graph metric toggles | `Buttons/Small/Glass` (off), `Glass Prominent` (on), neutral | toggle buttons marked with the series colour |
 | Activity kind | `Menus` (pop-up) | `Picker` with `.menu` |
 | Home quick entry (`Carbs`, `Insulin`, `Glucose`, `Activity`) | `Buttons/Large/Glass`, neutral | `Button` in a 2 × 2 grid |
+| Home scheduled-dose card (`Log 15 U basal`, `Adjust`, dismiss, Insulin settings) | `Log`: `Buttons/Large/Glass Prominent`, accent-tinted, as it saves a record; `Adjust`: `Buttons/Large/Glass`; dismiss and Insulin settings: `Buttons/Regular/Glass`, icon only. None larger than a quick-entry button | `SaveButton`, `.buttonStyle(.wide)`, `.buttonStyle(.glass)` with `.labelStyle(.iconOnly)` |
 
 ## System surfaces
 
@@ -59,8 +60,9 @@ The kit's text styles only; the role-to-style map is in `MASTER.md`. Big numbers
 
 | Element | Built from | Reason |
 |---|---|---|
-| Camera preview and shutter | ARKit view; a 76 pt custom button | The kit has no camera controls |
-| Bubble level | Custom view | No kit equivalent |
+| Camera preview and shutter | A RealityKit `RealityView` showing the capture's own `ARSession`; the shutter as [capture.md](pages/capture.md) gives it | The kit has no camera controls |
+| Bubble level | Custom view: a ring and a bubble that moves in two axes ([capture.md](pages/capture.md)) | No kit equivalent |
+| Small glucose widget's buttons | The emoji 🍔, 💉 and 📷, each on a capsule that is the whole tap target ([glucose-widget.md](pages/glucose-widget.md)) | User decision: at the widget's size the words were too small to read and the tap targets unclear |
 | Telemetry and status capsules | `Label` with `.glassEffect()` | Assembled from system parts; the kit has no status capsule |
 | Photo outlines and numbered badges | `Canvas` / `Path` | No kit equivalent |
 | Estimating mark | The brand's three-stroke mark, animated ([platform 9.6](../requirements.md#9.6)) | Brand; every other wait uses the system spinner |

@@ -25,7 +25,7 @@ The `Dosing` module of `MedataKit` depends on `Platform` and `Records`, and on G
 | `ScheduledDoses.swift` | `ScheduledDoseStore`, `ScheduleClock`, `ScheduleMatcher` | section 11, 13.2, 13.3 |
 | `Reminders.swift` | `ReminderPlan`, `ReminderScheduler`, `ReminderActions` | section 12 |
 | `Lows.swift` | `Lows.find` and the `noeat` store | section 15 |
-| `HomeDosing.swift` | The observable model behind Home's cards and lines | 11.8, 15.2, 15.6 |
+| `HomeDosing.swift` | The observable model behind Home's card and lines | 11.8, 15.2, 15.6 |
 | `DosingSchema.swift` | The module's schema function | 11.2, section 13 |
 
 ### Data that crosses module boundaries
@@ -328,7 +328,7 @@ The Entry page's `SaveButton` calls `save` for every new insulin dose. It is one
 | --- | --- | --- |
 | 1 | `EventLog.insert` of `HandEntry.insulin` with the units, kind, time and the product name set for the kind. | [records 5.2](../records/requirements.md#5.2) |
 | 2 | Where the kind is bolus and `opening.working` is present, insert the snapshot and its names. Where a record it names is not in the database, no snapshot is stored. | 9.1, 9.3, 13.4 |
-| 3 | Where `adjust` is set and still outstanding, log it: link row and `logged_through`. | 11.6 |
+| 3 | Where `adjust` is set and is outstanding or `shown`, log it: link row and `logged_through`. | 11.6 |
 | 4 | Otherwise run `ScheduleMatcher`. A match under 11.9 is logged in this transaction; a candidate under 11.10 is returned as `.ask` and nothing is written for it. | 11.9, 11.10 |
 
 A throw rolls the whole transaction back, so the occurrence stays outstanding and `SaveButton` shows `Couldn't save` (11.7). `ScheduledDoseStore` takes an `afterChange` closure, which the app sets to `ReminderScheduler.refresh`; the saver calls the same one, so the reminders are refreshed after a successful save.
@@ -343,7 +343,7 @@ public struct ScheduledDose: Identifiable, Equatable, Codable, Sendable {
     public var kind: InsulinKind
     public var isOn: Bool
     var effectiveFrom: Date?             // set when switched on or given a new time
-    var loggedThrough: Date?             // due instant of the latest occurrence logged
+    var loggedThrough: Date?             // due instant of the latest occurrence logged or dismissed
 }
 public struct Occurrence: Hashable, Codable, Sendable { public var schedule: UUID; public var due: Date }
 
@@ -351,6 +351,7 @@ public enum ScheduleClock {
     public static func latestDue(atOrBefore: Date, minuteOfDay: Int, zone: TimeZone) -> Date
     public static func nextDue(after: Date, minuteOfDay: Int, zone: TimeZone) -> Date
     public static func outstanding(_ s: ScheduledDose, now: Date, zone: TimeZone) -> Occurrence?
+    public static func shown(_ doses: [ScheduledDose], now: Date, zone: TimeZone) -> Occurrence?   // the one Home shows (11.8)
 }
 ```
 
@@ -364,7 +365,8 @@ There is no occurrence table. An occurrence is a schedule and a due instant, and
 | Ends when the next comes due | `latestDue` moves on; at most one `D` per schedule | 11.4 |
 | Ends on switch-off, delete or a new time | `isOn`, the row or `effectiveFrom` changes | 11.4, 13.3 |
 | Ends when logged, and never returns | `loggedThrough = D`; nothing lowers it | 11.4, 11.11 |
-| Logged early never becomes outstanding | `loggedThrough` is set to the coming due instant | 11.4, 11.9, 11.10 |
+| Ends when dismissed, and writes nothing | `loggedThrough = D`; nothing is written to the database | 11.4, 11.12 |
+| Logged or dismissed early never becomes outstanding | `loggedThrough` is set to the coming due instant | 11.4, 11.8 to 11.10, 11.12 |
 | Deleting or editing the logged dose changes nothing | The link row goes by cascade; `loggedThrough` is on the schedule | 11.11, 13.1, 13.2 |
 | Ended without a log writes nothing | Nothing is stored per occurrence | 11.4 |
 | Follows the local clock through a zone change | `zone` is read at each call | Q33 |
@@ -377,13 +379,17 @@ public struct ScheduledDoseStore: Sendable {
     public func add(_ s: ScheduledDose) throws           // throws at four (11.1)
     public func update(_ s: ScheduledDose) throws        // sets effectiveFrom when isOn becomes true or minuteOfDay changes
     public func delete(_ id: UUID)
-    /// Writes one insulin event timed at `at` and logs the occurrence, or does nothing where it is not outstanding.
+    /// Writes one insulin event timed at `at` and logs the occurrence, or does nothing where it is neither outstanding nor `shown`.
     public func log(_ occurrence: Occurrence, at: Date) throws -> Bool
+    /// Ends the occurrence `shown` gives by raising `loggedThrough` to its due instant; nothing else, and nothing in the database.
+    public func dismiss(_ occurrence: Occurrence)
     public func confirm(_ question: ScheduleQuestion) throws    // `Yes` to 11.10
 }
 ```
 
-`log` is one transaction: check `outstanding`, insert the insulin event (`HandEntry.insulin`, `EventLog.insert`) with the schedule's units and kind as they stand, the product name for the kind and the instant passed in, then the link row holding the schedule and the due instant (11.5). A throw leaves both undone (11.7). After the commit it writes `loggedThrough` to the schedule. An occurrence counts as logged when `loggedThrough` reaches its due instant or a link row holds that due instant, so an app that stopped between the two writes shows no card for a dose already logged. `all(in:)` folds the link rows in; `log`, `InsulinDoseSaver`, `HomeDosing` and `ReminderScheduler` read the schedules through it, and the settings page through `all()`. The due instant is read by nothing in `DoseCalculator`.
+`shown` is the occurrence Home shows (11.8). Of the schedules that are on, it takes the one whose latest due instant `D` (with `D > effectiveFrom`) is the latest; where that occurrence is outstanding, it is shown. Otherwise, of the `nextDue(after: now)` occurrences of schedules that are on, no more than 2 hours after `now` and not logged, it takes the earliest, so once one is logged early the next within 2 hours shows. Of two that qualify at the same instant, the lower schedule identity; once that one is logged or dismissed, the other. An earlier occurrence that is still outstanding is never shown once a later one has come due; it ends as 11.4 says, and its reminders run as before.
+
+`log` is one transaction: check that the occurrence is outstanding or `shown`, insert the insulin event (`HandEntry.insulin`, `EventLog.insert`) with the schedule's units and kind as they stand, the product name for the kind and the instant passed in, then the link row holding the schedule and the due instant (11.5). A throw leaves both undone (11.7). After the commit it writes `loggedThrough` to the schedule. An occurrence counts as logged when `loggedThrough` reaches its due instant or a link row holds that due instant, so an app that stopped between the two writes shows no card for a dose already logged. `all(in:)` folds the link rows in; `log`, `InsulinDoseSaver`, `HomeDosing` and `ReminderScheduler` read the schedules through it, and the settings page through `all()`. The due instant is read by nothing in `DoseCalculator`.
 
 `ScheduleMatcher.match(dose:schedules:now:zone:) -> Match` is pure. For each schedule that is on and of the dose's kind it considers the outstanding occurrence and the next one due and not yet logged:
 
@@ -395,7 +401,7 @@ public struct ScheduledDoseStore: Sendable {
 
 `ScheduleQuestion` holds the occurrence, the dose's identity and the text `Is this your 19:30 basal?`. The alert on `RootTabs` shows it with `Yes` and `No`, once no cover or sheet is up; `Yes` calls `confirm`, which writes the link and `loggedThrough` where the dose still exists and has no link (11.11). `No` and an unanswered question write nothing; the question is held in memory only.
 
-`HomeDosing` (`@MainActor @Observable`) follows the records and the schedules while Home shows (`observe`), works out again at each change of either and at the start of each minute, which is when a dose comes due, and publishes `cards: [HomeDosing.Card]`, earliest due first (11.8), and the lines of [Lows](#lows). A card holds the occurrence, units, kind and `hoursSinceLast`: whole hours, rounded down, since the latest dose of that kind, nil where there is none within 72 hours. `ScheduledDoseCard` draws one: its `Log 15 U basal` control is a `SaveButton` over `log(occurrence)`, which logs at the instant it is chosen; `Adjust` sets `EntryPrefill.insulin = .adjust(occurrence)` and opens the insulin sheet; the third control selects the Settings tab and shows Insulin settings. `RootTabs` keeps the Settings tab's navigation path for that.
+`HomeDosing` (`@MainActor @Observable`) follows the records and the schedules while Home shows (`observe`), works out again at each change of either and at the start of each minute, which is when a dose comes due, and publishes `card: HomeDosing.Card?`, the occurrence `shown` gives (11.8), and the lines of [Lows](#lows). The card holds the occurrence, units, kind and `hoursSinceLast`: whole hours, rounded down, since the latest dose of that kind, nil where there is none within 72 hours. `ScheduledDoseCard` draws it: its `Log 15 U basal` control is a `SaveButton` over `log(occurrence)`, which logs at the instant it is chosen; `Adjust` sets `EntryPrefill.insulin = .adjust(occurrence)` and opens the insulin sheet; the dismiss control calls `dismiss(occurrence)` (11.12); the fourth control selects the Settings tab and shows Insulin settings. No control on the card is larger than a Home quick-entry button ([home.md](../platform/visual/pages/home.md)). `RootTabs` keeps the Settings tab's navigation path for that.
 
 ### Reminders
 
@@ -442,7 +448,7 @@ Refreshes run one after another, and each reads the schedules as it starts, so t
 | Refresh | Pending requests not in the plan are removed and missing ones added; one that holds another title or time under the same identifier is replaced. Delivered notifications whose occurrence is not outstanding are removed | 12.3 |
 | With the app open | The delegate's `willPresent` shows the reminder as at any other time | 12.1 |
 | When | At every launch, foreground or background; on entering the foreground; after any change to a schedule, the interval or the repeat count; after any log | 12.3, 12.6 |
-| Logged early | Its occurrence is not in the plan, so nothing is delivered | 12.1 |
+| Logged or dismissed early | Its occurrence is not in the plan, so nothing is delivered | 12.1 |
 
 Dosing is the only user of local notifications, so the whole of the system's 64 is its own.
 
@@ -450,11 +456,11 @@ Dosing is the only user of local notifications, so the whole of the system's 64 
 
 | Response | Behaviour | Criteria |
 | --- | --- | --- |
-| `Log` (no foreground option) | `ScheduledDoseStore.log(occurrence, at: now)` in the background launch, then `refresh`. Where the occurrence is not the outstanding one, nothing is written. On a throw nothing is refreshed, so the pending reminders stand | 12.4, 12.5, 11.5 |
+| `Log` (no foreground option) | `ScheduledDoseStore.log(occurrence, at: now)` in the background launch, then `refresh`. Where the occurrence is neither outstanding nor `shown`, nothing is written. On a throw nothing is refreshed, so the pending reminders stand | 12.4, 12.5, 11.5 |
 | `Adjust` (foreground option) | Sets `EntryPrefill.insulin = .adjust(occurrence)` and calls `router.open(.entry(.insulin))`, deferred as [platform 6.10](../platform/requirements.md#6.10) says. Where the scheduled dose is no longer stored, the sheet opens with no prefill | 12.4, 11.6 |
 | The notification itself | `router.select(.home)` | 12.4 |
 
-Permission is requested by `requestPermissionIfUndetermined` when a scheduled dose is switched on while the state is undetermined (12.8). Insulin settings shows the platform's `PermissionNotice` beside the scheduled doses while the state is denied; schedules, cards and logging do not read the permission (12.9).
+Permission is requested by `requestPermissionIfUndetermined` when a scheduled dose is switched on while the state is undetermined (12.8). Insulin settings shows the platform's `PermissionNotice` beside the scheduled doses while the state is denied; schedules, the card and logging do not read the permission (12.9).
 
 ### Insulin settings
 
@@ -573,7 +579,7 @@ Dosing supplies both to the export as `ExportSetting` rows. It keeps nothing in 
 | `Log` on a notification whose occurrence has ended | Nothing is written (11.5); the next refresh removes the notification. |
 | The dose-context read throws | `working` becomes nil and no pill is drawn; `Log(category: "dosing")` records `event=dose_read_failed` with no value. |
 | Adding a notification request fails | Logged as `event=reminder_add_failed` with a count; the next refresh tries again. Home's card does not depend on it. |
-| The read behind Home's cards and lines throws | What shows stays, and the next minute reads again; logged as `event=home_read_failed`. |
+| The read behind Home's card and lines throws | What shows stays, and the next minute reads again; logged as `event=home_read_failed`. |
 | The write of a `noeat` choice throws | The line stays; logged as `event=noeat_failed`. |
 
 `Log` calls in Dosing carry identities, counts, durations and codes only ([platform 2.5](../platform/requirements.md#2.5)). Every line is made by `DosingLog`, and `DosingLogTests` renders each one and checks its fields. Beside the failures above, the phone checks read these, all in the category `dosing`:
@@ -611,7 +617,7 @@ Package tests use Swift Testing and run on macOS with `swift test`. The clock, t
 | `DoseContextLoader`, `SuggestedDoseModel` | Against a temporary database: the windows; a write of an event or setting reaches `working`; setting `subject` reads nothing; computing writes nothing, checked by the database's change counter (1.7); `given` at 45 and 46 minutes (6.5). |
 | `InsulinSheetContext` | One test per row of the opening table and per condition of 8.3; the cap at 60; a kind switch chooses again; `shouldOfferBolus` at 45 and 46 minutes and below 1 U (8.6). |
 | `InsulinDoseSaver`, snapshots | A snapshot for rows 2, 3 and 4 whatever units are saved, none for basal or rows 1, 5 and 6 (9.1, 9.3); editing the dose and changing a named record leave the JSON byte-identical (9.4); deleting the dose removes the snapshot and link only (13.1); deleting a named meal, intake, reading or activity removes the snapshot and leaves the dose, its link and the other records (13.4); a forced failure leaves nothing written (11.7). |
-| `ScheduleClock`, `ScheduledDoseStore` | Seed rows (11.2); one test per row of the rules table; clock-change days; a zone change. A property test drives seeded random sequences of switch, retime, log, delete-dose and clock advance and checks: at most one outstanding per schedule; a logged occurrence is never outstanding again; `log` on one not outstanding writes nothing (11.4, 11.5, 13.2). |
+| `ScheduleClock`, `ScheduledDoseStore` | Seed rows (11.2); one test per row of the rules table; clock-change days; a zone change; `shown` gives the latest due while outstanding, never an earlier one still outstanding, the next within 2 hours and not at 2 hours and a minute, and nothing once that one is dismissed; `dismiss` changes no table, checked by the database's change counter (11.8, 11.12). A property test drives seeded random sequences of switch, retime, log, delete-dose and clock advance and checks: at most one outstanding per schedule; a logged occurrence is never outstanding again; `log` on one neither outstanding nor `shown` writes nothing (11.4, 11.5, 13.2). |
 | `ScheduleMatcher` | The 60-minute and 6-hour edges; another kind never matches; nearest of several, and the same one whatever order the schedules are in; a dose logs at most one occurrence (11.9 to 11.11). |
 | `ReminderPlan`, `ReminderScheduler` | The plan never exceeds 64 and covers the days of 12.6 for every combination of 1 to 4 schedules and 0 to 12 repeats; reminders stop before the next due instant; an early-logged occurrence has none; against a fake centre, refresh removes pending and delivered reminders of an ended occurrence and leaves the rest (12.1 to 12.3); a failed `Log` leaves the pending set unchanged (12.5); content has a title and nothing else but the sound (12.1, 12.7). |
 | `InsulinSettingsStore` | Each range's edges; a rejected value leaves the setting as it was (10.4); a settings write changes nothing else (10.5); clearing the target, a sensitivity and the usual meal. |
@@ -624,7 +630,7 @@ App tests run on the simulator with a Debug stub build.
 | --- | --- |
 | Dose pill (UI test) | Shown on the review, meal detail, the amount form and the correction case of the insulin sheet; absent with no total; follows a typed amount; opens the working. |
 | Insulin sheet (UI test) | Opens by itself after `Record`, the amount form and a preset; does not after an edit or a backdated entry; the source line for each row; one tap saves at the opening value. |
-| Home (UI test) | A card appears at its due time with a stubbed clock, `Log` removes it, `Adjust` opens the sheet on the schedule's kind and units; the low line appears, opens the preset list at the low's time, and `noeat` removes it. |
+| Home (UI test) | A card appears 2 hours before its due time with a stubbed clock and stays at its due time; with two schedules due, only the later shows; `Log` removes it, the dismiss control removes it and writes no record, `Adjust` opens the sheet on the schedule's kind and units; no card control is taller or wider than a quick-entry button; the low line appears, opens the preset list at the low's time, and `noeat` removes it. |
 | Insulin settings (UI test) | Every row of 10.1 is present; an out-of-range value is not kept; the denied notice shows with notifications denied. |
 
 Checked on the phone once the app is built:

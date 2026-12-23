@@ -39,13 +39,14 @@ Terms used below: the **top-down** photo is taken from above the food (target ti
 **Acceptance Criteria:**
 
 1. <a name="1.1"></a>The capture surface SHALL offer a path control `1-VIEW | 2-VIEW`; the choice SHALL be kept between launches and SHALL be 1-view when the app is first used.  
-2. <a name="1.2"></a>A `Torch` toggle SHALL light the scene continuously while on; it SHALL be off whenever the surface opens and SHALL stay as set through both photos of a 2-view capture.  
-3. <a name="1.3"></a>A level SHALL show the phone's tilt relative to the current photo's target (0° or 25°), in one state within ±5° of the target and another beyond it; it SHALL gate nothing.  
+2. <a name="1.2"></a>A torch toggle SHALL light the scene continuously while on; it SHALL be off whenever the surface opens and SHALL stay as set through both photos of a 2-view capture.  
+3. <a name="1.3"></a>A level SHALL show which way and how far the phone is tilted from the current photo's target (0° or 25°), forward, back, left, right or any mix of these, in one state within 5° of the target and another beyond it; it SHALL gate nothing.  
 4. <a name="1.4"></a>A telemetry line SHALL always show the live tilt in degrees to one decimal and the distance from the camera to the food in whole centimetres.  
 5. <a name="1.5"></a>The distance SHALL be measured to the food in view, not to the centre of the frame.  
 6. <a name="1.6"></a>WHILE the camera's position tracking is not yet established the surface SHALL show `Initialising`, and WHILE it is lost `hold steady`; one status SHALL show at a time, in the priority [capture.md](../platform/visual/pages/capture.md) lists.  
 7. <a name="1.7"></a>WHILE camera access is denied ([platform 3.6](../platform/requirements.md#3.6)), the surface SHALL show `Camera access denied` with a route to system settings, the shutter, path control and torch SHALL be disabled, and `Close` SHALL stay usable.  
 8. <a name="1.8"></a>The camera SHALL run only while the capture surface is presented and the app is in the foreground, and SHALL stop within 200 ms of either ending; returning to the surface SHALL restore the live preview without a relaunch.  
+9. <a name="1.9"></a>WHEN the capture surface is presented before the app is in the foreground, as from a link or a launcher, the camera SHALL start once the app is in the foreground.  
 
 ### 2. Shutter and capture sequence
 
