@@ -31,6 +31,18 @@ How `specs/training/tasks.md` tasks 10 and 17 are built, and what is not obvious
 ## Recording
 
 - `MealServices.training` is the `MealExtras`; `MealReviewPage.record()` passes `writing(attempt:entry:weighed:)` as `recordMeal`'s `extras`. `CaptureModel.logEntry` is the entry, with the bundle `pending`, made in `finished` while developer mode is on.
-- The page passes `weighed: nil`; the review has no weighed mass yet.
+- `weighed` is the page's own `WeighedRecord?`, which the weighed-mass sheet gives it. The page is remade for each attempt, so `Retake` and `Discard` drop it.
 - `MealExtras` never writes over a row that is there, so a bundle state set before `Record` was tapped is kept.
 - A weighed record that cannot be saved throws and nothing of the meal is stored. A log row that cannot be written is rolled back to a savepoint and logged as `log_entry.failed`, and the meal is stored.
+
+## The weighed-mass sheet
+
+`Medata/Pages/WeighedMass/` (task 16): `WeighedMassModel` and `WeighedMassSheet`. Tests: `MedataTests/WeighedMassTests` and `MedataUITests/WeighedMassTests`.
+
+- The sheet gives its page a `WeighedRecord`. The review keeps it and shows it when the sheet is opened again; meal detail stores it with `MealServices.save(_:)` and reads it back with `weighedRecord(_:)`.
+- With a record, the sheet lists the record's foods and not the meal's. A food added to the meal after it was weighed is added in the sheet by hand.
+- A row is weighed as `MealState.Row.food`, its food in the database, and shown by that food's name (Q65). `Not in the database` changes only a row's shown name and leaves `food` as it was, so the model looks for that choice in the editor's corrections. Such a food has grams and no carbohydrate, and its meal is complete with no score (`training-benchmark.md`).
+- Saving works every carbohydrate out again by the build's database, the untouched foods' as well, so one record never holds two editions.
+- A field never holds 0: `NumberEntry` has a maximum and no minimum, so `WeighedFood.grams` empties itself at 0.
+- `AddFoodSheet(kind: nil)` lists drinks as well. On the meal page it lists solid foods only (estimation 10.12).
+- The fields' identifiers are `WeighedFood.<key>`, by the food and not by the row, so a food listed twice has two of the same.

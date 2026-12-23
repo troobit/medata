@@ -85,6 +85,7 @@ Rules the table encodes:
 | `Entry/Intake` | Intake presets | mode of the entry sheet | records |
 | `DoseWorking/` | Working | sheet from review, detail and entry | dosing |
 | `Note/` | Note | sheet, developer mode | training |
+| `WeighedMass/` | Weighed mass | sheet from review and detail, developer mode | training |
 
 Export is a Settings row that performs an action and has no page. Widget and control views are in `MedataWidgets/`; they are not pages.
 
