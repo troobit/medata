@@ -53,7 +53,8 @@ struct RootTabs: View {
             Tab("Records", systemImage: "list.bullet", value: Selection.tab(.records)) { RecordsPage(services: entry, deletion: deletion, mealServices: meals) }
             Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) {
                 SettingsPage(
-                    path: $settingsPath, export: export, foodDatabaseLicences: capture.foodDatabaseLicences, estimateOrder: capture.order
+                    path: $settingsPath, export: export, foodDatabaseLicences: capture.foodDatabaseLicences, estimateOrder: capture.order,
+                    remote: capture.remote
                 )
             }
             Tab("Capture", systemImage: "camera", value: Selection.capture, role: .prominent) {

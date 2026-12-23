@@ -70,11 +70,13 @@ enum MealCapture {
         return data as Data
     }
 
-    /// The estimate as `MealStore` reads it back: without its masks, which are files.
+    /// The estimate as `MealStore` reads it back: without its masks, which are files, or the scale kept
+    /// for the remote request.
     static func stored(_ estimate: Estimate) -> Estimate {
         var estimate = estimate
         estimate.topMask = nil
         estimate.obliqueMask = nil
+        estimate.scaleAtSurface = nil
         return estimate
     }
 }

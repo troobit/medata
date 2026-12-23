@@ -10,6 +10,8 @@ struct DeveloperPage: View {
     @State private var confirmsDelete = false
     @AppStorage(CaptureModel.obliqueTiltKey) private var obliqueTiltUnlocked = false
     @AppStorage(CaptureModel.depthSensorOffKey) private var depthSensorOff = false
+    @AppStorage(CaptureModel.modelHostKey) private var modelHostOn = false
+    @AppStorage(CaptureModel.modelHostAddressKey) private var modelHostAddress = ""
 
     private let log = Log(category: "developer")
 
@@ -35,8 +37,8 @@ struct DeveloperPage: View {
     }
 
     /// The slot for the developer settings the training and estimation specs define (4.5). Estimation's
-    /// two switches show while developer mode is on, are off by default, and count only while it is
-    /// on (estimation 13.9, 13.11).
+    /// switches and the model host's address show while developer mode is on, are off by default,
+    /// and count only while it is on (estimation 13.9, 13.11, 15.2).
     @ViewBuilder
     private var developerSettings: some View {
         if developerMode.isOn {
@@ -45,6 +47,15 @@ struct DeveloperPage: View {
                     .accessibilityIdentifier("ObliqueTiltUnlocked")
                 Toggle("Depth sensor off", isOn: $depthSensorOff)
                     .accessibilityIdentifier("DepthSensorOff")
+            }
+            Section("Model host") {
+                Toggle("Model host", isOn: $modelHostOn)
+                    .accessibilityIdentifier("ModelHost")
+                TextField("Address", text: $modelHostAddress, prompt: Text(verbatim: "192.168.1.20:8791"))
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("ModelHostAddress")
             }
         }
     }

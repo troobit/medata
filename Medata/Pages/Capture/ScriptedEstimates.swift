@@ -9,12 +9,15 @@ import Foundation
 /// `MEDATA_ESTIMATE` is a comma-separated list: `wait=<seconds>` holds every estimate that long
 /// before it finishes; a `RefusalReason` (`noFood`), `error` or `error=<kind>` is the outcome of
 /// one estimate, in order; `meal=<shape>` runs the estimator and reshapes its estimate as
-/// `ScriptedMeal` says. Once the outcomes are used up the estimator runs.
+/// `ScriptedMeal` says; `partial=<reason>` runs the estimator and refuses with its estimate as what
+/// was worked out, so a remote request can follow (12.8). Once the outcomes are used up the
+/// estimator runs.
 final class ScriptedEstimates {
     /// What one estimate gives.
     enum Next {
         case outcome(EstimateOutcome)
         case reshaped(ScriptedMeal)
+        case refusedWithPartial(RefusalReason)
     }
 
     private let wait: Double
@@ -30,6 +33,7 @@ final class ScriptedEstimates {
             case "wait": wait = value.flatMap(Double.init) ?? 0
             case "error": outcomes.append(.outcome(.failed(kind: value)))
             case "meal": if let meal = value.flatMap(ScriptedMeal.init) { outcomes.append(.reshaped(meal)) }
+            case "partial": if let reason = value.flatMap(RefusalReason.init) { outcomes.append(.refusedWithPartial(reason)) }
             default:
                 if let reason = RefusalReason(rawValue: parts[0]) { outcomes.append(.outcome(.refused(reason, partial: nil))) }
             }

@@ -72,7 +72,8 @@ private struct MealDetail: View {
         List {
             Section {
                 OutlinedPhoto(
-                    photo: photo, outlines: outlines, removed: Set(state.rows.filter(\.removed).map(\.number)), selected: $selected
+                    photo: photo, outlines: outlines, added: PhotoOutlines.added(state.rows),
+                    removed: Set(state.rows.filter(\.removed).map(\.number)), selected: $selected
                 )
                 .containerRelativeFrame(.vertical) { length, _ in length * 0.42 }
                 .listRowInsets(EdgeInsets())

@@ -8,15 +8,17 @@ import Tokens
 /// outlines, the total with the suggested dose and the mass line, `Record`, then the signals and the
 /// food rows. It holds the estimate and its corrections in memory only (9.6), and reads nothing from
 /// the camera, so `Record`, `Retake` and `Discard` work whatever its state (9.9). Going back from it
-/// is `Retake`.
+/// is `Retake`. A remote answer the order applied is among its corrections; one it held is applied
+/// by `Use <model tag>` (12.4).
 struct MealReviewPage: View {
-    let draft: MealDraft
     let meals: MealServices
     /// Sends `recorded`, `retake` and `discard` to the capture flow.
     let send: (CaptureFlow.Event) -> Void
     /// Given the meal's identifier once it is recorded; through it dosing opens the insulin sheet (dosing 8.6).
     let recorded: (UUID) -> Void
 
+    /// The draft as the flow gave it, with a held answer and the remote record changed by `Use`.
+    @State private var draft: MealDraft
     @State private var editor: MealEditor
     @State private var dose: SuggestedDoseModel
     @State private var photo: UIImage?
@@ -30,11 +32,11 @@ struct MealReviewPage: View {
     @State private var quickAddName = ""
 
     init(draft: MealDraft, meals: MealServices, send: @escaping (CaptureFlow.Event) -> Void, recorded: @escaping (UUID) -> Void) {
-        self.draft = draft
         self.meals = meals
         self.send = send
         self.recorded = recorded
-        _editor = State(initialValue: MealEditor(estimate: draft.estimate, database: meals.foodDatabase))
+        _draft = State(initialValue: draft)
+        _editor = State(initialValue: MealEditor(estimate: draft.estimate, corrections: draft.corrections, database: meals.foodDatabase))
         _dose = State(initialValue: meals.suggestedDose(.present))
     }
 
@@ -46,7 +48,8 @@ struct MealReviewPage: View {
         List {
             Section {
                 OutlinedPhoto(
-                    photo: photo, outlines: outlines, removed: Set(state.rows.filter(\.removed).map(\.number)), selected: $selected
+                    photo: photo, outlines: outlines, added: PhotoOutlines.added(state.rows),
+                    removed: Set(state.rows.filter(\.removed).map(\.number)), selected: $selected
                 )
                 .containerRelativeFrame(.vertical) { length, _ in length * 0.42 }
                 .listRowInsets(EdgeInsets())
@@ -122,6 +125,10 @@ struct MealReviewPage: View {
                 asksQuickAddName = true
             }
             .disabled(QuickAddName.carbs(state.totals.carbohydrate) == nil)
+            if draft.held != nil, let tag = draft.remote?.tag {
+                Button("Use \(tag)", systemImage: "sparkles", action: useHeld)
+                    .accessibilityIdentifier("UseRemote")
+            }
             Button("Retake", systemImage: "camera") { send(.retake) }
             Button("Discard", systemImage: "trash", role: .destructive) { send(.discard) }
             weighedMass
@@ -158,6 +165,13 @@ struct MealReviewPage: View {
         editor.apply(meals.correction(change))
         if case .add(let row, _, _) = change {
             editing = row
+        }
+    }
+
+    /// `Use <model tag>`: the held answer as one correction by the model, applied by the user (12.4).
+    private func useHeld() {
+        if let correction = draft.useHeld(at: meals.now(), database: meals.foodDatabase) {
+            editor.apply(correction)
         }
     }
 

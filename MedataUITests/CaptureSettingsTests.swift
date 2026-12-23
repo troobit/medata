@@ -105,6 +105,32 @@ final class CaptureSettingsTests: XCTestCase {
         XCTAssertTrue(MealFiles.files(of: second, in: directory).contains("top.depth"), "no effect while developer mode is off")
     }
 
+    /// `Model host` and its address show in the Developer slot while developer mode is on, off and
+    /// empty at first (15.2). That they count only while developer mode is on is the app unit tests'.
+    @MainActor
+    func testModelHostAndItsAddressShowWhileDeveloperModeIsOnAndAreOffAtFirst() {
+        let app = XCUIApplication.meals(directory: directory)
+        let developerMode = app.switches["DeveloperModeSwitch"]
+        openDeveloper(in: app)
+        let (host, address) = (app.switches["ModelHost"], app.textFields["ModelHostAddress"])
+        XCTAssertFalse(host.exists, "not offered while developer mode is off")
+        XCTAssertFalse(address.exists)
+
+        set(developerMode, on: true)
+        XCTAssertTrue(host.waitForExistence(timeout: 5))
+        XCTAssertEqual(host.value as? String, "0")
+        XCTAssertTrue(address.exists)
+        XCTAssertEqual(address.placeholderValue, "192.168.1.20:8791")
+        address.tap()
+        address.typeText("192.168.1.20:8791")
+        XCTAssertEqual(address.value as? String, "192.168.1.20:8791")
+        set(host, on: true)
+
+        set(developerMode, on: false)
+        XCTAssertTrue(host.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(address.exists)
+    }
+
     /// With `Depth sensor off` the scale comes from a card in 2-view, so the shutter waits for one;
     /// 1-view looks for no card (2.1).
     @MainActor

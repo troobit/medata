@@ -1,0 +1,36 @@
+{
+  "models": [
+    {
+      "id": "anthropic-sonnet-5-5",
+      "provider": "anthropic",
+      "modelIdentifier": "claude-sonnet-5-5",
+      "displayName": "Claude Sonnet 5.5",
+      "tag": "sonnet5.5",
+      "isDefault": true
+    },
+    {
+      "id": "anthropic-opus-5-5",
+      "provider": "anthropic",
+      "modelIdentifier": "claude-opus-5-5",
+      "displayName": "Claude Opus 5.5",
+      "tag": "opus5.5",
+      "isDefault": false
+    },
+    {
+      "id": "openai-gpt-6-3-astra",
+      "provider": "openai",
+      "modelIdentifier": "gpt-6.3-astra",
+      "displayName": "GPT-6.3 Astra",
+      "tag": "astra6.3",
+      "isDefault": false
+    },
+    {
+      "id": "openai-gpt-6-2-sol",
+      "provider": "openai",
+      "modelIdentifier": "gpt-6.2-sol",
+      "displayName": "GPT-6.2 Sol",
+      "tag": "sol6.2",
+      "isDefault": false
+    }
+  ]
+}

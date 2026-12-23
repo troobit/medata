@@ -45,7 +45,7 @@ struct FoodRow: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel("\(row.number) \(row.current.name)")
+                .accessibilityLabel(([String(row.number), row.current.name] + [caption.tag?.lowercased()].compactMap { $0 }).joined(separator: " "))
                 .accessibilityIdentifier("FoodName.\(row.number)")
                 if let carbohydrate = row.carbohydrate(fraction) {
                     Text(MealFormat.carbohydrate(carbohydrate))

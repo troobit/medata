@@ -8,6 +8,8 @@ public enum CredentialKey: Sendable {
     case sensorPairing
     /// The LibreLinkUp account's email and password, and the session a sign-in gave (glucose design, LibreLinkUp).
     case libreLinkUpEmail, libreLinkUpPassword, libreLinkUpSession
+    /// The key for each remote estimation provider (estimation design, Remote estimation).
+    case remoteAnthropic, remoteOpenAI
 
     var account: String {
         switch self {
@@ -15,6 +17,8 @@ public enum CredentialKey: Sendable {
         case .libreLinkUpEmail: "libreLinkUpEmail"
         case .libreLinkUpPassword: "libreLinkUpPassword"
         case .libreLinkUpSession: "libreLinkUpSession"
+        case .remoteAnthropic: "remoteAnthropic"
+        case .remoteOpenAI: "remoteOpenAI"
         }
     }
 }

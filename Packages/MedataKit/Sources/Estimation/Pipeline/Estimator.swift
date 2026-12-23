@@ -62,6 +62,8 @@ public struct AttemptRecord: Sendable, Codable {
     /// Each stage that ran, in order.
     public var stages: [StageDuration]
     public var context: AttemptContext
+    /// The remote request's record, where one was sent (12.9); set once the request has ended.
+    public var remote: RemoteRecord?
 }
 
 /// The build's data an attempt was estimated with.
@@ -84,8 +86,8 @@ public struct Estimator: Sendable {
 
     public let foodDatabase: FoodDatabase
     let foodDatabaseBytes: Data
-    let segmenter: any SegmenterModel
-    let volume: any VolumeMeasuring
+    private(set) var segmenter: any SegmenterModel
+    private(set) var volume: any VolumeMeasuring
     let confidence: any ConfidenceScoring
     let order: EstimateOrder
     let buildStamp: String
@@ -116,6 +118,17 @@ public struct Estimator: Sendable {
         self.order = order
         self.buildStamp = buildStamp
         self.log = log
+    }
+
+    /// The same pipeline with `StandardVolume` over other models, for one capture: the app gives
+    /// the model host's this way (15.3).
+    public func using(_ models: any ModelProvider) -> Estimator {
+        var estimator = self
+        estimator.segmenter = models.segmenter
+        estimator.volume = StandardVolume(
+            reconstruction: models.reconstruction, depthCompletion: models.depthCompletion, order: order, log: log
+        )
+        return estimator
     }
 
     // MARK: Entry points
@@ -233,6 +246,7 @@ public struct Estimator: Sendable {
         estimate.ownScaleReliability = result.ownScaleReliability
         estimate.surface = result.surface
         estimate.depthCoverage = result.depthCoverage
+        estimate.scaleAtSurface = result.scaleAtSurface
         let rows = {
             outputs.foods.foods.map { food in
                 EstimatedFood(

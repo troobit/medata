@@ -1,6 +1,7 @@
 import Estimation
 import Foundation
 import Platform
+import RemoteEstimation
 import SwiftUI
 
 /// What the capture page estimates with, made once at launch (estimation tasks, 17.2).
@@ -10,7 +11,7 @@ struct CaptureServices {
     let estimator: Estimator?
     /// Why there is no estimator, in at most three words.
     let failure: String?
-    let observers: AttemptObservers
+    var observers: AttemptObservers
     /// The bundled food database, decoded once; nil where it failed its load checks. Meal detail and
     /// the meal store fold corrections with it.
     let foodDatabase: FoodDatabase?
@@ -24,18 +25,29 @@ struct CaptureServices {
     }
     /// The camera, made each time the page opens.
     let makeSource: @MainActor () -> any FrameSource
+    /// The bundled model list, the keys and the provider clients; nil where the list did not load.
+    let remote: RemoteServices?
+    /// The build's models, which `HostModels` wraps while `Model host` counts (15.3).
+    let models: (any ModelProvider)?
     #if DEBUG
     /// Outcomes a UI test gives in place of the estimator's.
     var scripted: ScriptedEstimates?
     #endif
 
     /// Decodes the bundled `FoodDatabase.json` and `estimate-order.json` once and builds the
-    /// estimator over the build's models.
+    /// estimator over the build's models. A Debug build given `MEDATA_ESTIMATE_ORDER` uses that order
+    /// in place of the build's, so a UI test can place a remote entry.
     static func load(
-        models: (any ModelProvider)?, bundle: Bundle = .main, developerMode: DeveloperMode, log: Log = Log(category: "Capture")
+        models: (any ModelProvider)?, bundle: Bundle = .main, developerMode: DeveloperMode, remote: RemoteServices? = nil,
+        log: Log = Log(category: "Capture")
     ) -> CaptureServices {
         let read = { (name: String) in bundle.url(forResource: name, withExtension: "json").flatMap { try? Data(contentsOf: $0) } }
-        let order = EstimateOrder.load(read("estimate-order"), log: log)
+        var order = EstimateOrder.load(read("estimate-order"), log: log)
+        #if DEBUG
+        if let json = ProcessInfo.processInfo.environment["MEDATA_ESTIMATE_ORDER"] {
+            order = EstimateOrder.load(Data(json.utf8), log: log)
+        }
+        #endif
         let database = read("FoodDatabase")
         var estimator: Estimator?
         var failure: String?
@@ -61,7 +73,7 @@ struct CaptureServices {
         }
         var services = CaptureServices(
             estimator: estimator, failure: failure, observers: AttemptObservers([], log: log), foodDatabase: foods, order: order,
-            developerMode: developerMode, makeSource: { Self.makeSource(developerMode: developerMode) }
+            developerMode: developerMode, makeSource: { Self.makeSource(developerMode: developerMode) }, remote: remote, models: models
         )
         #if DEBUG
         services.scripted = ScriptedEstimates.fromEnvironment()
@@ -89,6 +101,9 @@ struct CaptureServices {
     /// The developer switches (13.9, 13.11).
     static let obliqueTiltKey = "obliqueTiltUnlocked"
     static let depthSensorOffKey = "depthSensorOff"
+    /// `Model host` and its address (15.2).
+    static let modelHostKey = "modelHost.on"
+    static let modelHostAddressKey = "modelHost.address"
 
     private(set) var flow: CaptureFlow
     /// The newest live readings; nil while the camera is not running.
@@ -110,6 +125,12 @@ struct CaptureServices {
     @ObservationIgnored private var active = true
     @ObservationIgnored private var estimate: Task<Void, Never>?
     @ObservationIgnored private var chipTimer: Task<Void, Never>?
+    /// Remote estimation as it stood at the last shutter tap (12.1, 13.10).
+    @ObservationIgnored private var remoteAtTap: RemoteSettings?
+    /// The attempt's record, kept for the observers until its remote request has ended (12.9).
+    @ObservationIgnored private var heldRecord: AttemptRecord?
+    /// The model host's address as it stood at the last shutter tap, while `Model host` counts (15.2).
+    @ObservationIgnored private var hostAtTap: String?
 
     init(services: CaptureServices, source: any FrameSource, defaults: UserDefaults = .standard, log: Log = Log(category: "Capture")) {
         let path = defaults.string(forKey: Self.pathKey).flatMap(CapturePath.init) ?? .oneView
@@ -200,6 +221,8 @@ struct CaptureServices {
         var current = readings ?? noReadings
         current.at = .now
         current.obliqueTiltUnlocked = obliqueTiltUnlocked
+        remoteAtTap = services.remote?.settings(defaults)
+        hostAtTap = Self.hostAddress(defaults, developerModeOn: services.developerMode.isOn)
         send(.shutterTapped(current, attempt: UUID(), userOrder: userOrder))
     }
 
@@ -234,11 +257,11 @@ struct CaptureServices {
         case .logRefused(let attempt, let reason): log.info("estimate.refused", .id(attempt), .code(reason.rawValue))
         case .takePhoto(let role): take(role)
         case .startEstimate(let input): start(input)
-        // Remote estimation comes with its own task; until then no request is made.
-        case .startRemote(let input, _, _): send(.remoteFinished(nil, attempt: input.attempt))
+        case .startRemote(let input, let outcome, _): startRemote(input, outcome)
         case .cancelEstimate:
             estimate?.cancel()
             estimate = nil
+            heldRecord = nil
         case .warningHaptic: warnings += 1
         case .showChip(let condition): show(condition)
         case .closeSurface: closings += 1
@@ -272,6 +295,11 @@ struct CaptureServices {
                 switch next {
                 case .outcome(let outcome): finished(outcome, record: nil, attempt: attempt)
                 case .reshaped(let meal): run(input) { meal.reshape($0, database: $1) }
+                case .refusedWithPartial(let reason):
+                    run(input) { outcome, _ in
+                        guard case .estimate(let estimate) = outcome else { return outcome }
+                        return .refused(reason, partial: estimate)
+                    }
                 case nil: run(input)
                 }
             }
@@ -281,8 +309,9 @@ struct CaptureServices {
         run(input)
     }
 
-    /// Runs the estimator off the main actor (14.1); each stage's start is handed back here. A Debug
-    /// build's UI tests can have the outcome reshaped before it is shown.
+    /// Runs the estimator off the main actor (14.1); each stage's start is handed back here. While
+    /// `Model host` counts, the host is asked first and its answer stands in for the bundled models'
+    /// (15.3). A Debug build's UI tests can have the outcome reshaped before it is shown.
     private func run(_ input: CaptureInput, reshape: (@Sendable (EstimateOutcome, FoodDatabase) -> EstimateOutcome)? = nil) {
         let attempt = input.attempt
         guard let estimator = services.estimator else {
@@ -290,8 +319,15 @@ struct CaptureServices {
             finished(.failed(kind: services.failure), record: nil, attempt: attempt)
             return
         }
+        let host = hostAtTap.flatMap { address in services.models.map { (address: address, bundled: $0) } }
+        let log = log
         // Detached so that no part of the pipeline runs on the main actor.
         estimate = Task.detached(priority: .userInitiated) { [weak self] in
+            var estimator = estimator
+            if let host {
+                estimator = estimator.using(await HostModels.ask(input, address: host.address, bundled: host.bundled, log: log))
+                guard !Task.isCancelled else { return }
+            }
             let record = await estimator.run(input) { stage in
                 Task { @MainActor in self?.send(.stageStarted(stage, attempt: attempt)) }
             }
@@ -300,15 +336,60 @@ struct CaptureServices {
         }
     }
 
-    /// Shows the outcome where its attempt is still running, then tells the observers.
+    /// Shows the outcome where its attempt is still running, or sends the remote request that is due
+    /// for it, then tells the observers once the result is on screen.
     private func finished(_ outcome: EstimateOutcome, record: AttemptRecord?, attempt: UUID) {
         guard case .estimating(let estimating) = flow.state, estimating.attempt == attempt else { return }
         estimate = nil
-        send(.estimateFinished(outcome, attempt: attempt, remoteTag: nil))
-        if let record {
-            let observers = services.observers
-            Task.detached(priority: .utility) { observers.attemptFinished(record) }
+        heldRecord = record
+        let remoteTag = remoteAtTap.flatMap { RemoteRunner.due(settings: $0, outcome: outcome) ? $0.model.tag : nil }
+        send(.estimateFinished(outcome, attempt: attempt, remoteTag: remoteTag))
+        if case .estimating = flow.state { return }
+        tellObservers(remote: nil)
+    }
+
+    /// Sends the one request of the attempt, waits for it no longer than the timeout read at the tap,
+    /// and applies or holds a valid answer as the estimate order says (12.1, 12.4, 12.7, 12.8). The
+    /// key is read again here; with none the request is not sent.
+    private func startRemote(_ input: CaptureInput, _ outcome: EstimateOutcome) {
+        let attempt = input.attempt
+        guard let remote = services.remote, let settings = remoteAtTap, let database = services.foodDatabase,
+              let key = try? remote.credentials.get(settings.model.provider.credentialKey), !key.isEmpty
+        else {
+            remoteEnded(nil, draft: nil, attempt: attempt)
+            return
         }
+        let runner = RemoteRunner(estimating: remote.client(settings.model.provider, key), log: log)
+        estimate = Task.detached(priority: .userInitiated) { [weak self] in
+            guard let request = try? RemoteRequest.make(input, outcome, database: database) else {
+                await self?.remoteEnded(nil, draft: nil, attempt: attempt)
+                return
+            }
+            let result = await runner.run(request, to: settings.model, timeout: settings.timeout, attempt: attempt)
+            let draft = MealDraft.afterRemote(
+                input: input, outcome: outcome, answer: result.answer, record: result.record, at: .now, database: database
+            )
+            await self?.remoteEnded(result.record, draft: draft, attempt: attempt)
+        }
+    }
+
+    /// Shows the review or the refusal the request leads to, where its attempt is still running, and
+    /// keeps a refusal's reason for the Remote estimation screen (13.7).
+    private func remoteEnded(_ record: RemoteRecord?, draft: MealDraft?, attempt: UUID) {
+        guard case .estimating(let estimating) = flow.state, estimating.attempt == attempt else { return }
+        estimate = nil
+        if let record { RemoteServices.note(record, in: defaults) }
+        send(.remoteFinished(draft, attempt: attempt))
+        tellObservers(remote: record)
+    }
+
+    /// The attempt's record, with its remote request's where one was sent, once the result shows.
+    private func tellObservers(remote: RemoteRecord?) {
+        guard var record = heldRecord else { return }
+        heldRecord = nil
+        record.remote = remote
+        let observers = services.observers
+        Task.detached(priority: .utility) { observers.attemptFinished(record) }
     }
 
     /// The estimator logs its own failures; this is for those that happen before it runs.
@@ -335,6 +416,14 @@ struct CaptureServices {
             tracking: .initialising, distance: nil, tilt: 0, foodSeenAt: nil, cardSeenAt: nil, at: .now, hasDepthSensor: source.hasDepthSensor,
             obliqueTiltUnlocked: obliqueTiltUnlocked
         )
+    }
+
+    /// The model host's address where developer mode and `Model host` are both on and an address is
+    /// set; nil otherwise, so the switch has no effect while developer mode is off (15.2).
+    static func hostAddress(_ defaults: UserDefaults, developerModeOn: Bool) -> String? {
+        guard developerModeOn, defaults.bool(forKey: modelHostKey) else { return nil }
+        let address = defaults.string(forKey: modelHostAddressKey)?.trimmingCharacters(in: .whitespaces) ?? ""
+        return address.isEmpty ? nil : address
     }
 
     /// `Oblique tilt unlocked`, which counts only while developer mode is on (13.9).

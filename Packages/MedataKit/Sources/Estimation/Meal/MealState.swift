@@ -22,9 +22,10 @@ public struct MealState: Sendable {
                 carbohydratePerGram: Self.perGram(food.composition?.carbohydrate, food.carbohydrate, of: food.mass),
                 fatPerGram: Self.perGram(food.composition?.fat, food.fat, of: food.mass)
             )
+            // A row a remote model made without measurements has no estimate of the phone's to return to (12.8).
             return MealRow(
-                number: food.number, estimated: values, current: values, amountIsUsers: false, removed: false, added: false,
-                setBy: .estimate, outline: nil
+                number: food.number, estimated: food.origin == .remote ? nil : values, current: values, amountIsUsers: false,
+                removed: false, added: false, setBy: .estimate, outline: nil
             )
         }
         for correction in corrections {
@@ -197,11 +198,12 @@ public struct MealState: Sendable {
 
     /// A correction by the user is in effect (11.5): a fraction other than `All`, a row removed, a row
     /// the user set whose name or whole grams differ from the estimate's, or a food the user added
-    /// and has not removed. A model's row the user removed counts; one the model set does not.
+    /// and has not removed. A model's row the user removed counts; one the model set does not. A row
+    /// a model made without measurements has no estimate to differ from: any change by the user counts.
     public var corrected: Bool {
         fraction != .all || rows.contains { row in
             if row.added { return row.setBy == .user ? !row.removed : row.removed }
-            guard let estimated = row.estimated else { return false }
+            guard let estimated = row.estimated else { return row.removed || row.setBy == .user }
             return row.removed || (row.setBy == .user
                 && (row.current.name != estimated.name || Self.whole(row.current.amountAtAll) != Self.whole(estimated.amountAtAll)))
         }

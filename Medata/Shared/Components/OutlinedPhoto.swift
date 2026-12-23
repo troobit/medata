@@ -6,11 +6,14 @@ import UIKit
 /// The top-down photo with each food's areas outlined, not filled, and numbered to match its row
 /// (estimation 9.2, 9.3; `visual/components.md`, Photo with outlines and numbered badges). Tapping
 /// an outlined area selects its food and dims the rest of the photo; tapping elsewhere clears the
-/// selection. With no photo it shows a placeholder, and with no mask the photo alone (8.4).
+/// selection. A food a remote model added is drawn by the outline it gave (12.12). With no photo it
+/// shows a placeholder, and with no mask the photo alone (8.4).
 struct OutlinedPhoto: View {
     /// Nil where the meal has no photo.
     let photo: UIImage?
     let outlines: PhotoOutlines?
+    /// By row number: the outline of each food a model added, in the photo's unit square.
+    let added: [Int: [OutlinePoint]]
     /// Drawn dimmed (10.10).
     let removed: Set<Int>
     @Binding var selected: Int?
@@ -45,6 +48,15 @@ struct OutlinedPhoto: View {
                         context.stroke(path, with: .color(Color.captureChromeText.opacity(opacity)), lineWidth: 2)
                         badge(number, at: outlines.photoPoint(area.badge).applying(place.transform), opacity: opacity, in: &context)
                     }
+                }
+                for (number, outline) in added.sorted(by: { $0.key < $1.key }) {
+                    let opacity = removed.contains(number) ? 0.4 : 1
+                    let points = outline.map { outlines.photoPoint(unit: $0).applying(place.transform) }
+                    var path = Path()
+                    path.addLines(points)
+                    path.closeSubpath()
+                    context.stroke(path, with: .color(Color.captureChromeText.opacity(opacity)), lineWidth: 2)
+                    badge(number, at: PhotoOutlines.centre(of: points), opacity: opacity, in: &context)
                 }
             }
             .contentShape(.rect)
@@ -100,12 +112,12 @@ struct PhotoOutlines {
     /// The food number of each class in the mask.
     private let numbers: [Int: Int]
 
-    /// A food with no volume is not outlined, and unsupported liquid has no food (9.2).
+    /// A food with no volume is not outlined, and unsupported liquid has no food (9.2); a food a remote
+    /// model set after a refusal is, as the request numbered it (12.8).
     init(mask: FoodMask?, foods: [EstimatedFood], photoSize: PixelSize, orientation: Estimation.Orientation) {
         var numbers: [Int: Int] = [:]
-        for food in foods where food.volume != nil {
-            let classIndex = food.food.flatMap(FoodList.keys.firstIndex(of:)) ?? FoodList.unknownFood
-            numbers[classIndex] = food.number
+        for food in foods where food.volume != nil || food.origin == .remote {
+            numbers[food.classIndex] = food.number
         }
         var areas: [Int: [OutlineArea]] = [:]
         if let mask {
@@ -132,6 +144,23 @@ struct PhotoOutlines {
     func photoPoint(_ point: PixelPoint) -> CGPoint {
         let scale = mask?.scale ?? 1
         return CGPoint(x: point.x * scale, y: point.y * scale)
+    }
+
+    /// A point in the photo's unit square, in sensor orientation, as a photo pixel.
+    func photoPoint(unit point: OutlinePoint) -> CGPoint {
+        CGPoint(x: point.x * Double(photoSize.width), y: point.y * Double(photoSize.height))
+    }
+
+    /// The outlines of the rows a model added, by number; a removed one is drawn dimmed.
+    static func added(_ rows: [MealRow]) -> [Int: [OutlinePoint]] {
+        Dictionary(uniqueKeysWithValues: rows.compactMap { row in row.added ? row.outline.map { (row.number, $0) } : nil })
+    }
+
+    /// Where an added outline's badge sits: the mean of its points.
+    static func centre(of points: [CGPoint]) -> CGPoint {
+        guard !points.isEmpty else { return .zero }
+        let count = CGFloat(points.count)
+        return CGPoint(x: points.map(\.x).reduce(0, +) / count, y: points.map(\.y).reduce(0, +) / count)
     }
 
     /// Where the upright photo fits in `bounds`, keeping its aspect, and the transform from a photo

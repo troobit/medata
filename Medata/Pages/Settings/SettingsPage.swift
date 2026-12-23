@@ -14,24 +14,42 @@ struct SettingsPage: View {
     let foodDatabaseLicences: [LicenceRecord]
     /// The build's estimate order, which Settings › Capture lists.
     let estimateOrder: EstimateOrder
+    /// The bundled model list and the keys, for Remote estimation and About.
+    let remote: RemoteServices?
+
+    @AppStorage(RemoteServices.onKey) private var remoteOn = false
+    @AppStorage(RemoteServices.modelKey) private var remoteModelID: String?
 
     var body: some View {
         NavigationStack(path: $path) {
             List(Row.shown(developerMode: developerMode.isOn), id: \.self, rowContent: row)
                 .accessibilityIdentifier("SettingsPage")
                 .navigationTitle("Settings")
-                .navigationDestination(for: Row.self) { $0.page(foodDatabaseLicences: foodDatabaseLicences, estimateOrder: estimateOrder) }
+                .navigationDestination(for: Row.self) { row in
+                    row.page(
+                        foodDatabaseLicences: foodDatabaseLicences, estimateOrder: estimateOrder, remote: remote, remoteStatus: remoteStatus
+                    )
+                }
         }
     }
 
     @ViewBuilder
     private func row(_ row: Row) -> some View {
-        if row == .export {
+        switch row {
+        case .export:
             ExportRow(archive: export)
-        } else {
+        case .remoteEstimation:
+            NavigationLink(value: row) { RemoteEstimationRow(title: row.title, remote: remote) }
+                .accessibilityIdentifier(row.identifier)
+        default:
             NavigationLink(row.title, value: row)
                 .accessibilityIdentifier(row.identifier)
         }
+    }
+
+    /// The selected entry's provider and model while the switch is on (estimation 13.8).
+    private var remoteStatus: RemoteEstimationStatus {
+        remote?.status(on: remoteOn, modelID: remoteModelID) ?? .off
     }
 
     /// The table of rows, in the order shown.
@@ -67,16 +85,17 @@ struct SettingsPage: View {
         }
 
         @ViewBuilder
-        func page(foodDatabaseLicences: [LicenceRecord], estimateOrder: EstimateOrder) -> some View {
+        func page(
+            foodDatabaseLicences: [LicenceRecord], estimateOrder: EstimateOrder, remote: RemoteServices?, remoteStatus: RemoteEstimationStatus
+        ) -> some View {
             switch self {
             case .glucose: GlucoseSettingsPage()
             case .capture: CaptureSettingsPage(order: estimateOrder)
             case .insulin: InsulinSettingsPage()
-            case .remoteEstimation: RemoteEstimationSettingsPage()
+            case .remoteEstimation: RemoteEstimationSettingsPage(remote: remote)
             case .export: EmptyView()
-            // Training supplies the models' licence records and estimation the remote status; until
-            // then there are none and remote estimation is off.
-            case .about: AboutPage(modelLicences: [], foodDatabaseLicences: foodDatabaseLicences, remoteEstimation: .off)
+            // Training supplies the models' licence records; until then there are none.
+            case .about: AboutPage(modelLicences: [], foodDatabaseLicences: foodDatabaseLicences, remoteEstimation: remoteStatus)
             case .developer: DeveloperPage()
             case .estimationLog: EstimationLogPage()
             case .benchmark: BenchmarkPage()

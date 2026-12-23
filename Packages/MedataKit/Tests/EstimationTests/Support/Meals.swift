@@ -104,11 +104,12 @@ enum MealDrafts {
         return estimate
     }
 
-    /// The estimate as the store gives it back: without its masks.
+    /// The estimate as the store gives it back: without its masks or the scale kept for the remote request.
     static func stored(_ estimate: Estimate) -> Estimate {
         var estimate = estimate
         estimate.topMask = nil
         estimate.obliqueMask = nil
+        estimate.scaleAtSurface = nil
         return estimate
     }
 

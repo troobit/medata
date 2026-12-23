@@ -18,7 +18,7 @@ struct AboutPageTests {
         name: "CoFID", kind: "dataset", version: "2021", licence: "OGL v3",
         attribution: "CoFID — McCance & Widdowson, Food Standards Agency. Crown Copyright, Open Government Licence v3."
     )
-    private let remote = RemoteEstimationStatus.on(provider: "Example AI", modelTag: "example-model-2")
+    private let remote = RemoteEstimationStatus.on(provider: "Example AI", model: "Example Model 2", modelTag: "example-model-2")
 
     @Test func showsEverySuppliedAttributionInFullAndNoOther() {
         let lines = AboutPage.attributions(

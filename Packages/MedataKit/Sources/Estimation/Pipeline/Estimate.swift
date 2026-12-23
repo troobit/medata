@@ -39,6 +39,9 @@ public struct Estimate: Sendable, Codable, Equatable {
     public var photoSize: PixelSize
     public var topMask: FoodMask?
     public var obliqueMask: FoodMask?
+    /// Millimetres per top-down pixel at the resting surface by the chosen method, for the remote
+    /// request (12.2). It is not part of the meal record (8.2): the store does not keep it.
+    public var scaleAtSurface: Double?
 
     /// An estimate with no foods and nothing measured; the pipeline fills the rest stage by stage.
     public init(
@@ -151,6 +154,11 @@ public struct EstimatedFood: Sendable, Codable, Equatable {
 
     /// The name of a food with no food-list entry (3.6).
     public static let unknownName = "Unknown food"
+
+    /// The class its pixels hold in the masks: its food's index in the food list, or `Unknown food`'s.
+    public var classIndex: Int {
+        food.flatMap(FoodList.keys.firstIndex(of:)) ?? FoodList.unknownFood
+    }
 
     /// A detected food as the `nutrients` stage works it out (3.6, 4.8, 5.1): its volume by the chosen
     /// method calibrated as `food`, times the food's density, and each nutrient from that mass.

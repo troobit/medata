@@ -571,11 +571,11 @@ references:
 
 ## Remote estimation and model host
 
-- [ ] 25. Remote request, answer and application <!-- id:b4jmfh3 -->
+- [x] 25. Remote request, answer and application <!-- id:b4jmfh3 -->
   - Blocked-by: b4jmfg6 (Recording a meal)
   - Stream: 1
   - Requirements: [6.4](requirements.md#6.4), [7.4](requirements.md#7.4), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [12.6](requirements.md#12.6), [12.8](requirements.md#12.8), [12.12](requirements.md#12.12), [13.4](requirements.md#13.4)
-  - [ ] 25.1. Write tests for `RemoteRequest`, `RemoteAnswer.validate` and `RemoteApplication` <!-- id:b4jmfh4 -->
+  - [x] 25.1. Write tests for `RemoteRequest`, `RemoteAnswer.validate` and `RemoteApplication` <!-- id:b4jmfh4 -->
     - `remote-models.json` decodes to entries of Anthropic and OpenAI, each with `id`, `provider`, `modelIdentifier`, `displayName` and `tag`, and exactly one `isDefault`.
     - The request holds the JPEG with no metadata, outlines and badges drawn from the same `Outlines` paths, each numbered food's cm³, the path, `scaleAtSurface` and the food-list names; its encoded form contains no on-device food name, mass or carbohydrate.
     - After a refusal the request has no volumes and no scale.
@@ -586,18 +586,18 @@ references:
     - Blocked-by: b4jmfg6 (Recording a meal)
     - Stream: 1
     - Requirements: [6.4](requirements.md#6.4), [7.4](requirements.md#7.4), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [12.6](requirements.md#12.6), [12.8](requirements.md#12.8), [12.12](requirements.md#12.12), [13.4](requirements.md#13.4)
-  - [ ] 25.2. Implement `Remote/` request, answer and application <!-- id:b4jmfh5 -->
+  - [x] 25.2. Implement `Remote/` request, answer and application <!-- id:b4jmfh5 -->
     - `RemoteModelList` and `Resources/remote-models.json`; `RemoteRequest` with its wording version and fixed instructions; `RequestImage.render`; `RemoteAnswer`; `RemoteApplication`; `RemoteRecord`; `MealDraft.apply(answer:way:by:)`.
     - The request type has no field for a food name, mass or carbohydrate.
     - Blocked-by: b4jmfh4 (Write tests for `RemoteRequest`, `RemoteAnswer.validate` and `RemoteApplication`)
     - Stream: 1
     - Requirements: [6.4](requirements.md#6.4), [7.4](requirements.md#7.4), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [12.6](requirements.md#12.6), [12.8](requirements.md#12.8), [12.12](requirements.md#12.12), [13.4](requirements.md#13.4)
 
-- [ ] 26. Remote runner and provider clients <!-- id:b4jmfh6 -->
+- [x] 26. Remote runner and provider clients <!-- id:b4jmfh6 -->
   - Blocked-by: b4jmfh3 (Remote request, answer and application)
   - Stream: 1
   - Requirements: [12.1](requirements.md#12.1), [12.7](requirements.md#12.7), [12.9](requirements.md#12.9), [12.10](requirements.md#12.10), [13.5](requirements.md#13.5), [13.10](requirements.md#13.10), [14.2](requirements.md#14.2)
-  - [ ] 26.1. Write tests for `RemoteRunner` and `ProviderClient` <!-- id:b4jmfh7 -->
+  - [x] 26.1. Write tests for `RemoteRunner` and `ProviderClient` <!-- id:b4jmfh7 -->
     - `due` is false with the switch off, with no key for the selected entry's provider, and after a refusal that does not allow a request; true after an estimate and after a refusal that allows one.
     - One send per attempt and no retry; a reply after the timeout is dropped and recorded as `timeout`; the timeout is the value read at the shutter tap.
     - The `RemoteRecord` holds the provider, exact model identifier, tag, wording version, time sent, time taken, token counts, answer text, outcome, and whether and how it was applied.
@@ -605,7 +605,7 @@ references:
     - Blocked-by: b4jmfh3 (Remote request, answer and application)
     - Stream: 1
     - Requirements: [12.1](requirements.md#12.1), [12.7](requirements.md#12.7), [12.9](requirements.md#12.9), [12.10](requirements.md#12.10), [13.5](requirements.md#13.5), [13.10](requirements.md#13.10), [14.2](requirements.md#14.2)
-  - [ ] 26.2. Implement `RemoteRunner`, `RemoteEstimating` and the `RemoteEstimation` module <!-- id:b4jmfh8 -->
+  - [x] 26.2. Implement `RemoteRunner`, `RemoteEstimating` and the `RemoteEstimation` module <!-- id:b4jmfh8 -->
     - `Estimation/Remote/RemoteRunner` races the send against the timeout and cancels the send when it passes; only it holds a `RemoteEstimating`.
     - Add the `RemoteEstimation` target (`Platform`, `Estimation`) with one `ProviderClient` per provider, each given its key when made and sending to the provider's own endpoint.
     - `CredentialKey.remoteAnthropic` and `.remoteOpenAI` are added to `Credentials`.
@@ -613,11 +613,11 @@ references:
     - Stream: 1
     - Requirements: [12.1](requirements.md#12.1), [12.7](requirements.md#12.7), [12.9](requirements.md#12.9), [12.10](requirements.md#12.10), [13.5](requirements.md#13.5), [13.10](requirements.md#13.10), [14.2](requirements.md#14.2)
 
-- [ ] 27. Remote estimation in the capture flow and Settings <!-- id:b4jmfh9 -->
+- [x] 27. Remote estimation in the capture flow and Settings <!-- id:b4jmfh9 -->
   - Blocked-by: b4jmfgi (Meal review page), b4jmfh6 (Remote runner and provider clients)
   - Stream: 1
   - Requirements: [10.13](requirements.md#10.13), [12.1](requirements.md#12.1), [12.4](requirements.md#12.4), [12.7](requirements.md#12.7), [12.11](requirements.md#12.11), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3), [13.6](requirements.md#13.6), [13.7](requirements.md#13.7), [13.8](requirements.md#13.8), [13.10](requirements.md#13.10)
-  - [ ] 27.1. Write tests for the remote wiring and the Remote estimation screen <!-- id:b4jmfha -->
+  - [x] 27.1. Write tests for the remote wiring and the Remote estimation screen <!-- id:b4jmfha -->
     - UI tests on the stub build with a `RemoteEstimating` double: an answer placed above the chosen method by a test order shows applied on the review with the tag after each food's name; otherwise the review shows the on-device estimate and the menu holds `Use <model tag>`, which applies it.
     - The estimating state names the tag while it waits; a timeout, a failure and an invalid answer each show the on-device estimate with no error; a valid answer after an allowed refusal opens the review with `Made without measurements`, and any other result leaves the refusal.
     - Opening a recorded meal sends nothing.
@@ -627,7 +627,7 @@ references:
     - Blocked-by: b4jmfgi (Meal review page), b4jmfh6 (Remote runner and provider clients)
     - Stream: 1
     - Requirements: [10.13](requirements.md#10.13), [12.1](requirements.md#12.1), [12.4](requirements.md#12.4), [12.7](requirements.md#12.7), [12.11](requirements.md#12.11), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3), [13.6](requirements.md#13.6), [13.7](requirements.md#13.7), [13.8](requirements.md#13.8), [13.10](requirements.md#13.10)
-  - [ ] 27.2. Implement `Pages/Settings/RemoteEstimation` and the `startRemote` effect <!-- id:b4jmfhb -->
+  - [x] 27.2. Implement `Pages/Settings/RemoteEstimation` and the `startRemote` effect <!-- id:b4jmfhb -->
     - `UserDefaults` keys `remoteEstimation.on`, `.model`, `.timeout` and `.lastRefusal`; the switch, the model and the timeout are read at the shutter tap only. Keys are written with `Credentials.set` when a field is committed.
     - `CapturePage` performs `startRemote` through `RemoteRunner`, applies or holds the answer by `RemoteApplication.decide`, and sends `remoteFinished`.
     - `Use <model tag>` in the review's menu while an answer is held unapplied.
@@ -636,11 +636,11 @@ references:
     - Stream: 1
     - Requirements: [10.13](requirements.md#10.13), [12.1](requirements.md#12.1), [12.4](requirements.md#12.4), [12.7](requirements.md#12.7), [12.11](requirements.md#12.11), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3), [13.6](requirements.md#13.6), [13.7](requirements.md#13.7), [13.8](requirements.md#13.8), [13.10](requirements.md#13.10)
 
-- [ ] 28. Model host <!-- id:b4jmfhc -->
+- [x] 28. Model host <!-- id:b4jmfhc -->
   - Blocked-by: b4jmfgr (Capture settings and developer switches), b4jmfh6 (Remote runner and provider clients)
   - Stream: 1
   - Requirements: [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.4](requirements.md#15.4), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6)
-  - [ ] 28.1. Write tests for `HostModels` <!-- id:b4jmfhd -->
+  - [x] 28.1. Write tests for `HostModels` <!-- id:b4jmfhd -->
     - Against a stubbed URL protocol: one `POST http://<address>/v1/shape` per capture, whose multipart parts are only the photos, the depth with its confidence where captured, and the lens parameters.
     - An address that resolves to a public address is refused, the bundled models run and `host.refused` is logged; private (10/8, 172.16/12, 192.168/16), link-local and `.local` addresses are allowed.
     - A late (10 seconds), partial or invalid answer falls back per model: the bundled model runs where the build has one and its source is recorded as `bundled`; with none the capture goes on without that model; `host.failed` is logged with the reason and nothing is shown.
@@ -650,7 +650,7 @@ references:
     - Blocked-by: b4jmfgr (Capture settings and developer switches), b4jmfh6 (Remote runner and provider clients)
     - Stream: 1
     - Requirements: [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.4](requirements.md#15.4), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6)
-  - [ ] 28.2. Implement `RemoteEstimation/HostModels` and the `Model host` rows <!-- id:b4jmfhe -->
+  - [x] 28.2. Implement `RemoteEstimation/HostModels` and the `Model host` rows <!-- id:b4jmfhe -->
     - `HostModels` is a `ModelProvider` that wraps the bundled models; `Estimation` itself makes no request.
     - `modelHost.on` and `modelHost.address` in the Developer slot, read at the shutter tap; the app gives the pipeline `HostModels` while `DeveloperMode.isOn` and the switch are both on.
     - The app's Info.plist sets `NSAllowsLocalNetworking`.
