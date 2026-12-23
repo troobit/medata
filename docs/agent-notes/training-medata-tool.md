@@ -21,7 +21,7 @@ How `Tools/medata` (`specs/training/tasks.md` task 2) is built, and what is not 
 
 ## Other notes
 
-- The corpus and `pull` are in `training-corpus.md`, `replay` and `parity` in `training-replay.md`.
+- The corpus and `pull` are in `training-corpus.md`, `replay` and `parity` in `training-replay.md`, `derive`, `dataset-samples` and `notes report` in `training-derive.md`.
 
 ## `food-list`
 

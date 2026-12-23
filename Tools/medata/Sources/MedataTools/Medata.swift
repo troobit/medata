@@ -8,6 +8,7 @@ public struct Medata: AsyncParsableCommand {
         commandName: "medata", abstract: "Runs Medata's estimator and reads its captures on the Mac.",
         subcommands: [
             PullCommand.self, CorpusCommand.self, ReplayCommand.self, ParityCommand.self, FoodDatabaseCommand.self, FoodListCommand.self, ShapeVolumes.self,
+            DeriveCommand.self, DatasetSamplesCommand.self, NotesCommand.self,
         ]
     )
 

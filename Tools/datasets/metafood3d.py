@@ -5,11 +5,13 @@ at the origin, x right, y down and z away from it.
 
 from dataclasses import dataclass
 from pathlib import Path
+from xml.etree import ElementTree
+from zipfile import ZipFile
 
 import numpy as np
 from PIL import Image
 
-from datasets.datasets import locate
+from datasets.datasets import describe, locate
 from datasets.skips import Skipped
 
 UNIT_CHECK = "unit check"
@@ -66,6 +68,29 @@ def read_objects() -> list[Object]:
         texture = next(locate(f"metafood3d_textures/3D_Mesh/{category}/{name}").iterdir())
         objects.append(Object(f"{category}__{name}", category, mesh, texture))
     return objects
+
+
+def read_weights() -> dict[str, float]:
+    """The grams of each object that has a weight, by its name in lower case: the workbook of
+    `metafood3d_nutrition` and the folders of the meshes differ in case."""
+    main = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+    with ZipFile(locate(describe("metafood3d_nutrition")["files"][0]["path"])) as workbook:
+        strings = ElementTree.fromstring(workbook.read("xl/sharedStrings.xml"))
+        sheet = ElementTree.fromstring(workbook.read("xl/worksheets/sheet1.xml"))
+    texts = ["".join(part.text or "" for part in text.iter(f"{main}t")) for text in strings]
+    weights = {}
+    for row in sheet.iter(f"{main}row"):
+        cells = {}
+        for cell in row:
+            value = cell.findtext(f"{main}v")
+            if value is not None:
+                # Text is kept by its number in the shared strings.
+                text = texts[int(value)] if cell.get("t") == "s" else value
+                cells[cell.get("r").rstrip("0123456789")] = text.strip()
+        # Below the headings, A is the category, B the object and D its weight.
+        if cells.get("D", "").replace(".", "", 1).isdigit():
+            weights[f"{cells['A']}__{cells['B']}".lower()] = float(cells["D"])
+    return weights
 
 
 def read_mesh(file: Path) -> Mesh:
