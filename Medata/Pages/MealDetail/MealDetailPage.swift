@@ -15,6 +15,7 @@ struct MealDetailPage: View {
     @Environment(MealServices.self) private var services: MealServices?
     @Environment(DeveloperMode.self) private var developerMode
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var shown: Shown?
     @State private var editing: GramEditing?
     @State private var failed: FailedCorrection?
@@ -58,7 +59,13 @@ struct MealDetailPage: View {
         }
         .task(id: meal) { await observe() }
         // Grams typed count as entered, whether or not the number pad was closed (10.8).
-        .onDisappear { shown?.editor.close($editing, failed: $failed) }
+        .onDisappear { closeGrams() }
+        // The system can end the app in the background with nothing more said to it (10.1).
+        .onChange(of: scenePhase) { if scenePhase == .background { closeGrams() } }
+    }
+
+    private func closeGrams() {
+        shown?.editor.close($editing, failed: $failed)
     }
 
     private func menu(_ shown: Shown) -> some View {

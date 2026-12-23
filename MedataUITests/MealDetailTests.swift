@@ -175,6 +175,27 @@ final class MealDetailTests: MealTestCase {
         expect(app.buttons["FoodAmount.1"], toMatch: "^.* · 150 g$")
     }
 
+    /// 10.1: the system can end the app from here with nothing more said to it.
+    @MainActor
+    func testGramsTypedAreWrittenWhenTheAppLeavesTheForeground() throws {
+        let app = try launch()
+        capture(in: app)
+        recordAndOpenDetail(in: app)
+        typeGrams("250", row: 1, in: app)
+        XCTAssertTrue(app.buttons["NumberFieldDone"].exists, "the editor is still open")
+        XCTAssertEqual(try database().rows(in: "meal_correction"), 0)
+
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        let deadline = Date(timeIntervalSinceNow: 5)
+        while try database().rows(in: "meal_correction") == 0, Date() < deadline { usleep(200_000) }
+        XCTAssertEqual(try database().rows(in: "meal_correction"), 1)
+
+        app.activate()
+        expect(app.buttons["FoodAmount.1"], toMatch: "^.* · 250 g$")
+        XCTAssertEqual(try database().rows(in: "meal_correction"), 1)
+    }
+
     @MainActor
     func testDeleteRemovesTheMealsDirectoryAndReturnsToTheList() throws {
         let app = try launch()
