@@ -78,6 +78,12 @@ def checksum(path: str, verified: dict[str, dict]) -> str:
     return hashlib.sha256(listing.encode()).hexdigest()
 
 
+def dataset_checksum(description: dict) -> str:
+    """One checksum for all the files described: that of the lines `<sha256>  <path>` in their order."""
+    listing = "".join(f"{entry['sha256']}  {entry['path']}\n" for entry in description["files"])
+    return hashlib.sha256(listing.encode()).hexdigest()
+
+
 def verified_file(id: str) -> Path:
     return data_dir() / id / "verified.json"
 

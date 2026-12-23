@@ -25,8 +25,8 @@ Paths in a description are not always under the dataset's identifier: Nutrition5
 
 | Identifier | Note |
 | --- | --- |
-| `foodseg103` | Class names are the second column of `category_id.txt`, trimmed (two begin with a space); the row number is the pixel value. Four images have an EXIF orientation their mask follows (`foodseg103/SOURCE.md`) |
-| `foodrec2022` | Class names are `categories[].name` in the file's order, the same in both `annotations.json`; the category `id` is not the position. The test split has no annotations and is not described |
+| `foodseg103` | Class names are the second column of `category_id.txt`, trimmed (two begin with a space); the row number is the pixel value. Four training images have an EXIF orientation. The mask of `00006505` follows it. Those of `00000273`, `00002585` and `00003969` have the size of the upright photo but were drawn on the stored one and cut off at row 384, so they do not fit it; `foodseg103/SOURCE.md` compared sizes only |
+| `foodrec2022` | Class names are `categories[].name` in the file's order, the same in both `annotations.json`; the category `id` is not the position. 31 training photos have an EXIF orientation, and their polygons are drawn on the pixels as stored. The test split has no annotations and is not described |
 | `nutrition5k` | Ingredient names, trimmed; `deprecated` is the name of several identifiers |
 | `metafood3d` | One `.obj` per object, `3D_Mesh/<category>/<object>/`. An object's name alone is not unique, category and object together are. The class list is the capitalised folder names; the mapping on `research` is keyed by normalised names |
 | `cofid` | Sheet `1.3 Proximates`, column `Food Code`, first record in row 4 |
