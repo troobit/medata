@@ -1,7 +1,7 @@
 #!/bin/bash
-# Runs SwiftLint with .swiftlint.yml over the folders it names: Medata/, MedataWidgets/ and
-# Packages/MedataKit/Sources/ (specs/platform/design.md, Build: Lint). Run by the app's Lint
-# build phase and by `make lint`. Errors fail the build.
+# Runs SwiftLint with .swiftlint.yml over the folders it names: Medata/, MedataWidgets/,
+# Packages/MedataKit/Sources/ and Tools/medata/Sources/ (specs/platform/design.md, Build: Lint).
+# Run by the app's Lint build phase and by `make lint`. Errors fail the build.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."

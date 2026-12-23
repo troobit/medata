@@ -42,6 +42,7 @@ release:
 test:
 	@for t in Config/scripts/tests/*_test.sh; do "$$t" || exit 1; done
 	swift test --package-path Packages/MedataKit
+	swift test --package-path Tools/medata
 	$(XCODEBUILD) -configuration Debug -destination 'platform=iOS Simulator,name=$(SIMULATOR),OS=latest' $(TEST_LIMITS) test \
 		'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$$(inherited) MODEL_STUB'
 
