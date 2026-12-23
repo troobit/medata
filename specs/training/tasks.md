@@ -488,11 +488,11 @@ references:
     - Stream: 3
     - Requirements: [2.8](requirements.md#2.8), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [8.8](requirements.md#8.8), [8.9](requirements.md#8.9), [8.10](requirements.md#8.10)
 
-- [ ] 23. Derive, dataset samples and the notes report <!-- id:t8oa4lq -->
+- [x] 23. Derive, dataset samples and the notes report <!-- id:t8oa4lq -->
   - Blocked-by: t8oa4ke (Shape pairs from Nutrition5k, MetaFood3D and the corpus), t8oa4lh (Replay and parity)
   - Stream: 3
   - Requirements: [7.2](requirements.md#7.2), [15.10](requirements.md#15.10), [15.11](requirements.md#15.11), [16.1](requirements.md#16.1)
-  - [ ] 23.1. Write tests for `derive`, `dataset-samples` and `notes report` <!-- id:t8oa4lr -->
+  - [x] 23.1. Write tests for `derive`, `dataset-samples` and `notes report` <!-- id:t8oa4lr -->
     - A relabel, a kept remote answer and a weighed record each give regions with the source `user`, the remote model's identifier or `weighed`; where two apply `user` wins, then `weighed`; `mask.png` holds the food-list channel of each labelled region and 255 elsewhere (15.10). A food outside the food list gives no region and no calibration line (Q60).
     - A partial weighed record gives `calibration-samples.jsonl` lines for the weighed foods only; each line holds capture, use, source, food, grams, capture path and the volume under every key the log entry recorded.
     - A refused capture recorded from a remote answer gives labels carrying the refusal's reason.
@@ -503,7 +503,7 @@ references:
     - Blocked-by: t8oa4ke (Shape pairs from Nutrition5k, MetaFood3D and the corpus), t8oa4lh (Replay and parity)
     - Stream: 3
     - Requirements: [7.2](requirements.md#7.2), [15.10](requirements.md#15.10), [15.11](requirements.md#15.11), [16.1](requirements.md#16.1)
-  - [ ] 23.2. Implement `medata derive`, `medata dataset-samples` and `medata notes report` <!-- id:t8oa4ls -->
+  - [x] 23.2. Implement `medata derive`, `medata dataset-samples` and `medata notes report` <!-- id:t8oa4ls -->
     - `derive --out <dir>` writes `labels/<attempt>/`, `calibration-samples.jsonl` and `shape/<attempt>/` in the design's forms, read by `segmenter/prepare.py --corpus-labels`, `calibration/fit.py` and `shape/prepare.py --corpus-pairs`.
     - `dataset-samples <dataset id> --out <dir>` takes each dish or render from the Python readers of task 7, makes the estimator's input (photo, depth with every reading at the highest confidence, lens parameters, a downward pose) and runs the estimator, so every volume is the phone's own.
     - `notes report [--out <file.md>]`.
@@ -580,13 +580,13 @@ references:
     - Stream: 3
     - Requirements: [16.6](requirements.md#16.6)
 
-- [ ] 27. Calibration fit <!-- id:t8oa4m2 -->
+- [x] 27. Calibration fit <!-- id:t8oa4m2 -->
   - Design risk: the fixed penalty widths may shrink a well-sampled class too much or a thin one too little. The offset report gives the scoring-side mass error with each width halved and doubled; if another width does better, the widths are changed and recorded in the calibration's lineage.
   - Calibration is not cross-fitted (decision Q41).
   - Blocked-by: t8oa4lq (Derive, dataset samples and the notes report)
   - Stream: 2
   - Requirements: [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [7.4](requirements.md#7.4), [7.5](requirements.md#7.5), [7.6](requirements.md#7.6), [7.7](requirements.md#7.7), [7.12](requirements.md#7.12), [7.13](requirements.md#7.13), [7.14](requirements.md#7.14)
-  - [ ] 27.1. Write tests for `calibration/fit.py` <!-- id:t8oa4m3 -->
+  - [x] 27.1. Write tests for `calibration/fit.py` <!-- id:t8oa4m3 -->
     - Synthetic samples with known method, class and class-and-method effects are recovered within their standard errors (7.3); a class with two samples is pulled toward its method's effect and marked `uncalibrated` with its fitted value kept (7.5).
     - Status is `calibrated` at a standard error of the logarithm of 0.15 and `uncalibrated` above it (7.5).
     - A total-mass sample moves its classes' factors (7.4); a dataset line has no method or class-and-method term in its row of the system and carries a dataset-and-method effect (7.14); a method with no line has no factors and no blend has one (7.1).
@@ -598,7 +598,7 @@ references:
     - Blocked-by: t8oa4lq (Derive, dataset samples and the notes report)
     - Stream: 2
     - Requirements: [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [7.4](requirements.md#7.4), [7.5](requirements.md#7.5), [7.6](requirements.md#7.6), [7.7](requirements.md#7.7), [7.12](requirements.md#7.12), [7.13](requirements.md#7.13), [7.14](requirements.md#7.14)
-  - [ ] 27.2. Implement `Tools/calibration/fit.py` <!-- id:t8oa4m4 -->
+  - [x] 27.2. Implement `Tools/calibration/fit.py` <!-- id:t8oa4m4 -->
     - `--samples <file>… --densities Tools/food_db/sources/densities.csv --out <calibration.json>`, NumPy, 64-bit, no random numbers; lines sorted by source and identity.
     - Penalised least squares with σ² = 0.09 and widths 0.5 (method), 0.5 (class), 0.25 (class and method), 1 (dataset and method); totals linearised about the current effects and solved 20 times from zero; standard error √(lᵀ H⁻¹ l).
     - The corpus-only fit for device verification; the offset fit `M = f × ρ × (V + o)` by 20 Gauss-Newton steps with `o` penalised at 20 cm³, reported only.

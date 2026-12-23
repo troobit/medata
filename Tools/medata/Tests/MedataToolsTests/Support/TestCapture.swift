@@ -21,7 +21,7 @@ enum TestCapture {
         return FoodDatabase(edition: "edition-7", foodListVersion: FoodList.version, sources: [], calibration: nil, licence: [], foods: foods)
     }
 
-    static func photo() throws -> Data {
+    static func photo(_ size: PixelSize = size) throws -> Data {
         let context = try #require(CGContext(
             data: nil, width: size.width, height: size.height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
             bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue

@@ -366,15 +366,15 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 
 | Output | Form | Source |
 | --- | --- | --- |
-| `labels/<attempt>/photo.<ext>` | The top-down photo's bytes from the bundle | |
-| `labels/<attempt>/mask.png` | 8-bit, one channel, the photo's size: the food-list channel of each labelled region, 255 elsewhere | Regions are the bundle's detected foods. One whose food is not in the food list is not labelled (Q60) |
-| `labels/<attempt>/label.json` | Capture, use, food-list version, the refusal's reason where the phone refused, and for each region its class and source: `capture`, `use`, `food_list_version`, `refusal_reason`, `regions` [{`class`, `source`}] | `user` where the user chose the food; the remote model's identifier where a kept answer named it; `weighed` where the weighed record lists it. Where two apply, `user` wins, then `weighed` |
-| `shape/<attempt>/photo.<ext>` | The top-down photo's bytes from the bundle | Captures with usable depth |
-| `shape/<attempt>/shape.tensors` | A tensor file: `depth`, `food`, `plane` and `lens` as in a [shape target](#shape-target), and `confidence`, `uint8`, the sensor's 0 to 2 for each distance | The sensor's depth; the food mask and resting plane of the capture |
+| `labels/<attempt>/photo.png` | The top-down photo's pixels as the phone's models are given them: sRGB, in the sensor's orientation (Q75) | |
+| `labels/<attempt>/mask.png` | 8-bit, one channel, the photo's size: the food-list channel of each labelled region, 255 elsewhere | Regions are the bundle's detected foods; after a refusal, the areas inside the outlines of the answer that became the meal, the largest painted first. One whose food is not in the food list (Q60), or that the user removed, is not labelled |
+| `labels/<attempt>/label.json` | Capture, use, food-list version, the refusal's reason where the phone refused, and for each region its class and source: `capture`, `use`, `food_list_version`, `refusal_reason`, `regions` [{`class`, `source`}] | `user` where the user chose the food, `Keep` included; the remote model's identifier where a kept answer named it, applied or not; `weighed` where the weighed record gives the food the meal shows a mass. Where two apply, `user` wins, then `weighed` |
+| `shape/<attempt>/photo.png` | As in `labels/` | Captures with usable depth |
+| `shape/<attempt>/shape.tensors` | A tensor file: `depth`, `food`, `plane` and `lens` as in a [shape target](#shape-target), and `confidence`, `uint8`, the sensor's 0 to 2 for each distance and 0 where there is none | The sensor's depth; the food mask and resting plane of the capture |
 | `shape/<attempt>/shape.json` | `capture`, `use`, `food_list_version` | |
-| `calibration-samples.jsonl` | One line per weighed food of the food list (Q60): capture, use, source `weighed`, food, grams, capture path, and the food's volume under every key the capture's log entry recorded | A partial record gives lines only for the foods it weighs |
+| `calibration-samples.jsonl` | One [line](#calibration-sample) per weighed food of the food list (Q60): capture, use, its side of the calibration split, source `weighed`, food, grams, capture path, and the food's volume before any factor under every key the capture's log entry recorded | A partial record gives lines only for the foods it weighs. Two rows of one food are one line, or none where only one of them was weighed. A food added by hand, or of a refused capture, has no volume |
 
-A capture with a relabel, a kept remote answer or a weighed record and no bundle is tallied `missing bundle`. `prepare.py --exclude-label-source` drops regions by source, setting them to 255, and records the excluded sources in `prepared.json` and so in the lineage.
+A run replaces what an earlier one wrote to the folder. A capture with a relabel, a kept remote answer or a weighed record and no bundle is tallied `missing bundle`; its calibration samples are written all the same, from its log entry. `prepare.py --exclude-label-source` drops regions by source, setting them to 255, and records the excluded sources in `prepared.json` and so in the lineage.
 
 **Food database (7.9–7.11).**
 
@@ -400,7 +400,13 @@ Facts the readers rely on, measured on `research` (`docs/agent-notes/research-br
 - A Nutrition5k plate was photographed again as each food was added, each time as a dish of its own. The dishes in the order of their names, which are times, are of one plate for as long as each holds everything the one before it did.
 - MetaFood3D's `.obj` files are in metres, z up, with the lowest point on the ground. A mesh whose largest extent is outside 10 to 400 mm is skipped as `unit check`. A face more than 20 mm outside all but the outermost 0.1 % of the mesh's surface, along any axis, is a stray speck and is left out; ten scans have some. Depth is rendered from above at 350 mm by the ray-caster onto a flat plane, the mesh in the pose it was scanned in, with the mesh's volume as truth. A scan of food in a bowl holds the bowl. Its videos are not read.
 
-`medata dataset-samples <id> --out <dir>` turns each usable dish or render into the estimator's input (photo, depth with every reading at the highest confidence, lens parameters, a downward pose) and runs the estimator on it, so that every volume used in a fit or an evaluation is the phone's own (7.2). It writes calibration samples in the form `derive` writes them, with the dataset's identifier as source, and tallies its skips.
+`medata dataset-samples <id> --out <dir>` turns each usable dish or render into the estimator's input (photo, depth with every reading at the highest confidence, lens parameters, a downward pose) and runs the estimator on it, so that every volume used in a fit or an evaluation is the phone's own (7.2). It writes `calibration-samples.jsonl` in the form `derive` writes it, with the dataset's identifier as source, and tallies its skips.
+
+- `Tools/datasets/samples.py <id>` reads the dataset and gives each dish on its standard output: a line of JSON with its name, its grams by food-list food (`unknown_food` for what is of none), the lens and the size, then the photo's bytes and the depth image's distances in millimetres. The command runs it and measures one dish at a time.
+- There is a line for each food of the food list on the dish. On a dish of one food, all that the estimator finds is that food, whatever the segmenter calls it. On any other, a food's volume is that of the regions the segmenter gives its name, and a food it does not name has none (Q76).
+- The weight of a MetaFood3D object is the workbook's (`metafood3d_nutrition`).
+- Every dish on a plate with a dish of Nutrition5k's published test split is left out (7.6).
+- The models are the build's, and a build with no segmenter is refused.
 
 `medata outside-check --model <entry>` scores `vlm_food_benchmark` and reports it apart from every corpus figure: the share of weighed foods the segmenter named, and for a remote model the share it named and its error in grams, each with its count (2.8).
 
@@ -410,15 +416,15 @@ Facts the readers rely on, measured on `research` (`docs/agent-notes/research-br
 
 | Step | Rule | Criterion |
 | --- | --- | --- |
-| Samples | Lines from `derive` (corpus captures) and `dataset-samples` (datasets), each with a food, its weighed grams and its volume under every method. Only lines on the fit side of the split are read. A dataset's published test split is never passed in. | 7.2, 7.6 |
+| Samples | Lines from `derive` (corpus captures) and `dataset-samples` (datasets), each with a food, its weighed grams and its volume under every method. Only lines on the fit side of the split are fitted; the scoring side is read for the report alone. A dataset's published test split is never passed in. | 7.2, 7.6 |
 | Split | A corpus capture with a complete weighed record is on the fit side when the first byte of SHA-256(`calibration-split-1:` + attempt identity) is even, otherwise on the scoring side. A partial record is on the fit side. The side is written to the index when the capture is first pulled and never changed, so a record completed later keeps it. The index stores the side (15.3). | 7.6 |
 | Model | For a corpus line, `ln(M ÷ (V × ρ)) = a[method] + b[class] + c[class, method]`. For a dataset line, `= b[class] + d[dataset, method]`. | 7.3, 7.14 |
 | Shrinkage | Least squares with a quadratic penalty on every effect: the effects minimise Σ residual² ÷ σ² + Σ a² ÷ 0.5² + Σ b² ÷ 0.5² + Σ c² ÷ 0.25² + Σ d² ÷ 1². σ² is fixed at 0.09. An effect with few samples stays near zero because the penalty outweighs them. | 7.3 |
-| Totals | A line that gives only the total mass of several classes enters as `ln(M_total) = ln Σ V × ρ × e^(effects)`. The system is linearised about the current effects and solved 20 times from zero. | 7.4 |
-| Factor | `e^(a + b + c)` for each class and method with at least one corpus or dataset line for the method; a method with no line has no factors. | 7.1, 7.3 |
+| Totals | A line that gives only the total mass of several classes (`foods` in place of `food`) enters as `ln(M_total) = ln Σ V × ρ × e^(effects)`. The system is linearised about the current effects and solved 20 times from zero. | 7.4 |
+| Factor | `e^(a + b + c)` for each class and method with at least one corpus or dataset line for the method; a method with no line has no factors. A class with no line of its own has its method's effect. | 7.1, 7.3 |
 | Standard error | Of the factor's logarithm: √(lᵀ H⁻¹ l), where H is the penalised normal matrix and l picks out a + b + c. `calibrated` at 0.15 or less. | 7.1, 7.5 |
 | Device-verified | The same fit on corpus lines alone. Marked when the factor is `calibrated`, the class and method have five or more weighed corpus captures, and `e^(difference ± 1.645 × the corpus-only standard error)` lies within 0.90 to 1.10. | 7.7 |
-| Offset report | A second fit, `M = f × ρ × (V + o)`, by 20 Gauss-Newton steps from the factors above with `o` penalised toward zero at 20 cm³. The report gives the mean absolute mass error of both forms on the scoring side. The offset is not written to the calibration file. | 7.13 |
+| Offset report | A second fit, `M = f × ρ × (V + o)`, by 20 Gauss-Newton steps from the factors above with `o` penalised toward zero at 20 cm³. A dataset's line has no offset, and `V + o` is taken as no less than 1 cm³. The report gives the mean absolute mass error of both forms on the scoring side for each method, and that with each width halved and doubled. The offset is not written to the calibration file. | 7.13 |
 | Density | Each factor row records the density it was fitted with. `food-db build` sets a class's factors to 1, `uncalibrated`, when that differs from the database's, and prints the class. | 7.8 |
 | Repeatable | Lines are sorted by source and identity before the fit; all arithmetic is 64-bit. | 7.12 |
 
@@ -722,11 +728,24 @@ A capture row exists for every attempt that a log entry, a weighed record, a bun
 
 ```json
 { "format": 1, "food_list_version": "…",
-  "lineage": { "code_commit": "…", "datasets": [], "samples_sha256": "…", "split_seed": 0, "estimator_commit": "…" },
+  "lineage": { "code_commit": "…", "datasets": [], "samples_sha256": "…", "split_seed": 1, "estimator_commit": "…" },
   "licence": { },
   "factors": [ { "food": "white_rice", "key": "<method>", "factor": 1.0, "status": "uncalibrated",
-                 "samples": 0, "standard_error": null, "datasets": [], "device_verified": false, "density": 0.0 } ] }
+                 "samples": 0, "standard_error": 0.0, "datasets": [], "device_verified": false, "density": 0.0 } ] }
 ```
+
+- `code_commit` is the commit checked out for the fit and `estimator_commit` the last one that changed `Packages/MedataKit/Sources/Estimation`.
+- `datasets` in `lineage` and the licence record hold every dataset the samples were made with, those read beside another included; in a factor's row, those with a sample of the class. The corpus is in neither.
+- `samples_sha256` is of the fitted samples in their sorted order. `split_seed` is the number in `calibration-split-1`.
+
+<a name="calibration-sample"></a>**Calibration sample.** A line of `calibration-samples.jsonl`, written by `medata derive` and `medata dataset-samples`:
+
+```json
+{ "capture": "<attempt, or the dish's or object's name>", "use": null, "split": "fit|score", "source": "weighed|<dataset id>",
+  "path": "oneView|twoView", "food": "white_rice", "grams": 150, "volumes": { "<method>": 180.5 } }
+```
+
+A line of which only the mass of several foods together is known has `foods`, a list of `{ "food", "volumes" }`, in place of `food` and `volumes`. No command writes one yet.
 
 ## Error Handling
 

@@ -63,7 +63,7 @@ Nutrition5k, the dish's grams for each cm³ (3,337 dishes): median 0.55, quartil
 - `metafood3d.render` casts nine rays a pixel. The middle one is through the pixel's centre and gives the depth, so a flat top comes out flat to the last digit; the mean of the nine gives the colour.
 - A mesh's volume is the sum of the tetrahedra on its faces. Most scans have small holes; for nine in ten the volume is the same to 0.1 % wherever the tetrahedra meet.
 - `nutrition5k.read_dishes` puts a dish on the plate of the one before it when it holds at least as much of everything.
-- The corpus's form is tested with fixtures: `medata derive` does not exist yet.
+- The corpus's form is tested with fixtures here, and with what `medata derive` writes in `DeriveTests`.
 
 ## The 48 dishes judged by eye
 
