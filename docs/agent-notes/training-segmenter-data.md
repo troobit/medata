@@ -1,0 +1,41 @@
+# Training: mappings and the segmenter's prepared set
+
+`Tools/datasets/mapping.py` reads and checks a `mapping.json`; `Tools/segmenter/prepare.py` makes a prepared set. The forms are in `specs/training/design.md` (Data Models).
+
+## Mappings
+
+- `read_mapping(describe(id))["map"]` names a food-list class for every source class. A class left out of the file comes back as `unknown_food`, so a file lists only what has a food-list class.
+- Sauces, spreads, oils and herbs map to `background`, not to `unknown_food`: they are not foods the estimator weighs, and they lie on foods that are.
+- When the food list's version changes, every mapping is refused until its `food_list_version` is set to the new one.
+
+## The prepared set
+
+- `$MEDATA_DATA/prepared/foodseg103_foodrec2022/`: 45,515 train, 711 val, 1,829 held out, 276 MB, about 40 seconds to make. Its images are links relative to the set's folder, so the set and the datasets must stay where they are to each other.
+
+      MEDATA_DATA=… uv run --project Tools Tools/segmenter/prepare.py --sources foodseg103 foodrec2022 \
+          --split-seed 20260715 --out $MEDATA_DATA/prepared/foodseg103_foodrec2022
+
+- `--out` must not exist, and its name is the set's `id`. The same sources and seed give the same `images.jsonl`, so a set can be deleted and made again.
+- Masks are stored upright. A reader turns the photo with `ImageOps.exif_transpose` and leaves the mask alone. 17 of the photos named `.jpg` are PNG files.
+- Overlapping polygons of Food Recognition 2022 are painted largest first, by the area they enclose.
+- The leak rule is a difference hash within 5 bits. It leaves out 25 held-out images; two of them are different photos. It does not see a photo that has been moved, turned or mirrored: `foodrec2022_139482`, held out, is a second shot of the training photo `foodrec2022_139485`, 8 bits away, and one user's water glass is in both splits many times.
+- `val` is not checked for copies: 23 of its 711 images are in `train` too, so the overlap a training log prints for it reads high. It is FoodSeg103 only.
+
+## What the labels hold
+
+- `baked_beans` has no image in either dataset. `brown_rice` (3), `mashed_potato` (4), `beer` (7), `milk` (12) and `cereal` (14) have fewer than 20 held-out images, so no figure of their own (5.1); `banana` has 19.
+- `cereal` has 592 training photos, 50 of them porridge; two of its corn-flakes labels are a slice of cake.
+- 446 training masks are background alone: photos of a sauce, a spread or a drink powder.
+
+## Beside the `research` corpus
+
+`$MEDATA_DATA/merged_foodseg_foodrec2022` is what R16 was trained on. The training images are the same ones. The labels differ in 1,367 images of the set:
+
+- 1,336 FoodSeg103 masks there hold `sauce` and `other ingredients` as `wine`: `research:tools/segmenter/prepare_dataset.py` writes a dropped class as channel 32, which is `wine` in a list of 36 channels. Any `wine` figure of R3 to R19 is mostly a figure for sauce.
+- The masks of 31 turned Food Recognition photos do not fit the upright photo there.
+
+R16 was scored on `heldout_leakfree_v3`, 2,506 images: the FoodSeg103 held-out and `val` images and the Food Recognition validation photos. The held-out set here leaves out the `val` images, and its rule for a copy differs, so the two sets of figures are near each other and not comparable to the last digit.
+
+## Evaluation sets
+
+`Tools/datasets/evaluation/foodseg103_foodrec2022_heldout.json` is the whole `heldout` split. `foodseg103_foodrec2022_reference.json` names 16 of its images, chosen so that every class with a held-out image is in at least one. A set prepared again with other sources or another seed needs new ones: `images_sha256` is of the split's checksums in `images.jsonl` order, one a line.
