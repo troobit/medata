@@ -84,20 +84,25 @@ def read_lineage(run: Path) -> dict:
 
 
 def _dataset(source: dict) -> dict:
-    """A dataset at the version and checksum the prepared set was made from."""
-    description = describe(source["id"])
-    terms = {member: description[member] for member in ("licence", "attribution")}
-    return {member: source[member] for member in ("id", "version", "sha256")} | terms
+    """A source at the version and checksum the prepared set was made from. The corpus has no description."""
+    return {member: source[member] for member in ("id", "version", "sha256")} | _terms(source["id"])
 
 
 def _weights(id: str) -> dict:
     try:
         description = describe(id)
+        version, digest = description["version"], description_sha256(description)
     except Refused:
-        found = file_sha256(locate(id))
-        return {"id": id, "version": "", "sha256": found, "licence": NOT_RECORDED, "attribution": ""}
-    members = {member: description[member] for member in ("id", "version", "licence", "attribution")}
-    return members | {"sha256": description_sha256(description)}
+        version, digest = "", file_sha256(locate(id))
+    return {"id": id, "version": version, "sha256": digest} | _terms(id)
+
+
+def _terms(id: str) -> dict:
+    try:
+        description = describe(id)
+    except Refused:
+        return {"licence": NOT_RECORDED, "attribution": ""}
+    return {member: description[member] for member in ("licence", "attribution")}
 
 
 def description_sha256(description: dict) -> str:

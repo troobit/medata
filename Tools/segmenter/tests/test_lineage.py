@@ -116,6 +116,12 @@ def test_weights_with_no_description_are_recorded_as_not_recorded(run, tmp_path)
     assert built["licence"]["strictest"] == ["not recorded"]
 
 
+def test_a_source_with_no_description_is_recorded_as_not_recorded(run):
+    corpus = {"id": "corpus", "version": "", "sha256": "dd"}
+    built = build(run, prepared=PREPARED | {"sources": [corpus]})
+    assert built["datasets"] == [corpus | {"licence": "not recorded", "attribution": ""}]
+
+
 def test_the_licence_record_holds_the_datasets_and_the_weights(run):
     licence = build(run)["licence"]
     assert [source["name"] for source in licence["sources"]] == ["Plates", "Bowls", "Net"]
