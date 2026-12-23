@@ -1,0 +1,34 @@
+food,density,grams,millilitres,dataset,record
+white_rice,0.73,,,fao_infoods_density,"Rice, white, boiled"
+brown_rice,0.76,,,research_branch,estimate of bulk density
+pasta,0.58,,,fao_infoods_density,
+white_bread,0.38,,,research_branch,weighed
+wholemeal_bread,0.4,,,research_branch,weighed
+boiled_potato,0.59,,,fao_infoods_density,"Potato, english, boiled"
+mashed_potato,0.9,,,research_branch,estimate of material density
+chips,0.5,,,dehais_2017,Table II
+chicken,0.9,,,research_branch,estimate of material density
+beef,0.93,,,research_branch,estimate of material density
+pork,0.89,,,research_branch,estimate of material density
+white_fish,0.87,,,research_branch,estimate of material density
+egg,1.03,,,research_branch,estimate of material density
+cheese,1.1,,,research_branch,estimate of material density
+salad_leaves,0.15,,,research_branch,weighed
+broccoli,0.55,,,research_branch,estimate of bulk density
+carrot,0.73,,,fao_infoods_density,
+peas,0.75,,,fao_infoods_density,
+baked_beans,1.05,,,research_branch,weighed
+lentils,0.85,,,fao_infoods_density,"Lentils, green, small, boiled"
+apple,0.55,,,research_branch,estimate of material density
+banana,0.87,,,research_branch,estimate of material density
+tomato,0.65,,,research_branch,estimate of material density
+mixed_vegetables,0.65,,,research_branch,weighed
+cereal,1.03,,,research_branch,estimate of material density
+water,1.0,,,cofid,
+coffee,1.0,,,cofid,
+tea,1.0,,,cofid,
+milk,1.03,,,cofid,12-313
+fruit_juice,1.04,,,cofid,
+soup,1.02,,,cofid,
+beer,1.01,,,cofid,
+wine,0.99,,,cofid,

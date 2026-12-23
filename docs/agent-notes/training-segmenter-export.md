@@ -1,0 +1,30 @@
+# Training: exporting the segmenter and bundling models
+
+`Tools/segmenter/export.py`, `Tools/bundle.py` and `Config/print-bundled.sh`. The rules are in `specs/training/design.md` (Export, Bundling); what the app reads of the package is in `specs/estimation/design.md` (Segmenter).
+
+## Export
+
+- `uv run --project Tools Tools/segmenter/export.py --run <run dir> --reference-set <id>`: about 15 seconds at 641 with 16 images. Exit 1 when a check fails; the report and the package are both there then.
+- PyTorch 2.16 has no `torch.jit.trace`. The path is `torch.export.export(...)`, then `.run_decompositions({})`, which coremltools asks for because it takes only the `ATEN` dialect, then `ct.convert`.
+- **16-bit input.** For an exported program coremltools takes the input's type from the program, so a 32-bit example gives a 32-bit input whatever the deployment target. The program is exported with a 16-bit example and the network widens it (`image.float()`), which the 16-bit pass removes. `inputs=` also changes the type, but its documentation says it is not supported for an exported program. The output follows `compute_precision`.
+- `compute_precision=FLOAT16` is what makes the weights 16-bit: 22.0 MB for the 11.0 million parameters of DeepLabV3 MobileNetV3-Large.
+- The input is named `image` and the output `upsample_bilinear2d_1`; the app takes the only one of each, whatever its name.
+- iOS 26 is the newest deployment target coremltools 9.0 has.
+- The class count comes from the checkpoint's `channels`, so a network of another count is exported and then fails its check with every figure reported.
+- `read_lineage` refuses a checkpoint that is not the one its lineage names, before `<run>/export` is touched. After that the folder is emptied first, so an export that breaks off leaves no earlier report beside a new package.
+- `letterbox` gives bit for bit what the app's `Letterbox` gives from the same pixels (checked on PNGs). From a JPEG the two differ by up to 0.18 after normalisation, because Pillow and Core Graphics decode it differently. `segmenter/prepared.py`'s loader is not the same thing: it averages when it makes a photo smaller.
+- **An untrained head cannot pass.** Its scores are nearly tied: 97.8 % of pixels agreed with a largest score difference of 0.004, and every pixel that differed had its two highest scores within 0.0035 of each other. After 120 steps on the head alone: 99.55 % and 0.18.
+- coremltools leaves `executorch_debug_handle_mapping.json` in the package. Xcode does not carry it into `Segmenter.mlmodelc`.
+
+To run a package through the app's own code on the Mac, `BundledModels(segmenter:…)`, `Letterbox`, `PhotoDecoder` and `CoreMLSegmenter` are all public in `Estimation`; `MLModel.compileModel(at:)` compiles the `.mlpackage` first.
+
+## Bundling
+
+- `bundle.py` copies a package or a food database as it is. It rewrites one only to add the `licence not recorded` record; the weights, and so their checksum, stay the same.
+- A food database's `licence` is a list of records; `strictest` in `bundled.json` is taken over all of them.
+- The food database already in `Medata/Resources` can be named as the file, which records it in `bundled.json`.
+
+## The build's printed lines
+
+- `Config/print-bundled.sh` is the `Print bundled` build phase, after `Check models`. With no `Config/bundled.json`, or an empty one, it prints nothing.
+- Every `make` build passes `-quiet`, which hides a phase's output unless the phase printed a warning. So the `bundled …` lines show in the terminal only when a file does not match; otherwise they are in Xcode's build log and in the output of `xcodebuild` without `-quiet`. A `note:` prefix does not change that.

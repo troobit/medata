@@ -1,0 +1,26 @@
+food,unit,plural,grams_per_unit,step,dataset,record
+white_rice,spoon,spoons,50,1,bda_portion_sizes,Rice (boiled)
+brown_rice,spoon,spoons,50,1,bda_portion_sizes,Rice (boiled)
+pasta,spoon,spoons,50,1,bda_portion_sizes,Pasta (boiled)
+white_bread,slice,slices,36,0.5,bda_portion_sizes,Bread
+wholemeal_bread,slice,slices,36,0.5,bda_portion_sizes,Bread
+boiled_potato,potato,potatoes,58,0.5,bda_portion_sizes,Potatoes (boiled with skin)
+mashed_potato,scoop,scoops,60,1,food_portion_sizes,
+chips,handful,handfuls,55,1,food_portion_sizes,
+chicken,palm-sized piece,palm-sized pieces,90,0.5,bda_portion_sizes,Cooked meat
+beef,palm-sized piece,palm-sized pieces,90,0.5,bda_portion_sizes,Cooked meat
+pork,palm-sized piece,palm-sized pieces,90,0.5,bda_portion_sizes,Cooked meat
+white_fish,palm-sized piece,palm-sized pieces,90,0.5,bda_portion_sizes,
+egg,egg,eggs,50,0.5,bda_portion_sizes,
+cheese,matchbox piece,matchbox pieces,30,0.5,bda_portion_sizes,Cheese (hard)
+salad_leaves,handful,handfuls,20,1,food_portion_sizes,
+broccoli,heaped tablespoon,heaped tablespoons,27,1,bda_portion_sizes,
+carrot,heaped tablespoon,heaped tablespoons,27,1,bda_portion_sizes,Peas / carrots / sweetcorn / mixed vegetables
+peas,heaped tablespoon,heaped tablespoons,27,1,bda_portion_sizes,Peas / carrots / sweetcorn / mixed vegetables
+baked_beans,tablespoon,tablespoons,37,1,bda_portion_sizes,Baked beans
+lentils,tablespoon,tablespoons,37,1,food_portion_sizes,
+apple,apple,apples,80,0.5,bda_portion_sizes,Apple / pear / orange / banana
+banana,banana,bananas,80,0.5,bda_portion_sizes,Apple / pear / orange / banana
+tomato,tomato,tomatoes,80,0.5,bda_portion_sizes,
+mixed_vegetables,heaped tablespoon,heaped tablespoons,27,1,bda_portion_sizes,Peas / carrots / sweetcorn / mixed vegetables
+cereal,spoon,spoons,50,1,food_portion_sizes,

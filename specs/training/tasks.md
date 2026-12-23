@@ -39,23 +39,23 @@ references:
   - [x] 2.1. Write tests for the package, `food-list` and `shape-volumes` <!-- id:t8oa4k0 -->
     - `swift test --package-path Tools/medata`, Swift Testing; `make test` runs it.
     - `food-list --out` writes the version and the ordered channel names from `Estimation`'s `FoodList`; a package test fails when the committed `Tools/food_list.json` differs from it.
-    - `shape-volumes --predictions <dir> --targets <dir>`: for a fixture depth image of a box on a plane, with the target's food mask and resting plane, the volume equals `HeightGrid`'s for the same input; a prediction with no target is tallied and skipped.
+    - `shape-volumes --predictions <dir> --targets <dir>`: for a fixture depth image of a box on a plane, with the target's food mask, the volume equals `HeightGrid`'s for the same image and the plane it shows round the food; a prediction with no target is tallied and skipped.
     - Every command accepts `--corpus <dir>` and `--out <file>`, and the JSON written holds the same content as the printed table and skip tally.
     - Stream: 3
     - Requirements: [4.3](requirements.md#4.3), [16.3](requirements.md#16.3), [16.4](requirements.md#16.4)
   - [x] 2.2. Implement `Tools/medata`, `medata food-list` and `medata shape-volumes` <!-- id:t8oa4k1 -->
     - Swift package: library `MedataTools`, executable `medata`, depending on `MedataKit`. One shared piece prints a table and its skip tally and writes the same as JSON; `--corpus` defaults to `$MEDATA_CORPUS`, then `~/repos/medata-corpus`.
-    - `shape-volumes` reads depth images and targets in the tensor-file format of the design's Data Models and measures each with `HeightGrid.build` and `HeightGrid.volumes`. No Python code integrates a volume (decision Q46).
+    - `shape-volumes` reads depth images and targets in the tensor-file format of the design's Data Models and measures each with `RestingSurface`, `HeightGrid.build` and `HeightGrid.volumes` (decision Q51). No Python code integrates a volume (decision Q46).
     - Commit `Tools/food_list.json` as written by the command.
     - Blocked-by: t8oa4k0 (Write tests for the package, `food-list` and `shape-volumes`)
     - Stream: 3
     - Requirements: [4.3](requirements.md#4.3), [16.3](requirements.md#16.3), [16.4](requirements.md#16.4)
 
-- [ ] 3. Food database build <!-- id:t8oa4k2 -->
+- [x] 3. Food database build <!-- id:t8oa4k2 -->
   - Blocked-by: t8oa4jw (Tools environment, dataset descriptions and licence records), t8oa4jz (The `medata` package with `food-list` and `shape-volumes`)
   - Stream: 3
   - Requirements: [2.6](requirements.md#2.6), [7.8](requirements.md#7.8), [7.9](requirements.md#7.9), [7.10](requirements.md#7.10), [7.11](requirements.md#7.11)
-  - [ ] 3.1. Write tests for `medata food-db build` <!-- id:t8oa4k3 -->
+  - [x] 3.1. Write tests for `medata food-db build` <!-- id:t8oa4k3 -->
     - Two builds from the same inputs are byte-identical with one edition; a changed value changes the edition; the edition is the first 12 hexadecimal digits of the SHA-256 of the file with `edition` empty (7.10, 7.9).
     - A food list that differs from `FoodList` fails; a calibration whose `lineage` lacks a member of the calibration format fails (7.11).
     - With a calibration: its lineage is recorded, its licence record is merged into the database's (2.6), and a class whose recorded density differs from the database's has every factor set to 1, `uncalibrated`, and is printed (7.8).
@@ -64,7 +64,7 @@ references:
     - Blocked-by: t8oa4jw (Tools environment, dataset descriptions and licence records), t8oa4jz (The `medata` package with `food-list` and `shape-volumes`)
     - Stream: 3
     - Requirements: [2.6](requirements.md#2.6), [7.8](requirements.md#7.8), [7.9](requirements.md#7.9), [7.10](requirements.md#7.10), [7.11](requirements.md#7.11)
-  - [ ] 3.2. Implement `medata food-db build` and the source tables <!-- id:t8oa4k4 -->
+  - [x] 3.2. Implement `medata food-db build` and the source tables <!-- id:t8oa4k4 -->
     - `--sources Tools/food_db/sources [--calibration <file>] --out <file>`. Output encoded by `Estimation`'s `FoodDatabase`, with `edition`, `food_list_version`, `sources`, `calibration` and `licence`; sorted keys, foods in food-list order, other lists sorted by identifier, shortest round-trip numbers, UTF-8, line feeds, a final newline, and no time, path, host name or tool version.
     - `Tools/food_db/sources/composition.csv` is `specs/estimation/composition.csv`, moved with `git mv`, its records as they are; the links to it in the estimation and training designs follow it. `densities.csv` and `servings.csv` are filled for the 25 solids and 8 liquids of the food list from the bundled `FoodDatabase.json`, each row naming its food, value, source dataset and source record. `research:tools/food_db/generate.py` is not carried.
     - The licence record comes from the descriptions the rows name, read from `Tools/datasets/`.
@@ -77,7 +77,7 @@ references:
   - Blocked-by: t8oa4jw (Tools environment, dataset descriptions and licence records), t8oa4jz (The `medata` package with `food-list` and `shape-volumes`)
   - Stream: 2
   - Requirements: [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [5.2](requirements.md#5.2), [15.10](requirements.md#15.10)
-  - [ ] 4.1. Write tests for the mappings and `segmenter/prepare.py` <!-- id:t8oa4k6 -->
+  - [x] 4.1. Write tests for the mappings and `segmenter/prepare.py` <!-- id:t8oa4k6 -->
     - Carried from `research:tools/segmenter/tests/`: `test_prepare_dataset.py`, `test_rasterise_myfoodrepo.py`, `test_class_mapping.py`, `test_class_mapping_foodrec2022.py`, changed to the one command and the description checks.
     - A source class absent from the map becomes `unknown food` (2.3); a mapping whose source-class checksum differs from the dataset's, or whose food-list version differs from `Tools/food_list.json`, is refused; a source with no description or another class list is refused (2.1, 2.2).
     - `images.jsonl` holds one line per image with split, file, source, SHA-256 and a 64-bit difference hash; `prepared.json` holds every member the design lists.
@@ -99,7 +99,7 @@ references:
   - Blocked-by: t8oa4k5 (Mappings and segmenter preparation)
   - Stream: 2
   - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5)
-  - [ ] 5.1. Write tests for `lineage.py` and `segmenter/export.py` <!-- id:t8oa4k9 -->
+  - [x] 5.1. Write tests for `lineage.py` and `segmenter/export.py` <!-- id:t8oa4k9 -->
     - Carried from `research:tools/segmenter/tests/`: `test_lineage.py` and `test_export_gates.py`; tests of the TFLite export and of options that skip a check are left out. Tests that need PyTorch skip without it.
     - The lineage holds every member of 3.1 in the design's form; `model_version` is the first 12 hexadecimal digits of the checkpoint file's SHA-256 (3.2).
     - Export: the size of the weight file is reported and no size fails (4.2); a channel count that differs from `Tools/food_list.json` fails (4.3); agreement passes above 99 % of pixels with a largest score difference below 0.5 and fails at each boundary (4.4); a failing export still writes `export.json` with `passed` false and its failures (4.5); the package's metadata carries `medata.modelVersion`, `medata.foodListVersion` and `medata.licenceRecord` (4.1).
@@ -108,8 +108,9 @@ references:
     - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5)
   - [ ] 5.2. Carry `lineage.py` and `export.py` <!-- id:t8oa4ka -->
     - `Tools/segmenter/lineage.py` from `research:tools/segmenter/lineage.py`: one `lineage.json` per run directory, every dataset and the starting weights with licence and attribution, and the licence record from `licence.py`.
-    - `Tools/segmenter/export.py` from `research:tools/segmenter/export.py`: Core ML only, 16-bit weights, traced at the lineage's input side; no option skips a check; `--run <dir> --reference-set <id>` writes `<run>/export/Segmenter.mlpackage` and `<run>/export/export.json`, the report last in every case with the weight file's checksum.
+    - `Tools/segmenter/export.py` from `research:tools/segmenter/export.py`: Core ML only, 16-bit weights, input and output, converted through `torch.export` at the lineage's input side; no option skips a check; `--run <dir> --reference-set <id>` writes `<run>/export/Segmenter.mlpackage` and `<run>/export/export.json`, the report last in every case with the weight file's checksum.
     - `Tools/datasets/evaluation/<id>.json` with `"role": "reference"`: 16 held-out images of the prepared set, named by checksum.
+    - Left: the export of the first trained segmenter, which waits for its training run and the reference set.
     - Blocked-by: t8oa4k9 (Write tests for `lineage.py` and `segmenter/export.py`)
     - Stream: 2
     - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5)
@@ -118,7 +119,7 @@ references:
   - Blocked-by: t8oa4k2 (Food database build), t8oa4k8 (Segmenter lineage and export)
   - Stream: 2
   - Requirements: [2.6](requirements.md#2.6), [2.7](requirements.md#2.7), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7)
-  - [ ] 6.1. Write tests for `bundle.py` and `print-bundled.sh` <!-- id:t8oa4kc -->
+  - [x] 6.1. Write tests for `bundle.py` and `print-bundled.sh` <!-- id:t8oa4kc -->
     - `bundle.py segmenter <run>` refuses with no `export.json`, with `passed` false, and when the report's weight checksum differs from the model's (4.6).
     - A model or food database with no licence record is bundled, `<kind> <version>: licence not recorded` is printed, and the copy holds `{"sources": [], "strictest": [], "note": "licence not recorded"}` (2.7).
     - `Config/bundled.json` holds kind, version or edition, checksum and strictest licence for each kind bundled, and keeps the entries of kinds not named in the call.
@@ -131,6 +132,7 @@ references:
     - It reads no comparison and no licence value decides anything (6.3, decision Q14).
     - `print-bundled.sh` is a build phase of the app target.
     - Bundle the exported segmenter of task 5 and the food database of task 3, so the app's About reads their `LicenceRecord` (2.6).
+    - Left: that bundling, which waits for the export of 5.2 and the food database of task 3.
     - Blocked-by: t8oa4kc (Write tests for `bundle.py` and `print-bundled.sh`)
     - Stream: 2
     - Requirements: [2.6](requirements.md#2.6), [2.7](requirements.md#2.7), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7)
@@ -154,7 +156,7 @@ references:
     - `shape/prepare.py --kind reconstruction|completion --sources <id>… [--corpus-pairs <dir>] --split-seed N --out <dir>`: each pair is the top-down photo, for `completion` the coarse depth, and the target (measured depth image, its mask of readings, the food mask, the resting plane), targets in the tensor-file format.
     - `--corpus-pairs` reads `shape/<attempt>/` as `medata derive` writes it (task 23), honouring each capture's use.
     - A reference set description under `Tools/datasets/evaluation/` for the shape exports of task 8.
-    - The design names no source for a Nutrition5k dish's food mask (the dataset publishes none); MetaFood3D's comes from the render and a corpus pair's from its capture. Nutrition5k pairs wait on that answer and nothing else does.
+    - Nutrition5k publishes no food mask: every pixel more than 3 mm above the plane fitted to the plate is food. MetaFood3D's mask comes from the render and a corpus pair's from its capture.
     - Blocked-by: t8oa4kf (Write tests for the two dataset readers and `shape/prepare.py`)
     - Stream: 2
     - Requirements: [2.8](requirements.md#2.8), [16.1](requirements.md#16.1), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
@@ -166,7 +168,7 @@ references:
   - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3), [16.13](requirements.md#16.13)
   - [ ] 8.1. Write tests for `shape/export.py` <!-- id:t8oa4ki -->
     - The package has the contract's inputs and outputs: `image` and, where the network takes it, `focal`; `depth` in metres; for `reconstruction`, `reliability`; for `completion`, the `prompt` input of the estimation design.
-    - The export fails when `medata shape-volumes` gives a reference image's food volume more than 2 % apart between checkpoint and package, passes at 2 %, and writes its report either way (16.3).
+    - The export passes when the `agreement` table of `medata shape-volumes --checkpoint` says `yes` for every reference image, fails when it says `no` for one or has no row for it, and writes its report either way (16.3).
     - `--published` stamps `medata.modelVersion` (the first 12 digits of the weights file's SHA-256) and `medata.licenceRecord`; a `reconstruction` package also carries `medata.scaleThreshold`; a `completion` package carries none (16.2, 16.13).
     - The Depth Pro wrapper gives `reliability` = 1 − |f_model − f_phone| ÷ f_phone, floored at 0, for a focal input equal to, 20 % under and more than 100 % over the model's estimate.
     - The report holds the size of the exported weights (16.2).

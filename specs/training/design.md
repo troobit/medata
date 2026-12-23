@@ -114,7 +114,7 @@ Not carried: `spike_*.py`, `spike_masks/`, `queue/`, `run_queue.sh`, `adapter_pr
 | Each bundled model's version, food-list version and licence record, read from its metadata keys (below) | 4.1, 2.6 |
 | A database request giving, per meal: identity, time, capture path, the on-device carbohydrate total as estimated, and each model's source | 14.1 |
 | Read access to a meal's corrections (which food was changed to which, and the author) and its kept remote answer | 15.10 |
-| `Estimate.total(by:)`, the carbohydrate total one method's recorded volumes give; for each method worked out, whether it could be chosen; the classes the food finder merged away, from a replay; `HeightGrid` callable on a depth image, a plane and a mask; `MealDraft.apply(answer:way:by:)`; `AttemptObserver`, to which `AttemptRecorder` conforms; a `ProviderClient` made with its key | 14.1, 14.3, 8.12, 16.3, 16.4, 8.6 |
+| `Estimate.total(by:)`, the carbohydrate total one method's recorded volumes give; for each method worked out, whether it could be chosen; the classes the food finder merged away, from a replay; `HeightGrid` callable on a depth image, a plane and a mask; `RestingSurface.find`, its `plane(through:)` and `StandardVolume.scaledFactor` callable on depth images; `MealDraft.apply(answer:way:by:)`; `AttemptObserver`, to which `AttemptRecorder` conforms; a `ProviderClient` made with its key | 14.1, 14.3, 8.12, 16.3, 16.4, 8.6 |
 | From the capture flow, after the result is on screen: one call `AttemptRecorder.record(_:remote:)`, where `remote` gives the model tag and identifier, outcome, latency, cost where reported, and whether the answer supplied the estimate | 11.5, 12.3 |
 | Meal review, meal detail and the refusal overlay apply `.noteScreen(_:context:)` with the attempt identity or refusal reason and the estimate as displayed, and their menus present `WeighedMass/` | 10.8, 13.1 |
 | The request builder and provider clients of `RemoteEstimation` take the key as an argument and build the request from an attempt record | 8.6, 8.9 |
@@ -142,7 +142,7 @@ Replay is exact because the bundle holds each model's output: with the models a 
 | `require(id, classes)` | Refuses when there is no description, when `verified.json` is missing or its checksums differ from the description's, or when a file's size or modification time differs from `verified.json`. Refuses when the description's class list differs from `classes`. | 2.1, 2.2 |
 
 - **Descriptions.** `Tools/datasets/<id>/dataset.json` with `classes.txt` beside it ([Data Models](#dataset-description)). Starting weights are described the same way under `Tools/datasets/weights/<id>.json`.
-- **Described datasets.** `foodseg103`, `foodrec2022`, `nutrition5k`, `metafood3d`, `food101`, `food201`, `vlm_food_benchmark`, `cofid`, `afcd`, `usda_fdc`, `openfoodfacts`, `usda_hg72`. A dataset whose files cannot be downloaded keeps its description and reads as `absent`.
+- **Described datasets.** `foodseg103`, `foodrec2022`, `nutrition5k`, `metafood3d`, `food101`, `food201`, `vlm_food_benchmark`, `cofid`, `afcd`, `usda_fdc`, `openfoodfacts`, `usda_hg72`, and what the food database's densities and servings are from: `fao_infoods_density`, `dehais_2017`, `research_branch`, `bda_portion_sizes`, `food_portion_sizes`. A dataset whose files cannot be downloaded keeps its description and reads as `absent`.
 - **Mappings (2.3).** `Tools/datasets/<id>/mapping.json` maps each source class to a food-list name. A source class absent from the map goes to `unknown food`. A tool refuses a mapping whose source-class checksum differs from the dataset's or whose food-list version differs from `Tools/food_list.json`.
 - **Food list.** `medata food-list --out Tools/food_list.json` writes the version and channel order from `Estimation`. A package test fails when the committed file differs.
 - **Licence order (2.4).** `Tools/datasets/licence_order.json` is a list of ranks, each a list of names: `[["Public domain", "CC0 1.0"], ["Apache 2.0"], ["OGL v3"], ["CC BY 4.0"], ["CC BY-NC 4.0"]]`. A name not in it ranks above all of them and is recorded as written. Starting weights with no description are used and recorded with the licence `not recorded`, which also ranks above all.
@@ -181,11 +181,11 @@ All run with `uv run --project Tools`. A run directory is `$MEDATA_DATA/runs/<na
 
 | Check | Mechanism | Criterion |
 | --- | --- | --- |
-| Model file | Core ML `mlpackage`, 16-bit weights, traced at the lineage's input side, stamped with the three metadata keys | 4.1 |
+| Model file | Core ML `mlpackage` with 16-bit weights, input and output, converted through `torch.export` at the lineage's input side and stamped with the three metadata keys | 4.1 |
 | Size | The bytes of the package's weight file, reported; no size fails an export | 4.2 |
 | Classes | The model's output channels against `Tools/food_list.json`; fails on any difference in count | 4.3 |
 | Agreement | Every image of the reference set is preprocessed once and run through the checkpoint and the exported model. Passes when more than 99 % of all pixels take the same class and the largest absolute difference in class score before normalisation is below 0.5 | 4.4 |
-| Report | `export.json`, written last in every case, pass or fail, with the checksum of the weight file it describes | 4.5 |
+| Report | `export.json`, written last, pass or fail, with the checksum of the weight file it describes. A checkpoint that is not the one its lineage names, or a reference set whose images are not those it was described with, is refused before anything is converted | 4.5 |
 
 The reference set is `Tools/datasets/evaluation/<id>.json` with `"role": "reference"`: 16 held-out images named by checksum.
 
@@ -308,7 +308,7 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 | `parity` | `[<attempt>…]` | [Benchmark by method](#benchmark-by-method) | 8.11 |
 | `dataset-samples` | `<dataset id> --out <dir>` | [Further datasets](#further-datasets) | 7.2, 16.1 |
 | `outside-check` | `[--model <entry>]` | [Further datasets](#further-datasets) | 2.8 |
-| `shape-volumes` | `--predictions <dir> --targets <dir>` | Food volume of each depth image by the estimator's `HeightGrid`, with the food mask and resting plane of the [target](#shape-target) of the same name. The table `volumes` has a row for each food of each image: `image`, `food`, `volume_cm3` and, for the target's own depth, `target_volume_cm3` | 16.3, 16.4 |
+| `shape-volumes` | `--predictions <dir> --targets <dir> [--checkpoint <dir>]` | Food volume of each depth image by the estimator's code, with the food mask of the [target](#shape-target) of the same name and from the plane the image itself shows ([how](#shape-volume)). The table `volumes` has a row for each food of each image: `image`, `food`, `volume_cm3` at the image's own scale, `true_scale_volume_cm3`, and `target_volume_cm3` for the target's depth. `--checkpoint` names the checkpoint's depth images of the same names and adds the table `agreement`, a row for each image: `image`, `volume_cm3` and `checkpoint_volume_cm3`, each the sum over its foods, and `agrees`, `yes` or `no` | 16.3, 16.4 |
 | `scale-threshold` | `--model <run or host name>` | [Shape models](#shape-models) | 16.6 |
 | `order build` | `--previous <file> --out <file>` | [The estimate order](#the-estimate-order) | 16.10–16.15 |
 
@@ -368,11 +368,12 @@ A capture with a relabel, a kept remote answer or a weighed record and no bundle
 
 **Food database (7.9–7.11).**
 
-- **Inputs.** The committed tables in `Tools/food_db/sources/`: `composition.csv`, `densities.csv`, `servings.csv`, each row naming its food, value, source dataset and source record. The dataset descriptions those rows name. Optionally a calibration file.
+- **Inputs.** The committed tables in `Tools/food_db/sources/`: `composition.csv`, `densities.csv`, `servings.csv`, each row naming its food, value, source dataset and source record; a density or a serving whose source names no record leaves that cell empty. The dataset descriptions those rows name. Optionally a calibration file.
 - **Output.** One JSON file: the foods in food-list order, encoded by `Estimation`'s `FoodDatabase` type, with the members `edition`, `food_list_version`, `sources` (each source table's dataset identifier and version), `calibration` (the calibration's lineage, or absent) and `licence`.
 - **Byte-identical (7.10).** Sorted keys, foods in food-list order, every other list sorted by identifier, shortest round-trip number text, UTF-8, line feeds, a final newline. The file holds no time, path, host name or tool version.
 - **Edition (7.9).** The first 12 hexadecimal digits of the SHA-256 of the file as written with `edition` set to the empty string.
-- **Failures (7.11).** Exits non-zero when the foods differ from `FoodList`, or when a calibration is given whose `lineage` lacks any member the calibration format requires.
+- **Failures (7.11).** Exits non-zero when the foods differ from `FoodList`, when a calibration is given whose `lineage` lacks any member the calibration format requires, and when a dataset a row names has no description or a file that differs from it (2.1).
+- **Printed.** Each food with its density, carbohydrate and energy, then one line for each check with its count, zero included: datasets absent (2.8); datasets here whose records nothing looks up; cited records the dataset does not hold; values whose row names no record; foods whose row is not a served form; foods whose factors were set to 1 (7.8).
 
 ### Further datasets
 
@@ -382,7 +383,7 @@ A capture with a relabel, a kept remote answer or a weighed record and no bundle
 | `metafood3d` | Scanned meshes | `Tools/datasets/metafood3d.py` and its renderer, from `research:tools/metafood3d/` | Category to food-list name |
 | `food101`, `food201` | Images and class names | `Tools/segmenter/prepare.py`, as image-level evidence for a class and as the source the starting weights name | Class to food-list name |
 | `vlm_food_benchmark` | Photos and each food's weighed grams | `medata outside-check` | Food to food-list name |
-| `usda_fdc`, `openfoodfacts`, `usda_hg72` | Rows the food database's source tables cite | `medata food-db build` checks each cited record exists | None |
+| `cofid`, `afcd`, `usda_fdc`, `openfoodfacts`, `usda_hg72`, `fao_infoods_density` | Records the food database's source tables cite | `medata food-db build` checks each cited record exists | None |
 
 Facts the readers rely on, measured on `research` (`docs/agent-notes/research-branch-evidence.md`):
 
@@ -417,9 +418,9 @@ The four penalty widths and the offset's are starting values (Q43).
 
 | Rule | Mechanism | Criterion |
 | --- | --- | --- |
-| Source order | `composition.csv` holds, for each food, one row per source that has it, each naming the source record. `food-db build` takes the row of the first source in the order CoFID, AFCD, USDA FoodData Central Foundation Foods, SR Legacy, Open Food Facts; a value that row leaves empty comes from the next source that has it. The table is the one the [estimation spec](../estimation/composition.csv) holds, moved here. | [estimation 5.4](../estimation/requirements.md#5.4) |
-| Carbohydrate convention | Each row states how its source expresses carbohydrate: `monosaccharide` (taken as it is), `by_weight` with starch and sugars given (starch × 1.10 + disaccharides × 1.05 + monosaccharides), or `by_difference` (fibre is subtracted first, then the `by_weight` rule). The conversion applied is written to the value's `conversion`. A row that lacks the parts its rule needs is refused, naming the food. | [estimation 5.4](../estimation/requirements.md#5.4) |
-| As served | Each row names the form of the food the record describes (`boiled`, `raw`, `as sold`). The build prints every food whose chosen row is not a served form. A food no source holds as served has several rows of one source, each with its `grams`; the build mixes them by weight, to one decimal place, and the source names each record and its weight. | [estimation 5.4](../estimation/requirements.md#5.4) |
+| Source order | `composition.csv` holds, for each food, one row per source that has it, each naming the source record. `food-db build` takes the row of the first source in the order CoFID, AFCD, USDA FoodData Central Foundation Foods, SR Legacy, Open Food Facts; a value that row leaves empty comes from the next source that has it. Its values are those the [estimation design](../estimation/design.md#mass-carbohydrate-and-the-food-database) describes. | [estimation 5.4](../estimation/requirements.md#5.4) |
+| Carbohydrate convention | Each row states how its source expresses carbohydrate: `monosaccharide` (taken as it is), `by_weight` with starch and sugars given (starch × 1.10 + disaccharides × 1.05 + monosaccharides), or `by_difference` with fibre and sugars given (what is left after the fibre and the sugars is the starch, then the `by_weight` rule). The parts are the columns `starch_g`, `disaccharides_g` and `monosaccharides_g`, which the table has once a row needs them. The conversion applied is written to the value's `conversion`. A row that lacks the parts its rule needs is refused, naming the food. | [estimation 5.4](../estimation/requirements.md#5.4) |
+| As served | Each row names the form of the food the record describes (`boiled`, `raw`, `as sold`). The build prints every food whose row is not a served form: `dried`, or `raw` for a food other than `salad_leaves`, `apple`, `banana` and `tomato`. A food no source holds as served has several rows of one source, each with its `grams`; the build mixes them by weight, to one decimal place, and the source names each record and its weight. | [estimation 5.4](../estimation/requirements.md#5.4) |
 | Density | `densities.csv` holds either a density with its source, or a measure: grams, the measure's volume in millilitres and the source record. The build divides. | [estimation 5.5](../estimation/requirements.md#5.5) |
 
 ### Benchmark by method
@@ -448,8 +449,8 @@ The split is a function of the attempt identity alone (`CalibrationSplit.side`, 
 | --- | --- | --- |
 | `shape/prepare.py --sources <id>… [--corpus-pairs <dir>] --split-seed N --out <dir>` | Builds pairs: the top-down photo, for `completion` the coarse depth, and the target, which is the measured depth image, its mask of readings, the food mask and the resting plane. A dataset with no mask of its own (Nutrition5k) takes as food every pixel more than 3 mm above the plane fitted to the plate. All images of one dish, one scanned object or one corpus capture go to one split. Writes `images.jsonl` with the hashes the leak check reads. | 16.1, 16.5, 16.13 |
 | `shape/train.py --data <dir> --run <dir> --start <weights id> …` | Fine-tunes the named starting weights. The loss is the absolute error of height above the target's plane over food pixels with a reading, plus, for `reconstruction`, the absolute error of log distance over all pixels with a reading, which is what teaches scale. Lineage, version, resume and repeatability are the segmenter's code (3.1 to 3.6). | 16.1 |
-| `shape/evaluate.py --candidate <run> [--incumbent <run>] --set <id>` | Writes each model's depth images for the held-out set and calls `medata shape-volumes`, which measures them with the estimator's `HeightGrid` against the target's. Reports mean absolute and mean signed percentage error of food volume, overall and per class with 20 or more samples, at the model's own scale and at the true scale. The leak check and the two-model table are the segmenter's. | 16.4, 16.5 |
-| `shape/export.py (--run <dir> \| --published <weights id>) --reference-set <id> [--scale-threshold <report>] [--input-size WxH]` | Writes the Core ML package to the estimation design's contract: inputs `image` and, where the network takes it, `focal`; output `depth` in metres and, for `reconstruction`, `reliability`. Stamps the version, the licence record and, for `reconstruction`, `medata.scaleThreshold`. Reports the weights' size. Fails unless `medata shape-volumes` gives every reference image's food volume within 2 % between checkpoint and package. `--published` exports starting weights as they are, with the same reference check against those weights run on the Mac. `--scale-threshold` takes the report `medata scale-threshold` wrote; without it the stamp is 2, which no capture reaches. `--input-size` sets the package's fixed input, for a model too slow or too large at its own. | 16.2, 16.3, 16.13 |
+| `shape/evaluate.py --candidate <run> [--incumbent <run>] --set <id>` | Writes each model's depth images for the held-out set and calls `medata shape-volumes`. Reports mean absolute and mean signed percentage error of food volume against `target_volume_cm3`, overall and per class with 20 or more samples, at the model's own scale (`volume_cm3`) and at the true scale (`true_scale_volume_cm3`). The leak check and the two-model table are the segmenter's. | 16.4, 16.5 |
+| `shape/export.py (--run <dir> \| --published <weights id>) --reference-set <id> [--scale-threshold <report>] [--input-size WxH]` | Writes the Core ML package to the estimation design's contract: inputs `image` and, where the network takes it, `focal`; output `depth` in metres and, for `reconstruction`, `reliability`. Stamps the version, the licence record and, for `reconstruction`, `medata.scaleThreshold`. Reports the weights' size. Fails unless `medata shape-volumes --checkpoint` gives every reference image a row in `agreement` that says `yes`. `--published` exports starting weights as they are, with the same reference check against those weights run on the Mac. `--scale-threshold` takes the report `medata scale-threshold` wrote; without it the stamp is 2, which no capture reaches. `--input-size` sets the package's fixed input, for a model too slow or too large at its own. | 16.2, 16.3, 16.13 |
 | `medata scale-threshold --model <run or host name>` | Below. Its result is what `export.py` stamps. | 16.6 |
 | `bundle.py reconstruction <run>`, `bundle.py depth-completion <run>` | As for the segmenter: a passing report is required, and the build prints the version. | 4.6, 4.7 |
 
@@ -628,6 +629,18 @@ A capture row exists for every attempt the snapshot's log or the manifest's bund
 | `plane` | 4 | `float32` | The resting plane: its unit normal on the lens's side, so with a negative z, then the lens's height above it in metres. x is right, y down and z away from the lens |
 | `lens` | 4 | `float32` | fx, fy, cx and cy in pixels of `depth`, a pixel's centre being at its index plus a half |
 
+`medata shape-volumes` reads every tensor but `plane`, which is what `shape/train.py` measures heights from.
+
+<a name="shape-volume"></a>**How a depth image is measured (16.3, 16.4).** As the phone measures a model's depth image ([estimation design, The resting surface](../estimation/design.md#the-resting-surface-42-43-412-413)), with the target's depth in the sensor's place:
+
+| Step | Rule |
+| --- | --- |
+| Surface pixels | `RestingSurface.find` on the target's food mask and depth, its `readings` being the depth readings: the pixels round the food that show what it rests on |
+| Plane | Fitted through the image's own distances at those pixels (`RestingSurface.plane(through:)`), for a prediction, a checkpoint's image and the target's own depth alike. An error of scale k in a prediction therefore changes its volume by k³, as on the phone |
+| `volume_cm3` | `HeightGrid` on the image and its plane: the phone's method `own`, or `fused` for depth completion |
+| `true_scale_volume_cm3` | The image and its plane multiplied by `StandardVolume.scaledFactor`, the median ratio of the target's readings to the image over the food: the phone's method `scaled` |
+| `agrees` | The two volumes differ by no more than 2 % of the checkpoint's, and the checkpoint's does not round to 0 cm³. An image that cannot be measured has no row, which is not agreement |
+
 **Evaluation set.** `Tools/datasets/evaluation/<id>.json`:
 
 ```json
@@ -671,7 +684,7 @@ A capture row exists for every attempt the snapshot's log or the manifest's bund
 { "format": 1, "food_list_version": "…",
   "lineage": { "code_commit": "…", "datasets": [], "samples_sha256": "…", "split_seed": 0, "estimator_commit": "…" },
   "licence": { },
-  "factors": [ { "food": "white rice", "key": "<method>", "factor": 1.0, "status": "uncalibrated",
+  "factors": [ { "food": "white_rice", "key": "<method>", "factor": 1.0, "status": "uncalibrated",
                  "samples": 0, "standard_error": null, "datasets": [], "device_verified": false, "density": 0.0 } ] }
 ```
 
@@ -758,7 +771,7 @@ Python tests run with `uv run --project Tools pytest Tools`; tests that need PyT
 | Export | Carried gate tests for size, channels and agreement (4.2–4.4); a failing export still writes its report (4.5); metadata carries the three keys (4.1) |
 | Calibration | Synthetic samples with known effects are recovered within their standard errors; a class with two samples is pulled toward the method's effect and marked `uncalibrated`; a total-mass sample moves its classes' factors (7.4); a dataset line has no method or class-and-method term in its row of the system (7.14); the same samples in another order give byte-equal output (7.12); the split of an attempt identity is stable (7.6); device verification at its boundaries (7.7); the offset is reported and not written (7.13) |
 | Food database sources | The first source in the order wins and a value it lacks comes from the next; rows with grams are mixed by weight; each carbohydrate convention converts as stated and records it; a row lacking its parts is refused; a measure gives its density |
-| Shape tooling | A pair's target plane is the one the depth gives; all images of one dish share a split (16.5); the export fails when a reference volume differs by more than 2 % and still writes its report (16.3); `--published` stamps a version and licence record; the package has the contract's inputs and outputs |
+| Shape tooling | A pair's target plane is the one the depth gives; all images of one dish share a split (16.5); a depth image that is the target's times 0.9, 0.99, 1.01 or 1.1 has the target's volume times that factor's cube, and the target's volume at the true scale (16.4); the export fails when a reference volume differs by more than 2 % or shows no food, and still writes its report (16.3); `--published` stamps a version and licence record; the package has the contract's inputs and outputs |
 | Model host | A request returns each named model's output in the tensor format with name and version; nothing is written to disk during a request; a model with no licence record is served and the line is printed (17.2 to 17.4) |
 | Bundling | No passing report refuses (4.6); a model with no licence record is bundled with the `licence not recorded` record and the line is printed (2.7); `print-bundled.sh` prints the version (4.7) |
 

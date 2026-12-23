@@ -54,7 +54,7 @@ public struct FoodDatabase: Sendable, Codable, Equatable {
     /// The file's form: sorted keys, so the same value always gives the same bytes.
     public func encoded() throws -> Data {
         let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
+        encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
         return try encoder.encode(self)
     }
 

@@ -275,7 +275,9 @@ public struct StandardVolume: VolumeMeasuring {
         )
     }
 
-    static func scaledFactor(depth: DepthMap, reconstruction: DepthImage, mask: FoodMask) -> Double? {
+    /// What the reconstruction's distances are multiplied by for the scale of the depth readings:
+    /// the median ratio of the two over the food's readings.
+    public static func scaledFactor(depth: DepthMap, reconstruction: DepthImage, mask: FoodMask) -> Double? {
         let readings = DepthSampler(readings: depth, at: mask.size)
         let shape = DepthSampler(reconstruction, at: mask.size)
         let classes = mask.indices

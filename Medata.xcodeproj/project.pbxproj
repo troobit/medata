@@ -199,6 +199,7 @@
 			buildPhases = (
 				A00000000000000000000542 /* Check stub */,
 				A00000000000000000000543 /* Check models */,
+				A00000000000000000000547 /* Print bundled */,
 				A00000000000000000000541 /* Stamp */,
 				A00000000000000000000544 /* Lint */,
 				A00000000000000000000511 /* Sources */,
@@ -497,6 +498,26 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "\"$SRCROOT/Config/scripts/lint.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+		A00000000000000000000547 /* Print bundled */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Print bundled";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/Config/print-bundled.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */

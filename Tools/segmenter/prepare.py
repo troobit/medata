@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
-from datasets.datasets import dataset_checksum, locate, require
+from datasets.datasets import Absent, Refused, dataset_checksum, locate, require
 from datasets.mapping import food_list, read_mapping
 from datasets.skips import SkipTally
 
@@ -325,6 +325,20 @@ def write_set(photos: list[Photo], out: Path, tally: SkipTally) -> list[dict]:
     return [line for (_, line), skip in zip(kept, skips, strict=True) if skip is None]
 
 
+def _present(ids: Sequence[str]) -> list[tuple[str, dict]]:
+    """The description of each source on this Mac; one that is absent is reported (2.8)."""
+    present = []
+    for id in ids:
+        try:
+            present.append((id, require(id)))
+        except Absent as absent:
+            print(absent)
+            continue
+        if id not in SOURCES:
+            raise Refused(f"{id}: no pixel labels to prepare")
+    return present
+
+
 def folder_checksum(folder: Path) -> str:
     """As a described folder's: of what `shasum -a 256` prints for its files in path order."""
     files = sorted((file.relative_to(folder).as_posix(), file) for file in folder.rglob("[!.]*"))
@@ -347,7 +361,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     channel = {name: number for number, name in enumerate(foods["channels"])}
     tally = SkipTally(Skip)
     sources, mappings, photos = [], {}, []
-    for id, description in [(id, require(id)) for id in options.sources]:
+    for id, description in _present(options.sources):
         mapping = read_mapping(description)
         channels = {name: channel[food] for name, food in mapping["map"].items()}
         photos += SOURCES[id](channels, options.split_seed, tally)
@@ -357,6 +371,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
         photos += corpus(options.corpus_labels, options.exclude_label_source, tally)
         checksum = folder_checksum(options.corpus_labels / "labels")
         sources.append({"id": "corpus", "version": "", "sha256": checksum})
+
+    if not sources:
+        raise Refused("no source to prepare")
 
     options.out.mkdir(parents=True)
     lines = write_set(photos, options.out, tally)
