@@ -22,6 +22,6 @@ How `specs/training/tasks.md` task 11 is built, and what is not obvious from the
 - `write` is synchronous on the actor, so two writes never overlap. It throws; the caller sets the log row to `failed`.
 - An attempt with no log row gets no bundle and no error: its meal was deleted meanwhile. The log row must therefore be inserted before `write` is called.
 - The file is put in `bundles/` by a hard link, last in the database write. A crash between the link and the commit leaves a file with no row, which `cleanUp` removes at the next launch.
-- `cleanUp` is called in `MedataApp.init`, before any bundle can be written. It also turns each log row still `pending` into `failed`. Where the rows cannot be read it removes no bundle and logs `bundle.cleanup_failed`.
+- `cleanUp` is called in `AppData.init`, before any bundle can be written. It also turns each log row still `pending` into `failed`. Where the rows cannot be read it removes no bundle and logs `bundle.cleanup_failed`.
 - Deleting a meal removes the bundle's row by cascade, and `delete(meal:)` its file. A file missed there has no row, so `cleanUp` removes it.
 - `AttemptRecorder` is the one caller of `write` ([training-attempts.md](training-attempts.md)).

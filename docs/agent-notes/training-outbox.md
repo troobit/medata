@@ -1,6 +1,6 @@
 # Training: the outbox and the inbox
 
-How `specs/training/tasks.md` task 14 is built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Training/Outbox/`; wiring in `Medata/App/MedataApp.swift` and `DeveloperPage`. Tests: `Tests/TrainingTests/OutboxTests.swift` and `InboxTests.swift`, `MedataUITests/OutboxTests.swift` for when each runs.
+How `specs/training/tasks.md` task 14 is built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Training/Outbox/`; wiring in `Medata/App/AppData.swift` and, for the scene phase and the switch, `MedataApp.swift` and `DeveloperPage`. Tests: `Tests/TrainingTests/OutboxTests.swift` and `InboxTests.swift`, `MedataUITests/OutboxTests.swift` for when each runs.
 
 ## Outbox
 

@@ -29,7 +29,7 @@ Departures from [platform 10.1–10.4](../platform/requirements.md#10.1): none. 
 
 | Step | Mechanism | Criteria |
 | --- | --- | --- |
-| Write | Every insert, update and delete of an event or a reading goes through the one `EventLog` that `MedataApp.init` creates and gives to every writer (the entry sheet, glucose's ingestor, dosing's savers, `recordMeal`, `RecordDeletion`), inside a GRDB write transaction the caller supplies. A caller that writes several things (a meal with its estimate, an insulin dose with dosing's own rows) does so in that one transaction. | 1.5 |
+| Write | Every insert, update and delete of an event or a reading goes through the one `EventLog` that `AppData.init` creates and gives to every writer (the entry sheet, glucose's ingestor, dosing's savers, `recordMeal`, `RecordDeletion`), inside a GRDB write transaction the caller supplies. A caller that writes several things (a meal with its estimate, an insulin dose with dosing's own rows) does so in that one transaction. | 1.5 |
 | Announce | `EventLog` collects what a transaction touched (streams and the span of event times) and, from `Database.afterNextTransaction(onCommit:)`, sends one `EventChange` to every subscriber of `changes()`. A rolled-back transaction sends nothing. | 1.4, 1.5 |
 | Read | Each surface holds a model that subscribes to `changes()` and re-reads only what the change's span and streams touch. Reads run on a pool reader, off the main actor. | 1.4 |
 | Day and zone | The models also listen for `NSCalendarDayChanged` and `NSSystemTimeZoneDidChange` and rebuild their periods and day boundaries. | 1.3, 1.6 |

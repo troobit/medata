@@ -364,9 +364,10 @@ There is no occurrence table. An occurrence is a schedule and a due instant, and
 | First due at the next time after switch-on or a change of time | Both set `effectiveFrom` to that instant | 11.3 |
 | Ends when the next comes due | `latestDue` moves on; at most one `D` per schedule | 11.4 |
 | Ends on switch-off, delete or a new time | `isOn`, the row or `effectiveFrom` changes | 11.4, 13.3 |
-| Ends when logged, and never returns | `loggedThrough = D`; nothing lowers it | 11.4, 11.11 |
+| Ends when logged, and never returns | `loggedThrough = D`; only a change of time clears it, and that sets `effectiveFrom` past `D` | 11.4, 11.11 |
 | Ends when dismissed, and writes nothing | `loggedThrough = D`; nothing is written to the database | 11.4, 11.12 |
 | Logged or dismissed early never becomes outstanding | `loggedThrough` is set to the coming due instant | 11.4, 11.8 to 11.10, 11.12 |
+| Given an earlier time on a day it was dismissed early, it comes due at that time; on a day it was logged early, it does not | A change of time clears `loggedThrough`, and `all(in:)` raises it again to the due instant of the link row, which only a logged occurrence has (Q58) | 11.3 |
 | Deleting or editing the logged dose changes nothing | The link row goes by cascade; `loggedThrough` is on the schedule | 11.11, 13.1, 13.2 |
 | Ended without a log writes nothing | Nothing is stored per occurrence | 11.4 |
 | Follows the local clock through a zone change | `zone` is read at each call | Q33 |
@@ -452,7 +453,7 @@ Refreshes run one after another, and each reads the schedules as it starts, so t
 
 Dosing is the only user of local notifications, so the whole of the system's 64 is its own.
 
-`MedataApp.init` registers the category and sets the notification delegate, `ReminderDelegate`, so both exist for a background launch. `ReminderActions.handle(_:)` resolves the occurrence from the schedule and the due day in the current zone:
+`MedataApp.init` registers the category and sets the notification delegate, `ReminderDelegate`, so both exist for a background launch. The delegate opens the database for each response where it is not open yet ([platform design](../platform/design.md#platform-module)). `ReminderActions.handle(_:)` resolves the occurrence from the schedule and the due day in the current zone:
 
 | Response | Behaviour | Criteria |
 | --- | --- | --- |

@@ -4,7 +4,7 @@ How `specs/dosing/tasks.md` tasks 17–18 (phase `Home, settings and export`) an
 
 ## HomeDosing
 
-- One model for the app, made in `MedataApp` and put in the environment. It reads nothing until Home runs `observe()` in `.task`.
+- One model for the app, made in `AppData` and put in the environment. It reads nothing until Home runs `observe()` in `.task`.
 - One `ValueObservation` reads the link table, the latest dose of each kind, 25 hours of readings, meals and intakes, and the `noeat` rows. The schedules are in `UserDefaults`, so a change to them (`ScheduledDoseStore.changes()`) starts the observation again, as each minute does.
 - `lowerBound` filters the readings in memory. A change of the target range needs no read, and glucose's settings cannot be read inside the database's fetch.
 - `HomeDosing(schedules:glucose:)` in `MedataKit` follows `glucose.settings.target.lower` with `Observations`. Dosing does not import Glucose.

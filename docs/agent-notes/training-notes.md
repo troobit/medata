@@ -8,7 +8,7 @@ How notes are taken and stored (`specs/training/tasks.md` tasks 13 and 15), and 
 - `Note.Link` has two initialisers, one for an attempt and one for a refusal without one, so exactly one of `attempt` and `refusalReason` is set. The refusal's takes the flow's `Refusal`, so a failed photo fits too.
 - `createdAt` is ISO 8601 with whole seconds. `Note(json:)`, from `PullFile`, is the reader; a plain `JSONDecoder` fails on the date.
 - `save` writes with `.atomic`, which is a rename. A throw removes the screenshot, so the same note can be saved again.
-- `cleanUp` runs in `MedataApp.init`, on the main thread, before a save can put a screenshot in place without its JSON. It removes every file that is no note's, and each note whose attempt has neither an event nor a log row (Q63).
+- `cleanUp` runs in `AppData.init`, on the main thread, before a save can put a screenshot in place without its JSON. It removes every file that is no note's, and each note whose attempt has neither an event nor a log row (Q63).
 
 ## The affordance's window
 

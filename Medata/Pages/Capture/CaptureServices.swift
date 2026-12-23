@@ -3,7 +3,7 @@ import Foundation
 import Platform
 import RemoteEstimation
 
-/// What the capture page works through. Made once, in `MedataApp.init`.
+/// What the capture page works through. Made once, in `AppData.init`.
 struct CaptureServices {
     /// Nothing where the food database or a model failed its load checks.
     var estimator: Estimator?

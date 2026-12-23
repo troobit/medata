@@ -14,7 +14,7 @@ How `specs/dosing/tasks.md` tasks 15–16 (phase `Reminders`) are built, and wha
 - An identifier is the same after a change of units, time or interval, so `refresh` compares the whole reminder (`PlannedReminder(request)`) and not only the identifier. `add` replaces a pending request that has the same one.
 - The notifications held are read before the clock is. The other way round, a reminder delivered in between would be taken for one of an ended occurrence and removed.
 - `ReminderScheduler` runs one refresh after another. Two at once could leave the older plan applied last.
-- `MedataApp` makes two `ScheduledDoseStore`s over the same data: the scheduler's, which is only read, and the app's, whose `afterChange` calls the scheduler.
+- `AppData` makes two `ScheduledDoseStore`s over the same data: the scheduler's, which is only read, and the app's, whose `afterChange` calls the scheduler.
 - Insulin settings are followed as a whole: `run` refreshes after a change of any of them, and a refresh with nothing to change writes nothing.
 - The system refuses every `add` until the user has allowed notifications, so `requestPermissionIfUndetermined` refreshes again after the answer. Until then, and while permission is denied, each refresh logs `event=reminder_add_failed` with the size of the plan.
 
@@ -25,7 +25,7 @@ How `specs/dosing/tasks.md` tasks 15–16 (phase `Reminders`) are built, and wha
 - `ReminderDelegate` uses the completion-handler forms of the delegate methods and calls the handler on the main thread. `UNNotificationRequest` and `UNNotificationResponse` are not `Sendable`, so the response is read into a `ReminderResponse` first.
 - With the app open iOS drops a notification unless `willPresent` asks for it (Q51).
 - Reminders are time-sensitive (12.7, Q53): `interruptionLevel` on the content, and `com.apple.developer.usernotifications.time-sensitive` in `Config/Medata.entitlements`. Without the entitlement the system delivers them as ordinary ones, with no error. One comes through a Focus only while that Focus allows time-sensitive notifications for Medata; whether a banner stays until dismissed is the user's Banner Style setting, which an app cannot set.
-- `Log` before the first unlock after a restart finds no `Storage` and writes nothing. That process keeps no `Storage` for as long as it lives (`platform-services.md`, Start-up), so `Log` on a later reminder also writes nothing until the system has ended it.
+- `Log` before the first unlock after a restart cannot open the database and writes nothing. The delegate makes `ReminderActions` for each response through `DataAccess.open()` (`platform-services.md`, Start-up), so `Log` on a later reminder writes once the phone has been unlocked.
 
 ## Log lines
 

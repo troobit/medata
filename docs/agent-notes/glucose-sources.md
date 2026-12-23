@@ -1,6 +1,6 @@
 # Glucose: source selection and app wiring
 
-How `specs/glucose/tasks.md` task 15 is built, and what is not obvious from the code. Package source `Sources/Glucose/GlucoseSources.swift`; tests `Tests/GlucoseTests/GlucoseSourcesTests.swift`; the app's part is `startSources` in `Medata/App/MedataApp.swift`. The sources themselves are in [glucose-health-librelinkup.md](glucose-health-librelinkup.md) and [glucose-sensor.md](glucose-sensor.md).
+How `specs/glucose/tasks.md` task 15 is built, and what is not obvious from the code. Package source `Sources/Glucose/GlucoseSources.swift`; tests `Tests/GlucoseTests/GlucoseSourcesTests.swift`; the app's part is `startSources` in `Medata/App/AppData.swift`. The sources themselves are in [glucose-health-librelinkup.md](glucose-health-librelinkup.md) and [glucose-sensor.md](glucose-sensor.md).
 
 ## GlucoseSources
 
@@ -19,12 +19,12 @@ How `specs/glucose/tasks.md` task 15 is built, and what is not obvious from the 
 
 ## App
 
-- `MedataApp.startSources` runs in `init` when `Storage` opened: it makes one `GlucoseIngestor`, the three sources, makes `GlucoseSources` and calls `launch()`. When `Storage` threw, `sources` is nil and nothing is started. The background refresh task is registered after that in `init`, on every launch ([glucose-health-librelinkup.md](glucose-health-librelinkup.md)).
+- `AppData.startSources` runs as the database opens: it makes one `GlucoseIngestor`, the three sources, makes `GlucoseSources` and calls `launch()`. When `Storage` threw, there are no sources and nothing is started. The background refresh task is registered after that in `MedataApp.init`, on every launch ([glucose-health-librelinkup.md](glucose-health-librelinkup.md)).
 - The Bluetooth central is created synchronously in `init` (`BluetoothSensorLink.createCentral()`) only when the sensor is selected and paired. Otherwise it is created at the first search or connection, so a launch with no sensor asks for no Bluetooth access.
 - `GlucoseSources` is in the environment on `RootTabs`, for Glucose settings.
 - `onChange(of: scenePhase)` on the root view calls `sceneBecameActive()` at each `.active`. `onChange` does not fire for the phase the view starts with; the launch `start()` covers that.
-- A task in `startSources` follows `UIApplication.protectedDataDidBecomeAvailableNotification` and calls `appleHealth.protectedDataBecameAvailable()` (4.3).
-- A process launched before the first unlock has no `Storage` and so no sources for as long as it lives; `Storage` is opened once (see `platform-services.md`, Start-up).
+- A task in `MedataApp.init` follows `UIApplication.protectedDataDidBecomeAvailableNotification`, opens the database where it is not open yet and calls `appleHealth.protectedDataBecameAvailable()` (4.3).
+- A process launched before the first unlock has no sources until the database opens; `launch()` then runs as at any launch (see `platform-services.md`, Start-up).
 - With no source set up, as in the simulator and the UI tests, launch makes no request and asks for no permission.
 
 ## Tests
