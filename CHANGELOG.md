@@ -4,6 +4,13 @@
 
 ### Added
 
+- Any food in the food database can be picked for a meal, 2,289 of them: the 101 the segmenter names and every other CoFID 2021 food eaten as its record describes, each with a density and its source. While something is typed the sheet shows only `Not in the database` and the foods found, above the keyboard (estimation 10.3, Q61, Q62).
+- The food list holds 93 solid foods and 8 liquids, among them breaded chicken and cordon bleu, with composition, density and servings traced to their sources (estimation 3.2, 5.3, training Q59).
+- `Tools/`: described datasets, the mappings of four datasets to the food list, the food database build, the segmenter's trainer, evaluation and export, and `bundle.py`, which puts a model that passed its checks into the app and records its version (training 1 to 6, 24).
+- Shape pairs from Nutrition5k and MetaFood3D, and the export of the published Depth Pro and Prompt Depth Anything models to Core ML. The depth-completion package fills the gaps in its depth prompt itself (training 7, 8, Q61, Q62).
+- `medata`, the Mac tool, with `food-list` and `shape-volumes` (training 2).
+- The `Training` module: benchmark arithmetic, the tables for the estimation log and weighed records, and the capture bundle's format and store (training 9 to 11).
+- The level on the capture page moves in both axes, and takes one of two states, within 5° of the photo's target or beyond it (estimation 1.3).
 - The bundled models: `CoreMLSegmenter`, `CoreMLReconstruction` and `CoreMLDepthCompletion` run `Segmenter`, `Reconstruction` and `DepthCompletion` from the build, each recorded as `bundled` with the version it carries. A model without its version, a segmenter that is not for the build's food list or has other than 36 classes, or a reconstruction model without its scale threshold or a single depth channel, is refused at load and the capture page shows the `error` pair; a build with no reconstruction model is not a failure. The segmenter is loaded once; each shape model is loaded for its capture and let go (estimation 3.1, 4.1, 4.14, 4.20, 14.4, 15.1).
 - About lists the licence record each bundled model carries, beside the food database's (platform 8.4).
 - Log lines for the phone checks: `estimate.model` with each model's source, `estimate.memory` with the least memory left to the app during the estimate, and `host.refused` with its reason (estimation 2.8, 14.4, 15.1, 15.4).
@@ -226,6 +233,16 @@
 
 ### Changed
 
+- Foods that touch stay separate foods; only a food under 5 % of the food area is merged. On 179 held-out plates of several foods this takes the carbohydrate error from 63 to 46 % with a part-trained segmenter (estimation 3.5, Q66).
+- Home shows one scheduled dose: the latest that is due and not logged, else the next one from two hours before its time. It has a dismiss control, and its buttons are the size of Home's other pills (dosing 11.5 to 11.8).
+- The small widget's buttons are 🍔, 💉 and 📷 on 44 pt capsules, and links instead of intents. Links, controls and Siri open their page from the app's scene (platform 7.2, glucose 11.1).
+- An estimate needs only the segmenter and a depth sensor. A shape model that is not in the build takes its methods away and nothing else, and without a reconstruction the sensor's lower-confidence distances fill the gaps in its depth (estimation Q63, Q65).
+- The camera is drawn by RealityKit from the app's own AR session, which starts once the scene is active (estimation 1.9, Q64). The torch control shows the torch symbol (estimation 1.2).
+- Each model loads at first use, and a shape model's loading counts towards its 30 seconds (estimation 14.6).
+- A point is placed from two photos only where the camera moved 50 mm or more between them (estimation Q59).
+- A remote model is asked for by the name in the settings, an answer from a dated version of it counts as its own, and a redirect is not followed (estimation Q58).
+- The app and its widgets need iOS 27.3, and every warning fails the build (platform 24).
+- The estimation code is optimised in Debug builds, and the models run on the CPU in the simulator, where the segmenter gives nothing but zeros otherwise.
 - The specs hold the next round of work as open tasks, written for iOS 27.3: platform 22 to 24 (a link for each page, launches handled in the scene, the iOS 27.3 minimum), glucose 20 (emoji buttons on the small widget), dosing 21 and 22 (one scheduled dose on Home, with a dismiss control) and estimation 31 to 40 (the two-axis level, the `RealityView` preview, the torch symbol, models loaded at first use, the 30-second limit, two-photo points searched back and refused where the camera moved less than 50 mm, typed grams, the remote checks, quick-add names and failed adds, and the food database's composition).
 - `specs/estimation/composition.csv` names the CoFID 2021 record and values behind each of the 33 foods. `cereal` is wheat biscuits with semi-skimmed milk. Training's `food-db build` takes the same table (estimation 5.3, 5.4, training 7.9).
 - The `fable` agent in `.orbit.yaml` runs Opus 5.5.
@@ -264,6 +281,9 @@
 
 ### Fixed
 
+- Grams typed in the editor count and are stored however the row is left. They were lost unless the number pad was closed first (estimation 10.8).
+- `Save as quick-add` cannot fail unseen: the name is cut to the length a quick-add may have (estimation 10.14).
+- A Core ML package bundled in `Medata/Resources` is committed whole. The rule that ignores the data folder also matched the package's `Data` folder and left its weights out.
 - A link to another mode of the entry sheet, arriving while the sheet held unsaved input, opens when the sheet closes (platform 6.10). It stayed unopened.
 - After LibreLinkUp refuses the stored session, no readings request is sent by the app or a widget until the app has signed in again, so one expired session counts as one forced sign-in and does not start slow mode. The app signs in at its next cycle when a widget received the refusal (glucose 5.5, 11.5).
 - Two starts of the Apple Health source at once run one observer query (glucose 4.2).
