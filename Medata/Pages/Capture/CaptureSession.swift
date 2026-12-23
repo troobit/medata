@@ -5,6 +5,7 @@ import Foundation
 import Platform
 import RealityKit
 import Synchronization
+import UIKit
 
 /// The AR session behind the capture page, and the only type that touches ARKit (estimation
 /// design, Capture surface). It is thin: it owns the `ARSession`, converts each frame to the
@@ -79,6 +80,13 @@ final class CaptureSession: NSObject, FrameSource, ARSessionDelegate {
         #if !targetEnvironment(simulator)
         await tracking.run(.init(tracking: [.camera], sceneUnderstanding: [], camera: .back), session: arSession, arConfiguration: configuration)
         #endif
+    }
+
+    /// The camera's image as it stands, level with the interface, for a note's screenshot (training 10.2).
+    func image() -> UIImage? {
+        guard let image = arSession.currentFrame.flatMap({ CameraFrame.image(of: $0.capturedImage) }) else { return nil }
+        let orientation = Estimation.Orientation(viewRotationAngle: arSession.viewRotationAngle.map { Double($0) })
+        return UIImage(cgImage: image, scale: 1, orientation: .init(orientation))
     }
 
     func setTorch(_ on: Bool) {

@@ -41,6 +41,7 @@ struct GraphPage: View {
                 .padding(.horizontal, Spacing.m)
             }
             .accessibilityIdentifier("GraphPage")
+            .noteScreen("Graph")
             .navigationTitle("Graph")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }

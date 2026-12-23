@@ -74,6 +74,7 @@ struct MedataApp: App {
                         ),
                         deletion: data.deletion, export: data.export, capture: data.capture
                     )
+                        .modifier(NoteAffordance())
                         .environment(Self.router)
                         .environment(prefill)
                         .environment(developerMode)
@@ -83,17 +84,23 @@ struct MedataApp: App {
                         .environment(data.sources)
                         .environment(data.meals)
                         .environment(data.training)
+                        .onChange(of: developerMode.isOn) { Task { await data.training.outbox.publish() } }
                 } else {
                     Text("Medata's data could not be opened.")
                 }
             }
             .onChange(of: scenePhase) { _, phase in
+                // As the app is left, with the system's time for it asked for at once (training 15.1).
+                if phase == .background, let outbox = access.data?.training.outbox {
+                    Task.immediate { await BackgroundWork.run { await outbox.publish() } }
+                }
                 // The phone is unlocked by now, whatever it was when the app was started.
                 guard phase == .active, let data = access.open() else { return }
                 // Every app open reads what each source's schedule allows (glucose design,
                 // Schedules), and plans the reminders of the days ahead (dosing 12.6).
                 Task { await data.sources.sceneBecameActive() }
                 Task { await data.reminders.refresh() }
+                Task { await data.training.inbox.process() }
             }
             .onOpenURL { url in
                 // A link only opens its destination; it writes nothing (6.9). Unknown links are dropped.

@@ -43,6 +43,7 @@ struct HomePage: View {
         .background(Color.surfacePrimary)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("HomePage")
+        .noteScreen("Home")
         .task { await dosing.observe() }
     }
 

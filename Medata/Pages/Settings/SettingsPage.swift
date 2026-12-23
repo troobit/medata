@@ -19,6 +19,7 @@ struct SettingsPage: View {
         NavigationStack(path: $path) {
             List(Row.shown(developerMode: developerMode.isOn), id: \.self, rowContent: row)
                 .accessibilityIdentifier("SettingsPage")
+                .noteScreen("Settings")
                 .navigationTitle("Settings")
                 .navigationDestination(for: Row.self) { [modelLicences] in $0.page(modelLicences: modelLicences) }
         }

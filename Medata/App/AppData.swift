@@ -89,7 +89,12 @@ struct AppData {
         }
         #endif
         let artefacts = ArtefactStore(directory: directory)
-        let deletion = RecordDeletion(storage: storage, log: eventLog, artefacts: artefacts, developerMode: developerMode)
+        let training = TrainingServices(storage: storage, developerMode: developerMode)
+        self.training = training
+        let outbox = training.outbox
+        let deletion = RecordDeletion(
+            storage: storage, log: eventLog, artefacts: artefacts, developerMode: developerMode, dropOutboxSnapshot: { await outbox.withdraw() }
+        )
         self.deletion = deletion
         // Files a deletion could not remove, or did not reach before the app stopped (records 10.9).
         let sweep = FileSweep(storage: storage, log: eventLog, artefacts: artefacts)
@@ -109,12 +114,16 @@ struct AppData {
         // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
         export.sweep()
         self.export = export
-        let training = TrainingServices(storage: storage)
-        self.training = training
         training.stores.forEach(developerMode.register)
         // What a write cut short left, and what was collected of deleted meals (training 11.4, records 10.9). Here, before one can be written.
         training.bundles.cleanUp()
         training.notes.cleanUp()
+        // What a pull has finished with goes, then what the next may copy is published (training 15.1, 15.9).
+        let inbox = training.inbox
+        Task.detached(priority: .utility) {
+            await inbox.process()
+            await outbox.publish()
+        }
         var captureServices = AppModels.capture(developerMode: developerMode)
         // Told of each attempt once its result is on screen (training 11.5).
         captureServices.observers = AttemptObservers([

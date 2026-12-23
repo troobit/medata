@@ -3,7 +3,7 @@ import Foundation
 
 /// What the developer wrote of a screen, with where and when (training 10.7, 10.8). One JSON file
 /// under `developer/notes/`, beside its screenshot.
-public struct Note: Sendable, Codable, Equatable, Identifiable {
+public struct Note: Sendable, Equatable, Identifiable, PullFile {
     public struct Screenshot: Sendable, Codable, Equatable {
         /// The file's name in the same folder.
         public var file: String
@@ -43,7 +43,7 @@ extension Note {
         /// Nothing where no estimate was showing.
         public let displayed: Displayed?
         /// The carbohydrate the developer says the meal had, in whole grams from 0 to 999.
-        public let statedCarbohydrate: Int?
+        public var statedCarbohydrate: Int?
 
         public init(attempt: UUID, displayed: Displayed?, statedCarbohydrate: Int? = nil) {
             self.attempt = attempt
@@ -85,22 +85,5 @@ extension Note {
             self.total = total
             self.foods = foods
         }
-    }
-}
-
-// MARK: the file
-
-extension Note {
-    public init(json: Data) throws {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        self = try decoder.decode(Note.self, from: json)
-    }
-
-    func encoded() throws -> Data {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        return try encoder.encode(self)
     }
 }

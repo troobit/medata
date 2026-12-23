@@ -24,6 +24,7 @@ struct CapturePage: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("CapturePage")
+        .noteScreen("Capture", context: model.noteContext, camera: model)
         .toolbarBackground(.hidden, for: .navigationBar)
         .navigationDestination(isPresented: reviewShown) { review }
         .task {

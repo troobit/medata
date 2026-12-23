@@ -43,6 +43,7 @@ struct GraphOptionsPage: View {
             }
         }
         .accessibilityIdentifier("GraphOptionsPage")
+        .noteScreen("Graph/GraphOptions")
         .navigationTitle("Options")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

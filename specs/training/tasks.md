@@ -291,12 +291,12 @@ references:
     - Stream: 1
     - Requirements: [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8)
 
-- [ ] 14. Outbox and inbox <!-- id:t8oa4kz -->
+- [x] 14. Outbox and inbox <!-- id:t8oa4kz -->
   - Two design risks are read on the phone at the end. If `devicectl` cannot reach `Library/Application Support/Medata/developer/`, `outbox/` and `inbox/` move to `Documents/`, marked excluded from backup, so their location is one constant. If the snapshot takes longer than the system allows on entering the background, it is written only when the database has changed since the last one and a publish cut short leaves the earlier one in place.
   - Blocked-by: t8oa4kw (Notes store, collectors and the Developer rows)
   - Stream: 1
   - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.9](requirements.md#15.9)
-  - [ ] 14.1. Write tests for `Outbox`, `Inbox` and `PullManifest` <!-- id:t8oa4l0 -->
+  - [x] 14.1. Write tests for `Outbox`, `Inbox` and `PullManifest` <!-- id:t8oa4l0 -->
     - With developer mode on, the manifest lists exactly the complete notes and the bundles that have rows, with sizes and checksums, the snapshot's checksum, `databaseID` and the build stamp; the snapshot is renamed into `outbox/` before the manifest.
     - Developer mode off gives a manifest saying so and no snapshot (15.2).
     - A publish that fails leaves no snapshot and no manifest.
@@ -306,7 +306,7 @@ references:
     - Blocked-by: t8oa4kw (Notes store, collectors and the Developer rows)
     - Stream: 1
     - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.9](requirements.md#15.9)
-  - [ ] 14.2. Implement `Outbox/` and wire publish and process <!-- id:t8oa4l1 -->
+  - [x] 14.2. Implement `Outbox/` and wire publish and process <!-- id:t8oa4l1 -->
     - `PullManifest` (format 1), `Outbox.publish()` through GRDB's backup into `developer/tmp/`, `Inbox.process()`.
     - `publish` runs at launch, on entering the background and when the Developer mode switch changes; `process` at launch and on entering the foreground.
     - The closure `RecordDeletion` holds for training removes the outbox's snapshot and manifest.
@@ -315,12 +315,12 @@ references:
     - Stream: 1
     - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.9](requirements.md#15.9)
 
-- [ ] 15. Note affordance, sheet and dictation <!-- id:t8oa4l2 -->
+- [x] 15. Note affordance, sheet and dictation <!-- id:t8oa4l2 -->
   - Design risk, read on the phone at the end: `SpeechTranscriber` may support no locale equivalent to `en_IE`. If so, the first supported English locale is used.
   - Blocked-by: t8oa4kw (Notes store, collectors and the Developer rows)
   - Stream: 1
   - Requirements: [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10)
-  - [ ] 15.1. Write model and UI tests for the note window, sheet and dictation <!-- id:t8oa4l3 -->
+  - [x] 15.1. Write model and UI tests for the note window, sheet and dictation <!-- id:t8oa4l3 -->
     - Model: a save that throws keeps the sheet's text and sets its failure line (10.9); the screen stored is the `.noteScreen` value at the tap, `Entry/<mode>` for the entry sheet (10.7); a context gives the attempt identity or the refusal's reason and the estimate as displayed, and the stated amount accepts whole grams 0 to 999 and nothing outside (10.8).
     - Dictation with a fake transcriber: results are appended to the same field and stay editable (10.3); each of access denied, asset unavailable and no supported locale shows its notice and leaves typing working (10.6); no audio file is created (10.4).
     - Screenshot: the image is taken before the sheet is presented, and a registered `NoteScreenshotSource` image is drawn beneath the hierarchy; a failure saves the note without one (10.2).
@@ -328,7 +328,7 @@ references:
     - Blocked-by: t8oa4kw (Notes store, collectors and the Developer rows)
     - Stream: 1
     - Requirements: [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10)
-  - [ ] 15.2. Implement `Pages/Note/` <!-- id:t8oa4l4 -->
+  - [x] 15.2. Implement `Pages/Note/` <!-- id:t8oa4l4 -->
     - `NoteWindow`, a second `UIWindow` above the app's while `DeveloperMode.isOn`, passing every touch through except on the affordance; the sheet is presented by it and registered with the router as `Surface.pageSheet("Note")` holding work.
     - `.noteScreen(_:context:)`, applied by every page with its inventory path; meal review, meal detail and the refusal overlay pass their context. `NoteScreenshotSource`, registered by the capture page.
     - The sheet: one text field, the grams field with a context, `Save` through `SaveButton` to `NoteStore`.

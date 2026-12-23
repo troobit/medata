@@ -17,6 +17,7 @@ struct SensorPairingPage: View {
             Button(item.name) { confirm(item) }
         }
         .accessibilityIdentifier("SensorPairingPage")
+        .noteScreen("Settings/Glucose/SensorPairing")
         .overlay {
             if found.isEmpty {
                 ProgressView()

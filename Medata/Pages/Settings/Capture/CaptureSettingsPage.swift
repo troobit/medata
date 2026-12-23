@@ -58,6 +58,7 @@ struct CaptureSettingsPage: View {
         // Always editing, so a row drags with no further tap.
         .environment(\.editMode, .constant(.active))
         .accessibilityIdentifier("CaptureSettingsPage")
+        .noteScreen("Settings/Capture")
         .navigationTitle("Capture")
     }
 

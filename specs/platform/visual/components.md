@@ -27,6 +27,7 @@ The starting point for every UI element: the [Apple iOS 27 UI Kit](https://www.s
 | Secondary actions (`2-view`, `Retake`, `Retry`) | `Buttons/Regular/Glass` or `Glass Prominent`, neutral | `.buttonStyle(.glass)` / `.glassProminent` |
 | Destructive actions (`Delete`, `Remove`) | `Buttons/…/Destructive`, `Lists/Buttons` (Destructive) | `Button(role: .destructive)` |
 | Capture path `1-VIEW` / `2-VIEW` | `Segmented Controls/Glass` | `Picker` with `.segmented` |
+| Note affordance, over every screen in developer mode | `Buttons/Regular/Glass`, symbol only: `square.and.pencil` | `UIButton` with the `glass()` configuration, in the note's own window |
 | Torch on the capture screen | `Buttons/Regular/Glass` as a toggle, symbol only: `flashlight.off.fill`, `flashlight.on.fill` while on | `Toggle` with `.button` style and `.labelStyle(.iconOnly)`, labelled `Torch` |
 | Graph range, scale Auto / Fixed, `Portion eaten` `All · ¾ · ½ · ¼` | `Segmented Controls` | `Picker` with `.segmented` |
 | Graph previous / next / `Today` | `Toolbars/iPhone/Top - Standard` buttons | `ToolbarItem` |
