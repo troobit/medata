@@ -41,7 +41,11 @@ class Kitchen:
                 file = folder / split / "images" / f"{number:03}.png"
                 pixels = self.random.integers(0, 256, (self.side, self.side, 3), dtype=np.uint8)
                 Image.fromarray(pixels).save(file)
-                labels = mask(split, number) if mask else self.random.integers(0, 36, (self.side, self.side))
+                labels = (
+                    mask(split, number)
+                    if mask
+                    else self.random.integers(0, len(CHANNELS), (self.side, self.side))
+                )
                 Image.fromarray(labels.astype(np.uint8)).save(folder / split / "masks" / f"{number:03}.png")
                 lines.append(
                     {

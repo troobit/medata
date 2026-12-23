@@ -1,8 +1,8 @@
-/// The food list (3.2) and the segmenter's class order: indices 0 to 24 the solid foods and 25 to
-/// 32 the liquids, in the order of 3.2; 33 background; 34 `Unknown food`; 35 unsupported liquid.
+/// The food list (3.2) and the segmenter's class order: the solid foods, then the
+/// liquids, in the order of 3.2; then background, `Unknown food` and unsupported liquid.
 /// A model and a food database are for this list when they carry this version.
 public enum FoodList {
-    public static let version = "2026-12-11.1"
+    public static let version = "2026-12-24.1"
 
     public struct Entry: Sendable, Equatable {
         /// The food-list key, which is the food's `id` in the food database.
@@ -12,10 +12,10 @@ public enum FoodList {
 
     public static let foods: [Entry] = solids.map { Entry(key: $0, kind: .solid) } + liquids.map { Entry(key: $0, kind: .liquid) }
 
-    public static let background = 33
-    public static let unknownFood = 34
-    public static let unsupportedLiquid = 35
-    public static let classCount = 36
+    public static let background = foods.count
+    public static let unknownFood = foods.count + 1
+    public static let unsupportedLiquid = foods.count + 2
+    public static let classCount = foods.count + 3
 
     /// The name `Unknown food` is shown by.
     public static let unknownFoodName = "Unknown food"
@@ -43,9 +43,17 @@ public enum FoodList {
     }
 
     private static let solids = [
-        "white_rice", "brown_rice", "pasta", "white_bread", "wholemeal_bread", "boiled_potato", "mashed_potato", "chips",
-        "chicken", "beef", "pork", "white_fish", "egg", "cheese", "salad_leaves", "broccoli", "carrot", "peas",
-        "baked_beans", "lentils", "apple", "banana", "tomato", "mixed_vegetables", "cereal",
+        "white_rice", "brown_rice", "pasta", "white_bread", "wholemeal_bread", "boiled_potato", "mashed_potato",
+        "chips", "chicken", "beef", "pork", "white_fish", "egg", "cheese", "salad_leaves", "broccoli", "carrot",
+        "peas", "baked_beans", "lentils", "apple", "banana", "tomato", "mixed_vegetables", "cereal",
+        "breaded_chicken", "cordon_bleu", "breaded_fish", "salmon", "prawns", "sausages", "bacon", "ham", "salami",
+        "tofu", "yoghurt", "hummus", "avocado", "strawberries", "blueberries", "raspberries", "grapes", "orange",
+        "pear", "kiwi", "melon", "mango", "pineapple", "peach", "plum", "cherries", "fruit_salad", "lemon",
+        "green_beans", "cucumber", "pepper", "onion", "mushrooms", "courgette", "aubergine", "cauliflower", "cabbage",
+        "sweetcorn", "asparagus", "beetroot", "spinach", "sweet_potato", "pumpkin", "olives", "nuts", "chickpeas",
+        "kidney_beans", "couscous", "quinoa", "risotto", "noodles", "lasagne", "pizza", "burger", "sushi", "curry",
+        "croissant", "biscuits", "cake", "fruit_pie", "quiche", "ice_cream", "chocolate", "crisps", "pancakes",
+        "flatbread", "crackers", "dried_fruit",
     ]
 
     private static let liquids = ["water", "coffee", "tea", "milk", "fruit_juice", "soup", "beer", "wine"]

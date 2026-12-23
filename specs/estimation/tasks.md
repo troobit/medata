@@ -934,24 +934,22 @@ references:
     - Stream: 1
     - Requirements: [10.12](requirements.md#10.12), [10.14](requirements.md#10.14), [11.2](requirements.md#11.2)
 
-- [ ] 40. Composition from named CoFID records <!-- id:b4jmfic -->
-  - Sources: Q60; Composition under the design's food database, `specs/estimation/composition.csv`, and the `FoodDatabase` row of its Testing Strategy.
-  - The values are the file's. They need no lookup and no judgment.
+- [x] 40. Composition from named CoFID records <!-- id:b4jmfic -->
+  - Sources: Q60; Composition under the design's food database, `Tools/food_db/sources/composition.csv`, and the `FoodDatabase` row of its Testing Strategy.
   - Blocked-by: b4jmfi9 (A quick-add always saves, and a food that cannot be added says so)
   - Stream: 1
   - Requirements: [5.3](requirements.md#5.3), [5.4](requirements.md#5.4)
-  - [ ] 40.1. Write tests that every composition value names its record and that energy follows from the rest <!-- id:b4jmfid -->
+  - [x] 40.1. Write tests that every composition value names its record and that energy follows from the rest <!-- id:b4jmfid -->
     - `Packages/MedataKit/Tests/EstimationTests/FoodDatabaseTests.swift`: the source of every food's energy, carbohydrate, protein, fat and fibre names a record after its table, as `CoFID 2021, 11-720`.
     - For every food but beer and wine, energy is within 3 % or 4 kJ, whichever is larger, of 17 × protein + 37 × fat + 16 × carbohydrate.
     - `cereal` holds 20.0 g of carbohydrate per 100 g and `pasta` 32.9.
     - Blocked-by: b4jmfi9 (A quick-add always saves, and a food that cannot be added says so)
     - Stream: 1
     - Requirements: [5.3](requirements.md#5.3), [5.4](requirements.md#5.4)
-  - [ ] 40.2. Put the records' values in the food database <!-- id:b4jmfie -->
-    - Energy, carbohydrate, protein, fat and fibre of all 33 foods in `Medata/Resources/FoodDatabase.json` come from `composition.csv`, mixed by weight where a food has rows with `grams`. The fibre of `mixed_vegetables` is from its second row, sourced `USDA SR Legacy, 11584`, and `sources` gains `usda_fdc`, version `SR Legacy 2018-04`.
-    - Densities, servings, names, kinds, order and `food_list_version` stay as they are. `edition` is worked out again: the first 12 hexadecimal digits of the SHA-256 of the file with `edition` empty.
+  - [x] 40.2. Put the records' values in the food database <!-- id:b4jmfie -->
+    - Energy, carbohydrate, protein, fat and fibre of every food in `Medata/Resources/FoodDatabase.json` come from `composition.csv`, mixed by weight where a food has rows with `grams`. The fibre of `mixed_vegetables` is from its second row, sourced `USDA SR Legacy, 11584`, and `sources` gains `usda_fdc`, version `SR Legacy 2018-04`.
+    - The file is written by `medata food-db build` (training task 3) and put in place by `Tools/bundle.py food-database`. `edition` is worked out again: the first 12 hexadecimal digits of the SHA-256 of the file with `edition` empty.
     - `Packages/MedataKit/Tests/EstimationTests/Fixtures/FoodDatabase.json` is the same file. A test that states a figure worked out from the database takes the new one.
-    - No script is kept: training's `food-db build` writes this file from the same table (training task 3).
     - Update the food database lines of `docs/agent-notes/estimation-input-foods-models.md`.
     - Blocked-by: b4jmfid (Write tests that every composition value names its record and that energy follows from the rest)
     - Stream: 1

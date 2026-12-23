@@ -73,8 +73,8 @@ def test_a_score_that_is_not_a_number_in_any_image_is_carried_into_the_differenc
 
 
 PASSING = {
-    "channels": 36,
-    "channels_expected": 36,
+    "channels": len(CHANNELS),
+    "channels_expected": len(CHANNELS),
     "pixel_agreement": 0.9901,
     "max_score_difference": 0.4999,
 }
@@ -84,12 +84,12 @@ PASSING = {
     ("figures", "failures"),
     [
         ({}, 0),
-        ({"channels": 35}, 1),
+        ({"channels": len(CHANNELS) - 1}, 1),
         ({"channels": 37}, 1),
         ({"pixel_agreement": 0.99}, 1),
         ({"max_score_difference": 0.5}, 1),
         ({"max_score_difference": float("nan")}, 1),
-        ({"channels": 35, "pixel_agreement": 0.5, "max_score_difference": 4.0}, 3),
+        ({"channels": len(CHANNELS) - 1, "pixel_agreement": 0.5, "max_score_difference": 4.0}, 3),
     ],
 )
 def test_a_figure_at_its_bound_fails(figures, failures):
@@ -157,8 +157,8 @@ def test_an_export_that_agrees_passes_with_every_figure_reported(run):
         "food_list_version": FOOD_LIST["version"],
         "weights_sha256": lineage.file_sha256(weights),
         "weights_bytes": weights.stat().st_size,
-        "channels": 36,
-        "channels_expected": 36,
+        "channels": len(CHANNELS),
+        "channels_expected": len(CHANNELS),
         "reference_set": "plates-reference",
         "failures": [],
         "passed": True,
@@ -176,7 +176,7 @@ def test_the_package_is_what_the_app_reads(run):
     (given,), (answered,) = spec.description.input, spec.description.output
     assert list(given.type.multiArrayType.shape) == [1, 3, SIDE, SIDE]
     assert given.type.multiArrayType.dataType == half
-    assert list(answered.type.multiArrayType.shape) == [1, 36, SIDE, SIDE]
+    assert list(answered.type.multiArrayType.shape) == [1, len(CHANNELS), SIDE, SIDE]
     assert answered.type.multiArrayType.dataType == half
 
     written = json.loads((folder / "lineage.json").read_text())
@@ -189,7 +189,7 @@ def test_the_package_is_what_the_app_reads(run):
 def test_the_weights_are_16_bit(run):
     folder = run()
     report = export.export(folder, "plates-reference")
-    parameters = 36 * 3 * 3 * 3 + 36
+    parameters = len(CHANNELS) * (3 * 3 * 3 + 1)
     # The file has a header, and each tensor begins on a 64-byte boundary.
     assert 2 * parameters <= report["weights_bytes"] < 2 * parameters + 512
 
@@ -213,10 +213,14 @@ def test_a_reference_set_that_is_not_the_one_described_is_refused_before_anythin
 
 
 def test_another_number_of_classes_fails_and_is_reported(run, capsys):
-    folder = run(CHANNELS[:35])
+    folder = run(CHANNELS[:-1])
     assert export.main(["--run", str(folder), "--reference-set", "plates-reference"]) == 1
     report = report_of(folder)
-    assert (report["channels"], report["channels_expected"], report["passed"]) == (35, 36, False)
+    assert (report["channels"], report["channels_expected"], report["passed"]) == (
+        len(CHANNELS) - 1,
+        len(CHANNELS),
+        False,
+    )
     assert len(report["failures"]) == 1
     assert report["failures"][0] in capsys.readouterr().out
     # The other figures are there too.

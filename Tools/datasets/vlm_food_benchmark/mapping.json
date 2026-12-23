@@ -2,7 +2,7 @@
   "version": "2",
   "dataset": "vlm_food_benchmark",
   "source_classes_sha256": "3f09c6d943c739e5b105d2c14d1d4c63216591aa03093519bb27a70c76ec8a1c",
-  "food_list_version": "2026-12-11.1",
+  "food_list_version": "2026-12-24.1",
   "map": {
     "Vegetable soup": "soup",
     "Bread": "white_bread",

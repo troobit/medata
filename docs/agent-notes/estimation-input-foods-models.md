@@ -23,12 +23,13 @@ How `specs/estimation/tasks.md` tasks 1–4 (phase `Capture input, foods and stu
 
 ## Food list and database
 
-- `FoodList.version` is `2026-12-11.1`. A segmenter's `medata.foodListVersion` and a database's `food_list_version` must equal it.
-- Food-list keys are snake case (`white_rice`, `boiled_potato`, `fruit_juice`); a key is the food's `id` in the database. `FoodList.channelNames` adds `background`, `unknown_food` and `unsupported_liquid`. Milk is index 28; the liquids start at 25 with water.
+- `FoodList.version` is `2026-12-24.1`. A segmenter's `medata.foodListVersion` and a database's `food_list_version` must equal it.
+- Food-list keys are snake case (`white_rice`, `boiled_potato`, `fruit_juice`); a key is the food's `id` in the database. `FoodList.channelNames` adds `background`, `unknown_food` and `unsupported_liquid`. Milk is index 96; the liquids start at 93 with water.
 - `FoodDatabase` and its parts spell their snake-case keys in `CodingKeys`. A key strategy on the coder is not used: `convertToSnakeCase` rewrites dictionary keys too, and `Food.calibration` is keyed by method name.
 - `FoodDatabase.load` decodes and checks the version, and that the foods are the food list's keys and kinds in order. `FoodDatabase.decode` does not check.
-- `Tests/EstimationTests/Fixtures/FoodDatabase.json` and `Medata/Resources/FoodDatabase.json` are the same file. Its values are the `research` branch's (`tools/food_db/generate.py`), each with the source that branch recorded; no calibration is built in and every food's `calibration` is empty. Its edition is worked out as training's design says (SHA-256 of the file with `edition` empty, first 12 digits). Training's `bundle.py food-database` writes the app's copy; the fixture stays.
-- Liquids have no serving in the fixture, so they step in grams.
+- `Tests/EstimationTests/Fixtures/FoodDatabase.json` and `Medata/Resources/FoodDatabase.json` are the same file, written by `medata food-db build` from `Tools/food_db/sources` (`training-medata-tool.md`). `Tools/bundle.py food-database <file>` puts it in the app and records its edition in `Config/bundled.json`; the fixture is copied by hand after it. No calibration is built in and every food's `calibration` is empty.
+- Tests that work a figure out from the database (`MealStateTests`, `SignalsTests`, `EstimatorTests`) state it as a number, for white rice, pasta, apple, chicken and boiled potato; a changed record changes them.
+- The liquids, and 36 solids for which the sources give no household unit, have no serving, so they step in grams.
 - `Medata/Resources/` is a synchronised group, so the file is in the app's bundle with no project change.
 
 ## Photos, letterbox, model protocols, stubs

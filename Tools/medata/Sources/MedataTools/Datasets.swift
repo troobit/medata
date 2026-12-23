@@ -103,7 +103,9 @@ struct Datasets {
             holds = try Workbook(data.appending(path: profiles.path)).firstColumn(of: "All solids & liquids per 100 g").contains
         case "usda_fdc":
             holds = try Set(content.flatMap(FoodDataCentral.records)).contains
-        case "usda_hg72", "fao_infoods_density":
+        case "metafood3d_nutrition":
+            holds = try Workbook(data.appending(path: dataset.files[0].path)).firstColumn(of: "Sheet1").contains
+        case "usda_hg72", "fao_infoods_density", "iuna_portion_sizes":
             let text = content.compactMap { PDFDocument(data: $0)?.string }.joined(separator: " ").singleSpaced
             holds = { text.contains($0.singleSpaced) }
         default:
@@ -138,7 +140,9 @@ private struct Workbook {
 
     /// The text cells of a sheet's first column.
     func firstColumn(of sheet: String) throws -> Set<String> {
-        let id = try part("xl/workbook.xml").nodes(forXPath: "//*[local-name()='sheet'][@name='\(sheet)']/@*[local-name()='id']").first?.stringValue
+        // An XPath string holds an ampersand as XML does.
+        let name = sheet.replacing("&", with: "&amp;")
+        let id = try part("xl/workbook.xml").nodes(forXPath: "//*[local-name()='sheet'][@name='\(name)']/@*[local-name()='id']").first?.stringValue
         let path = try part("xl/_rels/workbook.xml.rels").nodes(forXPath: "//*[@Id='\(id ?? "")']/@Target").first?.stringValue
         guard let path else { throw Refusal("\(file.lastPathComponent): no sheet \(sheet)") }
         let strings = try part("xl/sharedStrings.xml").nodes(forXPath: "/*/*[local-name()='si']").map { $0.stringValue ?? "" }

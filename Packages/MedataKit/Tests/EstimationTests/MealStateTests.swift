@@ -5,7 +5,7 @@ import Testing
 /// `MealState`: the fold of an estimate and its corrections (estimation design, Meal state and corrections).
 struct MealStateTests {
     private let database: FoodDatabase
-    /// Rice 100 cm³ (73 g, 23.36 g carbohydrate), chicken 50 cm³ (45 g, none), and 90 cm³ of `Unknown food`.
+    /// Rice 100 cm³ (73 g, 22.703 g carbohydrate), chicken 50 cm³ (45 g, none), and 90 cm³ of `Unknown food`.
     private let estimate: Estimate
 
     init() throws {
@@ -40,14 +40,14 @@ struct MealStateTests {
         #expect(state.rows.map(\.number) == [1, 2, 3])
         #expect(state.rows.map(\.name) == ["White rice", "Chicken", "Unknown food"])
         #expect(near(state.amount(of: state.rows[0]), 73))
-        #expect(near(state.carbohydrate(of: state.rows[0]), 23.36))
+        #expect(near(state.carbohydrate(of: state.rows[0]), 22.703))
         #expect(state.rows[2].current.amountAtAll == nil)
         #expect(state.rows[2].volume == 90)
         #expect(state.carbohydrate(of: state.rows[2]) == nil)
-        #expect(near(state.totals.carbohydrate, 23.36))
+        #expect(near(state.totals.carbohydrate, 22.703))
         #expect(near(state.totals.plateMass, 118))
-        #expect(near(state.totals.fat, 73 * 0.003 + 45 * 0.036))
-        #expect(near(state.estimatedTotal, 23.36))
+        #expect(near(state.totals.fat, 73 * 0.004 + 45 * 0.022))
+        #expect(near(state.estimatedTotal, 22.703))
         #expect(!state.corrected)
         #expect(state.modelTag == nil)
         #expect(state.rows.allSatisfy { state.caption(of: $0) == MealState.Caption(estimatedGrams: nil, added: false, tag: nil) })
@@ -70,8 +70,8 @@ struct MealStateTests {
         #expect(row.food == "pasta")
         // 100 cm³ × 1.5 × 0.58 g/cm³.
         #expect(near(state.amount(of: row), 87))
-        #expect(near(state.carbohydrate(of: row), 87 * 0.26))
-        #expect(near(state.fat(of: row), 87 * 0.007))
+        #expect(near(state.carbohydrate(of: row), 87 * 0.329))
+        #expect(near(state.fat(of: row), 87 * 0.004))
         #expect(row.setBy == .user)
         #expect(state.corrected)
         #expect(state.caption(of: row).estimatedGrams == 73)
@@ -80,15 +80,15 @@ struct MealStateTests {
     @Test func aListedFoodKeepsAnAmountTheUserSetWithItsCarbohydrateFollowingTheFood() {
         let state = state(.amount(row: 1, grams: 120), .food(row: 1, to: .listed("pasta"), from: .allFoods))
         #expect(near(state.amount(of: state.rows[0]), 120))
-        #expect(near(state.carbohydrate(of: state.rows[0]), 120 * 0.26))
+        #expect(near(state.carbohydrate(of: state.rows[0]), 120 * 0.329))
     }
 
     @Test func choosingAFoodForUnknownFoodGivesItAnAmountAndNutrients() {
         let state = state(.food(row: 3, to: .listed("boiled_potato"), from: .allFoods))
         let row = state.rows[2]
         #expect(near(state.amount(of: row), 90 * 0.59))
-        #expect(near(state.carbohydrate(of: row), 90 * 0.59 * 0.17))
-        #expect(near(state.totals.carbohydrate, 23.36 + 90 * 0.59 * 0.17))
+        #expect(near(state.carbohydrate(of: row), 90 * 0.59 * 0.175))
+        #expect(near(state.totals.carbohydrate, 22.703 + 90 * 0.59 * 0.175))
     }
 
     @Test func aNamedFoodChangesTheNameAndLeavesTheRestAsItWas() {
@@ -96,7 +96,7 @@ struct MealStateTests {
         #expect(state.rows[0].name == "Risotto")
         #expect(state.rows[0].food == "white_rice")
         #expect(near(state.amount(of: state.rows[0]), 73))
-        #expect(near(state.carbohydrate(of: state.rows[0]), 23.36))
+        #expect(near(state.carbohydrate(of: state.rows[0]), 22.703))
         #expect(state.rows[2].name == "Dal")
         #expect(state.rows[2].current.amountAtAll == nil)
         #expect(state.carbohydrate(of: state.rows[2]) == nil)
@@ -123,7 +123,7 @@ struct MealStateTests {
         let high = state(.amount(row: 1, grams: 12_000))
         #expect(near(high.amount(of: high.rows[0]), 9999))
         let set = state(.amount(row: 1, grams: 146))
-        #expect(near(set.carbohydrate(of: set.rows[0]), 46.72))
+        #expect(near(set.carbohydrate(of: set.rows[0]), 45.406))
         #expect(set.rows[0].amountIsUsers)
         #expect(set.caption(of: set.rows[0]).estimatedGrams == 73)
         #expect(set.corrected)
@@ -181,9 +181,9 @@ struct MealStateTests {
         #expect(row.added)
         #expect(row.estimated == nil)
         #expect(near(state.amount(of: row), 50))
-        #expect(near(state.carbohydrate(of: row), 13))
+        #expect(near(state.carbohydrate(of: row), 16.45))
         #expect(state.caption(of: row) == MealState.Caption(estimatedGrams: nil, added: true, tag: nil))
-        #expect(near(state.totals.carbohydrate, 23.36 + 13))
+        #expect(near(state.totals.carbohydrate, 22.703 + 16.45))
         #expect(state.corrected)
         #expect(!self.state(.add(row: 4, food: "pasta", grams: 50), .remove(row: 4)).corrected)
     }
@@ -193,7 +193,7 @@ struct MealStateTests {
     @Test func theFractionReplacesAndNeverCompounds() {
         let half = state(.portion(.half))
         #expect(near(half.amount(of: half.rows[0]), 36.5))
-        #expect(near(half.totals.carbohydrate, 11.68))
+        #expect(near(half.totals.carbohydrate, 11.3515))
         #expect(half.fraction == .half)
         #expect(half.corrected)
         #expect(half.caption(of: half.rows[0]).estimatedGrams == 73)
@@ -229,7 +229,7 @@ struct MealStateTests {
         #expect(near(state.amount(of: rice), 150))
         #expect(near(state.carbohydrate(of: rice), 45))
         // Fat per gram is the closest food's; with no closest food there is none.
-        #expect(near(state.fat(of: rice), 150 * 0.003))
+        #expect(near(state.fat(of: rice), 150 * 0.004))
         #expect(rice.setBy == .model(tag: "sonnet5.5"))
         // Its amount steps by its closest food's serving, and by 10 g with none.
         #expect(rice.step(in: database) == 50)
@@ -265,7 +265,7 @@ struct MealStateTests {
         #expect(state.rows.count == 3)
         #expect(state.rows[0].name == "Pasta")
         #expect(near(state.amount(of: state.rows[0]), 87))
-        #expect(near(state.carbohydrate(of: state.rows[0]), 87 * 0.26))
+        #expect(near(state.carbohydrate(of: state.rows[0]), 87 * 0.329))
         #expect(state.rows[0].setBy == .model(tag: "sonnet5.5"))
         #expect(state.rows[1] == self.state().rows[1])
         #expect(state.modelTag == "sonnet5.5")
@@ -324,7 +324,7 @@ struct MealStateTests {
         let rice = TestMeal.food(2, "white_rice", volume: 100, in: database)
         let both = state(of: TestMeal.estimate([empty, rice], in: database))
         #expect(near(both.totals.plateMass, 73))
-        #expect(near(both.totals.carbohydrate, 23.36))
+        #expect(near(both.totals.carbohydrate, 22.703))
     }
 
     // MARK: properties
@@ -334,7 +334,7 @@ struct MealStateTests {
         #expect(state(.remove(row: 2), .restore(row: 2)).totals == before)
         #expect(state(.portion(.threeQuarters), .portion(.all)).totals == before)
         #expect(state(.food(row: 1, to: .listed("pasta"), from: .allFoods), .keepEstimate(row: 1)).totals == before)
-        #expect(state(.amount(row: 1, grams: 83), .amount(row: 1, grams: 73)).totals.carbohydrate.map { abs($0 - 23.36) < 1e-9 } == true)
+        #expect(state(.amount(row: 1, grams: 83), .amount(row: 1, grams: 73)).totals.carbohydrate.map { abs($0 - 22.703) < 1e-9 } == true)
         #expect(state(.add(row: 4, food: "apple", grams: 80), .remove(row: 4)).totals == before)
     }
 
@@ -362,7 +362,7 @@ struct MealStateTests {
                 corrections.append(Correction(change: change))
                 let state = MealState(estimate: estimate, corrections: corrections, database: database)
                 #expect(state.estimate == estimate)
-                #expect(state.estimatedTotal.map { abs($0 - 23.36) < 1e-9 } == true)
+                #expect(state.estimatedTotal.map { abs($0 - 22.703) < 1e-9 } == true)
                 #expect(state.rows.prefix(3).map(\.estimated) == self.state().rows.map(\.estimated))
                 for row in state.rows {
                     #expect((state.amount(of: row) ?? 0) >= 0)

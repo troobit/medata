@@ -105,7 +105,7 @@ struct SignalsTests {
             TestMeal.food(3, nil, volumes: [(.depth, 90), (.own, 90)], order: order, in: database),
         ], order: order, in: database)
 
-        let rice = 0.73 * 0.32, apple = 0.55 * 0.11
+        let rice = 0.73 * 0.311, apple = 0.55 * 0.116
         func near(_ value: Double?, _ expected: Double) -> Bool { value.map { abs($0 - expected) < 1e-9 } ?? false }
         #expect(near(estimate.total(by: .depth), 120 * rice + 50 * apple))
         #expect(near(estimate.total(by: .depth), try #require(estimate.totals.carbohydrate)))

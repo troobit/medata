@@ -27,7 +27,7 @@ When finished, `git worktree remove .worktrees/platform-opus` removes it.
 1. Choose the `Medata` scheme and an iPhone simulator.
 2. Run with Command-R. The scheme runs the Debug configuration.
 
-A Release build fails until training has written `Config/bundled.json`.
+A Release build fails when a model that `Config/bundled.json` lists is not in `Medata/Resources/`.
 
 Every tag builds the same app (`rtob.MeData`), so on one simulator the latest run replaces the earlier one and inherits its data. To keep two builds side by side, give each its own simulator:
 

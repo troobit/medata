@@ -7,13 +7,16 @@ import pytest
 from PIL import Image
 
 from datasets.datasets import Refused
+from datasets.mapping import food_list
 from segmenter import archs, evaluate, lineage
 
 torch = pytest.importorskip("torch")
 
-BACKGROUND, UNKNOWN, LIQUID, IGNORED = 33, 34, 35, 255
-STEP = 7
-"""The red value of a photo that shows channel c is c x 7."""
+CHANNELS = food_list()["channels"]
+BACKGROUND, UNKNOWN, LIQUID = map(CHANNELS.index, ("background", "unknown_food", "unsupported_liquid"))
+IGNORED = 255
+STEP = 2
+"""The red value of a photo that shows channel c is c x STEP."""
 
 
 class Reader(torch.nn.Module):
@@ -44,7 +47,7 @@ def make_run(tmp_path, store):
     def make(name: str, prepared, wrong: int = -1, taken_for: int = -1, side: int = 64):
         run = tmp_path / name
         run.mkdir()
-        model = Reader(36)
+        model = Reader(len(CHANNELS))
         model.wrong.fill_(wrong)
         model.taken_for.fill_(taken_for)
         torch.save({"model": model.state_dict()}, run / "checkpoint.pt")
@@ -125,7 +128,7 @@ def test_a_class_has_a_row_from_20_images_and_absent_ones_are_listed(table, make
     assert found["class_iou"] == {"brown_rice": {"value": 1.0, "images": 20}}
     assert "white_rice" in found["absent"] and "unsupported_liquid" in found["absent"]
     assert {"brown_rice", "pasta", "white_bread", "unknown_food", "background"}.isdisjoint(found["absent"])
-    assert len(found["absent"]) == 36 - 5
+    assert len(found["absent"]) == len(CHANNELS) - 5
 
 
 def test_a_label_left_out_counts_nowhere(table, make_run):

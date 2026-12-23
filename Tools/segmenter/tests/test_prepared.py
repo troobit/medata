@@ -8,9 +8,10 @@ import pytest
 from PIL import Image
 
 from datasets.datasets import Refused
+from datasets.mapping import food_list
 from segmenter.prepared import DEVIATION, IGNORED, MEAN, LabelledImages, read_evaluation_set, read_prepared
 
-BACKGROUND = 33
+BACKGROUND = food_list()["channels"].index("background")
 
 
 def rewrite(file, **members):
