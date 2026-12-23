@@ -83,7 +83,7 @@ The first build's segmenter is trained with the tooling carried from `research`,
 
 | Source on `research` | Destination | Differences from the source |
 | --- | --- | --- |
-| `tools/segmenter/train.py`, `archs.py`, `loss_config.py` | `Tools/segmenter/` | Reads a prepared set through its description (2.1, 2.2). Writes into a run directory, not a shared path. The resume check covers the class list by name and the mapping versions (3.4). The loss ignores label 255. Runs the evaluation at the end (3.1). The co-occurrence loss and its statistics are left out |
+| `tools/segmenter/train.py`, `archs.py`, `loss_config.py` | `Tools/segmenter/` | Reads a prepared set through its description (2.1, 2.2). Writes into a run directory, not a shared path. The resume check covers the class list by name and the mapping versions (3.4). The loss ignores label 255. Runs the evaluation at the end (3.1). The co-occurrence loss, its statistics and the SegFormer architecture are left out (decision Q54) |
 | `tools/segmenter/lineage.py` | `Tools/segmenter/lineage.py` | One lineage file per run, in the run directory. Records every dataset and the starting weights with licence and attribution, and the licence record (2.5, 3.1). |
 | `tools/segmenter/export.py` | `Tools/segmenter/export.py` | Core ML only. No option skips the checks. A fixed reference set in place of one image (4.4). Writes the report (4.5). Stamps the food-list version and licence record (4.1). The input side comes from the lineage |
 | `tools/segmenter/run_validation.py`, `validation.py`, `mask_quality.py` | `Tools/segmenter/evaluate.py` and helpers | One command for candidate and incumbent (5.4). The leak check (5.2). Per-class figures only for classes with 20 or more images (5.1). No staple gate, no release override |
@@ -166,7 +166,8 @@ All run with `uv run --project Tools`. A run directory is `$MEDATA_DATA/runs/<na
 
 - **Lineage (3.1).** `train.py` writes `lineage.json` when the checkpoint is saved, then runs the evaluation of section 5 on `--evaluation-set` and writes its figures into the same file. If the leak check fails, the lineage records that and the command exits non-zero with the checkpoint kept.
 - **Version (3.2).** `lineage.model_version(sha)`: the first 12 hexadecimal digits of the checkpoint file's SHA-256.
-- **Resume (3.3–3.5).** After every completed epoch `resume.pt` is written to a temporary name and renamed. It holds the model and optimiser state, the epoch, the class names, the mapping versions, input size, learning rate and batch size. `--resume` compares these with the arguments before building the model and exits naming the first difference. Without `--resume`, an existing `resume.pt` makes the command exit. The lineage records `resumed_from_epoch`. `resume.pt` is deleted after the final save.
+- **Resume (3.3–3.5).** After every completed epoch `resume.pt` is written to a temporary name and renamed. It holds the model and optimiser state, the state of the random numbers, the epoch, the class names, the mapping versions, the prepared set's identifier and image checksum, and every training setting. `--resume` compares these with the arguments before building the model, but for `--device` and `--workers`, and exits naming the first difference. Without `--resume`, an existing `resume.pt` makes the command exit. The lineage records `resumed_from_epoch`. `resume.pt` is deleted after the final save. With a saved checkpoint that has not been evaluated, `--resume` runs the evaluation alone.
+- **Progress.** `train.log` gets a line a minute with the step, the loss, the images per second and the expected finish, and one for each completed epoch. A loss that is not finite stops the run, which leaves `resume.pt` at the last completed epoch.
 - **Repeatability (3.6).** `--seed` and `--split-seed` are lineage inputs. Two runs with equal lineage inputs are compared with `evaluate.py --candidate A --incumbent B`; every difference is marked against the evaluation set's tolerance.
 - **First model.** The first build's segmenter is one run of `train.py` with the recipe named under Carried from `research`. Its version comes from its checkpoint like any other run's.
 
@@ -667,9 +668,11 @@ A capture row exists for every attempt the snapshot's log or the manifest's bund
 | `evaluation` | Null until the evaluation has run; then `set` with the figures of 5.1, or `set` with `leaks` |
 | `licence` | The licence record |
 
-- The figures are `food_iou`, `mean_iou`, `region_iou`, `boundary_f2` and `shortlist_top3_hit`, each `{ "value", "images" }`; `class_iou`, the same by class name; and `absent`, the names of the classes with no held-out image.
+- The figures are `food_iou`, `mean_iou`, `region_iou`, `boundary_f2` and `shortlist_top3_hit`, each `{ "value", "images" }`, with `regions` too for `region_iou` and `shortlist_top3_hit`, which are means over food regions; `class_iou`, the same by class name; and `absent`, the names of the classes with no held-out image.
 - `leaks` has `heldout`, `training` and `distance` for each pair: the two images' `file` and the number of difference-hash bits in which they differ.
 - `checkpoint.pt` is a PyTorch file of `{ "model": <state>, "settings", "channels" }`.
+
+**Evaluation report (5.4).** `evaluation.json`: `set`; the model version of `candidate` and, where one was given, `incumbent`; `absent`; and `figures`, a list of `{ "figure", "images", "candidate" }`, with `incumbent`, `difference` and `mark` for two models. `figure` is a name above or a class name. `mark` is `within tolerance`, `tolerance not stated` or empty.
 
 **Licence record (2.5).** `{ "sources": [ { "name", "kind": "dataset" | "weights", "version", "licence", "attribution" } ], "strictest": ["…"] }`, with `"note": "licence not recorded"` and empty lists where 2.7 applies.
 
