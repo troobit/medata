@@ -387,32 +387,32 @@ references:
 
 ## Destination URLs and launch intents in the scene
 
-- [ ] 22. `Destination.url`, the link back to a destination <!-- id:5wh8xts -->
+- [x] 22. `Destination.url`, the link back to a destination <!-- id:5wh8xts -->
   - Starts from the built platform tasks 1 to 21: `Destination(url:)` in `Packages/MedataKit/Sources/Navigation/Destination.swift`, the launcher intents in `Packages/MedataKit/Sources/Launchers/Intents.swift` and the root view in `Medata/App/MedataApp.swift`.
   - Every numbered task ends with `make debug`, `make test` and `make lint` passing. A test subtask may leave tests failing until the subtask after it.
   - Blocked-by: 5wh8xsf (Destinations and link parsing)
   - Stream: 1
   - Requirements: [6.7](requirements.md#6.7), [6.8](requirements.md#6.8)
-  - [ ] 22.1. Write tests for `Destination.url` <!-- id:5wh8xtt -->
+  - [x] 22.1. Write tests for `Destination.url` <!-- id:5wh8xtt -->
     - In `Packages/MedataKit/Tests/NavigationTests/DestinationTests.swift`, over the six destinations `.capture`, `.entry(.intake)`, `.entry(.insulin)`, `.entry(.glucose)`, `.entry(.activity)` and `.graph`: `Destination(url: d.url) == d`.
     - Each `url` is exactly the link of 6.7, with no further path component, no query and no fragment: `medata://capture`, `medata://entry/carbohydrate` for `.entry(.intake)`, `medata://entry/insulin`, `medata://entry/glucose`, `medata://entry/activity` and `medata://graph`. The pairs `linkParses` already takes serve both directions.
     - `.entry(.carbohydrate).url` is `medata://entry/carbohydrate`, carbohydrate mode's link, which opens `.entry(.intake)`. No link opens the amount form, so this is the one destination with no round trip.
     - Blocked-by: 5wh8xsf (Destinations and link parsing)
     - Stream: 1
     - Requirements: [6.7](requirements.md#6.7), [6.8](requirements.md#6.8)
-  - [ ] 22.2. Implement `Destination.url` in `Navigation` <!-- id:5wh8xtu -->
+  - [x] 22.2. Implement `Destination.url` in `Navigation` <!-- id:5wh8xtu -->
     - `public var url: URL` on `Destination`, beside `init?(url:)`, as the design's Navigation signatures give it: the inverse of `init?(url:)`, built from the same scheme, hosts and path names. No SwiftUI import.
     - Nothing in the app or the widgets uses it in this task. The glucose widget's `Link`s that use it belong to the glucose task list.
     - Blocked-by: 5wh8xtt (Write tests for `Destination.url`)
     - Stream: 1
     - Requirements: [6.7](requirements.md#6.7), [6.8](requirements.md#6.8)
 
-- [ ] 23. Launch intents in the scene <!-- id:5wh8xtv -->
+- [x] 23. Launch intents in the scene <!-- id:5wh8xtv -->
   - Decision Q15 and the design's Launchers row. The third risk's fallback (`AppIntentSceneDelegate` on `SceneDelegate`, `UISceneAppIntent`) is not built: the phone check in the design's Testing Strategy decides whether it is needed.
   - Blocked-by: 5wh8xto (Launchers)
   - Stream: 1
   - Requirements: [6.12](requirements.md#6.12), [7.1](requirements.md#7.1), [7.2](requirements.md#7.2)
-  - [ ] 23.1. Write tests for the launcher intents in the scene <!-- id:5wh8xtw -->
+  - [x] 23.1. Write tests for the launcher intents in the scene <!-- id:5wh8xtw -->
     - In `MedataTests/LauncherIntentTests.swift`: `CaptureIntent` and `LogDoseIntent` each conform to `TargetContentProvidingIntent` (`intent is any TargetContentProvidingIntent.Type` over the two types).
     - The mapping the scene handler and `perform()` share gives each launcher's destination: `CaptureIntent.launcher.destination == .capture` and `LogDoseIntent.launcher.destination == .entry(.insulin)`.
     - `runsInTheAppInTheForeground` keeps all three intents, `LogCarbsIntent` included.
@@ -420,7 +420,7 @@ references:
     - Blocked-by: 5wh8xto (Launchers)
     - Stream: 1
     - Requirements: [7.1](requirements.md#7.1), [7.2](requirements.md#7.2)
-  - [ ] 23.2. Adopt `TargetContentProvidingIntent` and handle the launchers in the root view <!-- id:5wh8xtx -->
+  - [x] 23.2. Adopt `TargetContentProvidingIntent` and handle the launchers in the root view <!-- id:5wh8xtx -->
     - In `Packages/MedataKit/Sources/Launchers/Intents.swift`, `CaptureIntent` and `LogDoseIntent` adopt `TargetContentProvidingIntent` and each declares `public static let launcher: Launcher` (`.capture`, `.logDose`), the one place that names its launcher. Both keep `allowedExecutionTargets = .main`, `supportedModes = .foreground` and the `@Dependency` router. `perform()` calls `router.open(Self.launcher.destination)`; where the scene handler has already opened it, that second open changes nothing (6.12).
     - In `Medata/App/MedataApp.swift`, beside `.onOpenURL` on `RootTabs`: `.onAppIntentExecution(CaptureIntent.self)` and `.onAppIntentExecution(LogDoseIntent.self)`, each calling `Self.router.open` with its intent type's `launcher.destination`. The handler reads `MedataApp.router`, never the intent's `@Dependency`, which resolves only while the system runs the intent.
     - `LogCarbsIntent` stays as it is, without `TargetContentProvidingIntent`. The glucose widget's `Carbs` button runs it until the glucose task list's next phase makes the widget's buttons links and deletes it.

@@ -18,11 +18,13 @@ public enum EntryMode: Sendable {
 public enum Destination: Equatable, Sendable {
     case capture, entry(EntryMode), graph
 
+    private static let scheme = "medata"
+
     /// Reads only the scheme, the host and the first path component, so query items and further
     /// path components carry nothing (6.9). Anything but a `medata` link is nil. A carbohydrate
     /// link opens the preset list (records 3.1).
     public init?(url: URL) {
-        guard url.scheme?.lowercased() == "medata" else { return nil }
+        guard url.scheme?.lowercased() == Self.scheme else { return nil }
         let first = url.pathComponents.first { $0 != "/" }
         switch (url.host(), first) {
         case ("capture", _): self = .capture
@@ -33,6 +35,24 @@ public enum Destination: Equatable, Sendable {
         case ("entry", "activity"): self = .entry(.activity)
         default: return nil
         }
+    }
+
+    /// The link back: `Destination(url: d.url) == d` for every destination a link reaches. The amount
+    /// form has no link of its own and gives carbohydrate mode's.
+    public var url: URL {
+        switch self {
+        case .capture: Self.link("capture")
+        case .graph: Self.link("graph")
+        case .entry(.intake), .entry(.carbohydrate): Self.link("entry/carbohydrate")
+        case .entry(.insulin): Self.link("entry/insulin")
+        case .entry(.glucose): Self.link("entry/glucose")
+        case .entry(.activity): Self.link("entry/activity")
+        }
+    }
+
+    /// Every path given is one of the constants above, so the string is always a URL.
+    private static func link(_ path: String) -> URL {
+        URL(string: "\(scheme)://\(path)")!
     }
 }
 

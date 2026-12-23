@@ -2,6 +2,7 @@ import AppIntents
 import Dosing
 import Foundation
 import Glucose
+import Launchers
 import LibreLinkUp
 import MedataKit
 import Navigation
@@ -202,6 +203,9 @@ struct MedataApp: App {
                                 Self.router.open(destination)
                             }
                         }
+                        // A launcher opens its destination here, before the app comes to the foreground (platform 7.2).
+                        .onAppIntentExecution(CaptureIntent.self) { _ in Self.router.open(CaptureIntent.launcher.destination) }
+                        .onAppIntentExecution(LogDoseIntent.self) { _ in Self.router.open(LogDoseIntent.launcher.destination) }
                 } else {
                     Text("Medata's data could not be opened.")
                 }
