@@ -13,6 +13,7 @@ How `specs/estimation/tasks.md` tasks 25–28 are built, and what is not obvious
 
 ## Provider clients
 
+- Neither client follows a redirect: each request is sent with `NoRedirects` as its task delegate, so the photo and the key reach only the address the request was made for (12.1, 15.4). A 3xx is then the response: `network_error` from a provider, `host.failed code=status` from the model host. The tests' `StubProtocol` sends a redirect for a 3xx with a `Location` header.
 - `ProviderClient` speaks both APIs over `URLSession`: Anthropic Messages with `anthropic-version: 2026-10-21`, which rejects `temperature`, `top_p` and `top_k`, and OpenAI Responses with `store: false`.
 - The reply's model must be the one asked for. OpenAI names the dated snapshot behind an undated identifier, and `isSameModel` accepts that suffix only.
 - Any 4xx is `refused` with the provider's message, shown in Settings until a later request is answered. 429 is `rate_limited`, except OpenAI's `insufficient_quota`, which is a payment and so `refused`. A model's own refusal (Anthropic's `stop_reason`, OpenAI's `refusal` content) is also `refused`.

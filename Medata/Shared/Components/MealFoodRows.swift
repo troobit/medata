@@ -1,4 +1,5 @@
 import Estimation
+import Records
 import SwiftUI
 
 /// A meal's food rows in their numbered order, added foods after the estimated ones, then `Add a
@@ -7,12 +8,14 @@ import SwiftUI
 struct MealFoodRows: View {
     let state: MealState
     let database: FoodDatabase
-    /// The row whose gram editor shows.
-    @Binding var editing: Int?
+    /// The gram editor that is open.
+    @Binding var editing: GramEditing?
     /// The row whose last correction could not be written, or the number an added food would have
     /// had (meal detail).
     var failed: Int?
     let change: (Change) -> Void
+    /// Closes the gram editor and applies what was typed.
+    let closeEditor: () -> Void
     let open: (MealRow) -> Void
     let addFood: () -> Void
 
@@ -22,9 +25,16 @@ struct MealFoodRows: View {
                 row: row, fraction: state.fraction, caption: state.caption(of: row),
                 serving: row.current.food.flatMap(database.food)?.serving,
                 volume: state.estimate.foods.first { $0.number == row.number }?.volume, step: state.stepGrams(of: row),
-                editing: Binding { editing == row.number } set: { editing = $0 ? row.number : nil },
-                failed: failed == row.number, change: change
-            ) { open(row) }
+                grams: grams(of: row.number), failed: failed == row.number, change: change
+            ) {
+                open(row)
+            } edit: {
+                closeEditor()
+                editing = GramEditing(row: row.number, in: state)
+            } editingEnded: {
+                // A row's field also loses the number pad to the editor opened on another row.
+                if editing?.row == row.number { closeEditor() }
+            }
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 if row.removed {
                     Button("Restore") { change(.restore(row: row.number)) }
@@ -40,5 +50,10 @@ struct MealFoodRows: View {
             Text(SaveButton.failureLine)
                 .font(.metadata)
         }
+    }
+
+    private func grams(of number: Int) -> Binding<NumberEntry>? {
+        guard let editing, editing.row == number else { return nil }
+        return Binding { self.editing?.entry ?? editing.entry } set: { self.editing?.entry = $0 }
     }
 }

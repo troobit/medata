@@ -86,6 +86,18 @@ struct HostModelsTests {
         #expect(lines.all == ["event=host.refused id=\(input.attempt.uuidString) code=not_local"])
     }
 
+    @Test("A redirect is not followed, so the photo goes to no other address")
+    func redirected() async throws {
+        let input = try await HostCapture.input()
+        let outputs = try await Served.outputs()
+        StubProtocol.reset("203.0.113.9")
+        StubProtocol.handle("203.0.113.9", headers: Served.headers) { _, _ in (200, Served.answer(Self.all, outputs)) }
+        let (models, lines) = await ask(input, headers: ["Location": "http://203.0.113.9/v1/shape"]) { _, _ in (307, Data()) }
+        #expect(StubProtocol.seen("203.0.113.9").isEmpty)
+        #expect(sources(models) == [.bundled, .bundled, .bundled])
+        #expect(lines == ["event=host.failed code=status status=307"])
+    }
+
     // MARK: Answers (15.1, 15.5)
 
     @Test("Each answered model is recorded with source host and the served name and version")

@@ -24,7 +24,7 @@ struct MealReviewPage: View {
     @State private var photo: UIImage?
     @State private var outlines: PhotoOutlines?
     @State private var selected: Int?
-    @State private var editing: Int?
+    @State private var editing: GramEditing?
     @State private var showsWorking = false
     @State private var foodSheet = ChangeFoodSheet.Purpose.add
     @State private var showsFoodSheet = false
@@ -40,8 +40,13 @@ struct MealReviewPage: View {
         _dose = State(initialValue: meals.suggestedDose(.present))
     }
 
+    /// The meal as shown: with the grams typed so far, while the gram editor is open.
     private var state: MealState {
-        editor.state
+        var state = editor.state
+        if let typed = editing?.change {
+            state.apply(meals.correction(typed))
+        }
+        return state
     }
 
     var body: some View {
@@ -70,7 +75,7 @@ struct MealReviewPage: View {
                 }
             }
             Section {
-                MealFoodRows(state: state, database: meals.foodDatabase, editing: $editing, change: apply) { row in
+                MealFoodRows(state: state, database: meals.foodDatabase, editing: $editing, change: apply, closeEditor: closeEditor) { row in
                     presentFoodSheet(.change(row.number))
                 } addFood: {
                     presentFoodSheet(.add)
@@ -162,14 +167,23 @@ struct MealReviewPage: View {
 
     /// An added food opens with its gram editor (10.12).
     private func apply(_ change: Change) {
+        closeEditor()
         editor.apply(meals.correction(change))
         if case .add(let row, _, _) = change {
-            editing = row
+            editing = GramEditing(row: row, in: editor.state)
+        }
+    }
+
+    /// Closes the gram editor; what was typed becomes a correction.
+    private func closeEditor() {
+        if let typed = editing.close() {
+            editor.apply(meals.correction(typed))
         }
     }
 
     /// `Use <model tag>`: the held answer as one correction by the model, applied by the user (12.4).
     private func useHeld() {
+        closeEditor()
         if let correction = draft.useHeld(at: meals.now(), database: meals.foodDatabase) {
             editor.apply(correction)
         }
@@ -183,6 +197,7 @@ struct MealReviewPage: View {
 
     /// The draft with the corrections made here, written as one record (8.1).
     private func record() async throws {
+        closeEditor()
         var draft = draft
         draft.corrections = editor.corrections
         try await meals.record(draft)

@@ -112,6 +112,18 @@ final class MealDetailTests: XCTestCase {
         XCTAssertEqual(app.foodRowNumbers, [1, 2])
     }
 
+    @MainActor
+    func testGramsTypedAreWrittenOnLeavingThePageWithNoTapOnDone() {
+        let app = recordedMeal()
+        app.type(grams: "123", inRow: 1)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.mealDetail.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(waitForCorrections(1))
+        app.openMealDetail()
+        XCTAssertTrue(app.buttons["FoodAmount.1"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["FoodAmount.1"].label.hasSuffix("· 123 g"), app.buttons["FoodAmount.1"].label)
+    }
+
     // MARK: What the page shows (7.6, 11.1, 11.5)
 
     @MainActor

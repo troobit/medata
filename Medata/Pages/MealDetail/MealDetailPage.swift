@@ -48,7 +48,7 @@ private struct MealDetail: View {
     @State private var photo: UIImage?
     @State private var outlines: PhotoOutlines?
     @State private var selected: Int?
-    @State private var editing: Int?
+    @State private var editing: GramEditing?
     /// Where the last correction could not be written: a row's number, or nil with `failedOnMeal`.
     @State private var failedRow: Int?
     @State private var failedOnMeal = false
@@ -64,8 +64,13 @@ private struct MealDetail: View {
         _dose = State(initialValue: meals.suggestedDose(.at(LocalInstant(of: recorded.event))))
     }
 
+    /// The meal as shown: with the grams typed so far, while the gram editor is open.
     private var state: MealState {
-        editor.state
+        var state = editor.state
+        if let typed = editing?.change {
+            state.apply(meals.correction(typed))
+        }
+        return state
     }
 
     var body: some View {
@@ -105,7 +110,7 @@ private struct MealDetail: View {
                 }
             }
             Section {
-                MealFoodRows(state: state, database: meals.foodDatabase, editing: $editing, failed: failedRow, change: append) { row in
+                MealFoodRows(state: state, database: meals.foodDatabase, editing: $editing, failed: failedRow, change: append, closeEditor: closeEditor) { row in
                     presentFoodSheet(.change(row.number))
                 } addFood: {
                     presentFoodSheet(.add)
@@ -118,6 +123,7 @@ private struct MealDetail: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) { menu }
         }
+        .onDisappear(perform: closeEditor)
         .task { await loadFiles() }
         .task { await dose.observe() }
         .onChange(of: subject, initial: true) { dose.subject = subject }
@@ -183,16 +189,32 @@ private struct MealDetail: View {
     /// the row, or beneath the total for a change to the whole meal (10.1). An added food opens with
     /// its gram editor (10.12).
     private func append(_ change: Change) {
-        let correction = meals.correction(change)
+        write([editing.close(), change].compactMap { $0 })
+    }
+
+    /// Closes the gram editor; what was typed is written.
+    private func closeEditor() {
+        if let typed = editing.close() {
+            write([typed])
+        }
+    }
+
+    /// Writes the changes in order, stopping at one that cannot be written.
+    private func write(_ changes: [Change]) {
+        let corrections = changes.map(meals.correction)
         Task {
-            do {
-                try await editor.append(correction)
-                (failedRow, failedOnMeal) = (nil, false)
-                if case .add(let row, _, _) = change {
-                    editing = row
+            for correction in corrections {
+                let change = correction.change
+                do {
+                    try await editor.append(correction)
+                    (failedRow, failedOnMeal) = (nil, false)
+                    if case .add(let row, _, _) = change {
+                        editing = GramEditing(row: row, in: editor.state)
+                    }
+                } catch {
+                    (failedRow, failedOnMeal) = (change.row, change.row == nil)
+                    return
                 }
-            } catch {
-                (failedRow, failedOnMeal) = (change.row, change.row == nil)
             }
         }
     }

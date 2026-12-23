@@ -53,6 +53,11 @@ final class StubProtocol: URLProtocol {
             guard let handler else { throw URLError(.cannotFindHost) }
             let (status, data) = try handler(request, body)
             let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers)!
+            if (300..<400).contains(status), let target = response.value(forHTTPHeaderField: "Location").flatMap(URL.init) {
+                var next = request
+                next.url = target
+                client?.urlProtocol(self, wasRedirectedTo: next, redirectResponse: response)
+            }
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: data)
             client?.urlProtocolDidFinishLoading(self)

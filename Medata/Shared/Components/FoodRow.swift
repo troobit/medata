@@ -16,15 +16,17 @@ struct FoodRow: View {
     let volume: Double?
     /// What the stepper moves by, in grams.
     let step: Double
-    /// Whether the gram editor shows.
-    @Binding var editing: Bool
+    /// What the gram editor holds, while it shows.
+    let grams: Binding<NumberEntry>?
     /// `Couldn't save` beneath the row, for a correction meal detail could not write.
     var failed = false
     let change: (Change) -> Void
     /// Opens the change-food sheet (10.3).
     let open: () -> Void
-
-    @State private var grams = NumberEntry(decimals: 0, maximum: Int(MealState.maximumGrams))
+    /// Opens the gram editor.
+    let edit: () -> Void
+    /// The gram editor lost the number pad.
+    let editingEnded: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -61,8 +63,8 @@ struct FoodRow: View {
                     .foregroundStyle(Color.textSecondary)
                     .accessibilityIdentifier("FoodCaption.\(row.number)")
             }
-            if editing, !row.removed {
-                NumberField("Amount", entry: $grams, unit: "g", focusedOnAppear: true, editingEnded: setGrams)
+            if let grams, !row.removed {
+                NumberField("Amount", entry: grams, unit: "g", focusedOnAppear: true, editingEnded: editingEnded)
                     .accessibilityIdentifier("FoodGrams.\(row.number)")
             }
             if failed {
@@ -71,16 +73,13 @@ struct FoodRow: View {
             }
         }
         .opacity(row.removed ? 0.4 : 1)
-        .onChange(of: editing, initial: true) {
-            if editing { grams = NumberEntry(decimals: 0, maximum: Int(MealState.maximumGrams), prefilled: shownGrams) }
-        }
     }
 
     @ViewBuilder
     private var amount: some View {
         if let grams = row.amount(fraction) {
             HStack(spacing: Spacing.s) {
-                Button(MealFormat.amount(grams, serving: serving)) { editing = true }
+                Button(MealFormat.amount(grams, serving: serving), action: edit)
                     .buttonStyle(.borderless)
                     .font(.secondaryValue.monospacedDigit())
                     .foregroundStyle(Color.textSecondary)
@@ -111,20 +110,8 @@ struct FoodRow: View {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
-    private var shownGrams: Int? {
-        row.amount(fraction).map(MealFormat.whole)
-    }
-
     /// Never below zero and never above 9,999 g (10.8).
     private func set(_ grams: Double) {
         change(.amount(row: row.number, grams: min(max(grams, 0), MealState.maximumGrams)))
-    }
-
-    /// The editor's whole grams, where they differ from those shown.
-    private func setGrams() {
-        editing = false
-        if let typed = grams.scaled, typed != shownGrams {
-            set(Double(typed))
-        }
     }
 }

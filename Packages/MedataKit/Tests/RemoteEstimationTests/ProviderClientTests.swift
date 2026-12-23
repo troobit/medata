@@ -112,6 +112,18 @@ struct ProviderClientTests {
         #expect(content.last?["text"] as? String == Self.request.measurements)
     }
 
+    @Test("A redirect is not followed, so the key and the photo go to no other address", arguments: [RemoteProvider.anthropic, .openai])
+    func redirected(provider: RemoteProvider) async {
+        let (other, host) = ("203.0.113.10", Self.host(provider))
+        StubProtocol.reset(other)
+        StubProtocol.reset(host)
+        StubProtocol.handle(host, headers: ["Location": "https://\(other)/"]) { _, _ in (307, Data()) }
+        let client = ProviderClient(provider: provider, key: Self.key, log: LogLines().log, session: StubProtocol.session())
+        let reply = await client.send(Self.request, to: Self.models[provider]!)
+        #expect(StubProtocol.seen(other).isEmpty)
+        #expect(reply == RemoteReply(outcome: .networkError))
+    }
+
     @Test("The session keeps no cookies and no cache and names no device")
     func session() {
         let configuration = ProviderClient.session.configuration

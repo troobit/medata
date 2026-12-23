@@ -45,7 +45,7 @@ public struct ProviderClient: RemoteEstimating {
         let reply: RemoteReply
         let status: Int
         do {
-            let (data, response) = try await session.data(for: urlRequest)
+            let (data, response) = try await session.data(for: urlRequest, delegate: NoRedirects())
             status = (response as? HTTPURLResponse)?.statusCode ?? 0
             reply = Self.checked(read(data, status: status), model: model.modelIdentifier)
         } catch {

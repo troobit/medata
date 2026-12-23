@@ -68,6 +68,21 @@ extension XCUIApplication {
         }
     }
 
+    /// Opens a row's gram editor and types into it, leaving the number pad up.
+    @MainActor
+    func type(grams: String, inRow number: Int) {
+        let amount = buttons["FoodAmount.\(number)"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        amount.tap()
+        let field = textFields["FoodGrams.\(number)"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        for key in grams.map(String.init) {
+            XCTAssertTrue(keyboards.keys[key].waitForExistence(timeout: 5))
+            keyboards.keys[key].tap()
+        }
+        XCTAssertTrue(field.waitForValue(grams))
+    }
+
     /// Taps an item of the page's menu once it has stopped moving.
     @MainActor
     func chooseFromMealMenu(_ item: String) {

@@ -206,6 +206,35 @@ final class MealReviewTests: XCTestCase {
         XCTAssertFalse(decrement.isEnabled, "nothing goes below zero")
     }
 
+    @MainActor
+    func testGramsTypedAreRecordedWithNoTapOnDone() throws {
+        let app = XCUIApplication.meals(directory: directory)
+        app.openCapture()
+        app.takeMeal()
+        let before = app.record.label
+        app.type(grams: "123", inRow: 1)
+        let label = app.record.label
+        XCTAssertNotEqual(label, before, "Record names the total with the typed grams")
+        app.recordMeal()
+
+        XCTAssertTrue(app.recordsMealRow().label.hasPrefix(String(label.dropFirst("Record ".count)) + " carbs"))
+        let database = try AppDatabase(directory: directory)
+        XCTAssertEqual(try database.rows(in: "meal_correction"), 1, "the typed amount is one correction")
+    }
+
+    @MainActor
+    func testOpeningAnotherRowsGramEditorKeepsWhatWasTyped() {
+        let app = XCUIApplication.meals(directory: directory, environment: ["MEDATA_ESTIMATE": "meal=four"])
+        app.openCapture()
+        app.takeMeal()
+        app.type(grams: "123", inRow: 1)
+        app.buttons["FoodAmount.2"].tap()
+        XCTAssertTrue(app.textFields["FoodGrams.2"].waitForExistence(timeout: 5), "the second editor opens")
+        XCTAssertTrue(app.buttons["FoodAmount.1"].label.hasSuffix("· 123 g"), app.buttons["FoodAmount.1"].label)
+        XCTAssertFalse(app.textFields["FoodGrams.1"].exists)
+        XCTAssertTrue(app.textFields["FoodGrams.2"].exists, "and stays open")
+    }
+
     // MARK: The total, the mass line and the pill (9.1, 9.5)
 
     @MainActor
