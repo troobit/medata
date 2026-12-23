@@ -27,8 +27,9 @@ Paths in a description are not always under the dataset's identifier: Nutrition5
 | --- | --- |
 | `foodseg103` | Class names are the second column of `category_id.txt`, trimmed (two begin with a space); the row number is the pixel value. Four training images have an EXIF orientation. The mask of `00006505` follows it. Those of `00000273`, `00002585` and `00003969` have the size of the upright photo but were drawn on the stored one and cut off at row 384, so they do not fit it; `foodseg103/SOURCE.md` compared sizes only |
 | `foodrec2022` | Class names are `categories[].name` in the file's order, the same in both `annotations.json`; the category `id` is not the position. 31 training photos have an EXIF orientation, and their polygons are drawn on the pixels as stored. The test split has no annotations and is not described |
-| `nutrition5k` | Ingredient names, trimmed; `deprecated` is the name of several identifiers |
-| `metafood3d` | One `.obj` per object, `3D_Mesh/<category>/<object>/`. An object's name alone is not unique, category and object together are. The class list is the capitalised folder names; the mapping on `research` is keyed by normalised names |
+| `nutrition5k` | Ingredient names, trimmed; `deprecated` is the name of several identifiers. The overhead photo and depth image of a dish are of one view. `depth_raw.png` of `dish_1564159636` cannot be opened |
+| `metafood3d` | One `.obj` per object, `3D_Mesh/<category>/<object>/`, in metres. The folder has no colour images. An object's name alone is not unique, category and object together are. The class list is the capitalised folder names; the mapping on `research` is keyed by normalised names |
+| `metafood3d_textures` | The colour image of each of the 637 meshes, in the same folders, taken from `_MetaFood3D_new_3D_Mesh.tar.gz`. 2.7 GB |
 | `cofid` | Sheet `1.3 Proximates`, column `Food Code`, first record in row 4; code `13-669` is there twice. Specific gravity is in sheet `1.2 Factors`, for 54 records only |
 | `afcd` | Sheet `All solids & liquids per 100 g`, column `Public Food Key` |
 | `usda_fdc` | JSON: `FoundationFoods[]` and `SRLegacyFoods[]`, record number `ndbNumber`, measures in `foodPortions`. The CSV archive of the 2026-10-29 Foundation Foods release has no `food.csv`, `food_nutrient.csv` or `food_portion.csv`; the JSON one is whole |

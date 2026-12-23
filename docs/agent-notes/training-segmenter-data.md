@@ -22,7 +22,7 @@
 - `--out` must not exist, and its name is the set's `id`. The same sources and seed give the same `images.jsonl`, so a set can be deleted and made again.
 - Masks are stored upright. A reader turns the photo with `ImageOps.exif_transpose` and leaves the mask alone. 17 of the photos named `.jpg` are PNG files.
 - Overlapping polygons of Food Recognition 2022 are painted largest first, by the area they enclose.
-- The leak rule is a difference hash within 5 bits. It leaves out 25 held-out images; two of them are different photos. It does not see a photo that has been moved, turned or mirrored: `foodrec2022_139482`, held out, is a second shot of the training photo `foodrec2022_139485`, 8 bits away, and one user's water glass is in both splits many times.
+- The leak rule is a difference hash within 5 bits, in `Tools/datasets/copies.py`, which every preparation and evaluation uses. It leaves out 25 held-out images; two of them are different photos. It does not see a photo that has been moved, turned or mirrored: `foodrec2022_139482`, held out, is a second shot of the training photo `foodrec2022_139485`, 8 bits away, and one user's water glass is in both splits many times.
 - `val` is not checked for copies: 23 of its 711 images are in `train` too, so the overlap a training log prints for it reads high. It is FoodSeg103 only.
 
 ## What the labels hold

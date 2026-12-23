@@ -25,7 +25,7 @@ The earlier code is evidence, not a base to build on: it carries behaviour the s
 
 | Finding | Source |
 | --- | --- |
-| MetaFood3D meshes are in millimetres; a unit-sanity gate exists. Depth is rendered from meshes by a CPU ray-caster; mesh volume is written as truth. 80 objects in 11 food classes map to Medata's food list; rice and bread are ambiguous; pasta, lentils and cereal are absent. The Blender renders and RGB-D videos were evaluated and rejected. | `docs/agent-notes/metafood3d-ingestion.md`, `tools/metafood3d/` |
+| A unit-sanity gate exists for MetaFood3D meshes, whose `.obj` files are in metres. Depth is rendered from meshes by a CPU ray-caster; mesh volume is written as truth. 80 objects in 11 food classes map to Medata's food list; rice and bread are ambiguous; pasta, lentils and cereal are absent. The Blender renders and RGB-D videos were evaluated and rejected. | `docs/agent-notes/metafood3d-ingestion.md`, `tools/metafood3d/` |
 | Nutrition5k ingestion and the calibration fit built on it. | `docs/agent-notes/nutrition5k-ingestion.md`, `n5k-calibration-harness.md` |
 | Which datasets are usable, their licences and gaps. | `docs/agent-notes/dataset-strategy.md`, `docs/references.md` |
 
