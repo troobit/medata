@@ -23,11 +23,11 @@ struct HomePage: View {
     ]
 
     var body: some View {
-        // Several doses can be due and several lows unanswered, which is more than a screen holds.
+        // Several lows can be unanswered, which is more than a screen holds.
         ScrollView {
             VStack(spacing: Spacing.l) {
                 header
-                scheduledDoses
+                scheduledDose
                 lows
                 grid
                 if developerMode.isOn {
@@ -62,16 +62,21 @@ struct HomePage: View {
         }
     }
 
-    /// A card for each scheduled dose that is due (10.5, dosing 11.8).
-    private var scheduledDoses: some View {
-        ForEach(dosing.cards) { card in
+    /// A card for the scheduled dose that is due or next (10.5, dosing 11.8).
+    @ViewBuilder
+    private var scheduledDose: some View {
+        if let card = dosing.card {
             ScheduledDoseCard(card: card) {
                 try await dosing.log(card.occurrence)
             } adjust: {
                 prefill.open(.adjust(card.occurrence), through: router)
+            } dismiss: {
+                dosing.dismiss(card.occurrence)
             } openSettings: {
                 showInsulinSettings()
             }
+            // A `SaveButton` stays disabled once it has written, so each occurrence has its own.
+            .id(card.occurrence)
         }
     }
 

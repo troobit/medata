@@ -494,12 +494,12 @@ references:
     - Stream: 1
     - Requirements: [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.7](requirements.md#11.7), [11.8](requirements.md#11.8), [11.12](requirements.md#11.12), [12.1](requirements.md#12.1)
 
-- [ ] 22. Home: one scheduled-dose card, with a dismiss control <!-- id:dszapbq -->
+- [x] 22. Home: one scheduled-dose card, with a dismiss control <!-- id:dszapbq -->
   - Sources: the design's `HomeDosing` paragraph under Scheduled doses and its Testing Strategy row for Home; `specs/platform/visual/pages/home.md` (Copy, States and Layout); the Home scheduled-dose card row in `specs/platform/visual/components.md`; decisions Q54 to Q56.
   - Blocked-by: dszapbn (Which scheduled dose Home shows, and logging or dismissing it), dszapbe (Home: scheduled-dose cards and the low line)
   - Stream: 1
   - Requirements: [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.8](requirements.md#11.8), [11.12](requirements.md#11.12)
-  - [ ] 22.1. Write tests for `HomeDosing.card` and update the Home UI tests <!-- id:dszapbr -->
+  - [x] 22.1. Write tests for `HomeDosing.card` and update the Home UI tests <!-- id:dszapbr -->
     - `Packages/MedataKit/Tests/DosingTests/HomeDosingTests.swift`, with `home.card` in place of `home.cards` throughout. In place of `eachOutstandingOccurrenceHasACardEarliestDueFirst`: with doses at 07:30 basal, 19:30 basal and 07:00 bolus on since the day before, at 08:00:20 `card` is the 07:30 occurrence with its units and kind; after `log` of it `card` is nil, and neither the 07:00 nor the day before's 19:30 occurrence, both still outstanding, takes its place.
     - In place of `aCardComesUpAtItsDueInstantWithNothingElseChanged`, each with the day before's occurrence logged: a dose at 10:01 has no card at 08:00:20 and `clock.sleeps == [.seconds(40)]`; at 08:01 `card` is the 10:01 occurrence. A dose at 08:01 has its card at 08:00:20, and at 08:01 `card` is the same occurrence.
     - `dismiss` of the card's occurrence: `card` becomes nil, the database's `totalChangesCount` is unchanged and no row is written. `log` of a coming card writes the dose timed at the clock and `card` becomes nil.
@@ -512,7 +512,7 @@ references:
     - Blocked-by: dszapbn (Which scheduled dose Home shows, and logging or dismissing it), dszapbe (Home: scheduled-dose cards and the low line)
     - Stream: 1
     - Requirements: [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.8](requirements.md#11.8), [11.12](requirements.md#11.12)
-  - [ ] 22.2. Implement `HomeDosing.card`, the dismiss control and the card's layout <!-- id:dszapbs -->
+  - [x] 22.2. Implement `HomeDosing.card`, the dismiss control and the card's layout <!-- id:dszapbs -->
     - `Packages/MedataKit/Sources/Dosing/HomeDosing.swift`: `public private(set) var card: Card?` in place of `cards`, set in `evaluate()` from `ScheduleClock.shown(stored.schedules, now:zone:)` and the dose it names, with `hoursSinceLast` from `hours(since:now:)`. `dismiss(_ occurrence: Occurrence)` calls `ScheduledDoseStore.dismiss`; the card goes when `changes()` starts the observation again. The doc comments of the type, `Card` and `observe` speak of one card.
     - `Medata/Pages/Home/ScheduledDoseCard.swift`: a `dismiss` closure and `Button("Dismiss", systemImage: "xmark", action: dismiss)` with `.labelStyle(.iconOnly)`, `.buttonStyle(.glass)` and the identifier `ScheduledDoseDismiss`, beside the gear. `Log 15 U basal` (`SaveButton`) and `Adjust` (`.buttonStyle(.wide)`) share one row, half its width each, so neither is wider than a grid column or taller than a quick-entry button (home.md Layout). The doc comment names four controls.
     - `Medata/Pages/Home/HomePage.swift`: `scheduledDoses` shows `dosing.card` where there is one, with `.id(card.occurrence)`, so a card for another occurrence starts with a new `SaveButton` (its `isSaving` stays true after a write that returns). Its dismiss calls `dosing.dismiss(card.occurrence)`. The page's comments speak of one card.

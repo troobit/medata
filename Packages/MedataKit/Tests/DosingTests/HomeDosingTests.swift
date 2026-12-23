@@ -6,7 +6,7 @@ import Synchronization
 import Testing
 @testable import Dosing
 
-/// The cards and the lines Home shows for dosing (11.5, 11.7, 11.8, 15.2, 15.6). Everything here is in
+/// The card and the lines Home shows for dosing (11.5, 11.7, 11.8, 11.12, 15.2, 15.6). Everything here is in
 /// UTC. The clock starts at 20 seconds past 08:00 on 2027-01-15.
 @MainActor
 final class HomeDosingTests {
@@ -49,12 +49,12 @@ final class HomeDosingTests {
         try await body()
     }
 
-    /// Adds a dose that has been on since the day before.
+    /// Adds a dose that has been on since the day before, or since `from`.
     @discardableResult
-    private func add(_ hour: Int, _ minute: Int = 0, units: Int = 15, kind: InsulinKind = .basal) throws -> ScheduledDose {
+    private func add(_ hour: Int, _ minute: Int = 0, units: Int = 15, kind: InsulinKind = .basal, from: Date? = nil) throws -> ScheduledDose {
         let dose = ScheduledDose(minuteOfDay: hour * 60 + minute, units: units, kind: kind, isOn: true)
         let now = clock.now
-        clock.now = now - 86_400
+        clock.now = from ?? now - 86_400
         try schedules.add(dose)
         clock.now = now
         return dose
@@ -64,39 +64,57 @@ final class HomeDosingTests {
         try database.rows("low_dismissal").count
     }
 
-    // MARK: The cards (11.8)
+    // MARK: The card (11.8)
 
-    @Test func eachOutstandingOccurrenceHasACardEarliestDueFirst() async throws {
-        let morning = try add(7, 30)
-        let evening = try add(19, 30, units: 14)
-        let meal = try add(7, 0, units: 4, kind: .bolus)
-        // One that is off, and one logged.
-        try schedules.add(ScheduledDose(minuteOfDay: 6 * 60, units: 9, kind: .basal, isOn: false))
-        #expect(home.cards.isEmpty, "nothing is read before it is observed")
+    @Test func theCardIsTheLatestDueAndNoEarlierOneTakesItsPlace() async throws {
+        let morning = try add(7, 30, units: 14)
+        try add(19, 30)
+        try add(7, 0, units: 4, kind: .bolus)
+        #expect(home.card == nil, "nothing is read before it is observed")
 
         try await whileObserving {
-            try await eventually { !home.cards.isEmpty }
-            #expect(home.cards == [
-                HomeDosing.Card(occurrence: Occurrence(schedule: evening.id, due: at(19, 30, day: -1).instant), units: 14, kind: .basal, hoursSinceLast: nil),
-                HomeDosing.Card(occurrence: Occurrence(schedule: meal.id, due: at(7, 0).instant), units: 4, kind: .bolus, hoursSinceLast: nil),
-                HomeDosing.Card(occurrence: Occurrence(schedule: morning.id, due: at(7, 30).instant), units: 15, kind: .basal, hoursSinceLast: nil),
-            ])
+            try await eventually { home.card != nil }
+            let shown = Occurrence(schedule: morning.id, due: at(7, 30).instant)
+            #expect(home.card == HomeDosing.Card(occurrence: shown, units: 14, kind: .basal, hoursSinceLast: nil))
+
+            try await home.log(shown)
+            try await eventually { home.card == nil }
+            try await settle()
+            #expect(home.card == nil)
         }
+        let outstanding = try database.read(schedules.all(in:)).compactMap { ScheduleClock.outstanding($0, now: clock.now, zone: clock.zone)?.due }
+        #expect(Set(outstanding) == [at(19, 30, day: -1).instant, at(7, 0).instant], "they are still outstanding")
     }
 
-    @Test func aCardComesUpAtItsDueInstantWithNothingElseChanged() async throws {
-        let dose = try add(8, 1)
-        try await home.log(Occurrence(schedule: dose.id, due: at(8, 1, day: -1).instant))
+    @Test func aCardComesUpTwoHoursBeforeItsDoseIsDueWithNothingElseChanged() async throws {
+        let dose = try add(10, 1)
+        try await home.log(Occurrence(schedule: dose.id, due: at(10, 1, day: -1).instant))
         try await whileObserving {
             try await eventually { clock.sleeps.count == 1 }
-            #expect(clock.sleeps == [.seconds(40)], "to the minute it is due at")
+            #expect(clock.sleeps == [.seconds(40)], "to the next minute")
             try await settle()
-            #expect(home.cards.isEmpty)
+            #expect(home.card == nil)
 
             clock.pass(to: at(8, 1).instant)
 
-            try await eventually { home.cards.map(\.occurrence.due) == [at(8, 1).instant] }
-            #expect(home.cards.first?.hoursSinceLast == 0, "logged a minute ago")
+            try await eventually { home.card?.occurrence.due == at(10, 1).instant }
+            #expect(home.card?.hoursSinceLast == 0, "logged a minute ago")
+        }
+    }
+
+    @Test func theCardStaysAsItsDoseComesDue() async throws {
+        let dose = try add(8, 1)
+        try await home.log(Occurrence(schedule: dose.id, due: at(8, 1, day: -1).instant))
+        try await whileObserving {
+            try await eventually { home.card?.occurrence.due == at(8, 1).instant }
+            try await eventually { clock.sleeps.count == 1 }
+            let card = home.card
+
+            clock.pass(to: at(8, 1).instant)
+
+            try await eventually { clock.sleeps.count == 2 }
+            try await settle()
+            #expect(home.card == card)
         }
     }
 
@@ -106,9 +124,9 @@ final class HomeDosingTests {
             try database.insert(.insulin, at: clock.now - hours * 3600, value: units, kind: kind)
         }
         try await whileObserving {
-            try await eventually { home.cards.first?.hoursSinceLast == 16 }
+            try await eventually { home.card?.hoursSinceLast == 16 }
             clock.pass(to: clock.now + 0.1 * 3600)
-            try await eventually { home.cards.first?.hoursSinceLast == 17 }
+            try await eventually { home.card?.hoursSinceLast == 17 }
         }
     }
 
@@ -116,50 +134,64 @@ final class HomeDosingTests {
         try add(7, 30)
         try database.insert(.insulin, at: clock.now - 72 * 3600, value: 15, kind: "basal")
         try await whileObserving {
-            try await eventually { home.cards.first?.hoursSinceLast == 72 }
+            try await eventually { home.card?.hoursSinceLast == 72 }
             clock.pass(to: clock.now + 1)
-            try await eventually { home.cards.first != nil && home.cards.first?.hoursSinceLast == nil }
+            try await eventually { home.card != nil && home.card?.hoursSinceLast == nil }
         }
     }
 
-    // MARK: A dose logged, and one changed (11.4, 11.5, 11.7)
+    // MARK: A dose logged, dismissed or changed (11.4, 11.5, 11.7, 11.12)
 
-    @Test func logWritesTheDoseAsOfNowAndItsCardGoes() async throws {
-        try add(7, 30)
+    /// Of a dose that is due, and of one still to come.
+    @Test(arguments: [(7, 30), (9, 0)])
+    func logWritesTheDoseAsOfNowAndTheCardGoes(hour: Int, minute: Int) async throws {
+        try add(hour, minute, from: at(8).instant - 3600)
         try await whileObserving {
-            try await eventually { home.cards.count == 1 }
-            try await home.log(home.cards[0].occurrence)
-            try await eventually { home.cards.isEmpty }
+            try await eventually { home.card?.occurrence.due == at(hour, minute).instant }
+            try await home.log(try #require(home.card).occurrence)
+            try await eventually { home.card == nil }
         }
         let dose = try #require(try database.read { try self.database.log.latestDose(of: .basal, in: $0) })
         #expect(dose.time == clock.now)
         #expect(dose.value == 15)
     }
 
-    @Test func aLogThatFailsLeavesItsCard() async throws {
+    @Test func aDismissedCardGoesWithNothingWritten() async throws {
+        try add(7, 30)
+        try await whileObserving {
+            try await eventually { home.card != nil }
+            let written = try database.write { $0.totalChangesCount }
+            home.dismiss(try #require(home.card).occurrence)
+            try await eventually { home.card == nil }
+            #expect(try database.write { $0.totalChangesCount } == written)
+            #expect(try database.rows("event").isEmpty)
+        }
+    }
+
+    @Test func aLogThatFailsLeavesTheCard() async throws {
         try add(7, 30)
         try database.write { try $0.execute(sql: "CREATE TRIGGER refuse BEFORE INSERT ON event BEGIN SELECT RAISE(ABORT, 'refused'); END") }
         try await whileObserving {
-            try await eventually { home.cards.count == 1 }
-            let occurrence = home.cards[0].occurrence
+            try await eventually { home.card != nil }
+            let occurrence = try #require(home.card).occurrence
             let home = home
             await #expect(throws: DatabaseError.self) { try await home.log(occurrence) }
             try await settle()
-            #expect(home.cards.map(\.occurrence) == [occurrence])
+            #expect(home.card?.occurrence == occurrence)
         }
     }
 
     /// From Insulin settings or a reminder: Home is told by no one.
-    @Test func aChangeToAScheduledDoseReachesItsCard() async throws {
+    @Test func aChangeToTheScheduledDoseReachesTheCard() async throws {
         var dose = try add(7, 30)
         try await whileObserving {
-            try await eventually { home.cards.first?.units == 15 }
+            try await eventually { home.card?.units == 15 }
             dose.units = 12
             try schedules.update(dose)
-            try await eventually { home.cards.first?.units == 12 }
+            try await eventually { home.card?.units == 12 }
             dose.isOn = false
             try schedules.update(dose)
-            try await eventually { home.cards.isEmpty }
+            try await eventually { home.card == nil }
         }
     }
 

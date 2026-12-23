@@ -4,26 +4,24 @@ import Observation
 import Platform
 import Records
 
-/// What Home shows for dosing: a card for each scheduled dose that is due and a line for each low
-/// with no carbohydrate recorded, kept as the records, the schedules and the clock have them (dosing
-/// 11.8, 15.2, 15.6). Home runs `observe` while it shows.
+/// What Home shows for dosing: a card for the scheduled dose that is due or next and a line for each
+/// low with no carbohydrate recorded, kept as the records, the schedules and the clock have them
+/// (dosing 11.8, 15.2, 15.6). Home runs `observe` while it shows.
 @MainActor
 @Observable
 public final class HomeDosing {
-    /// A scheduled dose that is due and not logged.
-    public struct Card: Identifiable, Equatable, Sendable {
+    /// The occurrence `ScheduleClock.shown` gives, and the scheduled dose it is of.
+    public struct Card: Equatable, Sendable {
         public let occurrence: Occurrence
         /// As the schedule has them now, which is what `log` writes (11.5).
         public let units: Int
         public let kind: InsulinKind
         /// Whole hours, rounded down, since the latest dose of that kind; nil with none within 72 hours.
         public let hoursSinceLast: Int?
-
-        public var id: Occurrence { occurrence }
     }
 
-    /// Earliest due first.
-    public private(set) var cards: [Card] = []
+    /// Nil where no scheduled dose is to be shown.
+    public private(set) var card: Card?
     /// Latest first.
     public private(set) var lows: [UnansweredLow] = []
     /// The target range's lower bound in mmol/L, which glucose owns (glucose 9.1). `MedataKit` sets it.
@@ -50,9 +48,9 @@ public final class HomeDosing {
         dismissals = LowDismissals(storage: schedules.storage)
     }
 
-    /// Keeps the cards and the lines current until its task is cancelled: at each change of a record
+    /// Keeps the card and the lines current until its task is cancelled: at each change of a record
     /// they are worked out from, at each change to a scheduled dose, and at the start of each minute,
-    /// which is when a dose comes due.
+    /// which is when a dose comes due or comes within two hours.
     public func observe() async {
         // Taken before the first read, so no change falls between the two.
         let changes = schedules.changes()
@@ -64,10 +62,15 @@ public final class HomeDosing {
         }
     }
 
-    /// Logs a card's occurrence with a dose taken now (11.5), after which its card goes. A throw
+    /// Logs the card's occurrence with a dose taken now (11.5), after which the card goes. A throw
     /// writes nothing and leaves the card (11.7).
     public nonisolated func log(_ occurrence: Occurrence) async throws {
         _ = try schedules.log(occurrence, at: schedules.now())
+    }
+
+    /// Ends the card's occurrence with no record of it, after which the card goes (11.12).
+    public func dismiss(_ occurrence: Occurrence) {
+        schedules.dismiss(occurrence)
     }
 
     /// `noeat`: the line goes and does not come back (15.4). Where the choice cannot be stored it stays.
@@ -127,14 +130,14 @@ public final class HomeDosing {
     private func evaluate() {
         guard let stored else { return }
         let (now, zone) = (schedules.now(), schedules.zone())
-        cards = stored.schedules.compactMap { dose in
-            ScheduleClock.outstanding(dose, now: now, zone: zone).map { occurrence in
+        card = ScheduleClock.shown(stored.schedules, now: now, zone: zone).flatMap { occurrence in
+            stored.schedules.first { $0.id == occurrence.schedule }.map { dose in
                 Card(
                     occurrence: occurrence, units: dose.units, kind: dose.kind,
                     hoursSinceLast: stored.latestDoses[dose.kind].flatMap { Self.hours(since: $0, now: now) }
                 )
             }
-        }.sorted { $0.occurrence.due < $1.occurrence.due }
+        }
         lows = Lows.find(
             readings: stored.readings.filter { $0.value < lowerBound }.map { LowReading(seq: $0.seq, time: $0.time) },
             carbohydrate: stored.carbohydrate, dismissals: stored.dismissals, now: now
