@@ -79,7 +79,7 @@ The entry detail of the Estimation log is pushed from the list and sits inside `
 
 ### Carried from `research`
 
-The first build's segmenter is trained with the tooling carried from `research`, by the recipe of `research:tools/segmenter/queue/90-r16_size641_seed1.sh` with the defaults of `queue/lib.sh` (combined loss, no class weighting, photometric augmentation, input side 641, seed 1, 12 epochs); it has 36 output channels (decisions Q34, Q47). No checkpoint is carried. On the Mac the run takes about ten hours. `git show research:<path>` is the source of the tooling; the destination is under `Tools/`.
+The first build's segmenter is trained with the tooling carried from `research`, by the recipe of `research:tools/segmenter/queue/90-r16_size641_seed1.sh` with the defaults of `queue/lib.sh` (combined loss, no class weighting, photometric augmentation, input side 641, seed 1, 12 epochs); it has an output channel for each class of the food list, 104 (decisions Q34, Q47). No checkpoint is carried. On the Mac the run takes about ten hours. `git show research:<path>` is the source of the tooling; the destination is under `Tools/`.
 
 | Source on `research` | Destination | Differences from the source |
 | --- | --- | --- |
