@@ -51,11 +51,11 @@ references:
     - Stream: 3
     - Requirements: [4.3](requirements.md#4.3), [16.3](requirements.md#16.3), [16.4](requirements.md#16.4)
 
-- [ ] 3. Food database build <!-- id:t8oa4k2 -->
+- [x] 3. Food database build <!-- id:t8oa4k2 -->
   - Blocked-by: t8oa4jw (Tools environment, dataset descriptions and licence records), t8oa4jz (The `medata` package with `food-list` and `shape-volumes`)
   - Stream: 3
   - Requirements: [2.6](requirements.md#2.6), [7.8](requirements.md#7.8), [7.9](requirements.md#7.9), [7.10](requirements.md#7.10), [7.11](requirements.md#7.11)
-  - [ ] 3.1. Write tests for `medata food-db build` <!-- id:t8oa4k3 -->
+  - [x] 3.1. Write tests for `medata food-db build` <!-- id:t8oa4k3 -->
     - Two builds from the same inputs are byte-identical with one edition; a changed value changes the edition; the edition is the first 12 hexadecimal digits of the SHA-256 of the file with `edition` empty (7.10, 7.9).
     - A food list that differs from `FoodList` fails; a calibration whose `lineage` lacks a member of the calibration format fails (7.11).
     - With a calibration: its lineage is recorded, its licence record is merged into the database's (2.6), and a class whose recorded density differs from the database's has every factor set to 1, `uncalibrated`, and is printed (7.8).
@@ -64,7 +64,7 @@ references:
     - Blocked-by: t8oa4jw (Tools environment, dataset descriptions and licence records), t8oa4jz (The `medata` package with `food-list` and `shape-volumes`)
     - Stream: 3
     - Requirements: [2.6](requirements.md#2.6), [7.8](requirements.md#7.8), [7.9](requirements.md#7.9), [7.10](requirements.md#7.10), [7.11](requirements.md#7.11)
-  - [ ] 3.2. Implement `medata food-db build` and the source tables <!-- id:t8oa4k4 -->
+  - [x] 3.2. Implement `medata food-db build` and the source tables <!-- id:t8oa4k4 -->
     - `--sources Tools/food_db/sources [--calibration <file>] --out <file>`. Output encoded by `Estimation`'s `FoodDatabase`, with `edition`, `food_list_version`, `sources`, `calibration` and `licence`; sorted keys, foods in food-list order, other lists sorted by identifier, shortest round-trip numbers, UTF-8, line feeds, a final newline, and no time, path, host name or tool version.
     - `Tools/food_db/sources/composition.csv` is `specs/estimation/composition.csv`, moved with `git mv`, its records as they are; the links to it in the estimation and training designs follow it. `densities.csv` and `servings.csv` are filled for the 25 solids and 8 liquids of the food list from the bundled `FoodDatabase.json`, each row naming its food, value, source dataset and source record. `research:tools/food_db/generate.py` is not carried.
     - The licence record comes from the descriptions the rows name, read from `Tools/datasets/`.

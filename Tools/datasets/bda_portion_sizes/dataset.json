@@ -1,0 +1,11 @@
+{
+  "id": "bda_portion_sizes",
+  "name": "BDA Food Fact Sheet: Portion sizes",
+  "version": "April 2021",
+  "source": "https://www.bda.uk.com/resource/food-facts-portion-sizes.html",
+  "files": [],
+  "licence": "© BDA April 2021",
+  "attribution": "Food Fact Sheet: Portion sizes, British Dietetic Association, April 2021",
+  "samples": 34,
+  "classes": "classes.txt"
+}

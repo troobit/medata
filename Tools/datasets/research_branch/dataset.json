@@ -1,0 +1,11 @@
+{
+  "id": "research_branch",
+  "name": "Medata research branch",
+  "version": "2026-10",
+  "source": "https://github.com/troobit/medata/blob/research/tools/food_db/generate.py",
+  "files": [],
+  "licence": "not recorded",
+  "attribution": "Densities weighed or estimated by the Medata project, 2026",
+  "samples": 18,
+  "classes": "classes.txt"
+}

@@ -29,12 +29,14 @@ Paths in a description are not always under the dataset's identifier: Nutrition5
 | `foodrec2022` | Class names are `categories[].name` in the file's order, the same in both `annotations.json`; the category `id` is not the position. The test split has no annotations and is not described |
 | `nutrition5k` | Ingredient names, trimmed; `deprecated` is the name of several identifiers |
 | `metafood3d` | One `.obj` per object, `3D_Mesh/<category>/<object>/`. An object's name alone is not unique, category and object together are. The class list is the capitalised folder names; the mapping on `research` is keyed by normalised names |
-| `cofid` | Sheet `1.3 Proximates`, column `Food Code`, first record in row 4 |
+| `cofid` | Sheet `1.3 Proximates`, column `Food Code`, first record in row 4; code `13-669` is there twice. Specific gravity is in sheet `1.2 Factors`, for 54 records only |
 | `afcd` | Sheet `All solids & liquids per 100 g`, column `Public Food Key` |
 | `usda_fdc` | JSON: `FoundationFoods[]` and `SRLegacyFoods[]`, record number `ndbNumber`, measures in `foodPortions`. The CSV archive of the 2026-10-29 Foundation Foods release has no `food.csv`, `food_nutrient.csv` or `food_portion.csv`; the JSON one is whole |
 | `usda_hg72` | The GovInfo copy of the PDF; the Agricultural Research Service's address answers 403 to a script |
 | `vlm_food_benchmark` | The photos and `labels_flat.csv` of one commit. Its class list is the 363 food names as written, 314 when case is ignored |
 | `food101` | Not downloaded (5 GB). The checksum is the one TensorFlow Datasets publishes |
 | `food201` | The published address answers 403. Its class list is inside the archive, so `classes.txt` is empty |
+| `fao_infoods_density` | A PDF of 638 densities. Most are of raw or dry foods in bulk; of the food list it has white rice, boiled potato, lentils and two entries for boiled pasta (0.55 and 0.59) |
+| `dehais_2017`, `research_branch`, `bda_portion_sizes`, `food_portion_sizes` | What the food database's densities and servings name as their source. No file is listed, so they read as `absent`. `research_branch` is the `research` branch's own weighings and estimates (`tools/food_db/generate.py`) |
 | `openfoodfacts` | Nothing cites a record yet, so nothing is downloaded |
 | `deeplabv3_mobilenet_v3_large` | What the R16 recipe starts from: `archs.py` builds with torchvision's `DeepLabV3_MobileNet_V3_Large_Weights.DEFAULT` and replaces the head. The timm MobileNetV3 weights are for `--init-checkpoint`, which R16 does not pass |

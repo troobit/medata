@@ -1,0 +1,17 @@
+{
+  "id": "fao_infoods_density",
+  "name": "FAO/INFOODS Density Database",
+  "version": "v2.0 (2012)",
+  "source": "https://www.fao.org/4/ap815e/ap815e.pdf",
+  "files": [
+    {
+      "path": "fao_infoods_density/ap815e.pdf",
+      "bytes": 563396,
+      "sha256": "6cb9cdba3a8766c77e150188dc6382167a162c0dbec2c308a087875a6a5276ce"
+    }
+  ],
+  "licence": "© FAO 2012, all rights reserved",
+  "attribution": "FAO/INFOODS Density Database Version 2.0 (2012), prepared by U. Ruth Charrondiere, David Haytowitz and Barbara Stadlmayr, Food and Agriculture Organization of the United Nations, Rome",
+  "samples": 638,
+  "classes": "classes.txt"
+}

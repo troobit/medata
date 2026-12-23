@@ -1,0 +1,11 @@
+{
+  "id": "dehais_2017",
+  "name": "Dehais et al.",
+  "version": "2017",
+  "source": "https://arxiv.org/abs/1701.03330",
+  "files": [],
+  "licence": "arXiv non-exclusive distribution licence 1.0",
+  "attribution": "Joachim Dehais, Marios Anthimopoulos, Sergey Shevchik and Stavroula Mougiakakou, Two-View 3D Reconstruction for Food Volume Estimation, IEEE Transactions on Multimedia 19(5), 2017",
+  "samples": 77,
+  "classes": "classes.txt"
+}

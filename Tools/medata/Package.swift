@@ -21,6 +21,7 @@ let package = Package(
             name: "MedataTools",
             dependencies: [
                 .product(name: "Estimation", package: "MedataKit"),
+                .product(name: "Platform", package: "MedataKit"),
                 .product(name: "RemoteEstimation", package: "MedataKit"),
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
             ]
@@ -31,6 +32,7 @@ let package = Package(
             dependencies: [
                 "MedataTools",
                 .product(name: "Estimation", package: "MedataKit"),
+                .product(name: "Platform", package: "MedataKit"),
                 .product(name: "RemoteEstimation", package: "MedataKit"),
             ]
         ),

@@ -142,7 +142,7 @@ Replay is exact because the bundle holds each model's output: with the models a 
 | `require(id, classes)` | Refuses when there is no description, when `verified.json` is missing or its checksums differ from the description's, or when a file's size or modification time differs from `verified.json`. Refuses when the description's class list differs from `classes`. | 2.1, 2.2 |
 
 - **Descriptions.** `Tools/datasets/<id>/dataset.json` with `classes.txt` beside it ([Data Models](#dataset-description)). Starting weights are described the same way under `Tools/datasets/weights/<id>.json`.
-- **Described datasets.** `foodseg103`, `foodrec2022`, `nutrition5k`, `metafood3d`, `food101`, `food201`, `vlm_food_benchmark`, `cofid`, `afcd`, `usda_fdc`, `openfoodfacts`, `usda_hg72`. A dataset whose files cannot be downloaded keeps its description and reads as `absent`.
+- **Described datasets.** `foodseg103`, `foodrec2022`, `nutrition5k`, `metafood3d`, `food101`, `food201`, `vlm_food_benchmark`, `cofid`, `afcd`, `usda_fdc`, `openfoodfacts`, `usda_hg72`, and what the food database's densities and servings are from: `fao_infoods_density`, `dehais_2017`, `research_branch`, `bda_portion_sizes`, `food_portion_sizes`. A dataset whose files cannot be downloaded keeps its description and reads as `absent`.
 - **Mappings (2.3).** `Tools/datasets/<id>/mapping.json` maps each source class to a food-list name. A source class absent from the map goes to `unknown food`. A tool refuses a mapping whose source-class checksum differs from the dataset's or whose food-list version differs from `Tools/food_list.json`.
 - **Food list.** `medata food-list --out Tools/food_list.json` writes the version and channel order from `Estimation`. A package test fails when the committed file differs.
 - **Licence order (2.4).** `Tools/datasets/licence_order.json` is a list of ranks, each a list of names: `[["Public domain", "CC0 1.0"], ["Apache 2.0"], ["OGL v3"], ["CC BY 4.0"], ["CC BY-NC 4.0"]]`. A name not in it ranks above all of them and is recorded as written. Starting weights with no description are used and recorded with the licence `not recorded`, which also ranks above all.
@@ -368,11 +368,12 @@ A capture with a relabel, a kept remote answer or a weighed record and no bundle
 
 **Food database (7.9–7.11).**
 
-- **Inputs.** The committed tables in `Tools/food_db/sources/`: `composition.csv`, `densities.csv`, `servings.csv`, each row naming its food, value, source dataset and source record. The dataset descriptions those rows name. Optionally a calibration file.
+- **Inputs.** The committed tables in `Tools/food_db/sources/`: `composition.csv`, `densities.csv`, `servings.csv`, each row naming its food, value, source dataset and source record; a density or a serving whose source names no record leaves that cell empty. The dataset descriptions those rows name. Optionally a calibration file.
 - **Output.** One JSON file: the foods in food-list order, encoded by `Estimation`'s `FoodDatabase` type, with the members `edition`, `food_list_version`, `sources` (each source table's dataset identifier and version), `calibration` (the calibration's lineage, or absent) and `licence`.
 - **Byte-identical (7.10).** Sorted keys, foods in food-list order, every other list sorted by identifier, shortest round-trip number text, UTF-8, line feeds, a final newline. The file holds no time, path, host name or tool version.
 - **Edition (7.9).** The first 12 hexadecimal digits of the SHA-256 of the file as written with `edition` set to the empty string.
-- **Failures (7.11).** Exits non-zero when the foods differ from `FoodList`, or when a calibration is given whose `lineage` lacks any member the calibration format requires.
+- **Failures (7.11).** Exits non-zero when the foods differ from `FoodList`, when a calibration is given whose `lineage` lacks any member the calibration format requires, and when a dataset a row names has no description or a file that differs from it (2.1).
+- **Printed.** Each food with its density, carbohydrate and energy, then one line for each check with its count, zero included: datasets absent (2.8); datasets here whose records nothing looks up; cited records the dataset does not hold; values whose row names no record; foods whose row is not a served form; foods whose factors were set to 1 (7.8).
 
 ### Further datasets
 
@@ -382,7 +383,7 @@ A capture with a relabel, a kept remote answer or a weighed record and no bundle
 | `metafood3d` | Scanned meshes | `Tools/datasets/metafood3d.py` and its renderer, from `research:tools/metafood3d/` | Category to food-list name |
 | `food101`, `food201` | Images and class names | `Tools/segmenter/prepare.py`, as image-level evidence for a class and as the source the starting weights name | Class to food-list name |
 | `vlm_food_benchmark` | Photos and each food's weighed grams | `medata outside-check` | Food to food-list name |
-| `usda_fdc`, `openfoodfacts`, `usda_hg72` | Rows the food database's source tables cite | `medata food-db build` checks each cited record exists | None |
+| `cofid`, `afcd`, `usda_fdc`, `openfoodfacts`, `usda_hg72`, `fao_infoods_density` | Records the food database's source tables cite | `medata food-db build` checks each cited record exists | None |
 
 Facts the readers rely on, measured on `research` (`docs/agent-notes/research-branch-evidence.md`):
 
@@ -417,9 +418,9 @@ The four penalty widths and the offset's are starting values (Q43).
 
 | Rule | Mechanism | Criterion |
 | --- | --- | --- |
-| Source order | `composition.csv` holds, for each food, one row per source that has it, each naming the source record. `food-db build` takes the row of the first source in the order CoFID, AFCD, USDA FoodData Central Foundation Foods, SR Legacy, Open Food Facts; a value that row leaves empty comes from the next source that has it. The table is the one the [estimation spec](../estimation/composition.csv) holds, moved here. | [estimation 5.4](../estimation/requirements.md#5.4) |
-| Carbohydrate convention | Each row states how its source expresses carbohydrate: `monosaccharide` (taken as it is), `by_weight` with starch and sugars given (starch × 1.10 + disaccharides × 1.05 + monosaccharides), or `by_difference` (fibre is subtracted first, then the `by_weight` rule). The conversion applied is written to the value's `conversion`. A row that lacks the parts its rule needs is refused, naming the food. | [estimation 5.4](../estimation/requirements.md#5.4) |
-| As served | Each row names the form of the food the record describes (`boiled`, `raw`, `as sold`). The build prints every food whose chosen row is not a served form. A food no source holds as served has several rows of one source, each with its `grams`; the build mixes them by weight, to one decimal place, and the source names each record and its weight. | [estimation 5.4](../estimation/requirements.md#5.4) |
+| Source order | `composition.csv` holds, for each food, one row per source that has it, each naming the source record. `food-db build` takes the row of the first source in the order CoFID, AFCD, USDA FoodData Central Foundation Foods, SR Legacy, Open Food Facts; a value that row leaves empty comes from the next source that has it. Its values are those the [estimation design](../estimation/design.md#mass-carbohydrate-and-the-food-database) describes. | [estimation 5.4](../estimation/requirements.md#5.4) |
+| Carbohydrate convention | Each row states how its source expresses carbohydrate: `monosaccharide` (taken as it is), `by_weight` with starch and sugars given (starch × 1.10 + disaccharides × 1.05 + monosaccharides), or `by_difference` with fibre and sugars given (what is left after the fibre and the sugars is the starch, then the `by_weight` rule). The parts are the columns `starch_g`, `disaccharides_g` and `monosaccharides_g`, which the table has once a row needs them. The conversion applied is written to the value's `conversion`. A row that lacks the parts its rule needs is refused, naming the food. | [estimation 5.4](../estimation/requirements.md#5.4) |
+| As served | Each row names the form of the food the record describes (`boiled`, `raw`, `as sold`). The build prints every food whose row is not a served form: `dried`, or `raw` for a food other than `salad_leaves`, `apple`, `banana` and `tomato`. A food no source holds as served has several rows of one source, each with its `grams`; the build mixes them by weight, to one decimal place, and the source names each record and its weight. | [estimation 5.4](../estimation/requirements.md#5.4) |
 | Density | `densities.csv` holds either a density with its source, or a measure: grams, the measure's volume in millilitres and the source record. The build divides. | [estimation 5.5](../estimation/requirements.md#5.5) |
 
 ### Benchmark by method
@@ -635,7 +636,7 @@ A capture row exists for every attempt the snapshot's log or the manifest's bund
 { "format": 1, "food_list_version": "…",
   "lineage": { "code_commit": "…", "datasets": [], "samples_sha256": "…", "split_seed": 0, "estimator_commit": "…" },
   "licence": { },
-  "factors": [ { "food": "white rice", "key": "<method>", "factor": 1.0, "status": "uncalibrated",
+  "factors": [ { "food": "white_rice", "key": "<method>", "factor": 1.0, "status": "uncalibrated",
                  "samples": 0, "standard_error": null, "datasets": [], "device_verified": false, "density": 0.0 } ] }
 ```
 
