@@ -54,26 +54,74 @@ struct FoodDatabaseTests {
 
     // MARK: Food database
 
-    @Test func everyFoodListEntryIsInTheFixtureWithEveryValueAndItsSource() throws {
+    /// The file's foods that are not in the food list.
+    private func further() throws -> ArraySlice<Food> {
+        try Fixtures.foodDatabase().foods.dropFirst(FoodList.foods.count)
+    }
+
+    @Test func theFoodListsFoodsComeFirstEachWithEveryValueAndItsSource() throws {
         let database = try FoodDatabase.load(Fixtures.foodDatabaseData())
         #expect(database.foodListVersion == FoodList.version)
         #expect(!database.edition.isEmpty)
-        #expect(database.foods.map(\.id) == FoodList.foods.map(\.key))
+        #expect(database.foods.prefix(FoodList.foods.count).map(\.id) == FoodList.foods.map(\.key))
         for (food, entry) in zip(database.foods, FoodList.foods) {
             #expect(food.kind == entry.kind)
-            #expect(!food.name.isEmpty)
-            #expect(food.density.value > 0)
-            for sourced in [food.density, food.energy, food.carbohydrate, food.protein, food.fat, food.fibre] {
-                #expect(sourced.value >= 0 && sourced.value.isFinite)
+            for sourced in try [food.density, food.energy, food.carbohydrate, food.protein, food.fat, #require(food.fibre)] {
                 #expect(!sourced.source.isEmpty, "\(food.id) has a value with no source")
             }
+        }
+        for food in database.foods {
+            #expect(!food.name.isEmpty)
+            #expect(food.density.value > 0)
+            for sourced in [food.density, food.energy, food.carbohydrate, food.protein, food.fat, food.fibre].compactMap(\.self) {
+                #expect(sourced.value >= 0 && sourced.value.isFinite, "\(food.id)")
+            }
+        }
+    }
+
+    /// 5.3, 5.5: every other CoFID food eaten as its record describes it.
+    @Test func theFurtherFoodsFollowByName() throws {
+        let foods = try further()
+        #expect((1900...2300).contains(foods.count))
+        #expect(foods.map(\.id) == FoodIndex(foods).foods().map(\.id))
+        #expect(try Set(Fixtures.foodDatabase().foods.map(\.id)).count == FoodList.foods.count + foods.count)
+        #expect(Set(foods.map { $0.name.lowercased() }).count == foods.count)
+        for food in foods {
+            let record = "CoFID 2021, " + food.id.dropFirst("cofid_".count).replacing("_", with: "-")
+            #expect(food.id.wholeMatch(of: /cofid_\d\d_\d{3,4}/) != nil, "\(food.id)")
+            #expect([food.energy, food.carbohydrate, food.protein, food.fat].allSatisfy { $0.source == record }, "\(food.id)")
+            #expect(food.fibre == nil || food.fibre?.source == record, "\(food.id)")
+            #expect(!food.density.source.isEmpty, "\(food.id)")
+            #expect(!food.name.contains("  ") && food.serving == nil && food.calibration.isEmpty, "\(food.id)")
+        }
+    }
+
+    @Test func aFurtherFoodHasItsRecordsValuesAndTheMiddleDensityOfTheFoodsLikeIt() throws {
+        let database = try Fixtures.foodDatabase()
+        let naan = try #require(database.food("cofid_11_973"))
+        #expect(naan.name == "Bread, naan, retail" && naan.kind == .solid)
+        #expect([naan.energy, naan.carbohydrate, naan.protein, naan.fat].map(\.value) == [1206, 50.2, 7.8, 7.3])
+        #expect(naan.density == Sourced(value: 0.574, source: "density of Flatbread"))
+        // CoFID gives this code to two foods. The list's aubergine is the other.
+        #expect(database.food("cofid_13_669")?.name == "Watercress, raw")
+        // A record with no value for fibre.
+        #expect(try #require(database.food("cofid_14_870")).fibre == nil)
+    }
+
+    /// The numbers after the food list's are of classes that are no food, whatever the file holds there.
+    @Test func aClassPastTheFoodListHasNoFood() throws {
+        let database = try Fixtures.foodDatabase()
+        #expect(database.food(at: FoodList.foods.count - 1)?.id == "wine")
+        for index in [-1, FoodList.background, FoodList.unknownFood, FoodList.unsupportedLiquid] {
+            #expect(database.foods.indices.contains(index) == (index > 0))
+            #expect(database.food(at: index) == nil)
         }
     }
 
     /// 5.3: every composition value is traced by its record, as `CoFID 2021, 11-720`.
     @Test func everyCompositionValueNamesItsRecordAfterItsTable() throws {
         for food in try Fixtures.foodDatabase().foods {
-            for sourced in [food.energy, food.carbohydrate, food.protein, food.fat, food.fibre] {
+            for sourced in [food.energy, food.carbohydrate, food.protein, food.fat, food.fibre].compactMap(\.self) {
                 let record = /(CoFID 2021, .*\d\d-\d{3,4}|Australian Food Composition Database Release 3, F\d{6}|USDA SR Legacy, \d+)/
                 #expect(sourced.source.wholeMatch(of: record) != nil, "\(food.id): \(sourced.source)")
             }
@@ -81,8 +129,9 @@ struct FoodDatabaseTests {
     }
 
     /// A source works energy out from the other three, so a value from another record shows here.
+    /// A further food's values are all from one record, and CoFID counts alcohol and acids too.
     @Test func energyFollowsFromProteinFatAndCarbohydrate() throws {
-        for food in try Fixtures.foodDatabase().foods where !["beer", "wine"].contains(food.id) {
+        for food in try Fixtures.foodDatabase().foods.prefix(FoodList.foods.count) where !["beer", "wine"].contains(food.id) {
             let energy = 17 * food.protein.value + 37 * food.fat.value + 16 * food.carbohydrate.value
             #expect(abs(food.energy.value - energy) <= max(4, 0.03 * energy), "\(food.id): \(food.energy.value) kJ, worked out \(energy)")
         }
@@ -100,7 +149,6 @@ struct FoodDatabaseTests {
         #expect(bread.serving == Serving(unit: "slice", plural: "slices", gramsPerUnit: 36, step: 0.5))
         #expect(try #require(database.food("water")).serving == nil)
         #expect(database.food(at: 3) == bread)
-        #expect(database.food(at: FoodList.unknownFood) == nil)
     }
 
     @Test func aFileForAnotherFoodListFailsToLoad() throws {
@@ -112,13 +160,18 @@ struct FoodDatabaseTests {
         }
     }
 
-    @Test func aFileWhoseFoodsAreNotTheFoodListsFailsToLoad() throws {
-        var object = try #require(JSONSerialization.jsonObject(with: Fixtures.foodDatabaseData()) as? [String: Any])
-        var foods = try #require(object["foods"] as? [[String: Any]])
-        foods.swapAt(0, 1)
-        object["foods"] = foods
-        let data = try JSONSerialization.data(withJSONObject: object)
-        #expect(throws: FoodDatabaseError.foodsDiffer) { try FoodDatabase.load(data) }
+    @Test func aFileWhoseFirstFoodsAreNotTheFoodListsFailsToLoad() throws {
+        let database = try Fixtures.foodDatabase()
+        func load(_ change: (inout [Food]) -> Void) throws -> FoodDatabase {
+            var changed = database
+            change(&changed.foods)
+            return try FoodDatabase.load(changed.encoded())
+        }
+        #expect(throws: FoodDatabaseError.foodsDiffer) { try load { $0.swapAt(0, 1) } }
+        #expect(throws: FoodDatabaseError.foodsDiffer) { try load { $0.remove(at: FoodList.foods.count - 1) } }
+        #expect(throws: FoodDatabaseError.foodsDiffer) { try load { $0[0].kind = .liquid } }
+        // The further foods may be any.
+        #expect(try load { $0.removeLast() }.foods.count == database.foods.count - 1)
     }
 
     @Test func decodingReadsSnakeCaseKeys() throws {

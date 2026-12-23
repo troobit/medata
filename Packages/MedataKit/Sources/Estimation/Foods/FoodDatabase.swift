@@ -13,7 +13,7 @@ public struct FoodDatabase: Sendable, Codable, Equatable {
     public var calibration: CalibrationLineage?
     /// Read by About (platform 8.4).
     public var licence: [LicenceRecord]
-    /// In food-list order.
+    /// The food list's foods in its order, then the further foods by name.
     public var foods: [Food]
 
     public init(
@@ -34,13 +34,13 @@ public struct FoodDatabase: Sendable, Codable, Equatable {
     }
 
     /// Decodes a file and checks it is for this build's food list: the same version, and the
-    /// same foods in the same order.
+    /// list's foods first, in its order.
     public static func load(_ data: Data) throws -> FoodDatabase {
         let database = try decode(data)
         guard database.foodListVersion == FoodList.version else {
             throw FoodDatabaseError.foodListVersion(file: database.foodListVersion, estimator: FoodList.version)
         }
-        guard database.foods.map(\.id) == FoodList.foods.map(\.key),
+        guard database.foods.prefix(FoodList.foods.count).map(\.id) == FoodList.foods.map(\.key),
               zip(database.foods, FoodList.foods).allSatisfy({ $0.kind == $1.kind })
         else { throw FoodDatabaseError.foodsDiffer }
         return database
@@ -58,9 +58,10 @@ public struct FoodDatabase: Sendable, Codable, Equatable {
         return try encoder.encode(self)
     }
 
-    /// The food for a class of the segmenter; nothing for a class that is not a list food.
+    /// The food for a class of the segmenter; nothing for a class that is not a list food, whose
+    /// number is where the further foods begin.
     public func food(at index: Int) -> Food? {
-        foods.indices.contains(index) ? foods[index] : nil
+        FoodList.isListFood(index) ? foods[index] : nil
     }
 
     public func food(_ id: String) -> Food? {
@@ -78,7 +79,7 @@ public enum FoodKind: String, Sendable, Codable {
 }
 
 public struct Food: Sendable, Codable, Equatable, Identifiable {
-    /// The food-list key, such as `white_rice`.
+    /// The food-list key, such as `white_rice`, or a further food's record, such as `cofid_11_973`.
     public var id: String
     /// As shown.
     public var name: String
@@ -91,7 +92,8 @@ public struct Food: Sendable, Codable, Equatable, Identifiable {
     public var carbohydrate: Sourced<Double>
     public var protein: Sourced<Double>
     public var fat: Sourced<Double>
-    public var fibre: Sourced<Double>
+    /// Absent where the source has none.
+    public var fibre: Sourced<Double>?
     /// A household serving, for a food that has one (5.6).
     public var serving: Serving?
     /// By method name.
@@ -99,7 +101,7 @@ public struct Food: Sendable, Codable, Equatable, Identifiable {
 
     public init(
         id: String, name: String, kind: FoodKind, density: Sourced<Double>, energy: Sourced<Double>,
-        carbohydrate: Sourced<Double>, protein: Sourced<Double>, fat: Sourced<Double>, fibre: Sourced<Double>,
+        carbohydrate: Sourced<Double>, protein: Sourced<Double>, fat: Sourced<Double>, fibre: Sourced<Double>?,
         serving: Serving?, calibration: [String: CalibrationFactor]
     ) {
         self.id = id

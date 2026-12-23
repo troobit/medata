@@ -13,7 +13,7 @@ struct FoodDatabaseCommand: ParsableCommand {
     struct Build: ParsableCommand {
         static let configuration = CommandConfiguration(abstract: "Builds the food database from its source tables.")
 
-        @Option(help: "The folder of composition.csv, densities.csv and servings.csv.")
+        @Option(help: "The folder of composition.csv, densities.csv, servings.csv and groups.csv.")
         var sources: URL
 
         @Option(help: "The calibration file whose factors the database takes.")
@@ -44,7 +44,7 @@ struct FoodDatabaseBuild {
         let named = Dictionary(uniqueKeysWithValues: descriptions.map { ($0.id, $0) })
 
         var refitted: [String] = []
-        let foods = try FoodList.foods.map { entry in
+        let listed = try FoodList.foods.map { entry in
             var food = try Self.food(entry, from: tables, named: named)
             let factors = calibration?.factors.filter { $0.food == entry.key } ?? []
             // 7.8: a factor fitted with another density would scale the wrong mass.
@@ -55,15 +55,19 @@ struct FoodDatabaseBuild {
             }
             return food
         }
+        let further = try Self.further(than: listed, from: tables, named: named, datasets: datasets)
         database = FoodDatabase(
             edition: "", foodListVersion: FoodList.version,
             sources: descriptions.map { SourceTable(dataset: $0.id, version: $0.version) }, calibration: calibration?.lineage,
-            licence: [try datasets.licenceRecord(descriptions, with: calibration?.licence)], foods: foods
+            licence: [try datasets.licenceRecord(descriptions, with: calibration?.licence)],
+            foods: listed + FoodIndex(further.foods).foods()
         )
         // 7.9: the edition is that of the file with none.
         database.edition = try String(Self.encoded(database).sha256.prefix(12))
         file = try Self.encoded(database)
-        report = try Self.report(foods: foods, tables: tables, cited: cited, descriptions: descriptions, datasets: datasets, refitted: refitted)
+        report = try Self.report(
+            listed: listed, further: further, tables: tables, cited: cited, descriptions: descriptions, datasets: datasets, refitted: refitted
+        )
     }
 
     private static func encoded(_ database: FoodDatabase) throws -> Data {
@@ -74,7 +78,7 @@ struct FoodDatabaseBuild {
     private static func cited(by tables: SourceTables) -> [String: Set<String>] {
         var cited: [String: Set<String>] = [:]
         let named = tables.composition.map { ($0.dataset, Optional($0.record)) } + tables.densities.map { ($0.dataset, $0.record) }
-            + tables.servings.map { ($0.dataset, $0.record) }
+            + tables.servings.map { ($0.dataset, $0.record) } + tables.groups.compactMap { row in row.dataset.map { ($0, row.record) } }
         for (dataset, record) in named { cited[dataset, default: []].formUnion(record.map { [$0] } ?? []) }
         return cited
     }
@@ -140,10 +144,74 @@ struct FoodDatabaseBuild {
         return "\(table.name) \(table.version), \(record)"
     }
 
+    // MARK: Further foods
+
+    /// CoFID's foods that are not in the food list, and what became of each group's records.
+    private struct Further {
+        var foods: [Food] = []
+        var groups: [String: (kept: Int, leftOut: Int)] = [:]
+    }
+
+    /// Each record that `groups.csv` keeps and that has every value but fibre (estimation 5.3).
+    private static func further(
+        than listed: [Food], from tables: SourceTables, named: [String: Datasets.Description], datasets: Datasets
+    ) throws -> Further {
+        guard !tables.groups.isEmpty else { return Further() }
+        let cofid = try datasets.describe("cofid")
+        let densities = tables.groups.map { density(of: $0, among: listed, named: named) }
+        // The records that are a food of the list, and not those one is mixed from.
+        var used = Set(tables.composition.filter { $0.dataset == cofid.id && $0.grams == nil }.map(\.record))
+        var further = Further()
+        for record in try datasets.cofidRecords() {
+            // CoFID gives 13-669 to two foods. The first is the list's, and the second is a further food.
+            if used.remove(record.code) != nil {
+                further.groups[record.group, default: (0, 0)].leftOut += 1
+                continue
+            }
+            guard let row = tables.groups.firstIndex(where: { $0.fits(record) }) else {
+                throw Refusal("groups.csv: no row for \(record.group), \(record.name)")
+            }
+            func value(_ nutrient: Nutrient) -> Sourced<Double>? {
+                record.values[nutrient].map { Sourced(value: $0, source: source(record.code, of: cofid)) }
+            }
+            if let kind = tables.groups[row].kind, let density = densities[row], let energy = value(.energy),
+               let carbohydrate = value(.carbohydrate), let protein = value(.protein), let fat = value(.fat) {
+                further.foods.append(Food(
+                    id: "cofid_" + record.code.replacing("-", with: "_"), name: record.name, kind: kind, density: density, energy: energy,
+                    carbohydrate: carbohydrate, protein: protein, fat: fat, fibre: value(.fibre), serving: nil, calibration: [:]
+                ))
+                further.groups[record.group, default: (0, 0)].kept += 1
+            } else {
+                further.groups[record.group, default: (0, 0)].leftOut += 1
+            }
+        }
+        let foods = listed + further.foods
+        for texts in [foods.map(\.id), foods.map { $0.name.lowercased() }] {
+            let repeated = Dictionary(grouping: texts, by: \.self).filter { $1.count > 1 }.keys.sorted()
+            guard repeated.isEmpty else { throw Refusal("groups.csv: more than one food is \(repeated.joined(separator: ", "))") }
+        }
+        return further
+    }
+
+    /// A row's own density, or the middle one of the foods most like it, whose source says so (estimation 5.5).
+    private static func density(of row: GroupRow, among listed: [Food], named: [String: Datasets.Description]) -> Sourced<Double>? {
+        if let density = row.density, let table = row.dataset.flatMap({ named[$0] }) {
+            return Sourced(value: density, source: source(row.record, of: table))
+        }
+        let foods = listed.filter { row.like.contains($0.id) }
+        guard !foods.isEmpty else { return nil }
+        let values = foods.map(\.density.value).sorted()
+        return Sourced(
+            value: (values[(values.count - 1) / 2] + values[values.count / 2]) / 2,
+            source: (foods.count == 1 ? "density of " : "middle density of ") + foods.map(\.name).joined(separator: ", ")
+        )
+    }
+
     // MARK: What is printed
 
     private static func report(
-        foods: [Food], tables: SourceTables, cited: [String: Set<String>], descriptions: [Datasets.Description], datasets: Datasets, refitted: [String]
+        listed: [Food], further: Further, tables: SourceTables, cited: [String: Set<String>], descriptions: [Datasets.Description],
+        datasets: Datasets, refitted: [String]
     ) throws -> Report {
         var (absent, unread, missing): ([String], [String], [String]) = ([], [], [])
         for dataset in descriptions {
@@ -164,12 +232,18 @@ struct FoodDatabaseBuild {
             ("values whose row names no record", recordless), ("not a served form", unserved),
             ("factors set to 1, fitted with another density", refitted),
         ]
+        let groups = further.groups.sorted { $0.key < $1.key }
         return Report(tables: [
             Table(
                 title: "foods", columns: ["food", "density_g_cm3", "carbohydrate_g", "energy_kj", "source"],
-                rows: foods.map {
+                rows: listed.map {
                     [.text($0.id), .number($0.density.value), .number($0.carbohydrate.value), .number($0.energy.value), .text($0.carbohydrate.source)]
                 }
+            ),
+            Table(
+                title: "further foods", columns: ["cofid_group", "foods", "left_out"],
+                rows: groups.map { [.text($0.key), .integer($0.value.kept), .integer($0.value.leftOut)] }
+                    + [[.text("all"), .integer(further.foods.count), .integer(groups.reduce(0) { $0 + $1.value.leftOut })]]
             ),
             Table(
                 title: "checks", columns: ["check", "count", "found"],

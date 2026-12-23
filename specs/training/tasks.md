@@ -452,7 +452,7 @@ references:
     - Skips are tallied under `partial weighed record`, `stated amount only`, `stub model`, `used for training`, `missing bundle` and `not replayable`, each printed with zero included (8.5, 1.5, 5.3, 1.4).
     - A fit-side capture is not scored (7.6); figures are per capture path and method, equal to the phone's `benchmark()` for the same rows, with completion from the corpus's log entries and the figures by tier (8.4); `host` attempts are reported as their own group.
     - Truth is the carbohydrate stored on the weighed record: replaying with another edition of the food database leaves it unchanged (8.4).
-    - Foods missed: `unknown` under the name the user gave, `merged` and `not detected`, each with captures, weighed grams and carbohydrate, ordered by carbohydrate missed (8.12).
+    - Foods missed: `unknown` under the name the user gave, `not in the food list`, `merged` and `not detected`, each with captures, weighed grams and carbohydrate, ordered by carbohydrate missed (8.12).
     - Depth agreement over captures with usable depth: count, median of the recorded scale factor and the share within 10 % of 1 (16.7).
     - `compare`: the three verdicts `worse`, `not worse` and `not measured` over the captures both sides estimated (6.2); exit status 0 for each (6.3); every figure for both sides with the difference (6.1); a candidate segmenter, reconstruction model, depth-completion model, calibration and food database are each accepted (16.8).
     - Every report ends with `Meals were weighed when the developer chose to, not on days fixed in advance.` (1.6).
@@ -474,7 +474,7 @@ references:
     - The request is the one `RemoteEstimation` builds from the replayed attempt, carrying the volumes of the method the incumbent order chooses (8.6).
     - The answer is kept at `remote/<attempt>/<model identifier>/<request checksum>.json` with the request body, latency and reported cost; a second run makes no call (8.8); `--offline` makes none and reports from kept answers.
     - One kept answer gives a `whole` and a `named` figure through `MealDraft.apply(answer:way:by:)`, each beside the on-device figure for the same captures and each with `eligible`, `not eligible` or `not measured` (8.6, 8.7).
-    - The share of user-relabelled foods named correctly, the share of invalid answers, median latency and cost per call where reported (8.6).
+    - The share of foods the user changed to one of the food list that the answer named correctly (Q60), the share of invalid answers, median latency and cost per call where reported (8.6).
     - A key set in the environment appears in no kept file, report or index row; with no key the command exits non-zero before any call (8.9).
     - `remote_scores.method` records whose volumes the request carried; when the order chooses another method for the capture the row is marked `rescore`, listed, and replaced at the next online run (8.10).
     - `outside-check`: the share of weighed foods the segmenter named, and for a remote model the share it named and its error in grams, each with its count, in a report that holds no corpus figure; an absent dataset is reported (2.8).
@@ -493,7 +493,7 @@ references:
   - Stream: 3
   - Requirements: [7.2](requirements.md#7.2), [15.10](requirements.md#15.10), [15.11](requirements.md#15.11), [16.1](requirements.md#16.1)
   - [ ] 23.1. Write tests for `derive`, `dataset-samples` and `notes report` <!-- id:t8oa4lr -->
-    - A relabel, a kept remote answer and a weighed record each give regions with the source `user`, the remote model's identifier or `weighed`; where two apply `user` wins, then `weighed`; `mask.png` holds the food-list channel of each labelled region and 255 elsewhere (15.10).
+    - A relabel, a kept remote answer and a weighed record each give regions with the source `user`, the remote model's identifier or `weighed`; where two apply `user` wins, then `weighed`; `mask.png` holds the food-list channel of each labelled region and 255 elsewhere (15.10). A food outside the food list gives no region and no calibration line (Q60).
     - A partial weighed record gives `calibration-samples.jsonl` lines for the weighed foods only; each line holds capture, use, source, food, grams, capture path and the volume under every key the log entry recorded.
     - A refused capture recorded from a remote answer gives labels carrying the refusal's reason.
     - A capture with usable depth gives `shape/<attempt>/photo` and one tensor file with the sensor's depth, its confidence, the food mask, the resting plane and the lens parameters; one without gives none.

@@ -112,11 +112,11 @@ struct EstimatorTests {
     }
 
     private func estimator(
-        _ volumes: FixedVolumes, right: Int = 2, order: EstimateOrder = .default, segmenterFails: Bool = false, log: Log = Log(category: "Capture"),
-        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }
+        _ volumes: FixedVolumes, right: Int = 2, order: EstimateOrder = .default, segmenterFails: Bool = false, database: FoodDatabase? = nil,
+        log: Log = Log(category: "Capture"), now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }
     ) -> Estimator {
         Estimator(
-            models: RuleModels(rule: RuleSegmenter(classAt: Self.halves(right: right), fails: segmenterFails)), foodDatabase: database,
+            models: RuleModels(rule: RuleSegmenter(classAt: Self.halves(right: right), fails: segmenterFails)), foodDatabase: database ?? self.database,
             order: order, volume: volumes, buildStamp: "abc1234-20261223-101500", now: now, log: log
         )
     }
@@ -152,6 +152,17 @@ struct EstimatorTests {
         #expect(try JSONDecoder().decode(EstimateOutcome.self, from: first) == estimator.estimate(input, outputs))
     }
 
+    @Test func aFoodWithNoFibreLeavesTheRowsFibreAbsent() async throws {
+        var database = database
+        database.foods[FoodList["white_rice"]].fibre = nil
+        let record = await estimator(FixedVolumes(result: measured()), database: database).run(try input())
+        let estimate = try estimate(record.outcome)
+        #expect(estimate.foods[0].fibre == nil && estimate.foods[0].composition?.fibre == nil)
+        #expect(estimate.foods[0].protein != nil)
+        #expect(estimate.foods[1].fibre != nil)
+        #expect(try JSONDecoder().decode(EstimateOutcome.self, from: JSONEncoder().encode(record.outcome)) == record.outcome)
+    }
+
     @Test func massIsCalibratedVolumeTimesDensityAndEachNutrientMassTimesItsValue() async throws {
         let record = await estimator(FixedVolumes(result: measured())).run(try input())
         let estimate = try estimate(record.outcome)
@@ -169,7 +180,7 @@ struct EstimatorTests {
         #expect(first.carbohydrate == mass * rice.carbohydrate.value / 100)
         #expect(first.protein == mass * rice.protein.value / 100)
         #expect(first.fat == mass * rice.fat.value / 100)
-        #expect(first.fibre == mass * rice.fibre.value / 100)
+        #expect(first.fibre == mass * (try #require(rice.fibre)).value / 100)
         #expect(first.energy == mass * rice.energy.value / 100)
         #expect(first.composition == Composition(rice))
         #expect(first.composition?.density.source == rice.density.source)

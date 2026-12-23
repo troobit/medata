@@ -134,7 +134,7 @@ public struct Composition: Sendable, Codable, Equatable {
     public var carbohydrate: Sourced<Double>
     public var protein: Sourced<Double>
     public var fat: Sourced<Double>
-    public var fibre: Sourced<Double>
+    public var fibre: Sourced<Double>?
 
     public init(_ food: Food) {
         density = food.density

@@ -102,7 +102,7 @@ public struct RemoteRequest: Sendable, Codable, Equatable {
         `y` the share of its height from its top edge, each from 0 to 1.
 
         Leave out plates, cutlery and packaging. Food list, as key: name:
-        \(database.foods.map { "\($0.id): \($0.name)" }.joined(separator: "\n"))
+        \(database.foods.prefix(FoodList.foods.count).map { "\($0.id): \($0.name)" }.joined(separator: "\n"))
         """
     }
 }

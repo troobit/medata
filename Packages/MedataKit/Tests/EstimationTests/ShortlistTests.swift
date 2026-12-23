@@ -57,7 +57,7 @@ struct ShortlistTests {
     @Test func anUnknownFoodRowListsBothKinds() {
         let row = row(nil)
         #expect(keys(Shortlist.make(for: row, recent: ["milk", "pasta"], others: [], db: foods)) == ["milk", "pasta"])
-        #expect(Shortlist.allFoods(for: row, db: foods).count == FoodList.foods.count)
+        #expect(Shortlist.allFoods(for: row, db: foods).count == foods.foods.count)
         #expect(Shortlist.allFoods(for: self.row("milk"), db: foods).allSatisfy { $0.kind == .liquid })
     }
 
