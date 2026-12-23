@@ -105,6 +105,20 @@ struct MealContent<Action: View, Footer: View>: View {
     private var totalGrams: Int? { state.totals.carbohydrate.map(MealText.whole) }
 
     var body: some View {
+        ScrollViewReader { scroll in
+            list
+                // The list builds only the rows on screen, and an editor that is not built has no field
+                // to bring up the number pad.
+                .onChange(of: editing?.row) {
+                    if editing != nil { scroll.scrollTo(Self.gramEditor) }
+                }
+        }
+    }
+
+    /// The open gram editor's row in the list.
+    private static var gramEditor: String { "GramEditor" }
+
+    private var list: some View {
         List {
             rows
             footer()
@@ -201,6 +215,7 @@ struct MealContent<Action: View, Footer: View>: View {
                 if editing?.row == row.number { closeGrams() }
             }
             .accessibilityIdentifier("GramEditor")
+            .id(Self.gramEditor)
         }
         if failed == .row(row.number) { couldntSave("\(row.number)") }
     }

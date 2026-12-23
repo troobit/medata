@@ -234,11 +234,48 @@ final class MealReviewTests: MealTestCase {
         XCTAssertEqual(try database().rows(in: "meal_correction"), 1)
     }
 
+    /// The list is not scrolled: the last food whose amount is on the first screen has its editor below the screen.
+    @MainActor
+    func testTheGramEditorOfTheFoodAtTheBottomOfTheScreenComesIntoViewWithTheNumberPad() throws {
+        let app = try launch("plate")
+        capture(in: app)
+        let screen = app.windows.firstMatch.frame
+        let row = try XCTUnwrap((1...3).last { app.buttons["FoodAmount.\($0)"].exists && screen.contains(app.buttons["FoodAmount.\($0)"].frame) })
+        attachScreenshot(of: app, named: "Before the tap on row \(row)")
+        // A tap on the point, because XCTest scrolls to an element before it taps it.
+        app.buttons["FoodAmount.\(row)"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the number pad shows")
+        attachScreenshot(of: app, named: "The editor")
+        let editor = app.textFields["GramEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(editor.frame.maxY, app.keyboards.firstMatch.frame.minY, "the editor is above the number pad")
+        XCTAssertGreaterThan(editor.frame.minY, app.buttons["FoodAmount.\(row)"].frame.minY)
+        type("45", in: app)
+        expect(app.buttons["FoodAmount.\(row)"], toMatch: "^(.* · )?45 g$")
+    }
+
+    /// 10.12: the new row is the fifth, at the foot of the list.
+    @MainActor
+    func testTheGramEditorOfAFoodAddedAfterFourOthersComesIntoViewWithTheNumberPad() throws {
+        let app = try launch("plate")
+        capture(in: app)
+        app.collectionViews["MealReviewPage"].swipeUp()
+        app.buttons["AddFood"].tap()
+        XCTAssertTrue(app.collectionViews["AddFoodSheet"].waitForExistence(timeout: 5))
+        app.collectionViews["AddFoodSheet"].buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'Food.'")).firstMatch.tap()
+        expectGone(app.collectionViews["AddFoodSheet"])
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the number pad shows")
+        attachScreenshot(of: app, named: "The added food's editor")
+        XCTAssertLessThanOrEqual(app.textFields["GramEditor"].frame.maxY, app.keyboards.firstMatch.frame.minY, "the editor is above the number pad")
+        type("45", in: app)
+        expect(app.buttons["FoodAmount.5"], toMatch: "^(.* · )?45 g$")
+    }
+
     @MainActor
     func testOpeningAnotherRowsGramEditorKeepsWhatWasTyped() throws {
         let app = try launch("plate")
         capture(in: app)
-        app.collectionViews["MealReviewPage"].swipeUp()
         typeGrams("150", row: 1, in: app)
 
         app.buttons["FoodAmount.2"].tap()

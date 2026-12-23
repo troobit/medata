@@ -70,7 +70,7 @@ widget fetch ─► widget-fetched file ───┘ (drained by the app)       
 | Widget timeline reload | — | Fetch if selected and the gate is open (11.5) | — |
 | Protected data becomes available | Anchored read (4.3) | — | — |
 
-LibreLinkUp and the sensor run only while selected as the `cgm` connection (3.1, 5.8). `MedataApp.init` creates `GlucoseService` and `GlucoseSources` and registers the background task, so all three sources work on a background launch with no scene. The task is registered on every launch, one that could not open the database included, where it does nothing. It waits for the launch's start, and LibreLinkUp runs one cycle at a time, so the task ends after any fetch in flight rather than while it runs.
+LibreLinkUp and the sensor run only while selected as the `cgm` connection (3.1, 5.8). `GlucoseService` and `GlucoseSources` are created as the database is opened, which `MedataApp.init` does at launch, and `MedataApp.init` registers the background task, so all three sources work on a background launch with no scene. The task is registered on every launch, one that could not open the database included, where it does nothing unless the database can be opened by then ([platform design](../platform/design.md#platform-module)). It waits for the launch's start, and LibreLinkUp runs one cycle at a time, so the task ends after any fetch in flight rather than while it runs.
 
 ## Components and Interfaces
 
@@ -497,7 +497,7 @@ In `SchemaCatalogue`, `glucose_reading` is `records`, and `glucose_state` and `g
 | --- | --- | --- |
 | `ingest` throws | The transaction rolls back. The source reports `notWorking` and delivers the same readings again at its next read; no other source is told. | 3.5, 4.2 |
 | A delivery fails validation | Nothing from it is stored; the source is `notWorking(.unrecognised)`. | 3.3 |
-| Database not openable on a background launch | `Storage.init` throws; sources are not started. Apple Health keeps its anchor, LibreLinkUp returns its history at the next fetch, and the sensor's session asks from the last reading read. | 4.3, 6.5 |
+| Database not openable on a background launch | `Storage.init` throws; sources are not started until it is opened, at the first unlock. Apple Health keeps its anchor, LibreLinkUp returns its history at the next fetch, and the sensor's session asks from the last reading read. | 4.3, 6.5 |
 | HealthKit inaccessible while locked | No state change; read again on unlock. | 4.3 |
 | LibreLinkUp fetch fails | Stored readings kept; failure and last success shown; retried at the next opening. | 5.6 |
 | LibreLinkUp rate signal, or two forced sign-ins in an hour | Gate interval becomes 900 s until the user reconnects. | 5.5 |

@@ -7,7 +7,7 @@ import Platform
 import Records
 import Training
 
-/// What the meal review and meal detail work through. Made once, in `MedataApp.init`, and given
+/// What the meal review and meal detail work through. Made once, in `AppData.init`, and given
 /// to the pages through the environment.
 @Observable final class MealServices {
     let database: any DatabaseWriter

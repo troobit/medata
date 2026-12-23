@@ -3,7 +3,7 @@ import Platform
 import Training
 
 /// What training's pages work through: the stores of what developer mode collects. Made once, in
-/// `MedataApp.init`, and given to the pages through the environment.
+/// `AppData.init`, and given to the pages through the environment.
 @Observable final class TrainingServices {
     let notes: NoteStore
     let entries: EstimationLogStore

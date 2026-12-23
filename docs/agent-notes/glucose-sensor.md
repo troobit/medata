@@ -53,4 +53,4 @@ The design declares `SensorLink`, `SensorDecoder`, `SensorChannel`, `LinkEvent`,
 
 ## In the app
 
-`MedataApp` makes the `SensorSource` with `BluetoothSensorLink()`, `PendingSensorDecoder()` and `Credentials()`; see [glucose-sources.md](glucose-sources.md). `SensorSource.isPaired(in:)` and `BluetoothSensorLink.createCentral()` exist for that launch code.
+`AppData` makes the `SensorSource` with `BluetoothSensorLink()`, `PendingSensorDecoder()` and `Credentials()`; see [glucose-sources.md](glucose-sources.md). `SensorSource.isPaired(in:)` and `BluetoothSensorLink.createCentral()` exist for that launch code.

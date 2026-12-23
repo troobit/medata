@@ -60,7 +60,7 @@ How `specs/glucose/tasks.md` tasks 10–14 are built, and what is not obvious fr
 
 ## App
 
-- `MedataApp.init` calls `GlucoseRefresh.register` on every launch, before launch ends, whether or not `Storage` opened: a launch for a pending task must find its handler. The handler runs `GlucoseSources.refreshInBackground()`, and does nothing when there are no sources ([glucose-sources.md](glucose-sources.md)).
+- `MedataApp.init` calls `GlucoseRefresh.register` on every launch, before launch ends, whether or not `Storage` opened: a launch for a pending task must find its handler. The handler runs `GlucoseSources.refreshInBackground()`, and does nothing when the database still cannot be opened ([glucose-sources.md](glucose-sources.md)).
 - `GlucoseRefresh` submits with `submitTaskRequest(_:completionHandler:)`; `submit(_:)` is deprecated in iOS 27. The simulator refuses the request, which is logged as `refresh_not_scheduled`.
 - When the task expires, the work task is cancelled; the request in flight, the schedule's included when the task's cycle is waiting for it, then fails as `unreachable` and the task is completed.
 
