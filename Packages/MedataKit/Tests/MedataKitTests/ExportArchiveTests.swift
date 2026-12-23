@@ -106,6 +106,7 @@ final class ExportArchiveTests {
         let tables = try sqlite3(root, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
         #expect(tables.split(separator: "\n") == [
             "dose_snapshot", "dose_snapshot_name", "event", "exported_setting", "glucose_reading", "insulin_schedule_link", "low_dismissal",
+            "meal", "meal_correction", "meal_factor", "meal_food", "meal_food_method", "meal_food_other", "meal_model", "meal_remote",
             "reading",
         ])
         var everything = try Data(contentsOf: url)

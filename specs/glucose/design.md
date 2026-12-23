@@ -423,9 +423,9 @@ Both use one `TimelineProvider`, `GlucoseTimelineProvider`, and one entry type c
 | Colour | `widgetRenderingMode == .fullColor`: the value takes the status token. Any other mode: no colour is set and nothing is added. | 9.4, 9.5 |
 | Refresh control | `Button(intent: RefreshGlucoseIntent())` labelled with `Image(systemName: "arrow.clockwise")` only. In `accessoryCircular` the button wraps the whole content. The intent is declared in `MedataWidgets`, runs in the extension and returns at once; the system then rebuilds the timeline, which reads the snapshot the app wrote at its last store. | 11.6 |
 | Fallback | A layout that the device check shows cannot carry the button uses `widgetURL(medata://graph)` and no button. | 11.6 |
-| Small layout | Three `Button(intent:)` controls, `Carbs`, `Insulin` and `Capture`, over the foreground intents of `Launchers`; `systemSmall` does not support `Link`. | 11.1 |
+| Small layout | Three `Link`s to `Destination.entry(.intake).url`, `.entry(.insulin).url` and `.capture.url` ([platform design](../platform/design.md), Router), so the app opens each as it opens any link, with no App Intent involved. `systemSmall` carries `Link`s as well as `widgetURL` ([Linking to specific app scenes from your widget](https://developer.apple.com/documentation/widgetkit/linking-to-specific-app-scenes-from-your-widget-or-live-activity)). Each label is its emoji from [glucose-widget.md](../platform/visual/pages/glucose-widget.md) on a capsule that fills the link, so the whole capsule is the tap target, with `accessibilityLabel` `Carbs`, `Insulin` or `Capture`. | 11.1 |
 | No reading | `—` alone; the refresh control stays. | 11.3 |
-| Copy | The views have no text but the value, age, provenance and button labels. | 11.7 |
+| Copy | The views have no text but the value, age, provenance and the buttons' emoji. | 11.7 |
 
 ### Pages (app target)
 
@@ -551,7 +551,7 @@ Checked on the phone once the app is built:
 
 - `accessoryCircular` and `accessoryRectangular` accept a `Button(intent:)` action while the phone is locked, and the widget redraws without the app opening (11.6).
 - A tap on the refresh control shows a reading stored since the widget's last reload, with the day's reload allowance spent (11.6).
-- The three small-layout buttons open the entry sheet and capture from a cold start (11.1).
+- The three small-layout buttons open the entry sheet and capture from a cold start and from the background, each emoji readable and each capsule taking the tap across its whole area (11.1).
 - The age text advances each minute on the Lock Screen and in StandBy with the app not running, in the format of the visual page (11.4).
 - A widget moves from a `bgl` reading to a later `cgm` reading at the hold window's end with the app not running (11.4).
 - A widget fetches from LibreLinkUp after a restart and first unlock with the app not opened, and the app stores those readings at its next run (11.5, [platform 3.2](../platform/requirements.md#3.2)).

@@ -55,7 +55,7 @@ final class LinkTests: XCTestCase {
             try open(link, whileRunning: app)
             XCTAssertTrue(app.collectionViews["SettingsPage"].waitForExistence(timeout: 5), link)
             XCTAssertTrue(app.tabBars.buttons["Settings"].isSelected, link)
-            XCTAssertFalse(app.staticTexts["CapturePage"].exists, link)
+            XCTAssertFalse(app.descendants(matching: .any)["CapturePage"].exists, link)
             XCTAssertFalse(app.entryPage.exists, link)
         }
     }

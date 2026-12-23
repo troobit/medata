@@ -17,6 +17,8 @@ let package = Package(
         .library(name: "LibreLinkUp", targets: ["LibreLinkUp"]),
         .library(name: "Glucose", targets: ["Glucose"]),
         .library(name: "Dosing", targets: ["Dosing"]),
+        .library(name: "Estimation", targets: ["Estimation"]),
+        .library(name: "RemoteEstimation", targets: ["RemoteEstimation"]),
         .library(name: "MedataKit", targets: ["MedataKit"]),
     ],
     dependencies: [
@@ -37,10 +39,14 @@ let package = Package(
             dependencies: ["Platform", "Records", "WidgetShared", "LibreLinkUp", .product(name: "GRDB", package: "GRDB.swift")]
         ),
         .target(name: "Dosing", dependencies: ["Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")]),
+        // Core ML, Core Graphics and ImageIO are system frameworks; no ARKit, so it builds for the Mac.
+        .target(name: "Estimation", dependencies: ["Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")]),
+        .target(name: "RemoteEstimation", dependencies: ["Platform", "Estimation"]),
         .target(
             name: "MedataKit",
             dependencies: [
                 "Platform", "Records", "Tokens", "Navigation", "Launchers", "WidgetShared", "LibreLinkUp", "Glucose", "Dosing",
+                "Estimation", "RemoteEstimation",
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
@@ -54,6 +60,11 @@ let package = Package(
         .testTarget(name: "GlucoseTests", dependencies: ["Glucose", "MedataKit", "Platform", "Records", "WidgetShared", "LibreLinkUp"]),
         // The golden files are read from the source folder, where a new version's are written.
         .testTarget(name: "DosingTests", dependencies: ["Dosing", "MedataKit", "Platform", "Records"], exclude: ["Golden"]),
+        .testTarget(
+            name: "EstimationTests", dependencies: ["Estimation", "Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")],
+            resources: [.copy("Fixtures")]
+        ),
+        .testTarget(name: "RemoteEstimationTests", dependencies: ["RemoteEstimation", "Estimation", "Platform"]),
         .testTarget(name: "MedataKitTests", dependencies: ["MedataKit"]),
     ],
     swiftLanguageModes: [.v6]

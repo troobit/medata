@@ -5,7 +5,7 @@
 
 **Components:** every UI element starts from Apple's [iOS 27 UI Kit](https://www.sketch.com/s/04c24d8b-38fb-4afb-8836-36617e022f02/components); `components.md` maps each element to its kit component and lists the custom ones with their reasons ([platform 9.3](../requirements.md#9.3)).
 
-Read this file first for any view, then `components.md`, then `pages/<screen>.md`. These files are the starting point, not a limit. The kit and the tokens are what a screen is built from by default; a builder MAY depart from them where the result is better for the user — a custom element, a new token, a new interaction — and records the departure here: a custom element in `components.md` with its reason, a new or changed token in this file, never a value written in a view. A page holds only the copy and state lists its requirements point to. Layout — position, size, grouping and order of elements on a screen — is the builder's choice. Where any of these files disagrees with a requirement, the requirement wins.
+Read this file first for any view, then `components.md`, then `pages/<screen>.md`. These files are the starting point, not a limit. The kit and the tokens are what a screen is built from by default; a builder MAY depart from them where the result is better for the user — a custom element, a new token, a new interaction — and records the departure here: a custom element in `components.md` with its reason, a new or changed token in this file, never a value written in a view. A page holds the copy and state lists its requirements point to, and any layout the user has fixed for that screen, under its own Layout heading. Other layout — position, size, grouping and order of elements on a screen — is the builder's choice. Where any of these files disagrees with a requirement, the requirement wins.
 
 ---
 
@@ -129,7 +129,7 @@ Animate `transform` and `opacity` only, never `width`, `height`, `top` or `left`
 - Custom blurs or frosted fills that imitate glass — use the system material.
 - A custom control that does no more for the user than the kit's own (`components.md`).
 - The accent on anything but the control that saves a record and the brand mark; the app's global tint set to the accent.
-- Emojis as icons (SF Symbols only).
+- Emojis as icons (SF Symbols only), except the small glucose widget's buttons (`components.md`).
 - Animating layout properties.
 - The placeholder chip as a full-width banner — it is a small pill below the carb total.
 
@@ -138,7 +138,7 @@ Animate `transform` and `opacity` only, never `width`, `height`, `top` or `left`
 ## Pre-delivery checklist (every screen)
 
 - [ ] Every element from the kit, or a custom element listed with its reason (`components.md`)
-- [ ] SF Symbols only
+- [ ] SF Symbols only, except where `components.md` lists an emoji
 - [ ] Press feedback within 100 ms
 - [ ] Safe areas respected (notch, Dynamic Island, home indicator), in landscape too for Capture and the Graph
 - [ ] One primary action; the accent only on the control that saves

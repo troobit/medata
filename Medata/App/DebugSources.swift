@@ -199,7 +199,7 @@ nonisolated struct DebugSources {
     }
 
     /// Secrets kept for the life of the process, so a test leaves nothing in the Keychain.
-    private nonisolated final class MemoryCredentials: CredentialStore {
+    nonisolated final class MemoryCredentials: CredentialStore {
         private let secrets = Mutex<[CredentialKey: String]>([:])
 
         func set(_ secret: String, for key: CredentialKey) throws { secrets.withLock { $0[key] = secret } }

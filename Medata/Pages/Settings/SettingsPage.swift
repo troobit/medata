@@ -9,13 +9,18 @@ struct SettingsPage: View {
     @Binding var path: [Row]
     /// What the Export row builds.
     let export: ExportArchive
+    /// The licence records the build's models carry, which About shows (platform 8.4).
+    let modelLicences: [LicenceRecord]
+    /// Read so the row follows a change made on its page.
+    @AppStorage(RemoteDefaults.isOn) private var remoteIsOn = false
+    @AppStorage(RemoteDefaults.model) private var remoteModel: String?
 
     var body: some View {
         NavigationStack(path: $path) {
             List(Row.shown(developerMode: developerMode.isOn), id: \.self, rowContent: row)
                 .accessibilityIdentifier("SettingsPage")
                 .navigationTitle("Settings")
-                .navigationDestination(for: Row.self) { $0.page }
+                .navigationDestination(for: Row.self) { [modelLicences] in $0.page(modelLicences: modelLicences) }
         }
     }
 
@@ -24,8 +29,14 @@ struct SettingsPage: View {
         if row == .export {
             ExportRow(archive: export)
         } else {
-            NavigationLink(row.title, value: row)
-                .accessibilityIdentifier(row.identifier)
+            NavigationLink(value: row) {
+                if row == .remoteEstimation, remoteIsOn, let model = AppModels.remote.models.selected(remoteModel) {
+                    LabeledContent(row.title, value: model.displayName)
+                } else {
+                    Text(row.title)
+                }
+            }
+            .accessibilityIdentifier(row.identifier)
         }
     }
 
@@ -62,16 +73,15 @@ struct SettingsPage: View {
         }
 
         @ViewBuilder
-        var page: some View {
+        func page(modelLicences: [LicenceRecord]) -> some View {
             switch self {
             case .glucose: GlucoseSettingsPage()
             case .capture: CaptureSettingsPage()
             case .insulin: InsulinSettingsPage()
             case .remoteEstimation: RemoteEstimationSettingsPage()
             case .export: EmptyView()
-            // Training and estimation supply the licence records and the remote status; until then
-            // there are none and remote estimation is off.
-            case .about: AboutPage(modelLicences: [], foodDatabaseLicences: [], remoteEstimation: .off)
+            case .about:
+                AboutPage(modelLicences: modelLicences, foodDatabaseLicences: AppModels.foodDatabase?.licence ?? [], remoteEstimation: AppModels.remote.status)
             case .developer: DeveloperPage()
             case .estimationLog: EstimationLogPage()
             case .benchmark: BenchmarkPage()

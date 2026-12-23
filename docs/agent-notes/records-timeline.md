@@ -40,7 +40,7 @@ How `specs/records/tasks.md` tasks 6–7 are built, and what is not obvious from
 ## The page
 
 - The editor is `EntryPage` in `.pageSheet("RecordEditor")`, with its own `NavigationStack` and `CloseButton` (`EntryClose`). The form reports unsaved input to the router for `.pageSheet("RecordEditor")`.
-- `MealDetailPage(meal:)` in `Medata/Pages/MealDetail/` is a placeholder for estimation.
+- `MealDetailPage(meal:)` in `Medata/Pages/MealDetail/` is estimation's (`estimation-review-detail.md`).
 - A reading's value is `GlucoseValueText` in its status colour, given to `RecordRow`'s `value` closure in `TimelineRowView`, which is handed the `GlucoseService` for the target range.
 - The filter's `Label` title is `Filter` or `Filter, on`; only its symbol shows. The UI test reads the title, since XCUITest cannot see which symbol is drawn; `accessibilityValue` on a toolbar `Menu` did not reach the button.
 - Identifiers: the list (or the empty state) is `RecordsPage`; rows are `RecordRow.<meal|intake|insulin|activity|bgl|cgm|run>` with the label `<value>, <note>, <date and time>`; a run's value is `Open` or `Collapsed`; `RecordsFilter`; `MealDetailPage`.

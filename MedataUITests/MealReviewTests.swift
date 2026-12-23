@@ -1,0 +1,255 @@
+import XCTest
+
+/// The meal review on the stub build (estimation section 9, 10.8, 10.9, 10.13, 10.14; tasks 18).
+final class MealReviewTests: MealTestCase {
+    // MARK: The jobs of 9.8, counted from the shutter tap
+
+    @MainActor
+    func testAnUnchangedEstimateIsRecordedIn2InteractionsAndIsInRecords() throws {
+        let app = try launch()
+        capture(in: app) // 1
+        // The label follows the total, and the mass line adds the fat total.
+        let total = grams(app.staticTexts["MealTotal"].label.replacingOccurrences(of: " carbs", with: ""))
+        XCTAssertEqual(record(in: app).label, "Record \(total) g")
+        expect(app.staticTexts["MassLine"], toMatch: #"^≈ \d+ g on plate · \d+ g fat$"#)
+        XCTAssertFalse(app.staticTexts["PlaceholderEstimate"].exists, "the stub mark shows in meal detail only")
+        XCTAssertFalse(app.staticTexts["CorrectedMarker"].exists)
+        attachScreenshot(of: app, named: "Meal review")
+
+        record(in: app).tap() // 2
+        // The cover closes with no prompt, and the meal is in Records.
+        let row = mealRow(in: app)
+        XCTAssertTrue(row.label.hasPrefix("\(total) g carbs · ≈ "), row.label)
+        XCTAssertEqual(app.alerts.count, 0)
+        XCTAssertEqual(try database().rows(in: "meal"), 1)
+        XCTAssertEqual(try database().rows(in: "meal_correction"), 0)
+        XCTAssertEqual(mealFolders().count, 1)
+    }
+
+    @MainActor
+    func testSteppingOneFoodAndRecordingTakes3Interactions() throws {
+        let app = try launch()
+        capture(in: app) // 1
+        let amount = app.buttons["FoodAmount.1"]
+        let before = grams(amount.label)
+        XCTAssertFalse(app.buttons["FoodRow.1"].label.contains("estimated"))
+
+        app.buttons["FoodStepper.1-Increment"].tap() // 2
+        // White rice steps by one spoon of 50 g, and a changed row shows what was estimated.
+        expect(amount, toMatch: "^.* · \(before + 50) g$")
+        XCTAssertTrue(app.buttons["FoodRow.1"].label.contains("estimated \(before) g"), app.buttons["FoodRow.1"].label)
+        XCTAssertTrue(app.staticTexts["CorrectedMarker"].exists)
+        let label = record(in: app).label
+
+        record(in: app).tap() // 3
+        XCTAssertTrue(mealRow(in: app).label.hasPrefix("\(grams(label)) g carbs"))
+        XCTAssertEqual(try database().text("SELECT kind FROM meal_correction"), "amount")
+    }
+
+    @MainActor
+    func testSettingThePortionAndRecordingTakesNoMoreThan5Interactions() throws {
+        let app = try launch()
+        capture(in: app) // 1
+        let whole = grams(record(in: app).label)
+        let amount = grams(app.buttons["FoodAmount.1"].label)
+
+        menuItem("½", in: app).tap() // 2 and 3
+        expect(app.buttons["FoodAmount.1"], toMatch: "^.* · \(Int((Double(amount) / 2).rounded())) g$")
+        XCTAssertLessThan(grams(record(in: app).label), whole)
+        XCTAssertTrue(app.staticTexts["CorrectedMarker"].exists)
+        // The menu shows the fraction in effect.
+        let half = menuItem("½", in: app)
+        XCTAssertTrue(half.isSelected)
+        half.tap()
+
+        record(in: app).tap()
+        _ = mealRow(in: app)
+        XCTAssertTrue(try XCTUnwrap(database().text("SELECT payload FROM meal_correction ORDER BY sequence DESC")).contains("half"))
+    }
+
+    // MARK: No total (9.1, 9.5, 10.11, 10.14)
+
+    @MainActor
+    func testWithNoTotalTheTotalThePillAndTheMassLineAreAbsentAndTheLabelIsRecord() throws {
+        let app = try launch("unknown")
+        capture(in: app)
+        XCTAssertEqual(record(in: app).label, "Record")
+        for absent in ["MealTotal", "MassLine", "CorrectedMarker"] {
+            XCTAssertFalse(app.staticTexts[absent].exists, absent)
+        }
+        XCTAssertFalse(app.buttons["DosePill"].exists)
+        // The row shows its volume, with no carbohydrate and no amount controls.
+        expect(app.staticTexts["FoodVolume.1"], toMatch: #"^\d+ cm³$"#)
+        XCTAssertTrue(app.buttons["FoodRow.1"].label.contains("Unknown food"))
+        XCTAssertFalse(app.staticTexts["FoodCarbs.1"].exists)
+        XCTAssertFalse(app.buttons["FoodAmount.1"].exists)
+        XCTAssertFalse(app.buttons["FoodStepper.1-Increment"].exists)
+        XCTAssertEqual(app.staticTexts["SignalRow.unknownRegion"].label, "Unknown region · not in total")
+        XCTAssertFalse(menuItem("Save as quick-add", in: app).isEnabled)
+    }
+
+    // MARK: Retake, Discard and a write that fails (9.5, 9.6, 10.13)
+
+    @MainActor
+    func testRetakeAndDiscardLeaveNoRowAndNoFileAndShowNoPrompt() throws {
+        let app = try launch()
+        capture(in: app)
+        app.buttons["FoodStepper.1-Increment"].tap()
+        menuItem("Retake", in: app).tap()
+        // The live camera again, with nothing asked.
+        XCTAssertEqual(app.alerts.count, 0)
+        capture(in: app)
+        XCTAssertFalse(app.staticTexts["CorrectedMarker"].exists, "the earlier draft was dropped")
+
+        menuItem("Discard", in: app).tap()
+        expectCoverClosed(in: app)
+        XCTAssertEqual(app.alerts.count, 0)
+        XCTAssertEqual(try database().rows(in: "event"), 0)
+        XCTAssertEqual(try database().rows(in: "meal"), 0)
+        XCTAssertEqual(mealFolders(), [])
+    }
+
+    @MainActor
+    func testAWriteThatThrowsKeepsTheReviewOpenWithCouldntSave() throws {
+        let app = try launch(refusing: "meal")
+        capture(in: app)
+        let label = record(in: app).label
+        record(in: app).tap()
+
+        let failure = app.staticTexts["MealRecord"]
+        XCTAssertTrue(failure.waitForExistence(timeout: 10))
+        XCTAssertEqual(failure.label, "Couldn't save")
+        XCTAssertTrue(app.collectionViews["MealReviewPage"].exists)
+        XCTAssertEqual(record(in: app).label, label)
+        XCTAssertTrue(record(in: app).isEnabled)
+        XCTAssertEqual(try database().rows(in: "event"), 0)
+        XCTAssertEqual(mealFolders(), [], "the files written before the transaction are removed")
+    }
+
+    // MARK: The photo and the rows (9.2 to 9.4, 9.7)
+
+    @MainActor
+    func testTappingAnOutlinedAreaSelectsItsFoodAndRowsKeepTheirNumberedOrder() throws {
+        let app = try launch("plate")
+        capture(in: app)
+        let photo = app.descendants(matching: .any)["OutlinedPhoto"]
+        expect(photo, value: "outlined 1 2 3 4, selected none")
+
+        // The first food's disc is up and to the left of the centre; the photo is 480 by 360.
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.37, dy: 0.5 - 0.13 * 480 / 360)).tap()
+        expect(photo, value: "outlined 1 2 3 4, selected 1")
+        attachScreenshot(of: app, named: "Selected food")
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.63, dy: 0.5 + 0.13 * 480 / 360)).tap()
+        expect(photo, value: "outlined 1 2 3 4, selected 4")
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.05)).tap()
+        expect(photo, value: "outlined 1 2 3 4, selected none")
+
+        app.collectionViews["MealReviewPage"].swipeUp()
+        app.buttons["FoodStepper.2-Increment"].tap()
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'FoodRow.'")).allElementsBoundByIndex
+            .sorted { $0.frame.minY < $1.frame.minY }.map(\.identifier)
+        XCTAssertEqual(rows, ["FoodRow.1", "FoodRow.2", "FoodRow.3", "FoodRow.4"])
+    }
+
+    @MainActor
+    func testFourFoodsAndTheirSignalsLeaveThePhotoTheTotalThePillTheMassLineAndRecordOnTheFirstScreen() throws {
+        let app = try launch("plate")
+        capture(in: app)
+        XCTAssertTrue(app.buttons["DosePill"].waitForExistence(timeout: 10))
+        let screen = app.windows.firstMatch.frame
+        let tabBarTop = screen.maxY
+        for element in [
+            app.descendants(matching: .any)["OutlinedPhoto"], app.staticTexts["MealTotal"], app.buttons["DosePill"], app.staticTexts["MassLine"],
+            record(in: app),
+        ] {
+            XCTAssertTrue(element.isHittable, "\(element.identifier) shows without scrolling")
+            XCTAssertLessThanOrEqual(element.frame.maxY, tabBarTop, element.identifier)
+            XCTAssertGreaterThanOrEqual(element.frame.minY, screen.minY, element.identifier)
+        }
+        attachScreenshot(of: app, named: "Four foods")
+
+        // The signals and the rows come after `Record` in scroll order.
+        app.collectionViews["MealReviewPage"].swipeUp()
+        for signal in ["liquidOverEstimate", "liquidNotEstimated", "unknownRegion"] {
+            XCTAssertTrue(app.staticTexts["SignalRow.\(signal)"].exists, signal)
+        }
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'FoodRow.'")).count, 4)
+        XCTAssertTrue(app.buttons["AddFood"].exists)
+    }
+
+    // MARK: Amounts (10.8)
+
+    @MainActor
+    func testTheStepperNeverGoesBelowZeroAndTheGramEditorTakes0To9999() throws {
+        let app = try launch()
+        capture(in: app)
+        let amount = app.buttons["FoodAmount.1"]
+        let estimated = grams(amount.label)
+
+        // A fifth digit is not taken.
+        setGrams("99999", row: 1, in: app)
+        expect(amount, toMatch: "^.* · 9999 g$")
+        XCTAssertTrue(app.buttons["FoodRow.1"].label.contains("estimated \(estimated) g"))
+
+        setGrams("20", row: 1, in: app)
+        expect(amount, toMatch: "^.* · 20 g$")
+        app.buttons["FoodStepper.1-Decrement"].tap()
+        expect(amount, toMatch: "^.* · 0 g$")
+        app.buttons["FoodStepper.1-Decrement"].tap()
+        expect(amount, toMatch: "^.* · 0 g$")
+        XCTAssertEqual(app.staticTexts["FoodCarbs.1"].label, "0 g carbs")
+    }
+
+    // MARK: Save as quick-add (10.14)
+
+    @MainActor
+    func testSaveAsQuickAddIsFilledWithTheMadeNameAndCreatesThePreset() throws {
+        let app = try launch("plate")
+        capture(in: app)
+        let total = grams(record(in: app).label)
+        menuItem("Save as quick-add", in: app).tap()
+        let name = app.alerts.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertEqual(name.value as? String, "White rice + Chicken +2")
+        app.alerts.buttons["Save"].tap()
+
+        menuItem("Discard", in: app).tap()
+        expectCoverClosed(in: app)
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "medata://entry/carbohydrate")))
+        let preset = app.buttons["Preset.White rice + Chicken +2"]
+        XCTAssertTrue(preset.waitForExistence(timeout: 10))
+        XCTAssertTrue(preset.label.contains("\(total) g"), preset.label)
+    }
+
+    // MARK: The camera paused (9.9)
+
+    @MainActor
+    func testRecordRetakeAndDiscardWorkAfterTheAppLeftTheForegroundDuringTheReview() throws {
+        let app = try launch()
+        capture(in: app)
+        leaveAndReturn(to: app)
+        menuItem("Retake", in: app).tap()
+
+        capture(in: app)
+        leaveAndReturn(to: app)
+        menuItem("Discard", in: app).tap()
+        expectCoverClosed(in: app)
+        XCTAssertEqual(try database().rows(in: "meal"), 0)
+
+        try openCapture(in: app)
+        capture(in: app)
+        leaveAndReturn(to: app)
+        record(in: app).tap()
+        _ = mealRow(in: app)
+        XCTAssertEqual(try database().rows(in: "meal"), 1)
+    }
+
+    /// The camera pauses as the app leaves the foreground; the review stays as it was.
+    @MainActor
+    private func leaveAndReturn(to app: XCUIApplication) {
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        app.activate()
+        XCTAssertTrue(app.collectionViews["MealReviewPage"].waitForExistence(timeout: 10))
+    }
+}

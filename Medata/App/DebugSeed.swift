@@ -106,5 +106,15 @@ enum DebugSeed {
             }
         }
     }
+
+    /// Makes every insert into the named tables fail, so the UI tests can meet a meal or a
+    /// correction that cannot be written (`MEDATA_REFUSE_INSERTS`, a comma-separated list).
+    static func refuseInserts(_ storage: Storage, into tables: [String]) {
+        try? storage.database.writeWithoutTransaction { db in
+            for table in tables {
+                try db.execute(sql: "CREATE TEMP TRIGGER refuse_insert_\(table) BEFORE INSERT ON \(table) BEGIN SELECT RAISE(ABORT, 'refused'); END")
+            }
+        }
+    }
 }
 #endif

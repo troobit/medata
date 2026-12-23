@@ -104,7 +104,7 @@ final class RecordsTests: XCTestCase {
         }
 
         row("meal", in: app).tap()
-        XCTAssertTrue(app.staticTexts["MealDetailPage"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.collectionViews["MealDetailPage"].waitForExistence(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(row("meal", in: app).waitForExistence(timeout: 5))
     }

@@ -98,7 +98,9 @@ final class SettingsTests: XCTestCase {
             texts.matching(NSPredicate(format: "label MATCHES %@", "Build, [0-9a-f]{7,}(-dirty)?-[0-9]{8}-[0-9]{6}")).firstMatch.exists,
             "the build stamp"
         )
-        for source in ["CoFID", "AFCD", "USDA", "Open Food Facts", "Nutrition5k", "Food Recognition", "MetaFood3D", "licence not recorded"] {
+        // The bundled food database carries a record with no licence recorded; no model's record is supplied yet.
+        XCTAssertTrue(texts["Food database — licence not recorded"].exists)
+        for source in ["CoFID", "AFCD", "USDA", "Open Food Facts", "Nutrition5k", "Food Recognition", "MetaFood3D", "Model — licence not recorded"] {
             XCTAssertFalse(texts.containing(label: source).exists, "\(source) was not supplied")
         }
     }

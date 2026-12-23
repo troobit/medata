@@ -1,13 +1,111 @@
+import Dosing
+import Estimation
+import Platform
+import Records
 import SwiftUI
+import Tokens
+import UIKit
 
-/// Meal detail, pushed by a meal's row on Records and the Graph. Empty until the estimation spec
-/// fills it; the name is shown so the UI tests can find the page.
+/// Meal detail (estimation section 11), pushed by a meal's row on Records and the Graph: the
+/// review's elements over the recorded meal. Each correction is written as it is made (10.1).
 struct MealDetailPage: View {
     /// The meal's event.
     let meal: UUID
 
+    @Environment(MealServices.self) private var services: MealServices?
+    @Environment(DeveloperMode.self) private var developerMode
+    @Environment(\.dismiss) private var dismiss
+    @State private var shown: Shown?
+    @State private var failed: FailedCorrection?
+    @State private var leaving = false
+
+    /// What the page shows once the meal is read.
+    private struct Shown {
+        let editor: MealEditor
+        let dose: SuggestedDoseModel
+        let outlines: PhotoOutlines
+        let photo: UIImage?
+        let orientation: Estimation.Orientation
+        let event: Event
+    }
+
     var body: some View {
-        Text("Meal detail")
-            .accessibilityIdentifier("MealDetailPage")
+        Group {
+            if let shown, let services {
+                MealContent(
+                    editor: shown.editor, photo: shown.photo, orientation: shown.orientation, outlines: shown.outlines, services: services,
+                    dose: shown.dose, subject: { Subject(id: meal, time: LocalInstant(of: shown.event), grams: $0) },
+                    failed: $failed, recorded: true
+                ) {} footer: {
+                    Section {
+                        Text(MealText.captureLine(path: shown.editor.state.estimate.path, method: shown.editor.state.estimate.chosenMethod, time: shown.event.time))
+                            .font(.metadata)
+                            .foregroundStyle(Color.textSecondary)
+                            .accessibilityIdentifier("CaptureLine")
+                    }
+                }
+            } else {
+                // Until the meal is read.
+                List {}
+            }
+        }
+        .accessibilityIdentifier("MealDetailPage")
+        .toolbar {
+            if let shown {
+                ToolbarItem(placement: .primaryAction) { menu(shown) }
+            }
+        }
+        .task(id: meal) { await observe() }
+    }
+
+    private func menu(_ shown: Shown) -> some View {
+        Menu("More", systemImage: "ellipsis") {
+            PortionPicker(editor: shown.editor, failed: $failed)
+            Button("Delete", role: .destructive) { delete(shown.event) }
+            if developerMode.isOn { weighedMass }
+        }
+        .accessibilityIdentifier("MealMenu")
+    }
+
+    /// The slot for `Weighed mass`, which the training spec fills (11.2).
+    @ViewBuilder
+    private var weighedMass: some View {}
+
+    /// Reads the meal through database observation (11.3), and leaves once it is deleted.
+    private func observe() async {
+        guard let services else { return }
+        for await recorded in services.store.observe(meal) {
+            // A meal that was shown and is no longer stored was deleted. One never stored, as a
+            // seeded event with no estimate is, shows an empty page.
+            guard let recorded else {
+                if shown != nil { return leave() }
+                continue
+            }
+            if let shown {
+                shown.editor.take(recorded)
+                continue
+            }
+            guard let event = await services.event(meal) else { continue }
+            let photo = services.photo(meal)
+            shown = Shown(
+                editor: MealEditor(meal: recorded, store: services.store, database: services.foods),
+                dose: services.suggestedDose(.at(LocalInstant(of: event))), outlines: PhotoOutlines(estimate: recorded.estimate),
+                photo: photo.flatMap(UIImage.init(mealPhoto:)), orientation: photo.map(Estimation.Orientation.init(ofPhoto:)) ?? .up, event: event
+            )
+        }
+    }
+
+    /// `Delete` removes the meal and returns to the list it was opened from (11.2).
+    private func delete(_ event: Event) {
+        guard let services else { return }
+        Task {
+            _ = try? await services.deletion.delete(.rows(events: [event.seq], readings: []))
+        }
+    }
+
+    private func leave() {
+        guard !leaving else { return }
+        leaving = true
+        dismiss()
     }
 }

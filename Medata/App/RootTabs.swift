@@ -16,6 +16,8 @@ struct RootTabs: View {
     let deletion: RecordDeletion
     /// What Settings' Export row builds.
     let export: ExportArchive
+    /// The capture page's state, which outlives each showing of the cover.
+    let capture: CaptureModel
     @State private var selection: Selection = .tab(.home)
     /// The Settings pages open, kept here so Home can open one.
     @State private var settingsPath: [SettingsPage.Row] = []
@@ -47,14 +49,14 @@ struct RootTabs: View {
                 GraphPage(services: entry, target: glucose.settings.target.lower...glucose.settings.target.upper)
             }
             Tab("Records", systemImage: "list.bullet", value: Selection.tab(.records)) { RecordsPage(services: entry, deletion: deletion) }
-            Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage(path: $settingsPath, export: export) }
+            Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage(path: $settingsPath, export: export, modelLicences: capture.services.modelLicences) }
             Tab("Capture", systemImage: "camera", value: Selection.capture, role: .prominent) {
                 Color.clear.onAppear { router.open(.capture) }
             }
         }
         .fullScreenCover(isPresented: $showsCapture, onDismiss: { router.didDismiss(.capture) }) {
             NavigationStack {
-                CapturePage()
+                CapturePage(model: capture) { meal in Task { await entry.offerBolus(for: meal, through: router) } }
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
                             CloseButton()
@@ -96,7 +98,11 @@ struct RootTabs: View {
         .onChange(of: showsCapture) {
             // The earlier tab is selected again as the cover starts to close, so it is already
             // showing when the tab bar is uncovered.
-            if !showsCapture { selection = .tab(router.tab) }
+            // The camera stops here, as the close begins, not when the cover has gone (estimation 1.8).
+            if !showsCapture {
+                capture.closed()
+                selection = .tab(router.tab)
+            }
         }
         .scheduleQuestion($question, shows: router.surfaces.isEmpty, confirm: entry.confirm)
     }
