@@ -6,13 +6,15 @@ import Testing
 struct MealArtefactsTests {
     @Test func aMaskIsAnEightBitGreyPNGOfItsClassIndices() throws {
         // Every class of the food list, on rows of an odd width.
-        let size = PixelSize(width: 9, height: 4)
-        let mask = FoodMask(size: size, photo: PixelSize(width: 90, height: 40), classes: (0..<36).map { UInt8($0) })
+        let size = PixelSize(width: 9, height: (FoodList.classCount + 8) / 9)
+        let mask = FoodMask(
+            size: size, photo: PixelSize(width: 90, height: size.height * 10), classes: (0..<size.count).map { UInt8($0 % FoodList.classCount) }
+        )
         let png = try MealArtefacts.png(of: mask)
 
         #expect([UInt8](png.prefix(8)) == [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
         // The header chunk: width and height, then a bit depth of 8 and colour type 0, greyscale.
-        #expect([UInt8](png[16..<26]) == [0, 0, 0, 9, 0, 0, 0, 4, 8, 0])
+        #expect([UInt8](png[16..<26]) == [0, 0, 0, 9, 0, 0, 0, UInt8(size.height), 8, 0])
         #expect(try MealArtefacts.mask(png: png, photo: mask.photo) == mask)
     }
 

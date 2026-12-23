@@ -88,7 +88,7 @@ struct ModelTests {
         let segmenter = StubSegmenter(inputSide: 40)
         let photo = DecodedPhoto(size: PixelSize(width: 80, height: 60), rgb: [UInt8](repeating: 0, count: 14_400))
         let scores = try await segmenter.scores(for: Letterbox.make(photo, side: segmenter.inputSide))
-        #expect(scores.classes == 36)
+        #expect(scores.classes == FoodList.classCount)
         #expect(scores.size == PixelSize(width: 40, height: 30))
         #expect(scores.photo == photo.size)
 

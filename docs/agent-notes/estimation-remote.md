@@ -8,7 +8,7 @@ How `specs/estimation/tasks.md` tasks 25–28 (phase `Remote estimation and mode
 - The image's longest side is at most 1,568 px, and `scaleAtSurface` is divided by the same factor, so it is millimetres per pixel of the image sent.
 - Only a food with a measured volume is outlined, numbered and sent. A food without one stays as it is under a whole answer.
 - `scaleAtSurface` reaches the request through `AttemptRecord`; the estimate and the meal do not hold it.
-- `RemoteRequest.wording` is raised whenever the instructions, `message` or `RemoteAnswer.schema` change. The instructions name the whole food list, so they are the same for every capture.
+- `RemoteRequest.wording` is raised whenever the instructions, `message` or `RemoteAnswer.schema` change. The instructions name the whole food list, so they are the same for every capture. The list is not part of the wording: a change to it is told by `food_list_version`, recorded with the meal.
 
 ## Answer
 

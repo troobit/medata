@@ -10,32 +10,43 @@ struct FoodDatabaseTests {
         let solids = [
             "white_rice", "brown_rice", "pasta", "white_bread", "wholemeal_bread", "boiled_potato", "mashed_potato", "chips",
             "chicken", "beef", "pork", "white_fish", "egg", "cheese", "salad_leaves", "broccoli", "carrot", "peas",
-            "baked_beans", "lentils", "apple", "banana", "tomato", "mixed_vegetables", "cereal",
+            "baked_beans", "lentils", "apple", "banana", "tomato", "mixed_vegetables", "cereal", "breaded_chicken", "cordon_bleu",
+            "breaded_fish", "salmon", "prawns", "sausages", "bacon", "ham", "salami", "tofu", "yoghurt", "hummus", "avocado",
+            "strawberries", "blueberries", "raspberries", "grapes", "orange", "pear", "kiwi", "melon", "mango", "pineapple",
+            "peach", "plum", "cherries", "fruit_salad", "lemon", "green_beans", "cucumber", "pepper", "onion", "mushrooms",
+            "courgette", "aubergine", "cauliflower", "cabbage", "sweetcorn", "asparagus", "beetroot", "spinach", "sweet_potato",
+            "pumpkin", "olives", "nuts", "chickpeas", "kidney_beans", "couscous", "quinoa", "risotto", "noodles", "lasagne",
+            "pizza", "burger", "sushi", "curry", "croissant", "biscuits", "cake", "fruit_pie", "quiche", "ice_cream",
+            "chocolate", "crisps", "pancakes", "flatbread", "crackers", "dried_fruit",
         ]
         let liquids = ["water", "coffee", "tea", "milk", "fruit_juice", "soup", "beer", "wine"]
         #expect(FoodList.foods.map(\.key) == solids + liquids)
-        #expect(FoodList.foods[0...24].allSatisfy { $0.kind == .solid })
-        #expect(FoodList.foods[25...32].allSatisfy { $0.kind == .liquid })
+        #expect(FoodList.foods.prefix(solids.count).allSatisfy { $0.kind == .solid })
+        #expect(FoodList.foods.suffix(liquids.count).allSatisfy { $0.kind == .liquid })
+        #expect(Set(FoodList.foods.map(\.key)).count == FoodList.foods.count)
     }
 
     @Test func theSpecialClassesFollowTheFoodsAndTheListHasAVersion() {
-        #expect(FoodList.background == 33)
-        #expect(FoodList.unknownFood == 34)
-        #expect(FoodList.unsupportedLiquid == 35)
-        #expect(FoodList.classCount == 36)
-        #expect(FoodList.channelNames.count == 36)
-        #expect(FoodList.channelNames[33...] == ["background", "unknown_food", "unsupported_liquid"])
+        let foods = FoodList.foods.count
+        #expect(FoodList.background == foods)
+        #expect(FoodList.unknownFood == foods + 1)
+        #expect(FoodList.unsupportedLiquid == foods + 2)
+        #expect(FoodList.classCount == foods + 3)
+        #expect(FoodList.channelNames.count == FoodList.classCount)
+        #expect(FoodList.channelNames[foods...] == ["background", "unknown_food", "unsupported_liquid"])
+        // A mask holds a class in one byte.
+        #expect(FoodList.classCount <= 256)
         #expect(!FoodList.version.isEmpty)
     }
 
     @Test func aClassIsFoodAreaWhenItIsAListFoodOrUnknownFood() {
         #expect(FoodList.isFoodArea(0))
-        #expect(FoodList.isFoodArea(32))
+        #expect(FoodList.isFoodArea(FoodList.foods.count - 1))
         #expect(FoodList.isFoodArea(FoodList.unknownFood))
         #expect(!FoodList.isFoodArea(FoodList.background))
         #expect(!FoodList.isFoodArea(FoodList.unsupportedLiquid))
-        #expect(FoodList.kind(of: 24) == .solid)
-        #expect(FoodList.kind(of: 25) == .liquid)
+        #expect(FoodList.kind(of: FoodList["white_rice"]) == .solid)
+        #expect(FoodList.kind(of: FoodList["wine"]) == .liquid)
         #expect(FoodList.kind(of: FoodList.unknownFood) == nil)
         #expect(FoodList.index(of: "pasta") == 2)
         #expect(FoodList.index(of: "background") == nil)
