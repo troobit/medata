@@ -226,7 +226,8 @@
 
 ### Changed
 
-- The specs hold the next round of work as open tasks, written for iOS 27.3: platform 22 to 24 (a link for each page, launches handled in the scene, the iOS 27.3 minimum), glucose 20 (emoji buttons on the small widget), dosing 21 and 22 (one scheduled dose on Home, with a dismiss control) and estimation 31 to 38 (the two-axis level, the `RealityView` preview, the torch symbol, models loaded at first use, the 30-second limit, two-photo points searched back, typed grams and the remote checks).
+- The specs hold the next round of work as open tasks, written for iOS 27.3: platform 22 to 24 (a link for each page, launches handled in the scene, the iOS 27.3 minimum), glucose 20 (emoji buttons on the small widget), dosing 21 and 22 (one scheduled dose on Home, with a dismiss control) and estimation 31 to 40 (the two-axis level, the `RealityView` preview, the torch symbol, models loaded at first use, the 30-second limit, two-photo points searched back and refused where the camera moved less than 50 mm, typed grams, the remote checks, quick-add names and failed adds, and the food database's composition).
+- `specs/estimation/composition.csv` names the CoFID 2021 record and values behind each of the 33 foods. `cereal` is wheat biscuits with semi-skimmed milk. Training's `food-db build` takes the same table (estimation 5.3, 5.4, training 7.9).
 - The `fable` agent in `.orbit.yaml` runs Opus 5.5.
 - `make test` builds the app with stub models (`MODEL_STUB`), which the capture page's UI tests need.
 - The Graph's chart has the page: the Day range lists the day's records only while the new `Records` button is on, and an empty day lists nothing in place of `No records`. The grams scale is on the left in the bars' colour, in the glucose labels' column, and the trailing axis is gone (records 11.4, 11.12).

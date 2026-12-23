@@ -410,7 +410,7 @@ Each method multiplies its depth image by one factor about the lens.
 | 3. Accept | The best score is at least 0.80, it is not at the first or the last depth, and no score at a depth whose match lies more than 2 pixels away along the search line exceeds 0.90 of it. The match is then searched back: steps 2 and 3 run from the oblique photo's pixel that holds it, over the top-down photo, and must accept a match within 2 pixels of the candidate. The depth is refined by a parabola through the best score and its neighbours, where both were compared. |
 | 4. Result | Each accepted candidate as its top-down pixel and its depth in millimetres. The count is recorded on the estimate (8.2). |
 
-`stereo` is worked out when the count is 20 or more (Q39). Nothing is placed, and the blob is empty, when the two frames' session generations differ.
+`stereo` is worked out when the count is 20 or more (Q39). Nothing is placed, and the blob is empty, when the two frames' session generations differ or the two camera positions are less than 50 mm apart (Q59).
 
 #### Methods
 
@@ -569,7 +569,17 @@ public struct Sourced<Value>: Sendable, Codable { public var value: Value; publi
 public struct CalibrationFactor: Sendable, Codable { public var factor: Double; public var status: CalibrationStatus; public var deviceVerified: Bool }
 ```
 
-`source` names the table and its entry; `conversion` is set where a value was converted to available carbohydrate in monosaccharide equivalents (5.4). The app does no conversion. Loading fails, and so does the launch of the capture surface with the `error` pair, when the file's food list differs from `FoodList`.
+`source` names the table and its record, as `CoFID 2021, 11-720`; `conversion` is set where a value was converted to available carbohydrate in monosaccharide equivalents (5.4). The app does no conversion. Loading fails, and so does the launch of the capture surface with the `error` pair, when the file's food list differs from `FoodList`.
+
+**Composition (5.3, 5.4).** [`composition.csv`](composition.csv) names the record behind each food's energy, carbohydrate, protein, fat and fibre, with its values per 100 g; `Tr` in the source is 0.
+
+| Case | Rule |
+| --- | --- |
+| Several records fit the food | The plain form as it is eaten, and among those the one nearest the middle for carbohydrate that holds every value |
+| Several rows with `grams` | The food is those records mixed in those weights, to one decimal place: `cereal` is 37.5 g of wheat biscuits with 125 ml (128.75 g) of semi-skimmed milk, 20.0 g of carbohydrate per 100 g. Its source reads `CoFID 2021, 37.5 g of 11-773 with 128.75 g of 12-313` |
+| A value the first row leaves empty | The next row of the food that has it, with its own source |
+
+Densities, servings and calibration factors do not come from this file.
 
 **The `nutrients` stage.** For each detected food with a volume by the chosen method:
 
@@ -683,7 +693,7 @@ A change followed by its opposite gives the earlier state, because the fold stor
 | 9.8 | The stepper is on the row; choosing a shortlist entry closes the sheet; `Portion eaten` is an inline `Picker` in the page's `Menu`. |
 | 10.3 | Tapping a row presents `ChangeFoodSheet` with `.pageSheet`. |
 | 10.13, 11.2 | The menus hold the entries the requirements list. `Weighed mass` is a slot the training spec fills. |
-| 10.14 | `Save as quick-add` shows an alert with one text field, filled by `QuickAddName.make(rows:)`, and calls the Records preset store. It is disabled when the total is absent or outside 1 to 999 g. |
+| 10.14 | `Save as quick-add` shows an alert with one text field, filled by `QuickAddName.make(rows:)`, which gives at most 40 characters, and calls the Records preset store. The alert's `Save` is disabled while `Presets.validated` refuses the name, as in the preset editor. The menu entry is disabled when the total is absent or outside 1 to 999 g. |
 | 11.2 | `Delete` calls `RecordDeletion.delete` for the meal's event and pops the page. |
 | 11.3 | Both pages, the Records row and the Graph row read the meal through database observation ([records 1.4](../records/requirements.md#1.4)). |
 | 6.5 | The pages pass the tier to dosing's pill and use it nowhere else. |
@@ -819,7 +829,7 @@ A page asks `ArtefactStore.url(meal:name:)`: with no photo `OutlinedPhoto` shows
 | `OtherFoods` throws | Empty list; the estimate proceeds (3.8) |
 | An artefact write fails | Logged; the meal is recorded without it (8.4) |
 | The `Record` transaction fails | Artefacts removed; the review stays open with `Couldn't save` |
-| A correction's write fails in meal detail | The state is not changed and the page shows `Couldn't save` beneath the row |
+| A correction's write fails in meal detail | The state is not changed and the page shows `Couldn't save` beneath the row; beneath `Add a food` where the food could not be added, and beneath the total for `Portion eaten` |
 | Remote timeout, failure or invalid answer | The on-device result shows with no error; the outcome is in the remote record (12.7) |
 | An observer throws | Logged and dropped |
 | The segmenter, the depth-completion model, a reconstruction model that is present, or the food database fails its load checks | The capture surface shows the `error` pair on opening and the shutter is disabled. A build with no reconstruction model is not a failure |
@@ -853,7 +863,7 @@ Package tests use Swift Testing and run on macOS with `swift test`. Fixtures are
 | `Letterbox`, `CoreMLSegmenter` | Padding equals normalised black; a row-padded output array is read through its strides; a model with no version, 35 classes or another food-list version is refused; a file with its weights removed passes its load checks and throws at its first prediction; two first predictions at once load it once. |
 | `FoodFinder` | The 5 % and 90 % boundaries; a small food in two areas going to two neighbours; an isolated small area staying; the only food never merged; each 2-view case of step 4; unsupported liquid giving no food; the same input giving byte-equal masks. |
 | `OtherFoods` | Five at most, same kind only, the food itself excluded, background never ranked; a thrown error gives an empty list and an estimate. |
-| `FoodDatabase` | Every food-list entry present with every value and source; a file for another food list fails to load. |
+| `FoodDatabase` | Every food-list entry present with every value and source; every composition source names a record; energy is within 3 % or 4 kJ of 17 × protein + 37 × fat + 16 × carbohydrate, as CoFID works it out, beer and wine apart for their alcohol; a file for another food list fails to load. |
 | `Estimator.estimate` | Run twice on one fixture, the encoded outcomes are byte-equal; a recorded phone fixture gives the recorded total to 1 g; an `Unknown food` capture gives one row with volume and no mass; a fixture whose `FixedVolumes` names an unfamiliar method and five methods is recorded whole. |
 | `MealState` | Each row of the change table; the fraction replaces and never compounds; an amount set under `½` shows as set; a change then its opposite restores the totals; `corrected` and `modelTag` for each case of 11.5 and 12.11; totals absent when no row has a value. A property test applies seeded random corrections and checks that the estimate's values never change and no amount is below zero. |
 | `Shortlist` | Recent before suggested, most recent first, five at most, same kind, the heading rule, the empty case. |
@@ -861,7 +871,7 @@ Package tests use Swift Testing and run on macOS with `swift test`. Fixtures are
 | `DepthUse` | Coverage counts only highest-confidence pixels; 0.30 is usable and just under is not; no sensor, no depth map and `Depth sensor off` each give not usable. |
 | `RestingSurface` | A tilted plane is recovered to 0.1 mm and 0.1°; a plate on a table gives the plate, not the table; a ring with four empty sectors falls to the outer ring and reports `surrounding`; neither ring sufficient gives `noSurface`; a residual of 20 mm passes and just above refuses; outliers on 20 % of the ring do not move the plane by 1 mm. |
 | Scale | `scaled` recovers a known factor from a reconstruction shrunk by it; `CardPose` recovers a card's plane at 25, 35 and 50 cm and at 20° of tilt to 1 mm, and rejects a square, a tilted card and one cut by the frame; `stereo` recovers a known factor from 20 points and is not worked out from 19. |
-| `StereoPoints` | Two rendered views of a textured plane and box, 25° apart: at least 20 points, the median of depth ÷ true depth within 0.1 % of 1 and no more than 1 point in 100 over 2 % off; a corner whose patch is out of the oblique photo at some depths and in it at its own is placed; a corner whose true match is hidden, with a lookalike on its line, is not placed; a blank scene places none; the same input gives byte-equal output. |
+| `StereoPoints` | Two rendered views of a textured plane and box, 25° apart: at least 20 points, the median of depth ÷ true depth within 0.1 % of 1 and no more than 1 point in 100 over 2 % off; a corner whose patch is out of the oblique photo at some depths and in it at its own is placed; a corner whose true match is hidden, with a lookalike on its line, is not placed; a second camera tilted 25° less than 50 mm from the first places none; a blank scene places none; the same input gives byte-equal output. |
 | `HeightGrid` | A hemisphere, a box and a cone on a plane under the lens each give their volume to 2 % from 25, 35 and 50 cm, and a box 10 cm off the axis to 8 %; two touching foods share no cell and sum to the whole; nothing below the plane counts; in 2-view a box wider than its oblique outline loses exactly the part outside it; a food absent from the oblique mask keeps its 1-view volume and is noted. Property tests over seeded random scenes: the carve never increases a volume; in 1-view, scaling the depth image, its factor and the cell size together by k multiplies every volume by k³; the same input gives byte-equal volumes. |
 | Methods | Each row of the method table: worked out and chosen exactly when it says, for depth usable and not, 1-view and 2-view, card present and not; `depth` falls back to `scaled` only at pixels with no reading; `own` may be chosen at the threshold and not just below; a shape model that never returns makes `prepare` throw at the limit. |
 | `EstimateOrder` | The default when the file or the path is absent; the user's order replaces it for both paths, drops blends and remote entries, and appends methods it lacks; the first allowed entry is chosen and remote entries are passed over; a method outside the order is recorded and never chosen; a blend needs all its methods and gives their weighted mean of calibrated volumes; each refusal of the volume step in its order. |
@@ -877,8 +887,8 @@ App tests run on the simulator with a Debug stub build.
 
 | Area | Tests |
 | --- | --- |
-| Review (UI test) | The four jobs of 9.8 within their interaction counts; `Record` closes the cover and the meal is in Records; `Retake` and `Discard` leave no row and no file; a throwing write keeps the review open; grams typed with no `Done` are what `Record` shows and writes, and stay when another row's editor opens. |
-| Meal detail (UI test) | Each correction changes the Records row without a reload; remove then restore returns the total; grams typed with no `Done` are written on leaving the page; `Delete` removes the meal's directory. |
+| Review (UI test) | The four jobs of 9.8 within their interaction counts; `Record` closes the cover and the meal is in Records; `Retake` and `Discard` leave no row and no file; a throwing write keeps the review open; grams typed with no `Done` are what `Record` shows and writes, and stay when another row's editor opens; `Save as quick-add` cannot be saved with an empty name or one of 41 characters. |
+| Meal detail (UI test) | Each correction changes the Records row without a reload; remove then restore returns the total; grams typed with no `Done` are written on leaving the page; a food that cannot be added shows `Couldn't save` beneath `Add a food`; `Delete` removes the meal's directory. |
 | Layout | At the reference device's size, the review with four foods and every signal shows the photo, total, pill, mass line and `Record` without scrolling (9.7). |
 | Settings (UI test) | The path set in Settings shows on the capture surface and survives a relaunch; a method dragged to the top of `Estimate order` is the chosen method of the next stub capture, and `Reset` restores the default; the timeout steps from 5 to 60; the key notice shows and clears. |
 | Stub meal | A stub capture is recorded with the stub flag and shows `Placeholder estimate` in meal detail only. |

@@ -835,26 +835,28 @@ references:
     - Stream: 1
     - Requirements: [7.2](requirements.md#7.2), [14.6](requirements.md#14.6)
 
-- [ ] 36. Points placed from two photos are searched back <!-- id:b4jmfi0 -->
-  - Sources: Q53; steps 2 and 3 of the design's table under Points placed from two photos, and the `StereoPoints` row of its Testing Strategy.
+- [ ] 36. Points placed from two photos are searched back and need the camera to have moved <!-- id:b4jmfi0 -->
+  - Sources: Q53 and Q59; steps 2 and 3 of the design's table under Points placed from two photos and the line after it, and the `StereoPoints` row of its Testing Strategy.
   - `estimation-opus` has the search back in `StereoPoints.place` of `Packages/MedataKit/Sources/Estimation/Volume/StereoPoints.swift`. This build keeps its own rule that the best score is not at the first or the last depth.
   - Blocked-by: b4jmfhx (The estimate ends at a shape model's time limit)
   - Stream: 1
   - Requirements: [4.21](requirements.md#4.21)
-  - [ ] 36.1. Write tests for a corner out of view at some depths and for a hidden match <!-- id:b4jmfi1 -->
+  - [ ] 36.1. Write tests for a corner out of view at some depths, a hidden match and a camera that stayed where it was <!-- id:b4jmfi1 -->
     - `Packages/MedataKit/Tests/EstimationTests/StereoPointsTests.swift`; `Pair` takes the camera's distance, 350 mm where none is given.
     - From 500 mm, some placed points are corners whose patch, projected at a depth of 200 mm, leaves the oblique photo, and each of them is within 2 % of its true depth.
     - A corner whose own match is painted flat in the oblique photo, while a copy of its patch stands elsewhere along its search line in both photos, is not placed.
     - `aTexturedPlaneAndBoxGiveAtLeastTwentyPointsEachWithinTwoMillimetresOfItsDepth` is renamed and asks what the `stereo` factor needs: at least 20 points, on the box and on the plane; the median of depth ÷ true depth within 0.1 % of 1; and no more than 1 point in 100 over 2 % off. On its scene one corner at the photo's right edge, whose own match is out of view, takes a false match about 100 mm off that the search back does not catch.
+    - With the second camera tilted 25° and moved along the line toward its usual place by 0 mm and by 49 mm, no point is placed; by 51 mm, at least 20 are, and the median of depth ÷ true depth is within 0.1 % of 1.
     - The other tests hold: none on a blank scene or across session generations, none inside the card's grown area, and byte-equal output.
     - Blocked-by: b4jmfhx (The estimate ends at a shape model's time limit)
     - Stream: 1
     - Requirements: [4.21](requirements.md#4.21)
-  - [ ] 36.2. Pass over depths out of view and search each match back <!-- id:b4jmfi2 -->
+  - [ ] 36.2. Pass over depths out of view, search each match back and leave out pairs less than 50 mm apart <!-- id:b4jmfi2 -->
     - `Search.depth(x:y:)` gives the depth and the match's position in the other photo. A depth whose patch leaves that photo is passed over and is neither the best nor a rival. The parabola is used where both neighbours of the best depth were compared; otherwise the depth is the best one's own.
     - `StereoPoints.place` makes a second `Search` from the oblique photo to the top-down photo. A corner is kept when the pixel that holds its match has a whole patch inside the oblique photo and the search from there accepts a match within `rivalDistance` (2 pixels) of the corner's centre.
+    - One check, `StereoPoints.isPair(top:oblique:)`, takes the place of the session-generation guard in both `place` functions: the same session generation, and `RigidTransform.between(top.pose, oblique.pose)` with a translation of at least `leastMove` (50 mm).
     - Update the `StereoPoints` section of `docs/agent-notes/estimation-volume.md`.
-    - Blocked-by: b4jmfi1 (Write tests for a corner out of view at some depths and for a hidden match)
+    - Blocked-by: b4jmfi1 (Write tests for a corner out of view at some depths, a hidden match and a camera that stayed where it was)
     - Stream: 1
     - Requirements: [4.21](requirements.md#4.21)
 
@@ -863,7 +865,7 @@ references:
 - [ ] 37. Typed grams count as entered <!-- id:b4jmfi3 -->
   - Sources: Q57; the design's 9.4 and 10.8 row under Meal review and meal detail, and the Review and Meal detail rows of its Testing Strategy.
   - `estimation-opus` has `Medata/Shared/Components/GramEditing.swift` and the three UI tests named below, in `MedataUITests/MealReviewTests.swift` and `MealDetailTests.swift`. Its identifiers and helpers differ from this build's.
-  - Blocked-by: b4jmfi0 (Points placed from two photos are searched back)
+  - Blocked-by: b4jmfi0 (Points placed from two photos are searched back and need the camera to have moved)
   - Stream: 1
   - Requirements: [9.5](requirements.md#9.5), [10.1](requirements.md#10.1), [10.8](requirements.md#10.8)
   - [ ] 37.1. Write tests that typed grams are recorded, kept and written with no tap on `Done` <!-- id:b4jmfi4 -->
@@ -871,7 +873,7 @@ references:
     - `MedataUITests/MealTestCase.swift`: `typeGrams(_:row:in:)` opens a row's editor and types, with no tap on `NumberFieldDone`; `setGrams` is that and the tap.
     - `MealReviewTests`: `testGramsTypedAreRecordedWithNoTapOnDone`: after typing, the label of `MealRecord` names another total, and a tap on it records the meal at that total with one row in `meal_correction`. `testOpeningAnotherRowsGramEditorKeepsWhatWasTyped`, on the four-food capture: with grams typed in row 1, tapping `FoodAmount.2` leaves row 1 at the typed grams and row 2's editor open.
     - `MealDetailTests`: `testGramsTypedAreWrittenOnLeavingThePageWithNoTapOnDone`: after typing and going back, `meal_correction` has one row and the reopened page shows the typed grams.
-    - Blocked-by: b4jmfi0 (Points placed from two photos are searched back)
+    - Blocked-by: b4jmfi0 (Points placed from two photos are searched back and need the camera to have moved)
     - Stream: 1
     - Requirements: [9.5](requirements.md#9.5), [10.1](requirements.md#10.1), [10.8](requirements.md#10.8)
   - [ ] 37.2. Hold the gram editor on the page and apply it before anything else <!-- id:b4jmfi5 -->
@@ -908,3 +910,49 @@ references:
     - Blocked-by: b4jmfi7 (Write tests for redirects, reported model names, the default entry and the methods listed)
     - Stream: 1
     - Requirements: [12.1](requirements.md#12.1), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.12](requirements.md#13.12), [15.4](requirements.md#15.4)
+
+## Quick-add names, foods that cannot be added, and composition
+
+- [ ] 39. A quick-add always saves, and a food that cannot be added says so <!-- id:b4jmfi9 -->
+  - Sources: the design's 10.14 row, the correction row of its Error Handling, and the Review and Meal detail rows of its Testing Strategy.
+  - Blocked-by: b4jmfi6 (Redirects, dated model names, one default model and the method list)
+  - Stream: 1
+  - Requirements: [10.12](requirements.md#10.12), [10.14](requirements.md#10.14), [11.2](requirements.md#11.2)
+  - [ ] 39.1. Write tests for a long quick-add name and for a food that cannot be added <!-- id:b4jmfia -->
+    - `MedataTests/MealTextTests.swift`: two names of 30 characters give a quick-add name of exactly 40, which `Presets.validated` accepts; the existing names are unchanged.
+    - `MealReviewTests.testAQuickAddNameIsOneToFortyCharacters`: in the alert, `Save` is disabled with the field empty and with 41 characters, and enabled with 40; saving at 40 puts the preset in the carbohydrate mode's list.
+    - `MealDetailTests`, launched refusing `meal_correction` as `testACorrectionWhoseWriteFails…` is: choosing a food in `Add a food` leaves the rows and the total as they were and shows `CouldntSave.add` beneath `AddFood`.
+    - Blocked-by: b4jmfi6 (Redirects, dated model names, one default model and the method list)
+    - Stream: 1
+    - Requirements: [10.12](requirements.md#10.12), [10.14](requirements.md#10.14), [11.2](requirements.md#11.2)
+  - [ ] 39.2. Cut the quick-add name to a preset's length and show a failed add beneath its button <!-- id:b4jmfib -->
+    - `QuickAddName.make` cuts its result to the preset's 40 characters. The number becomes a public constant of `Presets`, `nameLimit`, which `Presets.validated` uses too.
+    - The review's alert disables `Save` while `Presets.validated` refuses the preset it would save, as `PresetEditorModel` does.
+    - `FailedCorrection` gains `add`. `Change` gives the place its failure shows, `row`, `add` or `meal`, in place of `editedRow`, and `MealContent` draws the line for `add` beneath `Add a food`.
+    - Update the lines on failed corrections and on `Save as quick-add` in `docs/agent-notes/estimation-review-detail.md`.
+    - Blocked-by: b4jmfia (Write tests for a long quick-add name and for a food that cannot be added)
+    - Stream: 1
+    - Requirements: [10.12](requirements.md#10.12), [10.14](requirements.md#10.14), [11.2](requirements.md#11.2)
+
+- [ ] 40. Composition from named CoFID records <!-- id:b4jmfic -->
+  - Sources: Q60; Composition under the design's food database, `specs/estimation/composition.csv`, and the `FoodDatabase` row of its Testing Strategy.
+  - The values are the file's. They need no lookup and no judgment.
+  - Blocked-by: b4jmfi9 (A quick-add always saves, and a food that cannot be added says so)
+  - Stream: 1
+  - Requirements: [5.3](requirements.md#5.3), [5.4](requirements.md#5.4)
+  - [ ] 40.1. Write tests that every composition value names its record and that energy follows from the rest <!-- id:b4jmfid -->
+    - `Packages/MedataKit/Tests/EstimationTests/FoodDatabaseTests.swift`: the source of every food's energy, carbohydrate, protein, fat and fibre names a record after its table, as `CoFID 2021, 11-720`.
+    - For every food but beer and wine, energy is within 3 % or 4 kJ, whichever is larger, of 17 × protein + 37 × fat + 16 × carbohydrate.
+    - `cereal` holds 20.0 g of carbohydrate per 100 g and `pasta` 32.9.
+    - Blocked-by: b4jmfi9 (A quick-add always saves, and a food that cannot be added says so)
+    - Stream: 1
+    - Requirements: [5.3](requirements.md#5.3), [5.4](requirements.md#5.4)
+  - [ ] 40.2. Put the records' values in the food database <!-- id:b4jmfie -->
+    - Energy, carbohydrate, protein, fat and fibre of all 33 foods in `Medata/Resources/FoodDatabase.json` come from `composition.csv`, mixed by weight where a food has rows with `grams`. The fibre of `mixed_vegetables` is from its second row, sourced `USDA SR Legacy, 11584`, and `sources` gains `usda_fdc`, version `SR Legacy 2018-04`.
+    - Densities, servings, names, kinds, order and `food_list_version` stay as they are. `edition` is worked out again: the first 12 hexadecimal digits of the SHA-256 of the file with `edition` empty.
+    - `Packages/MedataKit/Tests/EstimationTests/Fixtures/FoodDatabase.json` is the same file. A test that states a figure worked out from the database takes the new one.
+    - No script is kept: training's `food-db build` writes this file from the same table (training task 3).
+    - Update the food database lines of `docs/agent-notes/estimation-input-foods-models.md`.
+    - Blocked-by: b4jmfid (Write tests that every composition value names its record and that energy follows from the rest)
+    - Stream: 1
+    - Requirements: [5.3](requirements.md#5.3), [5.4](requirements.md#5.4)
