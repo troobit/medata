@@ -25,6 +25,8 @@ module-name = "datasets"
 
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib"
+# A test of the trainer writes checkpoints: gigabytes a run, of which only a failure's are kept.
+tmp_path_retention_policy = "failed"
 
 [tool.ruff]
 line-length = 110
