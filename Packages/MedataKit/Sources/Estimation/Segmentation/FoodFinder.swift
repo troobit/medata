@@ -37,8 +37,8 @@ public enum FoodFinder {
         var topPhoto = Photo(top)
         var obliquePhoto = oblique.map(Photo.init)
 
-        // Step 4: where each photo is one food, the top-down's wins, and a list food over `Unknown food`.
-        if let topFood = topPhoto.oneFood, let obliqueFood = obliquePhoto?.oneFood {
+        // Step 3: where each photo has one food, the top-down's wins, and a list food over `Unknown food`.
+        if let topFood = topPhoto.onlyFood, let obliqueFood = obliquePhoto?.onlyFood {
             if topFood == FoodList.unknownFood, FoodList.isListFood(obliqueFood) {
                 topPhoto.setFoodArea(to: obliqueFood)
             } else {
@@ -46,7 +46,7 @@ public enum FoodFinder {
             }
         }
 
-        // Steps 5 and 6.
+        // Steps 4 and 5.
         let present = Set(topPhoto.classes.map(Int.init))
         let listFoods = present.filter(FoodList.isListFood).sorted()
         let indices = listFoods + (present.contains(FoodList.unknownFood) ? [FoodList.unknownFood] : [])
@@ -65,25 +65,27 @@ public enum FoodFinder {
         if let a, let b { (a, b) } else { nil }
     }
 
-    /// One photo's classes through steps 1 to 3.
+    /// One photo's classes through steps 1 and 2.
     private struct Photo {
         let width: Int
         let height: Int
         var classes: [UInt8]
         /// The food classes present after step 1.
         let first: Set<UInt8>
-        /// The food the whole food area took, where step 2 applied.
-        var oneFood: Int?
 
         init(_ scores: ClassScores) {
             width = scores.size.width
             height = scores.size.height
             classes = Self.highest(scores)
             first = Set(classes.filter { FoodList.isFoodArea(Int($0)) })
-            oneFood = takeOneFood()
-            if oneFood == nil {
-                mergeSmallFoods()
-            }
+            mergeSmallFoods()
+        }
+
+        /// The photo's food, where it has exactly one, in however many areas.
+        var onlyFood: Int? {
+            let counts = counts()
+            let foods = counts.indices.filter { counts[$0] > 0 }
+            return foods.count == 1 ? foods[0] : nil
         }
 
         var mergedAway: [Int] {
@@ -126,28 +128,7 @@ public enum FoodFinder {
             return counts
         }
 
-        /// Step 2: when the largest connected region holds at least 90 % of the food area, every
-        /// food-area pixel takes one food: the list food with the most pixels, ties to the lower
-        /// index, or `Unknown food` when no pixel has a list food.
-        private mutating func takeOneFood() -> Int? {
-            let counts = counts()
-            let area = counts.reduce(0, +)
-            guard area > 0 else { return nil }
-            let regions = ConnectedAreas.find(width: width, height: height) { FoodList.isFoodArea(Int(classes[$0])) }
-            let largest = regions.map(\.count).max() ?? 0
-            guard largest * 10 >= area * 9 else { return nil }
-
-            var food = FoodList.unknownFood
-            var most = 0
-            for index in FoodList.foods.indices where counts[index] > most {
-                food = index
-                most = counts[index]
-            }
-            setFoodArea(to: food)
-            return food
-        }
-
-        /// Step 3: each food's share of the food area is taken once. Foods under 5 % are handled
+        /// Step 2: each food's share of the food area is taken once. Foods under 5 % are handled
         /// in rising order of share; each connected area of such a food goes to the food that
         /// shares the longest border with it, ties to the lower index, and an area that touches no
         /// other food stays.

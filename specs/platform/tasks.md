@@ -430,7 +430,7 @@ references:
 
 ## Newest toolchain
 
-- [ ] 24. Newest iOS and warnings as errors <!-- id:5wh8xty -->
+- [x] 24. Newest iOS and warnings as errors <!-- id:5wh8xty -->
   - The design's Toolchain row and decision Q16. Xcode 27.3 (27C47), Swift 6.4.4 and iOS 27.3 are the newest on 2026-12-23.
   - `Config/Debug.xcconfig` and `Config/Release.xcconfig`: `IPHONEOS_DEPLOYMENT_TARGET = 27.3` and `SWIFT_TREAT_WARNINGS_AS_ERRORS = YES`, in the shared settings both files repeat. `SWIFT_VERSION` stays `6.0`: 6 is the newest language mode this compiler accepts.
   - `Packages/MedataKit/Package.swift`: `platforms: [.iOS("27.3"), .macOS(.v27)]`, and every target, test targets included, gets `swiftSettings: [.treatAllWarnings(as: .error)]`, set once for all targets rather than repeated in each.

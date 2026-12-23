@@ -78,7 +78,7 @@ struct EstimatorTests {
     }
 
     /// White rice on the left third and what the caller says on the right third, with background
-    /// between them: foods that touch are one region, which the food finder makes one food.
+    /// between them.
     private static func halves(right: Int) -> @Sendable (Int, Int, PixelSize) -> Int {
         { x, _, size in x < size.width / 3 ? 0 : x >= size.width * 2 / 3 ? right : FoodList.background }
     }

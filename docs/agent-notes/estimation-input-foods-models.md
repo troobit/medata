@@ -52,10 +52,10 @@ How `specs/estimation/tasks.md` tasks 1–4 (phase `Capture input, foods and stu
 
 ## Detected foods
 
-- `FoodFinder.find` runs steps 1 to 3 for each photo (`Photo`), then step 4 across the two, then numbers the foods from the top-down mask.
-- Step 2 counts "the list food with the most pixels" over the whole food area, not only the largest region.
-- Step 2 applies to any food area that is one region, a single small food included. Two adjacent pixels of different foods are therefore one region and become one food; a test of step 1 alone has to keep its foods apart.
-- Step 3's shares and its list of small foods are fixed before any merge. Areas are 8-connected, borders are counted on 4-connected edges, and only neighbours that are food area count: background and unsupported liquid are no border.
+- `FoodFinder.find` runs steps 1 and 2 for each photo (`Photo`), then step 3 across the two, then numbers the foods from the top-down mask.
+- Foods that touch stay separate foods (Q66). Only a food under 5 % of the food area is merged.
+- Step 3 asks how many foods each photo has, not how many areas: two potatoes apart are one food. `Unknown food` counts as one.
+- Step 2's shares and its list of small foods are fixed before any merge. Areas are 8-connected, borders are counted on 4-connected edges, and only neighbours that are food area count: background and unsupported liquid are no border.
 - Unsupported liquid is not food area. It stays in the mask as class `FoodList.unsupportedLiquid`, has no share and no row, and sets `unsupportedLiquidSeen` from the top-down mask.
 - `mergedAwayTop` and `mergedAwayOblique` are the food classes a photo had after step 1 and no longer has, sorted.
 - `OtherFoods.rank` throws when the mask and scores differ in size; `OtherFoods.ranked` catches, logs `others.failed` at error level under `Capture` and gives none. `Unknown food`, and a food with no sampled pixel, have none.
