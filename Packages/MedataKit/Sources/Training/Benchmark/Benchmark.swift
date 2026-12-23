@@ -167,14 +167,14 @@ private func place(_ key: BenchmarkKey) -> (Int, Int, String) {
     return (CapturePath.allCases.firstIndex(of: key.path)!, methods.firstIndex(of: key.method) ?? methods.count, key.method)
 }
 
-/// The error figures of a group of meals, all absent for fewer than two.
-private struct ErrorFigures {
-    var mean: Double?
-    var interval: Double?
-    var percentage: Double?
-    var within: Double?
+/// The error figures of a group of meals, as `BenchmarkFigures` describes them, all absent for fewer than two.
+public struct ErrorFigures: Sendable, Equatable {
+    public private(set) var mean: Double?
+    public private(set) var interval: Double?
+    public private(set) var percentage: Double?
+    public private(set) var within: Double?
 
-    init(_ meals: [ScoredMeal]) {
+    public init(_ meals: [ScoredMeal]) {
         guard meals.count >= 2 else { return }
         let n = Double(meals.count)
         let errors = meals.map { abs($0.difference) }

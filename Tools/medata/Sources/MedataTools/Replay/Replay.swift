@@ -15,20 +15,22 @@ struct Replay: Sendable {
     /// Whether a model given is run, by its identity and that of the recorded output, where there
     /// is one. A model that is not run leaves the recorded output in use.
     var runs: @Sendable (_ given: ModelIdentity, _ recorded: ModelIdentity?) -> Bool = { $0 != $1 }
+    /// Without the recorded outputs every model given is run, and one that is not given is none.
+    var usesRecorded = true
 
     /// The attempt as the estimator now gives it. Throws a `Refusal` where the bundle cannot be replayed.
     func run(_ bundle: CaptureBundle) async throws -> AttemptRecord {
         let given = try models.get()
-        let recorded = bundle.modelOutputs
+        let recorded = usesRecorded ? bundle.modelOutputs : nil
         func isRun(_ role: ModelRole) -> Bool {
-            given.identity(of: role).map { runs($0, bundle.identity(of: role)) } ?? false
+            given.identity(of: role).map { !usesRecorded || runs($0, bundle.identity(of: role)) } ?? false
         }
 
         let segmenter: any SegmenterModel
         if let model = given.segmenter, isRun(.segmenter) {
             segmenter = model
         } else {
-            guard let recorded else { throw Refusal("the phone recorded no model output, and no segmenter is given") }
+            guard let recorded else { throw Refusal(usesRecorded ? "the phone recorded no model output, and no segmenter is given" : "there is no segmenter to run") }
             guard bundle.manifest.foodListVersion == FoodList.version else {
                 throw Refusal("its segmentation is for the food list \(bundle.manifest.foodListVersion)")
             }

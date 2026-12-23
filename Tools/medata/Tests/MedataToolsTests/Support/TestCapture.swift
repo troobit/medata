@@ -169,6 +169,18 @@ enum TestModelFile {
         return file
     }
 
+    /// A model file as the package that Xcode and Core ML Tools write.
+    static func package(_ model: URL, as package: URL) throws {
+        let folder = package.appending(path: "Data/com.apple.CoreML")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: model, to: folder.appending(path: "model.mlmodel"))
+        let id = UUID().uuidString
+        try Data("""
+            { "fileFormatVersion": "1.0.0", "rootModelIdentifier": "\(id)", "itemInfoEntries": { "\(id)": {
+              "author": "com.apple.CoreML", "description": "CoreML Model Specification", "name": "model.mlmodel", "path": "com.apple.CoreML/model.mlmodel" } } }
+            """.utf8).write(to: package.appending(path: "Manifest.json"))
+    }
+
     private static func encoded(_ value: Int) -> Data {
         var (value, data) = (UInt64(value), Data())
         repeat {

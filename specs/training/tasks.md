@@ -442,13 +442,13 @@ references:
     - Stream: 3
     - Requirements: [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.11](requirements.md#8.11), [16.12](requirements.md#16.12), [17.5](requirements.md#17.5)
 
-- [ ] 21. Benchmark and comparison on the Mac <!-- id:t8oa4lk -->
+- [x] 21. Benchmark and comparison on the Mac <!-- id:t8oa4lk -->
   - 16.9 is met by the comparison accepting a candidate: no command trains a model that predicts mass, carbohydrate or nutrient density directly, and `bundle.py` has no kind for one.
   - Design risk: one factor for a method covers both capture paths. The figures here are by path; if they differ once both paths have weighed captures, the capture path becomes part of the calibration factor's key (task 27).
   - Blocked-by: t8oa4lh (Replay and parity)
   - Stream: 3
   - Requirements: [1.5](requirements.md#1.5), [1.6](requirements.md#1.6), [5.3](requirements.md#5.3), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.12](requirements.md#8.12), [16.7](requirements.md#16.7), [16.8](requirements.md#16.8), [16.9](requirements.md#16.9)
-  - [ ] 21.1. Write tests for `benchmark` and `compare` <!-- id:t8oa4ll -->
+  - [x] 21.1. Write tests for `benchmark` and `compare` <!-- id:t8oa4ll -->
     - Skips are tallied under `partial weighed record`, `stated amount only`, `stub model`, `used for training`, `missing bundle` and `not replayable`, each printed with zero included (8.5, 1.5, 5.3, 1.4).
     - A fit-side capture is not scored (7.6); figures are per capture path and method, equal to the phone's `benchmark()` for the same rows, with completion from the corpus's log entries and the figures by tier (8.4); `host` attempts are reported as their own group.
     - Truth is the carbohydrate stored on the weighed record: replaying with another edition of the food database leaves it unchanged (8.4).
@@ -459,7 +459,7 @@ references:
     - Blocked-by: t8oa4lh (Replay and parity)
     - Stream: 3
     - Requirements: [1.5](requirements.md#1.5), [1.6](requirements.md#1.6), [5.3](requirements.md#5.3), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.12](requirements.md#8.12), [16.7](requirements.md#16.7), [16.8](requirements.md#16.8), [16.9](requirements.md#16.9)
-  - [ ] 21.2. Implement `medata benchmark` and `medata compare` <!-- id:t8oa4lm -->
+  - [x] 21.2. Implement `medata benchmark` and `medata compare` <!-- id:t8oa4lm -->
     - `benchmark` takes the options of `replay`, replays every capture with a complete weighed record, builds `ScoredMeal` and `AttemptOutcome` values and calls `Training`'s `benchmark()`.
     - `compare` takes `--candidate-segmenter`, `--candidate-reconstruction`, `--candidate-depth-completion`, `--candidate-food-database` and `--candidate-calibration`, and the same with `--incumbent-`, the incumbent defaulting to the files in `Medata/Resources/`. Both sides run their models on the Mac. The verdict is made by `Verdict`.
     - Blocked-by: t8oa4ll (Write tests for `benchmark` and `compare`)

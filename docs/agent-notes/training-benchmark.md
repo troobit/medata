@@ -14,6 +14,7 @@ How `specs/training/tasks.md` task 9 is built, and what is not obvious from the 
 
 - `benchmark(meals:attempts:)` gives a group for each path and method with a scored meal or with an attempt that could have chosen it, so a method can have a completion rate and a count of 0.
 - Shares are from 0 to 1, the percentage error included. `interval` is half the interval's width.
+- `ErrorFigures` gives the error figures of any group of meals, for a figure that is not for one path and method, such as the errors `medata compare` gives its verdict on.
 - Below two scored meals every error figure is nil. The percentage error has its own count and can rest on one meal when the others weighed 0 g.
 - `chosenCount` is how many of the group's meals showed that method, for the marked row of 14.1: the chosen method can differ from meal to meal on one path.
 
