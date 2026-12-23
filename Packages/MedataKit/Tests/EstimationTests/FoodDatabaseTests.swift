@@ -59,6 +59,30 @@ struct FoodDatabaseTests {
         }
     }
 
+    /// 5.3: every composition value is traced by its record, as `CoFID 2021, 11-720`.
+    @Test func everyCompositionValueNamesItsRecordAfterItsTable() throws {
+        for food in try Fixtures.foodDatabase().foods {
+            for sourced in [food.energy, food.carbohydrate, food.protein, food.fat, food.fibre] {
+                let record = /(CoFID 2021, .*\d\d-\d{3,4}|Australian Food Composition Database Release 3, F\d{6}|USDA SR Legacy, \d+)/
+                #expect(sourced.source.wholeMatch(of: record) != nil, "\(food.id): \(sourced.source)")
+            }
+        }
+    }
+
+    /// A source works energy out from the other three, so a value from another record shows here.
+    @Test func energyFollowsFromProteinFatAndCarbohydrate() throws {
+        for food in try Fixtures.foodDatabase().foods where !["beer", "wine"].contains(food.id) {
+            let energy = 17 * food.protein.value + 37 * food.fat.value + 16 * food.carbohydrate.value
+            #expect(abs(food.energy.value - energy) <= max(4, 0.03 * energy), "\(food.id): \(food.energy.value) kJ, worked out \(energy)")
+        }
+    }
+
+    @Test func cerealAndPastaAreAsServed() throws {
+        let database = try Fixtures.foodDatabase()
+        #expect(database.food("cereal")?.carbohydrate.value == 20)
+        #expect(database.food("pasta")?.carbohydrate.value == 32.9)
+    }
+
     @Test func aServingIsOptional() throws {
         let database = try FoodDatabase.load(Fixtures.foodDatabaseData())
         let bread = try #require(database.food("white_bread"))

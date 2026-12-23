@@ -64,7 +64,7 @@ Not checked: a run in which a test fails and then passes on the retry. The flags
 
 - **Stamp.** `stamp.sh` writes `#define MEDATA_BUILD_STAMP <sha>[-dirty]-<YYYYMMDD-HHMMSS>` (local time) to `$(DERIVED_FILE_DIR)/Stamp.h`; `INFOPLIST_PREPROCESS` with that prefix header fills `MedataBuildStamp`. Dirty is `git diff --quiet HEAD`: tracked files only. The Info.plist is reprocessed on every build.
 - **Info.plist preprocessing runs the C preprocessor.** A `//` in a plist value (a URL) starts a comment, the plist becomes unreadable and the build fails. Any token equal to a macro name is also replaced.
-- **Check stub / Check models.** Both do nothing unless `CONFIGURATION` is `Release`. The model check maps `bundled.json` kinds to files: `segmenter` → `Segmenter.mlpackage`, `reconstruction` → `Reconstruction.mlpackage`, `depth-completion` → `DepthCompletion.mlpackage` (training design, Bundling); other kinds are not models. It reads JSON with `/usr/bin/jq`, which macOS ships. `make release` fails until training's `bundle.py` writes `Config/bundled.json`; to try a Release build before then, write `{}` there temporarily.
+- **Check stub / Check models.** Both do nothing unless `CONFIGURATION` is `Release`. The model check maps `bundled.json` kinds to files: `segmenter` → `Segmenter.mlpackage`, `reconstruction` → `Reconstruction.mlpackage`, `depth-completion` → `DepthCompletion.mlpackage` (training design, Bundling); other kinds are not models. It reads JSON with `/usr/bin/jq`, which macOS ships. `Config/bundled.json` is tracked and written by training's `bundle.py`; `make release` fails without it.
 - **MODEL_STUB.** `make debug-stub` sets `SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) MODEL_STUB` on the xcodebuild command line, which reaches package targets as well as the app. `make test` sets it the same way for the simulator stage, because the capture UI tests need the stub models (`estimation-capture-surface.md`).
 
 ## Lint
@@ -93,7 +93,7 @@ Not checked: a run in which a test fails and then passes on the retry. The flags
 - `make dev TAG=<tag>` runs `Config/scripts/dev.sh`: it checks the tag out detached in a worktree at `.build/dev/src`, makes a Debug build for the phone into `.build/dev/DerivedData`, and installs it with `xcrun devicectl device install app`. `DEVICE` (default `you`) is the phone's name in `xcrun devicectl list devices`. Both may come from the environment.
 - `TAG` takes anything git resolves to a commit (a tag, a branch, `HEAD`, a sha).
 - The build is of the commit, not the working tree: uncommitted changes are not in it, and the stamp in About is the commit's sha without `-dirty`.
-- It is Debug because a Release build fails until training writes `Config/bundled.json`.
+- It is a Debug build; a Release build needs the models that `Config/bundled.json` lists.
 - The app is installed and not launched; launching fails on a locked phone.
 - Every tag is the same app (`rtob.MeData`), so an install replaces the one on the phone and keeps its data, except that a build whose schema differs from the stored one erases the database at first launch (`eraseDatabaseOnSchemaChange`, see platform design, Storage).
 - The worktree and derived data are reused between runs, so a second tag is an incremental build. Deleting `.build/` is safe; the script prunes the stale worktree entry.
