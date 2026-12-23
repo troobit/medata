@@ -25,53 +25,38 @@ struct FoodFinderTests {
 
     // MARK: Step 2
 
-    @Test func oneRegionAtExactly90PerCentOfTheFoodAreaTakesOneFood() {
+    @Test func foodsThatTouchKeepTheirOwnNames() {
         var grid = Grid(width: 14, height: 10)
-        grid.fill(x: 0..<6, y: 0..<10, rice)        // 60
-        grid.fill(x: 6..<9, y: 0..<10, pasta)       // 30, touching the rice: one region of 90
-        grid.fill(x: 11..<12, y: 0..<10, chicken)   // 10, apart
+        grid.fill(x: 0..<8, y: 0..<10, rice)        // 80, along the chicken
+        grid.fill(x: 8..<10, y: 0..<10, chicken)    // 20
         let found = FoodFinder.find(top: grid.scores, oblique: nil)
-        #expect(found.top.count(of: rice) == 100)
-        #expect(found.top.count(of: pasta) == 0 && found.top.count(of: chicken) == 0)
-        #expect(found.foods == [DetectedFood(number: 1, index: rice)])
-        #expect(found.mergedAwayTop == [pasta, chicken])
-    }
-
-    @Test func oneRegionJustUnder90PerCentDoesNot() {
-        var grid = Grid(width: 14, height: 10)
-        grid.fill(x: 0..<6, y: 0..<10, rice)
-        grid.fill(x: 6..<9, y: 0..<10, pasta)
-        grid.fill(x: 8..<9, y: 9..<10, background)  // the region is 89
-        grid.fill(x: 11..<12, y: 0..<10, chicken)
-        grid.fill(x: 12..<13, y: 0..<1, chicken)    // 11
-        let found = FoodFinder.find(top: grid.scores, oblique: nil)
-        #expect(found.top.count(of: rice) == 60)
-        #expect(found.top.count(of: pasta) == 29)
-        #expect(found.top.count(of: chicken) == 11)
-        #expect(found.foods.map(\.index) == [rice, pasta, chicken])
+        #expect(found.top.count(of: rice) == 80)
+        #expect(found.top.count(of: chicken) == 20)
+        #expect(found.foods == [DetectedFood(number: 1, index: rice), DetectedFood(number: 2, index: chicken)])
         #expect(found.mergedAwayTop.isEmpty)
     }
 
-    @Test func aRegionWithNoListFoodTakesUnknownFood() {
-        var grid = Grid(width: 6, height: 4)
-        grid.fill(x: 1..<4, y: 1..<3, unknown)
-        let found = FoodFinder.find(top: grid.scores, oblique: nil)
-        #expect(found.foods == [DetectedFood(number: 1, index: unknown)])
-        #expect(found.foods[0].kind == nil && found.foods[0].key == nil)
-    }
-
-    @Test func inOneRegionAListFoodWinsOverMoreUnknownFood() {
+    @Test func aListFoodAndAnUnknownFoodThatTouchBothStay() {
         var grid = Grid(width: 10, height: 4)
         grid.fill(x: 0..<7, y: 0..<4, unknown)
-        grid.fill(x: 7..<8, y: 0..<4, pasta)
-        grid.fill(x: 8..<9, y: 0..<4, rice)
+        grid.fill(x: 7..<9, y: 0..<4, rice)
         let found = FoodFinder.find(top: grid.scores, oblique: nil)
-        // Rice and pasta have four pixels each: the lower index.
-        #expect(found.top.count(of: rice) == 36)
-        #expect(found.mergedAwayTop == [pasta, unknown])
+        #expect(found.top.count(of: unknown) == 28)
+        #expect(found.top.count(of: rice) == 8)
+        #expect(found.foods.map(\.index) == [rice, unknown])
     }
 
-    // MARK: Step 3
+    @Test func aSmallFoodInsideAnotherIsMergedAndTheFoodBesideThemStays() {
+        var grid = Grid(width: 20, height: 10)
+        grid.fill(x: 0..<10, y: 0..<10, rice)       // 100, less the pasta
+        grid.fill(x: 4..<6, y: 4..<6, pasta)        // 4 of 150, inside the rice
+        grid.fill(x: 10..<15, y: 0..<10, chicken)   // 50, along the rice
+        let found = FoodFinder.find(top: grid.scores, oblique: nil)
+        #expect(found.top.count(of: rice) == 100)
+        #expect(found.top.count(of: chicken) == 50)
+        #expect(found.foods.map(\.index) == [rice, chicken])
+        #expect(found.mergedAwayTop == [pasta])
+    }
 
     @Test func aFoodAtExactly5PerCentStays() {
         var grid = Grid(width: 20, height: 12)
@@ -122,7 +107,6 @@ struct FoodFinderTests {
     }
 
     @Test func aSmallAreaGoesToTheFoodWithTheLongestBorderAndATieToTheLowerIndex() {
-        // Beef apart keeps the largest region under 90 %.
         var longest = Grid(width: 20, height: 12)
         longest.fill(x: 0..<4, y: 0..<10, rice)        // 40
         longest.fill(x: 4..<8, y: 0..<10, chicken)     // 40, less the pasta
@@ -151,7 +135,7 @@ struct FoodFinderTests {
         #expect(found.refusal == nil)
     }
 
-    // MARK: Step 4
+    // MARK: Step 3
 
     @Test func theObliquePhotoTakesTheTopDownPhotosFood() throws {
         let found = FoodFinder.find(top: single(rice).scores, oblique: single(pasta).scores)
@@ -173,20 +157,50 @@ struct FoodFinderTests {
     @Test func unknownFoodInBothPhotosStaysUnknown() throws {
         let found = FoodFinder.find(top: single(unknown).scores, oblique: single(unknown).scores)
         #expect(found.foods.map(\.index) == [unknown])
+        #expect(found.foods[0].kind == nil && found.foods[0].key == nil)
         #expect(try #require(found.oblique).count(of: unknown) == 6)
     }
 
-    @Test func anObliquePhotoWithSeveralFoodsKeepsThem() throws {
-        var oblique = Grid(width: 20, height: 10)
-        oblique.fill(x: 0..<5, y: 0..<5, pasta)
-        oblique.fill(x: 10..<15, y: 0..<5, chicken)
-        let found = FoodFinder.find(top: single(rice).scores, oblique: oblique.scores)
-        let mask = try #require(found.oblique)
-        #expect(mask.count(of: pasta) == 25 && mask.count(of: chicken) == 25)
-        #expect(found.foods.map(\.index) == [rice])
+    @Test func oneFoodInSeparateAreasTakesTheTopDownPhotosFoodToo() throws {
+        func twoAreas(_ index: Int) -> Grid {
+            var grid = Grid(width: 20, height: 10)
+            grid.fill(x: 0..<5, y: 0..<5, index)
+            grid.fill(x: 10..<15, y: 0..<5, index)
+            return grid
+        }
+        let found = FoodFinder.find(top: twoAreas(rice).scores, oblique: twoAreas(pasta).scores)
+        #expect(found.top.count(of: rice) == 50)
+        #expect(try #require(found.oblique).count(of: rice) == 50)
+        #expect(found.mergedAwayOblique == [pasta])
     }
 
-    // MARK: Steps 5 and 6
+    @Test func aPhotoLeftWithOneFoodOnceItsSmallFoodsAreMergedCounts() throws {
+        var oblique = Grid(width: 20, height: 10)
+        oblique.fill(x: 0..<10, y: 0..<10, pasta)
+        oblique.fill(x: 4..<6, y: 4..<6, chicken)   // 4 of 100, inside the pasta
+        let found = FoodFinder.find(top: single(rice).scores, oblique: oblique.scores)
+        #expect(try #require(found.oblique).count(of: rice) == 100)
+        #expect(found.mergedAwayOblique == [pasta, chicken])
+    }
+
+    @Test func twoPhotosAreLeftAloneWhereEitherHasTwoFoods() throws {
+        var two = Grid(width: 20, height: 10)
+        two.fill(x: 0..<5, y: 0..<5, pasta)
+        two.fill(x: 5..<10, y: 0..<5, chicken)      // along the pasta
+
+        let oblique = FoodFinder.find(top: single(rice).scores, oblique: two.scores)
+        let mask = try #require(oblique.oblique)
+        #expect(mask.count(of: pasta) == 25 && mask.count(of: chicken) == 25)
+        #expect(oblique.foods.map(\.index) == [rice])
+        #expect(oblique.mergedAwayOblique.isEmpty)
+
+        let top = FoodFinder.find(top: two.scores, oblique: single(rice).scores)
+        #expect(top.top.count(of: pasta) == 25 && top.top.count(of: chicken) == 25)
+        #expect(try #require(top.oblique).count(of: rice) == 6)
+        #expect(top.foods.map(\.index) == [pasta, chicken])
+    }
+
+    // MARK: Steps 4 and 5
 
     @Test func foodsAreNumberedFromOneByFoodListIndexWithUnknownFoodLast() {
         var grid = Grid(width: 40, height: 6)
@@ -272,7 +286,7 @@ struct FoodFinderTests {
         }
     }
 
-    /// One food in one region.
+    /// One food in one area.
     private func single(_ index: Int) -> Grid {
         var grid = Grid(width: 6, height: 4)
         grid.fill(x: 1..<4, y: 1..<3, index)

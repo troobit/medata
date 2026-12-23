@@ -48,7 +48,7 @@ How `specs/estimation/tasks.md` tasks 10–12 (phase `Estimate`) are built, and 
 
 ## Tests
 
-- `FixedVolumes`, `RuleSegmenter` and `RuleModels` are in `EstimatorTests.swift`. `RuleSegmenter` gives scores by a rule over the pixels; two foods must have background between them, or the food finder makes them one food.
+- `FixedVolumes`, `RuleSegmenter` and `RuleModels` are in `EstimatorTests.swift`. `RuleSegmenter` gives scores by a rule over the pixels.
 - `TestMeal` (`Support/TestMeal.swift`) builds an `Estimate` by hand for the meal state and signals tests.
 - The stub provider's estimate runs the stub segmenter at 641, on a 480 × 360 PNG.
 - `SeededRandom` (in `SceneRenderer.swift`) conforms to `RandomNumberGenerator` through an extension in `MealStateTests.swift`.

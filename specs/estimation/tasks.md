@@ -78,8 +78,8 @@ references:
   - Requirements: [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [3.7](requirements.md#3.7), [3.8](requirements.md#3.8), [3.9](requirements.md#3.9), [7.1](requirements.md#7.1), [9.2](requirements.md#9.2)
   - [x] 4.1. Write tests for `FoodFinder`, `OtherFoods` and `Outlines` <!-- id:b4jmffd -->
     - Fixtures are synthetic score arrays.
-    - `FoodFinder`: ties go to the lower index; one region at exactly 90 % of the food area takes one food and just under does not; a food at exactly 5 % stays and just under is merged; a small food in two areas goes to two neighbours; an isolated small area stays; a photo's only food is never merged.
-    - Each 2-view case of step 4: the oblique takes the top-down's food; the top-down `Unknown food` with a listed oblique food gives both the oblique's.
+    - `FoodFinder`: ties go to the lower index; two foods that touch both stay; a small food inside another is merged; a food at exactly 5 % stays and just under is merged; a small food in two areas goes to two neighbours; an isolated small area stays; a photo's only food is never merged.
+    - Each 2-view case of step 3: the oblique takes the top-down's food; the top-down `Unknown food` with a listed oblique food gives both the oblique's; two photos where either has two foods are left alone.
     - Foods are numbered from 1 by food-list index with `Unknown food` last; unsupported liquid gives no food and sets `unsupportedLiquidSeen`; no food area in the top-down photo gives `noFood`; the same input gives byte-equal masks; `FoundFoods` lists the classes merged away.
     - `OtherFoods`: five at most, same kind only, the food itself excluded, background and the two special classes never ranked, means in thousandths, ties to the lower index; a thrown error gives an empty list.
     - `Outlines`: one closed path per connected area and a badge point inside it; a class with no pixels gives no path.
@@ -87,7 +87,7 @@ references:
     - Stream: 1
     - Requirements: [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [3.7](requirements.md#3.7), [3.8](requirements.md#3.8), [3.9](requirements.md#3.9), [7.1](requirements.md#7.1), [9.2](requirements.md#9.2)
   - [x] 4.2. Implement `FoodFinder`, `FoodMask`, `OtherFoods` and `Outlines` <!-- id:b4jmffe -->
-    - `FoodFinder.find(top:oblique:) -> FoundFoods`, steps 1 to 6 of the design's table; 8-connected regions for step 2, 4-connected borders for step 3.
+    - `FoodFinder.find(top:oblique:) -> FoundFoods`, steps 1 to 5 of the design's table; 8-connected areas and 4-connected borders for step 2.
     - `OtherFoods.rank` samples every fourth pixel in both axes; its call is wrapped and logs `others.failed`.
     - `FoodMask`: one 8-bit class index per pixel at the scores' resolution, mapped to the photo by one scale.
     - `RefusalReason` is added here as the closed enum of the design, with `stage`, `allowsRemoteWithoutVolumes` and `retakes` for every case.
