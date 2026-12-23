@@ -249,6 +249,7 @@ Haotong Lin, Sida Peng, Jingxiao Chen, Songyou Peng, Jiaming Sun, Minghuan Liu, 
 | Requirement | What the source gives |
 | --- | --- |
 | [estimation 4.20](../specs/estimation/requirements.md#4.20), [estimation decision 4](../specs/estimation/decision_log.md), estimation Q36 | The model takes an RGB image and ARKit LiDAR depth at 192 × 256 in metres as a prompt and returns depth in metres at the image's size: "depth = model.predict(image, prompt_depth) # HxW, depth in meters". The Small variant has 25.1 M parameters. |
+| [training 16.13](../specs/training/requirements.md#16.13), training Q60 | Read 2026-12-24 from the published files of `depth-anything/prompt-depth-anything-vits-hf` and the network's code in Hugging Face `transformers` 5.27.1. A photo larger than 756 on both sides is scaled with its aspect kept to 756 on the shorter one, each side a multiple of 14, and normalised by the ImageNet mean and deviation. The network takes the prompt's least and greatest value over the whole map as 0 and 1, so a pixel with no distance, given as 0, is the least. |
 
 **What it does not support:** "Only Prompt-Depth-Anything-Large is used to benchmark in our paper", so the Small variant's accuracy is not reported. Nothing is said about food, distances of 25 to 50 cm, or running time on a phone.
 
@@ -366,6 +367,7 @@ Aleksei Bochkovskii and others (Apple), "Depth Pro: Sharp Monocular Metric Depth
 | Requirement | What the source gives |
 | --- | --- |
 | [estimation 4.1](../specs/estimation/requirements.md#4.1), [4.14](../specs/estimation/requirements.md#4.14), estimation Q42 | A depth map in metres from one photo, and its own estimate of the focal length. Run on 17 depth captures of the `research` corpus it read the food 1.7 times too far away (median), and 1.3 times with the phone's true focal length put in place of its own. |
+| [training 16.13](../specs/training/requirements.md#16.13), training Q60 | Read 2026-12-24 from the published files of `apple/DepthPro-hf` and the network's code in Hugging Face `transformers` 5.27.1. A photo is normalised to −1 to 1 and stretched to 1536 × 1536 whatever its shape. The network gives the inverse distance for a focal length equal to the photo's width, and a field of view in degrees; the distance is focal length ÷ (width × that inverse). It runs on patches of 384 pixels at three scales. |
 
 **What it does not support:** nothing about food or distances of 25 to 50 cm was read in the paper.
 
