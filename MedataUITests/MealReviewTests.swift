@@ -27,15 +27,15 @@ final class MealReviewTests: MealTestCase {
         XCTAssertEqual(try database().rows(in: "estimation_log"), 0, "developer mode is off")
     }
 
-    /// With developer mode on, the meal's write makes the attempt's estimation-log row (training 12.1, 9.5).
+    /// With developer mode on, the meal's write ties the attempt's estimation-log row to it (training 12.1, 9.5).
     @MainActor
     func testWithDeveloperModeOnRecordingMakesTheAttemptsLogRowTiedToItsMeal() throws {
         let app = try launch(arguments: ["-developerMode", "YES"])
         capture(in: app)
-        XCTAssertEqual(try database().rows(in: "estimation_log"), 0)
         record(in: app).tap()
         _ = mealRow(in: app)
 
+        XCTAssertEqual(try database().rows(in: "estimation_log"), 1)
         let meal = try XCTUnwrap(try database().text("SELECT id FROM event"))
         XCTAssertEqual(try database().text("SELECT meal FROM estimation_log WHERE attempt = meal"), meal)
         XCTAssertEqual(try database().text("SELECT result || ' ' || path || ' ' || models_bundled FROM estimation_log"), "estimate oneView 0")
