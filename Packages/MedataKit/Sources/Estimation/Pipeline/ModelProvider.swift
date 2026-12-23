@@ -36,11 +36,11 @@ public struct RecordedModel: Sendable, Codable, Equatable {
 }
 
 /// Gives the pipeline its three models. Each call gives a model that passed its load checks, whose
-/// weights may load at its first prediction; a throw is a model that failed them. A build may carry
-/// no reconstruction model, which is not a failure.
+/// weights may load at its first prediction; a throw is a model that failed them. A build may lack
+/// either shape model, which is none and not a failure: its methods are then not worked out (4.10).
 public protocol ModelProvider: Sendable {
     func segmenter() throws -> any SegmenterModel
-    func depthCompletion() throws -> any DepthCompletionModel
+    func depthCompletion() throws -> (any DepthCompletionModel)?
     func reconstruction() throws -> (any ReconstructionModel)?
 }
 
@@ -48,13 +48,15 @@ public protocol ModelProvider: Sendable {
 /// them under `MODEL_STUB` (platform 4.2).
 public struct StubModels: ModelProvider {
     private let hasReconstruction: Bool
+    private let hasDepthCompletion: Bool
 
-    public init(hasReconstruction: Bool = true) {
+    public init(hasReconstruction: Bool = true, hasDepthCompletion: Bool = true) {
         self.hasReconstruction = hasReconstruction
+        self.hasDepthCompletion = hasDepthCompletion
     }
 
     public func segmenter() -> any SegmenterModel { StubSegmenter() }
-    public func depthCompletion() -> any DepthCompletionModel { StubDepthCompletion() }
+    public func depthCompletion() -> (any DepthCompletionModel)? { hasDepthCompletion ? StubDepthCompletion() : nil }
     public func reconstruction() -> (any ReconstructionModel)? { hasReconstruction ? StubReconstruction() : nil }
 }
 

@@ -243,17 +243,16 @@ struct CoreMLModelTests {
 
     // MARK: the provider
 
-    @Test func withNoReconstructionFileTheProviderHasNoReconstructionModelAndThatIsNoFailure() throws {
+    @Test func aShapeModelWithNoFileIsNoneAndThatIsNoFailure() throws {
         let provider = BundledModels(
-            segmenter: Self.file("Segmenter"), reconstruction: nil, depthCompletion: Self.file("DepthCompletion"), foodDatabaseFoodList: FoodList.version,
-            load: Self.load([:])
+            segmenter: Self.file("Segmenter"), reconstruction: nil, depthCompletion: nil, foodDatabaseFoodList: FoodList.version, load: Self.load([:])
         )
         #expect(try provider.reconstruction() == nil)
+        #expect(try provider.depthCompletion() == nil)
         #expect(try provider.segmenter().identity.source == .bundled)
-        #expect(try provider.depthCompletion().identity.source == .bundled)
     }
 
-    @Test func aModelThatFailsItsChecksOrIsMissingIsAThrowFromItsCall() {
+    @Test func aModelThatFailsItsChecksAndAMissingSegmenterAreThrowsFromTheirCalls() {
         var noVersion = FakeModel.reconstruction()
         noVersion.declared.metadata[ModelMetadata.version] = nil
         var completionNoVersion = FakeModel.depthCompletion()
@@ -269,7 +268,6 @@ struct CoreMLModelTests {
 
         let missing = BundledModels(segmenter: nil, reconstruction: nil, depthCompletion: nil, foodDatabaseFoodList: nil, load: Self.load([:]))
         #expect(throws: ModelRefusal(role: .segmenter, reason: .missing)) { try missing.segmenter() }
-        #expect(throws: ModelRefusal(role: .depthCompletion, reason: .missing)) { try missing.depthCompletion() }
     }
 
     @Test func theSegmenterIsLoadedOnceAndEachShapeModelAtEachCallWithItsOwnComputeUnits() throws {

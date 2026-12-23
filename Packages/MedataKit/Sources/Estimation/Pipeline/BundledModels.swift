@@ -5,8 +5,7 @@ import Foundation
 /// The load checks read each file's description and no weights; a model's weights load at its first
 /// prediction. The segmenter is made once and kept, because the live view runs it too. Each shape
 /// model is made at each call and let go when its caller is done with it, and its weights with it, so
-/// no two are held at once (14.4). A build with no reconstruction file has no reconstruction model,
-/// which is not a failure.
+/// no two are held at once (14.4). A build may lack either shape model's file, which is not a failure.
 public struct BundledModels: ModelProvider {
     /// Makes the model of a compiled file, to be loaded with the configuration its wrapper sets.
     public typealias Load = @Sendable (URL, MLModelConfiguration) throws -> any CoreMLModel
@@ -48,8 +47,8 @@ public struct BundledModels: ModelProvider {
         try checkedSegmenter.get()
     }
 
-    public func depthCompletion() throws -> any DepthCompletionModel {
-        guard let depthCompletionFile else { throw ModelRefusal(role: .depthCompletion, reason: .missing) }
+    public func depthCompletion() throws -> (any DepthCompletionModel)? {
+        guard let depthCompletionFile else { return nil }
         return try CoreMLDepthCompletion(load(depthCompletionFile, CoreMLDepthCompletion.configuration))
     }
 

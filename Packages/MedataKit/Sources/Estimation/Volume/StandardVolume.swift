@@ -10,7 +10,7 @@ public struct MethodCapture: Sendable {
     public var reconstruction: Reconstruction?
     /// The reliability at or above which the reconstruction's own scale may be chosen (4.14).
     public var scaleThreshold: Double?
-    /// The completed surface, where depth is usable (4.20).
+    /// The completed surface, where depth is usable; nothing in a build with no depth-completion model (4.20).
     public var completion: DepthImage?
     public var surface: RestingSurface
     /// The reconstruction's plane at the surface pixels, fitted once at its own scale.
@@ -110,8 +110,7 @@ public struct StandardVolume: VolumeMeasuring {
         }
         let top = request.top
         let usableDepth = top.depth.flatMap { DepthUse.isUsable(hasDepthSensor: request.hasDepthSensor, mask: top.mask, depth: $0) ? $0 : nil }
-        if let usableDepth {
-            let (identity, blob) = try await complete(request, depth: usableDepth)
+        if let usableDepth, let (identity, blob) = try await complete(request, depth: usableDepth) {
             output.models.append(RecordedModel(role: .depthCompletion, identity: identity))
             output.blobs[Blob.completion] = blob
         }
@@ -146,9 +145,9 @@ public struct StandardVolume: VolumeMeasuring {
         return RestingSurface.find(mask: request.top.mask, lens: request.top.lens, in: source, card: request.card)
     }
 
-    private func complete(_ request: VolumeRequest, depth: DepthMap) async throws -> (ModelIdentity, Data) {
+    private func complete(_ request: VolumeRequest, depth: DepthMap) async throws -> (ModelIdentity, Data)? {
         try await run(.depthCompletion) {
-            let model = try models.depthCompletion()
+            guard let model = try models.depthCompletion() else { return nil }
             let image = try await model.complete(photo: request.top.photo, lens: request.top.lens, depth: depth)
             return (model.identity, try JSONEncoder().encode(image))
         }

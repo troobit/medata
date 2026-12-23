@@ -333,7 +333,7 @@ public struct SurfaceFacts: Sendable, Codable {
 | Blob in `VolumeModelOutput` | Made by | When | Holds |
 | --- | --- | --- | --- |
 | `reconstruction` | `ReconstructionModel` | a reconstruction model is available | A depth image at the model's own scale, and its reliability value (4.1, 4.14) |
-| `completion` | `DepthCompletionModel` | depth is usable | A depth image at depth's scale (4.20) |
+| `completion` | `DepthCompletionModel` | depth is usable and a depth-completion model is available | A depth image at depth's scale (4.20) |
 | `stereo` | `StereoPoints.place` | 2-view | The placed points (4.21); no bytes where none was placed |
 
 The shape models run one after the other, each loaded, run and released before the next, so no two are held at once (14.4).
@@ -365,6 +365,8 @@ public struct Reconstruction: Sendable, Codable { public var depth: DepthImage; 
 | Load checks | Refused with no version, no threshold, an output that is not one depth channel, no `reliability` output, or no `image` input of a fixed size | Refused with no version, a `depth` output that is not one depth channel, no `prompt` array, or no `image` input of a fixed size |
 
 Each wrapper keeps the part of the output that the photo covers, converts metres to millimetres once and scales the photo's lens parameters to that part's size. The reconstruction wrapper holds the reliability to 0 to 1. Compute units are set once per model, as for the segmenter. The reliability value has no meaning fixed here beyond "higher is more trustworthy": the threshold is found by measurement against depth ([training 16.6](../training/requirements.md#16.6)), so a value that predicts nothing yields a threshold no capture reaches and `own` is never chosen.
+
+A build may carry either shape model, both or neither. One it does not carry takes its methods away and nothing else (Q63): with neither, a capture with usable depth is measured by `depth`, and one without is refused `noSurface`.
 
 Each shape model's run, the loading of its weights included, is raced against a limit of 30 seconds with `Deadline`. A Core ML prediction cannot be stopped part-way, so one that passes the limit is no longer waited for: the estimate ends at the limit, and the model's memory is freed when its prediction returns (14.6).
 
@@ -417,7 +419,7 @@ Each method multiplies its depth image by one factor about the lens.
 | Method | Depth image | Scale | Worked out when | May be chosen when |
 | --- | --- | --- | --- | --- |
 | `depth` | The sensor's depth, sampled bilinearly from readings only; at a top-down food pixel with no reading among its four neighbours, the `scaled` image where there is a reconstruction, and otherwise no point | depth | depth is usable | worked out |
-| `fused` | The `completion` blob | depth | depth is usable | worked out |
+| `fused` | The `completion` blob | depth | depth is usable, and there is a completion | worked out |
 | `scaled` | The reconstruction | `scaled` | depth is usable | worked out |
 | `card` | The reconstruction | `card` | 2-view, and the request has card corners that pass `CardPose` | worked out |
 | `stereo` | The reconstruction | `stereo` | 2-view, and 20 or more points were placed | worked out |
@@ -533,7 +535,7 @@ In 1-view no detector runs and no card is used.
 
 | Source | Mechanism |
 | --- | --- |
-| `bundled` | The Core ML wrappers above, given by `BundledModels` from the build's compiled model files. The load checks read what a file declares from its description (`MLModelAsset`) and load no weights, so opening the app loads no model. The weights are loaded off the main actor with `MLModel.load` at the model's first prediction. The segmenter is made once and kept, since the live view runs it too; each shape model is made at each call and let go after it, and its weights with it (14.4). Each wrapper's licence record is what About shows ([platform 8.4](../platform/requirements.md#8.4)) |
+| `bundled` | The Core ML wrappers above, given by `BundledModels` from the build's compiled model files. The load checks read what a file declares from its description (`MLModelAsset`) and load no weights, so opening the app loads no model. The weights are loaded off the main actor with `MLModel.load` at the model's first prediction. The segmenter is made once and kept, since the live view runs it too; each shape model is made at each call and let go after it, and its weights with it (14.4). A shape model whose file the build lacks is given as none, which is not a failure (Q63); a missing segmenter is one. Each wrapper's licence record is what About shows ([platform 8.4](../platform/requirements.md#8.4)) |
 | `stub` | The stub types are always compiled, so package tests use them; under `MODEL_STUB` the app's provider gives a stub for every model ([platform 4.2](../platform/requirements.md#4.2)). The segmenter stub gives white rice over a disc at the photo's centre with a radius of 20 % of its width, and background elsewhere. The reconstruction stub gives a flat surface 350 mm away with a dome 30 mm high over that disc, and reliability 1 with threshold 0, so `own` may be chosen on any phone. The completion stub gives the sensor's depth resampled to the photo's size. |
 | `host` | While `DeveloperMode.isOn` and `Model host` is on, the app gives the pipeline `HostModels`, a `ModelProvider` in `RemoteEstimation` that wraps the bundled models; `Estimation` itself makes no request. One request per capture, `POST http://<address>/v1/shape`, carries the photos, the depth with its confidence where captured, and the lens parameters, as multipart parts (15.3). The answer holds any of `reconstruction` (depth image and reliability, with the served model's threshold), `completion` and `segmentation`, each with the model's name and version, in the bundled models' output form ([training 17.2](../training/requirements.md#17.2)). The app's Info.plist allows plain HTTP to local addresses only (`NSAllowsLocalNetworking`). |
 | Host request | Parts `top` and, in 2-view, `oblique`: the photos as HEIC. `depth`, where the top-down photo has it: a tensor file ([training design](../training/design.md)) with `depth` (`float32`, metres, height × width) and `confidence` (`uint8`). `lens`: a JSON object of `fx`, `fy`, `cx`, `cy` and `size` for each of `top`, `oblique` and `depth` present. |
@@ -835,7 +837,7 @@ A page asks `ArtefactStore.url(meal:name:)`: with no photo `OutlinedPhoto` shows
 | A correction's write fails in meal detail | The state is not changed and the page shows `Couldn't save` beneath the row; beneath `Add a food` where the food could not be added, and beneath the total for `Portion eaten` |
 | Remote timeout, failure or invalid answer | The on-device result shows with no error; the outcome is in the remote record (12.7) |
 | An observer throws | Logged and dropped |
-| The segmenter, the depth-completion model, a reconstruction model that is present, or the food database fails its load checks | The capture surface shows the `error` pair on opening and the shutter is disabled. A build with no reconstruction model is not a failure |
+| The segmenter, the food database, or a shape model that is present fails its load checks, or the build has no segmenter or no food database | The capture surface shows the `error` pair on opening and the shutter is disabled. A build with no reconstruction model, no depth-completion model or neither is not a failure |
 | A model's weights fail to load, a model throws, or a shape model exceeds 30 seconds | `refused(.error(kind))`, as any throw in `runModels`; at 30 seconds the refusal shows whether or not the model has returned, and the stage's duration is in the log (14.6) |
 | The model host is refused, fails or is late | The bundled model runs; logged; nothing shown (15.6) |
 | `estimate-order.json` is absent or does not decode | The default order for every path; logged once at launch |
@@ -867,7 +869,7 @@ Package tests use Swift Testing and run on macOS with `swift test`. Fixtures are
 | `FoodFinder` | The 5 % and 90 % boundaries; a small food in two areas going to two neighbours; an isolated small area staying; the only food never merged; each 2-view case of step 4; unsupported liquid giving no food; the same input giving byte-equal masks. |
 | `OtherFoods` | Five at most, same kind only, the food itself excluded, background never ranked; a thrown error gives an empty list and an estimate. |
 | `FoodDatabase` | Every food-list entry present with every value and source; the further foods after them, by name, each with a density and a source for it, no id twice, and none for a class number past the food list; every composition source names a record; energy is within 3 % or 4 kJ of 17 × protein + 37 × fat + 16 × carbohydrate, as CoFID works it out, beer and wine apart for their alcohol; a file for another food list fails to load. |
-| `Estimator.estimate` | Run twice on one fixture, the encoded outcomes are byte-equal; a recorded phone fixture gives the recorded total to 1 g; an `Unknown food` capture gives one row with volume and no mass; a fixture whose `FixedVolumes` names an unfamiliar method and five methods is recorded whole. |
+| `Estimator.estimate` | Run twice on one fixture, the encoded outcomes are byte-equal; a recorded phone fixture gives the recorded total to 1 g; an `Unknown food` capture gives one row with volume and no mass; a fixture whose `FixedVolumes` names an unfamiliar method and five methods is recorded whole; with depth and neither shape model, a 1-view and a 2-view capture each give an estimate by `depth` that records the segmenter alone, and without usable depth each is refused `noSurface`. |
 | `MealState` | Each row of the change table; the fraction replaces and never compounds; an amount set under `½` shows as set; a change then its opposite restores the totals; `corrected` and `modelTag` for each case of 11.5 and 12.11; totals absent when no row has a value. A property test applies seeded random corrections and checks that the estimate's values never change and no amount is below zero. |
 | `Shortlist` | Recent before suggested, most recent first, five at most, same kind, the heading rule, the empty case. |
 | `MealStore` | Insert then read gives an equal value; a failed transaction leaves no row; deleting the event leaves no row in any table; no update statement exists for the as-estimated tables (a test scans the module's SQL). |

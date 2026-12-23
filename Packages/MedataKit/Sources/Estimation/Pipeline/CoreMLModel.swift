@@ -70,7 +70,7 @@ public enum ModelMetadata {
 /// A model refused by its load checks, and which one it failed (estimation design: Load checks).
 public struct ModelRefusal: Error, Equatable {
     public enum Reason: String, Sendable {
-        /// The build has no file for a model it must carry.
+        /// The build has no file for the segmenter, the one model it must carry.
         case missing
         case noVersion, classCount, foodList, noThreshold
         /// An input the wrapper gives is absent or of another form.

@@ -68,7 +68,7 @@ struct StandardVolumeTests {
 
         func segmenter() throws -> any SegmenterModel { StubSegmenter() }
 
-        func depthCompletion() throws -> any DepthCompletionModel {
+        func depthCompletion() throws -> (any DepthCompletionModel)? {
             FakeCompletion(output: filled, events: events, onRun: onCompletion)
         }
 

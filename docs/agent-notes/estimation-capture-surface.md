@@ -50,7 +50,7 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 - One `CaptureModel` lives for the app's life, made in `MedataApp.init` and owned by `RootTabs`. `RootTabs` calls `closed()` when `showsCapture` turns false, which is when the close begins; the page's `onDisappear` comes after the animation, too late for 1.8.
 - The source is made at the first `appeared()`, so nothing touches the camera at launch.
 - A late photo or stage is dropped by a count of the photos asked for and by the attempt's identifier.
-- `CaptureServices.init` runs the load checks. `try? models.reconstruction()` flattens "no model" and "threw" into one nil, so that check is a `do`/`catch`.
+- `CaptureServices.init` runs the load checks. `try? models.reconstruction()` flattens "no model" and "threw" into one nil, so the shape models' checks are `do`/`catch`. No model is ready; a throw is the `error` pair.
 - The load-failure kinds are `food database`, `no models`, `segmenter`, `depth completion` and `reconstruction`, logged once as `capture.unavailable`.
 - The load checks run in `MedataApp.init` on the main actor and read each model file's description, no weights, so launch loads no model. The same pass keeps each model's licence record in `CaptureServices.modelLicences`, which `RootTabs` gives `SettingsPage` for About.
 - `AppModels.provider` is a `static let`: `BundledModels` makes the segmenter once, and the live view and every capture share that one and its weights. The first live run of the app's life loads them, and until it ends no food is seen and the shutter is disabled.
