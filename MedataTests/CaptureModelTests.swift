@@ -300,6 +300,43 @@ struct CaptureModelTests {
         #expect(self.model(models: Failing(role: .reconstruction)).unavailable == .error(kind: "reconstruction"))
     }
 
+    /// A segmenter whose file passes its load checks and throws at its predictions, as one with
+    /// damaged weights does, for as long as `damaged` holds.
+    private final class DamagedSegmenter: SegmenterModel, ModelProvider {
+        let identity = ModelIdentity(source: .bundled, version: "1")
+        let foodListVersion = FoodList.version
+        let inputSide = 641
+        private let damaged = Mutex(true)
+
+        func mend() { damaged.withLock { $0 = false } }
+
+        func scores(for input: LetterboxedImage) async throws -> ClassScores {
+            if damaged.withLock({ $0 }) { throw CocoaError(.fileReadCorruptFile) }
+            return try await StubSegmenter().scores(for: input)
+        }
+
+        func segmenter() -> any SegmenterModel { self }
+        func depthCompletion() -> (any DepthCompletionModel)? { nil }
+        func reconstruction() -> (any ReconstructionModel)? { nil }
+    }
+
+    @Test func aSegmenterThatThrowsOnTheLiveViewShowsTheErrorPairUntilARunSucceeds() async throws {
+        let segmenter = DamagedSegmenter()
+        let model = model(models: segmenter)
+        #expect(model.unavailable == nil)
+        await model.appeared()
+        try await wait(for: "the error pair") { model.unavailable == .error(kind: "segmenter") }
+        #expect(!model.shutterEnabled)
+        // Several runs have failed by now, and the failure is logged once.
+        try await Task.sleep(for: .seconds(1))
+        #expect(model.unavailable == .error(kind: "segmenter"))
+        #expect(lines.all == ["event=capture.unavailable code=segmenter"])
+
+        segmenter.mend()
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        #expect(model.unavailable == nil)
+    }
+
     @Test func aBuildWithTheSegmenterAloneIsReadyAndMakesAnEstimateByDepth() async throws {
         let model = model(models: StubModels(hasReconstruction: false, hasDepthCompletion: false))
         #expect(model.unavailable == nil)

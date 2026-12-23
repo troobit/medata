@@ -14,6 +14,8 @@ nonisolated struct LiveReading: Sendable, Equatable {
     var tracking: Bool
     var foodSeenAt: Date?
     var cardSeenAt: Date?
+    /// The live segmenter's last run threw (Q67).
+    var segmenterFailed: Bool
     var sessionGeneration: Int
 }
 
@@ -35,6 +37,7 @@ actor LiveReader {
     private var food: LiveFood?
     private var foodSeenAt: Date?
     private var cardSeenAt: Date?
+    private var segmenterFailed = false
     private var runs = LiveRuns()
     private var cardRuns = LiveRuns()
     private var telemetry = Throttle(interval: Telemetry.interval)
@@ -67,7 +70,8 @@ actor LiveReader {
             tilt: Tilt.degrees(frame.pose),
             deviation: Tilt.deviation(frame.pose, target: target, orientation: frame.displayOrientation),
             distance: FoodDistance.measure(food: food, depth: frame.depth, lens: frame.lens, pose: frame.pose, planeHeight: camera.planeHeight),
-            tracking: camera.tracking, foodSeenAt: foodSeenAt, cardSeenAt: cardSeenAt, sessionGeneration: frame.sessionGeneration
+            tracking: camera.tracking, foodSeenAt: foodSeenAt, cardSeenAt: cardSeenAt, segmenterFailed: segmenterFailed,
+            sessionGeneration: frame.sessionGeneration
         )
     }
 
@@ -101,6 +105,7 @@ actor LiveReader {
         food = nil
         foodSeenAt = nil
         cardSeenAt = nil
+        segmenterFailed = false
         top = nil
     }
 
@@ -118,21 +123,24 @@ actor LiveReader {
     }
 
     private func segment(_ camera: CameraFrame, with segmenter: any SegmenterModel) async {
-        let found = await Self.food(in: camera, with: segmenter)
+        var found: LiveFood?
+        var failed = false
+        do { found = try await Self.food(in: camera, with: segmenter) } catch { failed = true }
         runs.finish()
         // A run that ends after a pause or a restart says nothing of the view now.
         guard newest?.frame.sessionGeneration == camera.frame.sessionGeneration else { return }
         food = found
+        segmenterFailed = failed
         // Food is seen when the run that found it ends, so a segmenter slower than the live rate
         // still holds the shutter open between its runs (2.1).
         if let found, found.hasFood { foodSeenAt = newest?.frame.takenAt }
         log.debug("live.segmented", .flag(found?.hasFood ?? false))
     }
 
-    @concurrent private static func food(in camera: CameraFrame, with segmenter: any SegmenterModel) async -> LiveFood? {
-        guard let image = camera.image(), let photo = try? PhotoDecoder.decode(image),
-              let scores = try? await segmenter.scores(for: Letterbox.make(photo, side: segmenter.inputSide))
-        else { return nil }
+    /// Nothing for a frame that cannot be read. Throws only what the segmenter throws.
+    @concurrent private static func food(in camera: CameraFrame, with segmenter: any SegmenterModel) async throws -> LiveFood? {
+        guard let image = camera.image(), let photo = try? PhotoDecoder.decode(image) else { return nil }
+        let scores = try await segmenter.scores(for: Letterbox.make(photo, side: segmenter.inputSide))
         return LiveFood(scores: scores, at: camera.frame.takenAt)
     }
 
