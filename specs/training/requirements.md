@@ -16,6 +16,7 @@ Training is everything that produces or judges what the estimator ships: the dat
 - Slimming or pruning bundles in the Mac corpus, and keeping a second copy of the corpus.
 - Demo meals, demo glucose and other seeded test data.
 - The estimate itself, the meal record, corrections, the capture inputs, the food list and the remote request ([estimation](../estimation/)).
+- Reading Food-101 or Food201. A later spike tests whether adding them makes the segmenter better ([decision Q53](decision_log.md)).
 - How training runs, reviews and sign-offs are carried out; that is `AGENTS.md`.
 
 ## Requirements
@@ -57,7 +58,6 @@ An **attempt** is one run of the estimator on one capture, whether it ends in an
 | MetaFood3D (scanned meshes) | Reconstruction training and evaluation, rendered from above with the mesh as truth (16.1) |
 | FoodSeg103 (pixel-annotated ingredients) | Segmenter training and evaluation (sections 3, 5) |
 | Food Recognition Benchmark 2022 | Segmenter training and evaluation (sections 3, 5) |
-| Food-101 and Food201 | Starting weights and class evidence for the segmenter (section 3) |
 | CoFID, AFCD, USDA FoodData Central (Foundation Foods, SR Legacy), Open Food Facts | Composition, in the order [estimation 5.4](../estimation/requirements.md#5.4) gives (7.9) |
 | USDA FoodData Central, USDA Home and Garden Bulletin 72 | Density from measure weights ([estimation 5.5](../estimation/requirements.md#5.5)) |
 | vlm-food-benchmark (200 canteen meal photos from six phones, each food weighed in grams; no depth, no carbohydrate) | Outside check, reported apart from the corpus: food naming by the segmenter (section 5) and by the remote entries, and grams by the remote entries (8.6) |

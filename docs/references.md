@@ -155,7 +155,7 @@ These are Medata's own. They are stated here so that no reference above is read 
 
 ### Open audit items
 
-- Food201's published address (E2) refused a download on 2026-12-08; find whether the dataset is obtainable elsewhere before [training 2.8](../specs/training/requirements.md#2.8) relies on it.
+- Food201's published address (E2) refused a download on 2026-12-08 and on 2026-12-24; whether it is obtainable elsewhere is the first question of the spike in [training decision Q53](../specs/training/decision_log.md).
 - Read the Nutrition5k repository's description of its files and depth format before the ingestion is specified; only its licence section was read for E3.
 - Read the full text of E5 and E6 to confirm that no leading method used voxels; only their abstracts have been read here.
 - Read E10's text for the split-conformal quantile rule, and E11 in full (the publisher refuses machine fetches).
@@ -202,7 +202,7 @@ Austin Myers, Nick Johnston, Vivek Rathod, Anoop Korattikara, Alex Gorban, Natha
 | --- | --- |
 | [estimation 4.1, 4.2](../specs/estimation/requirements.md#4.1), [estimation decision 4](../specs/estimation/decision_log.md) | A network predicts the distance of every pixel from one RGB image. The table surface is found with RANSAC, each pixel is projected into space with the camera's known lens parameters, the surface is tiled with cells of 2 mm × 2 mm, and each cell becomes a column of the average height above it. A food's volume is the columns under its segmentation mask. |
 | [training 16.1](../specs/training/requirements.md#16.1) | The depth network was trained on NYU v2 indoor scenes and fine-tuned on about 150,000 RGB-D frames of 50 cafeteria meals taken with an Intel RealSense F200; the depth frames are the only labels. Its output is 75 × 55 pixels. |
-| [training 2.8](../specs/training/requirements.md#2.8) | Food201 is the authors' extension of Food-101: Food201-MultiLabel has 201 labels over 35,242 training and 15,132 test images; Food201-Segmented has a label per pixel over 10,100 training and 2,525 test images, drawn by one rater an image, with some foods left unsegmented. |
+| [training decision Q53](../specs/training/decision_log.md) | Food201 is the authors' extension of Food-101: Food201-MultiLabel has 201 labels over 35,242 training and 15,132 test images; Food201-Segmented has a label per pixel over 10,100 training and 2,525 test images, drawn by one rater an image, with some foods left unsegmented. |
 | [estimation 5.4](../specs/estimation/requirements.md#5.4) | The USDA standard reference lists mostly raw foods and "does not help us estimate the calorie content of a cooked burger"; the authors found calorie figures up to 35 % apart between it and their replicas' data sheets. This supports requiring composition for the food as served. |
 
 **What it reports:** the pipeline is described as "promising preliminary results". Segmentation on Food201-Segmented reached an overlap of 0.25. The restaurant and tagging classifiers ran on an Android phone in under a second with a model under 40 MB.

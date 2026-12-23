@@ -13,8 +13,6 @@ DATASETS = {
     "cofid",
     "dehais_2017",
     "fao_infoods_density",
-    "food101",
-    "food201",
     "food_portion_sizes",
     "foodrec2022",
     "foodseg103",
@@ -53,7 +51,6 @@ def test_the_segmentation_datasets_list_their_classes():
     assert len(describe("foodseg103")["classes"]) == 104
     assert len(describe("foodrec2022")["classes"]) == 498
     assert len(describe("metafood3d")["classes"]) == 108
-    assert len(describe("food101")["classes"]) == 101
 
 
 def test_nutrition5k_records_the_lens_every_dish_takes():
