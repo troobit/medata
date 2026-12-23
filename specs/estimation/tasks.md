@@ -991,19 +991,19 @@ references:
 
 ## Builds without a shape model
 
-- [ ] 43. A build without the depth-completion model still estimates <!-- id:b4jmfin -->
+- [x] 43. A build without the depth-completion model still estimates <!-- id:b4jmfin -->
   - Sources: Q63; the methods table and the sentence on a build without a shape model under the design's Shape models, the `bundled` row of its Model sources table, its Error Handling and the `Estimator.estimate` row of its Testing Strategy.
   - Blocked-by: b4jmfhu (Model files described at launch and loaded at first use)
   - Stream: 1
   - Requirements: [4.1](requirements.md#4.1), [4.10](requirements.md#4.10), [4.20](requirements.md#4.20)
-  - [ ] 43.1. Write tests for an estimate by `depth` with neither shape model <!-- id:b4jmfil -->
+  - [x] 43.1. Write tests for an estimate by `depth` with neither shape model <!-- id:b4jmfil -->
     - `Packages/MedataKit/Tests/EstimationTests/EstimatorTests.swift`, on a rendered scene with `StandardVolume`: with depth and neither shape model, a 1-view and a 2-view capture each give an estimate by `depth`, near the solid's volume, with a carbohydrate total; `depth` is the only method recorded and the segmenter the only model. Without usable depth each is refused `noSurface`.
     - `CoreMLModelTests.swift`: with no file `depthCompletion()` gives nothing; a file that fails its load checks is still a throw. `HostModelsTests.swift`: the host's completion is used where the build has none.
     - `MedataTests/CaptureModelTests.swift`: with the segmenter alone the page is ready, the shutter opens and a capture reaches its review by `depth`.
     - Blocked-by: b4jmfhu (Model files described at launch and loaded at first use)
     - Stream: 1
     - Requirements: [4.10](requirements.md#4.10), [4.20](requirements.md#4.20), [15.1](requirements.md#15.1)
-  - [ ] 43.2. Give no depth-completion model where the build has no file <!-- id:b4jmfim -->
+  - [x] 43.2. Give no depth-completion model where the build has no file <!-- id:b4jmfim -->
     - `ModelProvider.depthCompletion()` gives an optional, as `reconstruction()` does, in `BundledModels`, `StubModels` and `HostModels`.
     - `StandardVolume.prepare` records a completion and its model only where there is one; `CaptureServices.load` takes none as no failure.
     - Update `docs/agent-notes/estimation-input-foods-models.md`, `estimation-volume.md` and `estimation-capture-surface.md`.
