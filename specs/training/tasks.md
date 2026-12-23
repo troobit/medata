@@ -580,13 +580,13 @@ references:
     - Stream: 3
     - Requirements: [16.6](requirements.md#16.6)
 
-- [ ] 27. Calibration fit <!-- id:t8oa4m2 -->
+- [x] 27. Calibration fit <!-- id:t8oa4m2 -->
   - Design risk: the fixed penalty widths may shrink a well-sampled class too much or a thin one too little. The offset report gives the scoring-side mass error with each width halved and doubled; if another width does better, the widths are changed and recorded in the calibration's lineage.
   - Calibration is not cross-fitted (decision Q41).
   - Blocked-by: t8oa4lq (Derive, dataset samples and the notes report)
   - Stream: 2
   - Requirements: [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [7.4](requirements.md#7.4), [7.5](requirements.md#7.5), [7.6](requirements.md#7.6), [7.7](requirements.md#7.7), [7.12](requirements.md#7.12), [7.13](requirements.md#7.13), [7.14](requirements.md#7.14)
-  - [ ] 27.1. Write tests for `calibration/fit.py` <!-- id:t8oa4m3 -->
+  - [x] 27.1. Write tests for `calibration/fit.py` <!-- id:t8oa4m3 -->
     - Synthetic samples with known method, class and class-and-method effects are recovered within their standard errors (7.3); a class with two samples is pulled toward its method's effect and marked `uncalibrated` with its fitted value kept (7.5).
     - Status is `calibrated` at a standard error of the logarithm of 0.15 and `uncalibrated` above it (7.5).
     - A total-mass sample moves its classes' factors (7.4); a dataset line has no method or class-and-method term in its row of the system and carries a dataset-and-method effect (7.14); a method with no line has no factors and no blend has one (7.1).
@@ -598,7 +598,7 @@ references:
     - Blocked-by: t8oa4lq (Derive, dataset samples and the notes report)
     - Stream: 2
     - Requirements: [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [7.4](requirements.md#7.4), [7.5](requirements.md#7.5), [7.6](requirements.md#7.6), [7.7](requirements.md#7.7), [7.12](requirements.md#7.12), [7.13](requirements.md#7.13), [7.14](requirements.md#7.14)
-  - [ ] 27.2. Implement `Tools/calibration/fit.py` <!-- id:t8oa4m4 -->
+  - [x] 27.2. Implement `Tools/calibration/fit.py` <!-- id:t8oa4m4 -->
     - `--samples <file>… --densities Tools/food_db/sources/densities.csv --out <calibration.json>`, NumPy, 64-bit, no random numbers; lines sorted by source and identity.
     - Penalised least squares with σ² = 0.09 and widths 0.5 (method), 0.5 (class), 0.25 (class and method), 1 (dataset and method); totals linearised about the current effects and solved 20 times from zero; standard error √(lᵀ H⁻¹ l).
     - The corpus-only fit for device verification; the offset fit `M = f × ρ × (V + o)` by 20 Gauss-Newton steps with `o` penalised at 20 cm³, reported only.

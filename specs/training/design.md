@@ -414,15 +414,15 @@ Facts the readers rely on, measured on `research` (`docs/agent-notes/research-br
 
 | Step | Rule | Criterion |
 | --- | --- | --- |
-| Samples | Lines from `derive` (corpus captures) and `dataset-samples` (datasets), each with a food, its weighed grams and its volume under every method. Only lines on the fit side of the split are read. A dataset's published test split is never passed in. | 7.2, 7.6 |
+| Samples | Lines from `derive` (corpus captures) and `dataset-samples` (datasets), each with a food, its weighed grams and its volume under every method. Only lines on the fit side of the split are fitted; the scoring side is read for the report alone. A dataset's published test split is never passed in. | 7.2, 7.6 |
 | Split | A corpus capture with a complete weighed record is on the fit side when the first byte of SHA-256(`calibration-split-1:` + attempt identity) is even, otherwise on the scoring side. A partial record is on the fit side. The side is written to the index when the capture is first pulled and never changed, so a record completed later keeps it. The index stores the side (15.3). | 7.6 |
 | Model | For a corpus line, `ln(M ÷ (V × ρ)) = a[method] + b[class] + c[class, method]`. For a dataset line, `= b[class] + d[dataset, method]`. | 7.3, 7.14 |
 | Shrinkage | Least squares with a quadratic penalty on every effect: the effects minimise Σ residual² ÷ σ² + Σ a² ÷ 0.5² + Σ b² ÷ 0.5² + Σ c² ÷ 0.25² + Σ d² ÷ 1². σ² is fixed at 0.09. An effect with few samples stays near zero because the penalty outweighs them. | 7.3 |
-| Totals | A line that gives only the total mass of several classes enters as `ln(M_total) = ln Σ V × ρ × e^(effects)`. The system is linearised about the current effects and solved 20 times from zero. | 7.4 |
-| Factor | `e^(a + b + c)` for each class and method with at least one corpus or dataset line for the method; a method with no line has no factors. | 7.1, 7.3 |
+| Totals | A line that gives only the total mass of several classes (`foods` in place of `food`) enters as `ln(M_total) = ln Σ V × ρ × e^(effects)`. The system is linearised about the current effects and solved 20 times from zero. | 7.4 |
+| Factor | `e^(a + b + c)` for each class and method with at least one corpus or dataset line for the method; a method with no line has no factors. A class with no line of its own has its method's effect. | 7.1, 7.3 |
 | Standard error | Of the factor's logarithm: √(lᵀ H⁻¹ l), where H is the penalised normal matrix and l picks out a + b + c. `calibrated` at 0.15 or less. | 7.1, 7.5 |
 | Device-verified | The same fit on corpus lines alone. Marked when the factor is `calibrated`, the class and method have five or more weighed corpus captures, and `e^(difference ± 1.645 × the corpus-only standard error)` lies within 0.90 to 1.10. | 7.7 |
-| Offset report | A second fit, `M = f × ρ × (V + o)`, by 20 Gauss-Newton steps from the factors above with `o` penalised toward zero at 20 cm³. The report gives the mean absolute mass error of both forms on the scoring side. The offset is not written to the calibration file. | 7.13 |
+| Offset report | A second fit, `M = f × ρ × (V + o)`, by 20 Gauss-Newton steps from the factors above with `o` penalised toward zero at 20 cm³. A dataset's line has no offset, and `V + o` is taken as no less than 1 cm³. The report gives the mean absolute mass error of both forms on the scoring side for each method, and that with each width halved and doubled. The offset is not written to the calibration file. | 7.13 |
 | Density | Each factor row records the density it was fitted with. `food-db build` sets a class's factors to 1, `uncalibrated`, when that differs from the database's, and prints the class. | 7.8 |
 | Repeatable | Lines are sorted by source and identity before the fit; all arithmetic is 64-bit. | 7.12 |
 
@@ -723,11 +723,15 @@ A capture row exists for every attempt that a log entry, a weighed record, a bun
 
 ```json
 { "format": 1, "food_list_version": "…",
-  "lineage": { "code_commit": "…", "datasets": [], "samples_sha256": "…", "split_seed": 0, "estimator_commit": "…" },
+  "lineage": { "code_commit": "…", "datasets": [], "samples_sha256": "…", "split_seed": 1, "estimator_commit": "…" },
   "licence": { },
   "factors": [ { "food": "white_rice", "key": "<method>", "factor": 1.0, "status": "uncalibrated",
-                 "samples": 0, "standard_error": null, "datasets": [], "device_verified": false, "density": 0.0 } ] }
+                 "samples": 0, "standard_error": 0.0, "datasets": [], "device_verified": false, "density": 0.0 } ] }
 ```
+
+- `code_commit` is the commit checked out for the fit and `estimator_commit` the last one that changed `Packages/MedataKit/Sources/Estimation`.
+- `datasets` in `lineage` and the licence record hold every dataset the samples were made with, those read beside another included; in a factor's row, those with a sample of the class. The corpus is in neither.
+- `samples_sha256` is of the fitted samples in their sorted order. `split_seed` is the number in `calibration-split-1`.
 
 <a name="calibration-sample"></a>**Calibration sample.** A line of `calibration-samples.jsonl`, written by `medata derive` and `medata dataset-samples`:
 
@@ -735,6 +739,8 @@ A capture row exists for every attempt that a log entry, a weighed record, a bun
 { "capture": "<attempt, or the dish's or object's name>", "use": null, "split": "fit|score", "source": "weighed|<dataset id>",
   "path": "oneView|twoView", "food": "white_rice", "grams": 150, "volumes": { "<method>": 180.5 } }
 ```
+
+A line of which only the mass of several foods together is known has `foods`, a list of `{ "food", "volumes" }`, in place of `food` and `volumes`. No command writes one yet.
 
 ## Error Handling
 
