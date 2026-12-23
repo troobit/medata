@@ -1,1171 +1,3705 @@
 {
-  "edition": "032c0e126131",
-  "food_list_version": "2026-12-11.1",
-  "foods": [
+  "edition" : "ef39c7444236",
+  "food_list_version" : "2026-12-24.1",
+  "foods" : [
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 32.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "FAO/INFOODS Density Database v2.0 (2012)",
-        "value": 0.73
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 11-862",
+        "value" : 31.1
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 580.0
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012), Rice, white, boiled",
+        "value" : 0.73
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.3
+      "energy" : {
+        "source" : "CoFID 2021, 11-862",
+        "value" : 560
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 0.1
+      "fat" : {
+        "source" : "CoFID 2021, 11-862",
+        "value" : 0.4
       },
-      "id": "white_rice",
-      "kind": "solid",
-      "name": "White rice",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 2.7
+      "fibre" : {
+        "source" : "CoFID 2021, 11-862",
+        "value" : 0.5
       },
-      "serving": {
-        "grams_per_unit": 50.0,
-        "plural": "spoons",
-        "step": 1.0,
-        "unit": "spoon"
+      "id" : "white_rice",
+      "kind" : "solid",
+      "name" : "White rice",
+      "protein" : {
+        "source" : "CoFID 2021, 11-862",
+        "value" : 2.8
+      },
+      "serving" : {
+        "grams_per_unit" : 50,
+        "plural" : "spoons",
+        "step" : 1,
+        "unit" : "spoon"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 32.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "estimate of bulk density (research branch)",
-        "value": 0.76
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 11-869",
+        "value" : 29.2
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 606.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, estimate of bulk density",
+        "value" : 0.76
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.9
+      "energy" : {
+        "source" : "CoFID 2021, 11-869",
+        "value" : 562
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 0.8
+      "fat" : {
+        "source" : "CoFID 2021, 11-869",
+        "value" : 0.9
       },
-      "id": "brown_rice",
-      "kind": "solid",
-      "name": "Brown rice",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 2.6
+      "fibre" : {
+        "source" : "CoFID 2021, 11-869",
+        "value" : 1.5
       },
-      "serving": {
-        "grams_per_unit": 50.0,
-        "plural": "spoons",
-        "step": 1.0,
-        "unit": "spoon"
+      "id" : "brown_rice",
+      "kind" : "solid",
+      "name" : "Brown rice",
+      "protein" : {
+        "source" : "CoFID 2021, 11-869",
+        "value" : 3.6
+      },
+      "serving" : {
+        "grams_per_unit" : 50,
+        "plural" : "spoons",
+        "step" : 1,
+        "unit" : "spoon"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 26.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "FAO/INFOODS Density Database v2.0 (2012)",
-        "value": 0.58
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 11-720",
+        "value" : 32.9
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 625.0
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012)",
+        "value" : 0.58
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.7
+      "energy" : {
+        "source" : "CoFID 2021, 11-720",
+        "value" : 623
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 1.6
+      "fat" : {
+        "source" : "CoFID 2021, 11-720",
+        "value" : 0.4
       },
-      "id": "pasta",
-      "kind": "solid",
-      "name": "Pasta",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 4.5
+      "fibre" : {
+        "source" : "CoFID 2021, 11-720",
+        "value" : 2.6
       },
-      "serving": {
-        "grams_per_unit": 50.0,
-        "plural": "spoons",
-        "step": 1.0,
-        "unit": "spoon"
+      "id" : "pasta",
+      "kind" : "solid",
+      "name" : "Pasta",
+      "protein" : {
+        "source" : "CoFID 2021, 11-720",
+        "value" : 4.8
+      },
+      "serving" : {
+        "grams_per_unit" : 50,
+        "plural" : "spoons",
+        "step" : 1,
+        "unit" : "spoon"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 48.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "weighed on the research branch",
-        "value": 0.38
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 11-1145",
+        "value" : 48.7
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 1048.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, weighed",
+        "value" : 0.38
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 1.9
+      "energy" : {
+        "source" : "CoFID 2021, 11-1145",
+        "value" : 1004
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 1.5
+      "fat" : {
+        "source" : "CoFID 2021, 11-1145",
+        "value" : 2.1
       },
-      "id": "white_bread",
-      "kind": "solid",
-      "name": "White bread",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 8.4
+      "fibre" : {
+        "source" : "CoFID 2021, 11-1145",
+        "value" : 2.9
       },
-      "serving": {
-        "grams_per_unit": 36.0,
-        "plural": "slices",
-        "step": 0.5,
-        "unit": "slice"
+      "id" : "white_bread",
+      "kind" : "solid",
+      "name" : "White bread",
+      "protein" : {
+        "source" : "CoFID 2021, 11-1145",
+        "value" : 8.7
+      },
+      "serving" : {
+        "grams_per_unit" : 36,
+        "plural" : "slices",
+        "step" : 0.5,
+        "unit" : "slice"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 38.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "weighed on the research branch",
-        "value": 0.4
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 11-981",
+        "value" : 42
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 946.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, weighed",
+        "value" : 0.4
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 2.7
+      "energy" : {
+        "source" : "CoFID 2021, 11-981",
+        "value" : 922
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 5.0
+      "fat" : {
+        "source" : "CoFID 2021, 11-981",
+        "value" : 2.5
       },
-      "id": "wholemeal_bread",
-      "kind": "solid",
-      "name": "Wholemeal bread",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 9.4
+      "fibre" : {
+        "source" : "CoFID 2021, 11-981",
+        "value" : 7
       },
-      "serving": {
-        "grams_per_unit": 36.0,
-        "plural": "slices",
-        "step": 0.5,
-        "unit": "slice"
+      "id" : "wholemeal_bread",
+      "kind" : "solid",
+      "name" : "Wholemeal bread",
+      "protein" : {
+        "source" : "CoFID 2021, 11-981",
+        "value" : 9.4
+      },
+      "serving" : {
+        "grams_per_unit" : 36,
+        "plural" : "slices",
+        "step" : 0.5,
+        "unit" : "slice"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 17.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "FAO/INFOODS Density Database v2.0 (2012)",
-        "value": 0.59
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-490",
+        "value" : 17.5
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 318.0
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012), Potato, english, boiled",
+        "value" : 0.59
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.1
+      "energy" : {
+        "source" : "CoFID 2021, 13-490",
+        "value" : 315
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 1.1
+      "fat" : {
+        "source" : "CoFID 2021, 13-490",
+        "value" : 0.1
       },
-      "id": "boiled_potato",
-      "kind": "solid",
-      "name": "Boiled potato",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 1.8
+      "fibre" : {
+        "source" : "CoFID 2021, 13-490",
+        "value" : 1.6
       },
-      "serving": {
-        "grams_per_unit": 58.0,
-        "plural": "potatoes",
-        "step": 0.5,
-        "unit": "potato"
+      "id" : "boiled_potato",
+      "kind" : "solid",
+      "name" : "Boiled potato",
+      "protein" : {
+        "source" : "CoFID 2021, 13-490",
+        "value" : 1.8
+      },
+      "serving" : {
+        "grams_per_unit" : 58,
+        "plural" : "potatoes",
+        "step" : 0.5,
+        "unit" : "potato"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 15.5
+      "calibration" : {
+
       },
-      "density": {
-        "source": "estimate of material density (research branch)",
-        "value": 0.9
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-553",
+        "value" : 15.9
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 380.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, estimate of material density",
+        "value" : 0.9
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 4.5
+      "energy" : {
+        "source" : "CoFID 2021, 13-553",
+        "value" : 430
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 1.0
+      "fat" : {
+        "source" : "CoFID 2021, 13-553",
+        "value" : 3.9
       },
-      "id": "mashed_potato",
-      "kind": "solid",
-      "name": "Mashed potato",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 1.8
+      "fibre" : {
+        "source" : "CoFID 2021, 13-553",
+        "value" : 1.4
       },
-      "serving": {
-        "grams_per_unit": 60.0,
-        "plural": "scoops",
-        "step": 1.0,
-        "unit": "scoop"
+      "id" : "mashed_potato",
+      "kind" : "solid",
+      "name" : "Mashed potato",
+      "protein" : {
+        "source" : "CoFID 2021, 13-553",
+        "value" : 1.9
+      },
+      "serving" : {
+        "grams_per_unit" : 60,
+        "plural" : "scoops",
+        "step" : 1,
+        "unit" : "scoop"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 33.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "Dehais et al. 2017, Table II",
-        "value": 0.5
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-485",
+        "value" : 33.2
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 1037.0
+      "density" : {
+        "source" : "Dehais et al. 2017, Table II",
+        "value" : 0.5
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 12.5
+      "energy" : {
+        "source" : "CoFID 2021, 13-485",
+        "value" : 902
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 2.3
+      "fat" : {
+        "source" : "CoFID 2021, 13-485",
+        "value" : 8.4
       },
-      "id": "chips",
-      "kind": "solid",
-      "name": "Chips",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 3.3
+      "fibre" : {
+        "source" : "CoFID 2021, 13-485",
+        "value" : 3.2
       },
-      "serving": {
-        "grams_per_unit": 55.0,
-        "plural": "handfuls",
-        "step": 1.0,
-        "unit": "handful"
+      "id" : "chips",
+      "kind" : "solid",
+      "name" : "Chips",
+      "protein" : {
+        "source" : "CoFID 2021, 13-485",
+        "value" : 3.5
+      },
+      "serving" : {
+        "grams_per_unit" : 55,
+        "plural" : "handfuls",
+        "step" : 1,
+        "unit" : "handful"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "estimate of material density (research branch)",
-        "value": 0.9
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 18-323",
+        "value" : 0
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 736.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, estimate of material density",
+        "value" : 0.9
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 3.6
+      "energy" : {
+        "source" : "CoFID 2021, 18-323",
+        "value" : 626
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "fat" : {
+        "source" : "CoFID 2021, 18-323",
+        "value" : 2.2
       },
-      "id": "chicken",
-      "kind": "solid",
-      "name": "Chicken",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 31.0
+      "fibre" : {
+        "source" : "CoFID 2021, 18-323",
+        "value" : 0
       },
-      "serving": {
-        "grams_per_unit": 90.0,
-        "plural": "palm-sized pieces",
-        "step": 0.5,
-        "unit": "palm-sized piece"
+      "id" : "chicken",
+      "kind" : "solid",
+      "name" : "Chicken",
+      "protein" : {
+        "source" : "CoFID 2021, 18-323",
+        "value" : 32
+      },
+      "serving" : {
+        "grams_per_unit" : 90,
+        "plural" : "palm-sized pieces",
+        "step" : 0.5,
+        "unit" : "palm-sized piece"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "estimate of material density (research branch)",
-        "value": 0.93
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 18-474",
+        "value" : 0
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 886.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, estimate of material density",
+        "value" : 0.93
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 7.0
+      "energy" : {
+        "source" : "CoFID 2021, 18-474",
+        "value" : 745
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "fat" : {
+        "source" : "CoFID 2021, 18-474",
+        "value" : 5.9
       },
-      "id": "beef",
-      "kind": "solid",
-      "name": "Beef",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 29.0
+      "fibre" : {
+        "source" : "CoFID 2021, 18-474",
+        "value" : 0
       },
-      "serving": {
-        "grams_per_unit": 90.0,
-        "plural": "palm-sized pieces",
-        "step": 0.5,
-        "unit": "palm-sized piece"
+      "id" : "beef",
+      "kind" : "solid",
+      "name" : "Beef",
+      "protein" : {
+        "source" : "CoFID 2021, 18-474",
+        "value" : 31
+      },
+      "serving" : {
+        "grams_per_unit" : 90,
+        "plural" : "palm-sized pieces",
+        "step" : 0.5,
+        "unit" : "palm-sized piece"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "estimate of material density (research branch)",
-        "value": 0.89
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 18-524",
+        "value" : 0
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 795.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, estimate of material density",
+        "value" : 0.89
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 5.5
+      "energy" : {
+        "source" : "CoFID 2021, 18-524",
+        "value" : 815
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "fat" : {
+        "source" : "CoFID 2021, 18-524",
+        "value" : 5.9
       },
-      "id": "pork",
-      "kind": "solid",
-      "name": "Pork",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 28.0
+      "fibre" : {
+        "source" : "CoFID 2021, 18-524",
+        "value" : 0
       },
-      "serving": {
-        "grams_per_unit": 90.0,
-        "plural": "palm-sized pieces",
-        "step": 0.5,
-        "unit": "palm-sized piece"
+      "id" : "pork",
+      "kind" : "solid",
+      "name" : "Pork",
+      "protein" : {
+        "source" : "CoFID 2021, 18-524",
+        "value" : 35.1
+      },
+      "serving" : {
+        "grams_per_unit" : 90,
+        "plural" : "palm-sized pieces",
+        "step" : 0.5,
+        "unit" : "palm-sized piece"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "estimate of material density (research branch)",
-        "value": 0.87
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 16-373",
+        "value" : 0
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 464.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, estimate of material density",
+        "value" : 0.87
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 2.5
+      "energy" : {
+        "source" : "CoFID 2021, 16-373",
+        "value" : 425
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "fat" : {
+        "source" : "CoFID 2021, 16-373",
+        "value" : 0.5
       },
-      "id": "white_fish",
-      "kind": "solid",
-      "name": "White fish",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 20.5
+      "fibre" : {
+        "source" : "CoFID 2021, 16-373",
+        "value" : 0
       },
-      "serving": {
-        "grams_per_unit": 90.0,
-        "plural": "palm-sized pieces",
-        "step": 0.5,
-        "unit": "palm-sized piece"
+      "id" : "white_fish",
+      "kind" : "solid",
+      "name" : "White fish",
+      "protein" : {
+        "source" : "CoFID 2021, 16-373",
+        "value" : 23.9
+      },
+      "serving" : {
+        "grams_per_unit" : 90,
+        "plural" : "palm-sized pieces",
+        "step" : 0.5,
+        "unit" : "palm-sized piece"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 0.5
+      "calibration" : {
+
       },
-      "density": {
-        "source": "estimate of material density (research branch)",
-        "value": 1.03
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 12-940",
+        "value" : 0
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 624.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, estimate of material density",
+        "value" : 1.03
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 9.5
+      "energy" : {
+        "source" : "CoFID 2021, 12-940",
+        "value" : 595
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "fat" : {
+        "source" : "CoFID 2021, 12-940",
+        "value" : 9.6
       },
-      "id": "egg",
-      "kind": "solid",
-      "name": "Egg",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 12.5
+      "fibre" : {
+        "source" : "CoFID 2021, 12-940",
+        "value" : 0
       },
-      "serving": {
-        "grams_per_unit": 50.0,
-        "plural": "eggs",
-        "step": 0.5,
-        "unit": "egg"
+      "id" : "egg",
+      "kind" : "solid",
+      "name" : "Egg",
+      "protein" : {
+        "source" : "CoFID 2021, 12-940",
+        "value" : 14.1
+      },
+      "serving" : {
+        "grams_per_unit" : 50,
+        "plural" : "eggs",
+        "step" : 0.5,
+        "unit" : "egg"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 0.1
+      "calibration" : {
+
       },
-      "density": {
-        "source": "estimate of material density (research branch)",
-        "value": 1.1
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 12-346",
+        "value" : 0.1
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 1725.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, estimate of material density",
+        "value" : 1.1
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 34.4
+      "energy" : {
+        "source" : "CoFID 2021, 12-346",
+        "value" : 1725
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "fat" : {
+        "source" : "CoFID 2021, 12-346",
+        "value" : 34.9
       },
-      "id": "cheese",
-      "kind": "solid",
-      "name": "Cheese",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 24.9
+      "fibre" : {
+        "source" : "CoFID 2021, 12-346",
+        "value" : 0
       },
-      "serving": {
-        "grams_per_unit": 30.0,
-        "plural": "matchbox pieces",
-        "step": 0.5,
-        "unit": "matchbox piece"
+      "id" : "cheese",
+      "kind" : "solid",
+      "name" : "Cheese",
+      "protein" : {
+        "source" : "CoFID 2021, 12-346",
+        "value" : 25.4
+      },
+      "serving" : {
+        "grams_per_unit" : 30,
+        "plural" : "matchbox pieces",
+        "step" : 0.5,
+        "unit" : "matchbox piece"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 1.2
+      "calibration" : {
+
       },
-      "density": {
-        "source": "weighed on the research branch",
-        "value": 0.15
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-520",
+        "value" : 1.4
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 54.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, weighed",
+        "value" : 0.15
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.4
+      "energy" : {
+        "source" : "CoFID 2021, 13-520",
+        "value" : 48
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 1.5
+      "fat" : {
+        "source" : "CoFID 2021, 13-520",
+        "value" : 0.1
       },
-      "id": "salad_leaves",
-      "kind": "solid",
-      "name": "Salad leaves",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 1.8
+      "fibre" : {
+        "source" : "CoFID 2021, 13-520",
+        "value" : 1.5
       },
-      "serving": {
-        "grams_per_unit": 20.0,
-        "plural": "handfuls",
-        "step": 1.0,
-        "unit": "handful"
+      "id" : "salad_leaves",
+      "kind" : "solid",
+      "name" : "Salad leaves",
+      "protein" : {
+        "source" : "CoFID 2021, 13-520",
+        "value" : 1.2
+      },
+      "serving" : {
+        "grams_per_unit" : 20,
+        "plural" : "handfuls",
+        "step" : 1,
+        "unit" : "handful"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 1.1
+      "calibration" : {
+
       },
-      "density": {
-        "source": "estimate of bulk density (research branch)",
-        "value": 0.55
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-503",
+        "value" : 2.8
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 129.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, estimate of bulk density",
+        "value" : 0.55
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.8
+      "energy" : {
+        "source" : "CoFID 2021, 13-503",
+        "value" : 120
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 2.6
+      "fat" : {
+        "source" : "CoFID 2021, 13-503",
+        "value" : 0.5
       },
-      "id": "broccoli",
-      "kind": "solid",
-      "name": "Broccoli",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 3.1
+      "fibre" : {
+        "source" : "CoFID 2021, 13-503",
+        "value" : 2.8
       },
-      "serving": {
-        "grams_per_unit": 27.0,
-        "plural": "heaped tablespoons",
-        "step": 1.0,
-        "unit": "heaped tablespoon"
+      "id" : "broccoli",
+      "kind" : "solid",
+      "name" : "Broccoli",
+      "protein" : {
+        "source" : "CoFID 2021, 13-503",
+        "value" : 3.3
+      },
+      "serving" : {
+        "grams_per_unit" : 27,
+        "plural" : "heaped tablespoons",
+        "step" : 1,
+        "unit" : "heaped tablespoon"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 4.4
+      "calibration" : {
+
       },
-      "density": {
-        "source": "FAO/INFOODS Density Database v2.0 (2012)",
-        "value": 0.73
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-497",
+        "value" : 6
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 108.0
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012)",
+        "value" : 0.73
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.4
+      "energy" : {
+        "source" : "CoFID 2021, 13-497",
+        "value" : 123
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 2.5
+      "fat" : {
+        "source" : "CoFID 2021, 13-497",
+        "value" : 0.5
       },
-      "id": "carrot",
-      "kind": "solid",
-      "name": "Carrot",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 0.6
+      "fibre" : {
+        "source" : "CoFID 2021, 13-497",
+        "value" : 2.8
       },
-      "serving": {
-        "grams_per_unit": 27.0,
-        "plural": "heaped tablespoons",
-        "step": 1.0,
-        "unit": "heaped tablespoon"
+      "id" : "carrot",
+      "kind" : "solid",
+      "name" : "Carrot",
+      "protein" : {
+        "source" : "CoFID 2021, 13-497",
+        "value" : 0.5
+      },
+      "serving" : {
+        "grams_per_unit" : 27,
+        "plural" : "heaped tablespoons",
+        "step" : 1,
+        "unit" : "heaped tablespoon"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 10.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "FAO/INFOODS Density Database v2.0 (2012)",
-        "value": 0.75
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-439",
+        "value" : 10
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 323.0
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012)",
+        "value" : 0.75
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.9
+      "energy" : {
+        "source" : "CoFID 2021, 13-439",
+        "value" : 329
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 5.5
+      "fat" : {
+        "source" : "CoFID 2021, 13-439",
+        "value" : 1.6
       },
-      "id": "peas",
-      "kind": "solid",
-      "name": "Peas",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 6.0
+      "fibre" : {
+        "source" : "CoFID 2021, 13-439",
+        "value" : 5.6
       },
-      "serving": {
-        "grams_per_unit": 27.0,
-        "plural": "heaped tablespoons",
-        "step": 1.0,
-        "unit": "heaped tablespoon"
+      "id" : "peas",
+      "kind" : "solid",
+      "name" : "Peas",
+      "protein" : {
+        "source" : "CoFID 2021, 13-439",
+        "value" : 6.7
+      },
+      "serving" : {
+        "grams_per_unit" : 27,
+        "plural" : "heaped tablespoons",
+        "step" : 1,
+        "unit" : "heaped tablespoon"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 11.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "weighed on the research branch",
-        "value": 1.05
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-532",
+        "value" : 15
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 312.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, weighed",
+        "value" : 1.05
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.6
+      "energy" : {
+        "source" : "CoFID 2021, 13-532",
+        "value" : 343
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 3.7
+      "fat" : {
+        "source" : "CoFID 2021, 13-532",
+        "value" : 0.5
       },
-      "id": "baked_beans",
-      "kind": "solid",
-      "name": "Baked beans",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 5.2
+      "fibre" : {
+        "source" : "CoFID 2021, 13-532",
+        "value" : 4.9
       },
-      "serving": {
-        "grams_per_unit": 37.0,
-        "plural": "tablespoons",
-        "step": 1.0,
-        "unit": "tablespoon"
+      "id" : "baked_beans",
+      "kind" : "solid",
+      "name" : "Baked beans",
+      "protein" : {
+        "source" : "CoFID 2021, 13-532",
+        "value" : 5
+      },
+      "serving" : {
+        "grams_per_unit" : 37,
+        "plural" : "tablespoons",
+        "step" : 1,
+        "unit" : "tablespoon"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 16.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "FAO/INFOODS Density Database v2.0 (2012)",
-        "value": 0.85
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-658",
+        "value" : 16.9
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 410.0
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012), Lentils, green, small, boiled",
+        "value" : 0.85
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.4
+      "energy" : {
+        "source" : "CoFID 2021, 13-658",
+        "value" : 434
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 3.8
+      "fat" : {
+        "source" : "CoFID 2021, 13-658",
+        "value" : 0.7
       },
-      "id": "lentils",
-      "kind": "solid",
-      "name": "Lentils",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 8.8
+      "fibre" : {
+        "source" : "CoFID 2021, 13-658",
+        "value" : 6.3
       },
-      "serving": {
-        "grams_per_unit": 37.0,
-        "plural": "tablespoons",
-        "step": 1.0,
-        "unit": "tablespoon"
+      "id" : "lentils",
+      "kind" : "solid",
+      "name" : "Lentils",
+      "protein" : {
+        "source" : "CoFID 2021, 13-658",
+        "value" : 8.1
+      },
+      "serving" : {
+        "grams_per_unit" : 37,
+        "plural" : "tablespoons",
+        "step" : 1,
+        "unit" : "tablespoon"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 11.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "estimate of material density (research branch)",
-        "value": 0.55
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-319",
+        "value" : 11.6
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 200.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, estimate of material density",
+        "value" : 0.55
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.1
+      "energy" : {
+        "source" : "CoFID 2021, 14-319",
+        "value" : 215
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 1.7
+      "fat" : {
+        "source" : "CoFID 2021, 14-319",
+        "value" : 0.5
       },
-      "id": "apple",
-      "kind": "solid",
-      "name": "Apple",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 0.4
+      "fibre" : {
+        "source" : "CoFID 2021, 14-319",
+        "value" : 1.2
       },
-      "serving": {
-        "grams_per_unit": 80.0,
-        "plural": "apples",
-        "step": 0.5,
-        "unit": "apple"
+      "id" : "apple",
+      "kind" : "solid",
+      "name" : "Apple",
+      "protein" : {
+        "source" : "CoFID 2021, 14-319",
+        "value" : 0.6
+      },
+      "serving" : {
+        "grams_per_unit" : 80,
+        "plural" : "apples",
+        "step" : 0.5,
+        "unit" : "apple"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 20.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "estimate of material density (research branch)",
-        "value": 0.87
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-318",
+        "value" : 20.3
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 403.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, estimate of material density",
+        "value" : 0.87
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.3
+      "energy" : {
+        "source" : "CoFID 2021, 14-318",
+        "value" : 348
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 1.1
+      "fat" : {
+        "source" : "CoFID 2021, 14-318",
+        "value" : 0.1
       },
-      "id": "banana",
-      "kind": "solid",
-      "name": "Banana",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 1.2
+      "fibre" : {
+        "source" : "CoFID 2021, 14-318",
+        "value" : 1.4
       },
-      "serving": {
-        "grams_per_unit": 80.0,
-        "plural": "bananas",
-        "step": 0.5,
-        "unit": "banana"
+      "id" : "banana",
+      "kind" : "solid",
+      "name" : "Banana",
+      "protein" : {
+        "source" : "CoFID 2021, 14-318",
+        "value" : 1.2
+      },
+      "serving" : {
+        "grams_per_unit" : 80,
+        "plural" : "bananas",
+        "step" : 0.5,
+        "unit" : "banana"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 3.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "estimate of material density (research branch)",
-        "value": 0.65
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-517",
+        "value" : 3
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 73.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, estimate of material density",
+        "value" : 0.65
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.3
+      "energy" : {
+        "source" : "CoFID 2021, 13-517",
+        "value" : 61
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 1.0
+      "fat" : {
+        "source" : "CoFID 2021, 13-517",
+        "value" : 0.1
       },
-      "id": "tomato",
-      "kind": "solid",
-      "name": "Tomato",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 0.7
+      "fibre" : {
+        "source" : "CoFID 2021, 13-517",
+        "value" : 1
       },
-      "serving": {
-        "grams_per_unit": 80.0,
-        "plural": "tomatoes",
-        "step": 0.5,
-        "unit": "tomato"
+      "id" : "tomato",
+      "kind" : "solid",
+      "name" : "Tomato",
+      "protein" : {
+        "source" : "CoFID 2021, 13-517",
+        "value" : 0.5
+      },
+      "serving" : {
+        "grams_per_unit" : 80,
+        "plural" : "tomatoes",
+        "step" : 0.5,
+        "unit" : "tomato"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 4.5
+      "calibration" : {
+
       },
-      "density": {
-        "source": "weighed on the research branch",
-        "value": 0.65
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-543",
+        "value" : 6.6
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 150.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, weighed",
+        "value" : 0.65
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.5
+      "energy" : {
+        "source" : "CoFID 2021, 13-543",
+        "value" : 180
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 2.0
+      "fat" : {
+        "source" : "CoFID 2021, 13-543",
+        "value" : 0.5
       },
-      "id": "mixed_vegetables",
-      "kind": "solid",
-      "name": "Mixed vegetables",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 2.5
+      "fibre" : {
+        "source" : "USDA SR Legacy, 11584",
+        "value" : 4.4
       },
-      "serving": {
-        "grams_per_unit": 27.0,
-        "plural": "heaped tablespoons",
-        "step": 1.0,
-        "unit": "heaped tablespoon"
+      "id" : "mixed_vegetables",
+      "kind" : "solid",
+      "name" : "Mixed vegetables",
+      "protein" : {
+        "source" : "CoFID 2021, 13-543",
+        "value" : 3.3
+      },
+      "serving" : {
+        "grams_per_unit" : 27,
+        "plural" : "heaped tablespoons",
+        "step" : 1,
+        "unit" : "heaped tablespoon"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021, 11-1108",
-        "value": 13.3
+      "calibration" : {
+
       },
-      "density": {
-        "source": "estimate of material density (research branch)",
-        "value": 1.03
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 37.5 g of 11-773 with 128.75 g of 12-313",
+        "value" : 20
       },
-      "energy": {
-        "source": "CoFID 2021, 11-1108",
-        "value": 472.0
+      "density" : {
+        "source" : "Medata research branch 2026-10, estimate of material density",
+        "value" : 1.03
       },
-      "fat": {
-        "source": "CoFID 2021, 11-1108",
-        "value": 4.7
+      "energy" : {
+        "source" : "CoFID 2021, 37.5 g of 11-773 with 128.75 g of 12-313",
+        "value" : 469.5
       },
-      "fibre": {
-        "source": "CoFID 2021, 11-1108",
-        "value": 0.9
+      "fat" : {
+        "source" : "CoFID 2021, 37.5 g of 11-773 with 128.75 g of 12-313",
+        "value" : 1.7
       },
-      "id": "cereal",
-      "kind": "solid",
-      "name": "Cereal",
-      "protein": {
-        "source": "CoFID 2021, 11-1108",
-        "value": 4.9
+      "fibre" : {
+        "source" : "CoFID 2021, 37.5 g of 11-773 with 128.75 g of 12-313",
+        "value" : 2.2
       },
-      "serving": {
-        "grams_per_unit": 50.0,
-        "plural": "spoons",
-        "step": 1.0,
-        "unit": "spoon"
+      "id" : "cereal",
+      "kind" : "solid",
+      "name" : "Cereal",
+      "protein" : {
+        "source" : "CoFID 2021, 37.5 g of 11-773 with 128.75 g of 12-313",
+        "value" : 5.1
+      },
+      "serving" : {
+        "grams_per_unit" : 50,
+        "plural" : "spoons",
+        "step" : 1,
+        "unit" : "spoon"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "CoFID 2021",
-        "value": 1.0
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 18-501",
+        "value" : 17.6
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "density" : {
+        "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Chicken_Nugget",
+        "value" : 0.666
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "energy" : {
+        "source" : "CoFID 2021, 18-501",
+        "value" : 1118
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "fat" : {
+        "source" : "CoFID 2021, 18-501",
+        "value" : 14.1
       },
-      "id": "water",
-      "kind": "liquid",
-      "name": "Water",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "fibre" : {
+        "source" : "CoFID 2021, 18-501",
+        "value" : 1.3
+      },
+      "id" : "breaded_chicken",
+      "kind" : "solid",
+      "name" : "Breaded chicken",
+      "protein" : {
+        "source" : "CoFID 2021, 18-501",
+        "value" : 18.5
+      },
+      "serving" : {
+        "grams_per_unit" : 16,
+        "plural" : "nuggets",
+        "step" : 1,
+        "unit" : "nugget"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 0.3
+      "calibration" : {
+
       },
-      "density": {
-        "source": "CoFID 2021",
-        "value": 1.0
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 938.6 g of 19-641 with 113 g of 19-496 with 84 g of 12-493",
+        "value" : 11.2
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 8.0
+      "density" : {
+        "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Chicken_tender",
+        "value" : 0.901
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "energy" : {
+        "source" : "CoFID 2021, 938.6 g of 19-641 with 113 g of 19-496 with 84 g of 12-493",
+        "value" : 908.8
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "fat" : {
+        "source" : "CoFID 2021, 938.6 g of 19-641 with 113 g of 19-496 with 84 g of 12-493",
+        "value" : 9.6
       },
-      "id": "coffee",
-      "kind": "liquid",
-      "name": "Coffee",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 0.2
+      "fibre" : {
+        "source" : "CoFID 2021, 938.6 g of 19-641 with 113 g of 19-496 with 84 g of 12-493",
+        "value" : 0.2
+      },
+      "id" : "cordon_bleu",
+      "kind" : "solid",
+      "name" : "Cordon bleu",
+      "protein" : {
+        "source" : "CoFID 2021, 938.6 g of 19-641 with 113 g of 19-496 with 84 g of 12-493",
+        "value" : 21.6
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "calibration" : {
+
       },
-      "density": {
-        "source": "CoFID 2021",
-        "value": 1.0
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 16-371",
+        "value" : 20
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 2.0
+      "density" : {
+        "source" : "USDA SR Legacy, 15027",
+        "value" : 0.8541793776693105
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "energy" : {
+        "source" : "CoFID 2021, 16-371",
+        "value" : 897
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "fat" : {
+        "source" : "CoFID 2021, 16-371",
+        "value" : 9.2
       },
-      "id": "tea",
-      "kind": "liquid",
-      "name": "Tea",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 0.1
+      "fibre" : {
+        "source" : "CoFID 2021, 16-371",
+        "value" : 2
+      },
+      "id" : "breaded_fish",
+      "kind" : "solid",
+      "name" : "Breaded fish",
+      "protein" : {
+        "source" : "CoFID 2021, 16-371",
+        "value" : 13.9
+      },
+      "serving" : {
+        "grams_per_unit" : 28,
+        "plural" : "fish fingers",
+        "step" : 0.5,
+        "unit" : "fish finger"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 4.8
+      "calibration" : {
+
       },
-      "density": {
-        "source": "CoFID 2021",
-        "value": 1.03
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 16-359",
+        "value" : 0
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 195.0
+      "density" : {
+        "source" : "USDA SR Legacy, 15077",
+        "value" : 1.0372178157413057
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 1.8
+      "energy" : {
+        "source" : "CoFID 2021, 16-359",
+        "value" : 969
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "fat" : {
+        "source" : "CoFID 2021, 16-359",
+        "value" : 14.6
       },
-      "id": "milk",
-      "kind": "liquid",
-      "name": "Milk",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 3.6
+      "fibre" : {
+        "source" : "CoFID 2021, 16-359",
+        "value" : 0
+      },
+      "id" : "salmon",
+      "kind" : "solid",
+      "name" : "Salmon",
+      "protein" : {
+        "source" : "CoFID 2021, 16-359",
+        "value" : 25.2
+      },
+      "serving" : {
+        "grams_per_unit" : 140,
+        "plural" : "palm-sized pieces",
+        "step" : 0.5,
+        "unit" : "palm-sized piece"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 9.1
+      "calibration" : {
+
       },
-      "density": {
-        "source": "CoFID 2021",
-        "value": 1.04
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 16-384",
+        "value" : 0
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 153.0
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012), Prawns, whole, boiled, without shell",
+        "value" : 0.77
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.1
+      "energy" : {
+        "source" : "CoFID 2021, 16-384",
+        "value" : 295
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 0.1
+      "fat" : {
+        "source" : "CoFID 2021, 16-384",
+        "value" : 0.9
       },
-      "id": "fruit_juice",
-      "kind": "liquid",
-      "name": "Fruit juice",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 0.6
+      "fibre" : {
+        "source" : "CoFID 2021, 16-384",
+        "value" : 0
+      },
+      "id" : "prawns",
+      "kind" : "solid",
+      "name" : "Prawns",
+      "protein" : {
+        "source" : "CoFID 2021, 16-384",
+        "value" : 15.4
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 5.5
+      "calibration" : {
+
       },
-      "density": {
-        "source": "CoFID 2021",
-        "value": 1.02
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 19-509",
+        "value" : 9.8
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 155.0
+      "density" : {
+        "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Sausages",
+        "value" : 1.043
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.8
+      "energy" : {
+        "source" : "CoFID 2021, 19-509",
+        "value" : 1221
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 1.0
+      "fat" : {
+        "source" : "CoFID 2021, 19-509",
+        "value" : 22.1
       },
-      "id": "soup",
-      "kind": "liquid",
-      "name": "Soup",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 1.1
+      "fibre" : {
+        "source" : "CoFID 2021, 19-509",
+        "value" : 2.3
+      },
+      "id" : "sausages",
+      "kind" : "solid",
+      "name" : "Sausages",
+      "protein" : {
+        "source" : "CoFID 2021, 19-509",
+        "value" : 14.5
+      },
+      "serving" : {
+        "grams_per_unit" : 25,
+        "plural" : "sausages",
+        "step" : 0.5,
+        "unit" : "sausage"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 2.3
+      "calibration" : {
+
       },
-      "density": {
-        "source": "CoFID 2021",
-        "value": 1.01
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 19-500",
+        "value" : 0
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 122.0
+      "density" : {
+        "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Bacon",
+        "value" : 0.758
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "energy" : {
+        "source" : "CoFID 2021, 19-500",
+        "value" : 1194
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "fat" : {
+        "source" : "CoFID 2021, 19-500",
+        "value" : 21.6
       },
-      "id": "beer",
-      "kind": "liquid",
-      "name": "Beer",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 0.3
+      "fibre" : {
+        "source" : "CoFID 2021, 19-500",
+        "value" : 0
+      },
+      "id" : "bacon",
+      "kind" : "solid",
+      "name" : "Bacon",
+      "protein" : {
+        "source" : "CoFID 2021, 19-500",
+        "value" : 23.2
+      },
+      "serving" : {
+        "grams_per_unit" : 23,
+        "plural" : "rashers",
+        "step" : 0.5,
+        "unit" : "rasher"
       }
     },
     {
-      "calibration": {},
-      "carbohydrate": {
-        "source": "CoFID 2021",
-        "value": 2.6
+      "calibration" : {
+
       },
-      "density": {
-        "source": "CoFID 2021",
-        "value": 0.99
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 19-496",
+        "value" : 1
       },
-      "energy": {
-        "source": "CoFID 2021",
-        "value": 283.0
+      "density" : {
+        "source" : "USDA SR Legacy, 43326",
+        "value" : 1.0372178157413057
       },
-      "fat": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "energy" : {
+        "source" : "CoFID 2021, 19-496",
+        "value" : 451
       },
-      "fibre": {
-        "source": "CoFID 2021",
-        "value": 0.0
+      "fat" : {
+        "source" : "CoFID 2021, 19-496",
+        "value" : 3.3
       },
-      "id": "wine",
-      "kind": "liquid",
-      "name": "Wine",
-      "protein": {
-        "source": "CoFID 2021",
-        "value": 0.1
+      "fibre" : {
+        "source" : "CoFID 2021, 19-496",
+        "value" : 0.1
+      },
+      "id" : "ham",
+      "kind" : "solid",
+      "name" : "Ham",
+      "protein" : {
+        "source" : "CoFID 2021, 19-496",
+        "value" : 18.4
+      },
+      "serving" : {
+        "grams_per_unit" : 12.5,
+        "plural" : "slices",
+        "step" : 1,
+        "unit" : "slice"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 19-517",
+        "value" : 0.5
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 7071",
+        "value" : 1.2727504136438843
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 19-517",
+        "value" : 1814
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 19-517",
+        "value" : 39.2
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 19-517",
+        "value" : 0.4
+      },
+      "id" : "salami",
+      "kind" : "solid",
+      "name" : "Salami",
+      "protein" : {
+        "source" : "CoFID 2021, 19-517",
+        "value" : 20.9
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-570",
+        "value" : 0.7
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 16426",
+        "value" : 1.0650887573964498
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-570",
+        "value" : 304
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-570",
+        "value" : 4.2
+      },
+      "fibre" : {
+        "source" : "Australian Food Composition Database Release 3, F009176",
+        "value" : 1
+      },
+      "id" : "tofu",
+      "kind" : "solid",
+      "name" : "Tofu",
+      "protein" : {
+        "source" : "CoFID 2021, 13-570",
+        "value" : 8.1
+      },
+      "serving" : {
+        "grams_per_unit" : 25,
+        "plural" : "tablespoons",
+        "step" : 1,
+        "unit" : "tablespoon"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 12-184",
+        "value" : 7.8
+      },
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012), Yoghurt, plain, unsweetened",
+        "value" : 1.031
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 12-184",
+        "value" : 333
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 12-184",
+        "value" : 3
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 12-184",
+        "value" : 0
+      },
+      "id" : "yoghurt",
+      "kind" : "solid",
+      "name" : "Yoghurt",
+      "protein" : {
+        "source" : "CoFID 2021, 12-184",
+        "value" : 5.7
+      },
+      "serving" : {
+        "grams_per_unit" : 125,
+        "plural" : "pots",
+        "step" : 0.5,
+        "unit" : "pot"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-556",
+        "value" : 10.5
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 16158",
+        "value" : 1.0397295012679628
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-556",
+        "value" : 1272
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-556",
+        "value" : 26.7
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-556",
+        "value" : 4.9
+      },
+      "id" : "hummus",
+      "kind" : "solid",
+      "name" : "Hummus",
+      "protein" : {
+        "source" : "CoFID 2021, 13-556",
+        "value" : 6.8
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-386",
+        "value" : 1.8
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9037",
+        "value" : 0.6170752324598479
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-386",
+        "value" : 703
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-386",
+        "value" : 17.4
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 14-386",
+        "value" : 3.1
+      },
+      "id" : "avocado",
+      "kind" : "solid",
+      "name" : "Avocado",
+      "protein" : {
+        "source" : "CoFID 2021, 14-386",
+        "value" : 1.8
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-324",
+        "value" : 6.1
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9316",
+        "value" : 0.6086221470836856
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-324",
+        "value" : 126
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-324",
+        "value" : 0.5
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 14-324",
+        "value" : 3.8
+      },
+      "id" : "strawberries",
+      "kind" : "solid",
+      "name" : "Strawberries",
+      "protein" : {
+        "source" : "CoFID 2021, 14-324",
+        "value" : 0.6
+      },
+      "serving" : {
+        "grams_per_unit" : 80,
+        "plural" : "cupped handfuls",
+        "step" : 0.5,
+        "unit" : "cupped handful"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-325",
+        "value" : 9.1
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9050",
+        "value" : 0.6255283178360102
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-325",
+        "value" : 169
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-325",
+        "value" : 0.2
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 14-325",
+        "value" : 1.5
+      },
+      "id" : "blueberries",
+      "kind" : "solid",
+      "name" : "Blueberries",
+      "protein" : {
+        "source" : "CoFID 2021, 14-325",
+        "value" : 0.9
+      },
+      "serving" : {
+        "grams_per_unit" : 80,
+        "plural" : "cupped handfuls",
+        "step" : 0.5,
+        "unit" : "cupped handful"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-375",
+        "value" : 5.1
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9302",
+        "value" : 0.5198647506339814
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-375",
+        "value" : 106
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-375",
+        "value" : 0.3
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 14-375",
+        "value" : 3.7
+      },
+      "id" : "raspberries",
+      "kind" : "solid",
+      "name" : "Raspberries",
+      "protein" : {
+        "source" : "CoFID 2021, 14-375",
+        "value" : 0.8
+      },
+      "serving" : {
+        "grams_per_unit" : 80,
+        "plural" : "cupped handfuls",
+        "step" : 0.5,
+        "unit" : "cupped handful"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-350",
+        "value" : 16.1
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9132",
+        "value" : 0.6382079459002536
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-350",
+        "value" : 277
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-350",
+        "value" : 0.2
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 14-350",
+        "value" : 1.3
+      },
+      "id" : "grapes",
+      "kind" : "solid",
+      "name" : "Grapes",
+      "protein" : {
+        "source" : "CoFID 2021, 14-350",
+        "value" : 0.7
+      },
+      "serving" : {
+        "grams_per_unit" : 80,
+        "plural" : "handfuls",
+        "step" : 0.5,
+        "unit" : "handful"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-327",
+        "value" : 8.2
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9200",
+        "value" : 0.760777683854607
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-327",
+        "value" : 152
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-327",
+        "value" : 0.2
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 14-327",
+        "value" : 1.2
+      },
+      "id" : "orange",
+      "kind" : "solid",
+      "name" : "Orange",
+      "protein" : {
+        "source" : "CoFID 2021, 14-327",
+        "value" : 0.8
+      },
+      "serving" : {
+        "grams_per_unit" : 161,
+        "plural" : "oranges",
+        "step" : 0.5,
+        "unit" : "orange"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-321",
+        "value" : 10.9
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9252",
+        "value" : 0.6804733727810651
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-321",
+        "value" : 182
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-321",
+        "value" : 0.1
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 14-321",
+        "value" : 2.7
+      },
+      "id" : "pear",
+      "kind" : "solid",
+      "name" : "Pear",
+      "protein" : {
+        "source" : "CoFID 2021, 14-321",
+        "value" : 0.3
+      },
+      "serving" : {
+        "grams_per_unit" : 157,
+        "plural" : "pears",
+        "step" : 0.5,
+        "unit" : "pear"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-371",
+        "value" : 8.6
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9148",
+        "value" : 0.760777683854607
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-371",
+        "value" : 185
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-371",
+        "value" : 0.9
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 14-371",
+        "value" : 2.7
+      },
+      "id" : "kiwi",
+      "kind" : "solid",
+      "name" : "Kiwi",
+      "protein" : {
+        "source" : "CoFID 2021, 14-371",
+        "value" : 0.8
+      },
+      "serving" : {
+        "grams_per_unit" : 40,
+        "plural" : "kiwis",
+        "step" : 0.5,
+        "unit" : "kiwi"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-354",
+        "value" : 5.5
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9181",
+        "value" : 0.6762468300929839
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-354",
+        "value" : 100
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-354",
+        "value" : 0.1
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 14-354",
+        "value" : 1.3
+      },
+      "id" : "melon",
+      "kind" : "solid",
+      "name" : "Melon",
+      "protein" : {
+        "source" : "CoFID 2021, 14-354",
+        "value" : 0.5
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-378",
+        "value" : 10.7
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9176",
+        "value" : 0.6973795435333897
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-378",
+        "value" : 205
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-378",
+        "value" : 0.6
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 14-378",
+        "value" : 1.1
+      },
+      "id" : "mango",
+      "kind" : "solid",
+      "name" : "Mango",
+      "protein" : {
+        "source" : "CoFID 2021, 14-378",
+        "value" : 0.7
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-376",
+        "value" : 11.4
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9266",
+        "value" : 0.6973795435333897
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-376",
+        "value" : 194
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-376",
+        "value" : 0.1
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 14-376",
+        "value" : 1.2
+      },
+      "id" : "pineapple",
+      "kind" : "solid",
+      "name" : "Pineapple",
+      "protein" : {
+        "source" : "CoFID 2021, 14-376",
+        "value" : 0.5
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-299",
+        "value" : 7.6
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9236",
+        "value" : 0.650887573964497
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-299",
+        "value" : 142
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-299",
+        "value" : 0.1
+      },
+      "fibre" : {
+        "source" : "Australian Food Composition Database Release 3, F006573",
+        "value" : 1.6
+      },
+      "id" : "peach",
+      "kind" : "solid",
+      "name" : "Peach",
+      "protein" : {
+        "source" : "CoFID 2021, 14-299",
+        "value" : 1
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-372",
+        "value" : 9.7
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9279",
+        "value" : 0.6973795435333897
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-372",
+        "value" : 177
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-372",
+        "value" : 0.3
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 14-372",
+        "value" : 1.3
+      },
+      "id" : "plum",
+      "kind" : "solid",
+      "name" : "Plum",
+      "protein" : {
+        "source" : "CoFID 2021, 14-372",
+        "value" : 0.6
+      },
+      "serving" : {
+        "grams_per_unit" : 40,
+        "plural" : "plums",
+        "step" : 0.5,
+        "unit" : "plum"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-382",
+        "value" : 14.6
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9070",
+        "value" : 0.5832628909551987
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-382",
+        "value" : 268.8
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-382",
+        "value" : 0.4
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 14-382",
+        "value" : 1.9
+      },
+      "id" : "cherries",
+      "kind" : "solid",
+      "name" : "Cherries",
+      "protein" : {
+        "source" : "CoFID 2021, 14-382",
+        "value" : 1.2
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-333",
+        "value" : 14.3
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9200",
+        "value" : 0.760777683854607
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-333",
+        "value" : 252
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-333",
+        "value" : 0.3
+      },
+      "fibre" : {
+        "source" : "Australian Food Composition Database Release 3, F004141",
+        "value" : 1.4
+      },
+      "id" : "fruit_salad",
+      "kind" : "solid",
+      "name" : "Fruit salad",
+      "protein" : {
+        "source" : "CoFID 2021, 14-333",
+        "value" : 0.7
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-128",
+        "value" : 3.2
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9150",
+        "value" : 0.8960270498732037
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-128",
+        "value" : 79
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-128",
+        "value" : 0.3
+      },
+      "fibre" : {
+        "source" : "Australian Food Composition Database Release 3, F005174",
+        "value" : 2
+      },
+      "id" : "lemon",
+      "kind" : "solid",
+      "name" : "Lemon",
+      "protein" : {
+        "source" : "CoFID 2021, 14-128",
+        "value" : 1
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-515",
+        "value" : 4
+      },
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012), French green beans",
+        "value" : 0.53
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-515",
+        "value" : 108
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-515",
+        "value" : 0.3
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-515",
+        "value" : 4.1
+      },
+      "id" : "green_beans",
+      "kind" : "solid",
+      "name" : "Green beans",
+      "protein" : {
+        "source" : "CoFID 2021, 13-515",
+        "value" : 2.1
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-523",
+        "value" : 1.2
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 11205",
+        "value" : 0.43956043956043955
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-523",
+        "value" : 60
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-523",
+        "value" : 0.6
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-523",
+        "value" : 0.7
+      },
+      "id" : "cucumber",
+      "kind" : "solid",
+      "name" : "Cucumber",
+      "protein" : {
+        "source" : "CoFID 2021, 13-523",
+        "value" : 1
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-524",
+        "value" : 4.3
+      },
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012), Sweet pepper, raw, cubes",
+        "value" : 0.51
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-524",
+        "value" : 89
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-524",
+        "value" : 0.2
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-524",
+        "value" : 2.2
+      },
+      "id" : "pepper",
+      "kind" : "solid",
+      "name" : "Pepper",
+      "protein" : {
+        "source" : "CoFID 2021, 13-524",
+        "value" : 0.8
+      },
+      "serving" : {
+        "grams_per_unit" : 160,
+        "plural" : "peppers",
+        "step" : 0.5,
+        "unit" : "pepper"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-499",
+        "value" : 8
+      },
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012), Onions, raw, cubed",
+        "value" : 0.55
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-499",
+        "value" : 150
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-499",
+        "value" : 0.1
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-499",
+        "value" : 2.2
+      },
+      "id" : "onion",
+      "kind" : "solid",
+      "name" : "Onion",
+      "protein" : {
+        "source" : "CoFID 2021, 13-499",
+        "value" : 1
+      },
+      "serving" : {
+        "grams_per_unit" : 20,
+        "plural" : "slices",
+        "step" : 1,
+        "unit" : "slice"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-507",
+        "value" : 0.4
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 11263",
+        "value" : 0.45646661031276414
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-507",
+        "value" : 437
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-507",
+        "value" : 11
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-507",
+        "value" : 1
+      },
+      "id" : "mushrooms",
+      "kind" : "solid",
+      "name" : "Mushrooms",
+      "protein" : {
+        "source" : "CoFID 2021, 13-507",
+        "value" : 1.4
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-628",
+        "value" : 1.8
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 11478",
+        "value" : 0.760777683854607
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-628",
+        "value" : 62
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-628",
+        "value" : 0.3
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-628",
+        "value" : 0.8
+      },
+      "id" : "courgette",
+      "kind" : "solid",
+      "name" : "Courgette",
+      "protein" : {
+        "source" : "CoFID 2021, 13-628",
+        "value" : 1.3
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-669",
+        "value" : 5.2
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 11210",
+        "value" : 0.4184277261200338
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-669",
+        "value" : 260
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-669",
+        "value" : 3.8
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-669",
+        "value" : 5.1
+      },
+      "id" : "aubergine",
+      "kind" : "solid",
+      "name" : "Aubergine",
+      "protein" : {
+        "source" : "CoFID 2021, 13-669",
+        "value" : 2.1
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-513",
+        "value" : 3.5
+      },
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012), Cauliflower, boiled",
+        "value" : 0.45
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-513",
+        "value" : 122
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-513",
+        "value" : 0.9
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-513",
+        "value" : 1.9
+      },
+      "id" : "cauliflower",
+      "kind" : "solid",
+      "name" : "Cauliflower",
+      "protein" : {
+        "source" : "CoFID 2021, 13-513",
+        "value" : 1.9
+      },
+      "serving" : {
+        "grams_per_unit" : 57,
+        "plural" : "florets",
+        "step" : 0.5,
+        "unit" : "floret"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-581",
+        "value" : 2.8
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 11110",
+        "value" : 0.6339814032121724
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-581",
+        "value" : 70
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-581",
+        "value" : 0.2
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-581",
+        "value" : 2.2
+      },
+      "id" : "cabbage",
+      "kind" : "solid",
+      "name" : "Cabbage",
+      "protein" : {
+        "source" : "CoFID 2021, 13-581",
+        "value" : 1.1
+      },
+      "serving" : {
+        "grams_per_unit" : 26,
+        "plural" : "tablespoons",
+        "step" : 1,
+        "unit" : "tablespoon"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-529",
+        "value" : 13.9
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 11172",
+        "value" : 0.6931530008453085
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-529",
+        "value" : 330
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-529",
+        "value" : 1.7
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-529",
+        "value" : 3.1
+      },
+      "id" : "sweetcorn",
+      "kind" : "solid",
+      "name" : "Sweetcorn",
+      "protein" : {
+        "source" : "CoFID 2021, 13-529",
+        "value" : 2.6
+      },
+      "serving" : {
+        "grams_per_unit" : 27,
+        "plural" : "heaped tablespoons",
+        "step" : 1,
+        "unit" : "heaped tablespoon"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-638",
+        "value" : 1.6
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 11012",
+        "value" : 0.760777683854607
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-638",
+        "value" : 90
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-638",
+        "value" : 0.4
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-638",
+        "value" : 1.3
+      },
+      "id" : "asparagus",
+      "kind" : "solid",
+      "name" : "Asparagus",
+      "protein" : {
+        "source" : "CoFID 2021, 13-638",
+        "value" : 2.9
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-633",
+        "value" : 11.6
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 11081",
+        "value" : 0.7185122569737955
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-633",
+        "value" : 224
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-633",
+        "value" : 0.3
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-633",
+        "value" : 2.6
+      },
+      "id" : "beetroot",
+      "kind" : "solid",
+      "name" : "Beetroot",
+      "protein" : {
+        "source" : "CoFID 2021, 13-633",
+        "value" : 1.6
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-550",
+        "value" : 0.2
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 11458",
+        "value" : 0.760777683854607
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-550",
+        "value" : 86
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-550",
+        "value" : 0.7
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-550",
+        "value" : 1.2
+      },
+      "id" : "spinach",
+      "kind" : "solid",
+      "name" : "Spinach",
+      "protein" : {
+        "source" : "CoFID 2021, 13-550",
+        "value" : 3.2
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-671",
+        "value" : 20.4
+      },
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012), Sweet potato, boiled",
+        "value" : 0.65
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-671",
+        "value" : 356
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-671",
+        "value" : 0.3
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-671",
+        "value" : 2.7
+      },
+      "id" : "sweet_potato",
+      "kind" : "solid",
+      "name" : "Sweet potato",
+      "protein" : {
+        "source" : "CoFID 2021, 13-671",
+        "value" : 1.1
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-644",
+        "value" : 8.4
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 11486",
+        "value" : 0.8664412510566357
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-644",
+        "value" : 168
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-644",
+        "value" : 0.2
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-644",
+        "value" : 2.1
+      },
+      "id" : "pumpkin",
+      "kind" : "solid",
+      "name" : "Pumpkin",
+      "protein" : {
+        "source" : "CoFID 2021, 13-644",
+        "value" : 1.4
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-340",
+        "value" : 0
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9193",
+        "value" : 0.567951318458418
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-340",
+        "value" : 422
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-340",
+        "value" : 11
+      },
+      "fibre" : {
+        "source" : "Australian Food Composition Database Release 3, F006198",
+        "value" : 3.2
+      },
+      "id" : "olives",
+      "kind" : "solid",
+      "name" : "Olives",
+      "protein" : {
+        "source" : "CoFID 2021, 14-340",
+        "value" : 0.9
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-880",
+        "value" : 11.6
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 12135",
+        "value" : 0.5536770921386306
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-880",
+        "value" : 2407
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-880",
+        "value" : 49.1
+      },
+      "fibre" : {
+        "source" : "USDA SR Legacy, 12135",
+        "value" : 6.4
+      },
+      "id" : "nuts",
+      "kind" : "solid",
+      "name" : "Nuts",
+      "protein" : {
+        "source" : "CoFID 2021, 14-880",
+        "value" : 23.8
+      },
+      "serving" : {
+        "grams_per_unit" : 30,
+        "plural" : "handfuls",
+        "step" : 0.5,
+        "unit" : "handful"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-670",
+        "value" : 18.3
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 16359",
+        "value" : 0.6424344885883347
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-670",
+        "value" : 547
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-670",
+        "value" : 3
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-670",
+        "value" : 7.1
+      },
+      "id" : "chickpeas",
+      "kind" : "solid",
+      "name" : "Chickpeas",
+      "protein" : {
+        "source" : "CoFID 2021, 13-670",
+        "value" : 8.4
+      },
+      "serving" : {
+        "grams_per_unit" : 37.5,
+        "plural" : "tablespoons",
+        "step" : 1,
+        "unit" : "tablespoon"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 13-660",
+        "value" : 15.1
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 16335",
+        "value" : 0.6677937447168216
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 13-660",
+        "value" : 425
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 13-660",
+        "value" : 1
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 13-660",
+        "value" : 6.8
+      },
+      "id" : "kidney_beans",
+      "kind" : "solid",
+      "name" : "Kidney beans",
+      "protein" : {
+        "source" : "CoFID 2021, 13-660",
+        "value" : 8.6
+      },
+      "serving" : {
+        "grams_per_unit" : 37.5,
+        "plural" : "tablespoons",
+        "step" : 1,
+        "unit" : "tablespoon"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 11-902",
+        "value" : 37.5
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 20029",
+        "value" : 0.6635672020287405
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 11-902",
+        "value" : 759
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 11-902",
+        "value" : 1
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 11-902",
+        "value" : 2.2
+      },
+      "id" : "couscous",
+      "kind" : "solid",
+      "name" : "Couscous",
+      "protein" : {
+        "source" : "CoFID 2021, 11-902",
+        "value" : 7.2
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "conversion" : "starch × 1.10 + disaccharides × 1.05 + monosaccharides",
+        "source" : "Australian Food Composition Database Release 3, F007596",
+        "value" : 17.8
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 20137",
+        "value" : 0.7819103972950127
+      },
+      "energy" : {
+        "source" : "Australian Food Composition Database Release 3, F007596",
+        "value" : 404
+      },
+      "fat" : {
+        "source" : "Australian Food Composition Database Release 3, F007596",
+        "value" : 1.8
+      },
+      "fibre" : {
+        "source" : "Australian Food Composition Database Release 3, F007596",
+        "value" : 3.4
+      },
+      "id" : "quinoa",
+      "kind" : "solid",
+      "name" : "Quinoa",
+      "protein" : {
+        "source" : "Australian Food Composition Database Release 3, F007596",
+        "value" : 3.6
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 11-999",
+        "value" : 35.6
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 20453",
+        "value" : 0.8664412510566357
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 11-999",
+        "value" : 778
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 11-999",
+        "value" : 4.7
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 11-999",
+        "value" : 0.9
+      },
+      "id" : "risotto",
+      "kind" : "solid",
+      "name" : "Risotto",
+      "protein" : {
+        "source" : "CoFID 2021, 11-999",
+        "value" : 3.3
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 11-941",
+        "value" : 27.5
+      },
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012), Pasta/ noodles, boiled",
+        "value" : 0.59
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 11-941",
+        "value" : 549
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 11-941",
+        "value" : 0.8
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 11-941",
+        "value" : 2.3
+      },
+      "id" : "noodles",
+      "kind" : "solid",
+      "name" : "Noodles",
+      "protein" : {
+        "source" : "CoFID 2021, 11-941",
+        "value" : 4.7
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 19-481",
+        "value" : 15.2
+      },
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012), Lasagna",
+        "value" : 1.04
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 19-481",
+        "value" : 756
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 19-481",
+        "value" : 9.6
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 19-481",
+        "value" : 1
+      },
+      "id" : "lasagne",
+      "kind" : "solid",
+      "name" : "Lasagne",
+      "protein" : {
+        "source" : "CoFID 2021, 19-481",
+        "value" : 9.6
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 11-936",
+        "value" : 36.1
+      },
+      "density" : {
+        "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Pizza",
+        "value" : 0.621
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 11-936",
+        "value" : 1148
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 11-936",
+        "value" : 9.8
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 11-936",
+        "value" : 2.9
+      },
+      "id" : "pizza",
+      "kind" : "solid",
+      "name" : "Pizza",
+      "protein" : {
+        "source" : "CoFID 2021, 11-936",
+        "value" : 12.2
+      },
+      "serving" : {
+        "grams_per_unit" : 155,
+        "plural" : "half pizzas",
+        "step" : 0.5,
+        "unit" : "half pizza"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 19-487",
+        "value" : 21.2
+      },
+      "density" : {
+        "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Burger",
+        "value" : 0.521
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 19-487",
+        "value" : 1102
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 19-487",
+        "value" : 13.2
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 19-487",
+        "value" : 1.6
+      },
+      "id" : "burger",
+      "kind" : "solid",
+      "name" : "Burger",
+      "protein" : {
+        "source" : "CoFID 2021, 19-487",
+        "value" : 16.3
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 16-362",
+        "value" : 30.3
+      },
+      "density" : {
+        "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Sushi",
+        "value" : 0.88
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 16-362",
+        "value" : 720
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 16-362",
+        "value" : 2.5
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 16-362",
+        "value" : 1.2
+      },
+      "id" : "sushi",
+      "kind" : "solid",
+      "name" : "Sushi",
+      "protein" : {
+        "source" : "CoFID 2021, 16-362",
+        "value" : 8.4
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 19-520",
+        "value" : 5.4
+      },
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012), Stew, vegetable + meat",
+        "value" : 0.86
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 19-520",
+        "value" : 621
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 19-520",
+        "value" : 8.9
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 19-520",
+        "value" : 1.5
+      },
+      "id" : "curry",
+      "kind" : "solid",
+      "name" : "Curry",
+      "protein" : {
+        "source" : "CoFID 2021, 19-520",
+        "value" : 12.1
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 11-988",
+        "value" : 43.3
+      },
+      "density" : {
+        "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Croissant",
+        "value" : 0.257
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 11-988",
+        "value" : 1563
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 11-988",
+        "value" : 19.7
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 11-988",
+        "value" : 3.1
+      },
+      "id" : "croissant",
+      "kind" : "solid",
+      "name" : "Croissant",
+      "protein" : {
+        "source" : "CoFID 2021, 11-988",
+        "value" : 8.3
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 11-799",
+        "value" : 65.6
+      },
+      "density" : {
+        "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Cookies",
+        "value" : 0.76
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 11-799",
+        "value" : 1943
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 11-799",
+        "value" : 21.3
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 11-799",
+        "value" : 3.8
+      },
+      "id" : "biscuits",
+      "kind" : "solid",
+      "name" : "Biscuits",
+      "protein" : {
+        "source" : "CoFID 2021, 11-799",
+        "value" : 6.2
+      },
+      "serving" : {
+        "grams_per_unit" : 15,
+        "plural" : "biscuits",
+        "step" : 0.5,
+        "unit" : "biscuit"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 11-956",
+        "value" : 53.1
+      },
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012), Cake",
+        "value" : 0.415
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 11-956",
+        "value" : 1935
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 11-956",
+        "value" : 26.4
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 11-956",
+        "value" : 1.1
+      },
+      "id" : "cake",
+      "kind" : "solid",
+      "name" : "Cake",
+      "protein" : {
+        "source" : "CoFID 2021, 11-956",
+        "value" : 6.4
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 11-921",
+        "value" : 30.3
+      },
+      "density" : {
+        "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Pie",
+        "value" : 0.811
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 11-921",
+        "value" : 1026
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 11-921",
+        "value" : 12.9
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 11-921",
+        "value" : 2.6
+      },
+      "id" : "fruit_pie",
+      "kind" : "solid",
+      "name" : "Fruit pie",
+      "protein" : {
+        "source" : "CoFID 2021, 11-921",
+        "value" : 3.8
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 12-936",
+        "value" : 19.7
+      },
+      "density" : {
+        "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Pie",
+        "value" : 0.811
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 12-936",
+        "value" : 1121
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 12-936",
+        "value" : 17.6
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 12-936",
+        "value" : 1.3
+      },
+      "id" : "quiche",
+      "kind" : "solid",
+      "name" : "Quiche",
+      "protein" : {
+        "source" : "CoFID 2021, 12-936",
+        "value" : 9.1
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 12-508",
+        "value" : 22
+      },
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012), Ice cream, dairy",
+        "value" : 0.61
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 12-508",
+        "value" : 711
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 12-508",
+        "value" : 8.2
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 12-508",
+        "value" : 0.2
+      },
+      "id" : "ice_cream",
+      "kind" : "solid",
+      "name" : "Ice cream",
+      "protein" : {
+        "source" : "CoFID 2021, 12-508",
+        "value" : 3.2
+      },
+      "serving" : {
+        "grams_per_unit" : 60,
+        "plural" : "scoops",
+        "step" : 0.5,
+        "unit" : "scoop"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 17-648",
+        "value" : 56
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 19120",
+        "value" : 0.7100591715976331
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 17-648",
+        "value" : 2171
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 17-648",
+        "value" : 31.1
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 17-648",
+        "value" : 2.3
+      },
+      "id" : "chocolate",
+      "kind" : "solid",
+      "name" : "Chocolate",
+      "protein" : {
+        "source" : "CoFID 2021, 17-648",
+        "value" : 7.3
+      },
+      "serving" : {
+        "grams_per_unit" : 6.25,
+        "plural" : "squares",
+        "step" : 1,
+        "unit" : "square"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 17-671",
+        "value" : 55.8
+      },
+      "density" : {
+        "source" : "FAO/INFOODS Density Database v2.0 (2012), Potato chips",
+        "value" : 0.09
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 17-671",
+        "value" : 2064
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 17-671",
+        "value" : 28.8
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 17-671",
+        "value" : 4.4
+      },
+      "id" : "crisps",
+      "kind" : "solid",
+      "name" : "Crisps",
+      "protein" : {
+        "source" : "CoFID 2021, 17-671",
+        "value" : 6.2
+      },
+      "serving" : {
+        "grams_per_unit" : 25,
+        "plural" : "bags",
+        "step" : 0.5,
+        "unit" : "bag"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 11-1143",
+        "value" : 37.9
+      },
+      "density" : {
+        "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Pancake",
+        "value" : 0.539
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 11-1143",
+        "value" : 988
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 11-1143",
+        "value" : 7.4
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 11-1143",
+        "value" : 1
+      },
+      "id" : "pancakes",
+      "kind" : "solid",
+      "name" : "Pancakes",
+      "protein" : {
+        "source" : "CoFID 2021, 11-1143",
+        "value" : 6.3
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 11-925",
+        "value" : 53.9
+      },
+      "density" : {
+        "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Tortilla",
+        "value" : 0.496
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 11-925",
+        "value" : 1206
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 11-925",
+        "value" : 5.7
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 11-925",
+        "value" : 3.6
+      },
+      "id" : "flatbread",
+      "kind" : "solid",
+      "name" : "Flatbread",
+      "protein" : {
+        "source" : "CoFID 2021, 11-925",
+        "value" : 7.8
+      },
+      "serving" : {
+        "grams_per_unit" : 57,
+        "plural" : "wraps",
+        "step" : 0.5,
+        "unit" : "wrap"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 11-820",
+        "value" : 69.7
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 18226",
+        "value" : 0.47722342733188716
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 11-820",
+        "value" : 1874
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 11-820",
+        "value" : 16.4
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 11-820",
+        "value" : 3.9
+      },
+      "id" : "crackers",
+      "kind" : "solid",
+      "name" : "Crackers",
+      "protein" : {
+        "source" : "CoFID 2021, 11-820",
+        "value" : 8.9
+      },
+      "serving" : {
+        "grams_per_unit" : 8,
+        "plural" : "crackers",
+        "step" : 1,
+        "unit" : "cracker"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-393",
+        "value" : 62.6
+      },
+      "density" : {
+        "source" : "USDA SR Legacy, 9298",
+        "value" : 0.6128486897717668
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-393",
+        "value" : 1090
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-393",
+        "value" : 1
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 14-393",
+        "value" : 2.7
+      },
+      "id" : "dried_fruit",
+      "kind" : "solid",
+      "name" : "Dried fruit",
+      "protein" : {
+        "source" : "CoFID 2021, 14-393",
+        "value" : 3
+      },
+      "serving" : {
+        "grams_per_unit" : 25,
+        "plural" : "tablespoons",
+        "step" : 1,
+        "unit" : "tablespoon"
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 17-377",
+        "value" : 0
+      },
+      "density" : {
+        "source" : "CoFID 2021",
+        "value" : 1
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 17-377",
+        "value" : 0
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 17-377",
+        "value" : 0
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 17-377",
+        "value" : 0
+      },
+      "id" : "water",
+      "kind" : "liquid",
+      "name" : "Water",
+      "protein" : {
+        "source" : "CoFID 2021, 17-377",
+        "value" : 0
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 17-833",
+        "value" : 0.3
+      },
+      "density" : {
+        "source" : "CoFID 2021",
+        "value" : 1
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 17-833",
+        "value" : 8
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 17-833",
+        "value" : 0
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 17-833",
+        "value" : 0
+      },
+      "id" : "coffee",
+      "kind" : "liquid",
+      "name" : "Coffee",
+      "protein" : {
+        "source" : "CoFID 2021, 17-833",
+        "value" : 0.2
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 17-165",
+        "value" : 0
+      },
+      "density" : {
+        "source" : "CoFID 2021",
+        "value" : 1
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 17-165",
+        "value" : 2
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 17-165",
+        "value" : 0
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 17-165",
+        "value" : 0
+      },
+      "id" : "tea",
+      "kind" : "liquid",
+      "name" : "Tea",
+      "protein" : {
+        "source" : "CoFID 2021, 17-165",
+        "value" : 0.1
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 12-313",
+        "value" : 4.7
+      },
+      "density" : {
+        "source" : "CoFID 2021, 12-313",
+        "value" : 1.03
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 12-313",
+        "value" : 195
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 12-313",
+        "value" : 1.7
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 12-313",
+        "value" : 0
+      },
+      "id" : "milk",
+      "kind" : "liquid",
+      "name" : "Milk",
+      "protein" : {
+        "source" : "CoFID 2021, 12-313",
+        "value" : 3.5
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 14-329",
+        "value" : 8.6
+      },
+      "density" : {
+        "source" : "CoFID 2021",
+        "value" : 1.04
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 14-329",
+        "value" : 153
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 14-329",
+        "value" : 0
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 14-329",
+        "value" : 0
+      },
+      "id" : "fruit_juice",
+      "kind" : "liquid",
+      "name" : "Fruit juice",
+      "protein" : {
+        "source" : "CoFID 2021, 14-329",
+        "value" : 0.9
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 17-711",
+        "value" : 6.6
+      },
+      "density" : {
+        "source" : "CoFID 2021",
+        "value" : 1.02
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 17-711",
+        "value" : 132
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 17-711",
+        "value" : 0.2
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 17-711",
+        "value" : 0.9
+      },
+      "id" : "soup",
+      "kind" : "liquid",
+      "name" : "Soup",
+      "protein" : {
+        "source" : "CoFID 2021, 17-711",
+        "value" : 1.1
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 17-506",
+        "value" : 2.2
+      },
+      "density" : {
+        "source" : "CoFID 2021",
+        "value" : 1.01
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 17-506",
+        "value" : 124
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 17-506",
+        "value" : 0
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 17-506",
+        "value" : 0
+      },
+      "id" : "beer",
+      "kind" : "liquid",
+      "name" : "Beer",
+      "protein" : {
+        "source" : "CoFID 2021, 17-506",
+        "value" : 0.3
+      }
+    },
+    {
+      "calibration" : {
+
+      },
+      "carbohydrate" : {
+        "source" : "CoFID 2021, 17-756",
+        "value" : 3
+      },
+      "density" : {
+        "source" : "CoFID 2021",
+        "value" : 0.99
+      },
+      "energy" : {
+        "source" : "CoFID 2021, 17-756",
+        "value" : 313
+      },
+      "fat" : {
+        "source" : "CoFID 2021, 17-756",
+        "value" : 0
+      },
+      "fibre" : {
+        "source" : "CoFID 2021, 17-756",
+        "value" : 0
+      },
+      "id" : "wine",
+      "kind" : "liquid",
+      "name" : "Wine",
+      "protein" : {
+        "source" : "CoFID 2021, 17-756",
+        "value" : 0.1
       }
     }
   ],
-  "licence": [
+  "licence" : [
     {
-      "note": "licence not recorded",
-      "sources": [],
-      "strictest": []
+      "sources" : [
+        {
+          "attribution" : "Australian Food Composition Database – Release 3. © Food Standards Australia New Zealand",
+          "kind" : "dataset",
+          "licence" : "CC BY 4.0",
+          "name" : "Australian Food Composition Database",
+          "version" : "Release 3"
+        },
+        {
+          "attribution" : "Food Fact Sheet: Portion sizes, British Dietetic Association, April 2021",
+          "kind" : "dataset",
+          "licence" : "© BDA April 2021",
+          "name" : "BDA Food Fact Sheet: Portion sizes",
+          "version" : "April 2021"
+        },
+        {
+          "attribution" : "McCance and Widdowson's The Composition of Foods Integrated Dataset 2021, Public Health England. Contains public sector information licensed under the Open Government Licence v3.0",
+          "kind" : "dataset",
+          "licence" : "OGL v3",
+          "name" : "CoFID",
+          "version" : "2021"
+        },
+        {
+          "attribution" : "Joachim Dehais, Marios Anthimopoulos, Sergey Shevchik and Stavroula Mougiakakou, Two-View 3D Reconstruction for Food Volume Estimation, IEEE Transactions on Multimedia 19(5), 2017",
+          "kind" : "dataset",
+          "licence" : "arXiv non-exclusive distribution licence 1.0",
+          "name" : "Dehais et al.",
+          "version" : "2017"
+        },
+        {
+          "attribution" : "FAO/INFOODS Density Database Version 2.0 (2012), prepared by U. Ruth Charrondiere, David Haytowitz and Barbara Stadlmayr, Food and Agriculture Organization of the United Nations, Rome",
+          "kind" : "dataset",
+          "licence" : "© FAO 2012, all rights reserved",
+          "name" : "FAO/INFOODS Density Database",
+          "version" : "v2.0 (2012)"
+        },
+        {
+          "attribution" : "Helen Crawley, Food Portion Sizes, Her Majesty's Stationery Office, London",
+          "kind" : "dataset",
+          "licence" : "not recorded",
+          "name" : "Food Portion Sizes",
+          "version" : "edition not recorded"
+        },
+        {
+          "attribution" : "Lyons J & Giltinan M (2013) The Irish Food Portion Sizes Database, First Edition. Irish Universities Nutrition Alliance, http://www.iuna.net",
+          "kind" : "dataset",
+          "licence" : "not recorded",
+          "name" : "Irish Food Portion Sizes Database",
+          "version" : "First edition, 2013"
+        },
+        {
+          "attribution" : "Densities weighed or estimated by the Medata project, 2026",
+          "kind" : "dataset",
+          "licence" : "not recorded",
+          "name" : "Medata research branch",
+          "version" : "2026-10"
+        },
+        {
+          "attribution" : "MetaFood3D. Yuhao Chen, Jiangpeng He, Chris Czarnecki, Gautham Vinod, Talha Ibn Mahmud, Siddeshwar Raghavan, Jinge Ma, Dayou Mao, Saeejith Nair, Pengcheng Xi, Alexander Wong, Edward Delp and Fengqing Zhu, \"MetaFood3D: Large 3D Food Object Dataset with Nutrition Values\", arXiv:2409.01966, 2024",
+          "kind" : "dataset",
+          "licence" : "CC BY-NC 4.0",
+          "name" : "MetaFood3D nutrition workbook",
+          "version" : "MetaFood3D_new, v2"
+        },
+        {
+          "attribution" : "U.S. Department of Agriculture, Agricultural Research Service, FoodData Central. fdc.nal.usda.gov",
+          "kind" : "dataset",
+          "licence" : "CC0 1.0",
+          "name" : "USDA FoodData Central",
+          "version" : "Foundation Foods 2026-10-29, SR Legacy 2018-04"
+        }
+      ],
+      "strictest" : [
+        "arXiv non-exclusive distribution licence 1.0",
+        "not recorded",
+        "© BDA April 2021",
+        "© FAO 2012, all rights reserved"
+      ]
     }
   ],
-  "sources": [
+  "sources" : [
     {
-      "dataset": "cofid",
-      "version": "2021"
+      "dataset" : "afcd",
+      "version" : "Release 3"
     },
     {
-      "dataset": "dehais-2017",
-      "version": "Table II"
+      "dataset" : "bda_portion_sizes",
+      "version" : "April 2021"
     },
     {
-      "dataset": "fao-infoods-density",
-      "version": "2.0"
+      "dataset" : "cofid",
+      "version" : "2021"
     },
     {
-      "dataset": "research-branch",
-      "version": "2026-10"
+      "dataset" : "dehais_2017",
+      "version" : "2017"
+    },
+    {
+      "dataset" : "fao_infoods_density",
+      "version" : "v2.0 (2012)"
+    },
+    {
+      "dataset" : "food_portion_sizes",
+      "version" : "edition not recorded"
+    },
+    {
+      "dataset" : "iuna_portion_sizes",
+      "version" : "First edition, 2013"
+    },
+    {
+      "dataset" : "metafood3d_nutrition",
+      "version" : "MetaFood3D_new, v2"
+    },
+    {
+      "dataset" : "research_branch",
+      "version" : "2026-10"
+    },
+    {
+      "dataset" : "usda_fdc",
+      "version" : "Foundation Foods 2026-10-29, SR Legacy 2018-04"
     }
   ]
 }

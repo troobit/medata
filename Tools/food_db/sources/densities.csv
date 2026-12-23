@@ -1,34 +1,102 @@
-food,density,grams,millilitres,dataset,record
-white_rice,0.73,,,fao_infoods_density,"Rice, white, boiled"
-brown_rice,0.76,,,research_branch,estimate of bulk density
-pasta,0.58,,,fao_infoods_density,
-white_bread,0.38,,,research_branch,weighed
-wholemeal_bread,0.4,,,research_branch,weighed
-boiled_potato,0.59,,,fao_infoods_density,"Potato, english, boiled"
-mashed_potato,0.9,,,research_branch,estimate of material density
-chips,0.5,,,dehais_2017,Table II
-chicken,0.9,,,research_branch,estimate of material density
-beef,0.93,,,research_branch,estimate of material density
-pork,0.89,,,research_branch,estimate of material density
-white_fish,0.87,,,research_branch,estimate of material density
-egg,1.03,,,research_branch,estimate of material density
-cheese,1.1,,,research_branch,estimate of material density
-salad_leaves,0.15,,,research_branch,weighed
-broccoli,0.55,,,research_branch,estimate of bulk density
-carrot,0.73,,,fao_infoods_density,
-peas,0.75,,,fao_infoods_density,
-baked_beans,1.05,,,research_branch,weighed
-lentils,0.85,,,fao_infoods_density,"Lentils, green, small, boiled"
-apple,0.55,,,research_branch,estimate of material density
-banana,0.87,,,research_branch,estimate of material density
-tomato,0.65,,,research_branch,estimate of material density
-mixed_vegetables,0.65,,,research_branch,weighed
-cereal,1.03,,,research_branch,estimate of material density
-water,1.0,,,cofid,
-coffee,1.0,,,cofid,
-tea,1.0,,,cofid,
-milk,1.03,,,cofid,12-313
-fruit_juice,1.04,,,cofid,
-soup,1.02,,,cofid,
-beer,1.01,,,cofid,
-wine,0.99,,,cofid,
+food,density,grams,millilitres,dataset,record,name
+white_rice,0.73,,,fao_infoods_density,"Rice, white, boiled",
+brown_rice,0.76,,,research_branch,estimate of bulk density,
+pasta,0.58,,,fao_infoods_density,,
+white_bread,0.38,,,research_branch,weighed,
+wholemeal_bread,0.4,,,research_branch,weighed,
+boiled_potato,0.59,,,fao_infoods_density,"Potato, english, boiled",
+mashed_potato,0.9,,,research_branch,estimate of material density,
+chips,0.5,,,dehais_2017,Table II,
+chicken,0.9,,,research_branch,estimate of material density,
+beef,0.93,,,research_branch,estimate of material density,
+pork,0.89,,,research_branch,estimate of material density,
+white_fish,0.87,,,research_branch,estimate of material density,
+egg,1.03,,,research_branch,estimate of material density,
+cheese,1.1,,,research_branch,estimate of material density,
+salad_leaves,0.15,,,research_branch,weighed,
+broccoli,0.55,,,research_branch,estimate of bulk density,
+carrot,0.73,,,fao_infoods_density,,
+peas,0.75,,,fao_infoods_density,,
+baked_beans,1.05,,,research_branch,weighed,
+lentils,0.85,,,fao_infoods_density,"Lentils, green, small, boiled",
+apple,0.55,,,research_branch,estimate of material density,
+banana,0.87,,,research_branch,estimate of material density,
+tomato,0.65,,,research_branch,estimate of material density,
+mixed_vegetables,0.65,,,research_branch,weighed,
+cereal,1.03,,,research_branch,estimate of material density,
+breaded_chicken,0.666,,,metafood3d_nutrition,Chicken_Nugget,middle of 11 weighed and scanned
+cordon_bleu,0.901,,,metafood3d_nutrition,Chicken_tender,middle of 5 weighed and scanned; the nearest food with a density
+breaded_fish,,28,32.78,usda_fdc,SR Legacy 15027,"Fish, fish sticks, frozen, prepared: 1 stick (4"" x 1"" x 1/2"")"
+salmon,,17,16.39,usda_fdc,SR Legacy 15077,"Fish, salmon, chinook, smoked: 1 cubic inch, boneless"
+prawns,0.77,,,fao_infoods_density,"Prawns, whole, boiled, without shell",
+sausages,1.043,,,metafood3d_nutrition,Sausages,middle of 5 weighed and scanned
+bacon,0.758,,,metafood3d_nutrition,Bacon,middle of 6 weighed and scanned
+ham,,17,16.39,usda_fdc,SR Legacy 43326,"Pork, cured, ham, low sodium, lean and fat, cooked: 1 cubic inch, boneless"
+salami,,10,7.857,usda_fdc,SR Legacy 7071,"Salami, dry or hard, pork: 1 slice (3-1/8"" dia x 1/16"" thick)"
+tofu,,126,118.3,usda_fdc,SR Legacy 16426,"Tofu, raw, firm, prepared with calcium sulfate: 0.5 cup"
+yoghurt,1.031,,,fao_infoods_density,"Yoghurt, plain, unsweetened",
+hummus,,246,236.6,usda_fdc,SR Legacy 16158,"Hummus, commercial: 1 cup"
+avocado,,146,236.6,usda_fdc,SR Legacy 9037,"Avocados, raw, all commercial varieties: 1 cup, sliced"
+strawberries,,144,236.6,usda_fdc,SR Legacy 9316,"Strawberries, raw: 1 cup, whole"
+blueberries,,148,236.6,usda_fdc,SR Legacy 9050,"Blueberries, raw: 1 cup"
+raspberries,,123,236.6,usda_fdc,SR Legacy 9302,"Raspberries, raw: 1 cup"
+grapes,,151,236.6,usda_fdc,SR Legacy 9132,"Grapes, red or green (European type, such as Thompson seedless), raw: 1 cup"
+orange,,180,236.6,usda_fdc,SR Legacy 9200,"Oranges, raw, all commercial varieties: 1 cup, sections"
+pear,,161,236.6,usda_fdc,SR Legacy 9252,"Pears, raw: 1 cup, cubes"
+kiwi,,180,236.6,usda_fdc,SR Legacy 9148,"Kiwifruit, green, raw: 1 cup, sliced"
+melon,,160,236.6,usda_fdc,SR Legacy 9181,"Melons, cantaloupe, raw: 1 cup, cubes"
+mango,,165,236.6,usda_fdc,SR Legacy 9176,"Mangos, raw: 1 cup pieces"
+pineapple,,165,236.6,usda_fdc,SR Legacy 9266,"Pineapple, raw, all varieties: 1 cup, chunks"
+peach,,154,236.6,usda_fdc,SR Legacy 9236,"Peaches, yellow, raw: 1 cup slices"
+plum,,165,236.6,usda_fdc,SR Legacy 9279,"Plums, raw: 1 cup, sliced"
+cherries,,138,236.6,usda_fdc,SR Legacy 9070,"Cherries, sweet, raw: 1 cup, with pits, yields"
+fruit_salad,,180,236.6,usda_fdc,SR Legacy 9200,"Oranges, raw, all commercial varieties: 1 cup, sections; the nearest food with a density"
+lemon,,212,236.6,usda_fdc,SR Legacy 9150,"Lemons, raw, without peel: 1 cup, sections"
+green_beans,0.53,,,fao_infoods_density,French green beans,
+cucumber,,52,118.3,usda_fdc,SR Legacy 11205,"Cucumber, with peel, raw: 0.5 cup slices"
+pepper,0.51,,,fao_infoods_density,"Sweet pepper, raw, cubes",
+onion,0.55,,,fao_infoods_density,"Onions, raw, cubed",
+mushrooms,,108,236.6,usda_fdc,SR Legacy 11263,"Mushrooms, white, stir-fried: 1 cup sliced"
+courgette,,180,236.6,usda_fdc,SR Legacy 11478,"Squash, summer, zucchini, includes skin, cooked, boiled, drained, without salt: 1 cup, sliced"
+aubergine,,99,236.6,usda_fdc,SR Legacy 11210,"Eggplant, cooked, boiled, drained, without salt: 1 cup (1"" cubes)"
+cauliflower,0.45,,,fao_infoods_density,"Cauliflower, boiled",
+cabbage,,75,118.3,usda_fdc,SR Legacy 11110,"Cabbage, cooked, boiled, drained, without salt: 0.5 cup, shredded"
+sweetcorn,,164,236.6,usda_fdc,SR Legacy 11172,"Corn, sweet, yellow, canned, whole kernel, drained solids: 1 cup"
+asparagus,,90,118.3,usda_fdc,SR Legacy 11012,"Asparagus, cooked, boiled, drained: 0.5 cup"
+beetroot,,85,118.3,usda_fdc,SR Legacy 11081,"Beets, cooked, boiled, drained: 0.5 cup slices"
+spinach,,180,236.6,usda_fdc,SR Legacy 11458,"Spinach, cooked, boiled, drained, without salt: 1 cup"
+sweet_potato,0.65,,,fao_infoods_density,"Sweet potato, boiled",
+pumpkin,,205,236.6,usda_fdc,SR Legacy 11486,"Squash, winter, butternut, cooked, baked, without salt: 1 cup, cubes"
+olives,,8.4,14.79,usda_fdc,SR Legacy 9193,"Olives, ripe, canned (small-extra large): 1 tbsp"
+nuts,,131,236.6,usda_fdc,SR Legacy 12135,"Nuts, mixed nuts, dry roasted, with peanuts, without salt added: 1 cup"
+chickpeas,,152,236.6,usda_fdc,SR Legacy 16359,"Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, drained, rinsed in tap water: 1 cup drained, rinsed"
+kidney_beans,,158,236.6,usda_fdc,SR Legacy 16335,"Beans, kidney, red, mature seeds, canned, drained solids, rinsed in tap water: 1 cup rinsed solids"
+couscous,,157,236.6,usda_fdc,SR Legacy 20029,"Couscous, cooked: 1 cup, cooked"
+quinoa,,185,236.6,usda_fdc,SR Legacy 20137,"Quinoa, cooked: 1 cup"
+risotto,,205,236.6,usda_fdc,SR Legacy 20453,"Rice, white, short-grain, cooked, unenriched: 1 cup; the nearest food with a density"
+noodles,0.59,,,fao_infoods_density,"Pasta/ noodles, boiled",
+lasagne,1.04,,,fao_infoods_density,Lasagna,
+pizza,0.621,,,metafood3d_nutrition,Pizza,middle of 5 weighed and scanned
+burger,0.521,,,metafood3d_nutrition,Burger,middle of 6 weighed and scanned
+sushi,0.880,,,metafood3d_nutrition,Sushi,middle of 8 weighed and scanned
+curry,0.86,,,fao_infoods_density,"Stew, vegetable + meat","Stew, vegetable + meat; the nearest food with a density"
+croissant,0.257,,,metafood3d_nutrition,Croissant,middle of 8 weighed and scanned
+biscuits,0.760,,,metafood3d_nutrition,Cookies,middle of 5 weighed and scanned
+cake,0.415,,,fao_infoods_density,Cake,
+fruit_pie,0.811,,,metafood3d_nutrition,Pie,middle of 6 weighed and scanned
+quiche,0.811,,,metafood3d_nutrition,Pie,middle of 6 weighed and scanned; the nearest food with a density
+ice_cream,0.61,,,fao_infoods_density,"Ice cream, dairy",
+chocolate,,168,236.6,usda_fdc,SR Legacy 19120,"Candies, milk chocolate: 1 cup chips"
+crisps,0.09,,,fao_infoods_density,Potato chips,
+pancakes,0.539,,,metafood3d_nutrition,Pancake,middle of 8 weighed and scanned
+flatbread,0.496,,,metafood3d_nutrition,Tortilla,middle of 3 weighed and scanned
+crackers,,11,23.05,usda_fdc,SR Legacy 18226,"Crackers, rye, wafers, plain: 1 cracker (4-1/2"" x 2-1/2"" x 1/8"")"
+dried_fruit,,145,236.6,usda_fdc,SR Legacy 9298,"Raisins, dark, seedless (Includes foods for USDA's Food Distribution Program): 1 cup (not packed)"
+water,1.0,,,cofid,,
+coffee,1.0,,,cofid,,
+tea,1.0,,,cofid,,
+milk,1.03,,,cofid,12-313,
+fruit_juice,1.04,,,cofid,,
+soup,1.02,,,cofid,,
+beer,1.01,,,cofid,,
+wine,0.99,,,cofid,,

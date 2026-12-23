@@ -179,7 +179,7 @@ struct EstimatorTests {
         #expect(estimate.foods[1].mass == 50 * pasta.density.value)
         #expect(estimate.foods[1].methods == [FoodMethod(method: .depth, volume: 50, factor: 1, status: nil, deviceVerified: nil)])
 
-        #expect(near(estimate.totals.carbohydrate, mass * 0.32 + 29 * 0.26))
+        #expect(near(estimate.totals.carbohydrate, mass * 0.311 + 29 * 0.329))
         #expect(near(estimate.totals.plateMass, mass + 29))
         #expect(estimate.totals == MealState(estimate: estimate, database: database).totals)
         #expect(near(estimate.total(by: .depth), try #require(estimate.totals.carbohydrate)))
