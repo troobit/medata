@@ -77,7 +77,7 @@ references:
   - Blocked-by: t8oa4jw (Tools environment, dataset descriptions and licence records), t8oa4jz (The `medata` package with `food-list` and `shape-volumes`)
   - Stream: 2
   - Requirements: [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [5.2](requirements.md#5.2), [15.10](requirements.md#15.10)
-  - [ ] 4.1. Write tests for the mappings and `segmenter/prepare.py` <!-- id:t8oa4k6 -->
+  - [x] 4.1. Write tests for the mappings and `segmenter/prepare.py` <!-- id:t8oa4k6 -->
     - Carried from `research:tools/segmenter/tests/`: `test_prepare_dataset.py`, `test_rasterise_myfoodrepo.py`, `test_class_mapping.py`, `test_class_mapping_foodrec2022.py`, changed to the one command and the description checks.
     - A source class absent from the map becomes `unknown food` (2.3); a mapping whose source-class checksum differs from the dataset's, or whose food-list version differs from `Tools/food_list.json`, is refused; a source with no description or another class list is refused (2.1, 2.2).
     - `images.jsonl` holds one line per image with split, file, source, SHA-256 and a 64-bit difference hash; `prepared.json` holds every member the design lists.
