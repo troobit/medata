@@ -8,6 +8,7 @@ import Navigation
 import Platform
 import Records
 import SwiftUI
+import Training
 import UserNotifications
 import WidgetKit
 import WidgetShared
@@ -115,6 +116,8 @@ struct MedataApp: App {
             // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
             export.sweep()
             self.export = export
+            // What a bundle write cut short left, and the bundles of deleted meals (training 11.4). Here, before one can be written.
+            BundleStore(storage: storage).cleanUp()
             // Made here, so the snapshot is published when a reading is stored with no scene (glucose 11.2).
             var container = SharedContainer.glucose ?? directory.appending(path: "glucose", directoryHint: .isDirectory)
             #if DEBUG

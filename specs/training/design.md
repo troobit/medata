@@ -14,7 +14,7 @@ Requirement numbers refer to [requirements.md](requirements.md). This design fit
 Packages/MedataKit/Sources/Training/     phone and Mac; no UIKit, no network
   Attempt/        AttemptRecorder, the collectors' entry point
   Notes/          Note, NoteStore
-  Bundles/        CaptureBundle (reader and writer), TensorFile, BundleStore
+  Bundles/        CaptureBundle (reader and writer), BundleStore
   Log/            EstimationLogEntry, EstimationLogStore
   Weighed/        WeighedRecord, WeighedStore
   Benchmark/      BenchmarkKey, BenchmarkFigures, benchmark(), CalibrationSplit, Verdict, SkipTally
@@ -211,7 +211,7 @@ public protocol CollectedKindStore: DeveloperCollector {
 }
 
 public struct NoteStore: CollectedKindStore   { public func save(_ note: Note, screenshot: Data?) throws }
-public actor  BundleStore: CollectedKindStore { func write(_ attempt: AttemptRecord) async -> BundleState }
+public actor  BundleStore: CollectedKindStore { public func write(_ attempt: AttemptRecord) throws }
 public struct EstimationLogStore: CollectedKindStore { /* insert, setBundle, observe list, fetch entry */ }
 public struct WeighedStore: CollectedKindStore {
     public func save(_ record: WeighedRecord, in db: Database) throws   // insert or replace (13.5)
@@ -232,7 +232,7 @@ The four stores are registered with `DeveloperMode` at launch, so the platform's
 1. Reads `DeveloperMode.isOn`; when off it ends ([platform 4.6](../platform/requirements.md#4.6)).
 2. Decides the bundle state: `off` when `Capture bundles` is off (9.2); `skipped` when `volumeAvailableCapacityForImportantUsage` is below 1,000,000,000 bytes (11.6); otherwise `pending`.
 3. Inserts the estimation-log row with that state, or updates it where `recordMeal` has already made it; where an event with the attempt's identity exists, `meal` is set in the same write.
-4. For `pending`, asks `BundleStore` to write the bundle, then sets the row to `written` or `failed`.
+4. For `pending`, asks `BundleStore` to write the bundle, which sets the row to `written` in the database write that puts the file in place. A throw sets it to `failed`.
 
 Every failure is caught, logged with `Log(category: "training")` and goes no further (9.6, product rule 14). A row still `pending` at launch is set to `failed`.
 
@@ -242,13 +242,13 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 | --- | --- |
 | Contents (11.2, 11.3) | One Apple Archive file (LZFSE), `developer/bundles/<attempt id>.medatabundle`, with the entries listed in [Data Models](#capture-bundle). It is built from the `AttemptRecord` alone. |
 | Self-contained (11.2) | The food database's bytes and the estimate order are entries, and each model's output is an entry, so replay needs no other file. |
-| Immutable, never seen partly written (11.4) | Written to `developer/tmp/`, hashed, then, in one database write, renamed into `bundles/` and given its `bundle` row with size and checksum; where the attempt's log row has gone because its meal was deleted meanwhile, the temporary file is dropped instead. At launch, `tmp/` is emptied and a bundle file with no row is removed, which also clears the bundle of a meal deleted while the app was not running to remove it. No code path opens an existing bundle for writing. A pull copies only bundles the manifest lists. |
+| Immutable, never seen partly written (11.4) | Written to `developer/tmp/`, hashed, then, in one database write, given its `bundle` row with size and checksum, its log row set to `written`, and moved into `bundles/` by a hard link, which fails where a file is already there; a commit that fails takes the file back; where the attempt's log row has gone because its meal was deleted meanwhile, the temporary file is dropped instead. At launch, `tmp/` is emptied and a bundle file with no row is removed, which also clears the bundle of a meal deleted while the app was not running to remove it. No code path opens an existing bundle for writing. A pull copies only bundles the manifest lists. |
 | After display, never fatal (11.5) | Started from `record`. `BundleStore` is an actor, so one bundle is written at a time; entries are streamed to the archive one by one from buffers the record already holds. A write still running when the app enters the background continues under a background task; on expiry the temporary file is abandoned and the state is `failed`. |
 | Nothing private (11.7) | `AttemptRecord` has no credential, glucose or insulin field, and photos arrive as estimation stores them, with the card blanked ([estimation 4.16](../estimation/requirements.md#4.16)). |
 
 **Estimation log (section 12).** `EstimationLogEntry(attempt:remote:bundle:)` is the one constructor, used by the phone and by replay, so replay reports the same quantities (8.1). The type has no `Data` member (12.4). Method names and per-method volumes are stored as the estimate gives them, keyed by string.
 
-**Recording a meal.** `MedataKit`'s record-meal operation takes an optional `WeighedRecord` from the review. Inside the one transaction it calls `WeighedStore.save` (13.4) and inserts or updates the attempt's `estimation_log` row with `meal` set, so the row exists and is tied to its meal whichever of this write and the recorder's task runs first. From meal detail the sheet saves through `WeighedStore.save` in its own write.
+**Recording a meal.** The review passes `MealExtras.writing(attempt:entry:weighed:)` to `MealRecorder.recordMeal` as its `extras`. Inside the one transaction it calls `WeighedStore.save` with the review's `WeighedRecord`, where there is one (13.4), then sets `meal` on the attempt's `estimation_log` row, or inserts `entry` where there is no row, so the row exists and is tied to its meal whichever of this write and the recorder's task runs first. `entry` is made when the attempt finishes and is nothing while developer mode is off; a row already there is tied to its meal in either case, so the cascade reaches it. A weighed record that cannot be saved fails the whole write, and the review keeps it. The log row is written in a savepoint: a failure there is logged and the meal is recorded (9.6). From meal detail the sheet saves through `WeighedStore.save` in its own write.
 
 **Benchmark (section 14).**
 
@@ -436,7 +436,7 @@ The four penalty widths and the offset's are starting values (Q43).
 | Key | `BenchmarkKey(path:method:)`, with the method always set. | 14.2 |
 | Scored meal | One per meal and method worked out for it: the estimate is `Estimate.total(by: method)`, the carbohydrate total that method's recorded volumes, factors, densities and compositions give with no correction and no remote answer; the truth is the weighed record's stored carbohydrate. The row for the meal's chosen method is marked. | 14.1 |
 | Completion | Of the log's attempts on the path with every model `bundled`, the share whose entry lists the method as worked out and able to be chosen. | 14.3 |
-| By tier | A second grouping, `(path, tier)`, over the chosen method's scored meals: count, mean absolute error, share within ± 10 g. | 14.10 |
+| By tier | A second grouping, `(path, tier)`, over the chosen method's scored meals: count, mean absolute error, share within ± 10 g. The tier is the one the phone gave its own estimate, worked out from the recorded order, total and confidence, because a remote answer applied to the meal replaces the recorded one ([estimation 6.4](../estimation/requirements.md#6.4)). | 14.10 |
 | Foods missed | `medata benchmark` joins each weighed record to its estimate. A weighed food is `unknown` when its row was `Unknown food`, reported under the name the user gave; `merged` when the replayed food finder reports its class merged into another; `not detected` otherwise. Each line has captures, weighed grams and carbohydrate, ordered by carbohydrate. | 8.12 |
 | Depth agreement | Over corpus captures with usable depth: count, median of the recorded scale factor, share within 10 % of 1. | 16.7 |
 | Statement | Every report, on the phone and from `medata`, ends with `Meals were weighed when the developer chose to, not on days fixed in advance.` | 1.6 |
@@ -545,13 +545,15 @@ Application Support/Medata/developer/
 | `manifest.json` | `format` (1), attempt identity, time, build stamp, each model's role, source and version, food-list version, food-database edition, capture path, the kind of result, and every other entry's name, size and SHA-256 |
 | `input.json` | The estimator's input as `Estimation` encodes it, naming its blobs |
 | `blobs/<name>` | Each binary input, bytes verbatim |
-| `outputs/<role>-<photo>.tensors` | One model run's tensors, in the tensor format below: the segmenter's scores for each photo, with the volume step's `reconstruction`, `completion` and `stereo` blobs as `outputs/volume/<name>`, bytes verbatim ([estimation design](../estimation/design.md#inside-the-volume-step)) |
-| `outputs.json` | Each model run's scalar values |
+| `outputs/<role>-<photo>.tensors` | In the tensor format below: the segmenter's scores for each photo (`segmenter-top`, `segmenter-oblique`; tensor `scores`, `float16`, classes × height × width) and the food finder's mask for each (`foods-top`, `foods-oblique`; tensor `classes`, `uint8`, height × width), with the volume step's `reconstruction`, `completion` and `stereo` blobs as `outputs/volume/<name>`, bytes verbatim ([estimation design](../estimation/design.md#inside-the-volume-step)) |
+| `outputs.json` | Each model run's scalar values, naming the entries of its tensors and blobs; absent, with every `outputs/` entry, where a model stage failed |
 | `food-database.json` | The food database the estimator used |
 | `estimate-order.json` | The estimate order the estimator used |
 | `result.json` | The attempt's result as the phone produced it |
 
-**Tensor file.** The bytes `MDT1`; a 32-bit little-endian header length; a JSON header listing each tensor's name, shape, scalar type (`float16`, `float32`, `uint8`) and byte range; then the tensors' bytes, little-endian, at the precision the model gave.
+The entries are in the manifest's order, and a reader refuses an archive with an entry missing, added, out of order, or of another size or checksum. In `input.json` and `outputs.json` each binary member is the name of its entry. A date is in seconds since 2001-01-01T00:00:00Z, as `Codable` writes it, so an input reads back exactly.
+
+**Tensor file.** `TensorFile` in `Estimation`, which the model host's client and the Mac's tool read with too. The bytes `MDT1`; a 32-bit little-endian header length; a JSON header listing each tensor's name, shape, scalar type (`float16`, `float32`, `uint8`) and byte range; then the tensors' bytes, little-endian, at the precision the model gave.
 
 **Estimation-log entry (12.2, 12.3).** One `Codable` value: time; attempt; recorded; result with the refusal's reason or the error's description; whether a remote model supplied the estimate; capture path; chosen method; build stamp; each model's source and version; food-list version; food-database edition; stage durations; per food its class, mass, carbohydrate and, under each method key, volume before and after calibration and the factor; the geometry and confidence values of [estimation 8.2](../estimation/requirements.md#8.2); bundle state; and, where remote estimation ran, model tag, outcome, latency and cost.
 

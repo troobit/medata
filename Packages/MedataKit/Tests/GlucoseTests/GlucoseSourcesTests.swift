@@ -439,7 +439,7 @@ final class GlucoseSourcesTests {
 
         // Apple Health's reading is stored while LibreLinkUp's request is still out.
         try await eventually { try self.database.readings().count == 1 }
-        #expect(graphRequests == 1)
+        try await eventually { self.graphRequests == 1 }
         transport.release(Recorded.graph)
         try await eventually { self.sleeper.sleeps.count == 1 }
         #expect(try database.readings().count == 4)
@@ -450,7 +450,7 @@ final class GlucoseSourcesTests {
         health.add(sample(5.8, at: base - 300))
         let opened = Task { await sources.sceneBecameActive() }
         try await eventually { try self.database.readings().count == 5 }
-        #expect(graphRequests == 2)
+        try await eventually { self.graphRequests == 2 }
 
         transport.release(Recorded.graph)
         await opened.value

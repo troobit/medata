@@ -19,8 +19,11 @@ class MealTestCase: XCTestCase {
 
     /// Launches and opens the capture surface, with the ratios stored.
     @MainActor
-    func launch(_ options: String = "1", refusing tables: String? = nil, resettingDefaults: Bool = true) throws -> XCUIApplication {
+    func launch(
+        _ options: String = "1", arguments: [String] = [], refusing tables: String? = nil, resettingDefaults: Bool = true
+    ) throws -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchArguments = arguments
         app.launchEnvironment["MEDATA_DIRECTORY"] = directory
         app.launchEnvironment["MEDATA_CAPTURE"] = options
         app.launchEnvironment["MEDATA_INSULIN_SETTINGS"] = Self.ratios

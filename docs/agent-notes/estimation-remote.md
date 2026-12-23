@@ -37,7 +37,7 @@ How `specs/estimation/tasks.md` tasks 25–28 (phase `Remote estimation and mode
 ## Model host
 
 - `HostModels.asked` sends the capture's one request before the estimate starts and gives a provider for that capture alone. `CaptureServices.hostEstimator` builds the estimator over it.
-- The wire format is in the estimation design, Model sources, `host` row. `TensorFile` reads and writes the `MDT1` format; training's `CaptureBundle` needs the same one. It is public because `Tools/medata`, another package, reads shape files with it (`training-medata-tool.md`).
+- The wire format is in the estimation design, Model sources, `host` row. `TensorFile` reads and writes the `MDT1` format. It is in `Estimation` and public, because training's `CaptureBundle`, which may not depend on `RemoteEstimation`, and `Tools/medata` ([the tool](training-medata-tool.md)) use it too.
 - `HostSegmenter` tells the oblique photo from the top-down one by comparing the letterboxed image, because `SegmenterModel.scores` is not told which it is given.
 - A name that is not `.local` is resolved, every address is checked, and the request goes to the IPv4 address that was checked, so a second lookup cannot lead elsewhere. A redirect is not followed. Loopback is not a local-network address, so a host on the Mac cannot be reached from the simulator by `127.0.0.1`.
 - `host.refused` carries `code=not_local`. `host.failed` carries a reason: `late`, `unreachable`, `status`, `invalid` or `absent`, the last two also per model with `model=`. A host that does not segment is not a failure, nor is a missing completion where the capture had no depth.

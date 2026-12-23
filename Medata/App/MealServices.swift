@@ -5,6 +5,7 @@ import GRDB
 import MedataKit
 import Platform
 import Records
+import Training
 
 /// What the meal review and meal detail work through. Made once, in `MedataApp.init`, and given
 /// to the pages through the environment.
@@ -17,6 +18,8 @@ import Records
     let foods: FoodDatabase
     let deletion: RecordDeletion
     let presets: Presets
+    /// What training adds to the write behind `Record` (training design, Recording a meal).
+    let training: MealExtras
     private let dose: DoseContextLoader
     private let now: @Sendable () -> Date
 
@@ -35,6 +38,7 @@ import Records
         let store = MealStore(storage: storage, log: log, artefacts: artefacts, foods: foods)
         self.store = store
         recorder = MealRecorder(storage: storage, meals: store, artefacts: artefacts)
+        training = MealExtras(storage: storage)
     }
 
     /// The suggested dose of a meal: for the present on the review, and for the meal's own time on meal detail.

@@ -166,7 +166,7 @@ struct CapturePage: View {
     /// The review reads the draft and nothing of the camera (9.9).
     @ViewBuilder private var review: some View {
         if case .review(let draft) = model.flow.state, let meals {
-            MealReviewPage(draft: draft, services: meals, send: model.send) { meal in
+            MealReviewPage(draft: draft, services: meals, logEntry: model.logEntry, send: model.send) { meal in
                 model.services.observers.mealRecorded(attempt: meal)
                 recorded(meal)
             }

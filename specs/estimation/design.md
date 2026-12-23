@@ -39,7 +39,7 @@ The AR session lives in the app target, in the Capture page's folder, because on
 | `Segmentation/` | `FoodList`, `SegmenterModel`, `CoreMLSegmenter`, `Letterbox`, `FoodFinder` (3.3 to 3.5), `OtherFoods` (3.8), `FoodMask`, `Outlines` |
 | `Volume/` | `VolumeMeasuring` and the value types at its seam, `StandardVolume`, the shape-model protocols and their Core ML wrappers, `DepthUse`, `RestingSurface`, `CardPose`, `StereoPoints`, `HeightGrid`, `EstimateOrder` |
 | `Foods/` | `FoodDatabase` |
-| `Pipeline/` | `Estimator`, `ModelProvider`, `Estimate`, `Refusal`, `Calibrated`, `Confidence`, `StandardConfidence`, `Signals`, `AttemptObserver` |
+| `Pipeline/` | `Estimator`, `ModelProvider`, `Estimate`, `Refusal`, `Calibrated`, `Confidence`, `StandardConfidence`, `Signals`, `AttemptObserver`, `TensorFile` |
 | `Meal/` | The schema, `MealStore`, `Correction`, `MealState`, `MealEditor`, `Shortlist` |
 | `Remote/` | `RemoteModelList`, `RemoteRequest`, `RemoteAnswer`, `RemoteRunner`, `RemoteApplication`, `RemoteEstimating` |
 
@@ -722,7 +722,7 @@ public struct MealStore: Sendable {
 
 `insert` and `append` also write the meal's row summary to its event, through `EventLog.insert` and `update`: the displayed total, or NULL, as `value`, and the plate mass, the current food names in row order, `corrected`, the model tag and the tier as `detail` keys, computed from `MealState`. The Records row, the Graph and dosing read the event; none of them folds corrections (8.7, 11.5).
 
-**Observers.** `AttemptObserver` has two calls, `attemptFinished(_ record: AttemptRecord)` after the result is on screen and `mealRecorded(attempt:)`. `AttemptRecord`, the one value training's recorder and replay take ([training design](../training/design.md)), holds the `CaptureInput`, the `ModelOutputs`, the `EstimateOutcome`, each stage's duration, the remote record, and `context`: the food database's bytes and edition, the estimate order used, the food-list version and the build stamp. Training's collectors conform; a throw from one is logged and dropped (product rule 14).
+**Observers.** `AttemptObserver` has two calls, `attemptFinished(_ record: AttemptRecord)` after the result is on screen and `mealRecorded(attempt:)`. `AttemptRecord`, the one value training's recorder and replay take ([training design](../training/design.md)), holds the `CaptureInput`, the `ModelOutputs`, the `EstimateOutcome`, `choosable` (the methods, and the blends of the order, that could have been chosen), each stage's duration, the remote record, and `context`: the food database's bytes and edition, the estimate order used, the food-list version and the build stamp. Training's collectors conform; a throw from one is logged and dropped (product rule 14).
 
 ### Remote estimation
 

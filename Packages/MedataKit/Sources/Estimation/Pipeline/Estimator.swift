@@ -58,6 +58,8 @@ public struct AttemptRecord: Sendable {
     /// Each stage that ran, in order, with how long it took.
     public var durations: [StageDuration]
     public var context: AttemptContext
+    /// The methods, and the blends of the order, that could have been chosen (4.17), for training 14.3.
+    public var choosable: [MethodName] = []
 }
 
 /// The build's data an estimate was made with.
@@ -114,11 +116,12 @@ public struct Estimator: Sendable {
         var timer = StageTimer(attempt: input.attempt, now: now, log: log, onStage: onStage)
         var outputs: ModelOutputs?
         var scale: Double?
+        var choosable: [MethodName] = []
         let outcome: EstimateOutcome
         do {
             let made = try await runModels(input, timer: &timer)
             outputs = made
-            outcome = estimate(input, made, timer: &timer, scaleAtSurface: &scale)
+            outcome = estimate(input, made, timer: &timer, scaleAtSurface: &scale, choosable: &choosable)
         } catch {
             outcome = .failed(kind: (error as? any EstimateError)?.kind)
         }
@@ -132,7 +135,8 @@ public struct Estimator: Sendable {
         case .failed(let kind): log.error("estimate.failed", .id(input.attempt), .code(kind ?? "none"))
         }
         return AttemptRecord(
-            input: input, modelOutputs: outputs, outcome: outcome, scaleAtSurface: scale, durations: timer.durations, context: context
+            input: input, modelOutputs: outputs, outcome: outcome, scaleAtSurface: scale, durations: timer.durations, context: context,
+            choosable: choosable
         )
     }
 
@@ -144,7 +148,8 @@ public struct Estimator: Sendable {
     public func estimate(_ input: CaptureInput, _ outputs: ModelOutputs) -> EstimateOutcome {
         var timer = StageTimer(attempt: input.attempt, now: now, log: log, onStage: nil)
         var scale: Double?
-        return estimate(input, outputs, timer: &timer, scaleAtSurface: &scale)
+        var choosable: [MethodName] = []
+        return estimate(input, outputs, timer: &timer, scaleAtSurface: &scale, choosable: &choosable)
     }
 
     // MARK: the stages that run a model
@@ -204,7 +209,7 @@ public struct Estimator: Sendable {
     // MARK: the pure stages
 
     private func estimate(
-        _ input: CaptureInput, _ outputs: ModelOutputs, timer: inout StageTimer, scaleAtSurface: inout Double?
+        _ input: CaptureInput, _ outputs: ModelOutputs, timer: inout StageTimer, scaleAtSurface: inout Double?, choosable: inout [MethodName]
     ) -> EstimateOutcome {
         let found = outputs.foods
         let capture = CaptureFacts(input)
@@ -217,6 +222,7 @@ public struct Estimator: Sendable {
         let result = volume.measure(Self.request(input, found), outputs.volume ?? VolumeModelOutput())
         timer.end(.volumeMeasure, since: start)
         scaleAtSurface = result.scaleAtSurface
+        choosable = result.order.choosable(among: result.methods)
         estimate.order = result.order
         estimate.surface = result.surface
         estimate.depthCoverage = result.depthCoverage

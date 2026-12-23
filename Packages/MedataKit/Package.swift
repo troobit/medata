@@ -19,6 +19,7 @@ let package = Package(
         .library(name: "Dosing", targets: ["Dosing"]),
         .library(name: "Estimation", targets: ["Estimation"]),
         .library(name: "RemoteEstimation", targets: ["RemoteEstimation"]),
+        .library(name: "Training", targets: ["Training"]),
         .library(name: "MedataKit", targets: ["MedataKit"]),
     ],
     dependencies: [
@@ -46,11 +47,13 @@ let package = Package(
             swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]
         ),
         .target(name: "RemoteEstimation", dependencies: ["Platform", "Estimation"]),
+        // No UIKit and no network: the Mac's `medata` tool links it (training design, Architecture).
+        .target(name: "Training", dependencies: ["Platform", "Records", "Estimation", .product(name: "GRDB", package: "GRDB.swift")]),
         .target(
             name: "MedataKit",
             dependencies: [
                 "Platform", "Records", "Tokens", "Navigation", "Launchers", "WidgetShared", "LibreLinkUp", "Glucose", "Dosing",
-                "Estimation", "RemoteEstimation",
+                "Estimation", "RemoteEstimation", "Training",
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
@@ -69,6 +72,10 @@ let package = Package(
             resources: [.copy("Fixtures")]
         ),
         .testTarget(name: "RemoteEstimationTests", dependencies: ["RemoteEstimation", "Estimation", "Platform"]),
+        .testTarget(
+            name: "TrainingTests",
+            dependencies: ["Training", "Estimation", "MedataKit", "Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")]
+        ),
         .testTarget(name: "MedataKitTests", dependencies: ["MedataKit"]),
     ],
     swiftLanguageModes: [.v6]

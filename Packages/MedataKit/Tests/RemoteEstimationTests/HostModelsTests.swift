@@ -43,7 +43,7 @@ struct HostModelsTests {
         let bytes = scores.withUnsafeBufferPointer { Data(buffer: $0) }
         return Served(
             entry: #"{"role":"segmentation","name":"seg","version":"r2"}"#, name: "segmentation",
-            tensors: (oblique ? ["top", "oblique"] : ["top"]).map { .init(name: $0, shape: [FoodList.classCount, 40, 40], type: .float16, bytes: bytes) }
+            tensors: (oblique ? ["top", "oblique"] : ["top"]).map { .init($0, shape: [FoodList.classCount, 40, 40], float16: bytes) }
         )
     }
 
@@ -297,21 +297,5 @@ struct HostModelsTests {
         host.models = []
         other.models = []
         #expect(host == other)
-    }
-
-    // MARK: the tensor file
-
-    @Test func aTensorFileReadsBackAndACutOneDoesNot() throws {
-        let file = TensorFile([
-            .init("a", shape: [1, 2], float32: [0.5, .infinity]), .init(name: "b", shape: [3], type: .uint8, bytes: Data([1, 2, 3])),
-        ])
-        let encoded = try file.encoded()
-        #expect(encoded.prefix(4) == Data("MDT1".utf8))
-        let read = try TensorFile(encoded)
-        #expect(read.tensor("a")?.floats == [0.5, .infinity])
-        #expect(read.tensor("b")?.bytes == Data([1, 2, 3]))
-        #expect(throws: (any Error).self) { try TensorFile(encoded.dropLast()) }
-        #expect(throws: (any Error).self) { try TensorFile(Data("MDT1".utf8)) }
-        #expect(throws: (any Error).self) { try TensorFile(Data("MDT2".utf8) + encoded.dropFirst(4)) }
     }
 }

@@ -1,0 +1,36 @@
+import Foundation
+import GRDB
+import Platform
+import Records
+
+/// The one reader and writer of `weighed_record`: at most one record for each meal (13.4, 13.5).
+public struct WeighedStore: Sendable {
+    private let storage: Storage
+
+    public init(storage: Storage) {
+        self.storage = storage
+    }
+
+    /// Stores the record on its meal, in place of the one it had. Throws where the meal is not stored.
+    public func save(_ record: WeighedRecord, in db: Database) throws {
+        try db.execute(
+            sql: """
+                INSERT INTO weighed_record (meal, entered_at, database_edition, complete, foods) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT (meal) DO UPDATE SET
+                    entered_at = excluded.entered_at, database_edition = excluded.database_edition, complete = excluded.complete, foods = excluded.foods
+                """,
+            arguments: [record.meal.uuidString, record.enteredAt.milliseconds, record.databaseEdition, record.isComplete, try json(record.foods)]
+        )
+    }
+
+    public func record(meal: UUID) throws -> WeighedRecord? {
+        try storage.database.read { db in
+            try Row.fetchOne(db, sql: "SELECT * FROM weighed_record WHERE meal = ?", arguments: [meal.uuidString]).map { row in
+                WeighedRecord(
+                    meal: meal, enteredAt: Date(milliseconds: row["entered_at"]), databaseEdition: row["database_edition"],
+                    foods: try JSONDecoder().decode([WeighedRecord.Food].self, from: Data((row["foods"] as String).utf8))
+                )
+            }
+        }
+    }
+}

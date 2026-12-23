@@ -27,18 +27,12 @@ final class ExportArchiveTests {
         ExportSetting(owner: "glucose", key: "glucose.hold", value: "20"),
     ]
 
-    /// A table for what developer mode collected, which no module has yet.
-    private static let collected: @Sendable (Database) throws -> Void = { db in
-        try db.execute(sql: "CREATE TABLE collected (text TEXT NOT NULL)")
-    }
-
     init() throws {
-        storage = try Storage(directory: directory, schema: Schema.all + [Self.collected])
+        storage = try Storage(directory: directory, schema: Schema.all)
         log = EventLog(storage: storage)
         artefacts = ArtefactStore(directory: directory)
         archive = ExportArchive(
             storage: storage, artefacts: artefacts, settings: { Self.settings },
-            tables: SchemaCatalogue.tables.merging(["collected": .developer]) { $1 },
             exportDirectory: directory.appending(path: "tmp/export", directoryHint: .isDirectory), stamp: "abc1234-20261219-101500"
         )
     }
@@ -95,8 +89,14 @@ final class ExportArchiveTests {
         let collected = "zq-collected-\(UUID().uuidString)"
         let event = try insert(.intake, mark: deleted)
         try insert(.intake, mark: "zq-kept")
+        let meal = try insert(.meal).id.uuidString
         try write { db in
-            try db.execute(sql: "INSERT INTO collected (text) VALUES (?)", arguments: [collected])
+            // A row in each of training's tables, joined as a recorded meal's are.
+            try db.execute(
+                sql: "INSERT INTO estimation_log VALUES (?, ?, 0, 'estimate', 40, 'oneView', 1, 'written', ?)", arguments: [meal, meal, collected]
+            )
+            try db.execute(sql: "INSERT INTO bundle VALUES (?, 1, ?, 0)", arguments: [meal, collected])
+            try db.execute(sql: "INSERT INTO weighed_record VALUES (?, 0, 'edition', 1, ?)", arguments: [meal, collected])
             try log.delete(.rows(events: [event.seq], readings: []), in: db)
         }
 

@@ -122,6 +122,17 @@ struct EstimateOrderTests {
         #expect(entry.name == blend)
     }
 
+    /// What training's completion rate counts (training 14.3): a blend by its methods, a method by its own mark.
+    @Test func theChoosableAreTheMethodsThatMayBeChosenThenTheBlendsWhoseMethodsWereWorkedOut() {
+        let order = PathOrder(entries: [
+            .blend(blend, weights: [.depth: 0.5, .fused: 0.5]), .method(.own), .blend(MethodName("own+card"), weights: [.own: 0.5, .card: 0.5]),
+            .remote("claude-sonnet-5-5", way: .whole),
+        ])
+        #expect(order.choosable(among: [volumes(.depth), volumes(.fused, mayBeChosen: false), volumes(.own)]) == [.depth, .own, blend])
+        #expect(order.choosable(among: [volumes(.own, mayBeChosen: false)]) == [])
+        #expect(order.choosable(among: []) == [])
+    }
+
     // MARK: Calibrated
 
     private func food(_ kind: FoodKind, factors: [String: Double]) -> Food {

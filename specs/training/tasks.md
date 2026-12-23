@@ -184,10 +184,10 @@ references:
 
 ## Developer mode on the phone
 
-- [ ] 9. Benchmark arithmetic, verdicts, skip tallies and the calibration split <!-- id:t8oa4kk -->
+- [x] 9. Benchmark arithmetic, verdicts, skip tallies and the calibration split <!-- id:t8oa4kk -->
   - Stream: 1
   - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [7.6](requirements.md#7.6), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5), [14.10](requirements.md#14.10)
-  - [ ] 9.1. Write tests for `benchmark()`, `Verdict`, `SkipTally` and `CalibrationSplit` <!-- id:t8oa4kl -->
+  - [x] 9.1. Write tests for `benchmark()`, `Verdict`, `SkipTally` and `CalibrationSplit` <!-- id:t8oa4kl -->
     - `Packages/MedataKit/Tests/TrainingTests/`, Swift Testing, run on macOS with `swift test`.
     - A table of hand-worked cases for every figure of 14.2: count, mean absolute error with ± 1.96 × (sample standard deviation ÷ √n), mean absolute percentage error with its own count, share within ± 10 g (10 g is within).
     - A meal with truth 0 g is out of the percentage and in every other figure (14.5); one meal gives a count and `nil` error figures (14.4).
@@ -198,7 +198,7 @@ references:
     - `CalibrationSplit.side`: fit when the first byte of SHA-256(`calibration-split-1:` + attempt identity) is even, score otherwise; the same identity always gives the same side; a partial record is on the fit side (7.6).
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [7.6](requirements.md#7.6), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5), [14.10](requirements.md#14.10)
-  - [ ] 9.2. Implement `Training/Benchmark/` <!-- id:t8oa4km -->
+  - [x] 9.2. Implement `Training/Benchmark/` <!-- id:t8oa4km -->
     - Create the `Training` target in `Packages/MedataKit`, depending on `Estimation`, with no UIKit and no network, and add it to `MedataKit`.
     - `BenchmarkKey(path:method:)`, `ScoredMeal`, `AttemptOutcome`, `BenchmarkFigures`, `benchmark(meals:attempts:)`, the tier grouping, `Verdict`, `SkipTally<Reason>` and `CalibrationSplit`.
     - Truth enters only as a `WeighedRecord`'s stored carbohydrate; no type has a member for a stated amount, a correction or a dataset label as truth (1.1). An error is `Double?`.
@@ -206,10 +206,10 @@ references:
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [7.6](requirements.md#7.6), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5), [14.10](requirements.md#14.10)
 
-- [ ] 10. Schema, estimation-log entries and weighed records <!-- id:t8oa4kn -->
+- [x] 10. Schema, estimation-log entries and weighed records <!-- id:t8oa4kn -->
   - Stream: 1
   - Requirements: [1.5](requirements.md#1.5), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [13.2](requirements.md#13.2), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
-  - [ ] 10.1. Write tests for the schema, `EstimationLogEntry`, `EstimationLogStore` and `WeighedStore` <!-- id:t8oa4ko -->
+  - [x] 10.1. Write tests for the schema, `EstimationLogEntry`, `EstimationLogStore` and `WeighedStore` <!-- id:t8oa4ko -->
     - The tables `estimation_log`, `weighed_record`, `bundle` and `training_meta` exist with the design's columns, the cascading foreign keys and the index on `estimation_log.meal`; all four are `developer` in `SchemaCatalogue`; `training_meta` holds one `database_id` made once.
     - `EstimationLogEntry(attempt:remote:bundle:)` from a fixture `AttemptRecord` with every field set: every member of 12.2 and 12.3 survives encode and decode, with method names and per-method volumes keyed by string; the type has no `Data` member (12.4).
     - `modelsBundled` is false when any model's source is `stub` or `host` (1.5).
@@ -218,7 +218,7 @@ references:
     - Deleting the meal's event removes its log row, weighed row and bundle row by cascade.
     - Stream: 1
     - Requirements: [1.5](requirements.md#1.5), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [13.2](requirements.md#13.2), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
-  - [ ] 10.2. Implement `Schema.swift`, `Log/` and `Weighed/` <!-- id:t8oa4kp -->
+  - [x] 10.2. Implement `Schema.swift`, `Log/` and `Weighed/` <!-- id:t8oa4kp -->
     - `Training/Schema.swift` registered in `MedataKit`'s schema list. Every identity is bound as `uuidString`.
     - `EstimationLogEntry`, `EstimationLogStore` (insert, set `meal`, set bundle state, observe the list, fetch an entry), `WeighedRecord`, `WeighedStore.save(_:in:)` and `record(meal:)`.
     - `recordMeal`'s `extras` is given a closure that calls `WeighedStore.save` and inserts or updates the attempt's log row with `meal` set, so the row exists whichever of this write and the recorder's task runs first.
@@ -226,11 +226,11 @@ references:
     - Stream: 1
     - Requirements: [1.5](requirements.md#1.5), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [13.2](requirements.md#13.2), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
 
-- [ ] 11. Capture bundle format and store <!-- id:t8oa4kq -->
+- [x] 11. Capture bundle format and store <!-- id:t8oa4kq -->
   - Design risk, read on the phone at the end: a bundle's model outputs may be too large to write without memory pressure. If so, tensors are streamed from the model's own buffers one at a time, held until the write ends.
   - Stream: 1
   - Requirements: [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.7](requirements.md#11.7)
-  - [ ] 11.1. Write tests for `TensorFile`, `CaptureBundle` and `BundleStore` <!-- id:t8oa4kr -->
+  - [x] 11.1. Write tests for `TensorFile`, `CaptureBundle` and `BundleStore` <!-- id:t8oa4kr -->
     - `TensorFile`: `MDT1`, the header length, the JSON header and little-endian bytes round-trip for `float16`, `float32` and `uint8`.
     - Write then read gives equal entries for every row of the design's capture-bundle table, including `food-database.json`, `estimate-order.json` and `outputs/volume/<name>`; blobs are byte-equal (11.2).
     - The manifest carries the attempt identity, each model's role, source and version, the food-list version, the edition and every entry's size and SHA-256 (11.2, 11.3).
@@ -240,7 +240,7 @@ references:
     - A bundle from a fixture record with every field set contains no credential, glucose or insulin key (11.7).
     - Stream: 1
     - Requirements: [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.7](requirements.md#11.7)
-  - [ ] 11.2. Implement `Bundles/` <!-- id:t8oa4ks -->
+  - [x] 11.2. Implement `Bundles/` <!-- id:t8oa4ks -->
     - `CaptureBundle` reader and writer over Apple Archive (LZFSE), built from the `AttemptRecord` alone, compiled for iOS and macOS; `TensorFile`; `BundleStore`, an actor writing one bundle at a time to `developer/tmp/`, hashing it, then renaming it to `developer/bundles/<attempt id>.medatabundle`.
     - Entries are streamed to the archive one by one from the buffers the record holds. No code path opens an existing bundle for writing.
     - The launch clean-up is called from `MedataApp.init`.

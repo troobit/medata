@@ -2,6 +2,7 @@ import Estimation
 import Foundation
 import Observation
 import Platform
+import Training
 import UIKit
 
 /// The capture page's state: the flow, what the live view reads, and the work the flow asks for
@@ -29,6 +30,8 @@ import UIKit
     private(set) var torchOn = false
     /// The source, once the page has appeared.
     private(set) var source: (any FrameSource)?
+    /// The estimation-log entry of the attempt last finished, made while developer mode is on, for `Record` (training 12.2).
+    private(set) var logEntry: EstimationLogEntry?
     /// Closes the capture surface. Set by the page.
     @ObservationIgnored var close: () -> Void = {}
 
@@ -375,6 +378,7 @@ import UIKit
 
     private func finished(_ record: AttemptRecord) {
         awaitingRemote = nil
+        logEntry = services.developerMode.isOn ? EstimationLogEntry(attempt: record, remote: RemoteSummary(record), bundle: .pending) : nil
         services.observers.attemptFinished(record)
     }
 

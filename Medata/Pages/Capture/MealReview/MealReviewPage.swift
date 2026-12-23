@@ -4,6 +4,7 @@ import Platform
 import Records
 import SwiftUI
 import Tokens
+import Training
 import UIKit
 
 /// The meal review (estimation section 9): what was found, with every correction a touch or two
@@ -13,6 +14,8 @@ struct MealReviewPage: View {
     /// The capture's meal, with a remote answer applied to it once the user asks for that.
     @State private var draft: MealDraft
     let services: MealServices
+    /// The attempt's estimation-log entry; nothing where it was made with developer mode off.
+    let logEntry: EstimationLogEntry?
     /// `recorded`, `retake` or `discard`, to the capture flow.
     let send: (CaptureFlow.Event) -> Void
     /// Given the meal's identifier once `Record` has written it.
@@ -27,9 +30,13 @@ struct MealReviewPage: View {
     @State private var namesQuickAdd = false
     @State private var quickAddName = ""
 
-    init(draft: MealDraft, services: MealServices, send: @escaping (CaptureFlow.Event) -> Void, recorded: @escaping (UUID) -> Void) {
+    init(
+        draft: MealDraft, services: MealServices, logEntry: EstimationLogEntry?, send: @escaping (CaptureFlow.Event) -> Void,
+        recorded: @escaping (UUID) -> Void
+    ) {
         _draft = State(initialValue: draft)
         self.services = services
+        self.logEntry = logEntry
         self.send = send
         self.recorded = recorded
         _editor = State(initialValue: MealEditor(estimate: draft.estimate, corrections: draft.corrections, database: services.foods))
@@ -97,7 +104,9 @@ struct MealReviewPage: View {
     private func record() async throws {
         var draft = draft
         draft.corrections = editor.corrections
-        let meal = try await services.recorder.recordMeal(draft)
+        let meal = try await services.recorder.recordMeal(draft, extras: services.training.writing(
+            attempt: draft.input.attempt, entry: developerMode.isOn ? logEntry : nil, weighed: nil
+        ))
         send(.recorded)
         recorded(meal)
     }

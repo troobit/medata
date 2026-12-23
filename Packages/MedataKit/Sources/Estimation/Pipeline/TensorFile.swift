@@ -59,18 +59,24 @@ public struct TensorFile: Sendable {
     }
 
     public func encoded() throws -> Data {
-        var body = Data()
+        try tensors.reduce(into: header()) { $0.append($1.bytes) }
+    }
+
+    /// Everything before the tensors' bytes, which follow it in order. With it a large tensor is
+    /// written from its own buffer, with no second copy.
+    public func header() throws -> Data {
+        var end = 0
         let entries = tensors.map { tensor in
-            let start = body.count
-            body.append(tensor.bytes)
-            return Entry(name: tensor.name, shape: tensor.shape, type: tensor.type, range: [start, body.count])
+            let start = end
+            end += tensor.bytes.count
+            return Entry(name: tensor.name, shape: tensor.shape, type: tensor.type, range: [start, end])
         }
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        let header = try encoder.encode(entries)
+        let list = try encoder.encode(entries)
         var file = Self.magic
-        withUnsafeBytes(of: UInt32(header.count).littleEndian) { file.append(contentsOf: $0) }
-        return file + header + body
+        withUnsafeBytes(of: UInt32(list.count).littleEndian) { file.append(contentsOf: $0) }
+        return file + list
     }
 
     public func tensor(_ name: String) -> Tensor? {
@@ -81,6 +87,11 @@ public struct TensorFile: Sendable {
 extension TensorFile.Tensor {
     public init(_ name: String, shape: [Int], float32 values: [Float]) {
         self.init(name: name, shape: shape, type: .float32, bytes: values.withUnsafeBufferPointer { Data(buffer: $0) })
+    }
+
+    /// `values` is the little-endian bytes, as `ClassScores` holds them.
+    public init(_ name: String, shape: [Int], float16 values: Data) {
+        self.init(name: name, shape: shape, type: .float16, bytes: values)
     }
 
     public init(_ name: String, shape: [Int], uint8 values: Data) {
@@ -97,7 +108,7 @@ extension TensorFile.Tensor {
     }
 
     /// The values as 16-bit floats; nothing for a tensor of bytes.
-    var halves: [Float16]? {
+    public var halves: [Float16]? {
         switch type {
         case .float32: Self.read(bytes, as: Float.self).map(Float16.init)
         case .float16: Self.read(bytes, as: Float16.self)
