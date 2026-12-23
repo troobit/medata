@@ -60,6 +60,7 @@ struct MealReviewPage: View {
                 .accessibilityIdentifier("MealRecord")
         } footer: {}
         .accessibilityIdentifier("MealReviewPage")
+        .noteScreen("Capture/MealReview", context: .init(attempt: draft.input.attempt, displayed: .init(state)))
         .navigationBarBackButtonHidden()
         .toolbar {
             ToolbarItem(placement: .primaryAction) { menu }

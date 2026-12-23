@@ -51,6 +51,7 @@ struct MealDetailPage: View {
             }
         }
         .accessibilityIdentifier("MealDetailPage")
+        .noteScreen("MealDetail", context: .init(attempt: meal, displayed: shown.map { .init($0.editor.state(with: editing?.change)) }))
         .toolbar {
             if let shown {
                 ToolbarItem(placement: .primaryAction) { menu(shown) }

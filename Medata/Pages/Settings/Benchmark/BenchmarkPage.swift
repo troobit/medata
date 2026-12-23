@@ -5,6 +5,7 @@ struct BenchmarkPage: View {
     var body: some View {
         Text("Benchmark")
             .accessibilityIdentifier("BenchmarkPage")
+            .noteScreen("Settings/Benchmark")
             .navigationTitle("Benchmark")
     }
 }

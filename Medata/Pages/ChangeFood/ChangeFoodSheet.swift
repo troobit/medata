@@ -79,6 +79,7 @@ struct ChangeFoodSheet: View {
                 }
             }
             .accessibilityIdentifier("ChangeFoodSheet")
+            .noteScreen("ChangeFood")
             .navigationTitle(row.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -119,6 +120,7 @@ struct AddFoodSheet: View {
                 EmptyView()
             }
             .accessibilityIdentifier("AddFoodSheet")
+            .noteScreen("ChangeFood")
             .navigationTitle("Add a food")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

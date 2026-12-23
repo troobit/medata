@@ -35,6 +35,7 @@ struct DeveloperPage: View {
             developerSettings
         }
         .accessibilityIdentifier("DeveloperPage")
+        .noteScreen("Settings/Developer")
         .navigationTitle("Developer")
         .onAppear(perform: readCollected)
     }

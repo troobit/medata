@@ -22,13 +22,15 @@ nonisolated struct CameraFrame: @unchecked Sendable {
 
     func image() -> CGImage? {
         switch pixels {
-        case .image(let image):
-            return image
-        case .buffer(let buffer):
-            var image: CGImage?
-            VTCreateCGImageFromCVPixelBuffer(buffer, options: nil, imageOut: &image)
-            return image
+        case .image(let image): image
+        case .buffer(let buffer): Self.image(of: buffer)
         }
+    }
+
+    static func image(of buffer: CVPixelBuffer) -> CGImage? {
+        var image: CGImage?
+        VTCreateCGImageFromCVPixelBuffer(buffer, options: nil, imageOut: &image)
+        return image
     }
 }
 

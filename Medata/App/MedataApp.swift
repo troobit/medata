@@ -204,6 +204,7 @@ struct MedataApp: App {
                         ),
                         deletion: deletion, export: export, capture: capture
                     )
+                        .modifier(NoteAffordance())
                         .environment(Self.router)
                         .environment(prefill)
                         .environment(developerMode)

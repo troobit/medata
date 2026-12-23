@@ -219,6 +219,8 @@ import UIKit
     }
 
     func shutterTapped() {
+        // The last attempt's, which a refusal made before the estimator runs is not about.
+        if !flow.busy { logEntry = nil }
         // The capture's first tap sets these for the whole of it.
         if flow.awaiting == .topDown, !flow.busy {
             remoteAtTap = services.remote.atTap()
@@ -313,13 +315,7 @@ import UIKit
 
     private static func frozen(_ frame: CapturedFrame) -> Frozen? {
         guard let image = UIImage(data: frame.photo)?.cgImage else { return nil }
-        let orientation: UIImage.Orientation = switch frame.displayOrientation {
-        case .up: .up
-        case .right: .right
-        case .down: .down
-        case .left: .left
-        }
-        return Frozen(id: frame.role, image: UIImage(cgImage: image, scale: 1, orientation: orientation))
+        return Frozen(id: frame.role, image: UIImage(cgImage: image, scale: 1, orientation: .init(frame.displayOrientation)))
     }
 
     private func perform(_ effect: CaptureFlow.Effect) {

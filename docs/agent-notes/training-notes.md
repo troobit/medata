@@ -1,14 +1,48 @@
 # Training: notes and what developer mode collects
 
-How `specs/training/tasks.md` task 13 is built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Training/Notes/`, `CollectedKind.swift` and the conformances at the end of `BundleStore`, `EstimationLogStore` and `WeighedStore`. App: `Medata/App/TrainingServices.swift`, `Medata/Pages/Settings/Developer/TrainingRows.swift`. Tests: `Tests/TrainingTests/NoteStoreTests.swift` and `CollectedKindTests.swift`, `MedataUITests/SettingsTests` and `EstimationLogTests`.
+How notes are taken and stored (`specs/training/tasks.md` tasks 13 and 15), and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Training/Notes/`, `CollectedKind.swift` and the conformances at the end of `BundleStore`, `EstimationLogStore` and `WeighedStore`. App: `Medata/Pages/Note/`, `Medata/Pages/Capture/CaptureNote.swift`, `Medata/App/TrainingServices.swift`, `Medata/Pages/Settings/Developer/TrainingRows.swift`. Tests: `Tests/TrainingTests/NoteStoreTests.swift` and `CollectedKindTests.swift`, `MedataTests/NoteTests`, `MedataUITests/NoteTests`, `SettingsTests` and `EstimationLogTests`.
 
 ## Notes
 
-- Nothing saves a note yet: the note sheet (task 15) calls `NoteStore.save(_:screenshot:)`. The caller gives no screenshot member; the store sets it from the image's bytes.
+- The caller of `NoteStore.save(_:screenshot:)` gives no screenshot member; the store sets it from the image's bytes.
 - `Note.Link` has two initialisers, one for an attempt and one for a refusal without one, so exactly one of `attempt` and `refusalReason` is set. The refusal's takes the flow's `Refusal`, so a failed photo fits too.
 - `createdAt` is ISO 8601 with whole seconds. `Note(json:)`, from `PullFile`, is the reader; a plain `JSONDecoder` fails on the date.
 - `save` writes with `.atomic`, which is a rename. A throw removes the screenshot, so the same note can be saved again.
 - `cleanUp` runs in `MedataApp.init`, on the main thread, before a save can put a screenshot in place without its JSON. It removes every file that is no note's, and each note whose attempt has neither an event nor a log row (Q63).
+
+## The affordance's window
+
+- `NoteAffordance`, a modifier on `RootTabs`, makes `NoteWindow` and shows its window while `DeveloperMode.isOn`. It has to come before the `.environment` lines in `MedataApp`, since it reads the router, developer mode and `TrainingServices`.
+- The window's root controller is plain UIKit. `hitTest` returns nothing for the window and that controller's view, so touches reach the app; a SwiftUI root would answer for its whole area.
+- `canBecomeKey` is true only while the sheet is presented. `raise` makes the window key then, and the close gives that back to the window beneath, whose field gets its number pad again. `scene.keyWindow` at the tap is therefore always the app's window.
+- While the sheet is open the window beneath has `accessibilityElementsHidden`: a presented sheet is modal to VoiceOver only in its own window. UI tests find nothing of the page beneath until the sheet has closed.
+- A UI test that uses the Developer mode switch launches without `-developerMode YES`: a launch argument stands over what the switch stores, so the mode stays on.
+- The sheet's close is its `onDisappear`, which comes for `Close`, a save and a swipe alike. The presentation delegate hears only of the swipe.
+
+## Which screen a note is of
+
+- `NoteScreens` keeps the pages that have appeared and not gone. A page under a sheet stays in it, and a page pushed over another takes its place, so the last is the one showing. A preference set in a sheet does not reach the view that presented it (Q66).
+- Every page needs its own `.noteScreen("<path>")`. One without it reports the page beneath.
+- The entry sheet's is on `EntryPage`, for every mode and for the editor Records presents. `PresetEditor` has its own.
+- `CaptureModel.noteContext` reads `logEntry` to know whether the estimator ran. The shutter tap clears it, so a photo that could not be made is not taken for the attempt before it.
+
+## The screenshot
+
+- `drawHierarchy` draws the app's window alone: no keyboard, no system alert, and not the affordance.
+- The camera's `RealityView` is not in that picture, and the page's ground is opaque black, so the camera's image cannot simply go beneath: the two are combined by the lighter of each pixel (`.lighten`). A dark glass capsule over a bright scene is lost to the scene; its text is not.
+- `cameraImage()` gives nothing once the page shows photos. A refusal or the estimating state before any photo has arrived shows the live camera blurred and dimmed; the note's picture has it sharp.
+- On the simulator the picture is an ordinary `Image` in the hierarchy, so `cameraImage()` is not used there.
+- `drawHierarchy` returns false where the picture lacks something. With a camera on screen that is expected; without one the note is saved with no screenshot and `note.screenshot_failed` is logged, category `training`.
+
+## Dictation
+
+- `Dictation` is the control's state over a `Transcriber`; `SpeechTranscription` is the system's. The simulator supports no locale, so there the control ends at `No supported speech language`; the tests use a fake.
+- `installAudioTap(onBus:…)` gives `AVReadOnlyAudioPCMBuffer`, which is `Sendable`. `AnalyzerInputConverter` takes an `AVAudioBuffer`, so each is copied into an `AVAudioPCMBuffer`; it makes the analyser's format itself.
+- `SpeechTranscriber`'s `.transcription` preset gives settled text only, a phrase at a time, so words appear a little after they are said and never change once in the field.
+- `stop` closes the microphone and nothing else. `transcribe` then finishes the analysis and returns once the last words are in the field, which is what `Save` waits for. Closing the sheet cancels the task, and the words not yet settled are dropped.
+- If the conversion of the audio fails, the analyser is finished at once: its results would otherwise never end.
+- `SFSpeechRecognizer.requestAuthorization` answers on a queue of its own, so its closure is `@Sendable`.
+- Denied access is read as the sheet opens, without asking. A failure of any other kind, as with a call in progress, logs `note.dictation_failed` and leaves the control as it was.
 
 ## The four stores
 

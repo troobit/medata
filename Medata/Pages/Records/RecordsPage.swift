@@ -35,6 +35,7 @@ struct RecordsPage: View {
     var body: some View {
         NavigationStack(path: $meals) {
             content
+                .noteScreen("Records")
                 .navigationTitle("Records")
                 .toolbar { toolbar }
                 .toolbar(model.isSelecting ? .hidden : .automatic, for: .tabBar)

@@ -46,6 +46,7 @@ struct DeleteByDatePage: View {
             }
         }
         .accessibilityIdentifier("DeleteByDatePage")
+        .noteScreen("Records/DeleteByDate")
         .onAppear { model.recount() }
         .navigationTitle("Delete by Date")
         .navigationBarTitleDisplayMode(.inline)
