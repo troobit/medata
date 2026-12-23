@@ -35,8 +35,8 @@ public struct InsulinDoseSaver: Sendable {
     }
 
     /// Stores the dose in one transaction: all of it, or on a throw none, and the occurrence is then
-    /// still outstanding (11.7). `opening` is what the sheet opened with, and `adjust` the occurrence
-    /// it was opened for.
+    /// as it was (11.7). `opening` is what the sheet opened with, and `adjust` the occurrence it was
+    /// opened for, which the dose logs where it is outstanding or the one Home shows.
     public func save(_ dose: NewInsulinDose, opening: Opening?, adjust: Occurrence?) async throws -> SaveOutcome {
         let outcome = try await schedules.storage.database.write { [schedules] db -> SaveOutcome in
             let (now, zone) = (schedules.now(), schedules.zone())
@@ -48,7 +48,7 @@ public struct InsulinDoseSaver: Sendable {
             }
 
             let doses = try schedules.all(in: db)
-            if let adjust, ScheduleClock.dose(outstanding: adjust, among: doses, now: now, zone: zone) != nil {
+            if let adjust, ScheduleClock.dose(loggable: adjust, among: doses, now: now, zone: zone) != nil {
                 try schedules.link(adjust, to: event.id, in: db)
                 return .logged(adjust)
             }

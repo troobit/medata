@@ -1,6 +1,6 @@
 # Dosing: what Home shows
 
-How `specs/dosing/tasks.md` tasks 17–18 (phase `Home, settings and export`) are built, and what is not obvious from the code. Package: `Lows.swift`, `HomeDosing.swift` and `EachMinute.swift` in `Packages/MedataKit/Sources/Dosing/`, `HomeDosingTarget.swift` in `MedataKit`; tests: `LowsTests`, `HomeDosingTests`, `DoseSourcesTests`. App: `Medata/Pages/Home/ScheduledDoseCard.swift` and `LowLine.swift`; tests: `MedataUITests/HomeDosingTests`.
+How `specs/dosing/tasks.md` tasks 17–18 (phase `Home, settings and export`) and 22 are built, and what is not obvious from the code. Package: `Lows.swift`, `HomeDosing.swift` and `EachMinute.swift` in `Packages/MedataKit/Sources/Dosing/`, `HomeDosingTarget.swift` in `MedataKit`; tests: `LowsTests`, `HomeDosingTests`, `DoseSourcesTests`. App: `Medata/Pages/Home/ScheduledDoseCard.swift` and `LowLine.swift`; tests: `MedataUITests/HomeDosingTests`.
 
 ## HomeDosing
 
@@ -8,7 +8,9 @@ How `specs/dosing/tasks.md` tasks 17–18 (phase `Home, settings and export`) ar
 - One `ValueObservation` reads the link table, the latest dose of each kind, 25 hours of readings, meals and intakes, and the `noeat` rows. The schedules are in `UserDefaults`, so a change to them (`ScheduledDoseStore.changes()`) starts the observation again, as each minute does.
 - `lowerBound` filters the readings in memory. A change of the target range needs no read, and glucose's settings cannot be read inside the database's fetch.
 - `HomeDosing(schedules:glucose:)` in `MedataKit` follows `glucose.settings.target.lower` with `Observations`. Dosing does not import Glucose.
-- `log` is `nonisolated`, so the write is off the main actor. The card goes when the observation reports the new link row, not when `log` returns.
+- `log` is `nonisolated`, so the write is off the main actor. The card goes when the observation reports the new link row, not when `log` returns. It goes in the same way for a dose saved on the insulin sheet or logged from a notification.
+- `dismiss(_ occurrence:)` writes no row, so the card goes through `changes()`.
+- `card` is replaced only at a change or a minute. `ScheduleClock.shown` changes with the clock only at whole minutes, so the card and what `log` accepts agree but for the moment before the minute's read.
 - `eachMinute` is shared with `SuggestedDoseModel`; both take their `sleep` as a parameter, which `TestClock` drives.
 
 ## Lows
@@ -19,15 +21,18 @@ How `specs/dosing/tasks.md` tasks 17–18 (phase `Home, settings and export`) ar
 
 ## The page
 
-- Home is a `ScrollView` that bounces only when it overflows: four cards and a line or two are taller than the screen.
+- Home is a `ScrollView` that bounces only when it overflows: a card and several lines can be taller than the screen.
 - The low's time goes to the preset list in `carried`, and `Enter amount` puts the time the list then shows back there (`RootTabs.setEntryTime`), since the amount form is a new page made from `carried`. A time the user changed on the list is so the amount form's too.
 - The card's `Log` is a `SaveButton`, so it gives the success haptic when the dose is written (Q52). Nothing sounds or taps when the card or the low line appears, and `noeat` is a plain button (15.5).
-- The card's third control sets the Settings tab's navigation path, which `RootTabs` keeps and gives `SettingsPage` as a binding, and selects the tab.
+- The card has `.id(card.occurrence)`. A `SaveButton` stays disabled after a write that returns, and without the identity the next occurrence's card would keep it.
+- `Log` and `Adjust` share a row. The card's padding makes half of it narrower than a grid column, so both are within a quick-entry button's size with no width set.
+- The card's gear sets the Settings tab's navigation path, which `RootTabs` keeps and gives `SettingsPage` as a binding, and selects the tab.
 - **The entry sheet's closure captures `carried` and `prefillsTaken` explicitly.** They are read nowhere else in `RootTabs.body`. Read only inside the closure, they do not make the body run again, and the sheet is presented with the closure of the pass before the prefill was taken: a preset list with no time.
 
 ## UI tests
 
-- `MEDATA_SEED=low` writes readings below 3.9 from 04:10 to 04:20 and a basal dose sixteen and a half hours before now; with `MEDATA_NOW=2026-08-25T06:00` and a dose at 05:30 in `MEDATA_SCHEDULES`, Home shows one card and one line.
+- `MEDATA_SEED=low` writes readings below 3.9 from 04:10 to 04:20 and a basal dose sixteen and a half hours before now; with `MEDATA_NOW=2026-08-25T06:00` and a dose at 05:30 in `MEDATA_SCHEDULES`, Home shows the card and one line.
+- The clock runs on from `MEDATA_NOW`, so a test that a dose at 08:01 has no card at 06:00 has a minute to look.
 - The glucose header counts its age from the real clock, not `MEDATA_NOW`, so its age is wrong in these tests.
 - The `home` seed holds an intake after its 3.2 `bgl`. Without one Home has a line for that low.
-- Identifiers: `ScheduledDose`, `ScheduledDoseLast`, `ScheduledDoseLog`, `ScheduledDoseAdjust`, `ScheduledDoseSettings`, `LowLine`, `LowNoeat`.
+- Identifiers: `ScheduledDose`, `ScheduledDoseLast`, `ScheduledDoseLog`, `ScheduledDoseAdjust`, `ScheduledDoseSettings`, `ScheduledDoseDismiss`, `LowLine`, `LowNoeat`.

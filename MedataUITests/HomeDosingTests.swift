@@ -1,8 +1,9 @@
 import XCTest
 
-/// What Home shows for dosing: the card of a scheduled dose that is due and the line for a low with
-/// no carbohydrate recorded (dosing 11.6, 11.8, 15.2–15.6). Each test has a data directory of its own.
-/// The clock starts at 06:00 on 25 August 2026, with 15 U basal due at 05:30. `MEDATA_SEED=low` writes
+/// What Home shows for dosing: the card of the scheduled dose that is due or next and the line for a low
+/// with no carbohydrate recorded (dosing 11.5, 11.6, 11.8, 11.12, 15.2–15.6). Each test has a data
+/// directory of its own. Unless a test says otherwise, the clock starts at 06:00 on 25 August 2026,
+/// with 15 U basal due at 05:30. `MEDATA_SEED=low` writes
 /// `cgm` readings below 3.9 from 04:10 to 04:20 and a basal dose of 20 U sixteen and a half hours before.
 final class HomeDosingTests: XCTestCase {
     private let directory = "/tmp/medata-ui-\(UUID().uuidString)"
@@ -26,11 +27,15 @@ final class HomeDosingTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["ScheduledDoseLast"].label, "last basal 16 h ago")
         let log = app.buttons["ScheduledDoseLog"]
         XCTAssertEqual(log.label, "Log 15 U basal")
-        // The glucose, the card, the line, then the grid.
-        let order = [app.buttons["HomeGlucose"], card, log, app.buttons["ScheduledDoseAdjust"], app.buttons["LowLine"], app.buttons["HomeEntry.intake"]]
+        // The glucose, the card's text, its row of `Log` and `Adjust`, the line, then the grid.
+        let adjust = app.buttons["ScheduledDoseAdjust"]
+        let order = [[app.buttons["HomeGlucose"]], [card], [log, adjust], [app.buttons["LowLine"]], [app.buttons["HomeEntry.intake"]]]
         for (above, below) in zip(order, order.dropFirst()) {
-            XCTAssertLessThanOrEqual(above.frame.maxY, below.frame.minY, "\(above.label) is above \(below.label)")
+            for (above, below) in above.flatMap({ above in below.map { (above, $0) } }) {
+                XCTAssertLessThanOrEqual(above.frame.maxY, below.frame.minY, "\(above.label) is above \(below.label)")
+            }
         }
+        XCTAssertLessThanOrEqual(log.frame.maxX, adjust.frame.minX)
         assertNothingWasRaised(in: app)
         attachScreenshot(of: app, named: "Home")
 
@@ -47,6 +52,55 @@ final class HomeDosingTests: XCTestCase {
         app.tabBars.buttons["Home"].tap()
         XCTAssertTrue(app.buttons["LowLine"].waitForExistence(timeout: 5))
         XCTAssertFalse(card.exists)
+    }
+
+    @MainActor
+    func testTheCardShowsFromTwoHoursBeforeItsDoseIsDue() {
+        var app = launch(schedules: [480])
+        let card = app.staticTexts["ScheduledDose"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertEqual(card.label, "15 U basal · 08:00")
+
+        app.terminate()
+        app = launch(at: "08:00", schedules: [480])
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertEqual(card.label, "15 U basal · 08:00")
+
+        app.terminate()
+        app = launch(schedules: [481])
+        // The card is worked out with the line, so once that shows the card would too.
+        XCTAssertTrue(app.buttons["LowLine"].waitForExistence(timeout: 5))
+        XCTAssertFalse(card.exists)
+    }
+
+    @MainActor
+    func testOnlyTheLatestDueShowsAndDismissingItWritesNothing() throws {
+        let app = launch(schedules: [300, 330])
+        let cards = app.staticTexts.matching(identifier: "ScheduledDose")
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(cards.allElementsBoundByIndex.map(\.label), ["15 U basal · 05:30"])
+
+        let dismiss = app.buttons["ScheduledDoseDismiss"]
+        XCTAssertEqual(dismiss.label, "Dismiss")
+        dismiss.tap()
+        XCTAssertTrue(cards.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(cards.firstMatch.waitForExistence(timeout: 2), "nor does the one due at 05:00")
+        let database = try AppDatabase(directory: directory)
+        XCTAssertEqual(try database.rows(in: "event"), 1)
+        XCTAssertEqual(try database.rows(in: "insulin_schedule_link"), 0)
+        assertNothingWasRaised(in: app)
+    }
+
+    @MainActor
+    func testNoControlOfTheCardIsLargerThanAQuickEntryButton() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["ScheduledDoseLog"].waitForExistence(timeout: 5))
+        let entry = app.buttons["HomeEntry.intake"].frame
+        for control in ["Log", "Adjust", "Dismiss", "Settings"] {
+            let frame = app.buttons["ScheduledDose\(control)"].frame
+            XCTAssertLessThanOrEqual(frame.width, entry.width, control)
+            XCTAssertLessThanOrEqual(frame.height, entry.height, control)
+        }
     }
 
     @MainActor
@@ -75,7 +129,7 @@ final class HomeDosingTests: XCTestCase {
     }
 
     @MainActor
-    func testTheThirdControlShowsInsulinSettings() {
+    func testTheSettingsControlShowsInsulinSettings() {
         let app = launch()
         XCTAssertTrue(app.buttons["ScheduledDoseSettings"].waitForExistence(timeout: 5))
         app.buttons["ScheduledDoseSettings"].tap()
@@ -152,15 +206,22 @@ final class HomeDosingTests: XCTestCase {
 
     // MARK: Helpers
 
+    /// `time` is when the clock starts, and `schedules` the minutes of the day at which 15 U basal is
+    /// due, each switched on at the start of that day.
     @MainActor
-    private func launch() -> XCUIApplication {
+    private func launch(at time: String = "06:00", schedules: [Int] = [330]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["MEDATA_DIRECTORY"] = directory
         app.launchEnvironment["MEDATA_RESET_DEFAULTS"] = "1"
-        app.launchEnvironment["MEDATA_NOW"] = "2026-08-25T06:00"
+        app.launchEnvironment["MEDATA_NOW"] = "2026-08-25T\(time)"
         app.launchEnvironment["MEDATA_SEED"] = "low"
         app.launchEnvironment["MEDATA_NOTIFICATIONS"] = "denied"
-        app.launchEnvironment["MEDATA_SCHEDULES"] = #"[{"id":"\#(UUID().uuidString)","minuteOfDay":330,"units":15,"kind":"basal","isOn":true}]"#
+        // Without the date, the day before's would be outstanding.
+        let midnight = Calendar.current.date(from: DateComponents(year: 2026, month: 8, day: 25)) ?? .distantPast
+        let doses = schedules.map {
+            #"{"id":"\#(UUID().uuidString)","minuteOfDay":\#($0),"units":15,"kind":"basal","isOn":true,"effectiveFrom":\#(Int(midnight.timeIntervalSince1970) * 1000)}"#
+        }
+        app.launchEnvironment["MEDATA_SCHEDULES"] = "[\(doses.joined(separator: ","))]"
         app.launch()
         XCTAssertTrue(app.descendants(matching: .any)["HomePage"].waitForExistence(timeout: 10))
         return app

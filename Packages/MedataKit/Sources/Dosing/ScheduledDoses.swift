@@ -15,7 +15,7 @@ public struct ScheduledDose: Identifiable, Equatable, Codable, Sendable {
     public var isOn: Bool
     /// When it was last switched on or given a new time: it is first due after this (11.3).
     var effectiveFrom: Date?
-    /// The due instant of the latest occurrence logged. Nothing lowers it (11.4, 11.11).
+    /// The due instant of the latest occurrence logged or dismissed. Nothing lowers it (11.4, 11.11, 11.12).
     var loggedThrough: Date?
 
     public init(id: UUID = UUID(), minuteOfDay: Int, units: Int, kind: InsulinKind, isOn: Bool) {
@@ -26,7 +26,7 @@ public struct ScheduledDose: Identifiable, Equatable, Codable, Sendable {
         self.isOn = isOn
     }
 
-    /// Whether the occurrence due at `due` was logged, at its time or before it (11.9, 11.10).
+    /// Whether the occurrence due at `due` was logged or dismissed, at its time or before it (11.9, 11.10, 11.12).
     func isLogged(_ due: Date) -> Bool {
         loggedThrough.map { due <= $0 } ?? false
     }
@@ -60,16 +60,37 @@ public enum ScheduleClock {
     }
 
     /// The dose's latest occurrence, where the dose is on and that occurrence came due after it was
-    /// switched on or given its time, and is not logged (11.4).
+    /// switched on or given its time, and is not logged or dismissed (11.4).
     public static func outstanding(_ dose: ScheduledDose, now: Date, zone: TimeZone) -> Occurrence? {
         let due = latestDue(atOrBefore: now, minuteOfDay: dose.minuteOfDay, zone: zone)
         guard dose.isOn, due > dose.effectiveFrom ?? .distantPast, !dose.isLogged(due) else { return nil }
         return Occurrence(schedule: dose.id, due: due)
     }
 
-    /// The dose of `doses` whose outstanding occurrence is this one; nil where it is not outstanding.
-    static func dose(outstanding occurrence: Occurrence, among doses: [ScheduledDose], now: Date, zone: TimeZone) -> ScheduledDose? {
-        doses.first { $0.id == occurrence.schedule && outstanding($0, now: now, zone: zone) == occurrence }
+    /// The one occurrence Home shows (11.8): the latest to come due, while it is outstanding, or else
+    /// the next to come, from two hours before it is due. Once a later occurrence has come due an
+    /// earlier one is not shown, though it may still be outstanding. Of two due at one instant, the
+    /// lower identity.
+    public static func shown(_ doses: [ScheduledDose], now: Date, zone: TimeZone) -> Occurrence? {
+        func first(_ occurrences: [Occurrence]) -> Occurrence? {
+            occurrences.min { ($0.due, $0.schedule.uuidString) < ($1.due, $1.schedule.uuidString) }
+        }
+        let on = doses.filter(\.isOn)
+        let latest = on.compactMap { dose in
+            let due = latestDue(atOrBefore: now, minuteOfDay: dose.minuteOfDay, zone: zone)
+            return due > dose.effectiveFrom ?? .distantPast ? due : nil
+        }.max()
+        if let last = first(on.compactMap { outstanding($0, now: now, zone: zone) }.filter { $0.due == latest }) { return last }
+        return first(on.compactMap { dose in
+            let due = nextDue(after: now, minuteOfDay: dose.minuteOfDay, zone: zone)
+            return due > now + 2 * 3600 || dose.isLogged(due) ? nil : Occurrence(schedule: dose.id, due: due)
+        })
+    }
+
+    /// The dose of `doses` this occurrence is of, where it is outstanding or the one shown; otherwise nil.
+    static func dose(loggable occurrence: Occurrence, among doses: [ScheduledDose], now: Date, zone: TimeZone) -> ScheduledDose? {
+        let shown = shown(doses, now: now, zone: zone)
+        return doses.first { $0.id == occurrence.schedule && (occurrence == shown || occurrence == outstanding($0, now: now, zone: zone)) }
     }
 
     /// The local day an occurrence is due on, as `20270115`.
@@ -145,7 +166,7 @@ public struct ScheduleQuestion: Equatable, Sendable {
     public let text: String
 }
 
-/// The scheduled doses, one JSON array in `UserDefaults`, and the logging of one that is due. No
+/// The scheduled doses, one JSON array in `UserDefaults`, and the logging and dismissal of an occurrence. No
 /// occurrence is stored: `ScheduleClock` works it out.
 public struct ScheduledDoseStore: Sendable {
     static let key = "dosing.schedules"
@@ -246,14 +267,15 @@ public struct ScheduledDoseStore: Sendable {
         change { $0.removeAll { $0.id == id } }
     }
 
-    // MARK: Logging
+    // MARK: Logging and dismissing
 
     /// Writes one insulin dose with the schedule's units and kind as they stand, timed at `time`, the
     /// instant `Log` was chosen, and its link to the occurrence (11.5). Returns false, having
-    /// written nothing, where the occurrence is not outstanding. A throw leaves it outstanding (11.7).
+    /// written nothing, where the occurrence is neither outstanding nor the one Home shows. A throw
+    /// leaves it as it was (11.7).
     public func log(_ occurrence: Occurrence, at time: Date) throws -> Bool {
         let logged = try storage.database.write { db in
-            guard let dose = ScheduleClock.dose(outstanding: occurrence, among: try all(in: db), now: time, zone: zone()) else { return false }
+            guard let dose = ScheduleClock.dose(loggable: occurrence, among: try all(in: db), now: time, zone: zone()) else { return false }
             let product = settings.read().product(for: dose.kind)
             let draft = try HandEntry.insulin(units: dose.units, kind: dose.kind, product: product, time: time, now: time)
             try eventLog.insert(draft, in: db)
@@ -262,6 +284,11 @@ public struct ScheduledDoseStore: Sendable {
         }
         if logged { setLogged(occurrence) }
         return logged
+    }
+
+    /// Ends the occurrence Home shows, with no record of it (11.12).
+    public func dismiss(_ occurrence: Occurrence) {
+        end(occurrence)
     }
 
     /// `Yes` to the question: logs the occurrence with the dose it was asked about. Writes nothing
@@ -291,10 +318,7 @@ public struct ScheduledDoseStore: Sendable {
     /// Marks the schedule once the link has committed, so the occurrence stays ended when the dose
     /// is deleted (11.11).
     func setLogged(_ occurrence: Occurrence) {
-        change { doses in
-            guard let index = doses.firstIndex(where: { $0.id == occurrence.schedule }) else { return }
-            doses[index].setLogged(occurrence.due)
-        }
+        end(occurrence)
         diagnostics.info(DosingLog.occurrenceLogged(occurrence.schedule))
     }
 
@@ -310,6 +334,13 @@ public struct ScheduledDoseStore: Sendable {
 
     private static func check(_ dose: ScheduledDose) throws {
         guard MinuteOfDay.range ~= dose.minuteOfDay, HandEntry.units ~= dose.units else { throw EntryError.outOfRange }
+    }
+
+    private func end(_ occurrence: Occurrence) {
+        change { doses in
+            guard let index = doses.firstIndex(where: { $0.id == occurrence.schedule }) else { return }
+            doses[index].setLogged(occurrence.due)
+        }
     }
 
     private func change(_ edit: (inout [ScheduledDose]) -> Void) {
@@ -342,7 +373,7 @@ public struct ScheduledDoseStore: Sendable {
 }
 
 extension ScheduledDose {
-    /// Counts every occurrence up to the one due at `due` as logged. Never takes a log back.
+    /// Counts every occurrence up to the one due at `due` as logged or dismissed. Never takes a log back.
     fileprivate mutating func setLogged(_ due: Date) {
         loggedThrough = max(loggedThrough ?? due, due)
     }

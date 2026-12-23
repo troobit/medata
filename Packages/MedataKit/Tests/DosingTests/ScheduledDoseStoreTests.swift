@@ -5,7 +5,8 @@ import Synchronization
 import Testing
 @testable import Dosing
 
-/// Scheduled doses: how they are kept, and how one is logged (dosing 11.1–11.5, 11.7, 11.11, 13.2, 13.3).
+/// Scheduled doses: how they are kept, and how one is logged or dismissed (dosing 11.1–11.5, 11.7, 11.8,
+/// 11.11, 11.12, 12.1, 13.2, 13.3).
 /// Everything here is in UTC, from 08:00 on 2027-01-15, unless a test moves the clock.
 final class ScheduledDoseStoreTests {
     private let suite = "ScheduledDoseStoreTests-\(UUID())"
@@ -43,6 +44,11 @@ final class ScheduledDoseStoreTests {
     private func outstanding(_ id: UUID) throws -> Occurrence? {
         let doses = try database.read(store.all(in:))
         return doses.first { $0.id == id }.flatMap { ScheduleClock.outstanding($0, now: clock.now, zone: clock.zone) }
+    }
+
+    /// The occurrence Home shows.
+    private func shown() throws -> Occurrence? {
+        ScheduleClock.shown(try database.read(store.all(in:)), now: clock.now, zone: clock.zone)
     }
 
     private func stored(_ id: UUID) throws -> ScheduledDose {
@@ -318,6 +324,86 @@ final class ScheduledDoseStoreTests {
         #expect(try store.log(evening, at: clock.now))
     }
 
+    // MARK: The occurrence shown before it is due (11.5, 11.7, 11.8)
+
+    @Test func theComingOccurrenceIsLoggedFromTwoHoursBefore() throws {
+        let evening = try addEvening()
+        clock.now = at(17, 29).instant
+        #expect(try store.log(evening, at: clock.now) == false)
+        #expect(try doses().isEmpty)
+        #expect(try links().isEmpty)
+
+        try settings.set(\.basalProduct, to: "Tresiba")
+        clock.now = at(17, 30).instant
+        #expect(try shown() == evening)
+        #expect(try store.log(evening, at: clock.now))
+
+        let event = try #require(try doses().first)
+        #expect(try doses().count == 1)
+        #expect(event.time == clock.now)
+        #expect(event.value == 15)
+        #expect(event.kind == "basal")
+        #expect(event.product == "Tresiba")
+        #expect(try links() == [Link(event: event.id, schedule: evening.schedule, due: evening.due)])
+        #expect(try shown() == nil)
+
+        clock.now = evening.due
+        #expect(try outstanding(evening.schedule) == nil)
+        #expect(try store.log(evening, at: clock.now) == false)
+        #expect(try doses().count == 1)
+    }
+
+    @Test func aFailedWriteLeavesTheComingOccurrenceToCome() throws {
+        let evening = try addEvening()
+        clock.now = at(17, 30).instant
+        try database.write { db in
+            try db.execute(sql: """
+                CREATE TRIGGER refuse BEFORE INSERT ON insulin_schedule_link BEGIN SELECT RAISE(ABORT, 'refused'); END
+                """)
+        }
+
+        #expect(throws: DatabaseError.self) { try self.store.log(evening, at: self.clock.now) }
+
+        #expect(try doses().isEmpty)
+        #expect(try links().isEmpty)
+        #expect(try shown() == evening)
+    }
+
+    // MARK: Dismissing (11.12)
+
+    /// Before it is due and after.
+    @Test(arguments: [at(17, 30).instant, at(20).instant])
+    func dismissingEndsTheOccurrenceAndWritesNoRecord(now: Date) throws {
+        let evening = try addEvening()
+        clock.now = now
+        #expect(try shown() == evening)
+        let (written, announced) = (try database.write { $0.totalChangesCount }, changes.value)
+
+        store.dismiss(evening)
+
+        #expect(try database.write { $0.totalChangesCount } == written)
+        #expect(changes.value == announced + 1)
+        #expect(try stored(evening.schedule).loggedThrough == evening.due)
+        #expect(try shown() == nil)
+        let days = ReminderPlan.make(schedules: store.all(), interval: 30, repeats: 4, now: clock.now, zone: .gmt).map(\.dueDay)
+        #expect(days.first == "20270116")
+        #expect(!days.contains("20270115"), "no reminder for it (12.1)")
+        for later in [evening.due, evening.due + 60, evening.due + 86_399] {
+            clock.now = later
+            #expect(try outstanding(evening.schedule) == nil)
+        }
+        clock.now = evening.due + 86_400
+        #expect(try outstanding(evening.schedule)?.due == clock.now, "the next day's is due as usual")
+    }
+
+    @Test func dismissingAnEarlierOccurrenceDoesNotTakeALaterLogBack() throws {
+        let evening = try addEvening()
+        clock.now = at(17, 30).instant
+        #expect(try store.log(evening, at: clock.now))
+        store.dismiss(Occurrence(schedule: evening.schedule, due: evening.due - 86_400))
+        #expect(try stored(evening.schedule).loggedThrough == evening.due)
+    }
+
     /// The app can stop after the dose is committed and before the schedule is written.
     @Test func aLinkAloneCountsAsLogged() throws {
         let evening = try addEvening()
@@ -403,7 +489,7 @@ final class ScheduledDoseStoreTests {
 
     /// Random sequences of switch, retime, log, delete a dose and pass time. An occurrence that was
     /// outstanding and stopped, logged or not, is never outstanding again, and `log` on anything
-    /// but the one outstanding writes nothing.
+    /// but the one outstanding or the one shown writes nothing.
     @Test(arguments: [41, 42, 43, 44] as [UInt64])
     func anOccurrenceThatEndedNeverReturns(seed: UInt64) throws {
         var generator = Seeded(seed)
@@ -445,10 +531,10 @@ final class ScheduledDoseStoreTests {
                     #expect(!ended.contains(now))
                     #expect(!logged.contains(now))
                 }
-                // Every other occurrence of this dose: those seen before, the latest and the next.
+                // Every other occurrence of this dose but one that is shown: those seen before, the latest and the next.
                 let latest = ScheduleClock.latestDue(atOrBefore: clock.now, minuteOfDay: dose.minuteOfDay, zone: .gmt)
                 let next = ScheduleClock.nextDue(after: clock.now, minuteOfDay: dose.minuteOfDay, zone: .gmt)
-                let others = ended.union([latest, next].map { Occurrence(schedule: dose.id, due: $0) }).subtracting([now].compactMap(\.self))
+                let others = ended.union([latest, next].map { Occurrence(schedule: dose.id, due: $0) }).subtracting([now, try shown()].compactMap(\.self))
                 for other in others.shuffled(using: &generator).prefix(3) {
                     #expect(try store.log(other, at: clock.now) == false)
                 }
