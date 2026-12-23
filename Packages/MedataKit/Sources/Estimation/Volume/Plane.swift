@@ -85,7 +85,7 @@ public enum PlaneFit {
 
 extension [Double] {
     /// The middle value, or the mean of the two middle values; nothing for an empty list.
-    var median: Double? {
+    public var median: Double? {
         guard !isEmpty else { return nil }
         let ordered = sorted()
         let middle = count / 2

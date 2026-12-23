@@ -292,7 +292,7 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 
 ### The `medata` tool
 
-`swift run --package-path Tools/medata medata <command>`. Every command prints a table and its skip tally, and writes the same content as JSON with `--out <file>`: each table under its title, as a list of rows keyed by column, and `skipped`, the count for each reason. Every command takes `--corpus <dir>`. Arguments are read with Apple's `swift-argument-parser` (Q48).
+`swift run --package-path Tools/medata medata <command>`. Every command prints a table and its skip tally, and writes the same content as JSON with `--out <file>`: each table under its title, as a list of rows keyed by column, and `skipped`, the count for each reason. A report of accuracy ends with the statement of 1.6, which is `statement` in the JSON. Every command takes `--corpus <dir>`. Arguments are read with Apple's `swift-argument-parser` (Q48).
 
 | Command | Arguments | Behaviour | Criteria |
 | --- | --- | --- | --- |
@@ -302,7 +302,7 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 | `corpus use` | `<attempt>… training\|evaluation\|none` | Sets the capture's use | 5.3, 15.3 |
 | `replay` | `[<attempt>…] [--segmenter <mlpackage>] [--reconstruction <mlpackage>] [--depth-completion <mlpackage>] [--food-database <file>] [--calibration <file>] [--order <file>]` | Replays the named captures, or all | 8.1–8.3 |
 | `benchmark` | The model and database options of `replay` | Replays every weighed capture and scores it | 8.4, 8.5 |
-| `compare` | `--candidate-segmenter` / `--candidate-food-database` / `--candidate-calibration <file>`, and the same with `--incumbent-` | Below | 6.1–6.3 |
+| `compare` | `[--candidate-segmenter <mlpackage>] [--candidate-reconstruction <mlpackage>] [--candidate-depth-completion <mlpackage>] [--candidate-food-database <file>] [--candidate-calibration <file>]`, and the same with `--incumbent-` | Below | 6.1–6.3, 16.8 |
 | `remote-score` | `--model <entry of the bundled list> [--offline] [<attempt>…]` | Below; `--offline` reports from kept answers and makes no call | 8.6–8.9 |
 | `derive` | `--out <dir>` | Below | 15.10 |
 | `notes report` | `[--out <file.md>]` | Every note with no attempt, grouped by screen, each with time, text and the path of its screenshot | 15.11 |
@@ -347,10 +347,12 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 
 **Benchmark and comparison.**
 
-- `benchmark` takes the index's captures with a complete weighed record. It tallies as skipped: `partial weighed record`, `stated amount only`, `stub model`, `used for training`, `missing bundle`, `not replayable` (8.5, 1.4, 1.5).
-- It builds `ScoredMeal` and `AttemptOutcome` values from the replays and the corpus's log entries and calls the phone's `benchmark()` (8.4). Truth is the carbohydrate the weighed record stores, worked out with the edition stored on it (13.4), and is never worked out again from another edition.
-- `compare` runs the same captures twice. The incumbent defaults to the files in `Medata/Resources/`. Both sides run their models on the Mac, so the two are measured on the same footing.
-- It reports every figure for both sides with the difference. The verdict compares mean absolute carbohydrate error over the captures both sides estimated: `worse`, `not worse`, or `not measured` below two (6.2). The exit status is 0 for every verdict, and `bundle.py` reads no comparison (6.3).
+- `benchmark` takes the index's captures with a complete weighed record. It tallies as skipped: `partial weighed record`, `stated amount only`, `stub model`, `used for training`, `missing bundle`, `not replayable`, and `written by a build this medata cannot read` for a log entry, a weighed record or corrections in a form its build does not know (8.5, 1.4, 1.5).
+- The table `captures` has a row for each capture that was weighed or whose amount was stated, with its status and the reason: `scored`; `fit side`; `no estimate`, for a refusal or an estimate with no carbohydrate total; `no weighed carbohydrate`, where a weighed food has no value to score against; or the reason it was skipped.
+- It builds `ScoredMeal` values from the replays and `AttemptOutcome` values from the corpus's log entries, every logged attempt of the path included, and calls the phone's `benchmark()` (8.4). Truth is the carbohydrate the weighed record stores, worked out with the edition stored on it (13.4), and is never worked out again from another edition.
+- The tables are `figures`, by path and method, `tiers`, `depth_agreement` and `foods_missed`. Each row says in `models` whether it is of `bundled` or of `host` models. A meal is a host's where a model that its replay used was one.
+- `compare` runs the same captures twice. The incumbent defaults to the files in `Medata/Resources/`, and the candidate to the incumbent's for whatever it is not given; a food database given brings its own factors. Both sides run their models on the Mac, so the two are measured on the same footing: no output the phone recorded is used, and a shape model that a side does not have is none (Q73).
+- It reports every figure for both sides with the difference, one figure to a row, the completion rate being of the captures replayed. The verdict compares the mean absolute carbohydrate error of the estimates each side shows, those of its chosen method, over the captures both sides estimated, on either path: `worse`, `not worse`, or `not measured` below two (6.2, Q73). The exit status is 0 for every verdict, and `bundle.py` reads no comparison (6.3).
 
 **Remote scoring.**
 
@@ -442,8 +444,8 @@ The four penalty widths and the offset's are starting values (Q43).
 | Scored meal | One per meal and method worked out for it: the estimate is `Estimate.total(by: method)`, the carbohydrate total that method's recorded volumes, factors, densities and compositions give with no correction and no remote answer; the truth is the weighed record's stored carbohydrate. The row for the meal's chosen method is marked. | 14.1 |
 | Completion | Of the log's attempts on the path with every model `bundled`, the share whose entry lists the method as worked out and able to be chosen. | 14.3 |
 | By tier | A second grouping, `(path, tier)`, over the chosen method's scored meals: count, mean absolute error, share within ± 10 g. The tier is the one the phone gave its own estimate, worked out from the recorded order, total and confidence, because a remote answer applied to the meal replaces the recorded one ([estimation 6.4](../estimation/requirements.md#6.4)). | 14.10 |
-| Foods missed | `medata benchmark` joins each weighed record to its estimate. A weighed food is `unknown` when its row was `Unknown food`, reported under the name the user gave; `not in the food list` when the user changed its row to a food the list does not hold; `merged` when the replayed food finder reports its class merged into another; `not detected` otherwise. Each line has captures, weighed grams and carbohydrate, ordered by carbohydrate. | 8.12 |
-| Depth agreement | Over corpus captures with usable depth: count, median of the recorded scale factor, share within 10 % of 1. | 16.7 |
+| Foods missed | `medata benchmark` joins each weighed record, a partial one and one on the fit side included, to its estimate. A weighed food is `unknown` when its row was `Unknown food`, reported under the name the user gave; `not in the food list` when the user changed its row to a food the list does not hold; `merged` when the replayed food finder reports its class merged into another; `not detected` otherwise. Each line has captures, weighed grams and carbohydrate, ordered by carbohydrate. | 8.12 |
+| Depth agreement | Over corpus captures with usable depth: count, how many of them have a scale factor, which needs a reconstruction model, and of those the median of the recorded factor and the share within 10 % of 1. | 16.7 |
 | Statement | Every report, on the phone and from `medata`, ends with `Meals were weighed when the developer chose to, not on days fixed in advance.` | 1.6 |
 
 The split is a function of the attempt identity alone (`CalibrationSplit.side`, in `Training/Benchmark`), so the phone and `medata benchmark` score the same meals: those on the scoring side (7.6, 8.4). The phone's screen also shows how many complete weighed records are on the fit side.
@@ -472,7 +474,10 @@ The split is a function of the attempt identity alone (`CalibrationSplit.side`, 
 
 **Reliability.** A trained reconstruction model has a second output head, trained with the scale term's own error as its target: `reliability = e^(−predicted |ln(scale error)|)`. Depth Pro has no such head; `shape/export.py --published` wraps it so that the package itself gives `1 − |f_model − f_phone| ÷ f_phone`, floored at 0, from the focal length the model estimates and the `focal` input, and the host gives the same.
 
-**Scale threshold (16.6).** Over corpus captures with usable depth whose use is not `training`, `medata scale-threshold` replays each with the model and takes its reliability and the ratio of its `own` volume to its `scaled` volume, summed over foods. For each distinct reliability value `t`, ascending, `n` is the captures at or above `t` and `k` those among them whose ratio is outside 0.8 to 1.2. The threshold is the first `t` whose exact one-sided 90 % upper bound on `k ÷ n` (Clopper-Pearson) is 0.10 or less; with none it is 2, which no capture reaches. The report's table `scale_threshold` has one row: `threshold`, `captures`, which is `n`, and `share`, that of all captures that reach it.
+**Scale threshold (16.6).** Over corpus captures with usable depth whose use is not `training`, `medata scale-threshold` replays each with the model and takes its reliability and the ratio of its `own` volume to its `scaled` volume, summed over foods. For each distinct reliability value `t`, ascending, `n` is the captures at or above `t` and `k` those among them whose ratio is outside 0.8 to 1.2. The threshold is the first `t` whose exact one-sided 90 % upper bound on `k ÷ n` (Clopper-Pearson) is 0.10 or less; with none it is 2, which no capture reaches. The report's table `scale_threshold` has one row: `threshold`, `captures`, which is `n`, and `share`, that of all captures that reach it. The table `captures` has the reliability and the ratio of each capture measured, and `model` the model's version.
+
+- **The model (Q74).** `--model` is a run's folder or the identifier of published weights, whose exported `Reconstruction.mlpackage` runs on every capture. Any other name is that of a model a host served, alone for the newest version in the corpus or with its version; its threshold comes from the captures made with it, by the output each bundle holds. A name that is neither ends the command, as does a file that cannot be loaded.
+- **Skipped (1.4).** `used for training`, `stub model`, `not made with the model` (for a host's), `missing bundle`, `no usable depth`, `not replayable`, and `no volume to compare`, where no food has a volume by both methods.
 
 **Comparison (16.8).** `medata compare` takes `--candidate-reconstruction` and `--candidate-depth-completion` as it takes a segmenter.
 

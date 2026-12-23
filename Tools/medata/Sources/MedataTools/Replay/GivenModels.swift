@@ -66,3 +66,21 @@ extension GivenModels {
         Refusal("\(file.lastPathComponent) cannot be loaded: \(error)")
     }
 }
+
+extension ModelRole {
+    /// The model's file in a build's resources or a run's `export/`; nothing where the folder has none.
+    func file(in folder: URL) -> URL? {
+        let name = switch self {
+        case .segmenter: "Segmenter"
+        case .reconstruction: "Reconstruction"
+        case .depthCompletion: "DepthCompletion"
+        }
+        let file = folder.appending(path: "\(name).mlpackage")
+        return file.isThere ? file : nil
+    }
+}
+
+extension Datasets {
+    /// What the app bundles, in the checkout the tool is built from.
+    static let resources = tools.appending(path: "../Medata/Resources").standardized
+}

@@ -5,7 +5,7 @@ How `specs/training/tasks.md` task 20 is built, and what is not obvious from the
 ## Replay
 
 - `Replay.run(_ bundle:)` gives an `AttemptRecord` from `Estimator.run`, whatever it is given; `Replay.report` makes the command's tables from it. A command that needs replays (`benchmark`, `compare`, `derive`) takes `ReplayOptions` for its options and calls `run`.
-- `Replay.runs` decides whether a model given is run, from its identity and the recorded one. `replay` runs one that differs and `parity` one that is the same. To run both sides of a comparison on the Mac, give `{ _, _ in true }`.
+- `Replay.runs` decides whether a model given is run, from its identity and the recorded one. `replay` runs one that differs and `parity` one that is the same. With `usesRecorded` false every model given runs and nothing the phone recorded is used, which is how `compare` makes its two sides.
 - The estimator asks for its models as on the phone. `ReplayModels` gives it either the model given or one that gives back the recorded output, so the food finder and all the arithmetic run again. The photos are decoded and letterboxed too, and the result is not used.
 - `ReplayVolume` gives the volume step its recorded output untouched where the masks are the recorded ones and no shape model is run. Otherwise `StandardVolume.prepare` runs, and places the points from two photos again from the photos as the Mac decodes them.
 - `StandardVolume`'s record of the reconstruction (`RecordedReconstruction`, with the threshold) and the names of its outputs are internal to `Estimation`. `Replay.swift` has a private `Output` of the same two members and the names `reconstruction` and `completion`; `aModelGivenRunsAndTheOthersKeepWhatWasRecorded` fails when they part.
