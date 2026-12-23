@@ -735,18 +735,20 @@ references:
     - Requirements: [1.3](requirements.md#1.3), [1.4](requirements.md#1.4)
 
 - [ ] 32. Camera start in the foreground and the `RealityView` preview <!-- id:b4jmfho -->
-  - Sources: Q50; the design's Capture surface rows 1.8, 1.9 and 14.1 and its Geometry table's Image orientation row; the Lint row of `specs/platform/design.md`.
+  - Sources: Q50 and Q56; the design's Capture surface rows 1.8, 1.9 and 14.1, the `cameraStopped`, `closed` and `leftForeground` rows of its capture flow table and its Geometry table's Image orientation row; the Lint row of `specs/platform/design.md`.
   - `SpatialTrackingSession.run(_:session:arConfiguration:)` is in the iOS 27.3 device SDK and not in the simulator's, and `make debug` and `make test` build for the simulator. That call is compiled only `#if !targetEnvironment(simulator)`; the simulator uses `FixedFrameSource` and never starts a `CaptureSession`.
   - Because neither command compiles that code, this task also ends with a build for the phone passing: `xcodebuild -quiet -project Medata.xcodeproj -scheme Medata -derivedDataPath .build/DerivedData -configuration Debug -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build`.
   - The model tests of tasks 24, 27 and 30 (`TwoViewCaptureTests`, `RemoteCaptureTests`, `CaptureLogTests`) open the page through `CaptureModel` and change here with `CaptureModelTests`.
   - Blocked-by: b4jmfhl (Level in two axes)
   - Stream: 1
-  - Requirements: [1.8](requirements.md#1.8), [1.9](requirements.md#1.9), [14.1](requirements.md#14.1)
+  - Requirements: [1.8](requirements.md#1.8), [1.9](requirements.md#1.9), [2.7](requirements.md#2.7), [14.1](requirements.md#14.1)
   - [ ] 32.1. Write tests for the camera's start, the scene phase, the view rotation angle and the SceneKit lint rule <!-- id:b4jmfhp -->
     - `MedataTests/CaptureModelTests.swift`, over `FixedFrameSource`: a model whose page appears while the scene is not active (`sceneActive(false)`, as `onChange(of: scenePhase, initial: true)` reports a phase other than `active`, then `appeared()`) starts nothing: the source is not running, its `sessionGeneration` is 0 and `cameraState` is `stopped`. `sceneActive(true)` then starts it: `sessionGeneration` 1, `cameraState` `running`, and the shutter enables once frames arrive.
     - A model told nothing of the scene starts nothing when its page appears: the scene is taken as not active.
     - With camera access not yet answered (a `CameraAccess` whose `request` waits until the test answers), the scene becoming active starts nothing; granting then starts the source, and denying leaves it stopped with the flow `denied`.
     - `cameraState` is `stopped` after `sceneActive(false)` and after `closed()`.
+    - `Packages/MedataKit/Tests/EstimationTests/CaptureFlowTests.swift`: `cameraStopped` takes `live` with a held top-down photo, `taking`, and `estimating` with no photo yet to the live camera at the top-down photo with nothing held; it changes nothing and gives no effect in `estimating` with its photo (on the device and waiting for a remote answer), `refused`, `review` and `denied`. The random events of the property test include it.
+    - `CaptureModelTests`: an estimate that is running (`DebugCapture.Volume`, slowed) when `sceneActive(false)` and `sceneActive(true)` are called goes on to its review; one that is running when `sceneActive(false)` and `leftForeground()` are called is abandoned, and the flow is live at the top-down photo with nothing held. `leavingTheForegroundPausesInTheSameTurnAndDropsAHeldTopDownPhoto` holds with `sceneActive(false)` alone.
     - Every model these four files make is told `sceneActive(true)` before its page appears, in their `model(…)` helpers and where `RemoteCaptureTests` makes one directly, as the page's first scene-phase read does in the foreground. A test that reads the source straight after `sceneActive(true)` waits for the start, as the files wait for the shutter.
     - `Packages/MedataKit/Tests/EstimationTests/GeometryTests.swift`: `Orientation(viewRotationAngle:)` gives `.up` for 0, `.right` for 90, `.down` for 180, `.left` for 270 and `.right` for nil.
     - `Config/scripts/tests/lint_test.sh`: `fails_on deprecated_scenekit Medata/Pages/Fixture/SceneKitUse.swift`, a fixture in `lint-fixtures/` whose lines with `import SceneKit`, `ARSCNView` and `SCNView` are each marked `// expect`, and which also names all three in a comment and a string that are not flagged.
@@ -757,7 +759,8 @@ references:
     - `CaptureModel` takes the scene as not active until `sceneActive(true)`. The source starts only while the page is presented, the scene is active and camera access is granted, at whichever of the three comes last. The model holds the grant itself, as the flow is `live` before access is answered.
     - `CaptureModel.cameraState` (`stopped`, `starting`, `running`) is observed, in place of `isRunning`: `starting` from the call to the source's start until it returns, then `running`. The torch is set again once the start returns. `appeared()` returns once the start it asked for has returned.
     - `FrameSource.start()` is `async`; `pause()` is synchronous and is called in the same main-actor turn that sees the page close or the scene leave `active` (1.8). A start that returns after either is paused at once and leaves `cameraState` `stopped`.
-    - `CapturePage` calls `model.sceneActive(scenePhase == .active)` from `onChange(of: scenePhase, initial: true)`.
+    - `CapturePage` calls `model.sceneActive(scenePhase == .active)` from `onChange(of: scenePhase, initial: true)`, and then `model.leftForeground()` where the phase is `background`.
+    - `CaptureFlow.Event.cameraStopped` drops what needs the running camera, as the flow table gives it. `CaptureModel.sceneActive(false)` pauses the source and sends it; `CaptureModel.leftForeground()` sends `leftForeground`, which abandons an estimate.
     - `CaptureSession` holds a `SpatialTrackingSession`. `start()` keeps its world-tracking configuration (horizontal planes, scene depth where `hasDepthSensor`), awaits `run(.init(tracking: [.camera], sceneUnderstanding: [], camera: .back), session: arSession, arConfiguration: configuration)`, then runs `arSession` with `[.resetTracking, .removeExistingAnchors]` and sets the torch. `pause()` pauses `arSession` and starts a task that awaits the tracking session's `stop()`.
     - `CaptureSession` sets each frame's `displayOrientation` from `session.viewRotationAngle` as the frame arrives, through `Orientation(viewRotationAngle:)` in `Geometry.swift`: 0 `.up`, 90 `.right`, 180 `.down`, 270 `.left`, nil `.right`, and any other angle at the nearest quarter turn. Delete `CapturePage.orientation` and its `onGeometryChange` call, `CaptureModel.orientationChanged`, `FrameSource.orientation` and `CaptureSession`'s stored orientation.
     - `CameraPreview` is a SwiftUI `View` with no parameters whose body is a `RealityView` that sets `content.camera = .spatialTracking` and `.disabled` for `content.renderingEffects.motionBlur`, `.depthOfField` and `.cameraGrain`, and adds no entity. It imports RealityKit and SwiftUI. `CapturePage.preview` shows it only while `cameraState` is `running` and the source has a session; the fixed source's still shows as built.
@@ -783,3 +786,125 @@ references:
     - Blocked-by: b4jmfhs (Write tests for the torch's symbol and label)
     - Stream: 1
     - Requirements: [1.2](requirements.md#1.2)
+
+## Models at launch, their time limit and points placed from two photos
+
+- [ ] 34. Model files described at launch and loaded at first use <!-- id:b4jmfhu -->
+  - Sources: Q54; the Load checks rows of the design's Segmenter and Shape models tables, the `bundled` row of its Model sources table, its Error Handling and the `CoreMLSegmenter` row of its Testing Strategy.
+  - The tag `estimation-opus` holds another build of this spec that reads descriptions this way: `git show estimation-opus:Packages/MedataKit/Sources/Estimation/Pipeline/CoreMLFile.swift`. Take from it the description read and the asynchronous load. Keep this build's `CoreMLModel`, `DeclaredModel`, `ModelRefusal`, `BundledModels` and its three wrappers.
+  - Blocked-by: b4jmfhr (Torch symbol and the fixed layout)
+  - Stream: 1
+  - Requirements: [7.2](requirements.md#7.2), [14.4](requirements.md#14.4)
+  - [ ] 34.1. Write tests that the load checks read no weights and that a model loads once, at its first prediction <!-- id:b4jmfhv -->
+    - `Packages/MedataKit/Tests/EstimationTests/CoreMLModelTests.swift`, on `TinyModel`: `aModelCoreMLLoadsIsReadForItsMetadataAndFormsAndRuns` holds as it is.
+    - With `model.espresso.weights` deleted from the compiled folder, `BundledModels.loadFile` called on the main actor still gives the declared metadata, inputs and outputs, and the first `prediction` throws. With no file at the URL, `loadFile` throws.
+    - Over a `FileModel` made with a load closure that counts and waits: making it loads nothing; two predictions started together load once and both answer; a third does not load again. After a load that throws, the next prediction loads again.
+    - `theSegmenterIsLoadedOnceAndEachShapeModelAtEachCallWithItsOwnComputeUnits` and the refusal tests hold as they are.
+    - Blocked-by: b4jmfhr (Torch symbol and the fixed layout)
+    - Stream: 1
+    - Requirements: [7.2](requirements.md#7.2), [14.4](requirements.md#14.4)
+  - [ ] 34.2. Read a model's description at launch and load its weights at its first prediction <!-- id:b4jmfhw -->
+    - `Pipeline/CoreMLModel.swift`: `FileModel` takes the place of `LoadedModel`. Its `init(contentsOf:configuration:)` reads `declared` from `MLModelAsset(url:)` through `modelDescription(completionHandler:)`, waiting on a `DispatchSemaphore`. Core ML calls back on a queue of its own, so the wait returns on the main thread; this was checked on macOS and on the iOS 27.3 simulator. An error from either call is thrown.
+    - `prediction(from:)` loads the weights with `MLModel.load(contentsOf:configuration:)` the first time and keeps the model for as long as the `FileModel` lives. Predictions that arrive while it loads wait for the one load; a load that failed is not kept.
+    - `BundledModels.loadFile` makes a `FileModel`. No call to the synchronous `MLModel(contentsOf:)` is left in `Packages/MedataKit/Sources`.
+    - `CaptureServices.init` keeps its checks. Its doc comment, and those of `BundledModels` and `AppModels.provider`, say that the checks read descriptions and that weights load at the first prediction.
+    - Update `docs/agent-notes/estimation-input-foods-models.md` (Core ML wrappers and the bundled provider) and the load-check lines of `docs/agent-notes/estimation-capture-surface.md`.
+    - Blocked-by: b4jmfhv (Write tests that the load checks read no weights and that a model loads once, at its first prediction)
+    - Stream: 1
+    - Requirements: [7.2](requirements.md#7.2), [14.4](requirements.md#14.4)
+
+- [ ] 35. The estimate ends at a shape model's time limit <!-- id:b4jmfhx -->
+  - Sources: Q55; the design's paragraph on the 30-second limit after the Shape models table, its Error Handling and the Methods row of its Testing Strategy.
+  - `estimation-opus` has tests of the same behaviour in `Packages/MedataKit/Tests/EstimationTests/StandardVolumeTests.swift`: `aCompletionModelPastItsLimitFailsPrepare` and `aModelThatCarriesOnPastItsLimitDoesNotHoldTheEstimate`.
+  - Blocked-by: b4jmfhu (Model files described at launch and loaded at first use)
+  - Stream: 1
+  - Requirements: [7.2](requirements.md#7.2), [14.6](requirements.md#14.6)
+  - [ ] 35.1. Write tests that `prepare` throws at the limit while the model still runs <!-- id:b4jmfhy -->
+    - `Packages/MedataKit/Tests/EstimationTests/StandardVolumeTests.swift`, in place of `aShapeModelThatRunsPastThirtySecondsOnTheInjectedClockMakesPrepareThrow`: with a limit of 200 ms, a reconstruction model that ignores cancellation and is held until the test releases it makes `prepare` throw `ShapeModelError(role: .reconstruction, cause: .timeout)` before it is released; the same for the depth-completion model. The test models' `onReconstruction` and `onCompletion` become `async` for this.
+    - A model that returns inside the limit is used. `StandardVolume.modelLimit` is 30 seconds and is what a `StandardVolume` made with no limit has.
+    - Each `model.start` line has one `model.end` line with a duration, for a model that returned, one that threw and one past the limit, whose duration is at least the limit.
+    - A `prepare` whose task is cancelled while a model runs ends at once and throws `CancellationError`, not a timeout. The `ShapeModelError.kind` checks stay.
+    - Blocked-by: b4jmfhu (Model files described at launch and loaded at first use)
+    - Stream: 1
+    - Requirements: [7.2](requirements.md#7.2), [14.6](requirements.md#14.6)
+  - [ ] 35.2. Race each shape model against its limit <!-- id:b4jmfhz -->
+    - `Volume/StandardVolume.swift`: `run` gives the work to `Deadline.value(by:of:)` (`Platform/Deadline.swift`) as a `Result`, with the deadline at the start plus the limit. Nothing back is `CancellationError` where the task is cancelled, and otherwise `ShapeModelError(role:, cause: .timeout)`.
+    - The limit is an `init` parameter that defaults to `StandardVolume.modelLimit`, in place of `now`. The model is asked for inside the raced work, so loading its weights counts towards the limit and nothing else holds the model.
+    - Update the StandardVolume section of `docs/agent-notes/estimation-volume.md`: the estimate stops waiting at the limit, and a model past it holds its memory until its prediction returns.
+    - Blocked-by: b4jmfhy (Write tests that `prepare` throws at the limit while the model still runs)
+    - Stream: 1
+    - Requirements: [7.2](requirements.md#7.2), [14.6](requirements.md#14.6)
+
+- [ ] 36. Points placed from two photos are searched back <!-- id:b4jmfi0 -->
+  - Sources: Q53; steps 2 and 3 of the design's table under Points placed from two photos, and the `StereoPoints` row of its Testing Strategy.
+  - `estimation-opus` has the search back in `StereoPoints.place` of `Packages/MedataKit/Sources/Estimation/Volume/StereoPoints.swift`. This build keeps its own rule that the best score is not at the first or the last depth.
+  - Blocked-by: b4jmfhx (The estimate ends at a shape model's time limit)
+  - Stream: 1
+  - Requirements: [4.21](requirements.md#4.21)
+  - [ ] 36.1. Write tests for a corner out of view at some depths and for a hidden match <!-- id:b4jmfi1 -->
+    - `Packages/MedataKit/Tests/EstimationTests/StereoPointsTests.swift`; `Pair` takes the camera's distance, 350 mm where none is given.
+    - From 500 mm, some placed points are corners whose patch, projected at a depth of 200 mm, leaves the oblique photo, and each of them is within 2 % of its true depth.
+    - A corner whose own match is painted flat in the oblique photo, while a copy of its patch stands elsewhere along its search line in both photos, is not placed.
+    - `aTexturedPlaneAndBoxGiveAtLeastTwentyPointsEachWithinTwoMillimetresOfItsDepth` is renamed and asks what the `stereo` factor needs: at least 20 points, on the box and on the plane; the median of depth ÷ true depth within 0.1 % of 1; and no more than 1 point in 100 over 2 % off. On its scene one corner at the photo's right edge, whose own match is out of view, takes a false match about 100 mm off that the search back does not catch.
+    - The other tests hold: none on a blank scene or across session generations, none inside the card's grown area, and byte-equal output.
+    - Blocked-by: b4jmfhx (The estimate ends at a shape model's time limit)
+    - Stream: 1
+    - Requirements: [4.21](requirements.md#4.21)
+  - [ ] 36.2. Pass over depths out of view and search each match back <!-- id:b4jmfi2 -->
+    - `Search.depth(x:y:)` gives the depth and the match's position in the other photo. A depth whose patch leaves that photo is passed over and is neither the best nor a rival. The parabola is used where both neighbours of the best depth were compared; otherwise the depth is the best one's own.
+    - `StereoPoints.place` makes a second `Search` from the oblique photo to the top-down photo. A corner is kept when the pixel that holds its match has a whole patch inside the oblique photo and the search from there accepts a match within `rivalDistance` (2 pixels) of the corner's centre.
+    - Update the `StereoPoints` section of `docs/agent-notes/estimation-volume.md`.
+    - Blocked-by: b4jmfi1 (Write tests for a corner out of view at some depths and for a hidden match)
+    - Stream: 1
+    - Requirements: [4.21](requirements.md#4.21)
+
+## Typed grams, remote requests and the method list
+
+- [ ] 37. Typed grams count as entered <!-- id:b4jmfi3 -->
+  - Sources: Q57; the design's 9.4 and 10.8 row under Meal review and meal detail, and the Review and Meal detail rows of its Testing Strategy.
+  - `estimation-opus` has `Medata/Shared/Components/GramEditing.swift` and the three UI tests named below, in `MedataUITests/MealReviewTests.swift` and `MealDetailTests.swift`. Its identifiers and helpers differ from this build's.
+  - Blocked-by: b4jmfi0 (Points placed from two photos are searched back)
+  - Stream: 1
+  - Requirements: [9.5](requirements.md#9.5), [10.1](requirements.md#10.1), [10.8](requirements.md#10.8)
+  - [ ] 37.1. Write tests that typed grams are recorded, kept and written with no tap on `Done` <!-- id:b4jmfi4 -->
+    - `MedataTests/GramEditingTests.swift`: a `GramEditing` opened on a row gives no change while its field is untouched, is emptied or holds the whole grams it opened with, and an `amount` change for its row otherwise; closing gives that change once and leaves no editor open.
+    - `MedataUITests/MealTestCase.swift`: `typeGrams(_:row:in:)` opens a row's editor and types, with no tap on `NumberFieldDone`; `setGrams` is that and the tap.
+    - `MealReviewTests`: `testGramsTypedAreRecordedWithNoTapOnDone`: after typing, the label of `MealRecord` names another total, and a tap on it records the meal at that total with one row in `meal_correction`. `testOpeningAnotherRowsGramEditorKeepsWhatWasTyped`, on the four-food capture: with grams typed in row 1, tapping `FoodAmount.2` leaves row 1 at the typed grams and row 2's editor open.
+    - `MealDetailTests`: `testGramsTypedAreWrittenOnLeavingThePageWithNoTapOnDone`: after typing and going back, `meal_correction` has one row and the reopened page shows the typed grams.
+    - Blocked-by: b4jmfi0 (Points placed from two photos are searched back)
+    - Stream: 1
+    - Requirements: [9.5](requirements.md#9.5), [10.1](requirements.md#10.1), [10.8](requirements.md#10.8)
+  - [ ] 37.2. Hold the gram editor on the page and apply it before anything else <!-- id:b4jmfi5 -->
+    - `Medata/Shared/Components/GramEditing.swift`: the row, its `NumberEntry` and the whole grams it opened with, with `change: Change?` and a `close()` on the optional that gives the change and clears it.
+    - `MealReviewPage` and `MealDetailPage` each hold a `GramEditing?` and pass it to `MealContent` as a binding, as they do `failed`; it takes the place of `editing` and `grams` there. `MealContent` and `Record`'s label read the editor's state with the typed change applied, made by `MealState` from the editor's corrections and that change.
+    - One function closes the editor and applies its change through `MealEditor.apply(_:failed:)`. It runs when the field loses the number pad, before any other change `MealContent` or `PortionPicker` applies, before another row's editor or a sheet opens, before `Record`, `Save as quick-add` and `Use <model tag>`, and in `MealDetailPage`'s `onDisappear`. A field that loses the number pad closes the editor only where it is still its own row's, so opening row 2's editor from row 1's leaves row 2's open.
+    - `Retake`, `Discard` and `Delete` drop what was typed. A write that throws shows `Couldn't save` beneath the row, as for any other change.
+    - Update the gram editor lines of `docs/agent-notes/estimation-review-detail.md`.
+    - Blocked-by: b4jmfi4 (Write tests that typed grams are recorded, kept and written with no tap on `Done`)
+    - Stream: 1
+    - Requirements: [9.5](requirements.md#9.5), [10.1](requirements.md#10.1), [10.8](requirements.md#10.8)
+
+- [ ] 38. Redirects, dated model names, one default model and the method list <!-- id:b4jmfi6 -->
+  - Sources: Q58; the design's 13.5 row and the paragraph on `ProviderClient` after it, its Settings rows 13.3, 13.4 and 13.12, and the `RemoteRunner` and `ProviderClient` rows of its Testing Strategy.
+  - `estimation-opus` has the same checks: `isSameModel` in `Packages/MedataKit/Sources/RemoteEstimation/ProviderClient.swift`, `RemoteModelListError` in `Packages/MedataKit/Sources/Estimation/Remote/RemoteModelList.swift`, and a stub that redirects in `Packages/MedataKit/Tests/RemoteEstimationTests/Support.swift`.
+  - Blocked-by: b4jmfi3 (Typed grams count as entered)
+  - Stream: 1
+  - Requirements: [12.1](requirements.md#12.1), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.12](requirements.md#13.12), [15.4](requirements.md#15.4)
+  - [ ] 38.1. Write tests for redirects, reported model names, the default entry and the methods listed <!-- id:b4jmfi7 -->
+    - `Packages/MedataKit/Tests/RemoteEstimationTests/StubProtocol.swift` reports an answer with a 3xx status and a `Location` as the system does, with `client?.urlProtocol(_:wasRedirectedTo:redirectResponse:)`, the new request keeping the stub's header so that a followed redirect reaches the same `Server`. Without that call no client can follow a redirect, and `HostModelsTests.aRedirectIsNotFollowed` passes whatever the client does.
+    - `ProviderClientTests`, for each provider: a 307 to another address gives `networkError` and the server sees one request. Check once that this test and `aRedirectIsNotFollowed` fail with the session's delegate taken out.
+    - `Packages/MedataKit/Tests/EstimationTests/RemoteRunnerTests.swift`: a reply that reports the entry's identifier followed by `-2026-08-14` is taken. One that reports it followed by `-20260814`, `-mini` or `-2026-08-14-mini`, or reports another model or none, is `invalid`.
+    - `RemoteAnswerTests.swift`: `RemoteModelList.init(_: Data)` throws for a file with no default and for one with two. The bundled file still loads.
+    - `MedataTests/CaptureModelTests.swift`: `EstimateOrderSetting.inEffect` given a method table with one more method lists it last; given none, it lists the names of `StandardVolume.table`.
+    - Blocked-by: b4jmfi3 (Typed grams count as entered)
+    - Stream: 1
+    - Requirements: [12.1](requirements.md#12.1), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.12](requirements.md#13.12), [15.4](requirements.md#15.4)
+  - [ ] 38.2. Refuse redirects, take dated names, require one default and list the method table <!-- id:b4jmfi8 -->
+    - `Sources/RemoteEstimation/NoRedirects.swift`: `HostClient`'s private delegate moved out, and given to the session in `HostClient` and in `ProviderClient`.
+    - `RemoteRunner` compares the reply's `reportedModel` through one function on `RemoteModel`: the identifier, or the identifier, `-` and a date as `YYYY-MM-DD`.
+    - `RemoteModelList.init(_: Data)` throws `RemoteModelListError.defaults(Int)` where the entries marked `isDefault` are not exactly one.
+    - `EstimateOrderSetting.inEffect` takes the methods as a parameter that defaults to `StandardVolume.table.map(\.name)`, in place of `EstimateOrder.defaultMethods`, so a method added to the table shows in Settings with no other change. `EstimateOrder.defaultMethods` stays the default order.
+    - Update `docs/agent-notes/estimation-remote.md`: the model identifiers and the redirect rule.
+    - Blocked-by: b4jmfi7 (Write tests for redirects, reported model names, the default entry and the methods listed)
+    - Stream: 1
+    - Requirements: [12.1](requirements.md#12.1), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.12](requirements.md#13.12), [15.4](requirements.md#15.4)

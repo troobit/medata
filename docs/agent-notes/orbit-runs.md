@@ -8,7 +8,7 @@ Run from the spec's worktree (`.worktrees/<spec>`, branch `<spec>`), which must 
 
 1. `orbit run --variants 2 --parallel --variant-agents fable,opus`. The tasks file is found from the branch name. Variants live in `specs/<spec>/.orbit/worktrees/` on branches `orbit-impl-<n>/<spec>`; logs are in `specs/<spec>/.orbit/logs/variant-<n>/`. When every variant succeeds, orbit writes `specs/<spec>/comparison-report/`.
 2. Commit what each variant's post-completion review left uncommitted, then tag the tips `<spec>-<model>`.
-3. `orbit consolidate <spec> --variant <n> --force` ports the other variants' improvements into the chosen one, runs the tests and a review pass. The review pass can also leave uncommitted changes; commit them.
+3. Compare the variants item by item and write what the others do better into the chosen one's spec, as a follow-up phase (below) whose tasks name the code to take at the `<spec>-<model>` tag. Each item then has a design row, a test and a commit of its own. `orbit finalize` needs no consolidation first. The other way is `orbit consolidate <spec> --variant <n> --force`, one agent turn that ports the improvements into the chosen variant and runs the tests and a review pass; it can leave uncommitted changes to commit, and it loses its work if the turn ends without a commit.
 4. `orbit finalize <spec> --variant <n> --force` moves the `<spec>` branch to the chosen variant and deletes every variant worktree and branch. Tag the result `<spec>-merged`.
 5. Merge `<spec>` into `integration` in the main checkout with `--no-ff`, then merge `integration` into the next spec's branch.
 
