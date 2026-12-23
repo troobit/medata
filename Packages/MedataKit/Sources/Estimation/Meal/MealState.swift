@@ -12,7 +12,7 @@ public struct MealState: Sendable, Equatable {
     /// What a row shows and is worked out from; also what `Keep` returns it to.
     public struct Values: Sendable, Equatable {
         public var name: String
-        /// The list food, by its key, that gives the row's serving, kind and fat.
+        /// The food in the database, by its identifier, that gives the row's serving, kind and fat.
         public var food: String?
         /// Grams at `All`; absent for `Unknown food` with no food chosen.
         public var amountAtAll: Double?
@@ -40,6 +40,15 @@ public struct MealState: Sendable, Equatable {
         public var id: Int { number }
         public var name: String { current.name }
         public var food: String? { current.food }
+
+        /// The kind of food the row can be changed to: its own, or any for `Unknown food` (10.3).
+        public var foodKind: FoodKind? {
+            switch kind {
+            case .solid: .solid
+            case .liquid: .liquid
+            case .unknown: nil
+            }
+        }
 
         /// What the stepper changes the amount by, in grams: the food's serving step, or 10 g (10.8).
         public func step(in database: FoodDatabase) -> Double {

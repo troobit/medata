@@ -9,7 +9,6 @@ final class ChangeFoodTests: MealTestCase {
         app.buttons["FoodRow.1"].tap() // 2
         let sheet = app.collectionViews["ChangeFoodSheet"]
         XCTAssertTrue(sheet.waitForExistence(timeout: 5))
-        // The shortlist, `All foods` with search, `Not in the database`, `Remove`.
         XCTAssertTrue(sheet.staticTexts["Suggested"].exists)
         XCTAssertTrue(sheet.staticTexts["All foods"].exists)
         XCTAssertTrue(app.searchFields.firstMatch.exists)
@@ -29,6 +28,45 @@ final class ChangeFoodTests: MealTestCase {
         let payload = try XCTUnwrap(database().text("SELECT payload FROM meal_correction WHERE kind = 'food'"))
         XCTAssertTrue(payload.contains(#""position":1"#), payload)
         XCTAssertTrue(payload.contains("suggested"), payload)
+    }
+
+    /// 10.3: the actions can be reached without passing some 2,000 foods.
+    @MainActor
+    func testTheActionsAreBelowTheShortlistAndAboveAllFoods() throws {
+        let app = try launch()
+        capture(in: app)
+        choose("Cereal", key: "cereal", row: 1, in: app)
+        app.buttons["FoodRow.1"].tap()
+        let sheet = app.collectionViews["ChangeFoodSheet"]
+        XCTAssertTrue(sheet.buttons["Shortlist.1"].waitForExistence(timeout: 5))
+        let shortlist = sheet.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'Shortlist.'"))
+        let ordered = [
+            shortlist.element(boundBy: shortlist.count - 1), sheet.buttons["NotInDatabase"], sheet.buttons["KeepEstimate"],
+            sheet.buttons["RemoveFood"], sheet.staticTexts["All foods"],
+            sheet.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'Food.'")).firstMatch,
+        ]
+        for (above, below) in zip(ordered, ordered.dropFirst()) {
+            XCTAssertLessThanOrEqual(above.frame.maxY, below.frame.minY, "\(above) is above \(below)")
+        }
+        attachScreenshot(of: app, named: "Change food, changed")
+    }
+
+    /// 10.5: a food outside the food list, found by its words in another order.
+    @MainActor
+    func testAFurtherFoodIsFoundByItsWordsAndGivesTheRowItsNameAndCarbohydrate() throws {
+        let app = try launch()
+        capture(in: app)
+        let before = app.staticTexts["FoodCarbs.1"].label
+        app.buttons["FoodRow.1"].tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
+        app.searchFields.firstMatch.tap()
+        app.searchFields.firstMatch.typeText("naan bread")
+        XCTAssertTrue(app.buttons["Food.cofid_11_973"].waitForExistence(timeout: 5))
+        attachScreenshot(of: app, named: "Change food, searched")
+        app.buttons["Food.cofid_11_973"].tap()
+        expectGone(app.collectionViews["ChangeFoodSheet"])
+        XCTAssertTrue(app.buttons["FoodRow.1"].label.contains("Bread, naan, retail"))
+        XCTAssertNotEqual(app.staticTexts["FoodCarbs.1"].label, before)
     }
 
     @MainActor
@@ -78,7 +116,7 @@ final class ChangeFoodTests: MealTestCase {
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
         app.searchFields.firstMatch.tap()
         app.searchFields.firstMatch.typeText("Paella")
-        // No food matches, so the list is short: `Not in the database`, with nothing to keep, and `Remove`.
+        // No food matches: the actions stay, with nothing to keep.
         XCTAssertTrue(app.buttons["NotInDatabase"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["RemoveFood"].exists)
         XCTAssertFalse(app.buttons["KeepEstimate"].exists, "nothing was changed yet")

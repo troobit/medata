@@ -974,17 +974,17 @@ references:
     - Stream: 1
     - Requirements: [5.3](requirements.md#5.3), [5.5](requirements.md#5.5)
 
-- [ ] 42. The change-food sheet: actions above the foods, sorted by name, searched by word <!-- id:b4jmfik -->
+- [x] 42. The change-food sheet: actions above the foods, sorted by name, searched by word <!-- id:b4jmfik -->
   - Sources: Q62; the design's Shortlist; `specs/platform/visual/pages/meal-review.md`.
   - Blocked-by: b4jmfij (Any food in the database can be chosen)
   - Stream: 1
   - Requirements: [10.3](requirements.md#10.3), [10.7](requirements.md#10.7), [10.12](requirements.md#10.12)
-  - [ ] 42.1. Write tests for the order of the sheet, the sort and the word search <!-- id:b4jmfih -->
+  - [x] 42.1. Write tests for the order of the sheet, the sort and the word search <!-- id:b4jmfih -->
     - `naan bread` finds `Bread, naan, retail`; `chick` puts `Chicken` before `Beans, chick peas`; an empty search gives every food of the kind by name.
     - UI test: `NotInDatabase`, `KeepEstimate` and `RemoveFood` are above the first food of `All foods`, below the shortlist.
     - Stream: 1
     - Requirements: [10.3](requirements.md#10.3), [10.12](requirements.md#10.12)
-  - [ ] 42.2. Rearrange the sheet and sort and search the foods <!-- id:b4jmfii -->
+  - [x] 42.2. Rearrange the sheet and sort and search the foods <!-- id:b4jmfii -->
     - The search is a function of the package, used by both sheets of `Medata/Pages/ChangeFood/ChangeFoodSheet.swift`; the names are sorted once, not at each letter typed.
     - Stream: 1
     - Requirements: [10.3](requirements.md#10.3), [10.7](requirements.md#10.7), [10.12](requirements.md#10.12)

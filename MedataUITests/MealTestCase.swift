@@ -137,11 +137,7 @@ class MealTestCase: XCTestCase {
     @MainActor
     func sheetButton(_ name: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let button = app.buttons[name]
-        // The buttons are below every food of the row's kind.
-        for _ in 0..<30 where !button.waitForExistence(timeout: 1) {
-            app.collectionViews["ChangeFoodSheet"].swipeUp(velocity: .fast)
-        }
-        XCTAssertTrue(button.exists, name, file: file, line: line)
+        XCTAssertTrue(button.waitForExistence(timeout: 5), name, file: file, line: line)
         return button
     }
 
