@@ -15,7 +15,7 @@ public struct ScheduledDose: Identifiable, Equatable, Codable, Sendable {
     public var isOn: Bool
     /// When it was last switched on or given a new time: it is first due after this (11.3).
     var effectiveFrom: Date?
-    /// The due instant of the latest occurrence logged or dismissed. Nothing lowers it (11.4, 11.11, 11.12).
+    /// The due instant of the latest occurrence logged or dismissed (11.4, 11.11, 11.12). Only a new time clears it.
     var loggedThrough: Date?
 
     public init(id: UUID = UUID(), minuteOfDay: Int, units: Int, kind: InsulinKind, isOn: Bool) {
@@ -258,7 +258,8 @@ public struct ScheduledDoseStore: Sendable {
             doses[index] = dose
             // The caller's copy may be older than a log.
             doses[index].effectiveFrom = starts ? now() : stored.effectiveFrom
-            doses[index].loggedThrough = stored.loggedThrough
+            // A dismissal is of the time the dose had (11.3). A log still counts: `all(in:)` reads its link row.
+            doses[index].loggedThrough = dose.minuteOfDay == stored.minuteOfDay ? stored.loggedThrough : nil
         }
     }
 

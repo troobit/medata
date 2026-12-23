@@ -182,6 +182,9 @@ final class RemoteEstimationTests: MealTestCase {
         XCTAssertFalse(app.switches["ModelHostSwitch"].exists)
         XCTAssertFalse(app.textFields["ModelHostAddress"].exists)
         mode.switches.firstMatch.tap()
+        // The rows are the page's last.
+        XCTAssertTrue(app.switches["DepthSensorOffSwitch"].waitForExistence(timeout: 5))
+        app.collectionViews["DeveloperPage"].swipeUp()
 
         let host = app.switches["ModelHostSwitch"]
         XCTAssertTrue(host.waitForExistence(timeout: 5))

@@ -1,0 +1,23 @@
+# Training: recording an attempt
+
+How `specs/training/tasks.md` task 12 is built, and what is not obvious from the code. Sources: `Packages/MedataKit/Sources/Training/Attempt/AttemptRecorder.swift` and `Medata/App/BackgroundWork.swift`; tests in `Tests/TrainingTests/AttemptRecorderTests.swift`, `BundleStoreTests` (the launch) and `MedataUITests/EstimationLogTests` (the wiring).
+
+## The recorder
+
+- `AttemptRecorder` is the one `AttemptObserver` of the capture flow, set in `AppData.init` on `CaptureServices.observers` before `CaptureModel` is made. With no database there is no observer.
+- `CaptureModel.finished` calls it once the review or the refusal is the flow's state, after any remote answer. An estimate cancelled on the way, and a refusal the flow decides itself, never reach it.
+- `record` starts a detached task and gives it back, so a test can wait for it. Developer mode, `captureBundles` and the free storage are read in that task.
+- The log row is written first, because `BundleStore.write` keeps nothing for an attempt that has no row. The row starts as `off`, `skipped` or `pending`, and the store sets `written` in the write that places the file.
+- `mealRecorded` does nothing: `MealExtras` ties the row to the meal inside `recordMeal`, and `EstimationLogStore.insert` looks for the event where the recorder comes second.
+- The two database writes are in functions that are not `async`. In an `async` one GRDB's asynchronous overload is chosen, which throws in a cancelled task, and then the row of a write cut short would stay `pending`.
+- `captureBundles` is read with `object(forKey:) == nil || bool(forKey:)`, so it is on where nothing is stored and a launch argument (`-captureBundles NO`) works.
+
+## Free storage and the background
+
+- `freeBytes` reads `volumeAvailableCapacityForImportantUsage` after dropping the URL's cached values. Where the system gives no figure the write is tried.
+- `BackgroundWork.run` holds a UIKit background task while the recorder's work runs. On expiry it cancels that work, `CaptureBundle.write` stops before its next entry, and the row becomes `failed`. `Training` has no UIKit, so the closure is given to the recorder.
+- A row still `pending` at launch becomes `failed` in `BundleStore.cleanUp`, before a capture can add one.
+
+## Log lines
+
+`log_entry.failed` and `bundle.failed`, both in the category `training`, with the attempt's id and the error's domain and code. A cancelled write gives `code=Swift.CancellationError.1`.

@@ -248,11 +248,11 @@ references:
     - Stream: 1
     - Requirements: [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.7](requirements.md#11.7)
 
-- [ ] 12. Recording an attempt <!-- id:t8oa4kt -->
+- [x] 12. Recording an attempt <!-- id:t8oa4kt -->
   - Blocked-by: t8oa4kn (Schema, estimation-log entries and weighed records), t8oa4kq (Capture bundle format and store)
   - Stream: 1
   - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.6](requirements.md#9.6), [11.1](requirements.md#11.1), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [12.1](requirements.md#12.1)
-  - [ ] 12.1. Write tests for `AttemptRecorder` <!-- id:t8oa4ku -->
+  - [x] 12.1. Write tests for `AttemptRecorder` <!-- id:t8oa4ku -->
     - Developer mode off writes nothing. With it on, an estimate, a refusal and an error each give one log entry and one bundle (11.1, 12.1).
     - `Capture bundles` off gives a log entry with `off` and no bundle (9.2); free capacity below 1,000,000,000 bytes gives `skipped` (11.6); a throwing bundle store gives `failed`, is logged under `training` and does not throw to the caller (9.6).
     - `record` returns before the bundle is written (11.5).
@@ -262,7 +262,7 @@ references:
     - Blocked-by: t8oa4kn (Schema, estimation-log entries and weighed records), t8oa4kq (Capture bundle format and store)
     - Stream: 1
     - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.6](requirements.md#9.6), [11.1](requirements.md#11.1), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [12.1](requirements.md#12.1)
-  - [ ] 12.2. Implement `Attempt/AttemptRecorder` and wire it to the capture flow <!-- id:t8oa4kv -->
+  - [x] 12.2. Implement `Attempt/AttemptRecorder` and wire it to the capture flow <!-- id:t8oa4kv -->
     - `AttemptRecorder` conforms to estimation's `AttemptObserver`; `record(_:remote:)` starts a detached utility-priority task that follows the four steps of the design. Free capacity and the `captureBundles` default (`UserDefaults`, default true) are injected.
     - A write still running when the app enters the background continues under a background task; on expiry the temporary file is abandoned and the state is `failed`.
     - `MedataApp.init` creates the recorder and gives it to the capture flow as its observer, called after the review or the refusal overlay is on screen. A capture cancelled or refused before the estimator runs gives no record.
@@ -270,11 +270,11 @@ references:
     - Stream: 1
     - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.6](requirements.md#9.6), [11.1](requirements.md#11.1), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [12.1](requirements.md#12.1)
 
-- [ ] 13. Notes store, collectors and the Developer rows <!-- id:t8oa4kw -->
+- [x] 13. Notes store, collectors and the Developer rows <!-- id:t8oa4kw -->
   - Blocked-by: t8oa4kt (Recording an attempt)
   - Stream: 1
   - Requirements: [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8)
-  - [ ] 13.1. Write tests for `NoteStore`, the four collectors and the Developer rows <!-- id:t8oa4kx -->
+  - [x] 13.1. Write tests for `NoteStore`, the four collectors and the Developer rows <!-- id:t8oa4kx -->
     - A saved note decodes with every member of 10.7 and 10.8; `link` is absent without a context and holds exactly one of `attempt` and `refusalReason` with one; a failed write throws; a screenshot without JSON is removed at launch.
     - `summary()` counts and sizes for each `CollectedKind`: row count and summed JSON length, `bytes` for bundles, files for notes (9.3).
     - Delete-all empties the four kinds and leaves events, artefacts, presets and settings (9.4).
@@ -283,7 +283,7 @@ references:
     - Blocked-by: t8oa4kt (Recording an attempt)
     - Stream: 1
     - Requirements: [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8)
-  - [ ] 13.2. Implement `Notes/`, `CollectedKindStore` on the four stores and `Settings/Developer/TrainingRows` <!-- id:t8oa4ky -->
+  - [x] 13.2. Implement `Notes/`, `CollectedKindStore` on the four stores and `Settings/Developer/TrainingRows` <!-- id:t8oa4ky -->
     - `Note`, `NoteStore.save(_:screenshot:)` writing `developer/notes/<id>.png` then `<id>.json`, each by rename.
     - `CollectedKindStore` conformance for `NoteStore`, `BundleStore`, `EstimationLogStore` and `WeighedStore`, registered with `DeveloperMode` in `MedataApp.init`.
     - `Pages/Settings/Developer/TrainingRows` in the platform's Developer slot: the `Capture bundles` toggle and one row per kind with its count and size.
@@ -357,17 +357,17 @@ references:
     - Stream: 1
     - Requirements: [13.1](requirements.md#13.1), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
 
-- [ ] 17. Estimation log pages <!-- id:t8oa4l8 -->
+- [x] 17. Estimation log pages <!-- id:t8oa4l8 -->
   - Blocked-by: t8oa4kt (Recording an attempt)
   - Stream: 1
   - Requirements: [12.5](requirements.md#12.5), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7)
-  - [ ] 17.1. Write tests for the Estimation log list and detail <!-- id:t8oa4l9 -->
+  - [x] 17.1. Write tests for the Estimation log list and detail <!-- id:t8oa4l9 -->
     - The detail's rows are generated from the entry's own structure: a fixture entry with every member set gives a labelled row for every member, nested ones included (12.6).
     - UI tests on the stub build: the empty state titled `No estimates`; after a capture, a row with time, result and carbohydrate total, newest first (12.5); a refusal row shows no total; a tap opens the detail; neither page has an edit, swipe or delete control (12.7).
     - Blocked-by: t8oa4kt (Recording an attempt)
     - Stream: 1
     - Requirements: [12.5](requirements.md#12.5), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7)
-  - [ ] 17.2. Implement `Pages/Settings/EstimationLog/` <!-- id:t8oa4la -->
+  - [x] 17.2. Implement `Pages/Settings/EstimationLog/` <!-- id:t8oa4la -->
     - The list from `EstimationLogStore`'s observation ordered by time descending; `ContentUnavailableView` for the empty state; the detail pushed from the list.
     - Blocked-by: t8oa4l9 (Write tests for the Estimation log list and detail)
     - Stream: 1

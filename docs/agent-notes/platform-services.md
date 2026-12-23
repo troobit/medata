@@ -29,7 +29,7 @@ How `specs/platform/tasks.md` tasks 9–14 are built, and what is not obvious fr
 
 - `@MainActor @Observable`, but `isOn` is a computed property over `UserDefaults` (key `developerMode`) with manual `access(keyPath:)` / `withMutation(keyPath:)`, so views still observe it and nothing caches it. A change made straight to `UserDefaults` is read on the next access but does not notify observers.
 - `deleteCollected` and `deleteCollected(meal:)` call every collector even when one throws, then throw the first error.
-- Collectors need the `developer/` location; nothing exposes it yet. Training adds that when it writes the first collector.
+- Collectors keep their files under `Storage.developer`. The app registers training's four stores in `AppData.init` ([training-notes.md](training-notes.md)).
 - `MedataApp` puts the one `DeveloperMode` in the environment on `RootTabs`; pages read it with `@Environment(DeveloperMode.self)`.
 
 ## Credentials
@@ -47,8 +47,12 @@ How `specs/platform/tasks.md` tasks 9–14 are built, and what is not obvious fr
 
 ## Start-up (`Medata/App/MedataApp.swift`)
 
-- `init` logs the launch line, opens `Storage` with `Schema.all`, and creates the one `EventLog` (nil when `storage` is), `ArtefactStore`, `DeveloperMode` and the `GlucoseService` (`glucose-rules-ingestion.md`), so all exist on a background launch with no scene. If `Storage` throws, `storage` is nil, the error's domain and code are logged as `event=storage_open_failed`, and the window shows only `Medata's data could not be opened.`
-- `Storage` is opened once per process; nothing tries again. A process launched in the background before the first unlock after a restart keeps `storage` nil, and if the user then brings that same process to the foreground, it shows the failure screen until the app is relaunched. Glucose's sources and a reminder's `Log` (`dosing-reminders.md`) launch the app in the background; neither opens `Storage` again.
+- `Medata/App/AppData.swift` holds `AppData`, the `Storage` and everything made over it (the `EventLog`, the glucose service and sources, the scheduled doses and reminders, the export, the deletion, the meals, training's stores, the capture model), and `DataAccess`, which opens it. What needs the database is made in `AppData.init` and is not optional there; what has to exist without it (the router, `DeveloperMode`, the notification delegate, the background task's handler) is made in `MedataApp.init`.
+- `MedataApp.init` logs the launch line and calls `DataAccess.open()`, so all of it exists on a background launch with no scene. If `Storage` throws, `data` is nil, the error's domain and code are logged as `event=storage_open_failed`, and the window shows only `Medata's data could not be opened.`
+- `DataAccess.open()` gives the open data, or tries again where it is not open (platform Q17). It is called at launch, at `protectedDataDidBecomeAvailable`, when the scene becomes active, by the background task's handler and for each answer to a reminder. Each failed try logs its own `storage_open_failed`.
+- `.onOpenURL` and `.onAppIntentExecution` are on the root group, not on `RootTabs`, so a link that brings a process with no data to the foreground still reaches the router; `RootTabs` reads the router as it appears.
+- `UserDefaults` cannot be read before the first unlock either. The settings `AppData` is made with are read as it is made, so they are read after the database opened.
+- The simulator has no file protection. `StartupTests` puts a file where the data directory goes, and takes it away for the unlock. Whether iOS starts the app before the first unlock at all has not been seen on the phone; what Apple says of it is in platform Q17.
 - In a Debug build `MEDATA_RESET_DEFAULTS` in the launch environment removes the app's `UserDefaults` persistent domain before `DeveloperMode` is made, as on a first launch.
 - In a Debug build `MEDATA_DIRECTORY` in the launch environment replaces the data directory; `StartupTests` sets it to `/dev/null/Medata`, under which nothing can be created.
 - Model source is `stub` when the app is compiled with `MODEL_STUB` (`make debug-stub`, and the app `make test` builds).

@@ -1,6 +1,6 @@
 # Training: tables, estimation log and weighed records
 
-How `specs/training/tasks.md` task 10 is built, and what is not obvious from the code. Sources: `Packages/MedataKit/Sources/Training/Schema.swift`, `Log/` and `Weighed/`; tests in `Tests/TrainingTests/` (`TrainingSchemaTests`, `EstimationLogTests`, `WeighedRecordTests`). `Support/TestAttempt.swift` has an `AttemptRecord` with every field set, and `Support/TrainingDatabase.swift` a database with the app's whole schema.
+How `specs/training/tasks.md` tasks 10 and 17 are built, and what is not obvious from the code. Sources: `Packages/MedataKit/Sources/Training/Schema.swift`, `Log/` and `Weighed/`, and `Medata/Pages/Settings/EstimationLog/`; tests in `Tests/TrainingTests/` (`TrainingSchemaTests`, `EstimationLogTests`, `EntryRowTests`, `WeighedRecordTests`) and `MedataUITests/EstimationLogTests`. `Support/TestAttempt.swift` has an `AttemptRecord` with every field set, and `Support/TrainingDatabase.swift` a database with the app's whole schema.
 
 ## Tables
 
@@ -17,6 +17,16 @@ How `specs/training/tasks.md` task 10 is built, and what is not obvious from the
 - Every figure in an entry is the on-device estimate's. After a refusal `carbohydrate` is nil, and the foods, surface and scales are those of the partial estimate; after an error only the capture and the build are known.
 - `RemoteSummary(record)` works out `suppliedEstimate` as a refusal with an `answered` outcome: `applied` of the record handed to observers is always nil. `cost` is nil, because no provider client reads one.
 - `modelsBundled` is true for an attempt with no known model, which is one whose model stage threw. It counts in the completion rate as not completed.
+
+## The Estimation log pages
+
+- `EstimationLogPage` follows `EstimationLogStore.observe()`. Its rows are nothing until the first read, so `No estimates` does not flash up.
+- `EstimationLogEntryPage` lists `EstimationLogEntry.rows()`, which walks the decoded entry with `Mirror`: a member added to the entry has its row with no change there, labelled with its name in words. An absent member and an empty list read `none`.
+- Numbers show to six significant digits, and the time with its seconds.
+- `EntryRowTests` takes the expected rows from the stored JSON, not from the type, so a member that is stored and not shown fails it.
+- The entry is pushed with a `NavigationLink` that holds its destination. `SettingsPage`'s path is an array of its own rows, so a pushed value of another type would not fit it; the entry is not in that path.
+- An entry stored by a build with another shape cannot be read: the page says `Couldn't read this entry` and logs `log_entry.unreadable`. The list reads only the columns and still shows it.
+- Rows are found in UI tests by `EstimationLogRow` and `EntryRow.<path>`, as `EntryRow.foods.0.mass`.
 
 ## Recording
 
