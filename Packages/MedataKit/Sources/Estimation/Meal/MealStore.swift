@@ -211,6 +211,17 @@ public struct MealStore: Sendable {
 
     /// The meal as the database holds it: everything but the masks, which are files.
     private func stored(_ id: UUID, in db: Database) throws -> RecordedMeal? {
+        guard let estimate = try Self.estimate(id, in: db) else { return nil }
+        let key = id.uuidString
+        let corrections = try Row.fetchAll(db, sql: "SELECT * FROM meal_correction WHERE event = ? ORDER BY sequence", arguments: [key])
+            .map(Self.correction)
+        let remote = try Row.fetchOne(db, sql: "SELECT * FROM meal_remote WHERE event = ?", arguments: [key]).map(Self.remote)
+        return RecordedMeal(id: id, estimate: estimate, corrections: corrections, remote: remote)
+    }
+
+    /// The meal's estimate as the database holds it, for a reader that takes it with rows of its
+    /// own in one read: its masks are empty.
+    public static func estimate(_ id: UUID, in db: Database) throws -> Estimate? {
         let key = id.uuidString
         guard let row = try Row.fetchOne(db, sql: "SELECT * FROM meal WHERE event = ?", arguments: [key]) else { return nil }
         func rows(_ table: String) throws -> [Row] {
@@ -220,7 +231,7 @@ public struct MealStore: Sendable {
         let others = Dictionary(grouping: try rows("meal_food_other")) { $0["number"] as Int }
         let photoSize = PixelSize(width: row["photo_width"], height: row["photo_height"])
 
-        let estimate = Estimate(
+        return Estimate(
             path: try Self.raw(row, "path"), foods: try rows("meal_food").map { food in
                 let number: Int = food["number"]
                 return try Self.food(food, methods: methods[number] ?? [], others: others[number] ?? [])
@@ -245,10 +256,6 @@ public struct MealStore: Sendable {
             buildStamp: row["build_stamp"], segmenterInputSide: row["segmenter_input_side"], photoSize: photoSize,
             top: FoodMask(size: PixelSize(width: 0, height: 0), photo: photoSize, classes: []), oblique: nil
         )
-        let corrections = try Row.fetchAll(db, sql: "SELECT * FROM meal_correction WHERE event = ? ORDER BY sequence", arguments: [key])
-            .map(Self.correction)
-        let remote = try Row.fetchOne(db, sql: "SELECT * FROM meal_remote WHERE event = ?", arguments: [key]).map(Self.remote)
-        return RecordedMeal(id: id, estimate: estimate, corrections: corrections, remote: remote)
     }
 
     private static func food(_ row: Row, methods: [Row], others: [Row]) throws -> EstimatedFood {

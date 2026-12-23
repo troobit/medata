@@ -17,7 +17,7 @@ Packages/MedataKit/Sources/Training/     phone and Mac; no UIKit, no network
   Bundles/        CaptureBundle (reader and writer), BundleStore
   Log/            EstimationLogEntry, EstimationLogStore
   Weighed/        WeighedRecord, WeighedStore
-  Benchmark/      BenchmarkKey, BenchmarkFigures, benchmark(), CalibrationSplit, Verdict, SkipTally
+  Benchmark/      BenchmarkKey, BenchmarkFigures, benchmark(), BenchmarkModel, CalibrationSplit, Verdict, SkipTally
   Outbox/         PullManifest, Outbox, Inbox
   CollectedKind.swift   the four kinds and what their stores share
   Schema.swift    the module's tables

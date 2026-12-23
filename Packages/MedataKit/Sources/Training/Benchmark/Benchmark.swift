@@ -46,21 +46,22 @@ public struct ScoredMeal: Sendable, Equatable {
     public var difference: Double { estimate - truth }
 
     /// The rows of one meal: one for each method worked out for it, and one for a blend where that
-    /// was chosen. None for a meal without a complete weighed record, on the fit side of the
-    /// calibration split, or estimated with a model that was not `bundled` (1.5, 7.6, 14.1).
+    /// was chosen. None for a meal without a complete weighed record or an on-device total, on the
+    /// fit side of the calibration split, or estimated with a model that was not `bundled` (1.5, 7.6, 14.1).
     public static func rows(attempt: UUID, time: Date, estimate: Estimate, weighed: WeighedRecord?) -> [ScoredMeal] {
         guard let weighed, CalibrationSplit.side(attempt: attempt, isComplete: weighed.isComplete) == .score,
-              estimate.models.allSatisfy({ $0.identity.source == .bundled })
+              estimate.models.allSatisfy({ $0.identity.source == .bundled }),
+              let chosen = estimate.chosenMethod, estimate.total(by: chosen) != nil
         else { return [] }
         var methods: [MethodName] = []
-        for method in estimate.foods.flatMap(\.methods).map(\.method) + [estimate.chosenMethod].compactMap(\.self) where !methods.contains(method) {
+        for method in estimate.foods.flatMap(\.methods).map(\.method) + [chosen] where !methods.contains(method) {
             methods.append(method)
         }
         let tier = onDeviceTier(estimate)
         return methods.compactMap { method in
             ScoredMeal(
                 attempt: attempt, time: time, key: BenchmarkKey(path: estimate.path, method: method.rawValue), estimate: estimate.total(by: method),
-                isChosen: method == estimate.chosenMethod, tier: tier, weighed: weighed
+                isChosen: method == chosen, tier: tier, weighed: weighed
             )
         }
     }

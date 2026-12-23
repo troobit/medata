@@ -25,13 +25,21 @@ public struct WeighedStore: Sendable {
 
     public func record(meal: UUID) throws -> WeighedRecord? {
         try storage.database.read { db in
-            try Row.fetchOne(db, sql: "SELECT * FROM weighed_record WHERE meal = ?", arguments: [meal.uuidString]).map { row in
-                WeighedRecord(
-                    meal: meal, enteredAt: Date(milliseconds: row["entered_at"]), databaseEdition: row["database_edition"],
-                    foods: try JSONDecoder().decode([WeighedRecord.Food].self, from: Data((row["foods"] as String).utf8))
-                )
-            }
+            try Row.fetchOne(db, sql: "SELECT * FROM weighed_record WHERE meal = ?", arguments: [meal.uuidString]).flatMap(Self.record)
         }
+    }
+
+    /// Every record, complete and partial.
+    func records(in db: Database) throws -> [WeighedRecord] {
+        try Row.fetchAll(db, sql: "SELECT * FROM weighed_record ORDER BY meal").compactMap(Self.record)
+    }
+
+    private static func record(_ row: Row) throws -> WeighedRecord? {
+        guard let meal = UUID(uuidString: row["meal"]) else { return nil }
+        return WeighedRecord(
+            meal: meal, enteredAt: Date(milliseconds: row["entered_at"]), databaseEdition: row["database_edition"],
+            foods: try JSONDecoder().decode([WeighedRecord.Food].self, from: Data((row["foods"] as String).utf8))
+        )
     }
 }
 

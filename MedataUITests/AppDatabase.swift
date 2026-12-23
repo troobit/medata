@@ -1,6 +1,6 @@
 import SQLite3
 
-/// The app's database in a test's own data directory, read through a connection of the test's own.
+/// The app's database in a test's own data directory, read, and for the Benchmark written, through a connection of the test's own.
 final class AppDatabase {
     private struct Unreadable: Error {}
 
@@ -31,6 +31,12 @@ final class AppDatabase {
         guard sqlite3_prepare_v2(database, sql, -1, &statement, nil) == SQLITE_OK else { throw Unreadable() }
         guard sqlite3_step(statement) == SQLITE_ROW, let text = sqlite3_column_text(statement, 0) else { return nil }
         return String(cString: text)
+    }
+
+    /// Writes rows of the test's own. The app sees them at its next launch: it is told of no change
+    /// made through another connection.
+    func execute(_ sql: String) throws {
+        guard sqlite3_exec(database, sql, nil, nil, nil) == SQLITE_OK else { throw Unreadable() }
     }
 
     private func integer(_ sql: String) throws -> Int64 {
