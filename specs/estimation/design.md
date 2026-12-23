@@ -187,7 +187,7 @@ public enum ShutterCondition: String, Sendable { case tracking, busy, tooClose, 
 | `shutterTapped`, gate empty, last photo | `live` | `estimating(device)` at once, with the frozen frame; effects `logFired`, `takePhoto`, then `startEstimate` when the frame arrives | 2.5, 14.1 |
 | `shutterTapped`, gate not empty | `live`, `taking` | No change; effects `warningHaptic`, `showChip(first, 1.5 s)`, `logBlocked(first)` | 2.2, 2.3, 2.8 |
 | `shutterTapped` | any other | Ignored | 2.3 |
-| `photoTaken(top)` in 2-view | `taking` | `live(oblique, heldTop)` | 2.4 |
+| `photoTaken(top, card)` in 2-view | `taking` | `live(oblique, heldTop)`; the card found in the frame is kept for the capture's input | 2.4, 4.16 |
 | `photoTaken(oblique)` | `estimating` | A capture-stage refusal (below) or `startEstimate` | 7.1 |
 | `trackingLost` | `live(oblique, heldTop)` | Marks the held photo's pair as broken | 7.1 |
 | `stageStarted(stage)` | `estimating(device)` | The phase's step changes | 2.5 |
@@ -206,7 +206,7 @@ Capture-stage refusals are decided by the flow when the oblique photo arrives, b
 
 `CapturePage` calls `router.setHoldsWork(true, for: .capture)` in `estimating` and `review`, and false otherwise ([platform 6.10](../platform/requirements.md#6.10), 9.6).
 
-**Log trail (2.8).** `Log(category: "Capture")`, all at `info`: `shutter.fired` with `.id(attempt)` and `.code(role)`; `shutter.blocked` with `.code(condition)`; `stage.start` with `.id(attempt)` and `.code(stage)`; `stage.end` with the same and `.ms(duration)`; `estimate.refused` with `.code(reason)`; `estimate.failed` with `.code(kind)` (7.2). Telemetry and live segmentation log nothing above `debug` ([platform 5.3](../platform/requirements.md#5.3)). Inside `volume.prepare`, each shape model logs `model.start` and `model.end` with `.code(role)` and `.ms(duration)` (14.6). After each estimate, `estimate.memory` logs the least memory left to the app during it, from `os_proc_available_memory` (14.4).
+**Log trail (2.8).** `Log(category: "Capture")`, all at `info`: `shutter.fired` with `.id(attempt)` and `.code(role)`; `shutter.blocked` with `.code(condition)`; `stage.start` with `.id(attempt)` and `.code(stage)`; `stage.end` with the same and `.ms(duration)`; `estimate.refused` with `.code(reason)`; `estimate.failed` with `.code(kind)` (7.2). Telemetry and live segmentation log nothing above `debug` ([platform 5.3](../platform/requirements.md#5.3)). Inside `volume.prepare`, each shape model logs `model.start` and `model.end` with `.code(role)` and `.ms(duration)` (14.6). After the stages, `estimate.model` logs each model the attempt ran with `.id(attempt)`, `.code(role)` and its `source` (15.1). After each estimate, `estimate.memory` logs with `.id(attempt)` the least memory left to the app during it, in `bytes`, read from `os_proc_available_memory` when the estimate starts and ends and every 50 ms between (14.4).
 
 ### Segmenter
 
@@ -229,7 +229,7 @@ The first build's model is the one trained on the `research` branch ([training Q
 | Output | One score per class per pixel, 36 classes at the input's resolution. The array is read through its strides, never as a dense buffer. |
 | Class order | Indices 0 to 24 the solid foods and 25 to 32 the liquids, in the order of 3.2; 33 background; 34 `Unknown food`; 35 unsupported liquid. `FoodList` holds this order and its version. |
 | Metadata | `medata.modelVersion`: the first 12 hexadecimal digits of the checkpoint's SHA-256 ([training 3.2](../training/requirements.md#3.2)). `medata.foodListVersion` and `medata.licenceRecord` carry the food-list version and the licence record ([training 4.1](../training/requirements.md#4.1)). |
-| Load checks | The model is refused at load when it has no version, when its class count is not 36, or when its food-list version differs from `FoodList.version` or the food database's. |
+| Load checks | The model is refused at load when it has no version, when its class count is not 36, when its food-list version differs from `FoodList.version` or the food database's, or when it has other than one input, a square array of three channels. |
 
 `ClassScores` keeps the scores as 16-bit floats exactly as the model gave them, cropped to the photo's part of the square. It is the segmenter's entry in `ModelOutputs`.
 
@@ -275,7 +275,7 @@ public struct VolumeRequest: Sendable, Codable {
 }
 
 public struct VolumeModelOutput: Sendable, Codable {
-    public var models: [ModelIdentity]         // source and version of each model run
+    public var models: [RecordedModel]         // role, source and version of each model run
     public var blobs: [String: Data]           // named, opaque to the pipeline
 }
 
@@ -332,7 +332,7 @@ public struct SurfaceFacts: Sendable, Codable {
 | --- | --- | --- | --- |
 | `reconstruction` | `ReconstructionModel` | a reconstruction model is available | A depth image at the model's own scale, and its reliability value (4.1, 4.14) |
 | `completion` | `DepthCompletionModel` | depth is usable | A depth image at depth's scale (4.20) |
-| `stereo` | `StereoPoints.place` | 2-view | The placed points (4.21) |
+| `stereo` | `StereoPoints.place` | 2-view | The placed points (4.21); no bytes where none was placed |
 
 The shape models run one after the other, each loaded, run and released before the next, so no two are held at once (14.4).
 
@@ -358,11 +358,11 @@ public struct Reconstruction: Sendable, Codable { public var depth: DepthImage; 
 | File | `Reconstruction.mlpackage` | `DepthCompletion.mlpackage` |
 | Inputs | `image`: RGB, the size the model's input constraint states; `focal`: the lens `fx` in pixels of that image, where the model declares the input | `image` as for the reconstruction; `prompt`: the sensor's depth map in metres at its own size, every reading, whatever its confidence |
 | Outputs | `depth` in metres; `reliability`, one value from 0 to 1 | `depth` in metres |
-| Preprocessing | The photo is scaled to the input size with its aspect kept, bilinear. Normalisation is inside the model file | The same |
+| Preprocessing | The photo is scaled to the input size with its aspect kept, bilinear, placed at the top-left, and the rest is black. Normalisation is inside the model file | The same; a sensor pixel with no distance is 0 in `prompt` |
 | Metadata | `medata.modelVersion`, `medata.licenceRecord`, `medata.scaleThreshold` ([training 16.2](../training/requirements.md#16.2)) | `medata.modelVersion`, `medata.licenceRecord` |
-| Load checks | Refused with no version, no threshold, or an output that is not one depth channel | Refused with no version |
+| Load checks | Refused with no version, no threshold, an output that is not one depth channel, no `reliability` output, or no `image` input of a fixed size | Refused with no version, a `depth` output that is not one depth channel, no `prompt` array, or no `image` input of a fixed size |
 
-Each wrapper converts metres to millimetres once and scales the photo's lens parameters to the output's size. Compute units are set once per model, as for the segmenter. The reliability value has no meaning fixed here beyond "higher is more trustworthy": the threshold is found by measurement against depth ([training 16.6](../training/requirements.md#16.6)), so a value that predicts nothing yields a threshold no capture reaches and `own` is never chosen.
+Each wrapper keeps the part of the output that the photo covers, converts metres to millimetres once and scales the photo's lens parameters to that part's size. The reconstruction wrapper holds the reliability to 0 to 1. Compute units are set once per model, as for the segmenter. The reliability value has no meaning fixed here beyond "higher is more trustworthy": the threshold is found by measurement against depth ([training 16.6](../training/requirements.md#16.6)), so a value that predicts nothing yields a threshold no capture reaches and `own` is never chosen.
 
 #### Depth use (4.11, 13.11)
 
@@ -402,8 +402,8 @@ Each method multiplies its depth image by one factor about the lens.
 | Step | Rule |
 | --- | --- |
 | 1. Candidates | Both photos as 8-bit grey, 640 pixels wide. In the top-down photo, the strongest 400 corners (smaller eigenvalue of the 7 × 7 structure tensor) at least 8 pixels apart, inside the food area or the surface pixels' bounding box grown by 10 %. Corners inside the card's blanked area, grown by 15 %, are left out. |
-| 2. Search | For each candidate, 256 depths from 200 to 600 mm, evenly spaced in inverse depth. At each depth the candidate's 11 × 11 patch is compared with the oblique photo through the homography of a horizontal plane at that depth, by zero-mean normalised cross-correlation. |
-| 3. Accept | The best score is at least 0.80, and no score at a depth whose match lies more than 2 pixels away along the search line exceeds 0.90 of it. The depth is refined by a parabola through the best score and its neighbours. |
+| 2. Search | For each candidate, 256 depths from 200 to 600 mm, evenly spaced in inverse depth. At each depth the candidate's 11 × 11 patch is compared with the oblique photo through the homography of a horizontal plane at that depth, by zero-mean normalised cross-correlation. A candidate whose patch leaves the oblique photo at any of the depths is not placed: its true match may be out of view, and the rest of its line then gives only a false one. |
+| 3. Accept | The best score is at least 0.80, it is not at the first or the last depth, and no score at a depth whose match lies more than 2 pixels away along the search line exceeds 0.90 of it. The depth is refined by a parabola through the best score and its neighbours. |
 | 4. Result | Each accepted candidate as its top-down pixel and its depth in millimetres. The count is recorded on the estimate (8.2). |
 
 `stereo` is worked out when the count is 20 or more (Q39). Nothing is placed, and the blob is empty, when the two frames' session generations differ.
@@ -493,12 +493,12 @@ Checked in this order; the first that holds is returned, with whatever was worke
 
 #### Confidence (section 6)
 
-`StandardConfidence` is the one conformance of `ConfidenceScoring`, whose single function takes the scores, the masks and the `VolumeResult` and returns the named factors of 6.2.
+`StandardConfidence` is the one conformance of `ConfidenceScoring`, whose single function takes the scores, the masks, the `VolumeResult` and the capture's path and tilt deviations, and returns the named factors of 6.2.
 
 | Factor | Mechanism |
 | --- | --- |
 | Segmentation | The mean, over top-down pixels whose class is a list food, of the softmax probability of that class |
-| View | From the path and the `topDownOnly` notes |
+| View | From the path and the masks: in 2-view, 0.75 where a food of the top-down mask has no pixel in the oblique mask, the rule that notes it `topDownOnly`. The masks are read, not the notes, because a liquid carries its 4.7 note in their place |
 | Scale | From the chosen method and the depth coverage; a blend takes the lowest value among its methods; a method outside the table of 6.2 takes 0.35 |
 | Surface | With usable depth, e^(−residual ÷ 5 mm); otherwise 0.80. Multiplied by 0.8 for kind `surrounding` |
 | Occlusion | 0.80 in 1-view when five or more pairs of edge-adjacent cells of the chosen method's grid belong to different foods and differ in height by more than 10 mm; for a blend, the grid of the first method it names. Otherwise 1.00 |
@@ -514,7 +514,7 @@ The tier (6.3) is set in the `confidence` stage: where the order holds a bound f
 | --- | --- |
 | Live | On a phone with no depth sensor in 2-view, while the top-down photo is awaited, the detector runs on the newest frame at most four times a second and gives the gate `cardSeenAt` (2.1). On any other capture it does not run live. |
 | At the photo | For the top-down photo of every 2-view capture, the detector runs on the frame taken. Corners found go into `CaptureInput.card`; whether they are a valid card is `CardPose`'s check in `measure`. |
-| Blanking | Before a photo is encoded, the card's quadrilateral grown by 5 % about its centre is filled with one flat grey. In the oblique photo the quadrilateral is the top-down card's corners, placed on the card's plane by `CardPose` and projected through the tracked camera positions, grown by 15 %; the detector also runs on the oblique frame and any quadrilateral it finds there is filled too. The photo is encoded once, after blanking, so the stored photo, the bundle and the remote request can hold nothing printed on a card (4.16). |
+| Blanking | Before a photo is encoded, the card's quadrilateral grown by 5 % about its centre is filled with one flat grey, whether or not it passes `CardPose`. In the oblique photo the quadrilateral is the top-down card's corners, placed on the card's plane by `CardPose` and projected through the tracked camera positions, grown by 15 %; the detector also runs on the oblique frame and any quadrilateral it finds there is filled too. The photo is encoded once, after blanking, so the stored photo, the bundle and the remote request can hold nothing printed on a card (4.16). |
 | Kept | `card.json` holds the top-down corners (8.3). |
 
 In 1-view no detector runs and no card is used.
@@ -529,10 +529,12 @@ In 1-view no detector runs and no card is used.
 
 | Source | Mechanism |
 | --- | --- |
-| `bundled` | The Core ML wrappers above |
+| `bundled` | The Core ML wrappers above, given by `BundledModels` from the build's compiled model files: the segmenter loaded once and kept, since the live view runs it too, and each shape model loaded at each call. Each wrapper's licence record is what About shows ([platform 8.4](../platform/requirements.md#8.4)) |
 | `stub` | The stub types are always compiled, so package tests use them; under `MODEL_STUB` the app's provider gives a stub for every model ([platform 4.2](../platform/requirements.md#4.2)). The segmenter stub gives white rice over a disc at the photo's centre with a radius of 20 % of its width, and background elsewhere. The reconstruction stub gives a flat surface 350 mm away with a dome 30 mm high over that disc, and reliability 1 with threshold 0, so `own` may be chosen on any phone. The completion stub gives the sensor's depth resampled to the photo's size. |
 | `host` | While `DeveloperMode.isOn` and `Model host` is on, the app gives the pipeline `HostModels`, a `ModelProvider` in `RemoteEstimation` that wraps the bundled models; `Estimation` itself makes no request. One request per capture, `POST http://<address>/v1/shape`, carries the photos, the depth with its confidence where captured, and the lens parameters, as multipart parts (15.3). The answer holds any of `reconstruction` (depth image and reliability, with the served model's threshold), `completion` and `segmentation`, each with the model's name and version, in the bundled models' output form ([training 17.2](../training/requirements.md#17.2)). The app's Info.plist allows plain HTTP to local addresses only (`NSAllowsLocalNetworking`). |
-| Local network only | Before sending, the address is resolved; the request is made only when every resolved address is private (10/8, 172.16/12, 192.168/16), link-local, or a `.local` name on the current interface. Otherwise the bundled models are used and `host.refused` is logged (15.4). |
+| Host request | Parts `top` and, in 2-view, `oblique`: the photos as HEIC. `depth`, where the top-down photo has it: a tensor file ([training design](../training/design.md)) with `depth` (`float32`, metres, height × width) and `confidence` (`uint8`). `lens`: a JSON object of `fx`, `fy`, `cx`, `cy` and `size` for each of `top`, `oblique` and `depth` present. |
+| Host answer | `models`: a JSON object whose `models` lists each model served by `role` (`reconstruction`, `completion`, `segmentation`), `name` and `version`, the reconstruction with `reliability` and `scaleThreshold`. One tensor file for each, in a part named by the role: `reconstruction` and `completion` hold `depth` (metres, height × width, for the top-down photo's view); `segmentation` holds `top` and, in 2-view, `oblique` (36 × side × side, the photo placed as the segmenter's input places it). A tensor file's header is a JSON list of objects with `name`, `shape`, `type` and `range`, the last being where the tensor's bytes begin and end after the header. The recorded version is the name and version together. |
+| Local network only | Before sending, the address is resolved; the request is made only when every resolved address is private (10/8, 172.16/12, 192.168/16), link-local, or a `.local` name on the current interface. The request goes to an address that was checked, and no redirect is followed. Otherwise the bundled models are used and `host.refused` is logged with `.code(not_local)` (15.4). |
 | Fallback | For each model the answer lacks, or when no valid answer arrives within 10 seconds, the bundled model runs where the build has one, its source recorded as `bundled`; with none, the capture goes on without that model; and `host.failed` is logged with the reason; nothing is shown (15.6). |
 
 Everything after a model's output is the same code whatever its source (15.5).
@@ -733,12 +735,12 @@ public struct RemoteReply: Sendable {
 | Criterion | Mechanism |
 | --- | --- |
 | 12.1 | `RemoteRunner.due(settings:outcome:)` is true when the switch is on, a key is stored for the selected entry's provider, and the outcome is an estimate or a refusal with `allowsRemoteWithoutVolumes`. The runner is called once per attempt and has no retry. |
-| 12.2 | `RequestImage.render` decodes the top-down photo, draws the outlines and badges with the same `Outlines` paths the review draws, and encodes a JPEG with no metadata. The request has no field for a food name, mass or carbohydrate. |
-| 12.3 | The answer is JSON: `foods`, each with `number`, `name`, `closest` (a food-list key or null), `grams`, `carbohydrate`; and optional `added`, each with the same but no number and an `outline` of at least three points in the photo's unit square. `RemoteAnswer.validate` rejects anything that does not parse, a number that was not sent or is missing or repeated, an empty name, a `closest` outside the food list, and grams or carbohydrate that are not finite, are negative, exceed 9,999 or have carbohydrate above grams. |
+| 12.2 | `RequestImage.render` decodes the top-down photo, draws it upright with the outlines and badges from the same `Outlines` paths the review draws, for each food with a measured volume, scales it to at most 1,568 px on its longest side and encodes a JPEG with no metadata. `scaleAtSurface` is per pixel of that image. The request has no field for a food name, mass or carbohydrate. |
+| 12.3 | The answer is JSON: `foods`, each with `number`, `name`, `closest` (a food-list key or null), `grams`, `carbohydrate`; and optional `added`, each with the same but no number and an `outline` of at least three points, each an `x` and a `y` in the unit square of the image sent, which `RemoteRunner` turns back to the photo as it is kept. `RemoteAnswer.validate` rejects anything that does not parse, a number that was not sent or is missing or repeated, an empty name, a `closest` outside the food list, and grams or carbohydrate that are not finite, are negative, exceed 9,999 or have carbohydrate above grams; and an answer that names no food. |
 | 12.4 | `MealDraft.apply(answer:, way:, by:)` appends one `remote` correction. `RemoteApplication.decide` says whether it is called before the review appears, and in which way. |
 | 12.6 | The answer becomes a correction; no code path from it reaches the masks, the `VolumeResult`, the confidence or the degraded mark. |
 | 12.7, 13.10 | The runner races the send against the timeout read at the shutter tap. At the timeout it cancels the send and returns `timeout`; a cancelled send's result is dropped. The flow shows `estimating(remote(tag))` meanwhile and then the on-device result. |
-| 12.8 | After a refusal the request has no volumes and no scale. A valid answer builds an `Estimate` with rows of origin `remote`, no volumes, no confidence and the degraded mark `measurements`; its rows have no `estimated` values to return to, so `Keep` is not offered. Any other result leaves the refusal. |
+| 12.8 | After a refusal the request has no volumes and no scale. A valid answer, whose foods are all in `added`, builds an `Estimate` with rows of origin `remote`, no volumes, no confidence, no tier and the degraded mark `measurements`, and the one `remote` correction, `whole` and applied by `order`, that holds their tag and outlines; its rows have no `estimated` values to return to, so `Keep` is not offered. Any other result leaves the refusal. |
 | 12.9 | `RemoteRecord`, in the `meal_remote` table below. Time taken is measured by the runner. |
 | 12.10 | Only `RemoteRunner` holds a `RemoteEstimating`, and only `CaptureFlow`'s `startRemote` effect calls it. |
 | 12.11 | The tag is copied from the selected entry into the record and the correction when the answer is made. |

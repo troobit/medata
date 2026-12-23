@@ -44,11 +44,11 @@ final class ShellTests: XCTestCase {
             XCTAssertTrue(app.descendants(matching: .any)["\(name)Page"].waitForExistence(timeout: 5))
 
             tabBar.buttons["Capture"].tap()
-            XCTAssertTrue(app.staticTexts["CapturePage"].waitForExistence(timeout: 5), "cover from \(name)")
+            XCTAssertTrue(app.descendants(matching: .any)["CapturePage"].waitForExistence(timeout: 5), "cover from \(name)")
             XCTAssertFalse(tabBar.exists && tabBar.isHittable, "the tab bar is hidden under the cover")
 
             app.buttons["CaptureClose"].tap()
-            XCTAssertTrue(app.staticTexts["CapturePage"].waitForNonExistence(timeout: 5))
+            XCTAssertTrue(app.descendants(matching: .any)["CapturePage"].waitForNonExistence(timeout: 5))
             XCTAssertTrue(app.descendants(matching: .any)["\(name)Page"].waitForExistence(timeout: 5))
             XCTAssertTrue(tabBar.buttons[name].isSelected, "back on \(name)")
             XCTAssertFalse(tabBar.buttons["Capture"].isSelected, "Capture is never shown selected")

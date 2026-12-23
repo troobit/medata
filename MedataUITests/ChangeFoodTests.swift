@@ -1,0 +1,192 @@
+import XCTest
+
+/// The change-food sheet and `Add a food` on the review (estimation 10.2 to 10.7, 10.10 to 10.12; tasks 19).
+final class ChangeFoodTests: MealTestCase {
+    @MainActor
+    func testChangingOneFoodFromTheShortlistAndRecordingTakes4Interactions() throws {
+        let app = try launch()
+        capture(in: app) // 1
+        app.buttons["FoodRow.1"].tap() // 2
+        let sheet = app.collectionViews["ChangeFoodSheet"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        // The shortlist, `All foods` with search, `Not in the database`, `Remove`.
+        XCTAssertTrue(sheet.staticTexts["Suggested"].exists)
+        XCTAssertTrue(sheet.staticTexts["All foods"].exists)
+        XCTAssertTrue(app.searchFields.firstMatch.exists)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'Shortlist.'")).count, 5)
+        attachScreenshot(of: app, named: "Change food")
+        let chosen = app.buttons["Shortlist.1"].label
+
+        app.buttons["Shortlist.1"].tap() // 3
+        // Choosing a shortlist entry closes the sheet.
+        expectGone(sheet)
+        XCTAssertTrue(app.buttons["FoodRow.1"].label.contains(chosen))
+        XCTAssertTrue(app.staticTexts["CorrectedMarker"].exists)
+
+        record(in: app).tap() // 4
+        XCTAssertTrue(mealRow(in: app).label.contains("corrected"))
+        // The correction keeps the chosen food's position and the shortlist's heading (10.6).
+        let payload = try XCTUnwrap(database().text("SELECT payload FROM meal_correction WHERE kind = 'food'"))
+        XCTAssertTrue(payload.contains(#""position":1"#), payload)
+        XCTAssertTrue(payload.contains("suggested"), payload)
+    }
+
+    @MainActor
+    func testAFoodFromAllFoodsIsKeptAsSuchOffersKeepAndHeadsTheNextShortlist() throws {
+        let app = try launch()
+        capture(in: app)
+        let estimated = grams(app.buttons["FoodAmount.1"].label)
+        choose("Cereal", key: "cereal", row: 1, in: app)
+        XCTAssertTrue(app.buttons["FoodRow.1"].label.contains("Cereal"))
+        // The amount is worked out again from the measured volume with the chosen food's density.
+        XCTAssertNotEqual(grams(app.buttons["FoodAmount.1"].label), estimated)
+
+        // A changed row offers `Keep <estimated name>`, which restores the estimate.
+        app.buttons["FoodRow.1"].tap()
+        XCTAssertTrue(app.collectionViews["ChangeFoodSheet"].waitForExistence(timeout: 5))
+        let keep = sheetButton("KeepEstimate", in: app)
+        XCTAssertEqual(keep.label, "Keep White rice")
+        keep.tap()
+        expectGone(app.collectionViews["ChangeFoodSheet"])
+        XCTAssertTrue(app.buttons["FoodRow.1"].label.contains("White rice"))
+        XCTAssertEqual(grams(app.buttons["FoodAmount.1"].label), estimated)
+        XCTAssertFalse(app.staticTexts["CorrectedMarker"].exists)
+
+        choose("Cereal", key: "cereal", row: 1, in: app)
+        record(in: app).tap()
+        _ = mealRow(in: app)
+        let payload = try XCTUnwrap(database().text("SELECT payload FROM meal_correction WHERE kind = 'food' ORDER BY sequence DESC"))
+        XCTAssertTrue(payload.contains("allFoods"), payload)
+        XCTAssertEqual(try database().rows(in: "meal_correction"), 3, "the revert is kept beside the two changes")
+
+        // The food chosen for rice in a recorded meal comes first in the next shortlist.
+        try openCapture(in: app)
+        capture(in: app)
+        app.buttons["FoodRow.1"].tap()
+        XCTAssertTrue(app.buttons["Shortlist.1"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["Shortlist.1"].label, "Cereal")
+        XCTAssertTrue(app.collectionViews["ChangeFoodSheet"].staticTexts["Suggested"].exists)
+    }
+
+    @MainActor
+    func testNotInTheDatabaseNamesTheFoodWithTheTypedTextAndLeavesItsAmountAndCarbohydrate() throws {
+        let app = try launch()
+        capture(in: app)
+        let (amount, carbs) = (app.buttons["FoodAmount.1"].label, app.staticTexts["FoodCarbs.1"].label)
+
+        app.buttons["FoodRow.1"].tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
+        app.searchFields.firstMatch.tap()
+        app.searchFields.firstMatch.typeText("Risotto")
+        // No food matches, so the list is short: `Not in the database`, with nothing to keep, and `Remove`.
+        XCTAssertTrue(app.buttons["NotInDatabase"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["RemoveFood"].exists)
+        XCTAssertFalse(app.buttons["KeepEstimate"].exists, "nothing was changed yet")
+        app.buttons["NotInDatabase"].tap()
+
+        expectGone(app.collectionViews["ChangeFoodSheet"])
+        XCTAssertTrue(app.buttons["FoodRow.1"].label.contains("Risotto"))
+        XCTAssertEqual(app.buttons["FoodAmount.1"].label, amount)
+        XCTAssertEqual(app.staticTexts["FoodCarbs.1"].label, carbs)
+    }
+
+    @MainActor
+    func testARemovedFoodStaysDimmedOutsideTheTotalAndRestoreReturnsIt() throws {
+        let app = try launch("plate")
+        capture(in: app)
+        let whole = record(in: app).label
+        app.collectionViews["MealReviewPage"].swipeUp()
+
+        // A swipe reveals `Remove`.
+        app.buttons["FoodRow.1"].swipeLeft()
+        XCTAssertTrue(app.buttons["Remove"].waitForExistence(timeout: 5))
+        app.buttons["Remove"].tap()
+        XCTAssertTrue(app.buttons["FoodRestore.1"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["FoodRow.1"].exists, "the row stays")
+        XCTAssertFalse(app.buttons["FoodAmount.1"].exists)
+        app.collectionViews["MealReviewPage"].swipeDown()
+        XCTAssertLessThan(grams(record(in: app).label), grams(whole))
+        expect(app.descendants(matching: .any)["OutlinedPhoto"], value: "outlined 1 2 3 4, selected none")
+
+        app.collectionViews["MealReviewPage"].swipeUp()
+        app.buttons["FoodRestore.1"].tap()
+        XCTAssertTrue(app.buttons["FoodAmount.1"].waitForExistence(timeout: 5))
+
+        // `Remove` is also in the sheet.
+        app.buttons["FoodRow.2"].tap()
+        XCTAssertTrue(app.collectionViews["ChangeFoodSheet"].waitForExistence(timeout: 5))
+        sheetButton("RemoveFood", in: app).tap()
+        XCTAssertTrue(app.buttons["FoodRestore.2"].waitForExistence(timeout: 5))
+        app.buttons["FoodRestore.2"].tap()
+        expectGone(app.buttons["FoodRestore.2"])
+        app.collectionViews["MealReviewPage"].swipeDown()
+        XCTAssertEqual(record(in: app).label, whole)
+    }
+
+    @MainActor
+    func testTheUnknownFoodRowListsBothKindsAndTakesAnAmountOnceAFoodIsChosen() throws {
+        let app = try launch("unknown")
+        capture(in: app)
+        XCTAssertTrue(app.staticTexts["FoodVolume.1"].exists)
+
+        app.buttons["FoodRow.1"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("Pasta")
+        XCTAssertTrue(app.buttons["Food.pasta"].waitForExistence(timeout: 5))
+        search.buttons["Clear text"].tap()
+        search.typeText("Milk")
+        XCTAssertTrue(app.buttons["Food.milk"].waitForExistence(timeout: 5))
+        app.buttons["Food.milk"].tap()
+
+        expectGone(app.collectionViews["ChangeFoodSheet"])
+        XCTAssertTrue(app.buttons["FoodRow.1"].label.contains("Milk"))
+        XCTAssertTrue(app.buttons["FoodAmount.1"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["FoodCarbs.1"].exists)
+        XCTAssertTrue(app.staticTexts["MealTotal"].exists)
+        XCTAssertFalse(app.staticTexts["SignalRow.unknownRegion"].exists)
+    }
+
+    @MainActor
+    func testAddAFoodListsTheSolidFoodsAndAddsARowCaptionedAddedWithTheGramEditorOpen() throws {
+        let app = try launch()
+        capture(in: app)
+        let before = grams(record(in: app).label)
+        app.buttons["AddFood"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("Milk")
+        XCTAssertFalse(app.buttons["Food.milk"].exists, "liquids are not offered")
+        search.buttons["Clear text"].tap()
+        search.typeText("Cereal")
+        XCTAssertTrue(app.buttons["Food.cereal"].waitForExistence(timeout: 5))
+        app.buttons["Food.cereal"].tap()
+
+        expectGone(app.collectionViews["AddFoodSheet"])
+        XCTAssertTrue(app.buttons["FoodRow.2"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["FoodRow.2"].label.contains("Cereal"))
+        XCTAssertTrue(app.buttons["FoodRow.2"].label.contains("added"))
+        // The gram editor is open on the new row.
+        XCTAssertTrue(app.descendants(matching: .any)["GramEditor"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        type("45", in: app)
+        app.buttons["NumberFieldDone"].tap()
+        expect(app.buttons["FoodAmount.2"], toMatch: "^.* 45 g$|^45 g$")
+        XCTAssertGreaterThan(grams(record(in: app).label), before)
+    }
+
+    /// Opens a row's sheet and chooses a food from `All foods` through the search.
+    @MainActor
+    private func choose(_ name: String, key: String, row: Int, in app: XCUIApplication) {
+        app.buttons["FoodRow.\(row)"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText(name)
+        XCTAssertTrue(app.buttons["Food.\(key)"].waitForExistence(timeout: 5))
+        app.buttons["Food.\(key)"].tap()
+        expectGone(app.collectionViews["ChangeFoodSheet"])
+    }
+}

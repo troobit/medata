@@ -1,0 +1,250 @@
+import Estimation
+import Foundation
+@testable import Medata
+import Platform
+import Synchronization
+import Testing
+
+/// Remote estimation and the model host in the capture page's model (estimation 12.1, 12.4, 12.7, 12.8, 13.2 to 13.10, 15.2).
+@MainActor
+struct RemoteCaptureTests {
+    /// Answers as it is told to, and keeps what it was sent.
+    private final class Provider: RemoteEstimating {
+        let reply: @Sendable (RemoteRequest, RemoteModel) async -> RemoteReply
+        private let kept = Mutex<[RemoteRequest]>([])
+
+        init(_ reply: @escaping @Sendable (RemoteRequest, RemoteModel) async -> RemoteReply) {
+            self.reply = reply
+        }
+
+        var sent: [RemoteRequest] { kept.withLock { $0 } }
+
+        func send(_ request: RemoteRequest, to model: RemoteModel) async -> RemoteReply {
+            kept.withLock { $0.append(request) }
+            return await reply(request, model)
+        }
+    }
+
+    private final class Records: AttemptObserver {
+        private let kept = Mutex<[AttemptRecord]>([])
+        var all: [AttemptRecord] { kept.withLock { $0 } }
+        func attemptFinished(_ record: AttemptRecord) { kept.withLock { $0.append(record) } }
+        func mealRecorded(attempt: UUID) {}
+    }
+
+    private struct Timeout: Error {}
+
+    nonisolated private static let answers: @Sendable (RemoteRequest, RemoteModel) async -> RemoteReply = { request, model in
+        let foods = request.foods.map { #"{"number":\#($0.number),"name":"Dal","closest":"lentils","grams":80,"carbohydrate":14}"# }.joined(separator: ",")
+        let naan = #"{"name":"Naan","closest":null,"grams":50,"carbohydrate":25,"outline":[{"x":0.1,"y":0.1},{"x":0.3,"y":0.1},{"x":0.3,"y":0.2}]}"#
+        return RemoteReply(outcome: .answered, body: #"{"foods":[\#(foods)],"added":[\#(naan)]}"#, reportedModel: model.modelIdentifier)
+    }
+
+    private let defaults: UserDefaults
+    private let store: RemoteEstimationStore
+    private let records = Records()
+
+    init() throws {
+        let suite = "remote-\(UUID().uuidString)"
+        defaults = try #require(UserDefaults(suiteName: suite))
+        store = RemoteEstimationStore(models: AppModels.remote.models, defaults: defaults, credentials: DebugSources.MemoryCredentials())
+        defaults.set(true, forKey: RemoteDefaults.isOn)
+        store.setKey("a key", for: .anthropic)
+    }
+
+    private func model(_ provider: Provider, order: EstimateOrder = .default, refusing refusal: RefusalReason? = nil) -> CaptureModel {
+        let step = DebugCapture.Volume(refusal: refusal)
+        var services = CaptureServices(
+            models: StubModels(), foodDatabase: AppModels.foodDatabase, order: order, developerMode: DeveloperMode(defaults: defaults),
+            remote: store, volume: { step.over(StandardVolume(models: $0, order: order)) }, makeSource: { FixedFrameSource() }
+        )
+        services.camera = .fixed(true)
+        services.defaults = defaults
+        services.observers = AttemptObservers([records])
+        services.remoteClient = { _, _ in provider }
+        return CaptureModel(services: services)
+    }
+
+    private func wait(for what: Comment, until holds: () -> Bool) async throws {
+        for _ in 0..<1000 {
+            if holds() { return }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        Issue.record("timed out waiting for \(what)")
+        throw Timeout()
+    }
+
+    /// Takes a photo and waits for the review or a refusal.
+    private func capture(_ model: CaptureModel) async throws -> CaptureFlow.State {
+        await model.appeared()
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        model.shutterTapped()
+        try await wait(for: "the result") {
+            switch model.flow.state {
+            case .review, .refused: true
+            default: false
+            }
+        }
+        return model.flow.state
+    }
+
+    private func draft(_ state: CaptureFlow.State) throws -> MealDraft {
+        guard case .review(let draft) = state else {
+            Issue.record("not a review: \(state)")
+            throw Timeout()
+        }
+        return draft
+    }
+
+    @Test func anAnswerIsHeldWhereTheOrderDoesNotPlaceTheModel() async throws {
+        let provider = Provider(Self.answers)
+        let draft = try draft(await capture(model(provider)))
+        #expect(provider.sent.count == 1)
+        #expect(draft.corrections.isEmpty)
+        #expect(draft.heldAnswer?.foods.map(\.name) == ["Dal"])
+        #expect(draft.remote?.outcome == .answered)
+        #expect(draft.remote?.applied == nil)
+        #expect(records.all.map(\.remote?.outcome) == [.answered])
+    }
+
+    @Test func anAnswerPlacedAboveTheChosenMethodIsApplied() async throws {
+        let model = try #require(store.selected)
+        let entries = [OrderEntry.remote(model.modelIdentifier, way: .whole)] + PathOrder.default.entries
+        let order = EstimateOrder(version: "test", paths: [.oneView: PathOrder(entries: entries)])
+        let draft = try draft(await capture(self.model(Provider(Self.answers), order: order)))
+        #expect(draft.corrections.map(\.author) == [.model(identifier: model.modelIdentifier)])
+        #expect(draft.heldAnswer == nil)
+        #expect(draft.remote?.applied == .order)
+        #expect(draft.remote?.tag == model.tag)
+    }
+
+    @Test func whileItWaitsTheStateNamesTheTagAndTheTimeoutIsTheOneAtTheTap() async throws {
+        defaults.set(1, forKey: RemoteDefaults.timeout)
+        let model = model(Provider { _, _ in
+            try? await Task.sleep(for: .seconds(20))
+            return RemoteReply(outcome: .networkError)
+        })
+        await model.appeared()
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        model.shutterTapped()
+        // A change made after the tap is for the next capture.
+        defaults.set(60, forKey: RemoteDefaults.timeout)
+        let tag = try #require(store.selected).tag
+        try await wait(for: "the tag") {
+            if case .estimating(_, .remote(tag)) = model.flow.state { true } else { false }
+        }
+        #expect(records.all.isEmpty)
+        try await wait(for: "the review") { if case .review = model.flow.state { true } else { false } }
+        let draft = try draft(model.flow.state)
+        #expect(draft.remote?.outcome == .timeout)
+        #expect(draft.corrections.isEmpty && draft.heldAnswer == nil)
+    }
+
+    @Test func aRefusalThatAllowsItIsAnsweredWithAMealWithoutMeasurements() async throws {
+        let provider = Provider(Self.answers)
+        let draft = try draft(await capture(model(provider, refusing: .noScale)))
+        #expect(provider.sent.first?.foods.isEmpty == true)
+        #expect(draft.estimate.degraded == .measurements)
+        #expect(draft.estimate.foods.map(\.name) == ["Naan"])
+
+        let failed = try await capture(model(Provider { _, _ in RemoteReply(outcome: .networkError) }, refusing: .noScale))
+        #expect(failed == .refused(.reason(.noScale), heldTop: nil))
+    }
+
+    @Test func nothingIsSentWithTheSwitchOffOrWithNoKeyForTheModelsProvider() async throws {
+        let provider = Provider(Self.answers)
+        defaults.set(false, forKey: RemoteDefaults.isOn)
+        #expect(try draft(await capture(model(provider))).remote == nil)
+        defaults.set(true, forKey: RemoteDefaults.isOn)
+        defaults.set(try #require(store.models.models.first { $0.provider == .openai }).id, forKey: RemoteDefaults.model)
+        #expect(try draft(await capture(model(provider))).remote == nil)
+        #expect(provider.sent.isEmpty)
+        #expect(records.all.count == 2)
+    }
+
+    @Test func closingWhileItWaitsDropsTheAnswer() async throws {
+        let provider = Provider { request, model in
+            try? await Task.sleep(for: .seconds(1))
+            return await Self.answers(request, model)
+        }
+        let model = model(provider)
+        await model.appeared()
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        model.shutterTapped()
+        try await wait(for: "the request") { !provider.sent.isEmpty }
+        model.closed()
+        try await Task.sleep(for: .milliseconds(1500))
+        #expect(model.flow.state == .live(awaiting: .topDown, heldTop: nil))
+        #expect(records.all.isEmpty)
+    }
+
+    // MARK: the settings
+
+    @Test func theReasonOfARefusalIsKeptUntilARequestIsAnswered() async throws {
+        _ = try await capture(model(Provider { _, _ in RemoteReply(outcome: .refused, reason: "The words.") }))
+        #expect(defaults.string(forKey: RemoteDefaults.lastRefusal) == "The words.")
+        _ = try await capture(model(Provider { _, _ in RemoteReply(outcome: .networkError) }))
+        #expect(defaults.string(forKey: RemoteDefaults.lastRefusal) == "The words.")
+        _ = try await capture(model(Provider(Self.answers)))
+        #expect(defaults.string(forKey: RemoteDefaults.lastRefusal) == nil)
+    }
+
+    @Test func theSettingsAtATapAreTheSelectedModelItsKeyAndTheTimeout() throws {
+        let first = try #require(store.atTap())
+        #expect(first.settings == RemoteSettings(isOn: true, model: try #require(store.models.selected(nil)), hasKey: true, timeout: .seconds(15)))
+        #expect(first.key == "a key")
+        let other = try #require(store.models.models.first { $0.provider == .openai })
+        store.setKey(" another \n", for: .openai)
+        defaults.set(other.id, forKey: RemoteDefaults.model)
+        defaults.set(40, forKey: RemoteDefaults.timeout)
+        let second = try #require(store.atTap())
+        #expect(second.settings.model == other && second.settings.timeout == .seconds(40) && second.key == "another")
+        store.setKey("", for: .openai)
+        #expect(store.key(for: .openai) == nil)
+        #expect(store.atTap() == nil)
+    }
+
+    @Test func theStatusNamesTheSelectedEntryWhileTheSwitchIsOn() throws {
+        let model = try #require(store.selected)
+        #expect(store.status == .on(provider: "Anthropic", modelTag: model.tag, modelName: model.displayName))
+        defaults.set(false, forKey: RemoteDefaults.isOn)
+        #expect(store.status == .off)
+    }
+
+    // MARK: the model host
+
+    @Test func theModelHostIsAskedOnlyWithDeveloperModeAndItsSwitchOnAndAnAddress() {
+        let model = model(Provider(Self.answers))
+        defaults.set("192.168.1.5:8791", forKey: CaptureDefaults.modelHostAddress)
+        #expect(model.modelHostNow() == nil)
+        defaults.set(true, forKey: CaptureDefaults.modelHostOn)
+        #expect(model.modelHostNow() == nil)
+        model.services.developerMode.isOn = true
+        #expect(model.modelHostNow() == "192.168.1.5:8791")
+        defaults.set("", forKey: CaptureDefaults.modelHostAddress)
+        #expect(model.modelHostNow() == nil)
+    }
+
+    @Test func aCaptureWithAModelHostUsesTheEstimatorMadeForIt() async throws {
+        defaults.set(false, forKey: RemoteDefaults.isOn)
+        defaults.set("192.168.1.5:8791", forKey: CaptureDefaults.modelHostAddress)
+        defaults.set(true, forKey: CaptureDefaults.modelHostOn)
+        let page = model(Provider(Self.answers))
+        page.services.developerMode.isOn = true
+        var services = page.services
+        let bundled = try #require(services.estimator)
+        let log = AskedLog()
+        services.hostEstimator = { _, address in
+            log.add(address)
+            return bundled
+        }
+        _ = try draft(await capture(CaptureModel(services: services)))
+        #expect(log.all == ["192.168.1.5:8791"])
+    }
+
+    private final class AskedLog: Sendable {
+        private let kept = Mutex<[String]>([])
+        var all: [String] { kept.withLock { $0 } }
+        func add(_ address: String) { kept.withLock { $0.append(address) } }
+    }
+}

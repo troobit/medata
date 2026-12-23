@@ -53,6 +53,11 @@ struct MedataApp: App {
     /// The three glucose sources and the `cgm` connection choice (glucose design, Sources). Nil
     /// when `storage` is, so no source is started without a database.
     private let sources: GlucoseSources?
+    /// The capture page's state, and the estimator over the build's models, food database and
+    /// estimate order, each decoded here once (estimation design, Capture surface).
+    private let capture: CaptureModel
+    /// What the meal review and meal detail work through. Nil when `storage` is, and when the food database did not load.
+    private let meals: MealServices?
     @Environment(\.scenePhase) private var scenePhase
 
     /// Everything is created here, not in a scene, so it exists for background launches.
@@ -64,6 +69,7 @@ struct MedataApp: App {
         #endif
         let developerMode = DeveloperMode()
         log.launch(stubModels: Self.stubModels, developerMode: developerMode.isOn)
+        capture = CaptureModel(services: AppModels.capture(developerMode: developerMode))
 
         let directory = Self.dataDirectory
         do {
@@ -81,12 +87,16 @@ struct MedataApp: App {
         if let storage, ProcessInfo.processInfo.environment["MEDATA_REFUSE_DELETES"] != nil {
             DebugSeed.refuseDeletes(storage)
         }
+        if let storage, let tables = ProcessInfo.processInfo.environment["MEDATA_REFUSE_INSERTS"] {
+            DebugSeed.refuseInserts(storage, into: tables.split(separator: ",").map(String.init))
+        }
         #endif
         let artefacts = ArtefactStore(directory: directory)
         self.artefacts = artefacts
         self.developerMode = developerMode
         if let storage, let eventLog {
-            deletion = RecordDeletion(storage: storage, log: eventLog, artefacts: artefacts, developerMode: developerMode)
+            let deletion = RecordDeletion(storage: storage, log: eventLog, artefacts: artefacts, developerMode: developerMode)
+            self.deletion = deletion
             // Files a deletion could not remove, or did not reach before the app stopped (records 10.9).
             let sweep = FileSweep(storage: storage, log: eventLog, artefacts: artefacts)
             Task.detached(priority: .utility) { await sweep.run() }
@@ -119,7 +129,11 @@ struct MedataApp: App {
                 reloadWidgets: { WidgetCenter.shared.reloadAllTimelines() }
             )
             self.glucose = glucose
-            dose = DoseContextLoader(log: eventLog, sources: DoseSources(glucose: glucose))
+            let dose = DoseContextLoader(log: eventLog, sources: DoseSources(glucose: glucose))
+            self.dose = dose
+            meals = AppModels.foodDatabase.map {
+                MealServices(storage: storage, log: eventLog, artefacts: artefacts, foods: $0, deletion: deletion, dose: dose, now: Self.now)
+            }
             homeDosing = HomeDosing(schedules: schedules, glucose: glucose)
             sources = Self.startSources(storage: storage, eventLog: eventLog, glucose: glucose, container: container)
         } else {
@@ -127,6 +141,7 @@ struct MedataApp: App {
             export = nil
             glucose = nil
             dose = nil
+            meals = nil
             homeDosing = nil
             insulinSettings = nil
             schedules = nil
@@ -161,7 +176,7 @@ struct MedataApp: App {
                             database: storage.database, log: eventLog, presets: Presets(), dose: dose, schedules: schedules, now: Self.now,
                             product: { InsulinSettingsStore().read().product(for: $0) }
                         ),
-                        deletion: deletion, export: export
+                        deletion: deletion, export: export, capture: capture
                     )
                         .environment(Self.router)
                         .environment(prefill)
@@ -170,6 +185,7 @@ struct MedataApp: App {
                         .environment(homeDosing)
                         .environment(insulinSettings)
                         .environment(sources)
+                        .environment(meals)
                         .onChange(of: scenePhase) { _, phase in
                             // Every app open reads what each source's schedule allows (glucose design,
                             // Schedules), and plans the reminders of the days ahead (dosing 12.6).

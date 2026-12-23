@@ -1,0 +1,75 @@
+# Estimation: capture input, food list and database, model protocols, detected foods, Core ML wrappers
+
+How `specs/estimation/tasks.md` tasks 1–4 (phase `Capture input, foods and stub models`) and task 29 (the Core ML wrappers) are built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Estimation/`; tests in `Tests/EstimationTests/`, all on macOS with `swift test --filter EstimationTests`.
+
+## Module
+
+- `Estimation` depends on `Platform`, `Records` and GRDB; Core ML, Core Graphics and ImageIO are system frameworks and need no entry in `Package.swift`. `MedataKit` depends on it, so the app imports `Estimation` without a package dependency of its own.
+- `EstimationTests` copies `Tests/EstimationTests/Fixtures/` as a resource; a fixture is read with `Bundle.module.url(forResource:withExtension:subdirectory: "Fixtures")`.
+- Folders follow the design's table: `Capture/`, `Segmentation/`, `Volume/`, `Foods/`, `Pipeline/`.
+
+## Geometry (`Capture/Geometry.swift`, `CapturedFrame.swift`)
+
+- `Vector3` is `SIMD3<Double>` from the standard library: `Codable` (a three-number array), `Sendable`, no `simd` import. `dot`, `cross`, `length` and `normalised` are internal extensions.
+- `RigidTransform` stores where the unit axes go (`xAxis`, `yAxis`, `zAxis`) and a translation. A camera's viewing direction in the world is its pose's `zAxis`.
+- `RigidTransform.between(first, second)` is `second.inverse() * first`: it takes a point in the first camera's frame to the second's.
+- `CameraPose.init(arkitWorldFromCamera:)` is internal and keeps the matrix's unit. Its one caller is `CapturedFrame`'s ARKit initialiser, which multiplies the translation and the depth by 1,000. Nothing else can make a pose in metres.
+- The ARKit initialiser takes plain arrays: intrinsics as three columns of three (`fx = [0][0]`, `fy = [1][1]`, `cx = [2][0]`, `cy = [2][1]`), the camera transform as four columns of four, depth as `SensorDepth` (metres and confidence bytes at the map's size). The depth map's lens parameters are the photo's scaled to the map's size, because ARKit's depth shows the same view.
+- `DepthMap`, `DepthImage`, `ClassScores` and `FoodMask` hold their arrays as `Data`. A `[Float]` holding `NaN` cannot be encoded as JSON, and `Data` compares by bytes, so two maps with `NaN` in the same places are equal.
+- `DepthMap.init(…sensorMetres:…)` turns anything that is not a positive, finite distance into `NaN`.
+- `Orientation` says how the sensor image is turned to show it upright: `.right` is a quarter clockwise, a phone held upright.
+- `CaptureSettings.estimateOrder` is `[MethodName]?`; `MethodName` is in `Volume/MethodName.swift`.
+- `CardCorners` is four `PixelPoint`s in order round the outline; nothing checks the count.
+
+## Food list and database
+
+- `FoodList.version` is `2026-12-11.1`. A segmenter's `medata.foodListVersion` and a database's `food_list_version` must equal it.
+- Food-list keys are snake case (`white_rice`, `boiled_potato`, `fruit_juice`); a key is the food's `id` in the database. `FoodList.channelNames` adds `background`, `unknown_food` and `unsupported_liquid`. Milk is index 28; the liquids start at 25 with water.
+- `FoodDatabase` and its parts spell their snake-case keys in `CodingKeys`. A key strategy on the coder is not used: `convertToSnakeCase` rewrites dictionary keys too, and `Food.calibration` is keyed by method name.
+- `FoodDatabase.load` decodes and checks the version, and that the foods are the food list's keys and kinds in order. `FoodDatabase.decode` does not check.
+- `Tests/EstimationTests/Fixtures/FoodDatabase.json` and `Medata/Resources/FoodDatabase.json` are the same file. Its values are the `research` branch's (`tools/food_db/generate.py`), each with the source that branch recorded; no calibration is built in and every food's `calibration` is empty. Its edition is worked out as training's design says (SHA-256 of the file with `edition` empty, first 12 digits). Training's `bundle.py food-database` writes the app's copy; the fixture stays.
+- Liquids have no serving in the fixture, so they step in grams.
+- `Medata/Resources/` is a synchronised group, so the file is in the app's bundle with no project change.
+
+## Photos, letterbox, model protocols, stubs
+
+- `PhotoDecoder.decode` draws the image at its own size into an sRGB 8-bit context with interpolation off and returns RGB bytes. A PNG decodes to the exact bytes it was made from. No orientation is applied.
+- `Letterbox.make` resamples by hand (pixel centres aligned, edges repeated), not with Core Graphics, so the same photo gives the same tensor on the phone and the Mac. `Sample` holds the two neighbours and the weight along one axis; the completion stub uses it too.
+- `LetterboxedImage.values` are `Float`, planar (red, green, blue), `side × side` each. `content` is the photo's part of the square; `Letterbox.content(of:side:)` gives it alone.
+- `ClassScores` holds `Float16` bits class by class, at `content`'s size, with the photo's size beside it. `Float16` does not exist on Intel Macs; the package builds on Apple silicon.
+- `ModelProvider` has three throwing calls, `segmenter()`, `depthCompletion()` and `reconstruction()`; a throw is a failed load check, and `reconstruction()` returning nil is a build without that model. Each call gives a model ready to run, so a Core ML provider can load one, run it and let it go before the next (14.4).
+- `StubModels(hasReconstruction:)` is the stub provider. All three stubs have the identity `stub` / `stub`.
+- `StubDisc` is the disc the segmenter and reconstruction stubs share: centred, radius 20 % of the width, tested at pixel centres. The dome is half an ellipsoid, 30 mm at the centre.
+- The reconstruction and completion stubs take their size from `lens.size` and never decode the photo.
+- The completion stub skips a neighbour with no weight, so a pixel with no distance empties only the output pixels that read it.
+- `Medata/App/AppModels.swift` gives `StubModels()` under `MODEL_STUB` and nil otherwise.
+
+## Detected foods
+
+- `FoodFinder.find` runs steps 1 to 3 for each photo (`Photo`), then step 4 across the two, then numbers the foods from the top-down mask.
+- Step 2 counts "the list food with the most pixels" over the whole food area, not only the largest region.
+- Step 2 applies to any food area that is one region, a single small food included. Two adjacent pixels of different foods are therefore one region and become one food; a test of step 1 alone has to keep its foods apart.
+- Step 3's shares and its list of small foods are fixed before any merge. Areas are 8-connected, borders are counted on 4-connected edges, and only neighbours that are food area count: background and unsupported liquid are no border.
+- Unsupported liquid is not food area. It stays in the mask as class 35, has no share and no row, and sets `unsupportedLiquidSeen` from the top-down mask.
+- `mergedAwayTop` and `mergedAwayOblique` are the food classes a photo had after step 1 and no longer has, sorted.
+- `OtherFoods.rank` throws when the mask and scores differ in size; `OtherFoods.ranked` catches, logs `others.failed` at error level under `Capture` and gives none. `Unknown food`, and a food with no sampled pixel, have none.
+- Sampled pixels are those with x and y both multiples of four, counted from the photo's corner, not from the food's.
+- `Outlines.areas` gives paths and badge points in photo pixels (mask coordinates × `FoodMask.scale`). A path is the outer edge only, as the corners where it turns, clockwise as drawn; holes are not traced. Pixels touching at a corner are one area, and its path passes through that corner twice.
+- The badge is the centre of the area's pixel farthest from any pixel outside it, the image's edge counting as outside; the first in row-major order among equals. `DistanceField.squaredToOutside` is the exact transform (Felzenszwalb and Huttenlocher), run on the area's bounding box.
+- `ConnectedAreas.find` is the one flood fill: 8-connected, areas in row-major order of their first pixel.
+- `RefusalReason` is in `Pipeline/RefusalReason.swift`.
+
+## Core ML wrappers and the bundled provider (task 29)
+
+- `Pipeline/CoreMLModel.swift` is the seam: `CoreMLModel` is what a model declares (`DeclaredModel`: creator-defined metadata, and each input and output as `.image(size)`, `.array(shape:type:)`, `.double` or `.other`) and one prediction over `MLFeatureProvider`. `LoadedModel` is Core ML's; tests give `FakeModel`s. `MLModel` is not `Sendable`, so `LoadedModel` holds it `nonisolated(unsafe)`; Core ML documents a loaded model as safe to predict with from several threads.
+- The metadata is `description.metadata[.creatorDefinedKey] as? [String: String]`. `CoreMLModelTests.aModelCoreMLLoadsIsReadForItsMetadataAndFormsAndRuns` proves it on a real model: `TinyModel` writes a one-layer `.mlmodel` as protocol-buffer bytes in the test (specification version 4, exact array mapping so a four-dimension array stays four), compiles it with `MLModel.compileModel(at:)` and loads it through `BundledModels.loadFile`.
+- `ModelRefusal(role:reason:)` is the load-check throw. Reasons: `missing` (no file for a model the build must carry), `noVersion`, `classCount`, `foodList`, `noThreshold`, and `input`/`output` for a declared form the wrapper cannot use. The design lists the last two with each model's load checks.
+- `CoreMLSegmenter`: one input, a square array of three channels whose side is the last dimension; one output whose channel dimension (third from last) is the class count. The input array is made in the declared type (16-bit float for the contract) from `Letterbox`'s values. The output is read through its strides by `MLMultiArray.planes(cropTo:)`, cropped to the letterbox's `content`, and kept as `Float16`.
+- `MLMultiArray.planes(cropTo:)` reads the last three dimensions (an array of two is one channel), leading dimensions at index 0, in `Float16`, `Float32`, `Double` or `Int32`. `MLMultiArray.filled` writes through the strides too.
+- The shape models' `image` input must be a Core ML image of a fixed size; the wrappers make a 32-bit BGRA `CVPixelBuffer`, the photo resampled with `Letterbox`'s `Sample` at the top-left and black elsewhere. `ShapeModel.depth` crops the output to the photo's part at the output's size, multiplies by 1,000 and scales the photo's lens to that part.
+- `focal` is the lens `fx` × the photo's scale into the input, given as a one-element array in the declared type or as a double, only where the model declares the input. The reconstruction wrapper reads `reliability` (array of one or double) and holds it to 0 to 1; the formula `1 − |f_model − f_phone| ÷ f_phone` is inside the exported package (training task 8), and the test's fake does what the package does.
+- The completion `prompt` is the depth map in metres at its own size, in the declared array's rank with leading 1s; a `NaN` distance is 0.
+- `BundledModels` loads the segmenter in its `init` (the result is kept, a throw included) and each shape model at each call. Each wrapper's `configuration` is the one place its compute units are set (`.all` for all three); the provider passes it to the loader, which `theSegmenterIsLoadedOnce…` checks.
+- `BundledModels(bundle:foodDatabaseFoodList:)` looks for `Segmenter.mlmodelc`, `Reconstruction.mlmodelc` and `DepthCompletion.mlmodelc`, the names Xcode compiles the `.mlpackage`s to. None is in the build yet, so a build without `MODEL_STUB` shows the `error` pair `segmenter`.
+- Each model protocol has `licence: LicenceRecord?`, nil by default (stubs, host models); the wrappers decode `medata.licenceRecord`.
+

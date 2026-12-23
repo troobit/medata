@@ -39,6 +39,11 @@
 	<string>MEDATA_BUILD_STAMP</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Reads glucose from your Libre sensor.</string>
 	<key>NSCameraUsageDescription</key>

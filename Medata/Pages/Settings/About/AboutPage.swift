@@ -55,7 +55,7 @@ struct AboutPage: View {
         switch remote {
         case .off:
             ["Not a medical device", "All processing is on-device where possible."]
-        case .on(let provider, let modelTag):
+        case .on(let provider, let modelTag, _):
             ["Not a medical device", "Meal photos are sent to \(provider) (\(modelTag)) when estimating."]
         }
     }
@@ -67,7 +67,7 @@ struct AboutPage: View {
             + "sensor, from a card beside the plate, from the second photo, or by the model itself. A ranking measured "
             + "on weighed meals picks which volume is used, and the phone multiplies it by density and composition "
             + "values from the bundled food database."
-        guard case .on(let provider, let modelTag) = remote else { return onDevice }
+        guard case .on(let provider, let modelTag, _) = remote else { return onDevice }
         return onDevice + " With remote estimation on, \(provider) (\(modelTag)) names each food, or names and "
             + "weighs it, from the photo and the phone's measurements, and the figures it gives carry the tag "
             + "\(modelTag)."
