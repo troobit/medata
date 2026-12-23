@@ -560,12 +560,12 @@ references:
     - Stream: 2
     - Requirements: [16.1](requirements.md#16.1), [16.4](requirements.md#16.4), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
 
-- [ ] 26. Scale threshold <!-- id:t8oa4lz -->
+- [x] 26. Scale threshold <!-- id:t8oa4lz -->
   - Design risk: a reliability value from a model with no trained head may predict nothing about scale. The report's share of captures that reach the threshold shows it; the threshold is then 2 and `own` is never chosen with that model.
   - Blocked-by: t8oa4lh (Replay and parity)
   - Stream: 3
   - Requirements: [16.6](requirements.md#16.6)
-  - [ ] 26.1. Write tests for `medata scale-threshold` <!-- id:t8oa4m0 -->
+  - [x] 26.1. Write tests for `medata scale-threshold` <!-- id:t8oa4m0 -->
     - 22 captures with none out give the lowest reliability present; 21 give 2; one out of 38 passes and one out of 37 does not (16.6).
     - A capture is out when the ratio of its `own` volume to its `scaled` volume, summed over foods, is outside 0.8 to 1.2; exactly 0.8 and 1.2 are in.
     - Captures marked `training`, and captures without usable depth, are left out and tallied.
@@ -573,7 +573,7 @@ references:
     - Blocked-by: t8oa4lh (Replay and parity)
     - Stream: 3
     - Requirements: [16.6](requirements.md#16.6)
-  - [ ] 26.2. Implement `medata scale-threshold` <!-- id:t8oa4m1 -->
+  - [x] 26.2. Implement `medata scale-threshold` <!-- id:t8oa4m1 -->
     - `--model <run or host name>`: replays each corpus capture with usable depth with the model, takes its reliability and volume ratio, and for each distinct reliability value ascending takes the first whose exact one-sided 90 % Clopper-Pearson upper bound on `k ÷ n` is 0.10 or less.
     - Its `--out` JSON is what `shape/export.py` stamps as `medata.scaleThreshold`.
     - Blocked-by: t8oa4m0 (Write tests for `medata scale-threshold`)
