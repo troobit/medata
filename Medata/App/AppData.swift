@@ -1,4 +1,5 @@
 import Dosing
+import Estimation
 import Foundation
 import Glucose
 import LibreLinkUp
@@ -63,6 +64,11 @@ struct AppData {
     let sources: GlucoseSources
     /// What the meal review and meal detail work through. Nil when the food database did not load.
     let meals: MealServices?
+    /// What training's pages work through, whose stores are what `DeveloperMode` counts and deletes.
+    let training: TrainingServices
+    /// The capture page's state, and the estimator over the build's models, food database and
+    /// estimate order, each decoded here once (estimation design, Capture surface).
+    let capture: CaptureModel
 
     /// Throws where the database cannot be opened, having made nothing over it.
     init(developerMode: DeveloperMode) throws {
@@ -103,8 +109,18 @@ struct AppData {
         // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
         export.sweep()
         self.export = export
-        // What a bundle write cut short left, and the bundles of deleted meals (training 11.4). Here, before one can be written.
-        BundleStore(storage: storage).cleanUp()
+        let training = TrainingServices(storage: storage)
+        self.training = training
+        training.stores.forEach(developerMode.register)
+        // What a write cut short left, and what was collected of deleted meals (training 11.4, records 10.9). Here, before one can be written.
+        training.bundles.cleanUp()
+        training.notes.cleanUp()
+        var captureServices = AppModels.capture(developerMode: developerMode)
+        // Told of each attempt once its result is on screen (training 11.5).
+        captureServices.observers = AttemptObservers([
+            AttemptRecorder(storage: storage, bundles: training.bundles, developerMode: developerMode, inBackground: BackgroundWork.run),
+        ])
+        capture = CaptureModel(services: captureServices)
         // Made here, so the snapshot is published when a reading is stored with no scene (glucose 11.2).
         var container = SharedContainer.glucose ?? directory.appending(path: "glucose", directoryHint: .isDirectory)
         #if DEBUG

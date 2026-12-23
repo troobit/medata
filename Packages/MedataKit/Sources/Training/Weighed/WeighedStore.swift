@@ -34,3 +34,18 @@ public struct WeighedStore: Sendable {
         }
     }
 }
+
+extension WeighedStore: CollectedKindStore {
+    public var kind: CollectedKind { .weighedRecords }
+
+    public func summary() -> (count: Int, bytes: Int64) {
+        storage.summary(of: "weighed_record", size: "octet_length(foods)")
+    }
+
+    /// The row went with the meal's event, by the cascade.
+    public func delete(meal: UUID) {}
+
+    public func deleteAll() throws {
+        try storage.deleteAll(from: "weighed_record")
+    }
+}

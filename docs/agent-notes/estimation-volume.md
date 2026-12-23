@@ -28,7 +28,7 @@ How `specs/estimation/tasks.md` tasks 5–9 (phase `Volume in 1-view`) and 22–
 
 ## Estimate order and calibration
 
-- `EstimateOrder.bundled(_:log:)` takes the file's bytes, or nothing. It logs `order.default` with `code=absent` (info) or `code=undecodable` (error). The app reads it once in `AppModels.estimateOrder`, touched in `MedataApp.init`.
+- `EstimateOrder.bundled(_:log:)` takes the file's bytes, or nothing. It logs `order.default` with `code=absent` (info) or `code=undecodable` (error). The app reads it once in `AppModels.estimateOrder`, touched in `AppData.init`.
 - `EstimateOrder.path(_:userOrder:carried:)` gives the order a capture reads. `carried` is the step's method rows, so a method outside the table is appended to the user's order too.
 - `EstimateOrder` and `OrderEntry` have hand-written coding: paths and weights are JSON objects keyed by name, and an entry is `{"method": …}`, `{"blend": …, "weights": …}` or `{"remote": …, "way": …}`. A path name the build does not know is dropped. `PathOrder` decodes without `bounds` or `setByUser`.
 - A blend's weights are a dictionary, so "the first method it names" is the first of its methods in the order the step worked them out (the table's order), not the file's.

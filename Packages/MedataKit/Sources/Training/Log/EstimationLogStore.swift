@@ -62,6 +62,14 @@ public struct EstimationLogStore: Sendable {
         )
     }
 
+    /// Every bundle still pending is one the app's end cut short.
+    func failPending(in db: Database) throws {
+        try db.execute(
+            sql: "UPDATE estimation_log SET bundle = ?1, entry = json_set(entry, '$.bundle', ?1) WHERE bundle = ?2",
+            arguments: [BundleState.failed.rawValue, BundleState.pending.rawValue]
+        )
+    }
+
     // MARK: Reading
 
     public func entry(_ attempt: UUID) throws -> EstimationLogEntry? {
@@ -80,5 +88,20 @@ public struct EstimationLogStore: Sendable {
             }
         }
         .removeDuplicates().values(in: storage.database)
+    }
+}
+
+extension EstimationLogStore: CollectedKindStore {
+    public var kind: CollectedKind { .logEntries }
+
+    public func summary() -> (count: Int, bytes: Int64) {
+        storage.summary(of: "estimation_log", size: "octet_length(entry)")
+    }
+
+    /// The row went with the meal's event, by the cascade.
+    public func delete(meal: UUID) {}
+
+    public func deleteAll() throws {
+        try storage.deleteAll(from: "estimation_log")
     }
 }

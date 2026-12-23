@@ -22,9 +22,6 @@ struct MedataApp: App {
     private let reminderDelegate: ReminderDelegate
     /// What an in-app open of the entry sheet carries, for the pages that open it and the one that takes it.
     private let prefill = EntryPrefill()
-    /// The capture page's state, and the estimator over the build's models, food database and
-    /// estimate order, each decoded here once (estimation design, Capture surface).
-    private let capture: CaptureModel
     @Environment(\.scenePhase) private var scenePhase
 
     /// Everything is created here, not in a scene, so it exists for background launches.
@@ -37,7 +34,6 @@ struct MedataApp: App {
         let developerMode = DeveloperMode()
         log.launch(stubModels: Self.stubModels, developerMode: developerMode.isOn)
         self.developerMode = developerMode
-        capture = CaptureModel(services: AppModels.capture(developerMode: developerMode))
 
         let access = DataAccess(developerMode: developerMode)
         self.access = access
@@ -76,7 +72,7 @@ struct MedataApp: App {
                             database: data.storage.database, log: data.eventLog, presets: Presets(), dose: data.dose, schedules: data.schedules, now: AppData.now,
                             product: { InsulinSettingsStore().read().product(for: $0) }
                         ),
-                        deletion: data.deletion, export: data.export, capture: capture
+                        deletion: data.deletion, export: data.export, capture: data.capture
                     )
                         .environment(Self.router)
                         .environment(prefill)
@@ -86,6 +82,7 @@ struct MedataApp: App {
                         .environment(data.insulinSettings)
                         .environment(data.sources)
                         .environment(data.meals)
+                        .environment(data.training)
                 } else {
                     Text("Medata's data could not be opened.")
                 }
