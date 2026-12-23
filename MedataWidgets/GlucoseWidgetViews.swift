@@ -1,5 +1,5 @@
 import AppIntents
-import Launchers
+import Navigation
 import SwiftUI
 import Tokens
 import WidgetKit
@@ -45,18 +45,38 @@ nonisolated enum GlucoseLayout: CaseIterable, Sendable {
         }
     }
 
-    /// The small layout's three buttons, each opening its destination in the app (11.1).
-    enum Launcher: String, CaseIterable, Sendable {
+    /// The small layout's three buttons, each a link to its destination in the app (11.1).
+    enum Launcher: CaseIterable, Sendable {
         case carbs, insulin, capture
 
-        var title: String {
+        /// The button's whole label.
+        var emoji: String {
+            switch self {
+            case .carbs: "🍔"
+            case .insulin: "💉"
+            case .capture: "📷"
+            }
+        }
+
+        /// What VoiceOver reads.
+        var accessibilityLabel: String {
             switch self {
             case .carbs: "Carbs"
             case .insulin: "Insulin"
             case .capture: "Capture"
             }
         }
+
+        var destination: Destination {
+            switch self {
+            case .carbs: .entry(.intake)
+            case .insulin: .entry(.insulin)
+            case .capture: .capture
+            }
+        }
     }
+
+    static let launcherHeight: CGFloat = 44
 
     var launchers: [Launcher] {
         self == .small ? Launcher.allCases : []
@@ -87,8 +107,8 @@ struct GlucoseWidgetView: View {
     }
 }
 
-/// One layout's content. It holds no text but the value, the age, the provenance and its button
-/// labels (11.7), and with no reading `—` alone beside the refresh control (11.3).
+/// One layout's content. It holds no text but the value, the age, the provenance and the buttons'
+/// emoji (11.7), and with no reading `—` in place of the first three (11.3).
 struct GlucoseWidgetContent: View {
     let entry: GlucoseEntry
     let layout: GlucoseLayout
@@ -154,13 +174,7 @@ struct GlucoseWidgetContent: View {
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: Spacing.xs) {
-                    ForEach(layout.launchers, id: \.self) { launcher in
-                        switch launcher {
-                        case .carbs: launcherButton(launcher.title, LogCarbsIntent())
-                        case .insulin: launcherButton(launcher.title, LogDoseIntent())
-                        case .capture: launcherButton(launcher.title, CaptureIntent())
-                        }
-                    }
+                    ForEach(layout.launchers, id: \.self, content: launcherLink)
                 }
             }
         }
@@ -233,19 +247,21 @@ struct GlucoseWidgetContent: View {
         .buttonStyle(.plain)
     }
 
-    private func launcherButton<Intent: AppIntent>(_ title: String, _ intent: Intent) -> some View {
-        // Three fit the small widget's width only without the system button's own padding.
-        Button(intent: intent) {
-            Text(title)
-                .font(.caption2)
+    /// The emoji on a capsule that fills the link, so the whole capsule takes the tap.
+    private func launcherLink(_ launcher: GlucoseLayout.Launcher) -> some View {
+        Link(destination: launcher.destination.url) {
+            Text(launcher.emoji)
+                // Larger than any capsule here, so it is scaled down to what the capsule leaves it.
+                .font(.system(size: GlucoseLayout.launcherHeight))
+                .minimumScaleFactor(0.1)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .padding(.vertical, Spacing.s)
+                .padding(Spacing.xs)
                 .frame(maxWidth: .infinity)
+                .frame(height: GlucoseLayout.launcherHeight)
                 .background(Color.surfacePrimary, in: .capsule)
                 .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .accessibilityLabel(launcher.accessibilityLabel)
     }
 }
 

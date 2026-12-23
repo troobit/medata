@@ -1,4 +1,5 @@
 import Foundation
+import Navigation
 import SwiftUI
 import Testing
 import Tokens
@@ -40,8 +41,15 @@ struct GlucoseWidgetViewTests {
         #expect(GlucoseLayout.refreshSymbol == "arrow.clockwise")
     }
 
-    @Test func onlyTheSmallLayoutHasTheThreeLaunchers() {
-        #expect(GlucoseLayout.small.launchers.map(\.title) == ["Carbs", "Insulin", "Capture"])
+    /// Each is labelled by its emoji alone, read out as a word, and its link opens its destination (11.1).
+    @Test func onlyTheSmallLayoutHasTheThreeLinks() {
+        let launchers = GlucoseLayout.small.launchers
+        #expect(launchers.map(\.emoji) == ["🍔", "💉", "📷"])
+        #expect(launchers.map(\.accessibilityLabel) == ["Carbs", "Insulin", "Capture"])
+        #expect(launchers.map(\.destination) == [.entry(.intake), .entry(.insulin), .capture])
+        for launcher in launchers {
+            #expect(Destination(url: launcher.destination.url) == launcher.destination, "\(launcher)")
+        }
         for layout in [GlucoseLayout.circular, .rectangular, .rectangularChart] {
             #expect(layout.launchers.isEmpty, "\(layout)")
         }
@@ -103,6 +111,17 @@ struct GlucoseWidgetViewTests {
         }
     }
 
+    /// The emoji are drawn in every mode, whether or not there is a reading.
+    @Test func theSmallLayoutDrawsItsThreeButtonsInEveryMode() throws {
+        for mode in Self.modes {
+            for mmol in [6.0, nil] {
+                let small = try render(.small, entry(mmol), mode)
+                #expect(small.buttons.count == 3)
+                #expect(small.buttons.allSatisfy { $0 > 500 }, "\(mode) \(String(describing: mmol)): \(small.buttons)")
+            }
+        }
+    }
+
     // MARK: Rendering
 
     private enum Hue: String { case red, green, amber }
@@ -110,7 +129,10 @@ struct GlucoseWidgetViewTests {
     private struct Rendered {
         /// How many pixels are not the background.
         var drawn = 0
-        /// The status hues that a fair number of pixels have.
+        /// The same for each third of the small layout's button row, one emoji in each.
+        var buttons: [Int] = []
+        /// The status hues that a fair number of pixels have, the button row left out: the emoji
+        /// keep their own colours in every mode.
         var hues: Set<Hue> = []
     }
 
@@ -133,12 +155,18 @@ struct GlucoseWidgetViewTests {
             )
             context?.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         }
-        var rendered = Rendered()
+        let row = layout.launchers.isEmpty ? height : height - Int(GlucoseLayout.launcherHeight * renderer.scale)
+        var rendered = Rendered(buttons: layout.launchers.map { _ in 0 })
         var counts: [Hue: Int] = [:]
         for index in stride(from: 0, to: pixels.count, by: 4) {
             let (red, green, blue) = (Int(pixels[index]), Int(pixels[index + 1]), Int(pixels[index + 2]))
             let (high, low) = (max(red, green, blue), min(red, green, blue))
-            if high > 60 { rendered.drawn += 1 }
+            let (x, y) = (index / 4 % width, index / 4 / width)
+            if high > 60 {
+                rendered.drawn += 1
+                if y >= row { rendered.buttons[x * rendered.buttons.count / width] += 1 }
+            }
+            guard y < row else { continue }
             guard high > 150, high - low > 100 else { continue }
             if green == high, red < 150 {
                 counts[.green, default: 0] += 1

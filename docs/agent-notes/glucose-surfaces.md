@@ -45,14 +45,15 @@ How `specs/glucose/tasks.md` tasks 16–18 are built, and what is not obvious fr
 - `RefreshGlucoseIntent.perform` returns `.result()` and nothing else; the system reloads the widget's timeline after a button intent.
 - `GlucoseLayout` holds what a layout carries: its refresh control, the small layout's launchers and the chart. The three `…OpensGraph` constants are the per-family fallback of 11.6 and are false until the phone check says otherwise.
 - `GlucoseWidgetView` reads the family and the rendering mode from the environment and hands them to `GlucoseWidgetContent`, which the tests render directly.
-- The small layout's three buttons are plain buttons with a capsule behind the label. System bordered buttons truncate `Capture` in the widget's width.
+- The small layout's three buttons are `Link`s to `Destination.url`, so the app opens them through `onOpenURL` like any link and no App Intent is involved. `systemSmall` takes `Link`s ([Linking to specific app scenes from your widget](https://developer.apple.com/documentation/widgetkit/linking-to-specific-app-scenes-from-your-widget-or-live-activity)). A tap outside the links and the refresh button opens the app where it was: the layout sets no `widgetURL`.
+- Each link's label is its emoji in a font larger than the capsule, scaled down by `minimumScaleFactor`, so the capsule's width decides the emoji's size. The words are only accessibility labels.
 - The colour lint matches `.systemSmall` as a system colour; write `WidgetFamily.systemSmall`.
-- `MedataWidgets` also links the `Tokens` product (`…0606`, build file `…0307`) for the status colours.
+- `MedataWidgets` also links the `Tokens` product (`…0606`, build file `…0307`) for the status colours. `Navigation` comes with `Launchers`.
 
 ## Widget tests
 
 - `MedataTests` compiles the `MedataWidgets` folder as well as its own (the group is in both targets' `fileSystemSynchronizedGroups`), with `MedataWidgetsBundle.swift` left out by the exception set `…0412`, since a test bundle cannot hold a second `@main`. An extension cannot be imported by a test bundle.
 - `MedataTests` has no default actor isolation and the widget target defaults to `MainActor`, so widget types that are not views are declared `nonisolated` and compile the same in both.
-- There is no snapshot library and no reference image. `GlucoseWidgetViewTests` renders `GlucoseWidgetContent` with `ImageRenderer` on a black ground and reads pixels: which status hue is present, and how much is drawn. It does not check which texts a layout holds; that rests on `GlucoseLayout` and on `GlucoseDisplay`'s own tests.
-- `ImageRenderer` draws `Button(intent:)` and the self-updating age as static content.
+- There is no snapshot library and no reference image. `GlucoseWidgetViewTests` renders `GlucoseWidgetContent` with `ImageRenderer` on a black ground and reads pixels: which status hue is present, and how much is drawn. The emoji keep their own colours in `ImageRenderer` in every mode, so status hues are read only above the small layout's button row. It does not check which texts a layout holds; that rests on `GlucoseLayout` and on `GlucoseDisplay`'s own tests.
+- `ImageRenderer` draws `Button(intent:)`, `Link` and the self-updating age as static content.
 - Not checked on a device: the widgets in the gallery, a button on a locked phone, and the age shortening in a narrow layout.

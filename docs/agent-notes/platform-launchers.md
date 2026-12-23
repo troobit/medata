@@ -5,7 +5,7 @@ How `specs/platform/tasks.md` task 21 is built, and what is not obvious from the
 ## Where things are
 
 - `Packages/MedataKit/Sources/Launchers/Launchers.swift`: `Launcher` (`capture`, `logDose`) and its `destination`. Platform-neutral, so the package test runs on macOS.
-- `Packages/MedataKit/Sources/Launchers/Intents.swift`: `CaptureIntent`, `LogDoseIntent`, `LogCarbsIntent`, all inside `#if os(iOS)`.
+- `Packages/MedataKit/Sources/Launchers/Intents.swift`: `CaptureIntent` and `LogDoseIntent`, inside `#if os(iOS)`.
 - `Medata/App/MedataShortcuts.swift`: the `AppShortcutsProvider` (Capture, Log dose).
 - `Medata/App/SceneDelegate.swift`: `AppDelegate` (named by `@UIApplicationDelegateAdaptor` in `MedataApp`) returns a scene configuration whose `delegateClass` is `SceneDelegate`, which opens quick actions.
 - `Config/Medata-Info.plist`: `UIApplicationShortcutItems`; each item's type is a `Launcher` raw value.
@@ -14,7 +14,7 @@ How `specs/platform/tasks.md` task 21 is built, and what is not obvious from the
 ## Intents
 
 - iOS only because an `AppIntent` conformance built with a macOS 27 deployment target strongly references `AppIntent.allowedExecutionTargets` (new in macOS 27). On a macOS 26 Mac every test bundle that links `Launchers` (including `MedataKitTests`) then fails to load with `Symbol not found: …allowedExecutionTargets…`. Leaving the property out does not help; the conformance itself references it. Hence the `Launcher` enum for the package test, and `MedataTests/LauncherIntentTests` (iOS simulator) for `allowedExecutionTargets == .main` and `supportedModes == .foreground`.
-- `LogCarbsIntent` has `isDiscoverable = false` and no control or shortcut: it is used only by the glucose widget's `Carbs` button (requirement 7.1 names two launchers).
+- The glucose widget's buttons are links, not intents (`glucose-surfaces.md`).
 - No `AppIntentsPackage` (decision Q14). Both targets link `Launchers` statically and get its intents in their metadata; Xcode warns "Remove 'Launchers.LaunchersPackage' from 'includedPackages'" if one is listed. Check what a target exposes in `<bundle>/Metadata.appintents/extract.actionsdata` (JSON: `actions`, `autoShortcuts`, each action's `allowedTargets`, `isDiscoverable`, `supportedModes`).
 
 ## From a launcher to its page

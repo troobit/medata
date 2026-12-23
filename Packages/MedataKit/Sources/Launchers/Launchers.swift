@@ -1,4 +1,4 @@
-// Launchers: the launcher App Intents and the intent behind the widget's Carbs button. May depend on Navigation.
+// Launchers: the two launcher App Intents. May depend on Navigation.
 
 import Navigation
 
