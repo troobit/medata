@@ -6,7 +6,7 @@ import Foundation
 public struct Medata: AsyncParsableCommand {
     public static let configuration = CommandConfiguration(
         commandName: "medata", abstract: "Runs Medata's estimator and reads its captures on the Mac.",
-        subcommands: [FoodListCommand.self]
+        subcommands: [FoodListCommand.self, ShapeVolumes.self]
     )
 
     public init() {}
@@ -42,5 +42,5 @@ extension URL: @retroactive ExpressibleByArgument {
         self.init(filePath: argument)
     }
 
-    public var defaultValueDescription: String { path() }
+    public var defaultValueDescription: String { path(percentEncoded: false) }
 }

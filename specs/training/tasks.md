@@ -33,17 +33,17 @@ references:
     - Stream: 2
     - Requirements: [1.4](requirements.md#1.4), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [2.8](requirements.md#2.8)
 
-- [ ] 2. The `medata` package with `food-list` and `shape-volumes` <!-- id:t8oa4jz -->
+- [x] 2. The `medata` package with `food-list` and `shape-volumes` <!-- id:t8oa4jz -->
   - Stream: 3
   - Requirements: [4.3](requirements.md#4.3), [16.3](requirements.md#16.3), [16.4](requirements.md#16.4)
-  - [ ] 2.1. Write tests for the package, `food-list` and `shape-volumes` <!-- id:t8oa4k0 -->
+  - [x] 2.1. Write tests for the package, `food-list` and `shape-volumes` <!-- id:t8oa4k0 -->
     - `swift test --package-path Tools/medata`, Swift Testing; `make test` runs it.
     - `food-list --out` writes the version and the ordered channel names from `Estimation`'s `FoodList`; a package test fails when the committed `Tools/food_list.json` differs from it.
     - `shape-volumes --predictions <dir> --targets <dir>`: for a fixture depth image of a box on a plane, with the target's food mask and resting plane, the volume equals `HeightGrid`'s for the same input; a prediction with no target is tallied and skipped.
     - Every command accepts `--corpus <dir>` and `--out <file>`, and the JSON written holds the same content as the printed table and skip tally.
     - Stream: 3
     - Requirements: [4.3](requirements.md#4.3), [16.3](requirements.md#16.3), [16.4](requirements.md#16.4)
-  - [ ] 2.2. Implement `Tools/medata`, `medata food-list` and `medata shape-volumes` <!-- id:t8oa4k1 -->
+  - [x] 2.2. Implement `Tools/medata`, `medata food-list` and `medata shape-volumes` <!-- id:t8oa4k1 -->
     - Swift package: library `MedataTools`, executable `medata`, depending on `MedataKit`. One shared piece prints a table and its skip tally and writes the same as JSON; `--corpus` defaults to `$MEDATA_CORPUS`, then `~/repos/medata-corpus`.
     - `shape-volumes` reads depth images and targets in the tensor-file format of the design's Data Models and measures each with `HeightGrid.build` and `HeightGrid.volumes`. No Python code integrates a volume (decision Q46).
     - Commit `Tools/food_list.json` as written by the command.

@@ -8,14 +8,20 @@ struct FoodListTests {
     /// `Tools/` in the checkout the tests are built from.
     private let tools = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../..").standardized
 
-    private func written(_ folder: borrowing TemporaryFolder) throws -> Data {
+    private let folder: TemporaryFolder
+
+    init() throws {
+        folder = try TemporaryFolder()
+    }
+
+    private func written() throws -> Data {
         let file = folder.url.appending(path: "food_list.json")
         try FoodListCommand.parse(["--out", file.path()]).run()
         return try Data(contentsOf: file)
     }
 
     @Test func theFileHoldsTheVersionAndTheChannelNamesInOrder() throws {
-        let json = try #require(JSONSerialization.jsonObject(with: written(TemporaryFolder())) as? [String: Any])
+        let json = try #require(JSONSerialization.jsonObject(with: written()) as? [String: Any])
         #expect(Set(json.keys) == ["version", "channels"])
         #expect(json["version"] as? String == FoodList.version)
         #expect(json["channels"] as? [String] == FoodList.channelNames)
@@ -31,6 +37,6 @@ struct FoodListTests {
     /// After a change to the list: `swift run --package-path Tools/medata medata food-list --out Tools/food_list.json`.
     @Test func theCommittedFileIsTheOneTheCommandWrites() throws {
         let committed = try Data(contentsOf: tools.appending(path: "food_list.json"))
-        #expect(try committed == written(TemporaryFolder()), "Tools/food_list.json is not the estimator's food list")
+        #expect(try committed == written(), "Tools/food_list.json is not the estimator's food list")
     }
 }

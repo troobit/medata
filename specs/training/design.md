@@ -289,7 +289,7 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 
 ### The `medata` tool
 
-`swift run --package-path Tools/medata medata <command>`. Every command prints a table and its skip tally, and writes the same content as JSON with `--out <file>`. Every command takes `--corpus <dir>`.
+`swift run --package-path Tools/medata medata <command>`. Every command prints a table and its skip tally, and writes the same content as JSON with `--out <file>`: each table under its title, as a list of rows keyed by column, and `skipped`, the count for each reason. Every command takes `--corpus <dir>`. Arguments are read with Apple's `swift-argument-parser` (Q48).
 
 | Command | Arguments | Behaviour | Criteria |
 | --- | --- | --- | --- |
@@ -304,11 +304,11 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 | `derive` | `--out <dir>` | Below | 15.10 |
 | `notes report` | `[--out <file.md>]` | Every note with no attempt, grouped by screen, each with time, text and the path of its screenshot | 15.11 |
 | `food-db build` | `--sources Tools/food_db/sources [--calibration <file>] --out <file>` | Below | 7.9–7.11 |
-| `food-list` | `--out <file>` | Writes the estimator's food list | 4.3 |
+| `food-list` | `--out <file>` | Writes the estimator's food list in its [own form](#food-list-file) | 4.3 |
 | `parity` | `[<attempt>…]` | [Benchmark by method](#benchmark-by-method) | 8.11 |
 | `dataset-samples` | `<dataset id> --out <dir>` | [Further datasets](#further-datasets) | 7.2, 16.1 |
 | `outside-check` | `[--model <entry>]` | [Further datasets](#further-datasets) | 2.8 |
-| `shape-volumes` | `--predictions <dir> --targets <dir>` | Food volume of each depth image by the estimator's `HeightGrid` | 16.3, 16.4 |
+| `shape-volumes` | `--predictions <dir> --targets <dir>` | Food volume of each depth image by the estimator's `HeightGrid`, with the food mask and resting plane of the [target](#shape-target) of the same name. The table `volumes` has a row for each food of each image: `image`, `food`, `volume_cm3` and, for the target's own depth, `target_volume_cm3` | 16.3, 16.4 |
 | `scale-threshold` | `--model <run or host name>` | [Shape models](#shape-models) | 16.6 |
 | `order build` | `--previous <file> --out <file>` | [The estimate order](#the-estimate-order) | 16.10–16.15 |
 
@@ -588,6 +588,8 @@ A capture row exists for every attempt the snapshot's log or the manifest's bund
 
 ### Mac: tooling files
 
+<a name="food-list-file"></a>**Food list (4.3).** `Tools/food_list.json`: `{ "version": "…", "channels": ["white_rice", …] }`, the name of each of the segmenter's output channels in order.
+
 <a name="dataset-description"></a>**Dataset description (2.1).** `Tools/datasets/<id>/dataset.json`:
 
 ```json
@@ -599,6 +601,16 @@ A capture row exists for every attempt the snapshot's log or the manifest's bund
 **Mapping (2.3).** `{ "version", "dataset", "source_classes_sha256", "food_list_version", "map": { "<source class>": "<food-list name>" } }`.
 
 **Prepared set.** `prepared.json`: identifier; each source's identifier, version and checksum; each mapping's version; split seed; food-list version and channel names; excluded label sources; image count per split; the checksum of `images.jsonl`. `images.jsonl` has one line per image: split, file, source, SHA-256, difference hash.
+
+<a name="shape-target"></a>**Shape target and prediction (16.3, 16.4).** What `medata shape-volumes` reads: one `<image>.tensors` for each image, in the tensor-file format, a prediction and its target under the same name in two folders. A prediction holds `depth` alone, at the model's output size, for the same view as the target's.
+
+| Tensor | Shape | Type | Holds |
+| --- | --- | --- | --- |
+| `depth` | height × width | `float32` or `float16` | Metres along the lens's axis; 0 or not a number where there is none |
+| `readings` | as `depth` | `uint8` | 1 where the depth was measured, 0 elsewhere |
+| `food` | height × width, at any size | `uint8` | The food-list channel of each pixel |
+| `plane` | 4 | `float32` | The resting plane: its unit normal on the lens's side, so with a negative z, then the lens's height above it in metres. x is right, y down and z away from the lens |
+| `lens` | 4 | `float32` | fx, fy, cx and cy in pixels of `depth`, a pixel's centre being at its index plus a half |
 
 **Evaluation set.** `Tools/datasets/evaluation/<id>.json`: identifier; `role` (`heldout` or `reference`); prepared set; split; image count; the checksum of its image list; and, for a held-out set, `tolerance` with `food_iou`, `mean_iou` and `class_iou`. The held-out set of the carried model states `mean_iou` 0.025.
 
