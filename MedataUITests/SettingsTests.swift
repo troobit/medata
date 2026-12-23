@@ -104,27 +104,39 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(bundles.value as? String, "0", "kept between launches")
     }
 
-    /// No model or food database supplies a licence record yet, and remote estimation is off.
+    /// The stub models supply no licence record, and remote estimation is off.
     @MainActor
-    func testAboutShowsTheLegalLinesTheMethodAndTheStampAndNoUnsuppliedAttribution() {
+    func testAboutShowsTheFoodDatabasesSourcesAsRecordedTheLegalLinesTheMethodAndTheStamp() throws {
+        struct Database: Decodable {
+            struct Record: Decodable { let sources: [Source] }
+            struct Source: Decodable { let attribution: String }
+            let licence: [Record]
+        }
+        let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../Medata/Resources/FoodDatabase.json")
+        let sources = try JSONDecoder().decode(Database.self, from: Data(contentsOf: file)).licence.flatMap(\.sources).map(\.attribution)
+        XCTAssertFalse(sources.isEmpty)
+
         let app = launchFresh()
         app.collectionViews["SettingsPage"].buttons["SettingsRow.about"].tap()
         XCTAssertTrue(app.collectionViews["AboutPage"].waitForExistence(timeout: 5))
 
-        // The copy is what is under test here, so the lines are found by their text.
-        let texts = app.staticTexts
-        XCTAssertTrue(texts["Not a medical device"].exists)
-        XCTAssertTrue(texts["All processing is on-device where possible."].exists)
-        XCTAssertFalse(texts.containing(label: "Meal photos are sent").exists)
-        XCTAssertTrue(texts.matching(NSPredicate(format: "label BEGINSWITH %@", "The phone outlines the foods")).firstMatch.exists)
-        XCTAssertTrue(
-            texts.matching(NSPredicate(format: "label MATCHES %@", "Build, [0-9a-f]{7,}(-dirty)?-[0-9]{8}-[0-9]{6}")).firstMatch.exists,
-            "the build stamp"
-        )
-        // The bundled food database carries a record with no licence recorded; no model's record is supplied yet.
-        XCTAssertTrue(texts["Food database — licence not recorded"].exists)
-        for source in ["CoFID", "AFCD", "USDA", "Open Food Facts", "Nutrition5k", "Food Recognition", "MetaFood3D", "Model — licence not recorded"] {
-            XCTAssertFalse(texts.containing(label: source).exists, "\(source) was not supplied")
+        // The copy is what is under test here, so the lines are found by their text. The sources are more than
+        // a screen, and the page builds only what it shows, so the text is read on the way down.
+        var lines: Set<String> = []
+        for _ in 0..<8 {
+            let shown = Set(app.collectionViews["AboutPage"].staticTexts.allElementsBoundByIndex.map(\.label))
+            if shown.isSubset(of: lines) { break }
+            lines.formUnion(shown)
+            app.swipeUp()
+        }
+        for source in sources { XCTAssertTrue(lines.contains(source), source) }
+        XCTAssertTrue(lines.contains("Not a medical device"))
+        XCTAssertTrue(lines.contains("All processing is on-device where possible."))
+        XCTAssertFalse(lines.contains { $0.contains("Meal photos are sent") })
+        XCTAssertTrue(lines.contains { $0.hasPrefix("The phone outlines the foods") })
+        XCTAssertTrue(lines.contains { $0.wholeMatch(of: /Build, [0-9a-f]{7,}(-dirty)?-[0-9]{8}-[0-9]{6}/) != nil }, "the build stamp")
+        for source in ["Open Food Facts", "Nutrition5k", "Food Recognition", "licence not recorded"] {
+            XCTAssertFalse(lines.contains { $0.contains(source) }, "\(source) was not supplied")
         }
     }
 
@@ -183,11 +195,5 @@ final class SettingsTests: XCTestCase {
             timeout: 5
         )
         XCTAssertEqual(wait, .completed, "developer mode is \(on ? "on" : "off")")
-    }
-}
-
-private extension XCUIElementQuery {
-    func containing(label text: String) -> XCUIElement {
-        matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 }
