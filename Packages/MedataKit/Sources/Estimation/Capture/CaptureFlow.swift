@@ -353,13 +353,7 @@ public struct CaptureFlow: Sendable, Equatable {
 
     private mutating func estimateFinished(_ outcome: EstimateOutcome) -> [Effect] {
         guard case .estimating(.some(let input), .device) = state else { return [] }
-        let remoteAllowed: Bool
-        switch outcome {
-        case .estimate: remoteAllowed = true
-        case .refused(let reason, _): remoteAllowed = reason.allowsRemoteWithoutVolumes
-        case .failed: remoteAllowed = false
-        }
-        if let remoteTag, remoteAllowed {
+        if let remoteTag, outcome.allowsRemote {
             deviceOutcome = outcome
             state = .estimating(input: input, phase: .remote(tag: remoteTag))
             return [.startRemote(input, outcome)]

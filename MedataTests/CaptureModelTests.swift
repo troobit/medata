@@ -35,7 +35,7 @@ struct CaptureModelTests {
         let lines = lines
         var services = CaptureServices(
             models: models, foodDatabase: AppModels.foodDatabase, order: .default, developerMode: DeveloperMode(defaults: defaults),
-            volume: volume.map { step in { step.over(StandardVolume(models: $0, order: .default)) } },
+            volume: volume.map { step in { @Sendable models in step.over(StandardVolume(models: models, order: .default)) } },
             log: Log(category: "Capture") { level, line in if level != .debug { lines.add(line) } },
             makeSource: { source }
         )

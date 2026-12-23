@@ -183,6 +183,40 @@ public enum Orientation: String, Sendable, Codable, CaseIterable {
     case left
 }
 
+/// Where the points of a sensor-orientation photo are once it is shown upright, and back. Points
+/// are in units of the given size: photo pixels, or shares of the photo with a size of 1 × 1.
+extension Orientation {
+    /// The size of the photo shown upright.
+    public func uprightSize(of size: PixelSize) -> PixelSize {
+        switch self {
+        case .up, .down: size
+        case .right, .left: PixelSize(width: size.height, height: size.width)
+        }
+    }
+
+    /// A point of the photo, as shown upright.
+    public func upright(_ point: PixelPoint, in size: PixelSize) -> PixelPoint {
+        let (width, height) = (Double(size.width), Double(size.height))
+        return switch self {
+        case .up: point
+        case .right: PixelPoint(x: height - point.y, y: point.x)
+        case .down: PixelPoint(x: width - point.x, y: height - point.y)
+        case .left: PixelPoint(x: point.y, y: width - point.x)
+        }
+    }
+
+    /// The photo's point that is shown at a point of the upright image. `size` is the photo's own.
+    public func photo(_ point: PixelPoint, in size: PixelSize) -> PixelPoint {
+        let (width, height) = (Double(size.width), Double(size.height))
+        return switch self {
+        case .up: point
+        case .right: PixelPoint(x: point.y, y: height - point.x)
+        case .down: PixelPoint(x: width - point.x, y: height - point.y)
+        case .left: PixelPoint(x: width - point.y, y: point.x)
+        }
+    }
+}
+
 extension Data {
     /// Row-major `Float32` values, in the byte order of every device the app runs on (little-endian).
     init(floats: [Float]) {

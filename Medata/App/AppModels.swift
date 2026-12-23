@@ -26,6 +26,20 @@ enum AppModels {
         .flatMap { try? Data(contentsOf: $0) }
         .flatMap { try? FoodDatabase.load($0) }
 
+    /// The remote models the build offers (estimation 13.4), decoded once, at launch, with the user's settings and keys.
+    static let remote = RemoteEstimationStore(
+        models: Bundle.main.url(forResource: "remote-models", withExtension: "json")
+            .flatMap { try? Data(contentsOf: $0) }.flatMap { try? RemoteModelList($0) } ?? RemoteModelList(models: []),
+        credentials: credentials
+    )
+
+    private static var credentials: any CredentialStore {
+        #if DEBUG
+        if let debug = DebugCapture() { return debug.credentials }
+        #endif
+        return Credentials()
+    }
+
     /// What the capture page works through: the estimator over the build's models and data, and
     /// the camera. The simulator has no AR camera, so a Debug build there takes its frames from one
     /// stored frame and asks for no camera access.
@@ -33,7 +47,7 @@ enum AppModels {
         #if DEBUG
         if let debug = DebugCapture() { return debug.services(developerMode: developerMode) }
         #endif
-        var services = CaptureServices(models: provider, foodDatabase: foodDatabase, order: estimateOrder, developerMode: developerMode) {
+        var services = CaptureServices(models: provider, foodDatabase: foodDatabase, order: estimateOrder, developerMode: developerMode, remote: remote) {
             CaptureSession { developerMode.isOn && UserDefaults.standard.bool(forKey: CaptureDefaults.depthSensorOff) }
         }
         #if DEBUG && targetEnvironment(simulator)

@@ -134,37 +134,22 @@ struct OutlinedPhoto: View {
 
     // MARK: the turn
 
-    private var turned: Bool { orientation == .right || orientation == .left }
-
     /// The size of a photo pixel as drawn.
     private func scale(in size: CGSize) -> Double {
-        size.width / Double(turned ? outlines.photo.height : outlines.photo.width)
+        size.width / Double(orientation.uprightSize(of: outlines.photo).width)
     }
 
     /// A point of the photo, in its own pixels, as it is drawn.
     private func place(_ point: PixelPoint, in size: CGSize) -> CGPoint {
-        let (width, height) = (Double(outlines.photo.width), Double(outlines.photo.height))
-        let upright: (x: Double, y: Double) = switch orientation {
-        case .up: (point.x, point.y)
-        case .right: (height - point.y, point.x)
-        case .down: (width - point.x, height - point.y)
-        case .left: (point.y, width - point.x)
-        }
-        let scale = scale(in: size)
+        let (upright, scale) = (orientation.upright(point, in: outlines.photo), scale(in: size))
         return CGPoint(x: upright.x * scale, y: upright.y * scale)
     }
 
     /// The photo pixel under a point as drawn.
     private func photoPoint(_ point: CGPoint, in size: CGSize) -> CGPoint {
-        let (width, height) = (Double(outlines.photo.width), Double(outlines.photo.height))
         let scale = scale(in: size)
-        let (x, y) = (point.x / scale, point.y / scale)
-        return switch orientation {
-        case .up: CGPoint(x: x, y: y)
-        case .right: CGPoint(x: y, y: height - x)
-        case .down: CGPoint(x: width - x, y: height - y)
-        case .left: CGPoint(x: width - y, y: x)
-        }
+        let photo = orientation.photo(PixelPoint(x: point.x / scale, y: point.y / scale), in: outlines.photo)
+        return CGPoint(x: photo.x, y: photo.y)
     }
 }
 

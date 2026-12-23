@@ -12,7 +12,11 @@ import Platform
 /// `refuse-<reason>` (the volume step refuses with that `RefusalReason`), `fail` (the estimate
 /// throws an error that names no kind), `fail-memory` (one whose kind is `out of memory`), `unknown`
 /// (the disc is `Unknown food`) and `plate` (four foods, one a liquid and one unknown, beside an
-/// unsupported liquid, each food measured at a fixed volume).
+/// unsupported liquid, each food measured at a fixed volume). For remote estimation: `remote-on`
+/// (the switch is on and a key is stored for the default model's provider), `remote-first` (the
+/// estimate order places that model's whole answer above every method) and what the provider does,
+/// which is to answer unless it is `remote-refuse`, `remote-invalid`, `remote-fail` or `remote-late`.
+/// Keys are kept in memory, and nothing is sent to a provider.
 /// Anything else, as `1`, asks for the fixed frame as it is.
 nonisolated struct DebugCapture {
     private let options: Set<String>
@@ -21,6 +25,24 @@ nonisolated struct DebugCapture {
     init?() {
         guard let value = ProcessInfo.processInfo.environment["MEDATA_CAPTURE"] else { return nil }
         options = Set(value.split(separator: ",").map(String.init))
+    }
+
+    /// Kept for the life of the process, so a test leaves nothing in the Keychain.
+    @MainActor
+    var credentials: any CredentialStore {
+        let credentials = DebugSources.MemoryCredentials()
+        if options.contains("remote-on") {
+            UserDefaults.standard.set(true, forKey: RemoteDefaults.isOn)
+            try? credentials.set("a key", for: .remoteAnthropic)
+        }
+        return credentials
+    }
+
+    @MainActor
+    private var order: EstimateOrder {
+        guard options.contains("remote-first"), let model = AppModels.remote.models.selected(nil) else { return AppModels.estimateOrder }
+        let entries = [OrderEntry.remote(model.modelIdentifier, way: .whole)] + PathOrder.default.entries
+        return EstimateOrder(version: "remote-first", paths: Dictionary(uniqueKeysWithValues: CapturePath.allCases.map { ($0, PathOrder(entries: entries)) }))
     }
 
     @MainActor
@@ -33,15 +55,44 @@ nonisolated struct DebugCapture {
         )
         let scene: Scene? = options.contains("plate") ? .plate : options.contains("unknown") ? .unknown : nil
         let models: (any ModelProvider)? = AppModels.provider.map { provider in scene.map { Models(scene: $0, standard: provider) } ?? provider }
+        let order = order
         var services = CaptureServices(
-            models: options.contains("no-models") ? nil : models, foodDatabase: AppModels.foodDatabase, order: AppModels.estimateOrder,
-            developerMode: developerMode, volume: { step.over(StandardVolume(models: $0, order: AppModels.estimateOrder)) },
+            models: options.contains("no-models") ? nil : models, foodDatabase: AppModels.foodDatabase, order: order,
+            developerMode: developerMode, remote: AppModels.remote, volume: { step.over(StandardVolume(models: $0, order: order)) },
             makeSource: { [options] in
                 FixedFrameSource(distance: distance, tilt: tilt, card: options.contains("card"), hasDepthSensor: !options.contains("no-depth"))
             }
         )
         services.camera = .fixed(!options.contains("denied"))
+        services.remoteClient = { [options] _, _ in Remote(options: options) }
         return services
+    }
+
+    /// A provider that answers after two seconds: `Basmati rice`, 100 g with 30 g of carbohydrate, for
+    /// each food sent, and `Naan`, 50 g with 25 g, beside them. Each request adds a line to
+    /// `remote-sent` in the data directory.
+    struct Remote: RemoteEstimating {
+        let options: Set<String>
+
+        func send(_ request: RemoteRequest, to model: RemoteModel) async -> RemoteReply {
+            Self.count()
+            try? await Task.sleep(for: .seconds(options.contains("remote-late") ? 30 : 2))
+            if options.contains("remote-refuse") { return RemoteReply(outcome: .refused, reason: "Your credit balance is too low.") }
+            if options.contains("remote-fail") { return RemoteReply(outcome: .networkError) }
+            let foods = request.foods.map {
+                #"{"number":\#($0.number),"name":"Basmati rice","closest":"white_rice","grams":100,"carbohydrate":30}"#
+            }.joined(separator: ",")
+            let naan = #"{"name":"Naan","closest":null,"grams":50,"carbohydrate":25,"outline":[{"x":0.1,"y":0.1},{"x":0.3,"y":0.1},{"x":0.3,"y":0.2}]}"#
+            let body = options.contains("remote-invalid") ? "{}" : #"{"foods":[\#(foods)],"added":[\#(naan)]}"#
+            return RemoteReply(outcome: .answered, body: body, reportedModel: model.modelIdentifier, inputTokens: 1800, outputTokens: 240)
+        }
+
+        private static func count() {
+            guard let directory = ProcessInfo.processInfo.environment["MEDATA_DIRECTORY"] else { return }
+            let file = URL(filePath: directory).appending(path: "remote-sent")
+            let sent = (try? Data(contentsOf: file)) ?? Data()
+            try? (sent + Data("sent\n".utf8)).write(to: file)
+        }
     }
 
     /// What the segmenter is made to see in place of the disc of rice.

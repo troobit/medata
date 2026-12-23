@@ -42,6 +42,11 @@ import UIKit
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var estimating: Task<Void, Never>?
     @ObservationIgnored private var hidingChip: Task<Void, Never>?
+    /// What else the tap that began the capture in progress read: the remote settings with the key, and the model host's address.
+    @ObservationIgnored private var remoteAtTap: RemoteEstimationStore.AtTap?
+    @ObservationIgnored private var hostAtTap: String?
+    /// The attempt a remote answer is awaited for.
+    @ObservationIgnored private var awaitingRemote: AttemptRecord?
     /// Counts the photos asked for, so one that arrives for a capture since dropped is not taken for the next.
     @ObservationIgnored private var photosAsked = 0
 
@@ -173,7 +178,20 @@ import UIKit
     }
 
     func shutterTapped() {
-        send(.shutterTapped(CaptureFlow.Tap(gate: liveGate(at: .now), settings: settingsNow(), attempt: UUID())))
+        // The capture's first tap sets these for the whole of it.
+        if flow.awaiting == .topDown, !flow.busy {
+            remoteAtTap = services.remote.atTap()
+            hostAtTap = modelHostNow()
+        }
+        send(.shutterTapped(CaptureFlow.Tap(
+            gate: liveGate(at: .now), settings: settingsNow(), attempt: UUID(), remoteTag: remoteAtTap?.settings.model.tag
+        )))
+    }
+
+    /// The model host's address, while developer mode and `Model host` are both on (15.2).
+    func modelHostNow() -> String? {
+        guard services.developerMode.isOn, services.defaults.bool(forKey: CaptureDefaults.modelHostOn) else { return nil }
+        return services.defaults.string(forKey: CaptureDefaults.modelHostAddress).flatMap { $0.isEmpty ? nil : $0 }
     }
 
     /// The settings as stored at this moment. Read at the shutter tap, so a change in Settings
@@ -270,12 +288,12 @@ import UIKit
             takePhoto(role)
         case .startEstimate(let input):
             estimate(input)
-        case .startRemote:
-            // No request is sent yet, so the on-device result stands.
-            send(.remoteFinished(nil))
+        case .startRemote(let input, let outcome):
+            askRemote(input, outcome)
         case .cancelEstimate:
             estimating?.cancel()
             estimating = nil
+            awaitingRemote = nil
         case .warningHaptic:
             UINotificationFeedbackGenerator().notificationOccurred(.warning)
         case .showChip(let condition):
@@ -308,16 +326,44 @@ import UIKit
             send(.estimateFinished(.failed(kind: services.unavailable)))
             return
         }
-        let observers = services.observers
+        let (host, hostEstimator) = (hostAtTap, services.hostEstimator)
         estimating = Task { [weak self] in
+            var estimator = estimator
+            if let host, let hostEstimator { estimator = await hostEstimator(input, host) }
             let record = await Self.run(estimator, input) { stage in
                 Task { @MainActor in self?.stageStarted(stage, of: input.attempt) }
             }
             guard !Task.isCancelled, let self else { return }
+            awaitingRemote = record
             send(.estimateFinished(record.outcome))
-            // Told once the result is on screen.
-            observers.attemptFinished(record)
+            // Told once the result is on screen, which is after any remote answer.
+            if case .estimating = flow.state { return }
+            finished(record)
         }
+    }
+
+    /// Sends the attempt's one request, then shows its answer applied or held, or the on-device
+    /// result where there is no valid answer (12.4, 12.7, 12.8).
+    private func askRemote(_ input: CaptureInput, _ outcome: EstimateOutcome) {
+        guard let remote = remoteAtTap, let record = awaitingRemote, let foods = services.foodDatabase else {
+            send(.remoteFinished(nil))
+            return
+        }
+        let runner = RemoteRunner(client: services.remoteClient(remote.settings.model.provider, remote.key), log: services.log)
+        estimating = Task { [weak self] in
+            let result = await runner.run(record, settings: remote.settings, database: foods)
+            guard !Task.isCancelled, let self else { return }
+            if let result { services.remote.finished(result.record) }
+            send(.remoteFinished(result?.draft(for: input, outcome, database: foods)))
+            var record = record
+            record.remote = result?.record
+            finished(record)
+        }
+    }
+
+    private func finished(_ record: AttemptRecord) {
+        awaitingRemote = nil
+        services.observers.attemptFinished(record)
     }
 
     private func stageStarted(_ stage: Stage, of attempt: UUID) {

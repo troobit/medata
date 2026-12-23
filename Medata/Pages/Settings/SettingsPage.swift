@@ -9,6 +9,9 @@ struct SettingsPage: View {
     @Binding var path: [Row]
     /// What the Export row builds.
     let export: ExportArchive
+    /// Read so the row follows a change made on its page.
+    @AppStorage(RemoteDefaults.isOn) private var remoteIsOn = false
+    @AppStorage(RemoteDefaults.model) private var remoteModel: String?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -24,8 +27,14 @@ struct SettingsPage: View {
         if row == .export {
             ExportRow(archive: export)
         } else {
-            NavigationLink(row.title, value: row)
-                .accessibilityIdentifier(row.identifier)
+            NavigationLink(value: row) {
+                if row == .remoteEstimation, remoteIsOn, let model = AppModels.remote.models.selected(remoteModel) {
+                    LabeledContent(row.title, value: model.displayName)
+                } else {
+                    Text(row.title)
+                }
+            }
+            .accessibilityIdentifier(row.identifier)
         }
     }
 
@@ -69,9 +78,9 @@ struct SettingsPage: View {
             case .insulin: InsulinSettingsPage()
             case .remoteEstimation: RemoteEstimationSettingsPage()
             case .export: EmptyView()
-            // Training and estimation supply the models' licence records and the remote status; until
-            // then there are none and remote estimation is off.
-            case .about: AboutPage(modelLicences: [], foodDatabaseLicences: AppModels.foodDatabase?.licence ?? [], remoteEstimation: .off)
+            // Training supplies the models' licence records; until then there are none.
+            case .about:
+                AboutPage(modelLicences: [], foodDatabaseLicences: AppModels.foodDatabase?.licence ?? [], remoteEstimation: AppModels.remote.status)
             case .developer: DeveloperPage()
             case .estimationLog: EstimationLogPage()
             case .benchmark: BenchmarkPage()

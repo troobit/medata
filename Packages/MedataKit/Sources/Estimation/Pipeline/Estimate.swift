@@ -166,6 +166,16 @@ public enum EstimateOutcome: Sendable, Codable, Equatable {
     case refused(RefusalReason, partial: Estimate?)
     /// A thrown error, shown with the `error` pair (7.2).
     case failed(kind: String?)
+
+    /// Whether a remote request may follow: after an estimate, and after a refusal that section
+    /// 7's table marks `yes` (12.1).
+    public var allowsRemote: Bool {
+        switch self {
+        case .estimate: true
+        case .refused(let reason, _): reason.allowsRemoteWithoutVolumes
+        case .failed: false
+        }
+    }
 }
 
 /// What the refusal overlay shows: a case of section 7's table, or a failure outside it.

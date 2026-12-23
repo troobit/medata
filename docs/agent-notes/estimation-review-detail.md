@@ -50,7 +50,7 @@ How `specs/estimation/tasks.md` tasks 18–21 (phase `Review, meal detail and se
 ## Debug options and UI tests
 
 - `MEDATA_CAPTURE=unknown` makes the disc `Unknown food`; `plate` gives four separate discs (white rice, chicken, milk, `Unknown food`) and a patch of unsupported liquid, each food measured at 60 cm³ plus 20 for each number by `depth`. `plate` replaces the volume step's result, because the fixed frame's depth map has a dome only at the centre.
-- `plate` shows three signals. The calibration signal never shows on a stub meal, and `Made without measurements` needs a remote answer.
+- `plate` shows three signals. The calibration signal never shows on a stub meal, and `Made without measurements` needs a remote answer after a refusal (`MEDATA_CAPTURE=remote-on,refuse-noScale`).
 - `MEDATA_REFUSE_INSERTS=<tables>` makes inserts into those tables fail: `meal` for `Record`, `meal_correction` for a correction in meal detail.
 - `MealTestCase` is the base class of the four UI test classes. A recorded meal with a total suggests a dose, so the insulin sheet opens after `Record` (dosing 8.6); `mealRow` closes it before it goes to Records.
 - A UI test removes a meal's `top.mask.png` or `top.heic` from its own data directory to meet a meal with no mask or no photo.

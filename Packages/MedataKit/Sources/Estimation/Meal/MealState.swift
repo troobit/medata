@@ -23,7 +23,7 @@ public struct MealState: Sendable, Equatable {
 
     public struct Row: Sendable, Equatable, Identifiable {
         public var number: Int
-        /// The row as estimated; absent on an added row.
+        /// The row as estimated on the device; absent on a row that was not.
         public var estimated: Values?
         public var current: Values
         public var kind: VolumeFood.Kind
@@ -34,7 +34,7 @@ public struct MealState: Sendable, Equatable {
         public var removed = false
         public var added = false
         public var setBy = SetBy.estimate
-        /// For a food a remote model added: its outline in the photo's unit square.
+        /// For a food only a remote model outlined: its outline in the photo's unit square.
         public var outline: [PixelPoint]?
 
         public var id: Int { number }
@@ -55,7 +55,8 @@ public struct MealState: Sendable, Equatable {
                 values.carbohydratePerGram = food.carbohydrate.map { $0 / mass }
                 values.fatPerGram = food.fat.map { $0 / mass }
             }
-            self.init(number: food.number, estimated: values, current: values, kind: food.kind, volume: food.volume)
+            // A row a remote model made after a refusal has no on-device values to return to (12.8).
+            self.init(number: food.number, estimated: food.origin == .device ? values : nil, current: values, kind: food.kind, volume: food.volume)
         }
 
         init(number: Int, estimated: Values?, current: Values, kind: VolumeFood.Kind, volume: Double?) {
@@ -255,6 +256,7 @@ public struct MealState: Sendable, Equatable {
                 rows[index].current = Self.values(of: answer, database: database)
                 rows[index].amountIsUsers = false
                 rows[index].setBy = setter
+                rows[index].outline = answer.outline
             }
             for answer in application.added {
                 let closest = answer.closest.flatMap(database.food)

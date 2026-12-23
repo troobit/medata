@@ -51,6 +51,10 @@ public struct AttemptRecord: Sendable {
     /// Nothing where a model stage threw.
     public var modelOutputs: ModelOutputs?
     public var outcome: EstimateOutcome
+    /// Millimetres per top-down pixel at the resting surface, for the remote request (12.2).
+    public var scaleAtSurface: Double?
+    /// The record of the attempt's remote request, where one was sent (12.9).
+    public var remote: RemoteRecord?
     /// Each stage that ran, in order, with how long it took.
     public var durations: [StageDuration]
     public var context: AttemptContext
@@ -109,11 +113,12 @@ public struct Estimator: Sendable {
     public func run(_ input: CaptureInput, onStage: (@Sendable (Stage) -> Void)? = nil) async -> AttemptRecord {
         var timer = StageTimer(attempt: input.attempt, now: now, log: log, onStage: onStage)
         var outputs: ModelOutputs?
+        var scale: Double?
         let outcome: EstimateOutcome
         do {
             let made = try await runModels(input, timer: &timer)
             outputs = made
-            outcome = estimate(input, made, timer: &timer)
+            outcome = estimate(input, made, timer: &timer, scaleAtSurface: &scale)
         } catch {
             outcome = .failed(kind: (error as? any EstimateError)?.kind)
         }
@@ -122,7 +127,9 @@ public struct Estimator: Sendable {
         case .refused(let reason, _): log.info("estimate.refused", .id(input.attempt), .code(reason.rawValue))
         case .failed(let kind): log.error("estimate.failed", .id(input.attempt), .code(kind ?? "none"))
         }
-        return AttemptRecord(input: input, modelOutputs: outputs, outcome: outcome, durations: timer.durations, context: context)
+        return AttemptRecord(
+            input: input, modelOutputs: outputs, outcome: outcome, scaleAtSurface: scale, durations: timer.durations, context: context
+        )
     }
 
     public func runModels(_ input: CaptureInput, onStage: (@Sendable (Stage) -> Void)? = nil) async throws -> ModelOutputs {
@@ -132,7 +139,8 @@ public struct Estimator: Sendable {
 
     public func estimate(_ input: CaptureInput, _ outputs: ModelOutputs) -> EstimateOutcome {
         var timer = StageTimer(attempt: input.attempt, now: now, log: log, onStage: nil)
-        return estimate(input, outputs, timer: &timer)
+        var scale: Double?
+        return estimate(input, outputs, timer: &timer, scaleAtSurface: &scale)
     }
 
     // MARK: the stages that run a model
@@ -191,7 +199,9 @@ public struct Estimator: Sendable {
 
     // MARK: the pure stages
 
-    private func estimate(_ input: CaptureInput, _ outputs: ModelOutputs, timer: inout StageTimer) -> EstimateOutcome {
+    private func estimate(
+        _ input: CaptureInput, _ outputs: ModelOutputs, timer: inout StageTimer, scaleAtSurface: inout Double?
+    ) -> EstimateOutcome {
         let found = outputs.foods
         let capture = CaptureFacts(input)
         var estimate = blank(input, outputs, capture)
@@ -202,6 +212,7 @@ public struct Estimator: Sendable {
         var start = timer.begin(.volumeMeasure)
         let result = volume.measure(Self.request(input, found), outputs.volume ?? VolumeModelOutput())
         timer.end(.volumeMeasure, since: start)
+        scaleAtSurface = result.scaleAtSurface
         estimate.order = result.order
         estimate.surface = result.surface
         estimate.depthCoverage = result.depthCoverage

@@ -17,8 +17,8 @@ public enum Signals {
         if estimate.unsupportedLiquid || estimate.foods.contains(where: { $0.note == .liquidLeftOut }) {
             signals.append(.liquidNotEstimated)
         }
-        // An `Unknown food` row that has not been given a food or removed.
-        if state.rows.contains(where: { $0.kind == .unknown && !$0.added && $0.food == nil && !$0.removed }) {
+        // An `Unknown food` row that has not been given a food, by the user or by a remote model, or removed.
+        if state.rows.contains(where: { $0.kind == .unknown && !$0.added && $0.food == nil && $0.current.amountAtAll == nil && !$0.removed }) {
             signals.append(.unknownRegion)
         }
         if estimate.degraded == .measurements {

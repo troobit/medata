@@ -7,7 +7,7 @@ How `specs/platform/tasks.md` tasks 19–20 are built, and what is not obvious f
 - `SettingsPage.Row` is the one table of rows: its `CaseIterable` order is the order shown, `Row.shown(developerMode:)` drops Estimation log and Benchmark while developer mode is off, and `Row.page` maps each row to the page it pushes. `SettingsPage` has its own `NavigationStack`, whose path `RootTabs` keeps so that Home can open a page of it, and the `List` carries the accessibility identifier `SettingsPage`, so in UI tests the page is `app.collectionViews["SettingsPage"]`, not a static text. Each row carries `Row.identifier`, `SettingsRow.<case>` from the enum's raw value, so the UI tests find rows by identifier and adding a row means one enum case and one entry in the tests' lists.
 - `DeveloperMode` reaches the pages through the environment (`MedataApp` puts it on `RootTabs`). The list re-reads `isOn` on every render, so the developer rows come and go without a relaunch.
 - Export is `Pages/Settings/ExportRow.swift`, which carries its own identifier (`records-export.md`). `SettingsPage` takes the `ExportArchive` from `RootTabs`.
-- Glucose settings (`glucose-surfaces.md`) and Insulin settings (`dosing-insulin-settings.md`) are built. The pages owned by later specs (`Capture/CaptureSettingsPage`, `RemoteEstimation/RemoteEstimationSettingsPage`, `EstimationLog/EstimationLogPage`, `Benchmark/BenchmarkPage`) are empty: each shows its name with its type name as the accessibility identifier. Type names carry `Settings` where the bare name would clash with another page (`CapturePage`).
+- Glucose settings (`glucose-surfaces.md`) and Insulin settings (`dosing-insulin-settings.md`) are built. So are Capture (`estimation-review-detail.md`) and Remote estimation (`estimation-remote.md`), whose row also shows the selected model's name while its switch is on. The pages owned by training (`EstimationLog/EstimationLogPage`, `Benchmark/BenchmarkPage`) are empty: each shows its name with its type name as the accessibility identifier. Type names carry `Settings` where the bare name would clash with another page (`CapturePage`).
 
 ## Developer (`Developer/DeveloperPage.swift`)
 
@@ -15,11 +15,11 @@ How `specs/platform/tasks.md` tasks 19–20 are built, and what is not obvious f
 - Identifiers: the `List` is `DeveloperPage`, the switch `DeveloperModeSwitch`, the size `CollectedData`, the delete button `DeleteCollectedData`. About's `List` is `AboutPage`.
 - `Collected data` shows `collectedBytes()` formatted with `.byteCount(style: .file)` (`Zero KB` with no collectors). The value is read on appear and after a delete, not observed: collectors are not observable.
 - `Delete collected data` asks through a `.confirmationDialog` (the task and `components.md` name it). A throw is logged as `event=delete_collected_failed code=<domain>.<code>`, and the size is read again, so what a failed collector kept stays visible.
-- `developerSettings` is the empty slot for training's `TrainingRows` and estimation's developer switches.
+- `developerSettings` holds estimation's developer switches and the model host's rows; training's `TrainingRows` go there too.
 
 ## About (`About/AboutPage.swift`)
 
-- Inputs: `modelLicences`, `foodDatabaseLicences` (both `[LicenceRecord]`) and `remoteEstimation` (`RemoteEstimationStatus`). Two lists rather than one so that a record with `note` gives `Model — licence not recorded` or `Food database — licence not recorded` (`visual/pages/about.md`): the record's JSON does not say what carries it. `SettingsPage` passes `[]`, `[]`, `.off` until training and estimation supply them.
+- Inputs: `modelLicences`, `foodDatabaseLicences` (both `[LicenceRecord]`) and `remoteEstimation` (`RemoteEstimationStatus`). Two lists rather than one so that a record with `note` gives `Model — licence not recorded` or `Food database — licence not recorded` (`visual/pages/about.md`): the record's JSON does not say what carries it. `SettingsPage` passes no model licences until training supplies them, the food database's own, and `AppModels.remote.status`.
 - `attributions` gives one line per source, the source's `attribution` as recorded, in the order supplied. A line repeated across records (a dataset behind both a model and the calibration in the food database) shows once. A source with an empty `attribution` shows `<name> — <licence>`, which is about.md's rule for a licence outside its list.
 - `legalLines` and `method` are static, so `AboutPageTests` checks the wording without a UI test. The processing line is requirement 8.3's and about.md's: `All processing is on-device where possible.`
 - The method paragraph is prose written from the Method line of about.md. While remote estimation is on, one sentence naming the provider and model tag is appended.
@@ -27,7 +27,7 @@ How `specs/platform/tasks.md` tasks 19–20 are built, and what is not obvious f
 ## Platform types
 
 - `LicenceRecord` (`Platform/LicenceRecord.swift`) is `Codable` and matches the JSON training's tools write: `sources` (each `name`, `kind`, `version`, `licence`, `attribution`), `strictest`, and optional `note`. `LicenceRecordTests` decodes both forms. Estimation's design gives `FoodDatabase.licence` as `[LicenceRecord]`, while training's says the database holds one record; About takes a list either way.
-- `RemoteEstimationStatus` is `.off` or `.on(provider:modelTag:)`, which is what About's copy needs. Estimation's design (13.8) also gives the Settings row a display name; that is estimation's to add when it supplies the status.
+- `RemoteEstimationStatus` is `.off` or `.on(provider:modelTag:modelName:)`. About's copy uses the provider and the tag; the name is the one the Settings row shows.
 
 ## UI tests
 

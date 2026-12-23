@@ -10,7 +10,8 @@ import UIKit
 /// away, and `Record`. It holds the estimate and its corrections unsaved, and reads nothing from
 /// the camera, so `Record`, `Retake` and `Discard` work whatever the camera's state (9.6, 9.9).
 struct MealReviewPage: View {
-    let draft: MealDraft
+    /// The capture's meal, with a remote answer applied to it once the user asks for that.
+    @State private var draft: MealDraft
     let services: MealServices
     /// `recorded`, `retake` or `discard`, to the capture flow.
     let send: (CaptureFlow.Event) -> Void
@@ -27,7 +28,7 @@ struct MealReviewPage: View {
     @State private var quickAddName = ""
 
     init(draft: MealDraft, services: MealServices, send: @escaping (CaptureFlow.Event) -> Void, recorded: @escaping (UUID) -> Void) {
-        self.draft = draft
+        _draft = State(initialValue: draft)
         self.services = services
         self.send = send
         self.recorded = recorded
@@ -69,6 +70,9 @@ struct MealReviewPage: View {
             .disabled(!QuickAddName.allows(editor.state.totals.carbohydrate))
             Button("Retake") { send(.retake) }
             Button("Discard", role: .destructive) { send(.discard) }
+            if draft.heldAnswer != nil, let tag = draft.remote?.tag {
+                Button("Use \(tag)", action: useHeldAnswer)
+            }
             if developerMode.isOn { weighedMass }
         }
         .accessibilityIdentifier("MealMenu")
@@ -81,6 +85,13 @@ struct MealReviewPage: View {
     /// The meal the dose is for: stored, it will have the attempt's identity, so it is not counted twice.
     private func subject(_ grams: Int?) -> Subject {
         Subject(id: draft.input.attempt, time: LocalInstant(draft.input.top.takenAt, in: .current), grams: grams)
+    }
+
+    /// Applies the remote answer the order did not (12.4), over the corrections made so far.
+    private func useHeldAnswer() {
+        draft.corrections = editor.corrections
+        draft.useHeldAnswer(database: services.foods)
+        editor.take(draft)
     }
 
     private func record() async throws {

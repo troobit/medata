@@ -17,11 +17,30 @@ public struct RemoteApplication: Sendable, Codable, Equatable {
         self.foods = foods
         self.added = added
     }
+
+    /// The way an answer of the model is applied before the review: that of the higher of the
+    /// model's entries placed above the chosen method's. Nothing where none is, and the answer is
+    /// then held (12.4).
+    public static func decide(order: PathOrder, chosen: MethodName?, model: String) -> RemoteWay? {
+        way(of: model, in: order.entries.prefix { $0.name != chosen })
+    }
+
+    /// The way `Use <model tag>` applies a held answer: that of the model's highest entry
+    /// anywhere in the order, or whole where the order holds none (12.4).
+    public static func wayWhenUsed(order: PathOrder, model: String) -> RemoteWay {
+        way(of: model, in: order.entries[...]) ?? .whole
+    }
+
+    private static func way(of model: String, in entries: ArraySlice<OrderEntry>) -> RemoteWay? {
+        for case .remote(model, let way) in entries { return way }
+        return nil
+    }
 }
 
 /// One food of a remote answer.
 public struct RemoteFood: Sendable, Codable, Equatable {
-    /// The row it answers; nothing for a food the outlines missed.
+    /// The row it answers; nothing for a food the outlines missed. After a refusal there are no
+    /// outlines, and each food carries the number of the row it became (12.8).
     public var number: Int?
     public var name: String
     /// The closest food in the food list, by its key, or none.

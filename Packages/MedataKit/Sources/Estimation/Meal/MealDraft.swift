@@ -7,12 +7,17 @@ public struct MealDraft: Sendable, Equatable {
     public var input: CaptureInput
     public var corrections: [Correction]
     public var remote: RemoteRecord?
+    /// A valid remote answer that is not applied, which `Use <model tag>` applies (12.4).
+    public var heldAnswer: RemoteAnswer?
 
-    public init(estimate: Estimate, input: CaptureInput, corrections: [Correction] = [], remote: RemoteRecord? = nil) {
+    public init(
+        estimate: Estimate, input: CaptureInput, corrections: [Correction] = [], remote: RemoteRecord? = nil, heldAnswer: RemoteAnswer? = nil
+    ) {
         self.estimate = estimate
         self.input = input
         self.corrections = corrections
         self.remote = remote
+        self.heldAnswer = heldAnswer
     }
 
     /// The meal's files (8.3), each by its name with what makes its bytes. One that throws is

@@ -26,6 +26,13 @@ public final class MealEditor {
         state = MealState(estimate: meal.estimate, corrections: meal.corrections, database: database)
     }
 
+    /// Takes the review's draft again after a remote answer was applied to it, which adds the
+    /// model's correction and sets the tier.
+    public func take(_ draft: MealDraft) {
+        corrections = draft.corrections
+        state = MealState(estimate: draft.estimate, corrections: draft.corrections, database: database)
+    }
+
     /// Appends a correction; the state is folded again from the estimate, so nothing is updated
     /// in place. On meal detail the correction is written first, and a write that throws leaves
     /// the state as it was.

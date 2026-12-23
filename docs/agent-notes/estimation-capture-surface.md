@@ -12,8 +12,8 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 
 - `CaptureFlow` holds the path. The path control and `2-view` on a refusal change it there, and `CaptureModel.send` writes `capturePath` only when a `handle` changed it. Writing whenever the two differ would overwrite a path set in Settings while the page is closed.
 - A tap carries everything read at it (`CaptureFlow.Tap`): the live gate values, the `CaptureSettings`, a new attempt identifier and the remote model's tag where a request is to follow. The flow sets `awaiting`, `path` and `busy` on the gate itself (`gate(_:)`). The first tap of a capture sets the attempt and the settings for the whole capture; the oblique tap's are not read.
-- `remoteTag` on the tap is how the flow knows a request is due (12.1). Nothing sets it until remote estimation is wired; `startRemote` is performed by sending `remoteFinished(nil)`, which shows the on-device result.
-- `remoteFinished` takes the draft to review, made by whoever applied or held the answer, or nothing where a refusal stands.
+- `remoteTag` on the tap is how the flow knows a request is due (12.1). `CaptureModel` sets it and performs `startRemote` ([estimation-remote.md](estimation-remote.md)).
+- `remoteFinished` takes the draft to review, made by `RemoteResult.draft`, or nothing where a refusal stands.
 - `estimating(input:phase:)` has no input from the tap until the photo arrives. The step is `Finding food` from the tap.
 - Events the design's table does not list: `cameraDenied`, `cameraGranted`, `pathChosen` (only while `live`) and `photoFailed`, which shows the `error` pair. One effect it does not list: `logRefused`, for a refusal the flow decides itself; the estimator logs its own.
 - A tap in `taking` is blocked with `wait`, as the design's table says, and logged. A tap in any other state is ignored and not logged; no shutter shows there.
