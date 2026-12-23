@@ -7,7 +7,7 @@ import Testing
 
 /// `ProviderClient` against a stubbed provider (estimation 12.1, 12.9, 13.5).
 struct ProviderClientTests {
-    private static let key = "sk-secret-0123456789"
+    private static let key = "not a real key"
     private static let answer = #"{"foods":[],"added":[]}"#
     private let request = RemoteRequest(
         wordingVersion: "1", instructions: "The instructions.", image: Data([0xFF, 0xD8, 1, 2]), path: .twoView,

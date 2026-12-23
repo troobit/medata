@@ -149,7 +149,7 @@ struct HostModelsTests {
         let models = await asked(input, server, at: "models.example:8791", resolvesTo: addresses)
         #expect(server.requests.isEmpty)
         #expect(try sources(models) == [.bundled, .bundled, .bundled])
-        #expect(lines.all == ["event=host.refused id=\(input.attempt.uuidString)"])
+        #expect(lines.all == ["event=host.refused id=\(input.attempt.uuidString) code=not_local"])
     }
 
     @Test(arguments: ["10.1.2.3", "172.16.0.1", "172.31.255.254", "192.168.0.7", "169.254.8.1", "fe80::1%en0"])

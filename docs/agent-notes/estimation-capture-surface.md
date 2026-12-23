@@ -50,12 +50,15 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 - A late photo or stage is dropped by a count of the photos asked for and by the attempt's identifier.
 - `CaptureServices.init` runs the load checks. `try? models.reconstruction()` flattens "no model" and "threw" into one nil, so that check is a `do`/`catch`.
 - The load-failure kinds are `food database`, `no models`, `segmenter`, `depth completion` and `reconstruction`, logged once as `capture.unavailable`.
+- The load checks load every model the build carries, in `MedataApp.init` on the main actor; the shape models are let go at once. With real models this is a launch cost that phone checks 9 and 15 will show. The same pass keeps each model's licence record in `CaptureServices.modelLicences`, which `RootTabs` gives `SettingsPage` for About.
+- `AppModels.provider` is a `static let`: `BundledModels` loads the segmenter when it is made, and the live view and every capture share that one.
+- `CaptureModel.run` wraps `Estimator.run` in `LeastMemory.during`, which reads `os_proc_available_memory` at both ends and every 50 ms, and logs `estimate.memory id=… bytes=…` once. The function exists only on iOS, so this is in the app.
 - `RefusalCopy.words` shows a failure's kind with `.` and `_` as spaces, cut to three words.
 - The review is `MealReviewPage`, pushed with `navigationDestination(isPresented:)`; see `estimation-review-detail.md`.
 
 ## Simulator, stubs and tests
 
-- A Debug build on the simulator always uses `FixedFrameSource` and asks for no camera access, with or without `MODEL_STUB`. Without it the page shows the `error` pair `no models`.
+- A Debug build on the simulator always uses `FixedFrameSource` and asks for no camera access, with or without `MODEL_STUB`. Without it the page shows the `error` pair `segmenter`, because the build has no model files.
 - `make test` builds the app with `MODEL_STUB`, because the capture UI tests need the stub models. `CaptureTests.launch` skips a test that needs them when the build has none (a run from Xcode's scheme).
 - `MEDATA_CAPTURE` (Debug) changes the fixed frame or the estimate; `DebugCapture.swift` lists the options. `DebugCapture.Volume` wraps the standard volume step to refuse, throw or take three seconds longer. `CaptureModelTests` uses it too.
 - The fixed frame is 480 × 360 at a focal length of 350, straight down from 350 mm, with a depth map of the stub models' dome. `depth` is the chosen method and the telemetry reads `dist 33 cm`, the median over the dome.
@@ -67,3 +70,4 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 - `.glassProminent` under the app's white tint draws a white button with a white label; the label is given the ground's colour.
 - The capture page is found by `descendants(matching: .any)["CapturePage"]`; it is a container, not a text.
 - HEIC encodes on the simulator and under `swift test`.
+- `CaptureLogTests` runs one stub 2-view capture with a remote double and checks every line the phone checks read: `shutter.fired` per photo, every stage's `stage.start`/`stage.end` including `remote`, `model.start`/`model.end` inside `volume.prepare`, `estimate.memory`, `estimate.model` per model, `host.refused code=not_local`, and that no line holds a food name, the key or the total.

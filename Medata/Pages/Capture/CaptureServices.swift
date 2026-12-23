@@ -16,6 +16,8 @@ struct CaptureServices {
     var segmenter: (any SegmenterModel)?
     /// What failed to load, in at most three words; the page then shows the `error` pair with the shutter disabled.
     var unavailable: String?
+    /// The licence records the build's models carry, read at the load checks, for About (platform 8.4).
+    var modelLicences: [LicenceRecord] = []
     var observers = AttemptObservers()
     var camera = CameraAccess.system
     var makeSource: () -> any FrameSource
@@ -45,9 +47,10 @@ struct CaptureServices {
         case .failure(let failure):
             unavailable = failure.kind
             log.error("capture.unavailable", .code(failure.kind))
-        case .success(let (models, foodDatabase, segmenter)):
+        case .success(let (models, foodDatabase, segmenter, licences)):
             self.segmenter = segmenter
             self.foodDatabase = foodDatabase
+            modelLicences = licences
             let estimator = { @Sendable (models: any ModelProvider) in
                 let volume = volume?(models) ?? StandardVolume(models: models, order: order, log: log)
                 return Estimator(models: models, foodDatabase: foodDatabase, order: order, volume: volume, log: log)
@@ -65,18 +68,20 @@ struct CaptureServices {
 
     private static func load(
         _ models: (any ModelProvider)?, _ foodDatabase: FoodDatabase?
-    ) -> Result<(any ModelProvider, FoodDatabase, any SegmenterModel), Unavailable> {
+    ) -> Result<(any ModelProvider, FoodDatabase, any SegmenterModel, [LicenceRecord]), Unavailable> {
         guard let foodDatabase else { return .failure(Unavailable(kind: "food database")) }
         guard let models else { return .failure(Unavailable(kind: "no models")) }
         guard let segmenter = try? models.segmenter() else { return .failure(Unavailable(kind: "segmenter")) }
-        guard (try? models.depthCompletion()) != nil else { return .failure(Unavailable(kind: "depth completion")) }
+        guard let completion = try? models.depthCompletion() else { return .failure(Unavailable(kind: "depth completion")) }
         // A build with no reconstruction model gives none, which is not a failure; a throw is.
+        let reconstruction: (any ReconstructionModel)?
         do {
-            _ = try models.reconstruction()
+            reconstruction = try models.reconstruction()
         } catch {
             return .failure(Unavailable(kind: "reconstruction"))
         }
-        return .success((models, foodDatabase, segmenter))
+        let licences = [segmenter.licence, reconstruction?.licence, completion.licence].compactMap(\.self)
+        return .success((models, foodDatabase, segmenter, licences))
     }
 }
 

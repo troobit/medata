@@ -424,9 +424,13 @@ struct EstimatorTests {
         let stages: [Stage] = [.segmentTop, .foods, .volumePrepare, .volumeMeasure, .nutrients, .confidence]
         #expect(started.all == stages)
         #expect(one.durations == stages.map { StageDuration(stage: $0, milliseconds: 5) })
+        // Then where each model's output came from (15.1).
         #expect(lines.all == stages.flatMap { stage in
             ["event=stage.start id=\(attempt.uuidString) code=\(stage.rawValue)", "event=stage.end id=\(attempt.uuidString) code=\(stage.rawValue) ms=5"]
-        })
+        } + [
+            "event=estimate.model id=\(attempt.uuidString) code=segmenter source=bundled",
+            "event=estimate.model id=\(attempt.uuidString) code=reconstruction source=host",
+        ])
 
         let two = await estimator.run(try input(path: .twoView))
         #expect(two.durations.map(\.stage) == Stage.allCases)

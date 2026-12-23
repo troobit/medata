@@ -660,13 +660,13 @@ references:
 
 ## Bundled models and logging
 
-- [ ] 29. Core ML wrappers and load checks <!-- id:b4jmfhf -->
+- [x] 29. Core ML wrappers and load checks <!-- id:b4jmfhf -->
   - Carries the design's risk that the neural engine does not give identical scores for one photo (phone check 1): compute units are set in one place per model, so the segmenter is set to CPU only there if the check fails, and 14.3 is measured again.
   - `Segmenter.mlpackage`, `Reconstruction.mlpackage` and `DepthCompletion.mlpackage` are produced by the training task list. Tests here use small models built in the test, or mocked `MLModel` descriptions and outputs.
   - Blocked-by: b4jmfgf (Capture page)
   - Stream: 1
   - Requirements: [3.1](requirements.md#3.1), [4.1](requirements.md#4.1), [4.14](requirements.md#4.14), [4.20](requirements.md#4.20), [14.3](requirements.md#14.3), [14.6](requirements.md#14.6), [15.1](requirements.md#15.1)
-  - [ ] 29.1. Write tests for the three wrappers <!-- id:b4jmfhg -->
+  - [x] 29.1. Write tests for the three wrappers <!-- id:b4jmfhg -->
     - `CoreMLSegmenter`: the input side is read from the model's constraint; a row-padded output array is read through its strides; a model with no `medata.modelVersion`, 35 classes, or a food-list version different from `FoodList.version` or the food database's is refused at load.
     - Reconstruction wrapper: refused with no version, no `medata.scaleThreshold`, or an output that is not one depth channel; metres become millimetres once; the lens parameters are scaled to the output's size; `focal` is given only where the model declares the input; reliability is `1 − |f_model − f_phone| ÷ f_phone`, floored at 0.
     - Depth-completion wrapper: refused with no version; the prompt is the sensor's depth in metres at its own size, every reading whatever its confidence.
@@ -675,7 +675,7 @@ references:
     - Blocked-by: b4jmfgf (Capture page)
     - Stream: 1
     - Requirements: [3.1](requirements.md#3.1), [4.1](requirements.md#4.1), [4.14](requirements.md#4.14), [4.20](requirements.md#4.20), [14.3](requirements.md#14.3), [14.6](requirements.md#14.6), [15.1](requirements.md#15.1)
-  - [ ] 29.2. Implement `CoreMLSegmenter` and the two shape-model wrappers <!-- id:b4jmfhh -->
+  - [x] 29.2. Implement `CoreMLSegmenter` and the two shape-model wrappers <!-- id:b4jmfhh -->
     - `Segmentation/CoreMLSegmenter` with `configuration` as the one place its compute units are set; the reconstruction and depth-completion wrappers in `Volume/`, each with its own.
     - Preprocessing for the shape models: the photo scaled to the input size with its aspect kept, bilinear; normalisation is inside the model file.
     - The app's provider gives these in a build without `MODEL_STUB`, and each wrapper supplies its `medata.licenceRecord` to About.
@@ -683,12 +683,12 @@ references:
     - Stream: 1
     - Requirements: [3.1](requirements.md#3.1), [4.1](requirements.md#4.1), [4.14](requirements.md#4.14), [4.20](requirements.md#4.20), [14.3](requirements.md#14.3), [14.6](requirements.md#14.6), [15.1](requirements.md#15.1)
 
-- [ ] 30. Log lines the phone checks read <!-- id:b4jmfhi -->
+- [x] 30. Log lines the phone checks read <!-- id:b4jmfhi -->
   - The phone checks in the design's Testing Strategy are run together at the end and have no task. This task makes sure each quantity they read from the log is there.
   - Blocked-by: b4jmfh0 (2-view capture: card detector, blanking and the photo pair), b4jmfh9 (Remote estimation in the capture flow and Settings), b4jmfhc (Model host), b4jmfhf (Core ML wrappers and load checks)
   - Stream: 1
   - Requirements: [2.8](requirements.md#2.8), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.6](requirements.md#14.6)
-  - [ ] 30.1. Write tests that one capture leaves every line the checks read <!-- id:b4jmfhj -->
+  - [x] 30.1. Write tests that one capture leaves every line the checks read <!-- id:b4jmfhj -->
     - A stub 2-view capture with a remote double, run through the flow, leaves in the log, each with the attempt's id: `shutter.fired` per photo; `stage.start` and `stage.end` with `.ms` for `segment.top`, `segment.oblique`, `foods`, `volume.prepare`, `volume.measure`, `nutrients`, `confidence` and `remote` (checks 3 and 8).
     - Inside `volume.prepare`, a start and an end line with `.ms` for the reconstruction model and for the depth-completion model (check 15).
     - The least `os_proc_available_memory` seen during the estimate, logged once at its end (check 9).
@@ -697,7 +697,7 @@ references:
     - Blocked-by: b4jmfh0 (2-view capture: card detector, blanking and the photo pair), b4jmfh9 (Remote estimation in the capture flow and Settings), b4jmfhc (Model host), b4jmfhf (Core ML wrappers and load checks)
     - Stream: 1
     - Requirements: [2.8](requirements.md#2.8), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.6](requirements.md#14.6)
-  - [ ] 30.2. Add the missing lines and fix any that the tests find wrong <!-- id:b4jmfhk -->
+  - [x] 30.2. Add the missing lines and fix any that the tests find wrong <!-- id:b4jmfhk -->
     - All at `info` under `Log(category: "Capture")`, within platform 2.5 and 5.3.
     - Checks 13, 17 and 19 read the estimation log and bundles, which the training task list writes from `AttemptRecord`; this task confirms the record holds each stage's duration, every method's volumes and whether depth was captured.
     - Blocked-by: b4jmfhj (Write tests that one capture leaves every line the checks read)

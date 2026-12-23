@@ -41,7 +41,7 @@ How `specs/estimation/tasks.md` tasks 10–12 (phase `Estimate`) are built, and 
 - With `noFood`, `volume.prepare` does not run and `ModelOutputs.volume` is empty.
 - The segmenter is asked of the provider before `segment.top` starts, so that stage times the photo alone (14.3).
 - A stage that throws still logs its `stage.end` and keeps its duration. After a refusal the later stages do not run and have no duration.
-- `run` logs `estimate.refused` and `estimate.failed` (with `code=none` where the error has no kind). `runModels` and `estimate` called on their own do not.
+- `run` logs `estimate.model id=… code=<role> source=<source>` for each model the attempt ran, then `estimate.refused` or `estimate.failed` (with `code=none` where the error has no kind). `runModels` and `estimate` called on their own do neither. Nothing is logged for the models when `runModels` threw.
 - `AttemptContext.foodDatabase` is `FoodDatabase.encoded()` of the database the estimator was given, not the bundled file's own bytes.
 - `AttemptObservers` is what tells the observers; nothing in `Estimator` calls it. The capture flow does, after the result is on screen.
 - The totals as estimated are `MealState(estimate:).totals`, set after the rows are made.

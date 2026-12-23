@@ -1,6 +1,6 @@
-# Estimation: capture input, food list and database, model protocols, detected foods
+# Estimation: capture input, food list and database, model protocols, detected foods, Core ML wrappers
 
-How `specs/estimation/tasks.md` tasks 1–4 (phase `Capture input, foods and stub models`) are built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Estimation/`; tests in `Tests/EstimationTests/`, all on macOS with `swift test --filter EstimationTests`.
+How `specs/estimation/tasks.md` tasks 1–4 (phase `Capture input, foods and stub models`) and task 29 (the Core ML wrappers) are built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Estimation/`; tests in `Tests/EstimationTests/`, all on macOS with `swift test --filter EstimationTests`.
 
 ## Module
 
@@ -58,3 +58,18 @@ How `specs/estimation/tasks.md` tasks 1–4 (phase `Capture input, foods and stu
 - The badge is the centre of the area's pixel farthest from any pixel outside it, the image's edge counting as outside; the first in row-major order among equals. `DistanceField.squaredToOutside` is the exact transform (Felzenszwalb and Huttenlocher), run on the area's bounding box.
 - `ConnectedAreas.find` is the one flood fill: 8-connected, areas in row-major order of their first pixel.
 - `RefusalReason` is in `Pipeline/RefusalReason.swift`.
+
+## Core ML wrappers and the bundled provider (task 29)
+
+- `Pipeline/CoreMLModel.swift` is the seam: `CoreMLModel` is what a model declares (`DeclaredModel`: creator-defined metadata, and each input and output as `.image(size)`, `.array(shape:type:)`, `.double` or `.other`) and one prediction over `MLFeatureProvider`. `LoadedModel` is Core ML's; tests give `FakeModel`s. `MLModel` is not `Sendable`, so `LoadedModel` holds it `nonisolated(unsafe)`; Core ML documents a loaded model as safe to predict with from several threads.
+- The metadata is `description.metadata[.creatorDefinedKey] as? [String: String]`. `CoreMLModelTests.aModelCoreMLLoadsIsReadForItsMetadataAndFormsAndRuns` proves it on a real model: `TinyModel` writes a one-layer `.mlmodel` as protocol-buffer bytes in the test (specification version 4, exact array mapping so a four-dimension array stays four), compiles it with `MLModel.compileModel(at:)` and loads it through `BundledModels.loadFile`.
+- `ModelRefusal(role:reason:)` is the load-check throw. Reasons: `missing` (no file for a model the build must carry), `noVersion`, `classCount`, `foodList`, `noThreshold`, and `input`/`output` for a declared form the wrapper cannot use. The design lists the last two with each model's load checks.
+- `CoreMLSegmenter`: one input, a square array of three channels whose side is the last dimension; one output whose channel dimension (third from last) is the class count. The input array is made in the declared type (16-bit float for the contract) from `Letterbox`'s values. The output is read through its strides by `MLMultiArray.planes(cropTo:)`, cropped to the letterbox's `content`, and kept as `Float16`.
+- `MLMultiArray.planes(cropTo:)` reads the last three dimensions (an array of two is one channel), leading dimensions at index 0, in `Float16`, `Float32`, `Double` or `Int32`. `MLMultiArray.filled` writes through the strides too.
+- The shape models' `image` input must be a Core ML image of a fixed size; the wrappers make a 32-bit BGRA `CVPixelBuffer`, the photo resampled with `Letterbox`'s `Sample` at the top-left and black elsewhere. `ShapeModel.depth` crops the output to the photo's part at the output's size, multiplies by 1,000 and scales the photo's lens to that part.
+- `focal` is the lens `fx` × the photo's scale into the input, given as a one-element array in the declared type or as a double, only where the model declares the input. The reconstruction wrapper reads `reliability` (array of one or double) and holds it to 0 to 1; the formula `1 − |f_model − f_phone| ÷ f_phone` is inside the exported package (training task 8), and the test's fake does what the package does.
+- The completion `prompt` is the depth map in metres at its own size, in the declared array's rank with leading 1s; a `NaN` distance is 0.
+- `BundledModels` loads the segmenter in its `init` (the result is kept, a throw included) and each shape model at each call. Each wrapper's `configuration` is the one place its compute units are set (`.all` for all three); the provider passes it to the loader, which `theSegmenterIsLoadedOnce…` checks.
+- `BundledModels(bundle:foodDatabaseFoodList:)` looks for `Segmenter.mlmodelc`, `Reconstruction.mlmodelc` and `DepthCompletion.mlmodelc`, the names Xcode compiles the `.mlpackage`s to. None is in the build yet, so a build without `MODEL_STUB` shows the `error` pair `segmenter`.
+- Each model protocol has `licence: LicenceRecord?`, nil by default (stubs, host models); the wrappers decode `medata.licenceRecord`.
+

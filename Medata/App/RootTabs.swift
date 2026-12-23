@@ -49,7 +49,7 @@ struct RootTabs: View {
                 GraphPage(services: entry, target: glucose.settings.target.lower...glucose.settings.target.upper)
             }
             Tab("Records", systemImage: "list.bullet", value: Selection.tab(.records)) { RecordsPage(services: entry, deletion: deletion) }
-            Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage(path: $settingsPath, export: export) }
+            Tab("Settings", systemImage: "gearshape", value: Selection.tab(.settings)) { SettingsPage(path: $settingsPath, export: export, modelLicences: capture.services.modelLicences) }
             Tab("Capture", systemImage: "camera", value: Selection.capture, role: .prominent) {
                 Color.clear.onAppear { router.open(.capture) }
             }

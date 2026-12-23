@@ -326,11 +326,11 @@ import UIKit
             send(.estimateFinished(.failed(kind: services.unavailable)))
             return
         }
-        let (host, hostEstimator) = (hostAtTap, services.hostEstimator)
+        let (host, hostEstimator, log) = (hostAtTap, services.hostEstimator, services.log)
         estimating = Task { [weak self] in
             var estimator = estimator
             if let host, let hostEstimator { estimator = await hostEstimator(input, host) }
-            let record = await Self.run(estimator, input) { stage in
+            let record = await Self.run(estimator, input, log: log) { stage in
                 Task { @MainActor in self?.stageStarted(stage, of: input.attempt) }
             }
             guard !Task.isCancelled, let self else { return }
@@ -372,10 +372,13 @@ import UIKit
         }
     }
 
-    /// The estimate, off the main actor.
+    /// The estimate, off the main actor, and the least memory left to the app while it ran,
+    /// logged once at its end (14.4).
     @concurrent nonisolated private static func run(
-        _ estimator: Estimator, _ input: CaptureInput, onStage: @escaping @Sendable (Stage) -> Void
+        _ estimator: Estimator, _ input: CaptureInput, log: Log, onStage: @escaping @Sendable (Stage) -> Void
     ) async -> AttemptRecord {
-        await estimator.run(input, onStage: onStage)
+        let (record, bytes) = await LeastMemory.during { await estimator.run(input, onStage: onStage) }
+        log.info("estimate.memory", .id(input.attempt), .named("bytes", .count(bytes)))
+        return record
     }
 }

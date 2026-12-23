@@ -9,6 +9,8 @@ struct SettingsPage: View {
     @Binding var path: [Row]
     /// What the Export row builds.
     let export: ExportArchive
+    /// The licence records the build's models carry, which About shows (platform 8.4).
+    let modelLicences: [LicenceRecord]
     /// Read so the row follows a change made on its page.
     @AppStorage(RemoteDefaults.isOn) private var remoteIsOn = false
     @AppStorage(RemoteDefaults.model) private var remoteModel: String?
@@ -18,7 +20,7 @@ struct SettingsPage: View {
             List(Row.shown(developerMode: developerMode.isOn), id: \.self, rowContent: row)
                 .accessibilityIdentifier("SettingsPage")
                 .navigationTitle("Settings")
-                .navigationDestination(for: Row.self) { $0.page }
+                .navigationDestination(for: Row.self) { [modelLicences] in $0.page(modelLicences: modelLicences) }
         }
     }
 
@@ -71,16 +73,15 @@ struct SettingsPage: View {
         }
 
         @ViewBuilder
-        var page: some View {
+        func page(modelLicences: [LicenceRecord]) -> some View {
             switch self {
             case .glucose: GlucoseSettingsPage()
             case .capture: CaptureSettingsPage()
             case .insulin: InsulinSettingsPage()
             case .remoteEstimation: RemoteEstimationSettingsPage()
             case .export: EmptyView()
-            // Training supplies the models' licence records; until then there are none.
             case .about:
-                AboutPage(modelLicences: [], foodDatabaseLicences: AppModels.foodDatabase?.licence ?? [], remoteEstimation: AppModels.remote.status)
+                AboutPage(modelLicences: modelLicences, foodDatabaseLicences: AppModels.foodDatabase?.licence ?? [], remoteEstimation: AppModels.remote.status)
             case .developer: DeveloperPage()
             case .estimationLog: EstimationLogPage()
             case .benchmark: BenchmarkPage()

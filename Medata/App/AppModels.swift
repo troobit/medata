@@ -3,16 +3,17 @@ import Foundation
 import Platform
 
 /// The models and data files the app gives the estimation pipeline (estimation 15). A build with
-/// `MODEL_STUB` (`make debug-stub`) gives a stub for every model. Any other build has no provider
-/// until the Core ML wrappers exist, and the capture surface then shows the `error` pair.
+/// `MODEL_STUB` (`make debug-stub`) gives a stub for every model; any other build gives the
+/// bundled models, whose load checks the capture surface runs.
 enum AppModels {
-    static var provider: (any ModelProvider)? {
+    /// Made once, because the bundled provider loads the segmenter when it is made.
+    static let provider: (any ModelProvider)? = {
         #if MODEL_STUB
         StubModels()
         #else
-        nil
+        BundledModels(bundle: .main, foodDatabaseFoodList: foodDatabase?.foodListVersion)
         #endif
-    }
+    }()
 
     /// The build's estimate order (estimation 4.18), decoded once, at launch. A build that ships no
     /// `estimate-order.json`, as the first does, takes the default order for every path.

@@ -1,4 +1,5 @@
 import Foundation
+import Platform
 
 /// The segmenter as the pipeline sees it (estimation design, Segmenter).
 public protocol SegmenterModel: Sendable {
@@ -8,6 +9,13 @@ public protocol SegmenterModel: Sendable {
     /// The side of the square input, read from the model, never assumed.
     var inputSide: Int { get }
     func scores(for input: LetterboxedImage) async throws -> ClassScores
+    /// The licence record the model carries, which About shows (platform 8.4).
+    var licence: LicenceRecord? { get }
+}
+
+extension SegmenterModel {
+    /// A stub or a host's model carries none.
+    public var licence: LicenceRecord? { nil }
 }
 
 /// A photo prepared for the segmenter: scaled to fit a square with its aspect kept, placed at the

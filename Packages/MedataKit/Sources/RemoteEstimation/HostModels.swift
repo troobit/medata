@@ -51,7 +51,7 @@ public struct HostModels: ModelProvider {
             }
             return HostModels(bundled: bundled, answer: answer)
         case .failure(.notLocal):
-            log.error("host.refused", id)
+            log.error("host.refused", id, .code(HostFailure.notLocal.rawValue))
         case .failure(let failure):
             log.error("host.failed", id, .code(failure.rawValue))
         }

@@ -181,8 +181,61 @@ struct CaptureModelTests {
             func reconstruction() throws -> (any ReconstructionModel)? { nil }
         }
         #expect(self.model(models: NoSegmenter()).unavailable == .error(kind: "segmenter"))
+        #expect(self.model(models: Failing(role: .depthCompletion)).unavailable == .error(kind: "depth completion"))
+        #expect(self.model(models: Failing(role: .reconstruction)).unavailable == .error(kind: "reconstruction"))
         // A build with no reconstruction model is not a failure.
         #expect(self.model(models: StubModels(hasReconstruction: false)).unavailable == nil)
+    }
+
+    /// The stub models, but for one that fails its load checks.
+    private struct Failing: ModelProvider {
+        let role: ModelRole
+
+        func segmenter() throws -> any SegmenterModel {
+            if role == .segmenter { throw ModelRefusal(role: role, reason: .noVersion) }
+            return StubSegmenter()
+        }
+
+        func depthCompletion() throws -> any DepthCompletionModel {
+            if role == .depthCompletion { throw ModelRefusal(role: role, reason: .noVersion) }
+            return StubDepthCompletion()
+        }
+
+        func reconstruction() throws -> (any ReconstructionModel)? {
+            if role == .reconstruction { throw ModelRefusal(role: role, reason: .noThreshold) }
+            return StubReconstruction()
+        }
+    }
+
+    @Test func theLicenceRecordsTheModelsCarryAreWhatAboutShows() {
+        let record = { (name: String) in
+            LicenceRecord(sources: [.init(name: name, kind: "weights", version: "1", licence: "Apache-2.0", attribution: "\(name), Apache 2.0")], strictest: ["Apache-2.0"])
+        }
+        struct Segmenter: SegmenterModel {
+            let identity = ModelIdentity(source: .bundled, version: "1")
+            let foodListVersion = FoodList.version
+            let inputSide = 641
+            let licence: LicenceRecord?
+            func scores(for input: LetterboxedImage) async throws -> ClassScores { try await StubSegmenter().scores(for: input) }
+        }
+        struct Completion: DepthCompletionModel {
+            let identity = ModelIdentity(source: .bundled, version: "1")
+            let licence: LicenceRecord?
+            func complete(photo: Data, lens: LensParameters, depth: DepthMap) async throws -> DepthImage {
+                try await StubDepthCompletion().complete(photo: photo, lens: lens, depth: depth)
+            }
+        }
+        struct Licensed: ModelProvider {
+            let segmenterLicence: LicenceRecord
+            let completionLicence: LicenceRecord
+            func segmenter() -> any SegmenterModel { Segmenter(licence: segmenterLicence) }
+            func depthCompletion() -> any DepthCompletionModel { Completion(licence: completionLicence) }
+            // The stub reconstruction carries none.
+            func reconstruction() -> (any ReconstructionModel)? { StubReconstruction() }
+        }
+        let services = model(models: Licensed(segmenterLicence: record("Segmenter"), completionLicence: record("Completion"))).services
+        #expect(services.modelLicences == [record("Segmenter"), record("Completion")])
+        #expect(model().services.modelLicences.isEmpty)
     }
 
     // MARK: a capture and its log trail

@@ -122,6 +122,10 @@ public struct Estimator: Sendable {
         } catch {
             outcome = .failed(kind: (error as? any EstimateError)?.kind)
         }
+        // Where each model's output came from (15.1).
+        for model in outputs.map({ [RecordedModel(role: .segmenter, identity: $0.segmenter)] + ($0.volume?.models ?? []) }) ?? [] {
+            log.info("estimate.model", .id(input.attempt), .code(model.role.rawValue), .named("source", .code(model.identity.source.rawValue)))
+        }
         switch outcome {
         case .estimate: break
         case .refused(let reason, _): log.info("estimate.refused", .id(input.attempt), .code(reason.rawValue))

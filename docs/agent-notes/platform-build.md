@@ -78,7 +78,7 @@ Not checked: a run in which a test fails and then passes on the retry. The flags
 
 ## Secret scan
 
-- `make lint` runs gitleaks (`brew install gitleaks`) through `Config/scripts/secret-scan.sh`. `gitleaks dir .` reads ignored files too (about 900 MB of build output, with findings in it), so the script copies the tracked files to a temporary directory and scans that. Untracked files are not scanned until they are added.
+- `make lint` runs gitleaks (`brew install gitleaks`) through `Config/scripts/secret-scan.sh`. `gitleaks dir .` reads ignored files too (about 900 MB of build output, with findings in it), so the script copies the tracked files to a temporary directory and scans that. Untracked files are not scanned until they are added, so a new file's test value can pass `make lint` and fail it once committed: run `git add -N <file>` first. The `generic-api-key` rule flags an assignment to a name such as `key` of a quoted value like `sk-test-0123456789`; a test key with spaces (`not a real key`) is not matched.
 
 ## One test run per simulator
 
