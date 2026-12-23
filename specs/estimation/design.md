@@ -571,7 +571,7 @@ public struct CalibrationFactor: Sendable, Codable { public var factor: Double; 
 
 `source` names the table and its record, as `CoFID 2021, 11-720`; `conversion` is set where a value was converted to available carbohydrate in monosaccharide equivalents (5.4). The app does no conversion. Loading fails, and so does the launch of the capture surface with the `error` pair, when the file's food list differs from `FoodList`.
 
-**Composition (5.3, 5.4).** [`composition.csv`](composition.csv) names the record behind each food's energy, carbohydrate, protein, fat and fibre, with its values per 100 g; `Tr` in the source is 0.
+**Composition (5.3, 5.4).** [`composition.csv`](../../Tools/food_db/sources/composition.csv) names the record behind each food's energy, carbohydrate, protein, fat and fibre, with its values per 100 g; `Tr` in the source is 0.
 
 | Case | Rule |
 | --- | --- |
