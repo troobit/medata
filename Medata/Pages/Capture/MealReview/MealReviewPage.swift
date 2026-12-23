@@ -28,6 +28,9 @@ struct MealReviewPage: View {
     @State private var photo: UIImage?
     @State private var editing: GramEditing?
     @State private var failed: FailedCorrection?
+    /// What was weighed, which `Record` writes with the meal (training 13.4).
+    @State private var weighed: WeighedRecord?
+    @State private var showsWeighedMass = false
     @State private var namesQuickAdd = false
     @State private var quickAddName = ""
 
@@ -64,6 +67,9 @@ struct MealReviewPage: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) { menu }
         }
+        .pageSheet(WeighedMassSheet.sheetName, isPresented: $showsWeighedMass) {
+            WeighedMassSheet(meal: draft.input.attempt, editor: editor, saved: weighed, services: services) { weighed = $0 }
+        }
         .alert("Save as quick-add", isPresented: $namesQuickAdd) {
             TextField("Name", text: $quickAddName)
             Button("Save", action: saveQuickAdd)
@@ -86,14 +92,15 @@ struct MealReviewPage: View {
             if draft.heldAnswer != nil, let tag = draft.remote?.tag {
                 Button("Use \(tag)", action: useHeldAnswer)
             }
-            if developerMode.isOn { weighedMass }
+            if developerMode.isOn {
+                Button("Weighed mass") {
+                    closeGrams()
+                    showsWeighedMass = true
+                }
+            }
         }
         .accessibilityIdentifier("MealMenu")
     }
-
-    /// The slot for `Weighed mass`, which the training spec fills (10.13).
-    @ViewBuilder
-    private var weighedMass: some View {}
 
     /// The meal the dose is for: stored, it will have the attempt's identity, so it is not counted twice.
     private func subject(_ grams: Int?) -> Subject {
@@ -118,7 +125,7 @@ struct MealReviewPage: View {
         var draft = draft
         draft.corrections = editor.corrections
         let meal = try await services.recorder.recordMeal(draft, extras: services.training.writing(
-            attempt: draft.input.attempt, entry: developerMode.isOn ? logEntry : nil, weighed: nil
+            attempt: draft.input.attempt, entry: developerMode.isOn ? logEntry : nil, weighed: weighed
         ))
         send(.recorded)
         recorded(meal)
