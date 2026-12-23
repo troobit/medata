@@ -183,10 +183,10 @@ references:
 
 ## Developer mode on the phone
 
-- [ ] 9. Benchmark arithmetic, verdicts, skip tallies and the calibration split <!-- id:t8oa4kk -->
+- [x] 9. Benchmark arithmetic, verdicts, skip tallies and the calibration split <!-- id:t8oa4kk -->
   - Stream: 1
   - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [7.6](requirements.md#7.6), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5), [14.10](requirements.md#14.10)
-  - [ ] 9.1. Write tests for `benchmark()`, `Verdict`, `SkipTally` and `CalibrationSplit` <!-- id:t8oa4kl -->
+  - [x] 9.1. Write tests for `benchmark()`, `Verdict`, `SkipTally` and `CalibrationSplit` <!-- id:t8oa4kl -->
     - `Packages/MedataKit/Tests/TrainingTests/`, Swift Testing, run on macOS with `swift test`.
     - A table of hand-worked cases for every figure of 14.2: count, mean absolute error with ± 1.96 × (sample standard deviation ÷ √n), mean absolute percentage error with its own count, share within ± 10 g (10 g is within).
     - A meal with truth 0 g is out of the percentage and in every other figure (14.5); one meal gives a count and `nil` error figures (14.4).
@@ -197,7 +197,7 @@ references:
     - `CalibrationSplit.side`: fit when the first byte of SHA-256(`calibration-split-1:` + attempt identity) is even, score otherwise; the same identity always gives the same side; a partial record is on the fit side (7.6).
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [7.6](requirements.md#7.6), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5), [14.10](requirements.md#14.10)
-  - [ ] 9.2. Implement `Training/Benchmark/` <!-- id:t8oa4km -->
+  - [x] 9.2. Implement `Training/Benchmark/` <!-- id:t8oa4km -->
     - Create the `Training` target in `Packages/MedataKit`, depending on `Estimation`, with no UIKit and no network, and add it to `MedataKit`.
     - `BenchmarkKey(path:method:)`, `ScoredMeal`, `AttemptOutcome`, `BenchmarkFigures`, `benchmark(meals:attempts:)`, the tier grouping, `Verdict`, `SkipTally<Reason>` and `CalibrationSplit`.
     - Truth enters only as a `WeighedRecord`'s stored carbohydrate; no type has a member for a stated amount, a correction or a dataset label as truth (1.1). An error is `Double?`.
