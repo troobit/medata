@@ -265,6 +265,28 @@ def test_a_source_whose_mapping_is_for_other_classes_is_refused(both):
         both.prepare("--sources", "foodrec2022")
 
 
+def test_an_absent_source_is_reported_and_the_others_are_prepared(both, capsys):
+    (both.data / "foodseg103/category_id.txt").unlink()
+    prepared = both.prepare("--sources", "foodseg103", "foodrec2022")
+    assert "foodseg103: absent" in capsys.readouterr().out
+    content = json.loads((prepared / "prepared.json").read_text())
+    assert [source["id"] for source in content["sources"]] == list(content["mappings"]) == ["foodrec2022"]
+    assert content["images"] == {"train": 6, "val": 0, "heldout": 3}
+
+
+def test_nothing_is_written_when_every_source_is_absent(both):
+    (both.data / "foodseg103/category_id.txt").unlink()
+    with pytest.raises(Refused, match="no source to prepare"):
+        both.prepare("--sources", "foodseg103")
+    assert not both.out.exists()
+
+
+def test_a_dataset_without_pixel_labels_is_refused(both):
+    both.describe("weights", ["foodseg103/category_id.txt"], ["pie"], {})
+    with pytest.raises(Refused, match="weights: no pixel labels"):
+        both.prepare("--sources", "weights")
+
+
 def test_nothing_is_written_when_a_source_is_refused(both):
     with pytest.raises(Refused):
         both.prepare("--sources", "foodseg103", "food999")

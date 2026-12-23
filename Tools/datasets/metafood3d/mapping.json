@@ -1,0 +1,21 @@
+{
+  "version": "1",
+  "dataset": "metafood3d",
+  "source_classes_sha256": "4decf439c972075545c1075fef2c9ad7929fa87d18605c70197a497f2ccec833",
+  "food_list_version": "2026-12-11.1",
+  "map": {
+    "Apple": "apple",
+    "Banana": "banana",
+    "Broccoli": "broccoli",
+    "Carrot": "carrot",
+    "Chicken_breast": "chicken",
+    "Chicken_thighs": "chicken",
+    "Egg": "egg",
+    "French_Fry": "chips",
+    "Mashed_Potato": "mashed_potato",
+    "Pork_Chop": "pork",
+    "Steak": "beef",
+    "Tomato": "tomato",
+    "Tomato_slice": "tomato"
+  }
+}

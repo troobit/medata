@@ -113,3 +113,52 @@ def test_foodseg103(source, food):
 )
 def test_foodrec2022(source, food):
     assert committed("foodrec2022")[source] == food
+
+
+@pytest.mark.parametrize(
+    "id, source, food",
+    [
+        ("nutrition5k", "brown rice", "brown_rice"),
+        ("nutrition5k", "wheat bread", "wholemeal_bread"),
+        ("nutrition5k", "french fries", "chips"),
+        ("nutrition5k", "cod", "white_fish"),
+        # Two foods of the list could be meant.
+        ("nutrition5k", "rice", "unknown_food"),
+        ("nutrition5k", "potatoes", "unknown_food"),
+        ("nutrition5k", "bread", "unknown_food"),
+        ("metafood3d", "French_Fry", "chips"),
+        ("metafood3d", "Mashed_Potato", "mashed_potato"),
+        ("metafood3d", "Rice", "unknown_food"),
+        ("food101", "french_fries", "chips"),
+        ("food101", "spaghetti_bolognese", "pasta"),
+        ("food101", "pizza", "unknown_food"),
+        ("vlm_food_benchmark", "Wholemeal bread", "wholemeal_bread"),
+        ("vlm_food_benchmark", "boiled potatoes", "boiled_potato"),
+        ("vlm_food_benchmark", "Pasta with tomato sauce", "pasta"),
+        ("vlm_food_benchmark", "Peas and carrots", "mixed_vegetables"),
+        # Two foods of the list are in it.
+        ("vlm_food_benchmark", "Boiled carrots and potatoes", "unknown_food"),
+    ],
+)
+def test_the_other_datasets(id, source, food):
+    assert committed(id)[source] == food
+
+
+def test_every_dataset_of_foods_has_a_mapping():
+    foods = {
+        "foodseg103",
+        "foodrec2022",
+        "nutrition5k",
+        "metafood3d",
+        "food101",
+        "food201",
+        "vlm_food_benchmark",
+    }
+    assert set(MAPPED) == foods
+
+
+def test_a_name_written_two_ways_has_one_food():
+    names = committed("vlm_food_benchmark")
+    assert len({(name.lower(), food) for name, food in names.items()}) == len(
+        {name.lower() for name in names}
+    )
