@@ -6,7 +6,7 @@ import PackageDescription
 
 let package = Package(
     name: "MedataKit",
-    platforms: [.iOS(.v27), .macOS(.v27)],
+    platforms: [.iOS("27.3"), .macOS(.v27)],
     products: [
         .library(name: "Platform", targets: ["Platform"]),
         .library(name: "Records", targets: ["Records"]),
@@ -73,3 +73,8 @@ let package = Package(
     ],
     swiftLanguageModes: [.v6]
 )
+
+// Warnings are errors in every target, the tests included (platform design, Build).
+for target in package.targets {
+    target.swiftSettings = (target.swiftSettings ?? []) + [.treatAllWarnings(as: .error)]
+}

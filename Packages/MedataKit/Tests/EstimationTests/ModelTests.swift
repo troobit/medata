@@ -163,8 +163,8 @@ struct ModelTests {
 
     @Test func everyStubsSourceIsStubAndAProviderMayHoldNoReconstructionModel() throws {
         let models = StubModels()
-        #expect(try models.segmenter().identity.source == .stub)
-        #expect(try models.depthCompletion().identity.source == .stub)
+        #expect(models.segmenter().identity.source == .stub)
+        #expect(models.depthCompletion().identity.source == .stub)
         #expect(try #require(models.reconstruction()).identity.source == .stub)
 
         let without: any ModelProvider = StubModels(hasReconstruction: false)

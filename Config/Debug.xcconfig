@@ -3,10 +3,11 @@
 
 // Toolchain: the newest the current Xcode offers, as in Packages/MedataKit/Package.swift
 SDKROOT = iphoneos
-IPHONEOS_DEPLOYMENT_TARGET = 27.0
+IPHONEOS_DEPLOYMENT_TARGET = 27.3
 TARGETED_DEVICE_FAMILY = 1
 SWIFT_VERSION = 6.0
 SWIFT_STRICT_CONCURRENCY = complete
+SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
 ALWAYS_SEARCH_USER_PATHS = NO
 
 // The widget extension is signed before it is copied into the app, so the copy cannot strip it
