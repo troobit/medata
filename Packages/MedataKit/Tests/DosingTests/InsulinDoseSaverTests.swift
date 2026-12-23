@@ -327,6 +327,28 @@ final class InsulinDoseSaverTests {
         #expect(schedules.all().first { $0.id == morning.schedule }?.loggedThrough == morning.due)
     }
 
+    /// The one Home shows can be adjusted before it is due (11.8). Its dose would otherwise be asked about.
+    @Test func aDoseFromAdjustLogsTheOccurrenceShownBeforeItIsDue() async throws {
+        let afternoon = try schedule(14, 30)
+        #expect(ScheduleClock.shown(try database.read(schedules.all(in:)), now: clock.now, zone: .gmt) == afternoon)
+
+        #expect(try await save(12, .basal, at: at(12, 50).instant, adjust: afternoon) == .logged(afternoon))
+
+        let dose = try written()
+        #expect(dose.time == at(12, 50).instant)
+        #expect(try link(of: dose) == afternoon)
+        clock.now = afternoon.due
+        #expect(try !outstanding(afternoon))
+    }
+
+    @Test func aDoseFromAdjustMoreThanTwoHoursEarlyIsMatchedAsAnyOther() async throws {
+        let afternoon = try schedule(15, 1)
+        let outcome = try await save(15, .basal, adjust: afternoon)
+        let dose = try written()
+        #expect(outcome == .ask(ScheduleQuestion(occurrence: afternoon, dose: dose.id, text: "Is this your 15:01 basal?")))
+        #expect(try link(of: dose) == nil)
+    }
+
     @Test func aDoseFromAdjustWhoseOccurrenceHasEndedIsMatchedAsAnyOther() async throws {
         let morning = try schedule(8)
         #expect(try schedules.log(morning, at: clock.now))

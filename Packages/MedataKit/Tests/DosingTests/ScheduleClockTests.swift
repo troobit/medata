@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Dosing
 
-/// When a scheduled dose comes due (dosing 11.3, 11.4). The rules that need a store are in
+/// When a scheduled dose comes due, and which Home shows (dosing 11.3, 11.4, 11.8). The rules that need a store are in
 /// `ScheduledDoseStoreTests`.
 struct ScheduleClockTests {
     private static let dublin = TimeZone(identifier: "Europe/Dublin")!
@@ -116,6 +116,71 @@ struct ScheduleClockTests {
         #expect(ScheduleClock.outstanding(dose(), now: now, zone: .gmt)?.due == at(19, 30, day: -1).instant)
         // 18:00 UTC is 20:00 there.
         #expect(ScheduleClock.outstanding(dose(), now: now, zone: helsinki)?.due == at(17, 30).instant)
+    }
+
+    // MARK: The one Home shows (11.8)
+
+    /// The due time of the occurrence shown at `now`, and the dose it is of, whatever the order of the doses.
+    private func shown(_ doses: [ScheduledDose], at now: Date = at(6).instant, zone: TimeZone = .gmt) -> Occurrence? {
+        let occurrence = ScheduleClock.shown(doses, now: now, zone: zone)
+        #expect(ScheduleClock.shown(doses.reversed(), now: now, zone: zone) == occurrence)
+        return occurrence
+    }
+
+    @Test func theLatestDueIsShownAndNoEarlierOneOnceItHasEnded() {
+        let (early, now) = (scheduled(5, from: at(6, day: -1).instant, id: 301), at(6).instant)
+        func late(from: Date = at(6, day: -1).instant, isOn: Bool = true, loggedThrough: Date? = nil) -> ScheduledDose {
+            scheduled(5, 30, isOn: isOn, from: from, loggedThrough: loggedThrough, id: 302)
+        }
+        let (first, second) = (Occurrence(schedule: early.id, due: at(5).instant), Occurrence(schedule: late().id, due: at(5, 30).instant))
+        #expect(shown([early, late()]) == second)
+
+        #expect(shown([early, late(loggedThrough: second.due)]) == nil)
+        #expect(ScheduleClock.outstanding(early, now: now, zone: .gmt) == first, "its reminders run on")
+
+        // A dose that is off, or was switched on at its very time, has not come due.
+        #expect(shown([early, late(isOn: false)]) == first)
+        #expect(shown([early, late(from: second.due)]) == first)
+    }
+
+    @Test func anOutstandingOccurrenceIsShownBeforeOneToCome() {
+        let doses = [scheduled(5, 30, from: at(6, day: -1).instant, id: 302), scheduled(7, from: at(0).instant, id: 301)]
+        #expect(shown(doses) == Occurrence(schedule: doses[0].id, due: at(5, 30).instant))
+    }
+
+    /// Switched on at midnight, so none is outstanding at 06:00.
+    @Test func theNextToComeIsShownFromTwoHoursBefore() {
+        func coming(_ hour: Int, _ minute: Int = 0, isOn: Bool = true, loggedThrough: Date? = nil) -> ScheduledDose {
+            scheduled(hour, minute, isOn: isOn, from: at(0).instant, loggedThrough: loggedThrough, id: 300 + hour + minute)
+        }
+        #expect(shown([coming(8)])?.due == at(8).instant)
+        #expect(shown([coming(8, 1)]) == nil)
+        #expect(shown([coming(7), coming(7, 30)])?.due == at(7).instant)
+        let logged = coming(7, loggedThrough: at(7).instant)
+        #expect(shown([logged, coming(7, 30)])?.due == at(7, 30).instant)
+        #expect(shown([logged]) == nil)
+        #expect(shown([coming(7, isOn: false)]) == nil)
+    }
+
+    /// Both as the latest due and as the next to come.
+    @Test(arguments: [5, 7])
+    func ofTwoDueAtOneInstantTheLowerIdentityIsShownThenTheOther(hour: Int) {
+        let from = at(hour, day: -1).instant
+        let second = scheduled(hour, kind: .bolus, from: from, id: 302)
+        #expect(shown([scheduled(hour, from: from, id: 301), second], at: at(6).instant)?.schedule == id(301))
+        #expect(shown([scheduled(hour, from: from, loggedThrough: at(hour).instant, id: 301), second])?.schedule == id(302))
+    }
+
+    /// Two hours pass between, whatever the clock then reads, and across midnight.
+    @Test func theTwoHoursAreThoseThatPass() throws {
+        // On 28 March 2027 01:00 becomes 02:00, and on 31 October 02:00 becomes 01:00.
+        let (spring, autumn) = (try utc(3, 28, 0), try utc(10, 30, 23))
+        #expect(shown([scheduled(3, from: spring - 60)], at: spring, zone: Self.dublin)?.due == spring + 2 * 3600)
+        #expect(shown([scheduled(2, from: autumn - 60)], at: autumn, zone: Self.dublin) == nil, "three hours ahead")
+        let night = scheduled(0, 30, from: at(12).instant)
+        #expect(shown([night], at: at(22, 30).instant)?.due == at(0, 30, day: 1).instant)
+        #expect(shown([night], at: at(22, 29).instant) == nil)
+        #expect(shown([scheduled(23, 30, from: at(12).instant)], at: at(1, day: 1).instant)?.due == at(23, 30).instant)
     }
 
     /// A reminder carries the local day its occurrence was due, and is taken back to it. In Santiago

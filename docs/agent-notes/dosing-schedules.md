@@ -1,10 +1,10 @@
 # Dosing: scheduled doses
 
-How `specs/dosing/tasks.md` tasks 10–11 (phase `Scheduled doses`) are built, and what is not obvious from the code. Source: `Packages/MedataKit/Sources/Dosing/ScheduledDoses.swift`; tests: `ScheduleClockTests`, `ScheduledDoseStoreTests`, `ScheduleMatcherTests`.
+How `specs/dosing/tasks.md` tasks 10–11 (phase `Scheduled doses`) and 21 are built, and what is not obvious from the code. Source: `Packages/MedataKit/Sources/Dosing/ScheduledDoses.swift`; tests: `ScheduleClockTests`, `ScheduledDoseStoreTests`, `ScheduleMatcherTests`.
 
 ## Reading the schedules
 
-- `all()` is what the user set, for the settings page. `all(in: db)` is for anything that asks whether an occurrence is outstanding (`ScheduleClock`, `ScheduleMatcher`, the reminder plan, Home's cards): it raises `loggedThrough` to the latest `due` in `insulin_schedule_link`. `log` commits the dose and its link first and writes `loggedThrough` after, so an app that stops between them has only the link.
+- `all()` is what the user set, for the settings page. `all(in: db)` is for anything that asks whether an occurrence is outstanding (`ScheduleClock`, `ScheduleMatcher`, the reminder plan, Home's card): it raises `loggedThrough` to the latest `due` in `insulin_schedule_link`. `log` commits the dose and its link first and writes `loggedThrough` after, so an app that stops between them has only the link.
 - `all(in:)` runs in the caller's read, so a `ValueObservation` over it follows the link table. It does not follow `UserDefaults`; `changes()` does.
 - Each read-and-store of the doses holds `ScheduledDoseStore.writing`, one `Mutex` for every store in the process, so a log from a reminder and an edit on the settings page cannot each store over the other. `afterChange` runs after the lock is released. `all()` takes the lock only to write the starting doses; `seeded()` is the same read for code that already holds it, since the `Mutex` is not recursive.
 - `effectiveFrom` and `loggedThrough` are internal. `update` takes the time, units, kind and switch from the caller's copy and keeps the stored values of those two, so a copy read before a log cannot take the log back.
@@ -16,9 +16,18 @@ How `specs/dosing/tasks.md` tasks 10–11 (phase `Scheduled doses`) are built, a
 - The due time is worked out on the clock of the zone the phone is in now. After flying west in the morning, the evening before's time falls later than it did, and is a later instant than the one logged, so a card can show for a dose already taken. This follows from an occurrence being its due instant and from nothing detecting a zone change (Q33).
 - `Calendar.date(bySettingHour:minute:second:of:)` gives the first instant after a skipped time and the first of a repeated one, also in zones that change their clock at midnight.
 
-## Logging
+## The occurrence Home shows
 
-- `log(_:at:)` uses the instant it is given both as the dose's time and as the present for `outstanding`.
+- `ScheduleClock.shown` is the one rule for the card, and `log` and the `adjust` step of `InsulinDoseSaver` check through it (`dose(loggable:)`), so what the card offers is what can be written.
+- `latest` counts every dose that is on, a logged one included. That is what keeps an earlier occurrence, still outstanding, from taking the place of a later one that was logged or dismissed.
+- An outstanding occurrence stands before one to come, of the same dose too. With 19:30 of the day before not logged and nothing due since, the card at 18:00 is still that one, and it reads `19:30` as today's would. `Log` then logs the day before's, and the card for today's comes up in its place.
+- An occurrence that is shown stays shown or outstanding until it is logged, dismissed, or its dose comes due again or changes: those due before it have been logged or dismissed. So `Adjust` on a coming one still logs it when the sheet is saved after its time.
+- The two hours are elapsed time, also over a clock change.
+
+## Logging and dismissing
+
+- `log(_:at:)` uses the instant it is given both as the dose's time and as the present for `outstanding` and `shown`.
+- `dismiss` raises `loggedThrough` and nothing else, so nothing tells a dismissed occurrence from a logged one but the missing link row. The reminders need no code of their own for it.
 - It runs `afterChange` only where something was written: not on false, and not on a throw, so the reminders stand (12.5).
 - `EntryError.outOfRange` is thrown for a fifth dose as for a value outside its range.
 
