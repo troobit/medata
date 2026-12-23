@@ -4,6 +4,15 @@
 
 ### Added
 
+- With developer mode on, each photo estimate is kept once its result shows: a row of the estimation log, and a capture bundle with everything the estimate was made from. `Capture bundles` on the Developer page switches the bundles off, and none is written with less than 1 GB free (training 9.2, 11.3 to 11.6, 12.1).
+- The Developer page shows the count and size of the notes, log entries, bundles and weighed records (training 9.3).
+- Settings › Estimation log lists every attempt, newest first, and an entry shows every value it holds (training 12.5, 12.6).
+- `Weighed mass`, in the menu of the meal review and of meal detail in developer mode: the meal's foods with a field each for the grams from the scale, `Add a food` and a swipe to remove one (training 13.1 to 13.6, Q65).
+- Settings › Benchmark: how far each method was from the weighed meals, for each capture path and each confidence tier, with how often the method gave an estimate and the meals the figures rest on (training 14.1 to 14.10).
+- A note from any screen in developer mode, by the pencil button at the left edge: typed or dictated, with a picture of the screen, and on a meal or a refusal the carbohydrate the meal really had (training 10.1 to 10.10, Q63, Q66).
+- What the Mac may copy is published each time the app is left: a snapshot of the database, and a manifest with the size and checksum of each file. The phone removes a bundle only where a finished pull lists its checksum (training 15.1, 15.2, 15.9, Q64).
+- `medata corpus` and `medata pull` keep on the Mac what the phone recorded. A pull that was stopped goes on where it was, and a meal deleted on the phone is removed at the next pull (training 15.1 to 15.9, Q67, Q68).
+- `medata replay` runs a recorded capture through the phone's estimator again, with its own models or others, and `medata parity` compares the bundled models' output on the Mac with the phone's (training 8.1 to 8.3, 8.11, Q69, Q70).
 - Any food in the food database can be picked for a meal, 2,289 of them: the 101 the segmenter names and every other CoFID 2021 food eaten as its record describes, each with a density and its source. While something is typed the sheet shows only `Not in the database` and the foods found, above the keyboard (estimation 10.3, Q61, Q62).
 - The food list holds 93 solid foods and 8 liquids, among them breaded chicken and cordon bleu, with composition, density and servings traced to their sources (estimation 3.2, 5.3, training Q59).
 - `Tools/`: described datasets, the mappings of four datasets to the food list, the food database build, the segmenter's trainer, evaluation and export, and `bundle.py`, which puts a model that passed its checks into the app and records its version (training 1 to 6, 24).
@@ -281,6 +290,12 @@
 
 ### Fixed
 
+- A segmenter that fails on the live view shows the `error` pair with the shutter disabled. It showed `No food in view` (estimation Q67).
+- The gram editor of a food low on the screen comes into view with its number pad, and the number typed stays clear of the pad's `Done` (estimation 10.8).
+- Grams typed on meal detail are stored when the app leaves the foreground (estimation 10.1).
+- The app opens its database at the first unlock where the system had started it before that. It showed `Medata's data could not be opened.` until it was started again (platform Q17).
+- A second tap on Home's scheduled-dose card does nothing to the next dose, for one second from a press of `Log` or `Dismiss` (dosing Q57).
+- A scheduled dose dismissed early and then moved to an earlier time comes due that same day (dosing 11.3, Q58).
 - Grams typed in the editor count and are stored however the row is left. They were lost unless the number pad was closed first (estimation 10.8).
 - `Save as quick-add` cannot fail unseen: the name is cut to the length a quick-add may have (estimation 10.14).
 - A Core ML package bundled in `Medata/Resources` is committed whole. The rule that ignores the data folder also matched the package's `Data` folder and left its weights out.
