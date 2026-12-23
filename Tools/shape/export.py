@@ -15,6 +15,7 @@ import json
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from functools import partial
 from pathlib import Path
@@ -84,7 +85,7 @@ def export(
         del network
         package = open_package(folder / FILES[kind])
         write_depths(of_package, kind, photos, targets, size, partial(package_depth, package))
-        volumes = agreement(of_package, targets, of_checkpoint)
+        volumes = measured(of_package, targets, of_checkpoint)
 
     report = {
         "model_version": version,
@@ -94,6 +95,7 @@ def export(
         "reference_set": reference_set,
         "reference_images": len(photos),
         "images_that_agree": sum(row["agrees"] == "yes" for row in volumes),
+        **errors_of(volumes),
         "volumes": volumes,
     }
     return write_report(folder, report, failures_of([photo.stem for photo in photos], volumes))
@@ -111,6 +113,18 @@ def failures_of(images: Iterable[str], volumes: list[dict]) -> list[str]:
             exported, original = rows[image]["volume_cm3"], rows[image]["checkpoint_volume_cm3"]
             failures.append(f"{image}: {exported:.1f} cm³, the checkpoint gives {original:.1f} cm³")
     return failures
+
+
+def errors_of(volumes: list[dict]) -> dict[str, float]:
+    """How far the package's food volumes are from the targets' own. Agreement does not show it: a checkpoint
+    may be as wrong as its package."""
+    errors = [100 * (row["volume_cm3"] / own - 1) for row in volumes if (own := row["target_volume_cm3"])]
+    if not errors:
+        return {}
+    return {
+        "mean_absolute_percentage_error": float(np.mean(np.abs(errors))),
+        "mean_signed_percentage_error": float(np.mean(errors)),
+    }
 
 
 def write_package(
@@ -176,14 +190,19 @@ def package_depth(package, given: dict[str, np.ndarray]) -> np.ndarray:
     return package.predict(given | {"image": Image.fromarray(given["image"])})["depth"]
 
 
-def agreement(package: Path, targets: Path, checkpoint: Path) -> list[dict]:
+def measured(package: Path, targets: Path, checkpoint: Path) -> list[dict]:
     """The table `agreement` of `medata shape-volumes`: a row for each image whose food could be measured in
-    both models' depth images, with both volumes and whether they agree."""
+    both models' depth images, with both volumes and whether they agree. The volume in the target's own depth
+    is added."""
     out = package.parent / "volumes.json"
     command = ["swift", "run", "--package-path", str(REPOSITORY / "Tools/medata"), "medata", "shape-volumes"]
     folders = ["--predictions", str(package), "--targets", str(targets), "--checkpoint", str(checkpoint)]
     subprocess.run([*command, *folders, "--out", str(out)], check=True)
-    return json.loads(out.read_text())["agreement"]
+    tables = json.loads(out.read_text())
+    own = Counter()
+    for row in tables["volumes"]:
+        own[row["image"]] += row["target_volume_cm3"]
+    return [row | {"target_volume_cm3": own[row["image"]]} for row in tables["agreement"]]
 
 
 def input_size(text: str) -> tuple[int, int]:

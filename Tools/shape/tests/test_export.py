@@ -4,6 +4,7 @@
 import json
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 
 import coremltools as ct
 import numpy as np
@@ -138,10 +139,14 @@ def published(store, saved, monkeypatch):
     return store
 
 
+def random_gaps(shape: tuple[int, int]) -> np.ndarray:
+    return np.random.default_rng(3).random(shape) < 0.3
+
+
 @pytest.fixture
 def pairs(published) -> Path:
     """A prepared set of square photos with `pairs-reference`, a reference set of two of its three held-out
-    pairs. Each shows a surface 400 mm away with a food 50 mm high on it."""
+    pairs. Each shows a surface 400 mm away with a food 50 mm high on it. The last has gaps."""
     kitchen = Kitchen(published)
     published.describe("plates", [], licence="CC BY 4.0", version="2")
     prepared = kitchen.prepare("pairs-1", {"train": 1, "heldout": 3})
@@ -149,6 +154,10 @@ def pairs(published) -> Path:
     for number in range(3):
         depth = np.full((192, 256), 0.4, dtype=np.float32)
         depth[80:110, 100:150] = 0.35
+        coarse = depth.copy()
+        if number == 2:
+            coarse[random_gaps(depth.shape)] = 0
+            coarse[85:100, 110:140] = 0
         food = np.where(depth < 0.4, CHANNELS.index("unknown_food"), CHANNELS.index("background"))
         target = {
             "depth": depth,
@@ -156,7 +165,7 @@ def pairs(published) -> Path:
             "food": food.astype(np.uint8),
             "plane": np.array([0, 0, -1, 0.4], dtype=np.float32),
             "lens": np.array([240, 240, 128, 96], dtype=np.float32),
-            "coarse": depth,
+            "coarse": coarse,
         }
         write_tensors(prepared / f"heldout/targets/{number:03}.tensors", target)
     images = [json.loads(line) for line in (prepared / "images.jsonl").read_text().splitlines()]
@@ -173,7 +182,8 @@ def pairs(published) -> Path:
 
 
 class Tool:
-    """In the place of `medata`: takes a depth image's mean in centimetres for its volume."""
+    """In the place of `medata`: takes a depth image's mean in centimetres for its volume, half of it for each
+    of two foods, and finds 40 and 20 cm³ in every target."""
 
     def __init__(self):
         self.command: list[str] = []
@@ -189,13 +199,16 @@ class Tool:
             name: {file.stem: read_tensors(file)["depth"] for file in sorted(folder.iterdir())}
             for name, folder in folders.items()
         }
-        rows = []
+        rows, foods = [], []
         for image, depth in self.depths["predictions"].items():
             volume, original = (float(d.mean()) * 100 for d in (depth, self.depths["checkpoint"][image]))
             agrees = "yes" if abs(volume - original) <= 0.02 * original else "no"
             row = {"image": image, "volume_cm3": volume, "checkpoint_volume_cm3": original, "agrees": agrees}
             rows.append(row)
-        content = {"volumes": [], "agreement": self.change(rows)}
+            foods += [
+                {"image": image, "volume_cm3": volume / 2, "target_volume_cm3": own} for own in (40, 20)
+            ]
+        content = {"volumes": foods, "agreement": self.change(rows)}
         Path(given["--out"]).write_text(json.dumps(content))
 
 
@@ -294,6 +307,11 @@ def test_the_report_holds_the_size_of_the_weights_and_every_volume(pairs, tool, 
     report = report_of(folder)
     volumes = report.pop("volumes")
     assert [row["image"] for row in volumes] == IMAGES
+    # Nothing fails for its distance from the target.
+    assert [row["target_volume_cm3"] for row in volumes] == [60, 60]
+    errors = [100 * (row["volume_cm3"] / 60 - 1) for row in volumes]
+    assert report.pop("mean_absolute_percentage_error") == pytest.approx(np.mean(np.abs(errors)))
+    assert report.pop("mean_signed_percentage_error") == pytest.approx(np.mean(errors))
     assert report == {
         "model_version": lineage.file_sha256(published.data / "completion/model.safetensors")[:12],
         "weights_sha256": lineage.file_sha256(weights),
@@ -457,6 +475,95 @@ def test_the_completion_model_does_to_a_photo_what_its_publisher_does(published)
     with torch.no_grad():
         expected = network(**given).predicted_depth
         torch.testing.assert_close(form(as_input(PHOTO), metres), expected, atol=1e-5, rtol=0)
+
+
+RAMP = torch.linspace(0.3, 0.4, 256).expand(1, 1, 192, 256)
+"""A surface that slopes away from the camera, across the image."""
+
+
+def test_a_prompt_with_no_gap_is_unchanged():
+    prompt = torch.rand(1, 1, 192, 256) + 0.2
+    assert torch.equal(networks.filled(prompt), prompt)
+
+
+def test_a_gap_takes_the_distance_of_the_readings_round_it():
+    gaps = torch.from_numpy(random_gaps((192, 256)))[None, None]
+    given = networks.filled(torch.where(gaps, 0, RAMP))
+    assert torch.equal(given[~gaps], RAMP[~gaps])
+    # The surface falls 0.4 mm a pixel.
+    torch.testing.assert_close(given, RAMP, atol=0.002, rtol=0)
+
+
+def test_a_large_hole_is_filled_from_the_readings_nearest_to_it():
+    # Two surfaces. The hole is in the nearer one, and as large as a food.
+    prompt = torch.where(torch.arange(256) < 176, 0.3, 0.4).expand(1, 1, 192, 256).clone()
+    prompt[..., 60:120, 40:110] = 0
+    given = networks.filled(prompt)
+    torch.testing.assert_close(given[..., 60:120, 40:110], torch.full((1, 1, 60, 70), 0.3), atol=0.02, rtol=0)
+    assert float(given.min()) >= 0.2999
+    assert float(given.max()) <= 0.4001
+
+
+@pytest.mark.parametrize("none", [torch.nan, torch.inf, -torch.inf, -1.0])
+def test_a_reading_that_is_no_distance_is_a_gap(none):
+    prompt = RAMP.clone()
+    prompt[..., 50:60, 70:90] = 0
+    assert torch.equal(networks.filled(torch.where(prompt == 0, none, prompt)), networks.filled(prompt))
+
+
+def test_a_gap_is_filled_before_the_network_sees_it(published):
+    form = networks.load("completion", "tiny_completion", SIZES["completion"])
+    gapped = RAMP.clone()
+    gapped[..., 60:120, 40:110] = 0
+    with torch.no_grad():
+        torch.testing.assert_close(
+            form(as_input(PHOTO), gapped), form(as_input(PHOTO), networks.filled(gapped)), atol=0, rtol=0
+        )
+        assert float(form(as_input(PHOTO), gapped).min()) > 0.2
+
+
+def test_each_map_of_a_batch_is_filled_by_itself(published):
+    form = networks.load("completion", "tiny_completion", SIZES["completion"])
+    gapped = torch.where(torch.from_numpy(random_gaps((192, 256))), 0, RAMP)
+    prompts = torch.cat([gapped, torch.zeros_like(RAMP), RAMP + 0.1])
+    images = as_input(PHOTO).expand(3, -1, -1, -1)
+    with torch.no_grad():
+        together = form(images, prompts)
+        alone = torch.cat([form(images[:1], prompt[None]) for prompt in prompts])
+    torch.testing.assert_close(together, alone, atol=1e-5, rtol=0)
+    assert together.isinf().all(dim=(1, 2)).tolist() == [False, True, False]
+
+
+class Scaling(torch.nn.Module):
+    """What Prompt Depth Anything does to its prompt, with convolutions between that change nothing. The tiny
+    network does not run on the Neural Engine; this does."""
+
+    def __init__(self):
+        super().__init__()
+        sizes = [(1, 32), (32, 32), (32, 1)]
+        self.layers = torch.nn.Sequential(*(torch.nn.Conv2d(*size, 3, padding=1) for size in sizes))
+        for layer in self.layers:
+            torch.nn.init.dirac_(layer.weight)
+            torch.nn.init.zeros_(layer.bias)
+
+    def forward(self, pixel_values, prompt_depth):
+        low, high = prompt_depth.reshape(1, -1).amin(1), prompt_depth.reshape(1, -1).amax(1)
+        depth = self.layers((prompt_depth - low) / (high - low)) * (high - low) + low
+        return SimpleNamespace(predicted_depth=(depth + 0 * pixel_values[:, :1, :1, :1])[:, 0])
+
+
+@pytest.mark.parametrize("units", ["CPU_ONLY", "CPU_AND_NE"])
+def test_a_prompt_with_no_reading_gives_no_depth(published, tmp_path, units):
+    form = networks.load("completion", "tiny_completion", SIZES["completion"])
+    form.network = Scaling()
+    export.write_package(tmp_path / "Model.mlpackage", form, "completion", SIZES["completion"], {})
+    package = ct.models.MLModel(str(tmp_path / "Model.mlpackage"), compute_units=ct.ComputeUnit[units])
+    given = {"image": PHOTO, "prompt": RAMP.numpy().copy()}
+    np.testing.assert_allclose(export.package_depth(package, given)[0], RAMP[0, 0], atol=0.001)
+    # The app takes any finite number for a distance, 0 too. The Neural Engine has no NaN and gives 0 for it.
+    nothing = given | {"prompt": np.zeros_like(given["prompt"])}
+    assert np.isinf(export.package_depth(package, nothing)).all()
+    assert np.isinf(export.network_depth(form, nothing)).all()
 
 
 def test_the_reconstruction_model_does_to_a_photo_what_its_publisher_does(published):

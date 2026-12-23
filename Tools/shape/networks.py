@@ -9,7 +9,7 @@ import math
 from pathlib import Path
 
 import torch
-from torch.nn.functional import interpolate
+from torch.nn.functional import avg_pool2d, interpolate
 from transformers import DepthProForDepthEstimation, PromptDepthAnythingForDepthEstimation
 
 from datasets.datasets import Refused, locate, require
@@ -59,8 +59,31 @@ def fix_positions(vit: torch.nn.Module, width: int, height: int) -> None:
     embeddings.interpolate_pos_encoding = lambda *_: embeddings.fixed_positions
 
 
+def filled(prompt):
+    """A depth map with every pixel that has no distance filled in from the readings nearest to it, and the
+    readings kept as they are. Prompt Depth Anything takes every pixel as a reading, 0 as the nearest."""
+    known = torch.logical_and(prompt > 0, prompt < math.inf).to(prompt.dtype)
+    return _filled(torch.where(known > 0, prompt, torch.zeros_like(prompt)), known)
+
+
+def _filled(values, known):
+    """Each pixel that is not `known` takes the mean of the known ones in the smallest area that has any: of
+    2 × 2 pixels, 4 × 4 and so on, up to the whole map."""
+    height, width = values.shape[-2:]
+    halves = height % 2 == width % 2 == 0
+    area = (2, 2) if halves else (height, width)
+    share = avg_pool2d(known, area)
+    # No area's share is under 1 in 12 but one that has none, whose mean is then 0.
+    means = avg_pool2d(values, area) / share.clamp(min=0.01)
+    if halves:
+        means = _filled(means, (share > 0).to(known.dtype))
+    around = interpolate(means, (height, width), mode="bilinear", align_corners=False)
+    return torch.where(known > 0, values, around)
+
+
 class Completion(_Form):
-    """Prompt Depth Anything: `image` and `prompt`, the sensor's depth, 0 where it gave none."""
+    """Prompt Depth Anything: `image` and `prompt`, the sensor's depth, 0 where it gave none. With no reading
+    at all the depth is infinite at every pixel, no distance to the app. The Neural Engine has no NaN."""
 
     def __init__(self, network, preparation: dict, size: tuple[int, int]):
         super().__init__(network, preparation)
@@ -70,7 +93,11 @@ class Completion(_Form):
         fix_positions(network.backbone, *size)
 
     def forward(self, image, prompt):
-        return self.network(pixel_values=self.prepared(image), prompt_depth=prompt.float()).predicted_depth
+        prompt = filled(prompt.float())
+        depth = self.network(pixel_values=self.prepared(image), prompt_depth=prompt).predicted_depth
+        # One value for each map, not a tensor of no dimensions, which does not load on the Neural Engine.
+        read = prompt[:, 0].amax((1, 2), keepdim=True) > 0
+        return torch.where(read, depth, torch.full_like(depth, math.inf))
 
 
 class Reconstruction(_Form):
