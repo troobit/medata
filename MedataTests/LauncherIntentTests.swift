@@ -11,4 +11,16 @@ struct LauncherIntentTests {
         #expect(intent.allowedExecutionTargets == .main)
         #expect(intent.supportedModes == .foreground)
     }
+
+    /// The system hands only such an intent to the app's scene before it runs it.
+    @Test(arguments: [CaptureIntent.self, LogDoseIntent.self] as [any AppIntent.Type])
+    func aLauncherIsHandedToTheScene(_ intent: any AppIntent.Type) {
+        #expect(intent is any TargetContentProvidingIntent.Type)
+    }
+
+    /// What the scene's handler and `perform()` both open.
+    @Test func eachLauncherOpensItsDestination() {
+        #expect(CaptureIntent.launcher.destination == .capture)
+        #expect(LogDoseIntent.launcher.destination == .entry(.insulin))
+    }
 }

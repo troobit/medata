@@ -8,9 +8,14 @@ import Navigation
 // Each intent runs in the app, in the foreground, and opens its destination as the matching link
 // does (platform 7.2): wherever it was started (a control, Siri, Shortcuts, a widget button), the
 // one router `MedataApp` registers decides what is shown.
+//
+// The launchers provide target content, so the system hands them to the app's scene, where the root
+// view opens the destination, before it calls `perform()`. The second open then changes nothing
+// (platform 6.12); it is there for a run the system makes without the scene.
 
 /// The Capture launcher (platform 7.1).
-public struct CaptureIntent: AppIntent {
+public struct CaptureIntent: AppIntent, TargetContentProvidingIntent {
+    public static let launcher = Launcher.capture
     public static let title: LocalizedStringResource = "Capture"
     public static let supportedModes: IntentModes = .foreground
     public static let allowedExecutionTargets: IntentExecutionTargets = .main
@@ -21,13 +26,14 @@ public struct CaptureIntent: AppIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult {
-        router.open(Launcher.capture.destination)
+        router.open(Self.launcher.destination)
         return .result()
     }
 }
 
 /// The Log dose launcher (platform 7.1).
-public struct LogDoseIntent: AppIntent {
+public struct LogDoseIntent: AppIntent, TargetContentProvidingIntent {
+    public static let launcher = Launcher.logDose
     public static let title: LocalizedStringResource = "Log dose"
     public static let supportedModes: IntentModes = .foreground
     public static let allowedExecutionTargets: IntentExecutionTargets = .main
@@ -38,7 +44,7 @@ public struct LogDoseIntent: AppIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult {
-        router.open(Launcher.logDose.destination)
+        router.open(Self.launcher.destination)
         return .result()
     }
 }

@@ -407,12 +407,12 @@ references:
     - Stream: 1
     - Requirements: [6.7](requirements.md#6.7), [6.8](requirements.md#6.8)
 
-- [ ] 23. Launch intents in the scene <!-- id:5wh8xtv -->
+- [x] 23. Launch intents in the scene <!-- id:5wh8xtv -->
   - Decision Q15 and the design's Launchers row. The third risk's fallback (`AppIntentSceneDelegate` on `SceneDelegate`, `UISceneAppIntent`) is not built: the phone check in the design's Testing Strategy decides whether it is needed.
   - Blocked-by: 5wh8xto (Launchers)
   - Stream: 1
   - Requirements: [6.12](requirements.md#6.12), [7.1](requirements.md#7.1), [7.2](requirements.md#7.2)
-  - [ ] 23.1. Write tests for the launcher intents in the scene <!-- id:5wh8xtw -->
+  - [x] 23.1. Write tests for the launcher intents in the scene <!-- id:5wh8xtw -->
     - In `MedataTests/LauncherIntentTests.swift`: `CaptureIntent` and `LogDoseIntent` each conform to `TargetContentProvidingIntent` (`intent is any TargetContentProvidingIntent.Type` over the two types).
     - The mapping the scene handler and `perform()` share gives each launcher's destination: `CaptureIntent.launcher.destination == .capture` and `LogDoseIntent.launcher.destination == .entry(.insulin)`.
     - `runsInTheAppInTheForeground` keeps all three intents, `LogCarbsIntent` included.
@@ -420,7 +420,7 @@ references:
     - Blocked-by: 5wh8xto (Launchers)
     - Stream: 1
     - Requirements: [7.1](requirements.md#7.1), [7.2](requirements.md#7.2)
-  - [ ] 23.2. Adopt `TargetContentProvidingIntent` and handle the launchers in the root view <!-- id:5wh8xtx -->
+  - [x] 23.2. Adopt `TargetContentProvidingIntent` and handle the launchers in the root view <!-- id:5wh8xtx -->
     - In `Packages/MedataKit/Sources/Launchers/Intents.swift`, `CaptureIntent` and `LogDoseIntent` adopt `TargetContentProvidingIntent` and each declares `public static let launcher: Launcher` (`.capture`, `.logDose`), the one place that names its launcher. Both keep `allowedExecutionTargets = .main`, `supportedModes = .foreground` and the `@Dependency` router. `perform()` calls `router.open(Self.launcher.destination)`; where the scene handler has already opened it, that second open changes nothing (6.12).
     - In `Medata/App/MedataApp.swift`, beside `.onOpenURL` on `RootTabs`: `.onAppIntentExecution(CaptureIntent.self)` and `.onAppIntentExecution(LogDoseIntent.self)`, each calling `Self.router.open` with its intent type's `launcher.destination`. The handler reads `MedataApp.router`, never the intent's `@Dependency`, which resolves only while the system runs the intent.
     - `LogCarbsIntent` stays as it is, without `TargetContentProvidingIntent`. The glucose widget's `Carbs` button runs it until the glucose task list's next phase makes the widget's buttons links and deletes it.

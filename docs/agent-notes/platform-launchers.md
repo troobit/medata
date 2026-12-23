@@ -17,6 +17,12 @@ How `specs/platform/tasks.md` task 21 is built, and what is not obvious from the
 - `LogCarbsIntent` has `isDiscoverable = false` and no control or shortcut: it is used only by the glucose widget's `Carbs` button (requirement 7.1 names two launchers).
 - No `AppIntentsPackage` (decision Q14). Both targets link `Launchers` statically and get its intents in their metadata; Xcode warns "Remove 'Launchers.LaunchersPackage' from 'includedPackages'" if one is listed. Check what a target exposes in `<bundle>/Metadata.appintents/extract.actionsdata` (JSON: `actions`, `autoShortcuts`, each action's `allowedTargets`, `isDiscoverable`, `supportedModes`).
 
+## From a launcher to its page
+
+- The launchers are `TargetContentProvidingIntent`s, so the system hands them to the app's scene, and the root view's `.onAppIntentExecution` (beside `.onOpenURL` in `MedataApp`) opens the destination before the app comes to the foreground. `perform()` runs after it and opens the same destination; `AppRouter.open` then changes nothing (platform 6.12). It is what opens the destination when the system runs the intent without the scene.
+- Each intent's static `launcher` is the one place that names its destination, read by the handler and by `perform()`.
+- `TargetContentProvidingIntent` and `onAppIntentExecution` are unavailable on macOS, one more reason the intents are iOS only.
+
 ## The router outside views
 
 - `@Dependency` / `@AppDependency` resolve only while the system runs an intent. Reading one anywhere else traps inside AppIntents, even with the router registered: a test calling `perform()`, and a `SceneDelegate` property, both crash. So `MedataApp.router` is a static: `init` registers it with `AppDependencyManager`, the root view puts it in the environment, and `SceneDelegate` reads it directly.
