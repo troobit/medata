@@ -2,8 +2,8 @@ import Estimation
 import Foundation
 
 /// Carries a request to one provider, with the user's own key (estimation 12.1, 13.5). It sends to
-/// the provider's own endpoint, names the entry's exact model, asks for no other in its place and
-/// tries once. The request holds no device or user identifier, and nothing here writes a log line.
+/// the provider's own endpoint and follows no redirect, names the entry's exact model, asks for no
+/// other in its place and tries once. The request holds no device or user identifier, and nothing here writes a log line.
 public struct ProviderClient: RemoteEstimating {
     private let format: any ProviderFormat
     private let configuration: URLSessionConfiguration
@@ -28,7 +28,7 @@ public struct ProviderClient: RemoteEstimating {
         post.setValue("application/json", forHTTPHeaderField: "Content-Type")
         for (name, value) in format.headers { post.setValue(value, forHTTPHeaderField: name) }
         post.httpBody = body
-        let session = URLSession(configuration: configuration)
+        let session = URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
         guard let (data, response) = try? await session.data(for: post), let status = (response as? HTTPURLResponse)?.statusCode else {
             return RemoteReply(outcome: .networkError)

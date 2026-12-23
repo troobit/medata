@@ -91,13 +91,6 @@ struct HostClient: Sendable {
         return .success(answer)
     }
 
-    /// A redirect could lead off the local network, so none is followed.
-    private final class NoRedirects: NSObject, URLSessionTaskDelegate {
-        func urlSession(
-            _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest
-        ) async -> URLRequest? { nil }
-    }
-
     /// The photos, the top-down photo's depth with its confidence where captured, and the lens
     /// parameters, and nothing else (15.3).
     static func parts(of input: CaptureInput) throws -> [Multipart.Part] {

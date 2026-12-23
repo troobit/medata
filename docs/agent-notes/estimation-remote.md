@@ -23,7 +23,10 @@ How `specs/estimation/tasks.md` tasks 25–28 (phase `Remote estimation and mode
 - `Deadline.value` returns at the deadline even where the work ignores its cancellation, and ends at once when the caller is cancelled. `withTaskGroup` would wait for the work.
 - The timeout runs from the start of the `remote` stage, so drawing the image is inside it.
 - `ProviderClient` writes no log line. Errors: 400, 401, 402, 403, 404 and other 4xx are `refused` with the provider's message; a 429 is `rate_limited` unless its code says credit or a spending limit, which is `refused`; 5xx and a failed connection are `network_error`. A model that declines (HTTP 200) is `refused`; an answer cut short is `invalid`.
-- The model identifiers are the providers' pinned ones without a date, which come back verbatim in `model`; a reply that names anything else is `invalid`. A new entry has to be an identifier of that kind, not an alias.
+- The model identifiers are the providers' pinned ones without a date. `RemoteModel.isNamed(by:)` takes a reply whose `model` is that identifier, alone or followed by `-` and a date (`YYYY-MM-DD`); one that names anything else is `invalid`. A new entry has to be an identifier of that kind, not an alias. The meal records the entry's identifier, not the dated one.
+- `RemoteModelList.init(_: Data)` throws unless one entry is marked `isDefault`. The app then has an empty list and sends nothing; `RemoteAnswerTests` reads the bundled file, so such a file fails the tests.
+- `NoRedirects` is the session delegate of `ProviderClient` and `HostClient`. A redirect is not followed and comes back as the response itself, with its 3xx status: `network_error` for a provider, `status` for the host.
+- `StubProtocol` reports a 3xx answer with a `Location` through `wasRedirectedTo`, as the system does. Without that call no session follows a redirect, and a test of it passes whatever the client does.
 - Anthropic's `anthropic-version` is `2026-10-21`; the request sends no sampling setting, no forced tool and no server-side fallback, which would put another model in place of the one selected (13.5).
 
 ## Capture page and settings
@@ -39,7 +42,7 @@ How `specs/estimation/tasks.md` tasks 25–28 (phase `Remote estimation and mode
 - `HostModels.asked` sends the capture's one request before the estimate starts and gives a provider for that capture alone. `CaptureServices.hostEstimator` builds the estimator over it.
 - The wire format is in the estimation design, Model sources, `host` row. `TensorFile` reads and writes the `MDT1` format; training's `CaptureBundle` needs the same one. It is public because `Tools/medata`, another package, reads shape files with it (`training-medata-tool.md`).
 - `HostSegmenter` tells the oblique photo from the top-down one by comparing the letterboxed image, because `SegmenterModel.scores` is not told which it is given.
-- A name that is not `.local` is resolved, every address is checked, and the request goes to the IPv4 address that was checked, so a second lookup cannot lead elsewhere. A redirect is not followed. Loopback is not a local-network address, so a host on the Mac cannot be reached from the simulator by `127.0.0.1`.
+- A name that is not `.local` is resolved, every address is checked, and the request goes to the IPv4 address that was checked, so a second lookup cannot lead elsewhere. Loopback is not a local-network address, so a host on the Mac cannot be reached from the simulator by `127.0.0.1`.
 - `host.refused` carries `code=not_local`. `host.failed` carries a reason: `late`, `unreachable`, `status`, `invalid` or `absent`, the last two also per model with `model=`. A host that does not segment is not a failure, nor is a missing completion where the capture had no depth.
 
 ## Debug options

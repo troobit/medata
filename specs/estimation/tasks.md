@@ -886,13 +886,13 @@ references:
     - Stream: 1
     - Requirements: [9.5](requirements.md#9.5), [10.1](requirements.md#10.1), [10.8](requirements.md#10.8)
 
-- [ ] 38. Redirects, dated model names, one default model and the method list <!-- id:b4jmfi6 -->
+- [x] 38. Redirects, dated model names, one default model and the method list <!-- id:b4jmfi6 -->
   - Sources: Q58; the design's 13.5 row and the paragraph on `ProviderClient` after it, its Settings rows 13.3, 13.4 and 13.12, and the `RemoteRunner` and `ProviderClient` rows of its Testing Strategy.
   - `estimation-opus` has the same checks: `isSameModel` in `Packages/MedataKit/Sources/RemoteEstimation/ProviderClient.swift`, `RemoteModelListError` in `Packages/MedataKit/Sources/Estimation/Remote/RemoteModelList.swift`, and a stub that redirects in `Packages/MedataKit/Tests/RemoteEstimationTests/Support.swift`.
   - Blocked-by: b4jmfi3 (Typed grams count as entered)
   - Stream: 1
   - Requirements: [12.1](requirements.md#12.1), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.12](requirements.md#13.12), [15.4](requirements.md#15.4)
-  - [ ] 38.1. Write tests for redirects, reported model names, the default entry and the methods listed <!-- id:b4jmfi7 -->
+  - [x] 38.1. Write tests for redirects, reported model names, the default entry and the methods listed <!-- id:b4jmfi7 -->
     - `Packages/MedataKit/Tests/RemoteEstimationTests/StubProtocol.swift` reports an answer with a 3xx status and a `Location` as the system does, with `client?.urlProtocol(_:wasRedirectedTo:redirectResponse:)`, the new request keeping the stub's header so that a followed redirect reaches the same `Server`. Without that call no client can follow a redirect, and `HostModelsTests.aRedirectIsNotFollowed` passes whatever the client does.
     - `ProviderClientTests`, for each provider: a 307 to another address gives `networkError` and the server sees one request. Check once that this test and `aRedirectIsNotFollowed` fail with the session's delegate taken out.
     - `Packages/MedataKit/Tests/EstimationTests/RemoteRunnerTests.swift`: a reply that reports the entry's identifier followed by `-2026-08-14` is taken. One that reports it followed by `-20260814`, `-mini` or `-2026-08-14-mini`, or reports another model or none, is `invalid`.
@@ -901,7 +901,7 @@ references:
     - Blocked-by: b4jmfi3 (Typed grams count as entered)
     - Stream: 1
     - Requirements: [12.1](requirements.md#12.1), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.12](requirements.md#13.12), [15.4](requirements.md#15.4)
-  - [ ] 38.2. Refuse redirects, take dated names, require one default and list the method table <!-- id:b4jmfi8 -->
+  - [x] 38.2. Refuse redirects, take dated names, require one default and list the method table <!-- id:b4jmfi8 -->
     - `Sources/RemoteEstimation/NoRedirects.swift`: `HostClient`'s private delegate moved out, and given to the session in `HostClient` and in `ProviderClient`.
     - `RemoteRunner` compares the reply's `reportedModel` through one function on `RemoteModel`: the identifier, or the identifier, `-` and a date as `YYYY-MM-DD`.
     - `RemoteModelList.init(_: Data)` throws `RemoteModelListError.defaults(Int)` where the entries marked `isDefault` are not exactly one.

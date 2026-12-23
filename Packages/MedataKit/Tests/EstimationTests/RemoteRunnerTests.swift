@@ -151,6 +151,19 @@ struct RemoteRunnerTests {
         }
     }
 
+    /// A provider can answer an undated identifier with the dated version it stands for (13.5).
+    @Test(arguments: [
+        ("claude-sonnet-5-6-2026-08-14", RemoteOutcome.answered), ("claude-sonnet-5-6-20260814", .invalid), ("claude-sonnet-5-6-mini", .invalid),
+        ("claude-sonnet-5-6-2026-08-14-mini", .invalid),
+    ])
+    func aReplyFromADatedVersionOfTheModelIsTaken(reported: String, outcome: RemoteOutcome) async throws {
+        let result = try #require(await run(Double(reply: answered(model: reported)), try attempt()))
+        #expect(result.record.outcome == outcome)
+        #expect((result.answer != nil) == (outcome == .answered))
+        // The meal names the entry's identifier, whatever version answered.
+        #expect(result.record.modelIdentifier == "claude-sonnet-5-6")
+    }
+
     @Test func theDraftHoldsTheAnswerOrAppliesItByTheOrder() async throws {
         let held = try attempt()
         let result = try #require(await run(Double(reply: answered()), held))

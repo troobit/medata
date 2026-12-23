@@ -60,6 +60,15 @@ struct RemoteAnswerTests {
         #expect(list.selected(list.models.last?.id) == list.models.last)
     }
 
+    @Test(arguments: [[], [0, 1]])
+    func aListThatDoesNotMarkOneDefaultIsRefused(marked: [Int]) throws {
+        let models = (0..<3).map { index in
+            RemoteModel(id: "\(index)", provider: .openai, modelIdentifier: "m\(index)", displayName: "M", tag: "m", isDefault: marked.contains(index))
+        }
+        let file = try JSONEncoder().encode(models)
+        #expect(throws: RemoteModelListError.defaults(marked.count)) { try RemoteModelList(file) }
+    }
+
     // MARK: the request
 
     @Test func theRequestHoldsTheVolumesThePathTheScaleAndTheFoodListAndNothingElseOfTheEstimate() throws {

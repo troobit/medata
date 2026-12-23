@@ -55,7 +55,7 @@ How `specs/estimation/tasks.md` tasks 18–21 (phase `Review, meal detail and se
 ## Settings
 
 - `CaptureSettingsPage` binds the path with `@AppStorage("capturePath")`. `CaptureModel.appeared()` reads the stored path, so a change shows at the next opening.
-- `EstimateOrderSetting.inEffect` gives the list: the stored names, or the methods of the build's order for the selected path, each followed by the methods it lacks. `estimateOrder` is written only by a move and removed by `Reset`.
+- `EstimateOrderSetting.inEffect` gives the list: the stored names, or the methods of the build's order for the selected path, each followed by the methods of `StandardVolume.table` it lacks, so a method added to the table shows here. `estimateOrder` is written only by a move and removed by `Reset`.
 - The two developer switches show only while developer mode is on. `CaptureModel.settingsNow()` and `AppModels.capture` combine each with `DeveloperMode.isOn`.
 
 ## Debug options and UI tests

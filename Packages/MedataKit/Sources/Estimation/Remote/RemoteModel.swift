@@ -42,6 +42,14 @@ public struct RemoteModel: Sendable, Codable, Equatable, Identifiable {
         self.isDefault = isDefault
     }
 
+    /// Whether a reply that reports `name` is this model's (13.5): its identifier, alone or followed
+    /// by `-` and a date (`YYYY-MM-DD`), which names a dated version of the same model.
+    public func isNamed(by name: String?) -> Bool {
+        guard let name, name.hasPrefix(modelIdentifier) else { return false }
+        let rest = name.dropFirst(modelIdentifier.count)
+        return rest.isEmpty || rest.wholeMatch(of: /-[0-9]{4}-[0-9]{2}-[0-9]{2}/) != nil
+    }
+
     enum CodingKeys: String, CodingKey {
         case id, provider, modelIdentifier, displayName, tag, isDefault
     }
@@ -58,6 +66,11 @@ public struct RemoteModel: Sendable, Codable, Equatable, Identifiable {
     }
 }
 
+public enum RemoteModelListError: Error, Equatable {
+    /// How many entries the file marks as the default, where it is not one.
+    case defaults(Int)
+}
+
 /// The models a build offers: `remote-models.json`.
 public struct RemoteModelList: Sendable, Equatable {
     public var models: [RemoteModel]
@@ -66,9 +79,11 @@ public struct RemoteModelList: Sendable, Equatable {
         self.models = models
     }
 
-    /// The build's file.
+    /// The build's file, which marks one entry as the default (13.4).
     public init(_ file: Data) throws {
         models = try JSONDecoder().decode([RemoteModel].self, from: file)
+        let defaults = models.count(where: \.isDefault)
+        guard defaults == 1 else { throw RemoteModelListError.defaults(defaults) }
     }
 
     /// The entry the setting names; the default where it names none, or one this build does not carry.

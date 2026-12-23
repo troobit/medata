@@ -127,6 +127,18 @@ struct ProviderClientTests {
         #expect(await send(provider, to: .init(status: 200, "<html>")) == RemoteReply(outcome: .invalid))
     }
 
+    /// The key and the photo go to no address but the provider's (12.1).
+    @Test(arguments: RemoteProvider.allCases)
+    func aRedirectIsNotFollowed(provider: RemoteProvider) async {
+        let answer = provider == .anthropic ? Self.anthropic() : Self.openAI()
+        let server = StubProtocol.Server { request in
+            request.url.host() == "elsewhere.example"
+                ? (200, [:], Data(answer.utf8)) : (307, ["Location": "https://elsewhere.example/v1"], Data())
+        }
+        #expect(await send(provider, to: server) == RemoteReply(outcome: .networkError))
+        #expect(server.requests.map { $0.url.host() } == [provider == .anthropic ? "api.anthropic.com" : "api.openai.com"])
+    }
+
     @Test func aModelThatDeclinesIsRefusedAndAnAnswerCutShortIsInvalid() async {
         let declined = await send(.anthropic, to: .init(status: 200, Self.anthropic(stop: "refusal", extra: #","stop_details":{"type":"refusal","explanation":"The words."}"#)))
         #expect(declined.outcome == .refused && declined.reason == "The words.")
