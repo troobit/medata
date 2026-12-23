@@ -11,7 +11,7 @@ The platform is the project skeleton and the shared services every other spec bu
 ```text
 Medata.xcodeproj                 file-system-synchronised groups: folders are the navigator
 Medata/                          app target (SwiftUI)
-  App/                           MedataApp, SceneDelegate, RootTabs
+  App/                           MedataApp, AppData, SceneDelegate, RootTabs
   Pages/                         one folder or file per page, nothing else (10.4)
   Shared/
     Components/                  interface elements used by more than one page (9.7, 10.3)
@@ -104,8 +104,8 @@ public final class Storage: Sendable {
 - **Location.** `Application Support/Medata/medata.sqlite` in the app's own container, with file protection `completeUntilFirstUserAuthentication` set explicitly on the `Medata/` directory and on the database file when it is created (1.5). Widgets never open it (Decision 6): they read the snapshot in the shared container, and readings a widget fetched itself are added to that snapshot and stored as records by the app when it next runs.
 - **One database (1.1).** WAL mode through `DatabasePool`, with foreign keys on and `secure_delete` on for every connection ([set-wide Decision 4](../decision_log.md)). No encryption and no custom SQLite build.
 - **Schema (1.4).** Each module provides one function that creates its tables. `MedataKit` lists them, and `Storage` registers the list as a single GRDB migration with `eraseDatabaseOnSchemaChange` on. When the schema a build would create differs from the stored one, GRDB erases the database and recreates it; `Storage` then empties `meals/` and `developer/`, since they refer to records that no longer exist. There are no incremental migrations.
-- **Ownership.** `MedataApp.init` creates the one `Storage`, so it exists for background launches that have no scene.
-- **Background launches.** If the database cannot be opened because the device has not been unlocked since it restarted, `Storage.init` throws, the background task ends without writing, and nothing is erased.
+- **Ownership.** `MedataApp.init` opens the one `Storage` through `DataAccess`, so it exists for background launches that have no scene. `AppData` holds it and everything made over it, and exists only while the database is open.
+- **Background launches.** If the database cannot be opened because the device has not been unlocked since it restarted, `Storage.init` throws, the background task ends without writing, and nothing is erased. The process does not keep the failure (Q17): `DataAccess.open` tries again at an unlock (`protectedDataDidBecomeAvailable`), when the scene becomes active, for a background refresh and for an answer to a reminder. Once the database is open, everything made over it is made as at a launch.
 
 ```swift
 public struct ArtefactStore: Sendable {
@@ -267,7 +267,7 @@ This table is every place Medata writes (2.1); anything else that leaves the dev
 
 | Condition | Behaviour |
 | --- | --- |
-| `Storage.init` throws | In the background, the task ends without writing. In the foreground, the app shows `Medata's data could not be opened.` and nothing else. |
+| `Storage.init` throws | In the background, the task ends without writing. In the foreground, the app shows `Medata's data could not be opened.` and nothing else. It is tried again as Background launches says, and at each return to the foreground; a link opened meanwhile opens its page once the database does. |
 | Keychain read fails | `Credentials.get` throws; the caller shows its not-connected state. |
 | Artefact write to an existing name | Throws; the caller treats it as a programming error. |
 
@@ -295,6 +295,7 @@ App tests run on the simulator with a Debug stub build.
 | Area | Tests |
 | --- | --- |
 | Shell (UI test) | Tab bar shows four tabs and Capture; choosing Capture shows the cover and closing returns to the earlier tab; each link and each quick action opens its destination from a cold start and a warm start. |
+| Start-up (UI test) | A database that cannot be opened shows the message and nothing else; one that can be opened by the time the app next comes to the foreground, on its own or for a link, shows the app. |
 | Settings (UI test) | Rows with developer mode off and on; the Developer screen shows size and delete in both states. |
 | `SaveButton` | A throwing write leaves the surface open with its values and the failure text; success feedback follows the write. |
 | Build scripts | A Release build without a model that `Config/bundled.json` lists fails with the model's name; a Release build with `MODEL_STUB` fails; the stamp matches the format and the tree stays clean. |

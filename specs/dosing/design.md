@@ -452,7 +452,7 @@ Refreshes run one after another, and each reads the schedules as it starts, so t
 
 Dosing is the only user of local notifications, so the whole of the system's 64 is its own.
 
-`MedataApp.init` registers the category and sets the notification delegate, `ReminderDelegate`, so both exist for a background launch. `ReminderActions.handle(_:)` resolves the occurrence from the schedule and the due day in the current zone:
+`MedataApp.init` registers the category and sets the notification delegate, `ReminderDelegate`, so both exist for a background launch. The delegate opens the database for each response where it is not open yet ([platform design](../platform/design.md#platform-module)). `ReminderActions.handle(_:)` resolves the occurrence from the schedule and the due day in the current zone:
 
 | Response | Behaviour | Criteria |
 | --- | --- | --- |

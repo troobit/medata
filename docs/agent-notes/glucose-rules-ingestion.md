@@ -72,7 +72,6 @@ How `specs/glucose/tasks.md` tasks 1–6 are built, and what is not obvious from
 
 ## App
 
-- `MedataApp.init` creates the service when `Storage` opened, with `SharedContainer.glucose` (or `<data directory>/glucose` when the container is unreachable) and `WidgetCenter.shared.reloadAllTimelines`, and puts it in the environment on `RootTabs`.
+- `AppData.init` creates the service as the database opens, with `SharedContainer.glucose` (or `<data directory>/glucose` when the container is unreachable) and `WidgetCenter.shared.reloadAllTimelines`, and puts it in the environment on `RootTabs`.
 - `RootTabs` gives the Graph `settings.target`; `GraphPage` passes a change to `GraphModel.setTarget`, which builds the series again.
 - The export's settings closure adds `GlucoseSettings(defaults: .standard).exportSettings()`.
-- `Storage` is still opened once per process. Whether a process launched before the first unlock opens it again later is undecided; the sources' tasks add the first background launch.
