@@ -226,6 +226,8 @@
 
 ### Changed
 
+- The specs hold the next round of work as open tasks, written for iOS 27.3: platform 22 to 24 (a link for each page, launches handled in the scene, the iOS 27.3 minimum), glucose 20 (emoji buttons on the small widget), dosing 21 and 22 (one scheduled dose on Home, with a dismiss control) and estimation 31 to 38 (the two-axis level, the `RealityView` preview, the torch symbol, models loaded at first use, the 30-second limit, two-photo points searched back, typed grams and the remote checks).
+- The `fable` agent in `.orbit.yaml` runs Opus 5.5.
 - `make test` builds the app with stub models (`MODEL_STUB`), which the capture page's UI tests need.
 - The Graph's chart has the page: the Day range lists the day's records only while the new `Records` button is on, and an empty day lists nothing in place of `No records`. The grams scale is on the left in the bars' colour, in the glucose labels' column, and the trailing axis is gone (records 11.4, 11.12).
 - The widget extension links `Tokens` for the status colours.
