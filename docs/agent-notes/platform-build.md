@@ -4,7 +4,9 @@ How the skeleton from `specs/platform/tasks.md` tasks 1–4 is put together, and
 
 ## Toolchain and machine
 
-- Built with Xcode 27.3 (Swift 6.4.4) on macOS 26.7.1. Package: `swift-tools-version: 6.4`, `.iOS(.v27)`, `.macOS(.v27)`, language mode `.v6` (the newest the manifest API offers). App: `IPHONEOS_DEPLOYMENT_TARGET = 27.0`, `SWIFT_VERSION = 6.0`. 27.0 rather than 27.3 so the app and the package match (`.v27` is 27.0).
+- Built with Xcode 27.3 (Swift 6.4.4) on macOS 26.7.1. Package: `swift-tools-version: 6.4`, `.iOS("27.3")`, `.macOS(.v27)`, language mode `.v6` (the newest the manifest API offers). App: `IPHONEOS_DEPLOYMENT_TARGET = 27.3`, `SWIFT_VERSION = 6.0`. The manifest API names major releases only (`.v27` is 27.0), so a point release is given as a string. The Mac stays at 27.0, as the package tests run on macOS 26.
+- Warnings are errors: `SWIFT_TREAT_WARNINGS_AS_ERRORS` in both xcconfigs for the project's targets, and `.treatAllWarnings(as: .error)`, which the loop at the end of `Package.swift` appends to every target's settings, so a target's own (`-O` for `Estimation`) stay. Both apply to our own targets only, so GRDB's warnings are not errors. `Tools/medata` has neither setting, but builds `MedataKit` with the package's. An incremental build says nothing about files it does not compile, so check a change to these settings from an empty `.build`.
+- `#expect(try …)` around a call that cannot throw is a warning in the macro's expansion, and so an error. A concrete type whose method does not throw needs no `try`, though the protocol's method throws.
 - A package built for macOS 27 still runs `swift test` on a macOS 26 host; the test binary records `minos 27.0` and loads anyway.
 - The iOS 27.3 simulator runtime did not come with Xcode; it was installed with `xcodebuild -downloadPlatform iOS` (about 9 GB). `make test` uses `iPhone 18 Pro` with `OS=latest`; override with `make test SIMULATOR='<name>'`.
 - Release device builds sign automatically with team `6G974YC4Z2`; `make release` passes `-allowProvisioningUpdates`.
