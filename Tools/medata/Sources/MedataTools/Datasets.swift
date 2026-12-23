@@ -83,6 +83,13 @@ struct Datasets {
         return content
     }
 
+    /// Every food of CoFID, in the workbook's order.
+    func cofidRecords() throws -> [CoFIDRecord] {
+        let dataset = try describe("cofid")
+        guard try content(of: dataset) != nil else { throw Refusal("cofid: groups.csv needs its workbook, \(dataset.files.map(\.path).joined())") }
+        return try Workbook(data.appending(path: dataset.files[0].path)).rows(of: "1.3 Proximates").compactMap(CoFIDRecord.init)
+    }
+
     /// What a dataset says of the records cited from it.
     enum Lookup {
         case absent
@@ -138,16 +145,29 @@ private struct Workbook {
         self.file = file
     }
 
-    /// The text cells of a sheet's first column.
     func firstColumn(of sheet: String) throws -> Set<String> {
+        try Set(rows(of: sheet).compactMap { $0["A"] })
+    }
+
+    /// The cells of a sheet's rows that are not empty, by their columns' letters.
+    func rows(of sheet: String) throws -> [[String: String]] {
         // An XPath string holds an ampersand as XML does.
         let name = sheet.replacing("&", with: "&amp;")
         let id = try part("xl/workbook.xml").nodes(forXPath: "//*[local-name()='sheet'][@name='\(name)']/@*[local-name()='id']").first?.stringValue
         let path = try part("xl/_rels/workbook.xml.rels").nodes(forXPath: "//*[@Id='\(id ?? "")']/@Target").first?.stringValue
         guard let path else { throw Refusal("\(file.lastPathComponent): no sheet \(sheet)") }
         let strings = try part("xl/sharedStrings.xml").nodes(forXPath: "/*/*[local-name()='si']").map { $0.stringValue ?? "" }
-        let cells = try part("xl/\(path)").nodes(forXPath: "//*[local-name()='row']/*[local-name()='c'][1][@t='s']/*[local-name()='v']")
-        return Set(cells.compactMap { $0.stringValue.flatMap(Int.init) }.map { strings[$0] })
+        return try part("xl/\(path)").nodes(forXPath: "//*[local-name()='row']").map { row in
+            var cells: [String: String] = [:]
+            for case let cell as XMLElement in row.children ?? [] {
+                guard let place = cell.attribute(forName: "r")?.stringValue,
+                      let value = cell.children?.first(where: { $0.localName == "v" })?.stringValue else { continue }
+                // Text is kept by its number in the shared strings.
+                let isShared = cell.attribute(forName: "t")?.stringValue == "s"
+                cells[String(place.prefix { $0.isLetter })] = isShared ? Int(value).map { strings[$0] } : value
+            }
+            return cells
+        }
     }
 
     private func part(_ name: String) throws -> XMLDocument {

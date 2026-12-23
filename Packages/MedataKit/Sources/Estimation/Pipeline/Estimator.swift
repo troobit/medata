@@ -290,14 +290,14 @@ public struct Estimator: Sendable {
             let mass = food.flatMap { food in
                 result.chosen.flatMap { calibrated.volume(food: food, number: number, method: $0) }.map { $0 * food.density.value }
             }
-            func nutrient(_ value: KeyPath<Food, Sourced<Double>>) -> Double? {
-                food.flatMap { food in mass.map { $0 * food[keyPath: value].value / 100 } }
+            func nutrient(_ value: Sourced<Double>?) -> Double? {
+                value.flatMap { value in mass.map { $0 * value.value / 100 } }
             }
             return EstimatedFood(
                 number: number, origin: .device, food: food?.id, name: food?.name ?? FoodList.unknownFoodName,
                 kind: VolumeFood(detected).kind, volume: result.chosen.flatMap { calibrated.volume(food: nil, number: number, method: $0) },
-                mass: mass, carbohydrate: nutrient(\.carbohydrate), protein: nutrient(\.protein), fat: nutrient(\.fat),
-                fibre: nutrient(\.fibre), energy: nutrient(\.energy), composition: food.map(Composition.init),
+                mass: mass, carbohydrate: nutrient(food?.carbohydrate), protein: nutrient(food?.protein), fat: nutrient(food?.fat),
+                fibre: nutrient(food?.fibre), energy: nutrient(food?.energy), composition: food.map(Composition.init),
                 note: result.foodNotes[number],
                 methods: result.methods.map { measured in
                     let factor = food?.kind == .solid ? food?.calibration[measured.method.rawValue] : nil

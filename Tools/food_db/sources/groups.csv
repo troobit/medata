@@ -1,0 +1,285 @@
+group,words,kind,like,density,grams,millilitres,dataset,record,note
+,weighed with;weighed whole;weighed as whole,left out,,,,,,,"weighed with bone, stones, shell, skin or core"
+AA,barley pearl boiled,solid,white_rice brown_rice,,,,,,
+AA,bran wheat,solid,,,58,236.6,usda_fdc,SR Legacy 20077,"Wheat bran, crude: 1 cup"
+AA,wheatgerm,solid,,,113,236.6,usda_fdc,SR Legacy 8084,"Cereals ready-to-eat, wheat germ, toasted, plain: 1 cup"
+AA,,left out,,,,,,,"flour, starch or uncooked grain"
+AB,,solid,burger,,,,,,
+AT,polenta,solid,,1.05,,,fao_infoods_density,"Porridge, maize, flour + water",
+A,raw;uncooked,left out,,,,,,,raw or uncooked
+AC,,solid,white_rice brown_rice,,,,,,
+AD,macaroni cheese,solid,,,198,236.6,usda_fdc,SR Legacy 22960,"Macaroni and cheese, dry mix, prepared with 2% milk and 80% stick margarine from dry mix: 1 cup"
+AD,canned,solid,,,238,236.6,usda_fdc,SR Legacy 22914,"Pasta with tomato sauce, no meat, canned: 1 cup"
+AD,noodles,solid,noodles,,,,,,
+AD,,solid,pasta,,,,,,
+AE,,solid,pizza,,,,,,
+AF,papadums,solid,crisps,,,,,,
+AF,naan;pitta;chapatis;paratha;puri;tortilla,solid,flatbread,,,,,,
+AF,,solid,white_bread wholemeal_bread flatbread,,,,,,
+AG,,solid,white_bread wholemeal_bread flatbread,,,,,,
+A,porridge oats unfortified cooked,solid,cereal,,,,,,
+A,porridge oats,solid,,,81,236.6,usda_fdc,SR Legacy 8120,"Cereals, oats, regular and quick, not fortified, dry: 1 cup"
+AI,made up;porridge,solid,cereal,,,,,,
+AI,puffed wheat unfortified,solid,,,12,236.6,usda_fdc,SR Legacy 8157,"Cereals ready-to-eat, wheat, puffed, fortified: 1 cup"
+AI,muesli;clusters,solid,,0.37,,,fao_infoods_density,"Breakfast cereal, muesli w/ fruits&nuts",
+AI,cornflakes;rice;ricicles;puffed wheat;hoops;chocolate flavoured,solid,,0.117,,,fao_infoods_density,"Breakfast cereal, cornflakes (dry cereal)",
+AI,,solid,,,49,236.6,usda_fdc,SR Legacy 8148,"Cereals ready-to-eat, POST, Shredded Wheat, original spoon-size: 1 cup"
+AK,,solid,biscuits crackers,,,,,,
+AM,breadsticks,solid,,,46,236.6,usda_fdc,SR Legacy 18080,"Bread, sticks, plain: 1 cup, small pieces"
+AM,crackers;crispbread;rusks;minibreads;cheese straws;ice cream wafers,solid,crackers,,,,,,
+AM,,solid,biscuits,,,,,,
+AN,cake fruit rich,solid,,,100,118.3,usda_fdc,SR Legacy 18082,"Bread, stuffing, dry mix, prepared: 0.5 cup; the nearest dense, moist food with a density"
+AN,brownies;shortcake,solid,cake biscuits,,,,,,
+AN,,solid,cake,,,,,,
+AO,shortcrust;wholemeal;cheese,solid,biscuits crackers,,,,,,
+AO,,solid,croissant,,,,,,
+AP,bagels;muffins english;crumpets;buns toasted,solid,white_bread wholemeal_bread flatbread,,,,,,
+AP,choux buns;eclairs;cream filled;danish,solid,croissant cake,,,,,,
+AP,gulab;jellabi;baklava;pinni,solid,biscuits,,,,,,
+AP,tart;tartlets;tarts;mince pies;pastries asian,solid,fruit_pie,,,,,,
+AP,scones potato,solid,flatbread,,,,,,
+AP,scotch pancakes;waffles,solid,pancakes,,,,,,
+AP,,solid,cake,,,,,,
+AS,bread pudding;bread and butter;christmas;suet;spotted dick,solid,,,100,118.3,usda_fdc,SR Legacy 18082,"Bread, stuffing, dry mix, prepared: 0.5 cup; the nearest dense, moist food with a density"
+AS,crumble;eve s pudding,solid,fruit_salad,,,,,,
+AS,gajjeralla;sevyian,solid,,,253,236.6,usda_fdc,SR Legacy 36404,"Restaurant, Latino, arroz con leche (rice pudding): 1 cup"
+AS,pancakes,solid,pancakes,,,,,,
+AS,pudding sponge;flan sponge;flan case sponge;queen of puddings,solid,cake,,,,,,
+AS,flan case,solid,biscuits crackers,,,,,,
+AS,,solid,fruit_pie,,,,,,
+AT,prawn crackers,solid,crisps,,,,,,
+AT,stuffing mix dried assorted,solid,,,100,118.3,usda_fdc,SR Legacy 18082,"Bread, stuffing, dry mix, prepared: 0.5 cup"
+AT,stuffing mix dried,left out,,,,,,,dry mix or powder
+AT,stuffing sage;dumplings,solid,,,100,118.3,usda_fdc,SR Legacy 18082,"Bread, stuffing, dry mix, prepared: 0.5 cup"
+AT,pancakes served with,solid,flatbread,,,,,,
+AT,pancakes,solid,pancakes,,,,,,
+AT,yorkshire pudding,solid,croissant cake,,,,,,
+AT,pakoras,solid,breaded_chicken,,,,,,
+AT,,solid,fruit_pie,,,,,,
+BAR,whitener;dried,left out,,,,,,,dry mix or powder
+BAR,condensed,liquid,,,306,236.6,usda_fdc,SR Legacy 1095,"Milk, canned, condensed, sweetened: 1 cup"
+BA,,liquid,milk,,,,,,
+BC,human,left out,,,,,,,human milk
+BC,,liquid,milk,,,,,,
+BH,made up;drink,liquid,milk,,,,,,
+BH,,left out,,,,,,,dry mix or powder
+BJ,spray,solid,,,60,236.6,usda_fdc,SR Legacy 1054,"Cream, whipped, cream topping, pressurized: 1 cup"
+BJ,,solid,,0.96,,,fao_infoods_density,"Cream, whipping (about 40% fat)",
+BL,spread;spreadable;mascarpone;quark;ricotta;cottage,solid,,,240,236.6,usda_fdc,SR Legacy 43276,"Cheese spread, cream cheese base: 1 cup"
+BL,,solid,cheese,,,,,,
+BN,lassi,liquid,milk,,,,,,
+BN,,solid,yoghurt,,,,,,
+BP,real fruit juice,solid,,,29.8,29.57,usda_fdc,SR Legacy 43346,"Frozen novelties, juice type, orange: 1 fl oz"
+BP,,solid,ice_cream,,,,,,
+BR,cheesecake;tiramisu;torte;trifle;banoffee;profiteroles,solid,ice_cream yoghurt,,,,,,
+BR,meringue with;pavlova,solid,croissant ice_cream,,,,,,
+BR,meringue homemade,solid,croissant,,,,,,
+BR,mousse,solid,ice_cream,,,,,,
+BR,tarts,solid,fruit_pie,,,,,,
+BR,pudding rice,solid,,,253,236.6,usda_fdc,SR Legacy 36404,"Restaurant, Latino, arroz con leche (rice pudding): 1 cup"
+BR,,solid,yoghurt,,,,,,
+BTM,,solid,,0.92,,,fao_infoods_density,"Oil, other than palmoil",
+BV,dry,left out,,,,,,,dry mix or powder
+BV,rarebit,solid,burger,,,,,,
+BV,raita,solid,yoghurt,,,,,,
+BV,pie,solid,mashed_potato lasagne,,,,,,
+BV,,solid,quiche,,,,,,
+C,raw,left out,,,,,,,raw or uncooked
+C,dried,left out,,,,,,,dry mix or powder
+CD,quiche,solid,quiche,,,,,,
+CD,souffle,solid,cake,,,,,,
+CD,macaroon,solid,biscuits,,,,,,
+C,,solid,egg,,,,,,
+DG,nori,solid,salad_leaves,,,,,,
+DG,agar,left out,,,,,,,used in cooking and not eaten as it is
+D,dried raw,left out,,,,,,,dried and uncooked
+DI,,left out,,,,,,,dried and uncooked
+DA,powder instant raw,left out,,,,,,,dry mix or powder
+DA,chips;wedges;shaped;croquettes,solid,chips,,,,,,
+DA,mashed;powder,solid,mashed_potato,,,,,,
+DA,,solid,boiled_potato,,,,,,
+DB,baked beans,solid,baked_beans,,,,,,
+DB,tofu;tempeh,solid,tofu,,,,,,
+DB,beansprouts;beans green;runner;balor;papri;cluster;sword,solid,green_beans,,,,,,
+DB,dahl;gram;lentils;re fried,solid,lentils,,,,,,
+DB,broad;edamame,solid,peas,,,,,,
+DB,,solid,chickpeas kidney_beans lentils,,,,,,
+DF,mange tout;sugar snap,solid,green_beans,,,,,,
+DF,mushy;split,solid,lentils,,,,,,
+DF,,solid,peas,,,,,,
+DG,carrot juice,liquid,fruit_juice,,,,,,
+DG,tomato puree;tomatoes canned,solid,,,250,236.6,usda_fdc,SR Legacy 11547,"Tomato products, canned, puree, without salt added: 1 cup"
+DG,tomatoes,solid,tomato,,,,,,
+D,onions fried,solid,,0.75,,,fao_infoods_density,"Onions, fried, cubed",
+DG,onions;shallots;garlic;leeks,solid,onion,,,,,,
+DG,alfalfa;amaranth leaves raw;chard swiss raw;kale raw;drumstick leaves raw;endive;fenugreek;cress;mustard leaves raw;patra;raddiccio;radish leaves;rape leaves;rocket;spinach baby raw;spinach mature raw;spring greens raw;taro leaves raw;watercress;chicory pale variety raw;chinese raw,solid,salad_leaves,,,,,,
+DG,cabbage average raw;cabbage green raw;cabbage red raw;cabbage white raw,solid,salad_leaves cabbage,,,,,,
+DG,amaranth leaves;cole leaves;drumstick leaves;mustard leaves;taro leaves;greens;kale;chard;cabbage;spinach;pak choi;turnip tops;seaweed;chicory,solid,spinach cabbage,,,,,,
+DG,cassava;yam;taro;tannia;plantain;matoki;breadfruit;arrowhead;artichoke jerusalem;lotus;sweet potato;parsnip;swede;turnip;celeriac;salsify;kohl rabi,solid,boiled_potato sweet_potato carrot,,,,,,
+DG,carrots;beetroot,solid,carrot beetroot,,,,,,
+DG,squash;pumpkin,solid,pumpkin,,,,,,
+DG,mushrooms,solid,mushrooms,,,,,,
+DG,aubergine,solid,aubergine,,,,,,
+DG,courgette;marrow;gourd;cho cho,solid,courgette,,,,,,
+DG,pepper;peppers;celery;radish;fennel;gherkins raw,solid,pepper cucumber,,,,,,
+DG,sweetcorn,solid,sweetcorn,,,,,,
+DG,asparagus,solid,asparagus,,,,,,
+DG,quorn,solid,tofu,,,,,,
+DG,,solid,broccoli cauliflower green_beans peas carrot courgette mixed_vegetables,,,,,,
+DR,salad green,solid,salad_leaves,,,,,,
+DR,pesto,solid,,,61,59.15,usda_fdc,SR Legacy 6627,"Sauce, pesto, ready-to-serve, shelf stable: 0.25 cup"
+DR,spread,solid,hummus,,,,,,
+DR,sauce curry;sauce tomato,solid,,,257,236.6,usda_fdc,SR Legacy 6976,"Sauce, pasta, spaghetti/marinara, ready-to-serve, low sodium: 1 cup"
+DR,salad;coleslaw,solid,,,191,236.6,usda_fdc,SR Legacy 21127,"Fast foods, coleslaw: 1 cup"
+DR,sushi,solid,sushi,,,,,,
+DR,pizza,solid,pizza,,,,,,
+DR,pancakes,solid,pancakes curry,,,,,,
+DR,flan,solid,quiche,,,,,,
+DR,shepherd s pie;fu fu;coo coo;duchesse;potato cakes,solid,mashed_potato,,,,,,
+DR,pie;pasty,solid,fruit_pie sausages,,,,,,
+DR,pakora;samosas;falafel;fritters,solid,breaded_chicken,,,,,,
+DR,beanburger;burger;burgers;vegeburger;rissoles;cutlets;croquettes;roast;loaf;sausages,solid,breaded_fish sausages,,,,,,
+DR,rice and;rice with;pilau;pilaf;khichadi;risotto,solid,white_rice brown_rice risotto,,,,,,
+DR,stuffed,solid,curry mixed_vegetables,,,,,,
+DR,lasagne;cannelloni;pastichio,solid,lasagne,,,,,,
+DR,moussaka,solid,,0.85,,,fao_infoods_density,Moussaka,
+DR,cheese sauce;white sauce;cauliflower cheese;casserole;bake;crumble;corn pudding;layer,solid,,0.95,,,fao_infoods_density,Broccoli casserole,
+DR,garlic mushrooms,solid,mushrooms,,,,,,
+DR,sauerkraut,solid,cabbage,,,,,,
+DR,tabouleh,solid,couscous,,,,,,
+DR,stir fry mix;stir fried,solid,mixed_vegetables,,,,,,
+DR,,solid,curry,,,,,,
+FC,,liquid,fruit_juice,,,,,,
+F,stewed,solid,,,250,236.6,usda_fdc,SR Legacy 9033,"Apricots, dried, sulfured, stewed, without added sugar: 1 cup, halves"
+F,canned in,solid,,,248,236.6,usda_fdc,SR Legacy 9238,"Peaches, canned, juice pack, solids and liquids: 1 cup, halves or slices"
+F,dried;raisins;sultanas;currants;dates;prunes;glace;peel mixed;tamarind,solid,dried_fruit,,,,,,
+F,blackberries;loganberries;mulberries;elderberries;gooseberries;blackcurrants;redcurrants;whitecurrants;cranberries,solid,strawberries blueberries raspberries,,,,,,
+F,grapes;cherries;lychees;kumquats;physalis;jambu;jujube;rambutan;longans,solid,grapes cherries,,,,,,
+F,citrus;grapefruit;limes;lemons;ortaniques;pomelo,solid,orange,,,,,,
+F,melon,solid,melon,,,,,,
+F,avocado,solid,avocado,,,,,,
+F,apples,solid,apple,,,,,,
+F,plums;damsons;greengages;apricots;nectarines;peaches,solid,peach plum,,,,,,
+F,,solid,pear kiwi melon mango pineapple peach plum,,,,,,
+GA,quinoa raw,left out,,,,,,,"flour, starch or uncooked grain"
+GA,coconut milk,liquid,,,226,236.6,usda_fdc,SR Legacy 12118,"Nuts, coconut milk, canned (liquid expressed from grated meat and water): 1 cup"
+GA,peanut butter;tahini,solid,,,258,236.6,usda_fdc,SR Legacy 16098,"Peanut butter, smooth style, with salt: 1 cup"
+GA,marzipan,solid,,,227,236.6,usda_fdc,SR Legacy 12071,"Nuts, almond paste: 1 cup, firmly packed"
+G,,solid,nuts,,,,,,
+H,dried;ground;powder;saffron;garam,left out,,,,,,,dry mix or powder
+H,ginger,solid,onion,,,,,,
+H,pulp,solid,dried_fruit,,,,,,
+H,,solid,salad_leaves,,,,,,
+JK,grilled from raw,solid,prawns,,,,,,
+JM,oysters raw,solid,prawns,,,,,,
+JA,dried salted boiled,solid,white_fish,,,,,,
+J,raw,left out,,,,,,,raw or uncooked
+J,dried,left out,,,,,,,dried and uncooked
+JA,batter;breadcrumbs;crumbs;flour;goujons;fishcakes,solid,breaded_fish,,,,,,
+JA,,solid,white_fish,,,,,,
+JC,canned,solid,,,154,236.6,usda_fdc,SR Legacy 15121,"Fish, tuna, light, canned in water, drained solids: 1 cup, solid or chunks"
+JC,,solid,salmon,,,,,,
+JK,scampi,solid,breaded_chicken,,,,,,
+JM,calamari,solid,breaded_chicken,,,,,,
+JK,,solid,prawns,,,,,,
+JM,,solid,prawns,,,,,,
+J,curry;szechuan,solid,curry,,,,,,
+JR,scampi,solid,breaded_chicken,,,,,,
+JR,sushi,solid,sushi,,,,,,
+JR,kedgeree;pilau,solid,white_rice brown_rice risotto,,,,,,
+JR,pie,solid,mashed_potato lasagne,,,,,,
+JR,en croute,solid,fruit_pie sausages,,,,,,
+JR,paste;pate;taramasalata;caviare,solid,hummus,,,,,,
+JR,seafood,solid,prawns,,,,,,
+JR,,solid,breaded_fish,,,,,,
+J,cod,solid,breaded_fish,,,,,,
+J,,solid,salmon,,,,,,
+M,raw,left out,,,,,,,raw or uncooked
+MAA,rashers;fat only,solid,bacon,,,,,,
+MAA,,solid,ham,,,,,,
+MAC,mince stewed,left out,,,,,,,"the same name as 19-607, which is the dish as it is cooked"
+MAC,,solid,beef,,,,,,
+MAG,,solid,pork,,,,,,
+MA,,solid,beef pork,,,,,,
+MBG,burger beef,solid,beef sausages,,,,,,
+MBG,,solid,burger,,,,,,
+MCA,coated deep fried,solid,chicken,,,,,,
+MCA,coated;battered,solid,breaded_chicken,,,,,,
+MC,,solid,chicken,,,,,,
+ME,,solid,beef pork,,,,,,
+MG,,solid,beef pork,,,,,,
+MIG,,solid,curry,,,,,,
+MI,with bun,solid,burger,,,,,,
+MI,pate;liver sausage;spread,solid,hummus,,,,,,
+MI,samosas,solid,breaded_chicken,,,,,,
+MI,pie;pasties;roll;rolls;pudding homemade,solid,fruit_pie sausages,,,,,,
+MI,scotch eggs,solid,breaded_chicken egg,,,,,,
+MI,brawn;corned beef;luncheon;slices,solid,ham,,,,,,
+MI,,solid,sausages,,,,,,
+MR,with bun;kebab in pitta,solid,burger,,,,,,
+MR,burger;kebab;kebabs;kofta;satay;wings;ribs;loaf;fajita,solid,chicken beef pork,,,,,,
+MR,samosas;spring rolls,solid,breaded_chicken,,,,,,
+MR,wiener schnitzel,solid,cordon_bleu,,,,,,
+MR,pie cottage;shepherd s pie;hotpot;hot pot,solid,mashed_potato lasagne,,,,,,
+MR,pie;pasty;wellington;steak pudding,solid,fruit_pie sausages,,,,,,
+MR,toad in the hole,solid,croissant sausages,,,,,,
+MR,lasagne;enchiladas;pasta bake,solid,lasagne,,,,,,
+MR,moussaka,solid,,0.85,,,fao_infoods_density,Moussaka,
+MR,biryani;risotto;with rice,solid,white_rice brown_rice risotto,,,,,,
+MR,chow mein,solid,noodles,,,,,,
+MR,sauce duck,solid,,,233,236.6,usda_fdc,SR Legacy 6116,"Gravy, beef, canned, ready-to-serve: 1 cup"
+MR,meat and sauce only,solid,curry,,,,,,
+MR,spaghetti;pasta with,solid,pasta lasagne,,,,,,
+MR,,solid,curry,,,,,,
+OA,,solid,,0.96,,,fao_infoods_density,"Butter, margarine",
+O,,solid,,0.92,,,fao_infoods_density,"Oil, other than palmoil",
+PAC,,liquid,coffee,,,,,,
+P,made up,liquid,milk,,,,,,
+P,powder;drinking chocolate,left out,,,,,,,dry mix or powder
+P,undiluted;concentrate,left out,,,,,,,concentrate
+PA,,liquid,coffee,,,,,,
+P,cappuccino,liquid,coffee milk,,,,,,
+P,,liquid,fruit_juice,,,,,,
+QE,,liquid,wine,,,,,,
+QF,,liquid,wine,,,,,,
+QG,,liquid,wine,,,,,,
+QI,egg nog,liquid,milk,,,,,,
+QI,,liquid,,1.093,,,fao_infoods_density,"Liqueur, type cherry brandy",
+QK,,liquid,,0.95,,,fao_infoods_density,"Spirits, 40% alcohol",
+Q,,liquid,beer,,,,,,
+S,sugar icing,solid,,,120,236.6,usda_fdc,SR Legacy 19336,"Sugars, powdered: 1 cup unsifted"
+S,sugar demerara;sugar brown;sugar white,solid,,,200,236.6,usda_fdc,SR Legacy 19335,"Sugars, granulated: 1 cup"
+S,icing,solid,,,33,29.58,usda_fdc,SR Legacy 19230,"Frostings, vanilla, creamy, ready-to-eat: 2 tbsp"
+SC,chocolate nut spread;chocolate spread,solid,,1.26,,,fao_infoods_density,Nutella,
+SC,honey;syrup;molasses;treacle;glucose,solid,,,339,236.6,usda_fdc,SR Legacy 19296,"Honey: 1 cup"
+SEA,,solid,chocolate,,,,,,
+SEC,marshmallows,solid,,,50,236.6,usda_fdc,SR Legacy 19116,"Candies, marshmallows: 1 cup of miniature"
+SEC,,solid,,,182,236.6,usda_fdc,SR Legacy 19106,"Candies, gumdrops, starch jelly pieces: 1 cup gumdrops"
+SN,popcorn,solid,,,11,236.6,usda_fdc,SR Legacy 19035,"Snacks, popcorn, oil-popped, microwave, regular flavor, no trans fat: 1 cup"
+SN,bombay;chevda;sev,solid,nuts crisps,,,,,,
+SN,made up,solid,noodles soup,,,,,,
+SN,pot savouries,left out,,,,,,,dry mix or powder
+SN,,solid,crisps,,,,,,
+S,,solid,,1.333,,,fao_infoods_density,Jam,
+WA,as served,liquid,soup,,,,,,
+WA,dried,left out,,,,,,,dry mix or powder
+WA,condensed,left out,,,,,,,concentrate
+WA,,liquid,soup,,,,,,
+WC,casserole mix made up,solid,,,250,236.6,usda_fdc,SR Legacy 6166,"Sauce, homemade, white, medium: 1 cup"
+WC,sauce dry,left out,,,,,,,dry mix or powder
+WCD,,solid,,,250,236.6,usda_fdc,SR Legacy 6166,"Sauce, homemade, white, medium: 1 cup"
+WC,mayonnaise;salad cream;hollandaise,solid,,0.91,,,fao_infoods_density,"Mayonnaise, traditional",
+WC,dressing;tartare,solid,,1.1,,,fao_infoods_density,Salad dressing,
+WC,dips;raita,solid,yoghurt,,,,,,
+WC,guacamole,solid,hummus,,,,,,
+W,apple sauce;chutney;pickle;piccalilli;relish,solid,,,282,236.6,usda_fdc,SR Legacy 19294,"Fruit butters, apple: 1 cup"
+WCN,tomato sauce,solid,,,257,236.6,usda_fdc,SR Legacy 6976,"Sauce, pasta, spaghetti/marinara, ready-to-serve, low sodium: 1 cup"
+WCN,,solid,,,279,236.6,usda_fdc,SR Legacy 6150,"Sauce, barbecue: 1 cup"
+WC,barbecue;chilli sauce;mint sauce,solid,,,279,236.6,usda_fdc,SR Legacy 6150,"Sauce, barbecue: 1 cup"
+WC,,solid,,,257,236.6,usda_fdc,SR Legacy 6976,"Sauce, pasta, spaghetti/marinara, ready-to-serve, low sodium: 1 cup"
+WY,made up with water,solid,,,233,236.6,usda_fdc,SR Legacy 6116,"Gravy, beef, canned, ready-to-serve: 1 cup"
+WY,stock chicken,liquid,soup,,,,,,
+WY,vinegar,solid,,,238,236.6,usda_fdc,SR Legacy 2053,"Vinegar, distilled: 1 cup"
+WY,mustard smooth;mustard wholegrain;mustard powder made up,solid,,,249,236.6,usda_fdc,SR Legacy 2046,"Mustard, prepared, yellow: 1 cup"
+WY,beef extract;yeast extract,solid,,,6,4.93,usda_fdc,SR Legacy 43406,"Yeast extract spread: 1 tsp"
+WY,,left out,,,,,,,used in cooking and not eaten as it is

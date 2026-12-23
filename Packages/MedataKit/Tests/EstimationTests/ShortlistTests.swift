@@ -57,8 +57,8 @@ struct ShortlistTests {
     @Test func anUnknownFoodRowListsBothKinds() {
         let row = row(nil)
         #expect(keys(Shortlist.make(for: row, recent: ["milk", "pasta"], others: [], db: foods)) == ["milk", "pasta"])
-        #expect(Shortlist.allFoods(for: row, db: foods).count == FoodList.foods.count)
-        #expect(Shortlist.allFoods(for: self.row("milk"), db: foods).allSatisfy { $0.kind == .liquid })
+        #expect(row.foodKind == nil)
+        #expect(self.row("milk").foodKind == .liquid && self.row("white_rice").foodKind == .solid)
     }
 
     @Test func recentChoicesAreReadFromRecordedMealsMostRecentFirst() throws {
@@ -74,19 +74,19 @@ struct ShortlistTests {
             try database.record(draft)
         }
         try record([("pasta", 10), ("chips", 30)])
-        try record([("cereal", 20)])
+        try record([("cofid_11_973", 20)])
         // Not the user's, and not for rice: neither is a recent choice for a rice row.
         try record([("egg", 40)], author: .model(identifier: "m"))
         try record([("peas", 50)], estimated: TestMeal.food(1, "chicken", volume: 100, in: foods))
         try record([("milk", 60)], estimated: TestMeal.food(1, nil, volume: 100, in: foods))
 
-        #expect(try database.store.recentChoices(forEstimated: "white_rice") == ["chips", "cereal", "pasta"])
+        #expect(try database.store.recentChoices(forEstimated: "white_rice") == ["chips", "cofid_11_973", "pasta"])
         #expect(try database.store.recentChoices(forEstimated: nil) == ["milk"])
 
         let estimate = TestMeal.estimate([rice], in: foods)
         let state = MealState(estimate: estimate, database: foods)
         let shortlist = Shortlist.make(for: state.rows[0], in: estimate, store: database.store, db: foods)
-        #expect(keys(shortlist) == ["chips", "cereal", "pasta"])
+        #expect(keys(shortlist) == ["chips", "cofid_11_973", "pasta"])
         #expect(shortlist.heading == .recent)
 
         // An added row was not estimated: the choices made for `Unknown food` are not its own.

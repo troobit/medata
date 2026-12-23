@@ -77,7 +77,10 @@ struct RemoteAnswerTests {
         #expect(request.path == .oneView)
         #expect(request.scaleAtSurface == 0.7312)
         #expect(request.wordingVersion == RemoteRequest.wording)
-        for food in FoodList.foods { #expect(request.instructions.contains(food.key)) }
+        // The food list ends the instructions, and no further food is in it.
+        let lines = request.instructions.split(separator: "\n").suffix(FoodList.foods.count + 1)
+        #expect(lines.first?.hasSuffix("Food list, as key: name:") == true)
+        #expect(lines.dropFirst().map { $0.prefix { $0 != ":" } } == FoodList.foods.map { $0.key[...] })
 
         let encoded = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any])
         #expect(Set(encoded.keys) == ["wordingVersion", "instructions", "image", "path", "foods", "scaleAtSurface"])
@@ -175,6 +178,7 @@ struct RemoteAnswerTests {
         (#"{"foods":[{"number":1,"name":"Rice","closest":null,"grams":1,"carbohydrate":0},{"number":1,"name":"Rice","closest":null,"grams":1,"carbohydrate":0}]}"#, .number),
         (#"{"foods":[{"number":1,"name":" ","closest":null,"grams":1,"carbohydrate":0}]}"#, .name),
         (#"{"foods":[{"number":1,"name":"Rice","closest":"paella","grams":1,"carbohydrate":0}]}"#, .closest),
+        (#"{"foods":[{"number":1,"name":"Naan","closest":"cofid_11_973","grams":1,"carbohydrate":0}]}"#, .closest),
         (#"{"foods":[{"number":1,"name":"Rice","closest":null,"grams":-1,"carbohydrate":0}]}"#, .amount),
         (#"{"foods":[{"number":1,"name":"Rice","closest":null,"grams":1,"carbohydrate":-1}]}"#, .amount),
         (#"{"foods":[{"number":1,"name":"Rice","closest":null,"grams":10000,"carbohydrate":0}]}"#, .amount),

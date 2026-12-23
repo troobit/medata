@@ -278,12 +278,138 @@ struct FoodDatabaseBuildTests {
         #expect(fixture.found("datasets whose records were not looked up", by: try fixture.build()) == "tables")
     }
 
+    // MARK: Further foods (estimation 5.3, 5.5)
+
+    /// CoFID's rows as the sheet holds them: a number, or text after an apostrophe.
+    private static let rows = [
+        ["A": "'Food Code", "B": "'Food Name", "D": "'Group"],
+        cofid("15-1", "Bread,  naan", "AF", carbohydrate: "50.199999999999996"),
+        cofid("15-2", "Bread, rye", "AF", fat: "'Tr", fibre: nil),
+        cofid("15-3", "Bread mix", "AF"), cofid("15-4", "Flour, bread", "AA"), cofid("15-5", "Porridge", "A", fibre: "'N"),
+        cofid("17-1", "apple juice", "PE"), cofid("17-2", "Apple juice, mystery", "PE", carbohydrate: "'N"),
+    ]
+
+    private static func cofid(
+        _ code: String, _ name: String, _ group: String, carbohydrate: String = "10", fat: String = "1.5", fibre: String? = "'2.5"
+    ) -> [String: String] {
+        var cells = ["A": "'" + code, "B": "'" + name, "C": "'as sold", "D": "'" + group, "J": "'7.8", "K": fat, "L": carbohydrate, "M": "9", "N": "1206"]
+        cells["Z"] = fibre
+        return cells
+    }
+
+    /// Breads take the middle of three densities, juice a density of its own, and mixes and flours are left out.
+    private func furtherBuild(_ rows: [[String: String]] = rows, groups: [String]? = nil) throws -> FoodDatabaseBuild {
+        fixture.setDensity("white_bread", "0.4,,,tables,a cup")
+        fixture.setDensity("wholemeal_bread", "0.38,,,tables,a cup")
+        fixture.setDensity("flatbread", "0.6,,,tables,a cup")
+        fixture.groups = groups ?? [
+            ",mix;flour,left out,,,,,,,not eaten as it is", "PE,,liquid,,,104,100,tables,juice,", "AF,,solid,flatbread white_bread wholemeal_bread",
+            "A,porridge,solid,white_bread wholemeal_bread", "A,,solid,pasta",
+        ]
+        try fixture.addWorkbook(rows)
+        return try fixture.build()
+    }
+
+    private func further(_ build: FoodDatabaseBuild) -> [Food] {
+        Array(build.database.foods.dropFirst(FoodList.foods.count))
+    }
+
+    @Test func furtherFoodsFollowTheListsByNameWithTheirRecordsOwnValues() throws {
+        let build = try furtherBuild()
+        #expect(try FoodDatabase.load(build.file) == build.database)
+        #expect(build.database.foods.prefix(FoodList.foods.count).map(\.id) == FoodList.foods.map(\.key))
+        #expect(further(build).map(\.name) == ["apple juice", "Bread, naan", "Bread, rye", "Porridge"])
+        #expect(further(build).map(\.id) == ["cofid_17_1", "cofid_15_1", "cofid_15_2", "cofid_15_5"])
+        func value(_ value: Double) -> Sourced<Double> { Sourced(value: value, source: "CoFID 2021, 15-1") }
+        #expect(further(build)[1] == Food(
+            id: "cofid_15_1", name: "Bread, naan", kind: .solid,
+            density: Sourced(value: 0.4, source: "middle density of White bread, Wholemeal bread, Flatbread"),
+            energy: value(1206), carbohydrate: value(50.2), protein: value(7.8), fat: value(1.5), fibre: value(2.5), serving: nil, calibration: [:]
+        ))
+        // `Tr` is 0. A cell that is empty or holds `N` is no value.
+        #expect(further(build)[2].fat.value == 0 && further(build)[2].fibre == nil && further(build)[3].fibre == nil)
+        #expect(try furtherBuild().file == build.file)
+    }
+
+    @Test func theFirstRowThatFitsGivesTheKindAndTheDensity() throws {
+        let foods = try furtherBuild()
+        #expect(foods.database.food("cofid_17_1")?.kind == .liquid)
+        #expect(foods.database.food("cofid_17_1")?.density == Sourced(value: 1.04, source: "Tables 1, juice"))
+        // An even number of foods gives the mean of the two in the middle.
+        #expect(foods.database.food("cofid_15_5")?.density == Sourced(value: 0.39, source: "middle density of White bread, Wholemeal bread"))
+        // A phrase is whole words side by side, in a row's group and those beneath it.
+        let others = try furtherBuild(groups: ["PE,,left out", "A,rea;naan rye;bread rye,solid,pasta", "A,,left out"])
+        #expect(further(others).map(\.name) == ["Bread, rye"])
+        #expect(further(others)[0].density.source == "density of Pasta")
+    }
+
+    @Test func whatEachGroupGaveAndLeftOutIsPrinted() throws {
+        let table = try #require(try furtherBuild().report.tables.first { $0.title == "further foods" })
+        #expect(table.rows.map { $0.map(\.text) } == [["A", "1", "0"], ["AA", "0", "1"], ["AF", "2", "1"], ["PE", "1", "1"], ["all", "4", "3"]])
+    }
+
+    @Test func aRecordThatIsAFoodOfTheListIsLeftOutAndOneMixedIntoAFoodIsNot() throws {
+        fixture.setComposition("flatbread", ["cofid,15-1,as sold,monosaccharide,1,1,1,1,1"])
+        fixture.setComposition("cereal", ["cofid,15-5,as sold,monosaccharide,1,1,1,1,1", "cofid,90-1,as sold,monosaccharide,1,1,1,1,1"], grams: ["50", "50"])
+        // CoFID gives one code to two foods, and the list's is the first.
+        let build = try furtherBuild(Self.rows + [Self.cofid("15-1", "Watercress", "A")])
+        #expect(further(build).map(\.name) == ["apple juice", "Bread, rye", "Porridge", "Watercress"])
+        #expect(build.database.food("cofid_15_1")?.name == "Watercress")
+    }
+
+    @Test func groupsThatCannotBeBuiltFail() throws {
+        #expect(throws: Refusal("groups.csv: no row for PE, apple juice")) { try furtherBuild(groups: ["A,,left out"]) }
+        #expect(throws: Refusal("groups.csv: more than one food is bread, rye")) {
+            try furtherBuild(Self.rows + [Self.cofid("15-9", "Bread, Rye", "AF")])
+        }
+        #expect(throws: Refusal("groups.csv: more than one food is cofid_15_2")) {
+            try furtherBuild(Self.rows + [Self.cofid("15-2", "Bread, oat", "AF")])
+        }
+        #expect(throws: Refusal("groups.csv: its foods are not the food list's: not in the list: naan")) { try furtherBuild(groups: [",,solid,pasta naan"]) }
+        for row in ["A,,solid", "A,,liqid,water", "A,,solid,pasta,0.5,,,tables,a cup", "A,,solid,,0.5"] {
+            #expect(throws: Refusal("groups.csv: A : neither left out nor a kind with one density")) { try furtherBuild(groups: [row]) }
+        }
+    }
+
+    @Test func groupsWithNoWorkbookToReadFail() throws {
+        fixture.groups = [",,solid,pasta"]
+        #expect(throws: Refusal("cofid: groups.csv needs its workbook, ")) { try fixture.build() }
+    }
+
     // MARK: The committed tables
 
-    /// The build of `Tools/food_db/sources`, with no dataset on hand, which changes no value.
+    /// The food list's foods from `Tools/food_db/sources`. The further foods need CoFID's workbook, and the rest no dataset.
     private func committed() throws -> FoodDatabaseBuild {
-        let datasets = Datasets(data: fixture.data.appending(path: "none"))
-        return try FoodDatabaseBuild(sources: Datasets.tools.appending(path: "food_db/sources"), calibration: nil, datasets: datasets)
+        let sources = fixture.data.appending(path: "sources")
+        try FileManager.default.copyItem(at: Datasets.tools.appending(path: "food_db/sources"), to: sources)
+        let groups = sources.appending(path: "groups.csv")
+        try Data(String(contentsOf: groups, encoding: .utf8).prefix { $0 != "\n" }.utf8).write(to: groups)
+        return try FoodDatabaseBuild(sources: sources, calibration: nil, datasets: Datasets(data: fixture.data.appending(path: "none")))
+    }
+
+    private static let cofidIsHere = FileManager.default.fileExists(atPath: Datasets().data.appending(path: "cofid/cofid2021.xlsx").path())
+
+    @Test(.enabled(if: cofidIsHere, "CoFID's workbook is not on this Mac"))
+    func theCommittedGroupsLeaveOutWhatIsNotEatenAsItsRecordDescribesIt() throws {
+        let build = try FoodDatabaseBuild(sources: Datasets.tools.appending(path: "food_db/sources"), calibration: nil, datasets: Datasets())
+        let database = try FoodDatabase.load(build.file)
+        #expect((1900...2300).contains(further(build).count))
+        for kept in [
+            "Apricots, dried", "Oysters, raw", "Butter, salted", "Jam, stone fruit", "Bread, naan, retail", "Watercress, raw", "Tomato ketchup",
+            "Fruit gums/jellies", "Almonds, toasted", "Porridge, made with water",
+        ] { #expect(database.foods.contains { $0.name == kept }, "\(kept)") }
+        for leftOut in [
+            "Beef, mince, raw", "Cod, flesh only, raw", "Eggs, chicken, whole, raw", "Flour, rye", "Pasta, white, dried, raw", "Salt",
+            "Lentils, red, split, dried, raw", "Cocoa powder", "Milk, human, mature", "Stock cubes, beef", "Aubergine, flesh and skin, roasted in rapeseed oil",
+        ] { #expect(!database.foods.contains { $0.name == leftOut }, "\(leftOut)") }
+        #expect(!further(build).contains { $0.name.contains("weighed with") })
+        // A dry cereal is not measured with the milk of the list's cereal.
+        let cornflakes = try #require(database.foods.first { $0.name == "Breakfast cereal, cornflakes, fortified" })
+        #expect(cornflakes.density == Sourced(
+            value: 0.117, source: "FAO/INFOODS Density Database v2.0 (2012), Breakfast cereal, cornflakes (dry cereal)"
+        ))
+        #expect(database.foods.first { $0.name == "Soup, minestrone, homemade" }?.kind == .liquid)
+        #expect(fixture.found("records the dataset does not hold", by: build) == "")
     }
 
     @Test func theCommittedTablesGiveAFoodDatabaseThatLoads() throws {
@@ -291,7 +417,7 @@ struct FoodDatabaseBuildTests {
         #expect(database.foods.map(\.id) == FoodList.foods.map(\.key))
         for food in database.foods {
             #expect(food.density.value > 0)
-            for value in [food.energy, food.carbohydrate, food.protein, food.fat, food.fibre] {
+            for value in try [food.energy, food.carbohydrate, food.protein, food.fat, #require(food.fibre)] {
                 #expect(value.source.wholeMatch(of: /(CoFID 2021|Australian Food Composition Database Release 3|USDA SR Legacy), .+/) != nil, "\(food.id): \(value.source)")
             }
             #expect(food.serving == nil || food.kind == .solid, "\(food.id)")
@@ -324,6 +450,7 @@ private final class SourceFixture {
     private let folder: TemporaryFolder
     var composition: [String]
     var densities: [String]
+    var groups: [String] = []
     var servings = ["white_bread,slice,slices,36,0.5,tables,Bread", "white_rice,spoon,spoons,50,1,tables,Rice"]
     /// The calibration file's content, or no calibration.
     var calibration: [String: Any]?
@@ -369,6 +496,13 @@ private final class SourceFixture {
 
     /// A workbook, CoFID's unless named, with `codes` in the first column of the sheet its records are in and `others` in the second.
     func addWorkbook(codes: [String], others: [String], as id: String = "cofid", sheet: String = "1.3 Proximates") throws {
+        try addWorkbook(codes.enumerated().map { row, code in
+            row < others.count ? ["A": "'" + code, "B": "'" + others[row]] : ["A": "'" + code]
+        }, as: id, sheet: sheet)
+    }
+
+    /// A workbook of rows of cells by their columns' letters: a number, or text after an apostrophe, which the file shares.
+    func addWorkbook(_ rows: [[String: String]], as id: String = "cofid", sheet: String = "1.3 Proximates") throws {
         let parts = folder.url.appending(path: "workbook")
         func write(_ xml: String, _ path: String) throws {
             let file = parts.appending(path: path)
@@ -386,13 +520,16 @@ private final class SourceFixture {
             <Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId7" Target="worksheets/sheet2.xml"/></Relationships>
             """, "xl/_rels/workbook.xml.rels")
         try write("<worksheet xmlns=\"\(main)\"/>", "xl/worksheets/sheet1.xml")
-        let strings = codes + others
-        try write("<sst xmlns=\"\(main)\">" + strings.map { "<si><t>\($0)</t></si>" }.joined() + "</sst>", "xl/sharedStrings.xml")
-        let rows = codes.indices.map { row in
-            let other = row < others.count ? "<c r=\"B\(row + 1)\" t=\"s\"><v>\(codes.count + row)</v></c>" : ""
-            return "<row r=\"\(row + 1)\"><c r=\"A\(row + 1)\" t=\"s\"><v>\(row)</v></c>\(other)</row>"
+        var strings: [String] = []
+        let written = rows.enumerated().map { row, cells in
+            "<row r=\"\(row + 1)\">" + cells.sorted { $0.key < $1.key }.map { column, value in
+                guard value.hasPrefix("'") else { return "<c r=\"\(column)\(row + 1)\"><v>\(value)</v></c>" }
+                strings.append(String(value.dropFirst()))
+                return "<c r=\"\(column)\(row + 1)\" t=\"s\"><v>\(strings.count - 1)</v></c>"
+            }.joined() + "</row>"
         }
-        try write("<worksheet xmlns=\"\(main)\"><sheetData>\(rows.joined())</sheetData></worksheet>", "xl/worksheets/sheet2.xml")
+        try write("<sst xmlns=\"\(main)\">" + strings.map { "<si><t>\($0)</t></si>" }.joined() + "</sst>", "xl/sharedStrings.xml")
+        try write("<worksheet xmlns=\"\(main)\"><sheetData>\(written.joined())</sheetData></worksheet>", "xl/worksheets/sheet2.xml")
         let zip = Process()
         zip.executableURL = URL(filePath: "/usr/bin/zip")
         zip.arguments = ["-q", "-r", "../\(id).xlsx", "."]
@@ -424,8 +561,9 @@ private final class SourceFixture {
         let headers = [
             "composition": "food,grams,dataset,record,form,convention,energy_kj,carbohydrate_g,protein_g,fat_g,fibre_g,starch_g,disaccharides_g,monosaccharides_g",
             "densities": "food,density,grams,millilitres,dataset,record", "servings": "food,unit,plural,grams_per_unit,step,dataset,record",
+            "groups": "group,words,kind,like,density,grams,millilitres,dataset,record,note",
         ]
-        for (name, rows) in ["composition": composition, "densities": densities, "servings": servings] {
+        for (name, rows) in ["composition": composition, "densities": densities, "servings": servings, "groups": groups] {
             let columns = headers[name, default: ""].count { $0 == "," }
             let lines = rows.map { $0 + String(repeating: ",", count: columns - $0.count { $0 == "," }) }
             try Data(([headers[name, default: ""]] + lines).joined(separator: "\n").appending("\n").utf8)

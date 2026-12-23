@@ -91,6 +91,21 @@ struct MealStateTests {
         #expect(near(state.totals.carbohydrate, 22.703 + 90 * 0.59 * 0.175))
     }
 
+    /// 10.5: any food in the database can be chosen, not the food list's alone.
+    @Test func aFurtherFoodGivesItsNameDensityAndCompositionLikeAnyOther() throws {
+        let naan = try #require(database.food("cofid_11_973"))
+        let state = state(.food(row: 1, to: .listed(naan.id), from: .allFoods), .food(row: 3, to: .listed(naan.id), from: .allFoods))
+        for (row, volume) in [(state.rows[0], 100.0), (state.rows[2], 90)] {
+            #expect(row.name == "Bread, naan, retail")
+            #expect(row.food == "cofid_11_973")
+            #expect(near(state.amount(of: row), volume * 0.574))
+            #expect(near(state.carbohydrate(of: row), volume * 0.574 * 0.502))
+            #expect(near(state.fat(of: row), volume * 0.574 * 0.073))
+            #expect(row.step(in: database) == 10)
+        }
+        #expect(MealState.startingGrams(of: naan) == 100)
+    }
+
     @Test func aNamedFoodChangesTheNameAndLeavesTheRestAsItWas() {
         let state = state(.food(row: 1, to: .named("Risotto"), from: .allFoods), .food(row: 3, to: .named("Dal"), from: .allFoods))
         #expect(state.rows[0].name == "Risotto")

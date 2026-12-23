@@ -957,35 +957,37 @@ references:
 
 ## Foods the user can choose
 
-- [ ] 41. Any food in the database can be chosen <!-- id:b4jmfij -->
+- [x] 41. Any food in the database can be chosen <!-- id:b4jmfij -->
   - Sources: Q61; Runtime form and Further foods under the design's food database, and the `FoodDatabase` row of its Testing Strategy.
   - Stream: 1
   - Requirements: [5.3](requirements.md#5.3), [5.5](requirements.md#5.5), [10.5](requirements.md#10.5)
-  - [ ] 41.1. Write tests for the further foods of the file, a class number past the food list, and a changed row that takes one <!-- id:b4jmfif -->
+  - [x] 41.1. Write tests for the further foods of the file, a class number past the food list, and a changed row that takes one <!-- id:b4jmfif -->
     - The file holds the food list's foods first, key for key, then the further foods by name; no id twice; each further food has a density with a source, and its record's own values.
     - `food(at:)` gives nothing for `FoodList.background`, `unknownFood` and `unsupportedLiquid`.
     - A row changed to a further food takes its name, density and composition by 10.5, records its id, and is offered under `Recent` the next time; an `Unknown food` row changed to one has an amount. A food without fibre leaves the row's fibre absent.
     - Stream: 1
     - Requirements: [5.3](requirements.md#5.3), [5.5](requirements.md#5.5), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5)
-  - [ ] 41.2. Build the further foods from CoFID's groups and load them after the food list's <!-- id:b4jmfig -->
-    - `Tools/food_db/sources/groups.csv` has one row for each CoFID group: kind, included or not, the words that leave a record out, and the density or the foods it is the middle of. `medata food-db build` reads it and prints how many records each group gave and left out.
+  - [x] 41.2. Build the further foods from CoFID's groups and load them after the food list's <!-- id:b4jmfig -->
+    - `Tools/food_db/sources/groups.csv` has rows for each CoFID group: the words that pick its records, their kind or that they are left out, and their density or the foods it is the middle of. `medata food-db build` reads it and prints how many records each group gave and left out.
     - `Food.fibre` is optional. The load check compares the file's first foods with `FoodList`.
     - Measure the file's size and its decoding at launch, on this Mac in a release build, and write both in the notes.
     - Stream: 1
     - Requirements: [5.3](requirements.md#5.3), [5.5](requirements.md#5.5)
 
-- [ ] 42. The change-food sheet: actions above the foods, sorted by name, searched by word <!-- id:b4jmfik -->
+- [x] 42. The change-food sheet: actions above the foods, sorted by name, searched by word <!-- id:b4jmfik -->
   - Sources: Q62; the design's Shortlist; `specs/platform/visual/pages/meal-review.md`.
   - Blocked-by: b4jmfij (Any food in the database can be chosen)
   - Stream: 1
   - Requirements: [10.3](requirements.md#10.3), [10.7](requirements.md#10.7), [10.12](requirements.md#10.12)
-  - [ ] 42.1. Write tests for the order of the sheet, the sort and the word search <!-- id:b4jmfih -->
+  - [x] 42.1. Write tests for the order of the sheet, the sort and the word search <!-- id:b4jmfih -->
     - `naan bread` finds `Bread, naan, retail`; `chick` puts `Chicken` before `Beans, chick peas`; an empty search gives every food of the kind by name.
     - UI test: `NotInDatabase`, `KeepEstimate` and `RemoveFood` are above the first food of `All foods`, below the shortlist.
+    - UI test: with a word typed, the first food found is above the keyboard and can be tapped there, and the shortlist, `KeepEstimate` and `RemoveFood` are gone; clearing the search brings them back.
     - Stream: 1
     - Requirements: [10.3](requirements.md#10.3), [10.12](requirements.md#10.12)
-  - [ ] 42.2. Rearrange the sheet and sort and search the foods <!-- id:b4jmfii -->
+  - [x] 42.2. Rearrange the sheet and sort and search the foods <!-- id:b4jmfii -->
     - The search is a function of the package, used by both sheets of `Medata/Pages/ChangeFood/ChangeFoodSheet.swift`; the names are sorted once, not at each letter typed.
+    - While the search field holds a word, the sheet shows `Not in the database` and the foods found, and nothing else.
     - Stream: 1
     - Requirements: [10.3](requirements.md#10.3), [10.7](requirements.md#10.7), [10.12](requirements.md#10.12)
 

@@ -16,6 +16,8 @@ import Training
     let recorder: MealRecorder
     let artefacts: ArtefactStore
     let foods: FoodDatabase
+    /// The same foods by name, as the sheets list them.
+    let foodIndex: FoodIndex
     let deletion: RecordDeletion
     let presets: Presets
     /// What training adds to the write behind `Record` (training design, Recording a meal).
@@ -31,6 +33,7 @@ import Training
         self.log = log
         self.artefacts = artefacts
         self.foods = foods
+        foodIndex = FoodIndex(foods.foods)
         self.deletion = deletion
         self.presets = presets
         self.dose = dose

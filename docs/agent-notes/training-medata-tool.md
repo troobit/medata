@@ -24,10 +24,15 @@ How `Tools/medata` (`specs/training/tasks.md` task 2) is built, and what is not 
 
 ## `food-db build`
 
-- `swift run --package-path Tools/medata medata food-db build --sources Tools/food_db/sources --out <file>`, with `MEDATA_DATA` set in a worktree. The datasets are read only to look the cited records up: the file is the same with none of them on the Mac. With them a build takes about 5 seconds, most of it CoFID's workbook and the 210 MB SR Legacy file.
+- `swift run --package-path Tools/medata medata food-db build --sources Tools/food_db/sources --out <file>`, with `MEDATA_DATA` set in a worktree. It needs CoFID's workbook, which the further foods are read from. The other datasets are read only to look the cited records up. A build takes about 7 seconds, most of it CoFID's workbook and the 210 MB SR Legacy file.
+- `groups.csv` decides what becomes of each CoFID record: rows are read in order and the first that fits wins, so a row with `words` stands above the row of the rest of its group. A phrase is compared as whole words with punctuation as spaces (`eve s pudding`). A record's group may be one letter (`J`, `A`), which a row for `JA` does not match, so each letter has a last row of its own. After a change, read the names it keeps and leaves out: `Bacon loin steaks` are ham and not rashers, and `Mango, unripe` is in the vegetables.
+- A density in `groups.csv` is multiplied by the volume from above, like the others: a `cup` of the food is right and a `cubic inch` or a piece's own weight ÷ volume is too high.
+- CoFID's sheet `1.3 Proximates` has 2,887 records: 32 with `N` for carbohydrate and 2 with nothing. The code `13-669` and the names `Beef, mince, stewed` and `Red snapper, flesh only, fried in blended oil, weighed with bones and skin` are there twice.
+- CoFID's energy does not follow from protein, fat and carbohydrate for 166 records outside the alcoholic drinks, so that check is made for the food list only.
 - `Datasets` reads the descriptions and `licence_order.json` as `datasets.py` does, but hashes the files it opens and does not read `verified.json`. A dataset whose `path` is a folder cannot be read this way, so MetaFood3D's workbook is described as `metafood3d_nutrition`, apart from its meshes.
 - `Datasets.look(up:in:)` has a case for each dataset it can read. A workbook is read by `unzip` and `XMLDocument`; a PDF holds a record when its text does. PDFKit prints a line of its own for the FAO file.
 - `TabularData` gives a column the type its values look like (`Int`, `Double`, `String`), which a new row can change, so every column is read as text and `Row.number` parses the numbers.
+- An empty cell can be missing from a sheet's XML, so `Workbook.rows` keys each cell by the letters of its `r`, not by its place in the row.
 - `Workbook` finds a sheet by name through an XPath string, in which an ampersand is written `&amp;` (AFCD's sheet has one).
 - FoodData Central is one dataset and two places in the source order, so its records are cited as `SR Legacy 11584` or `Foundation Foods <number>`.
 - A calibration's factors are found by food-list name (`white_rice`), and compared with the density as a number, with no tolerance.
@@ -35,7 +40,7 @@ How `Tools/medata` (`specs/training/tasks.md` task 2) is built, and what is not 
 - A density from MetaFood3D is the workbook's weight ÷ the volume `medata shape-volumes` gives for the object's target in the prepared shape set (`metafood3d_*.tensors`, given as both `--predictions` and `--targets`). The app multiplies its volume from above by the density, so the space under a piece has to be in it. By the scan's own volume pizza is 0.62 and by the volume from above 0.37; pie 0.81 and 0.47; sushi 0.88 and 0.63.
 - The scans of a food can hold its container: four of the five of fries are in a plate, packet or basket, so they say nothing of `chips`. Look at the renders before using a category.
 - One whole piece from above, against the table: apple 0.68 (0.55), banana in its skin 0.72 (0.87), kiwi 0.77 (0.76), strawberry 0.55 (0.61), sweet potato 0.72 (0.65), tomato 0.87 (0.65), boiled egg 0.79 (1.03).
-- CoFID's code `13-669` is both cooked aubergine and raw watercress; `aubergine` takes the first.
+- CoFID's code `13-669` is both cooked aubergine and raw watercress; `aubergine` takes the first, and the watercress is the further food `cofid_13_669`.
 - `risotto` and `pizza` are the plain forms (11-999, 11-936) and are at the top of the range of CoFID's records for the food: 35.6 of 17.3 to 35.6 g and 36.1 of 22.6 to 36.1 g of carbohydrate per 100 g.
 
 ## `shape-volumes`

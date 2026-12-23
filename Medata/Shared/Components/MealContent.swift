@@ -122,7 +122,7 @@ struct MealContent<Action: View, Footer: View>: View {
             }
         }
         .pageSheet(AddFoodSheet.sheetName, isPresented: $showsAdd) {
-            AddFoodSheet(foods: services.foods.foods.filter { $0.kind == .solid }, add: add)
+            AddFoodSheet(foods: services.foodIndex, add: add)
         }
     }
 
@@ -240,7 +240,7 @@ struct MealContent<Action: View, Footer: View>: View {
         let revertible = state.estimate.foods.first { $0.number == row.number }?.origin == .device
         return ChangeFoodSheet(
             row: row, shortlist: Shortlist.make(for: row, in: state.estimate, store: services.store, db: services.foods),
-            allFoods: Shortlist.allFoods(for: row, db: services.foods),
+            foods: services.foodIndex,
             offersKeep: revertible && row.estimated.map { $0 != row.current } == true
         ) { choice, source in
             apply(.food(row: row.number, to: choice, from: source))

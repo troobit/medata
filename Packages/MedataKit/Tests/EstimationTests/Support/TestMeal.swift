@@ -14,14 +14,14 @@ enum TestMeal {
         let calibrated = Calibrated(methods: measured, order: order)
         let volume = chosen.flatMap { calibrated.volume(food: nil, number: number, method: $0) }
         let mass = food.flatMap { food in chosen.flatMap { calibrated.volume(food: food, number: number, method: $0) }.map { $0 * food.density.value } }
-        func nutrient(_ value: KeyPath<Food, Sourced<Double>>) -> Double? {
-            food.flatMap { food in mass.map { $0 * food[keyPath: value].value / 100 } }
+        func nutrient(_ value: Sourced<Double>?) -> Double? {
+            value.flatMap { value in mass.map { $0 * value.value / 100 } }
         }
         return EstimatedFood(
             number: number, origin: .device, food: key, name: food?.name ?? FoodList.unknownFoodName,
             kind: food.map { $0.kind == .solid ? .solid : .liquid } ?? .unknown, volume: volume, mass: mass,
-            carbohydrate: nutrient(\.carbohydrate), protein: nutrient(\.protein), fat: nutrient(\.fat), fibre: nutrient(\.fibre),
-            energy: nutrient(\.energy), composition: food.map(Composition.init), note: note,
+            carbohydrate: nutrient(food?.carbohydrate), protein: nutrient(food?.protein), fat: nutrient(food?.fat), fibre: nutrient(food?.fibre),
+            energy: nutrient(food?.energy), composition: food.map(Composition.init), note: note,
             methods: volumes.map { method, volume in
                 let factor = food?.kind == .solid ? food?.calibration[method.rawValue] : nil
                 return FoodMethod(
