@@ -18,9 +18,19 @@ What a phone test finds after a spec is built goes back into the specs, and its 
 
 1. Edit requirements, design, decision log and the new phase on a branch of their own (`spec-fixes`, from `integration`) while a variant run is in flight. Committing them on `<spec>` would stop `orbit finalize`: it refuses a spec branch that has moved since the run started, and it moves the branch with `git checkout <spec>` and `git merge --ff-only` in the spec's worktree, so an uncommitted edit to a file the chosen variant changed also stops it.
 2. Finish the variant run as in the sequence above, then merge `spec-fixes` into `<spec>`. Each spec's new phase is appended after its last phase, beside lines the variant checked off, so `tasks.md` can conflict at its end; keep both sides.
-3. Run each open phase in single-run mode, one spec after another, in the order their tasks depend on: `orbit run --tasks-file specs/<spec>/tasks.md`. Single-run mode makes no worktrees and commits in the current one, and logs go to `specs/<spec>/.orbit/`. A short follow-up phase gains little from two variants.
-4. After each run, check `rune next specs/<spec>/tasks.md` reports nothing open, and tag the commit `<spec>-<phase>` (for example `dosing-home-one-dose`).
-5. Merge into `integration` with `--no-ff` and install it on the phone (`make dev`) for the design's device checks.
+3. Run each open phase in single-run mode, one spec after another, in the order their tasks depend on. Single-run mode makes no worktrees and commits in the current one, and logs go to `specs/<spec>/.orbit/`. A short follow-up phase gains little from two variants. `orbit run` exits non-zero when it fails, so the runs chain, each committing what its review left and tagging its result:
+
+   ```sh
+   for s in platform glucose dosing estimation; do
+     orbit run --agent opus --tasks-file specs/$s/tasks.md || break
+     git add -A && { git diff --cached --quiet || git commit -qm "[ml][claude][chore]: $s, changes its review left"; }
+     git tag $s-<round>
+   done
+   ```
+
+   Start with a clean tree, since `git add -A` takes everything. After a failure, run the loop again from the spec that stopped.
+4. Check `rune next specs/<spec>/tasks.md` reports nothing open for each spec.
+5. Install the last tag on the phone (`make dev TAG=<tag>`), make the designs' device checks, then merge into `integration` with `--no-ff`. `make test` builds for the simulator only, so code compiled for the device alone, such as the camera preview, is first proven here.
 
 ## Things that are not obvious
 
