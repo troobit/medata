@@ -163,7 +163,7 @@ struct ModelTests {
 
     @Test func everyStubsSourceIsStubAndAProviderMayLackEitherShapeModel() throws {
         let models = StubModels()
-        #expect(try models.segmenter().identity.source == .stub)
+        #expect(models.segmenter().identity.source == .stub)
         #expect(try #require(models.depthCompletion()).identity.source == .stub)
         #expect(try #require(models.reconstruction()).identity.source == .stub)
 
