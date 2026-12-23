@@ -392,13 +392,13 @@ references:
 
 ## Pull, corpus and replay
 
-- [ ] 19. Corpus and pull <!-- id:t8oa4le -->
+- [x] 19. Corpus and pull <!-- id:t8oa4le -->
   - Design risk, read on the phone at the end: `devicectl` may not reach the outbox's path. The container paths are the constants of task 14, so the move to `Documents/` changes nothing here.
   - `~/repos/medata-corpus` in the `research` format is moved aside before the first pull; `medata` refuses a directory whose `corpus.json` is missing or names another format.
   - Blocked-by: t8oa4jz (The `medata` package with `food-list` and `shape-volumes`), t8oa4kk (Benchmark arithmetic, verdicts, skip tallies and the calibration split), t8oa4kz (Outbox and inbox)
   - Stream: 3
   - Requirements: [5.3](requirements.md#5.3), [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.4](requirements.md#15.4), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6), [15.7](requirements.md#15.7), [15.8](requirements.md#15.8), [15.9](requirements.md#15.9), [17.5](requirements.md#17.5)
-  - [ ] 19.1. Write tests for `corpus` and `pull` against a fake device <!-- id:t8oa4lf -->
+  - [x] 19.1. Write tests for `corpus` and `pull` against a fake device <!-- id:t8oa4lf -->
     - The device is a protocol; the fake is a directory standing in for the phone's container. Corpora are temporary directories.
     - Developer mode off, or no manifest, copies nothing, prints `developer mode is off on the phone; nothing copied` and exits 1 (15.2).
     - The file count and total bytes are printed before the first copy, and one line per file after (15.4); a corrupted copy is rejected and, on the next run, it alone is copied again (15.4); bundles are copied only with `--bundles` (15.1).
@@ -412,7 +412,7 @@ references:
     - Blocked-by: t8oa4jz (The `medata` package with `food-list` and `shape-volumes`), t8oa4kk (Benchmark arithmetic, verdicts, skip tallies and the calibration split), t8oa4kz (Outbox and inbox)
     - Stream: 3
     - Requirements: [5.3](requirements.md#5.3), [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.4](requirements.md#15.4), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6), [15.7](requirements.md#15.7), [15.8](requirements.md#15.8), [15.9](requirements.md#15.9), [17.5](requirements.md#17.5)
-  - [ ] 19.2. Implement `corpus init`, `corpus remove`, `corpus use` and `pull` <!-- id:t8oa4lg -->
+  - [x] 19.2. Implement `corpus init`, `corpus remove`, `corpus use` and `pull` <!-- id:t8oa4lg -->
     - The corpus layout and `index.sqlite` tables of the design's Data Models, at `$MEDATA_CORPUS`.
     - The `devicectl` transport from `research:tools/field_loop/field_pull.py`, in Swift: the same `xcrun devicectl device copy from` and `copy to` calls, one file at a time, each landing under a `.partial` name and renamed when complete. Nothing else of `tools/field_loop/` is carried.
     - `pull [--bundles] [--remove-pulled] [--device <id>]` follows the design's eight steps, with ingest in one index transaction and joins by attempt identity only.
@@ -421,12 +421,12 @@ references:
     - Stream: 3
     - Requirements: [5.3](requirements.md#5.3), [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.4](requirements.md#15.4), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6), [15.7](requirements.md#15.7), [15.8](requirements.md#15.8), [15.9](requirements.md#15.9), [17.5](requirements.md#17.5)
 
-- [ ] 20. Replay and parity <!-- id:t8oa4lh -->
+- [x] 20. Replay and parity <!-- id:t8oa4lh -->
   - Design risk: the estimator's arithmetic may differ between phone and Mac by more than 0.01 g on the same inputs and model outputs. Replay reports every difference, so the first bundles pulled show it; a differing stage is estimation's to make deterministic.
   - Blocked-by: t8oa4kq (Capture bundle format and store), t8oa4le (Corpus and pull)
   - Stream: 3
   - Requirements: [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.11](requirements.md#8.11), [16.12](requirements.md#16.12), [17.5](requirements.md#17.5)
-  - [ ] 20.1. Write tests for `replay` and `parity` <!-- id:t8oa4li -->
+  - [x] 20.1. Write tests for `replay` and `parity` <!-- id:t8oa4li -->
     - A fixture bundle replays with the models, calibration and database it names to its recorded total within 0.01 g, running no model; a bundle whose `result.json` total is changed, or whose kind of result differs, is listed as a mismatch, and the difference is reported for every capture (8.2).
     - One test per status: `replayed`, `no estimate`, `missing bundle`, `not replayable` (newer format, missing entry, failed entry checksum, model file that cannot be loaded); a failing capture gets its status and the command continues (8.3, 1.4).
     - The replay's report is an `EstimationLogEntry` with every member (8.1) and volumes under every method the bundle allows, whichever was chosen on the phone (16.12).
@@ -435,7 +435,7 @@ references:
     - Blocked-by: t8oa4kq (Capture bundle format and store), t8oa4le (Corpus and pull)
     - Stream: 3
     - Requirements: [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3), [8.11](requirements.md#8.11), [16.12](requirements.md#16.12), [17.5](requirements.md#17.5)
-  - [ ] 20.2. Implement `medata replay` and `medata parity` <!-- id:t8oa4lj -->
+  - [x] 20.2. Implement `medata replay` and `medata parity` <!-- id:t8oa4lj -->
     - `replay [<attempt>…] [--segmenter] [--reconstruction] [--depth-completion] [--food-database] [--calibration] [--order]`: each bundle entry is checked against the manifest; a model's recorded output is used when the requested model is the one the bundle names, otherwise the file is compiled and run through `Estimation`'s `ModelProvider`; `Estimator.run` gives the attempt record and `EstimationLogEntry(attempt:remote:bundle:)` the report.
     - `parity [<attempt>…]` runs each bundle's inputs through the model files in `Medata/Resources/` on the Mac.
     - Blocked-by: t8oa4li (Write tests for `replay` and `parity`)

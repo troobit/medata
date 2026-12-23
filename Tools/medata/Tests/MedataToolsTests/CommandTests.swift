@@ -1,6 +1,7 @@
 import ArgumentParser
 import Foundation
 import Testing
+import Training
 @testable import MedataTools
 
 /// What every command shares: its options, its table, its skip tally and the JSON form of them.

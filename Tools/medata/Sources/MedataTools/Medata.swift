@@ -6,7 +6,9 @@ import Foundation
 public struct Medata: AsyncParsableCommand {
     public static let configuration = CommandConfiguration(
         commandName: "medata", abstract: "Runs Medata's estimator and reads its captures on the Mac.",
-        subcommands: [FoodDatabaseCommand.self, FoodListCommand.self, ShapeVolumes.self]
+        subcommands: [
+            PullCommand.self, CorpusCommand.self, ReplayCommand.self, ParityCommand.self, FoodDatabaseCommand.self, FoodListCommand.self, ShapeVolumes.self,
+        ]
     )
 
     public init() {}
@@ -33,6 +35,13 @@ struct SharedOptions: ParsableArguments {
     /// Writes a file of a command's own where `--out` says.
     func write(_ file: Data) throws {
         if let out { try file.write(to: out, options: .atomic) }
+    }
+}
+
+/// An attempt named on the command line.
+extension UUID: @retroactive ExpressibleByArgument {
+    public init?(argument: String) {
+        self.init(uuidString: argument)
     }
 }
 

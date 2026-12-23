@@ -1,4 +1,5 @@
 import Foundation
+import Training
 
 /// What a command found: its tables, then how many inputs it skipped for each reason (1.4).
 /// The text and the JSON hold the same.
@@ -14,7 +15,7 @@ struct Report {
 
     init<Reason>(tables: [Table], skipped: SkipTally<Reason>) {
         self.tables = tables
-        self.skipped = skipped.counts
+        self.skipped = skipped.counts.map { ($0.reason.rawValue, $0.count) }
     }
 
     var text: String {
@@ -74,16 +75,26 @@ enum Cell: Encodable, ExpressibleByStringLiteral, ExpressibleByIntegerLiteral, E
     case text(String)
     case integer(Int)
     case number(Double)
+    /// A value of several members, in one cell.
+    case json(any Encodable & Sendable)
+    /// There is none to give.
+    case absent
 
     init(stringLiteral value: String) { self = .text(value) }
     init(integerLiteral value: Int) { self = .integer(value) }
     init(floatLiteral value: Double) { self = .number(value) }
+
+    /// A number, or none.
+    static func optional(_ value: Double?) -> Cell { value.map(Cell.number) ?? .absent }
+    static func optional(_ value: String?) -> Cell { value.map(Cell.text) ?? .absent }
 
     var text: String {
         switch self {
         case .text(let value): value
         case .integer(let value): "\(value)"
         case .number(let value): String(format: "%.6g", value)
+        case .json(let value): (try? MedataTools.json(value)) ?? "-"
+        case .absent: "-"
         }
     }
 
@@ -93,21 +104,17 @@ enum Cell: Encodable, ExpressibleByStringLiteral, ExpressibleByIntegerLiteral, E
         case .text(let value): try container.encode(value)
         case .integer(let value): try container.encode(value)
         case .number(let value): try container.encode(value)
+        case .json(let value): try container.encode(value)
+        case .absent: try container.encodeNil()
         }
     }
 }
 
-/// How many inputs a command skipped, by reason. Every reason is listed, zero included (1.4).
-struct SkipTally<Reason: RawRepresentable<String> & CaseIterable & Hashable> {
-    private var tally: [Reason: Int] = [:]
-
-    mutating func add(_ reason: Reason) {
-        tally[reason, default: 0] += 1
-    }
-
-    var counts: [(reason: String, count: Int)] {
-        Reason.allCases.map { ($0.rawValue, tally[$0, default: 0]) }
-    }
+/// A value on one line. Sorted keys, so the same value always gives the same text.
+func json(_ value: some Encodable) throws -> String {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    return String(decoding: try encoder.encode(value), as: UTF8.self)
 }
 
 extension JSONEncoder {

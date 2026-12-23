@@ -4,7 +4,7 @@ How `Tools/medata` (`specs/training/tasks.md` task 2) is built, and what is not 
 
 ## Package
 
-- The library `MedataTools` holds the commands; the executable `medata` only starts them. It links the products `Estimation`, `Platform` and `RemoteEstimation` of `Packages/MedataKit`, not the umbrella `MedataKit`. A command that needs another module adds its product to `Package.swift`.
+- The library `MedataTools` holds the commands; the executable `medata` only starts them. It links the products of `Packages/MedataKit` it uses, listed in `Package.swift`, not the umbrella `MedataKit`, and GRDB for the corpus. A warning fails the build of every target.
 - `Tool.main` is an `async` function because a call to `Medata.main()` at the top level of a `main.swift` resolves to the parser's synchronous entry point, which the compiler shows only as the warning `no 'async' operations occur within 'await' expression`.
 - `swift run --package-path Tools/medata medata …` runs in the caller's folder, so relative paths work from the repository root. The build's own output goes to standard error.
 - `.swiftlint.yml` covers `Tools/medata/Sources`, so the network rule applies: a command makes no request itself.
@@ -14,9 +14,14 @@ How `Tools/medata` (`specs/training/tasks.md` task 2) is built, and what is not 
 - A command is a `ParsableCommand` (or `AsyncParsableCommand`) listed in `Medata.configuration`, or in a parent's for `food-db build` and the like. It holds `@OptionGroup var shared: SharedOptions`, which gives `--corpus` and `--out`; `CommandTests` fails for a command without them.
 - `shared.publish(report)` prints the report and writes its JSON. A command whose `--out` is a file of its own form (`food-list`) prints `report.text` and calls `shared.write`.
 - A `Report` is its tables and a `SkipTally`. A table's title is its member's name in the JSON and its column names are the rows' keys, so they are what Python reads. The text shows six significant digits; the JSON holds the number whole.
-- `SkipTally<Reason>` takes a `String` enum per command and lists every case. The design puts this type in `Training/Benchmark` (task 9); `MedataTools` has its own because it does not link `Training`. Once it does, that one serves.
+- `SkipTally<Reason>` takes a `String` enum per command and lists every case. The type is `Training`'s.
+- A cell can be a value of several members (`.json`), on one line in the text and nested in the JSON, or `.absent`, which is `-` and `null`. `json(_:)` in `Report.swift` is the one-line form.
 - A `URL` can be an option's type directly. Read it with `path(percentEncoded: false)`: `path()` alone escapes a space.
 - `JSONEncoder.file` is the form of every file written: sorted keys, indented, slashes as they are.
+
+## Other notes
+
+- The corpus and `pull` are in `training-corpus.md`, `replay` and `parity` in `training-replay.md`.
 
 ## `food-list`
 

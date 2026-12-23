@@ -46,13 +46,7 @@ struct FoodDatabaseBuild {
         var refitted: [String] = []
         let listed = try FoodList.foods.map { entry in
             var food = try Self.food(entry, from: tables, named: named)
-            let factors = calibration?.factors.filter { $0.food == entry.key } ?? []
-            // 7.8: a factor fitted with another density would scale the wrong mass.
-            let isFitted = factors.allSatisfy { $0.density == food.density.value }
-            if !isFitted { refitted.append(entry.key) }
-            for factor in factors {
-                food.calibration[factor.key] = isFitted ? factor.value : CalibrationFactor(factor: 1, status: .uncalibrated, deviceVerified: false)
-            }
+            if let calibration, !calibration.calibrate(&food) { refitted.append(entry.key) }
             return food
         }
         let further = try Self.further(than: listed, from: tables, named: named, datasets: datasets)
@@ -62,17 +56,13 @@ struct FoodDatabaseBuild {
             licence: [try datasets.licenceRecord(descriptions, with: calibration?.licence)],
             foods: listed + FoodIndex(further.foods).foods()
         )
-        // 7.9: the edition is that of the file with none.
-        database.edition = try String(Self.encoded(database).sha256.prefix(12))
-        file = try Self.encoded(database)
+        database.edition = try database.ownEdition()
+        file = try database.file()
         report = try Self.report(
             listed: listed, further: further, tables: tables, cited: cited, descriptions: descriptions, datasets: datasets, refitted: refitted
         )
     }
 
-    private static func encoded(_ database: FoodDatabase) throws -> Data {
-        try database.encoded() + Data("\n".utf8)
-    }
 
     /// Every record the tables name, by its dataset.
     private static func cited(by tables: SourceTables) -> [String: Set<String>] {
@@ -253,8 +243,34 @@ struct FoodDatabaseBuild {
     }
 }
 
+extension FoodDatabase {
+    /// The file as it is written.
+    fileprivate func file() throws -> Data {
+        try encoded() + Data("\n".utf8)
+    }
+
+    /// 7.9: the edition is that of the file with none.
+    fileprivate func ownEdition() throws -> String {
+        var database = self
+        database.edition = ""
+        return try String(database.file().sha256.prefix(12))
+    }
+
+    /// The database with a calibration's factors in place of all of its own, and the edition that goes with them.
+    func calibrated(by calibration: CalibrationFile) throws -> FoodDatabase {
+        var database = self
+        for index in database.foods.indices {
+            database.foods[index].calibration = [:]
+            _ = calibration.calibrate(&database.foods[index])
+        }
+        database.calibration = calibration.lineage
+        database.edition = try database.ownEdition()
+        return database
+    }
+}
+
 /// What the food database takes from a calibration file (training design, Calibration file).
-private struct CalibrationFile: Decodable {
+struct CalibrationFile: Decodable {
     struct Factor: Decodable {
         var food: String
         /// The method.
@@ -276,6 +292,17 @@ private struct CalibrationFile: Decodable {
     var lineage: CalibrationLineage
     var licence: LicenceRecord
     var factors: [Factor]
+
+    /// Gives a food its factors. A factor fitted with another density would scale the wrong mass, so
+    /// each is then 1, and the answer is false (7.8).
+    func calibrate(_ food: inout Food) -> Bool {
+        let own = factors.filter { $0.food == food.id }
+        let isFitted = own.allSatisfy { $0.density == food.density.value }
+        for factor in own {
+            food.calibration[factor.key] = isFitted ? factor.value : CalibrationFactor(factor: 1, status: .uncalibrated, deviceVerified: false)
+        }
+        return isFitted
+    }
 
     /// Refuses a file that lacks a member, its lineage's included (7.11).
     static func read(_ file: URL) throws -> CalibrationFile {
