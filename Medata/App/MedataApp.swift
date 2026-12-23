@@ -1,5 +1,6 @@
 import AppIntents
 import Dosing
+import Estimation
 import Foundation
 import Glucose
 import Launchers
@@ -71,7 +72,7 @@ struct MedataApp: App {
         #endif
         let developerMode = DeveloperMode()
         log.launch(stubModels: Self.stubModels, developerMode: developerMode.isOn)
-        capture = CaptureModel(services: AppModels.capture(developerMode: developerMode))
+        var captureServices = AppModels.capture(developerMode: developerMode)
 
         let directory = Self.dataDirectory
         do {
@@ -117,8 +118,13 @@ struct MedataApp: App {
             // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
             export.sweep()
             self.export = export
+            let bundles = BundleStore(storage: storage)
             // What a bundle write cut short left, and the bundles of deleted meals (training 11.4). Here, before one can be written.
-            BundleStore(storage: storage).cleanUp()
+            bundles.cleanUp()
+            // Told of each attempt once its result is on screen (training 11.5).
+            captureServices.observers = AttemptObservers([
+                AttemptRecorder(storage: storage, bundles: bundles, developerMode: developerMode, inBackground: BackgroundWork.run),
+            ])
             // Made here, so the snapshot is published when a reading is stored with no scene (glucose 11.2).
             var container = SharedContainer.glucose ?? directory.appending(path: "glucose", directoryHint: .isDirectory)
             #if DEBUG
@@ -152,6 +158,7 @@ struct MedataApp: App {
             reminders = nil
             sources = nil
         }
+        capture = CaptureModel(services: captureServices)
 
         // Registered whether or not the database opened; with no sources the task does nothing (glucose 5.3).
         let sources = sources

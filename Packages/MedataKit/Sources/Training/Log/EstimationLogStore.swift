@@ -62,6 +62,14 @@ public struct EstimationLogStore: Sendable {
         )
     }
 
+    /// Every bundle still pending is one the app's end cut short.
+    func failPending(in db: Database) throws {
+        try db.execute(
+            sql: "UPDATE estimation_log SET bundle = ?1, entry = json_set(entry, '$.bundle', ?1) WHERE bundle = ?2",
+            arguments: [BundleState.failed.rawValue, BundleState.pending.rawValue]
+        )
+    }
+
     // MARK: Reading
 
     public func entry(_ attempt: UUID) throws -> EstimationLogEntry? {

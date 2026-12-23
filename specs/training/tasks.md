@@ -248,11 +248,11 @@ references:
     - Stream: 1
     - Requirements: [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.7](requirements.md#11.7)
 
-- [ ] 12. Recording an attempt <!-- id:t8oa4kt -->
+- [x] 12. Recording an attempt <!-- id:t8oa4kt -->
   - Blocked-by: t8oa4kn (Schema, estimation-log entries and weighed records), t8oa4kq (Capture bundle format and store)
   - Stream: 1
   - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.6](requirements.md#9.6), [11.1](requirements.md#11.1), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [12.1](requirements.md#12.1)
-  - [ ] 12.1. Write tests for `AttemptRecorder` <!-- id:t8oa4ku -->
+  - [x] 12.1. Write tests for `AttemptRecorder` <!-- id:t8oa4ku -->
     - Developer mode off writes nothing. With it on, an estimate, a refusal and an error each give one log entry and one bundle (11.1, 12.1).
     - `Capture bundles` off gives a log entry with `off` and no bundle (9.2); free capacity below 1,000,000,000 bytes gives `skipped` (11.6); a throwing bundle store gives `failed`, is logged under `training` and does not throw to the caller (9.6).
     - `record` returns before the bundle is written (11.5).
@@ -262,7 +262,7 @@ references:
     - Blocked-by: t8oa4kn (Schema, estimation-log entries and weighed records), t8oa4kq (Capture bundle format and store)
     - Stream: 1
     - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2), [9.6](requirements.md#9.6), [11.1](requirements.md#11.1), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [12.1](requirements.md#12.1)
-  - [ ] 12.2. Implement `Attempt/AttemptRecorder` and wire it to the capture flow <!-- id:t8oa4kv -->
+  - [x] 12.2. Implement `Attempt/AttemptRecorder` and wire it to the capture flow <!-- id:t8oa4kv -->
     - `AttemptRecorder` conforms to estimation's `AttemptObserver`; `record(_:remote:)` starts a detached utility-priority task that follows the four steps of the design. Free capacity and the `captureBundles` default (`UserDefaults`, default true) are injected.
     - A write still running when the app enters the background continues under a background task; on expiry the temporary file is abandoned and the state is `failed`.
     - `MedataApp.init` creates the recorder and gives it to the capture flow as its observer, called after the review or the refusal overlay is on screen. A capture cancelled or refused before the estimator runs gives no record.

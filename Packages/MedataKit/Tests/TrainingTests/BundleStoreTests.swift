@@ -146,6 +146,23 @@ struct BundleStoreTests {
         #expect(database.lines.all.isEmpty)
     }
 
+    /// The app ended before the bundle was written.
+    @Test func atLaunchABundleStillPendingIsFailedAndEveryOtherStateStays() async throws {
+        let others = [BundleState.written, .off, .skipped, .failed].map { (TestAttempt.record(), $0) }
+        try insertEntry(record)
+        try database.write { db in
+            for (other, state) in others {
+                try database.entries.insert(EstimationLogEntry(attempt: other, remote: nil, bundle: state), in: db)
+            }
+        }
+        store.cleanUp()
+        #expect(try database.entries.entry(id)?.bundle == .failed)
+        #expect(try database.read { try String.fetchOne($0, sql: "SELECT bundle FROM estimation_log WHERE attempt = ?", arguments: [id.uuidString]) } == "failed")
+        for (other, state) in others {
+            #expect(try database.entries.entry(other.input.attempt)?.bundle == state)
+        }
+    }
+
     @Test func aFirstLaunchHasNothingToCleanUp() {
         store.cleanUp()
         #expect(database.lines.all.isEmpty)

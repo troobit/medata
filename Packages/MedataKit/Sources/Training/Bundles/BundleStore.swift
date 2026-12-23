@@ -60,8 +60,9 @@ public actor BundleStore {
         }
     }
 
-    /// Empties `tmp/` and removes each file of `bundles/` that has no row: what a write that was
-    /// cut short left, and the bundles of deleted meals. For launch, before any bundle is written.
+    /// Empties `tmp/`, removes each file of `bundles/` that has no row and makes each log row still
+    /// `pending` `failed`: what a write that was cut short left, and the bundles of deleted meals.
+    /// For launch, before any bundle is written.
     public nonisolated func cleanUp() {
         do {
             for file in try Self.files(in: temporary) {
@@ -71,6 +72,7 @@ public actor BundleStore {
             for file in try Self.files(in: bundles) where !kept.contains(file.lastPathComponent) {
                 try FileManager.default.removeItem(at: file)
             }
+            try storage.database.write { try entries.failPending(in: $0) }
         } catch {
             log.error("bundle.cleanup_failed")
         }
