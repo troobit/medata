@@ -45,7 +45,10 @@ struct TwoViewCaptureTests {
             runs.add()
             return CardDetector.detect(in: image)
         }
-        return CaptureModel(services: services)
+        let model = CaptureModel(services: services)
+        // As the page reads the scene phase in the foreground.
+        model.sceneActive(true)
+        return model
     }
 
     private func wait(for what: Comment, until holds: () -> Bool) async throws {
@@ -235,6 +238,7 @@ struct TwoViewCaptureTests {
         // Leaving and returning restarts the session; the refusal stays, and its photo can no longer be paired.
         model.sceneActive(false)
         model.sceneActive(true)
+        try await wait(for: "the camera") { model.cameraState == .running }
         model.retry()
         #expect(model.flow.state == .live(awaiting: .topDown, heldTop: nil))
         #expect(model.heldTop == nil)

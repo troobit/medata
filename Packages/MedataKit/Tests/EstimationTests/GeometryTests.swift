@@ -91,6 +91,57 @@ struct GeometryTests {
         #expect(abs(Tilt.degrees(Poses.tilted(90, height: 350)) - 90) < 1e-9)
     }
 
+    // MARK: Image orientation
+
+    @Test func theOrientationIsTheViewRotationAnglesQuarterTurnAndPortraitWithoutOne() {
+        let expected: [(Double?, Orientation)] = [
+            (0, .up), (90, .right), (180, .down), (270, .left), (nil, .right),
+            // Any other angle is at the nearest quarter turn.
+            (44, .up), (46, .right), (170, .down), (300, .left), (350, .up), (.nan, .right),
+        ]
+        for (angle, orientation) in expected {
+            #expect(Orientation(viewRotationAngle: angle) == orientation, "\(String(describing: angle))")
+        }
+    }
+
+    // MARK: Level deviation
+
+    @Test func theDeviationIsNothingOnEachTargetAndGrowsTowardTheRaisedEdge() {
+        // `Poses.tilted` raises the image's top edge, which is the screen's in `.up`.
+        for (pose, target, across, along) in [
+            (Poses.lookingDown(height: 350), 0.0, 0.0, 0.0), (Poses.tilted(25, height: 350), 25, 0, 0),
+            (Poses.tilted(10, height: 350), 0, 0, 10), (Poses.tilted(35, height: 350), 25, 0, 10),
+            (Poses.tilted(-10, height: 350), 0, 0, -10), (Poses.tilted(15, height: 350), 25, 0, -10),
+            // About the world's z axis: +10° raises the image's right edge, −10° its left.
+            (Poses.turned(10, about: Vector3(0, 0, 1)), 0, -10, 0), (Poses.turned(-10, about: Vector3(0, 0, 1)), 0, 10, 0),
+        ] {
+            expectClose(Tilt.deviation(pose, target: target, orientation: .up), across, along)
+        }
+    }
+
+    @Test func theDeviationIsInTheScreensAxesInEveryOrientation() {
+        for orientation in Orientation.allCases {
+            let top = PixelPoint(x: 0.5, y: 0), right = PixelPoint(x: 1, y: 0.5)
+            expectClose(Tilt.deviation(Poses.raised(top, by: 25, shown: orientation), target: 25, orientation: orientation), 0, 0)
+            expectClose(Tilt.deviation(Poses.raised(top, by: 35, shown: orientation), target: 25, orientation: orientation), 0, 10)
+            expectClose(Tilt.deviation(Poses.raised(right, by: 10, shown: orientation), target: 0, orientation: orientation), -10, 0)
+        }
+        // In portrait the image's top is the screen's right, so 25° there is off the oblique target.
+        expectClose(Tilt.deviation(Poses.tilted(25, height: 350), target: 25, orientation: .right), -25, -25)
+    }
+
+    @Test func theDeviationsLengthIsTheTiltFromStraightDown() {
+        for axis in [Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(1, 0, 1), Vector3(1, 0, -1), Vector3(2, 0, 1)] {
+            for degrees in stride(from: -15.0, through: 15, by: 2.5) {
+                let pose = Poses.turned(degrees, about: axis)
+                for orientation in Orientation.allCases {
+                    let deviation = Tilt.deviation(pose, target: 0, orientation: orientation)
+                    #expect(abs(hypot(deviation.across, deviation.along) - Tilt.degrees(pose)) < 0.1, "\(degrees)° about \(axis)")
+                }
+            }
+        }
+    }
+
     // MARK: Codable
 
     @Test func captureInputRoundTripsThroughCodableToEqualBytes() throws {
@@ -135,6 +186,10 @@ struct GeometryTests {
         expectClose(transform.translation, Vector3(0, 0, 0), sourceLocation: sourceLocation)
     }
 
+    private func expectClose(_ deviation: Tilt.Deviation, _ across: Double, _ along: Double, sourceLocation: SourceLocation = #_sourceLocation) {
+        #expect(abs(deviation.across - across) < 1e-9 && abs(deviation.along - along) < 1e-9, "\(deviation) is not (\(across), \(along))", sourceLocation: sourceLocation)
+    }
+
     private func expectClose(_ a: Vector3, _ b: Vector3, sourceLocation: SourceLocation = #_sourceLocation) {
         let difference = a - b
         #expect((difference * difference).sum().squareRoot() < 1e-9, "\(a) is not \(b)", sourceLocation: sourceLocation)
@@ -152,7 +207,19 @@ enum Poses {
 
     /// The downward camera turned `degrees` about the world's x axis.
     static func tilted(_ degrees: Double, height: Double) -> CameraPose {
-        let turn = RigidTransform.rotation(about: Vector3(1, 0, 0), degrees: degrees)
-        return CameraPose(worldFromCamera: turn * lookingDown(height: height).worldFromCamera)
+        turned(degrees, about: Vector3(1, 0, 0), height: height)
+    }
+
+    /// The downward camera turned `degrees` about an axis of the world.
+    static func turned(_ degrees: Double, about axis: Vector3, height: Double = 350) -> CameraPose {
+        CameraPose(worldFromCamera: .rotation(about: axis, degrees: degrees) * lookingDown(height: height).worldFromCamera)
+    }
+
+    /// The downward camera with one edge of the screen raised by `degrees`: `edge` is that edge's
+    /// middle, in shares of the photo as it is shown.
+    static func raised(_ edge: PixelPoint, by degrees: Double, shown orientation: Orientation) -> CameraPose {
+        let point = orientation.photo(edge, in: PixelSize(width: 1, height: 1))
+        let toEdge = lookingDown(height: 0).worldFromCamera.rotate(Vector3(point.x - 0.5, point.y - 0.5, 0))
+        return turned(degrees, about: toEdge.cross(World.up))
     }
 }

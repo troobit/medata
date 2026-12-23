@@ -2,7 +2,6 @@ import Estimation
 import Navigation
 import SwiftUI
 import Tokens
-import UIKit
 
 /// Capture: the live camera, the shutter and what follows a photo (estimation 1, 2 and 7). The
 /// camera is the content; the chrome over it carries data only. Every decision is the model's flow.
@@ -14,6 +13,7 @@ struct CapturePage: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(MealServices.self) private var meals: MealServices?
 
     var body: some View {
@@ -30,9 +30,12 @@ struct CapturePage: View {
             model.close = { dismiss() }
             await model.appeared()
         }
-        .onChange(of: scenePhase) { model.sceneActive(scenePhase == .active) }
+        // Read as the page appears too: a link can present it before the scene is active (1.9).
+        .onChange(of: scenePhase, initial: true) {
+            model.sceneActive(scenePhase == .active)
+            if scenePhase == .background { model.leftForeground() }
+        }
         .onChange(of: model.holdsWork, initial: true) { router.setHoldsWork(model.holdsWork, for: .capture) }
-        .onGeometryChange(for: CGSize.self, of: \.size) { _ in model.orientationChanged(Self.orientation) }
     }
 
     // MARK: the camera
@@ -43,8 +46,8 @@ struct CapturePage: View {
             if model.flow.state == .denied {
                 // No camera runs without access.
                 EmptyView()
-            } else if let session = model.source?.session {
-                CameraPreview(session: session)
+            } else if let camera = model.source as? CaptureSession {
+                if model.cameraState == .running { CameraPreview(camera: camera) }
             } else if let still = model.source?.still {
                 Image(decorative: still, scale: 1)
                     .resizable()
@@ -101,7 +104,10 @@ struct CapturePage: View {
     /// The controls over the live camera. With `enabled` false only `Close` works (1.7).
     /// With `live` false there is no camera to read, so the level and the telemetry line are not shown.
     private func chrome(awaiting: PhotoRole, heldTop: Bool, enabled: Bool, live: Bool = true) -> some View {
-        VStack(spacing: Spacing.m) {
+        // A phone held sideways has the height for every row only with the rows closer together.
+        let sideways = verticalSizeClass == .compact
+        let spacing = sideways ? Spacing.xs : Spacing.m
+        return VStack(spacing: spacing) {
             GlassEffectContainer {
                 HStack(spacing: Spacing.m) {
                     Picker("Capture path", selection: Binding(get: { model.path }, set: model.choose)) {
@@ -109,10 +115,13 @@ struct CapturePage: View {
                     }
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("CapturePath")
-                    Toggle(CaptureCopy.torch, isOn: Binding(get: { model.torchOn }, set: model.setTorch))
-                        .toggleStyle(.button)
-                        .buttonStyle(.glass)
-                        .accessibilityIdentifier("CaptureTorch")
+                    Toggle(isOn: Binding(get: { model.torchOn }, set: model.setTorch)) {
+                        Label(CaptureCopy.torch, systemImage: CaptureCopy.torchSymbol(on: model.torchOn))
+                    }
+                    .toggleStyle(.button)
+                    .buttonStyle(.glass)
+                    .labelStyle(.iconOnly)
+                    .accessibilityIdentifier("CaptureTorch")
                 }
             }
             .disabled(!enabled)
@@ -126,32 +135,28 @@ struct CapturePage: View {
                 CaptureCapsule(text: status.text)
                     .accessibilityIdentifier("CaptureStatus")
             }
-            Spacer()
-            if heldTop, let top = model.heldTop {
-                // The top-down photo already taken (2.4).
-                VStack(spacing: Spacing.xs) {
-                    Image(uiImage: top.image)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: Spacing.xxl * 2, height: Spacing.xxl * 2)
-                        .clipShape(.rect(cornerRadius: Spacing.s))
-                    Text(CaptureCopy.nadir)
-                        .font(.tag)
-                        .foregroundStyle(Color.captureChromeText)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("CaptureNadir")
-            }
+            Spacer(minLength: 0)
             if live {
-                LevelView(tilt: model.tilt, awaiting: awaiting)
+                LevelView(deviation: model.deviation)
+                    .frame(maxWidth: .infinity)
+                    // The top-down photo already taken (2.4), above the level and with no row of its own:
+                    // it stands on a line of no height at the level's top.
+                    .overlay(alignment: .topLeading) {
+                        if heldTop, let top = model.heldTop {
+                            NadirView(image: top.image, side: sideways ? Spacing.xxl : Spacing.xxl * 2)
+                                .padding(.bottom, spacing)
+                                .fixedSize()
+                                .frame(height: 0, alignment: .bottom)
+                        }
+                    }
                 CaptureCapsule(text: CaptureCopy.telemetry(tilt: model.tilt, distance: model.distance))
                     .accessibilityIdentifier("CaptureTelemetry")
             }
             ShutterButton(enabled: enabled && model.shutterEnabled, action: model.shutterTapped)
                 .disabled(!enabled)
         }
-        .padding(Spacing.m)
+        .padding(.horizontal, Spacing.m)
+        .padding(.vertical, sideways ? 0 : Spacing.m)
     }
 
     // MARK: the review
@@ -171,17 +176,6 @@ struct CapturePage: View {
                 recorded(meal)
             }
             .id(draft.input.attempt)
-        }
-    }
-
-    /// How a frame in sensor orientation is turned to be shown upright, as the interface stands.
-    private static var orientation: Estimation.Orientation {
-        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-        return switch scene?.effectiveGeometry.interfaceOrientation {
-        case .landscapeRight: .up
-        case .landscapeLeft: .down
-        case .portraitUpsideDown: .left
-        default: .right
         }
     }
 }

@@ -8,6 +8,11 @@ nonisolated enum CaptureCopy {
     static let nadir = "Nadir"
     static let denied = "Camera access denied"
 
+    /// The torch shows as this symbol, with no word (`capture.md`, Copy).
+    static func torchSymbol(on isOn: Bool) -> String {
+        isOn ? "flashlight.on.fill" : "flashlight.off.fill"
+    }
+
     static func path(_ path: CapturePath) -> String {
         path == .oneView ? "1-VIEW" : "2-VIEW"
     }
@@ -42,25 +47,53 @@ struct CaptureCapsule: View {
     }
 }
 
-/// The level (1.3): a bubble that sits in its ring within ±5° of the awaited photo's target.
+/// The top-down photo of a 2-view capture, while the oblique one is awaited (2.4).
+struct NadirView: View {
+    let image: UIImage
+    let side: CGFloat
+
+    var body: some View {
+        VStack(spacing: Spacing.xs) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: side, height: side)
+                .clipShape(.rect(cornerRadius: Spacing.s))
+            Text(CaptureCopy.nadir)
+                .font(.tag)
+                .foregroundStyle(Color.captureChromeText)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("CaptureNadir")
+    }
+}
+
+/// The level (1.3): a spirit level lying on the screen. Its bubble sits at the centre on the
+/// awaited photo's target, moves toward the raised edge, and reaches the ring at 15°.
 struct LevelView: View {
     static let onTarget = "on target"
     static let offTarget = "off target"
+    /// How far the bubble moves: the ring's radius less its own.
+    static let reach = Spacing.l
+    /// The tilt from the target at which the bubble is at the ring, in degrees.
+    static let full = 15.0
 
-    let tilt: Double
-    let awaiting: PhotoRole
+    let deviation: Tilt.Deviation
 
-    private var isOnTarget: Bool { Level.onTarget(tilt: tilt, awaiting: awaiting) }
+    /// Where the bubble's centre lies from the ring's, in points.
+    static func offset(_ deviation: Tilt.Deviation) -> CGSize {
+        let scale = -reach / max(full, hypot(deviation.across, deviation.along))
+        return CGSize(width: deviation.across * scale, height: deviation.along * scale)
+    }
 
     var body: some View {
+        let isOnTarget = Level.onTarget(deviation)
         let colour = isOnTarget ? Color.indicatorGood : Color.captureChromeText
-        // The bubble leaves the ring's centre by a point for each degree off the target, up to the ring's edge.
-        let off = max(-Spacing.l, min(Spacing.l, tilt - awaiting.targetTilt))
         ZStack {
             Circle().stroke(colour, lineWidth: 2)
             Circle().fill(colour)
                 .frame(width: Spacing.m, height: Spacing.m)
-                .offset(y: off)
+                .offset(Self.offset(deviation))
         }
         .frame(width: Spacing.xxl + Spacing.m, height: Spacing.xxl + Spacing.m)
         .accessibilityElement()

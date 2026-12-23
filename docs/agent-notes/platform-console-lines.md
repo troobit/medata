@@ -17,10 +17,10 @@ Read with an Xcode run on the phone. The framework that writes each line was fou
 
 | Line | Framework | What it means here |
 | --- | --- | --- |
-| `Rendering a window (…, UIWindow) requires it to be in a foreground scene.` (also `Snapshotting a window …`) | UIKitCore | Something drew while the scene was not in the foreground. Seen when the small widget opened Capture; the capture page had started its camera without waiting for the scene to be active, which [estimation 1.9](../../specs/estimation/requirements.md#1.9) rules out |
+| `Rendering a window (…, UIWindow) requires it to be in a foreground scene.` (also `Snapshotting a window …`) | UIKitCore | Something drew while the scene was not in the foreground. Seen when the small widget opened Capture and the camera started before the scene was active, which [estimation 1.9](../../specs/estimation/requirements.md#1.9) rules out |
 | `[Scene:<id>] delegate not invoked, but no scene captured` | `_AppIntents_UIKit` | A foreground App Intent was not handed to a scene; the launcher intents are scene-directed ([platform design](../../specs/platform/design.md), Launchers) |
 | `Throwing unknown NSError The operation was cancelled.` | AppIntents | The same intent run ended without completing |
-| `-[UIApplication statusBarOrientation] API has been deprecated and is a no-op on 27.0 and later.` (also `isStatusBarHidden`) | UIKitCore | Some code in the process called a removed API. Medata's sources do not; a symbolic breakpoint on the selector gives the caller. SceneKit's `ARSCNView`, deprecated from iOS 26, was in the process when it was seen |
+| `-[UIApplication statusBarOrientation] API has been deprecated and is a no-op on 27.0 and later.` (also `isStatusBarHidden`) | UIKitCore | Some code in the process called a removed API. Medata's sources do not; a symbolic breakpoint on the selector gives the caller. Seen with SceneKit's `ARSCNView` in the process, which Medata does not use |
 | `event=dose_read ms=7807` | Medata (`dosing`) | 26 times the 300 ms that dosing 6.6 allows; seen once, between two keyboard lines, on variant 1 of the estimation build, while other builds were running, which may be the whole cause. One reading is not a pattern: look into it only if it comes up again with nothing else running |
 
 ## Finding the framework behind a line

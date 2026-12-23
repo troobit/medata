@@ -706,14 +706,14 @@ references:
 
 ## Capture surface: level, preview and torch
 
-- [ ] 31. Level in two axes <!-- id:b4jmfhl -->
+- [x] 31. Level in two axes <!-- id:b4jmfhl -->
   - Starts from the finished capture page (tasks 15 to 17): `Tilt` in `Packages/MedataKit/Sources/Estimation/Capture/Geometry.swift`, `Level` in `ShutterGate.swift` beside it, `LiveReading` and `LiveReader` in `Medata/Pages/Capture/LiveReader.swift`, `CaptureModel`, and `LevelView` in `Medata/Pages/Capture/CaptureChrome.swift`.
   - Every numbered task ends with `make debug`, `make test` and `make lint` passing. A test subtask may leave tests failing until the subtask after it.
   - Sources: Q49; the design's Geometry table (Tilt and Level deviation rows), its Capture surface row for 1.3 and 1.4, and its Testing Strategy (Geometry row); the Level row of the Layout table in `specs/platform/visual/pages/capture.md`.
   - Blocked-by: b4jmfhi (Log lines the phone checks read)
   - Stream: 1
   - Requirements: [1.3](requirements.md#1.3), [1.4](requirements.md#1.4)
-  - [ ] 31.1. Write tests for `Tilt.deviation`, the level's target and the bubble's place <!-- id:b4jmfhm -->
+  - [x] 31.1. Write tests for `Tilt.deviation`, the level's target and the bubble's place <!-- id:b4jmfhm -->
     - `Packages/MedataKit/Tests/EstimationTests/GeometryTests.swift`, beside `tiltIsZeroLookingStraightDownAnd25AtTheObliqueTarget`: `Tilt.deviation(_:target:orientation:)` with `.up` is (0, 0) for `Poses.lookingDown` at target 0 and for `Poses.tilted(25, height:)` at target 25. `Poses.tilted(θ, height:)` raises the image's top edge by θ, so `along` is +10° for `tilted(10)` at 0 and `tilted(35)` at 25, and −10° for `tilted(-10)` at 0 and `tilted(15)` at 25. Turned +10° about the world's z axis from straight down, the image's right edge is raised: `across` −10°; turned −10°, the left edge: `across` +10°.
     - The deviation is in the screen's axes: for each of `.up`, `.right`, `.down` and `.left`, a pose with the screen's top edge raised 25° gives (0, 0) at target 25 and one raised 35° gives `along` +10°, and the screen's right edge raised 10° gives `across` −10° at target 0. In portrait (`.right`) the image's top is the screen's right, so `Poses.tilted(25, height:)` gives `across` −25° and `along` −25° at target 25: off target.
     - For the top-down target, `hypot(across, along)` is within 0.1° of `Tilt.degrees` for poses tipped up to 15° about the world's x axis, its z axis and between them.
@@ -723,7 +723,7 @@ references:
     - Blocked-by: b4jmfhi (Log lines the phone checks read)
     - Stream: 1
     - Requirements: [1.3](requirements.md#1.3), [1.4](requirements.md#1.4)
-  - [ ] 31.2. Implement `Tilt.deviation` and the two-axis `LevelView` <!-- id:b4jmfhn -->
+  - [x] 31.2. Implement `Tilt.deviation` and the two-axis `LevelView` <!-- id:b4jmfhn -->
     - `Geometry.swift`: `Tilt.Deviation` (`across` and `along` in degrees, `Sendable`, `Equatable`) and `Tilt.deviation(_ pose: CameraPose, target: Double, orientation: Orientation) -> Tilt.Deviation` as the Level deviation row gives it: `g` is `−World.up` in the camera frame, its x and y turned to the screen (`.up` (x, y), `.right` (−y, x), `.down` (−x, −y), `.left` (y, −x)) before `across = asin(g.x)` and `along = atan2(g.y, g.z) − target` are taken. Taking the target off in the image's axes is wrong in every orientation but `.up`. `Tilt`'s doc comment names the telemetry line, the gate and the estimate as what shares `Tilt.degrees`.
     - `ShutterGate.swift`: `Level.onTarget(_ deviation: Tilt.Deviation)` is `hypot(across, along) <= Level.tolerance`.
     - `LiveReading` carries `deviation` beside `tilt`, worked out with the frame's `displayOrientation` and published together at most 10 times a second through the same `Throttle`. `LiveReader.ingest` is given the awaited photo's target (`PhotoRole.targetTilt`) as it is given `wantsCard`; `CaptureModel` passes that of `flow.awaiting`, the top-down target when nothing is awaited, and holds `deviation` beside `tilt`.
@@ -734,7 +734,7 @@ references:
     - Stream: 1
     - Requirements: [1.3](requirements.md#1.3), [1.4](requirements.md#1.4)
 
-- [ ] 32. Camera start in the foreground and the `RealityView` preview <!-- id:b4jmfho -->
+- [x] 32. Camera start in the foreground and the `RealityView` preview <!-- id:b4jmfho -->
   - Sources: Q50 and Q56; the design's Capture surface rows 1.8, 1.9 and 14.1, the `cameraStopped`, `closed` and `leftForeground` rows of its capture flow table and its Geometry table's Image orientation row; the Lint row of `specs/platform/design.md`.
   - `SpatialTrackingSession.run(_:session:arConfiguration:)` is in the iOS 27.3 device SDK and not in the simulator's, and `make debug` and `make test` build for the simulator. That call is compiled only `#if !targetEnvironment(simulator)`; the simulator uses `FixedFrameSource` and never starts a `CaptureSession`.
   - Because neither command compiles that code, this task also ends with a build for the phone passing: `xcodebuild -quiet -project Medata.xcodeproj -scheme Medata -derivedDataPath .build/DerivedData -configuration Debug -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build`.
@@ -742,7 +742,7 @@ references:
   - Blocked-by: b4jmfhl (Level in two axes)
   - Stream: 1
   - Requirements: [1.8](requirements.md#1.8), [1.9](requirements.md#1.9), [2.7](requirements.md#2.7), [14.1](requirements.md#14.1)
-  - [ ] 32.1. Write tests for the camera's start, the scene phase, the view rotation angle and the SceneKit lint rule <!-- id:b4jmfhp -->
+  - [x] 32.1. Write tests for the camera's start, the scene phase, the view rotation angle and the SceneKit lint rule <!-- id:b4jmfhp -->
     - `MedataTests/CaptureModelTests.swift`, over `FixedFrameSource`: a model whose page appears while the scene is not active (`sceneActive(false)`, as `onChange(of: scenePhase, initial: true)` reports a phase other than `active`, then `appeared()`) starts nothing: the source is not running, its `sessionGeneration` is 0 and `cameraState` is `stopped`. `sceneActive(true)` then starts it: `sessionGeneration` 1, `cameraState` `running`, and the shutter enables once frames arrive.
     - A model told nothing of the scene starts nothing when its page appears: the scene is taken as not active.
     - With camera access not yet answered (a `CameraAccess` whose `request` waits until the test answers), the scene becoming active starts nothing; granting then starts the source, and denying leaves it stopped with the flow `denied`.
@@ -755,32 +755,32 @@ references:
     - Blocked-by: b4jmfhl (Level in two axes)
     - Stream: 1
     - Requirements: [1.8](requirements.md#1.8), [1.9](requirements.md#1.9), [14.1](requirements.md#14.1)
-  - [ ] 32.2. Start the camera on the active scene and draw it with `RealityView` <!-- id:b4jmfhq -->
+  - [x] 32.2. Start the camera on the active scene and draw it with `RealityView` <!-- id:b4jmfhq -->
     - `CaptureModel` takes the scene as not active until `sceneActive(true)`. The source starts only while the page is presented, the scene is active and camera access is granted, at whichever of the three comes last. The model holds the grant itself, as the flow is `live` before access is answered.
     - `CaptureModel.cameraState` (`stopped`, `starting`, `running`) is observed, in place of `isRunning`: `starting` from the call to the source's start until it returns, then `running`. The torch is set again once the start returns. `appeared()` returns once the start it asked for has returned.
     - `FrameSource.start()` is `async`; `pause()` is synchronous and is called in the same main-actor turn that sees the page close or the scene leave `active` (1.8). A start that returns after either is paused at once and leaves `cameraState` `stopped`.
     - `CapturePage` calls `model.sceneActive(scenePhase == .active)` from `onChange(of: scenePhase, initial: true)`, and then `model.leftForeground()` where the phase is `background`.
     - `CaptureFlow.Event.cameraStopped` drops what needs the running camera, as the flow table gives it. `CaptureModel.sceneActive(false)` pauses the source and sends it; `CaptureModel.leftForeground()` sends `leftForeground`, which abandons an estimate.
-    - `CaptureSession` holds a `SpatialTrackingSession`. `start()` keeps its world-tracking configuration (horizontal planes, scene depth where `hasDepthSensor`), awaits `run(.init(tracking: [.camera], sceneUnderstanding: [], camera: .back), session: arSession, arConfiguration: configuration)`, then runs `arSession` with `[.resetTracking, .removeExistingAnchors]` and sets the torch. `pause()` pauses `arSession` and starts a task that awaits the tracking session's `stop()`.
+    - `CaptureSession` holds a `SpatialTrackingSession`. `start()` keeps its world-tracking configuration (horizontal planes, scene depth where `hasDepthSensor`), runs `arSession` with `[.resetTracking, .removeExistingAnchors]` and sets the torch. `attachToRealityView()` awaits `run(.init(tracking: [.camera], sceneUnderstanding: [], camera: .back), session: arSession, arConfiguration: configuration)`, compiled for the device alone (Q64). `pause()` pauses `arSession` and starts a task that awaits the tracking session's `stop()`.
     - `CaptureSession` sets each frame's `displayOrientation` from `session.viewRotationAngle` as the frame arrives, through `Orientation(viewRotationAngle:)` in `Geometry.swift`: 0 `.up`, 90 `.right`, 180 `.down`, 270 `.left`, nil `.right`, and any other angle at the nearest quarter turn. Delete `CapturePage.orientation` and its `onGeometryChange` call, `CaptureModel.orientationChanged`, `FrameSource.orientation` and `CaptureSession`'s stored orientation.
-    - `CameraPreview` is a SwiftUI `View` with no parameters whose body is a `RealityView` that sets `content.camera = .spatialTracking` and `.disabled` for `content.renderingEffects.motionBlur`, `.depthOfField` and `.cameraGrain`, and adds no entity. It imports RealityKit and SwiftUI. `CapturePage.preview` shows it only while `cameraState` is `running` and the source has a session; the fixed source's still shows as built.
+    - `CameraPreview` is a SwiftUI `View` over the `CaptureSession`, whose body is a `RealityView` that awaits `attachToRealityView()` in its `make` closure, then sets `content.camera = .spatialTracking` and `.disabled` for `content.renderingEffects.motionBlur`, `.depthOfField` and `.cameraGrain`, and adds no entity. It imports RealityKit and SwiftUI. `CapturePage.preview` shows it only while `cameraState` is `running` and the source has a session; the fixed source's still shows as built.
     - `.swiftlint.yml`: a custom rule `deprecated_scenekit`, severity `error`, with the other rules' `excluded_match_kinds`, matching `import SceneKit`, `\bARSCNView\b` and `\bSCNView\b` everywhere, with the message `SceneKit is deprecated; the camera preview is a RealityView (estimation 14.1)`. No file in `Medata`, `MedataWidgets` or `Packages/MedataKit/Sources` matches it.
     - Blocked-by: b4jmfhp (Write tests for the camera's start, the scene phase, the view rotation angle and the SceneKit lint rule)
     - Stream: 1
     - Requirements: [1.8](requirements.md#1.8), [1.9](requirements.md#1.9), [14.1](requirements.md#14.1)
 
-- [ ] 33. Torch symbol and the fixed layout <!-- id:b4jmfhr -->
+- [x] 33. Torch symbol and the fixed layout <!-- id:b4jmfhr -->
   - Sources: Q51 and Q52; the Copy and Layout tables of `specs/platform/visual/pages/capture.md` and the torch row of `specs/platform/visual/components.md`.
   - Blocked-by: b4jmfho (Camera start in the foreground and the `RealityView` preview)
   - Stream: 1
   - Requirements: [1.2](requirements.md#1.2)
-  - [ ] 33.1. Write tests for the torch's symbol and label <!-- id:b4jmfhs -->
+  - [x] 33.1. Write tests for the torch's symbol and label <!-- id:b4jmfhs -->
     - `MedataTests/CaptureModelTests.swift`, beside `theTelemetryLineShowsTiltToOneDecimalAndDistanceInWholeCentimetres`: `CaptureCopy.torchSymbol(on:)` is `flashlight.off.fill` for false and `flashlight.on.fill` for true; `CaptureCopy.torch` is `Torch`.
     - `MedataUITests/CaptureTests.swift` finds the torch by its identifier `CaptureTorch` in every test, never by a word on screen. Its label stays `Torch` (`testTheTelemetryLineShowsTiltAndDistanceAndTheLevelIsOnTargetWithin5Degrees`), and a tap changes its value (`testA2ViewCaptureNamesEachPhotoKeepsTheTorchAndRecordsThePairWithTheCardsCorners`).
     - Blocked-by: b4jmfho (Camera start in the foreground and the `RealityView` preview)
     - Stream: 1
     - Requirements: [1.2](requirements.md#1.2)
-  - [ ] 33.2. Draw the torch as the flashlight symbol and keep the layout of `capture.md` <!-- id:b4jmfht -->
+  - [x] 33.2. Draw the torch as the flashlight symbol and keep the layout of `capture.md` <!-- id:b4jmfht -->
     - `CapturePage.chrome`: the torch is a `Toggle(isOn:)` labelled `Label(CaptureCopy.torch, systemImage: CaptureCopy.torchSymbol(on: model.torchOn))`, with `.toggleStyle(.button)`, `.buttonStyle(.glass)` and `.labelStyle(.iconOnly)` and the identifier `CaptureTorch`, in the `GlassEffectContainer` beside the path control. VoiceOver reads `Torch`.
     - The rest of `CapturePage.chrome` and `ShutterButton` match the Layout table of `capture.md` as built: keep them, and change only what differs from it. Path control and torch in one `GlassEffectContainer` at the top, then `CaptureAwaiting` in 2-view, then the status; `CaptureNadir` at the leading edge above `LevelView` and `CaptureTelemetry`, both centred; `ShutterButton` 76 pt across, a 4 pt `captureChromeText` ring around a `captureChromeText` disc inset 8 pt, at 40 % opacity while a condition fails and scaled to 0.92 while pressed with `Motion.shutterPulse`, centred alone on the bottom row; all inside the safe areas in portrait and landscape.
     - Blocked-by: b4jmfhs (Write tests for the torch's symbol and label)

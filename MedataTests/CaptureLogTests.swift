@@ -61,7 +61,10 @@ struct CaptureLogTests {
         services.defaults = defaults
         services.observers = AttemptObservers([records])
         services.remoteClient = { _, _ in Provider() }
-        return CaptureModel(services: services)
+        let model = CaptureModel(services: services)
+        // As the page reads the scene phase in the foreground.
+        model.sceneActive(true)
+        return model
     }
 
     private func wait(for what: Comment, until holds: () -> Bool) async throws {

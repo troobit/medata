@@ -7,6 +7,8 @@ import Platform
 nonisolated struct LiveReading: Sendable, Equatable {
     /// In degrees from straight down.
     var tilt: Double
+    /// From the awaited photo's target, in the screen's axes.
+    var deviation: Tilt.Deviation
     /// To the food, in millimetres.
     var distance: Double?
     var tracking: Bool
@@ -48,7 +50,8 @@ actor LiveReader {
     /// Takes a frame as the newest, and gives a reading where one is due. The live segmenter runs
     /// only while `wantsFood`: while the flow is `live`. The card detector runs only while
     /// `wantsCard`: on a phone with no depth sensor, in 2-view, while the top-down photo is awaited (2.1).
-    func ingest(_ camera: CameraFrame, wantsFood: Bool = true, wantsCard: Bool = false) -> LiveReading? {
+    /// `target` is the awaited photo's tilt, in degrees.
+    func ingest(_ camera: CameraFrame, wantsFood: Bool, wantsCard: Bool, target: Double) -> LiveReading? {
         let frame = camera.frame
         // A frame of another start: what was seen before it is not of this view.
         if let newest, newest.frame.sessionGeneration != frame.sessionGeneration { forget() }
@@ -62,6 +65,7 @@ actor LiveReader {
         guard telemetry.pass(at: frame.takenAt) else { return nil }
         return LiveReading(
             tilt: Tilt.degrees(frame.pose),
+            deviation: Tilt.deviation(frame.pose, target: target, orientation: frame.displayOrientation),
             distance: FoodDistance.measure(food: food, depth: frame.depth, lens: frame.lens, pose: frame.pose, planeHeight: camera.planeHeight),
             tracking: camera.tracking, foodSeenAt: foodSeenAt, cardSeenAt: cardSeenAt, sessionGeneration: frame.sessionGeneration
         )

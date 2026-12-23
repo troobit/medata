@@ -116,11 +116,36 @@ public struct CameraPose: Sendable, Codable, Equatable {
 }
 
 /// The angle between the camera's +z axis and straight down: 0° looking straight down. The one
-/// definition the level, the telemetry line, the gate and the estimate share.
+/// definition the telemetry line, the gate and the estimate share. The level shows `deviation`.
 public enum Tilt {
     public static func degrees(_ pose: CameraPose) -> Double {
         let cosine = pose.worldFromCamera.zAxis.normalised.dot(-World.up)
         return acos(min(1, max(-1, cosine))) * 180 / .pi
+    }
+
+    /// The tilt from a photo's target as two angles in degrees, in the screen's axes. Raising the
+    /// screen's top edge makes `along` positive; raising its right edge makes `across` negative.
+    public struct Deviation: Sendable, Equatable {
+        public var across: Double
+        public var along: Double
+
+        public init(across: Double, along: Double) {
+            self.across = across
+            self.along = along
+        }
+    }
+
+    /// On target at (0, 0), which is the screen's top edge raised by `target` whichever way the
+    /// phone is turned: down is turned to the screen's axes before the target is taken off.
+    public static func deviation(_ pose: CameraPose, target: Double, orientation: Orientation) -> Deviation {
+        let down = pose.worldFromCamera.inverse().rotate(-World.up)
+        let (x, y) = switch orientation {
+        case .up: (down.x, down.y)
+        case .right: (-down.y, down.x)
+        case .down: (-down.x, -down.y)
+        case .left: (down.y, -down.x)
+        }
+        return Deviation(across: asin(min(1, max(-1, x))) * 180 / .pi, along: atan2(y, down.z) * 180 / .pi - target)
     }
 }
 
@@ -181,6 +206,18 @@ public enum Orientation: String, Sendable, Codable, CaseIterable {
     case down
     /// Turned a quarter counter-clockwise.
     case left
+
+    /// From the angle, in degrees, that ARKit gives for turning the camera's image to be level with
+    /// the interface: the nearest quarter turn, and portrait until there is an angle.
+    public init(viewRotationAngle angle: Double?) {
+        let quarters = ((angle ?? 90) / 90).rounded()
+        self = switch quarters.truncatingRemainder(dividingBy: 4) {
+        case 0: .up
+        case 2: .down
+        case 3: .left
+        default: .right
+        }
+    }
 }
 
 /// Where the points of a sensor-orientation photo are once it is shown upright, and back. Points

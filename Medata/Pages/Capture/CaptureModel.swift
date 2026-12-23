@@ -9,6 +9,11 @@ import UIKit
 /// (estimation design, Capture surface). One lives for the app's life, so a capture closed
 /// part-way leaves the live camera at the next opening (2.7).
 @Observable final class CaptureModel {
+    /// Whether the source runs. `starting` lasts from the call to its start until that returns.
+    enum CameraState {
+        case stopped, starting, running
+    }
+
     /// A photo as the estimating and refused states show it, frozen.
     struct Frozen: Identifiable {
         let id: PhotoRole
@@ -18,6 +23,8 @@ import UIKit
     private(set) var flow: CaptureFlow
     /// In degrees from straight down.
     private(set) var tilt = 0.0
+    /// From the awaited photo's target, for the level (1.3).
+    private(set) var deviation = Tilt.Deviation(across: 0, along: 0)
     /// To the food, in millimetres.
     private(set) var distance: Double?
     private(set) var tracking = CaptureFlow.Tracking.initialising
@@ -32,6 +39,7 @@ import UIKit
     private(set) var source: (any FrameSource)?
     /// The estimation-log entry of the attempt last finished, made while developer mode is on, for `Record` (training 12.2).
     private(set) var logEntry: EstimationLogEntry?
+    private(set) var cameraState = CameraState.stopped
     /// Closes the capture surface. Set by the page.
     @ObservationIgnored var close: () -> Void = {}
 
@@ -42,8 +50,12 @@ import UIKit
     private var foodSeenAt: Date?
     private var cardSeenAt: Date?
     @ObservationIgnored private var presented = false
-    @ObservationIgnored private var active = true
-    @ObservationIgnored private(set) var isRunning = false
+    /// Not until the page says so: a link can present it before the scene is active (1.9).
+    @ObservationIgnored private var active = false
+    /// Camera access is granted. The flow is `live` before it is answered, so it cannot say.
+    @ObservationIgnored private var granted = false
+    /// Counts the starts asked for, so one that returns after another was asked for is not taken for it.
+    @ObservationIgnored private var starts = 0
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var estimating: Task<Void, Never>?
     @ObservationIgnored private var hidingChip: Task<Void, Never>?
@@ -93,7 +105,8 @@ import UIKit
 
     // MARK: the page's life
 
-    /// The page appeared: the torch is off, the stored path is taken, and the camera runs once access is given.
+    /// The page appeared: the torch is off, the stored path is taken, and the camera runs once access
+    /// is given and the scene is active. Returns once the start it asked for has returned.
     func appeared() async {
         presented = true
         torchOn = false
@@ -102,10 +115,10 @@ import UIKit
         source.setTorch(false)
         send(.pathChosen(Self.storedPath(services.defaults)))
         // Asked when the page first appears (platform 3.4).
-        let granted = services.camera.state() == .granted ? true : await services.camera.request()
+        granted = services.camera.state() == .granted ? true : await services.camera.request()
         guard presented else { return }
         send(granted ? .cameraGranted : .cameraDenied)
-        if granted { run() }
+        await run()?.value
     }
 
     /// The surface began to close.
@@ -115,33 +128,57 @@ import UIKit
         send(.closed)
     }
 
-    /// The scene became active, or stopped being so. The camera pauses in the same turn (1.8).
+    /// The scene became active, or stopped being so. The camera pauses in the same turn, and what
+    /// needs it is dropped; an estimate goes on (1.8).
     func sceneActive(_ isActive: Bool) {
         active = isActive
         if isActive {
-            if presented, flow.state != .denied { run() }
+            run()
         } else {
             stop()
-            send(.leftForeground)
+            send(.cameraStopped)
         }
     }
 
-    private func run() {
-        guard presented, active, !isRunning, let source else { return }
-        isRunning = true
+    /// The app left the foreground: an estimate is abandoned (2.7).
+    func leftForeground() {
+        send(.leftForeground)
+    }
+
+    /// Starts the source while the page is presented, the scene is active and access is granted, at
+    /// whichever comes last. Gives the start's own task, where one was asked for.
+    @discardableResult private func run() -> Task<Void, Never>? {
+        guard presented, active, granted, cameraState == .stopped, let source else { return nil }
+        cameraState = .starting
         tracking = .initialising
         distance = nil
         foodSeenAt = nil
         cardSeenAt = nil
-        source.start()
-        if torchOn { source.setTorch(true) }
+        read(source)
+        starts += 1
+        let start = starts
+        return Task {
+            await source.start()
+            if cameraState == .stopped {
+                // The page closed or the scene left while the source was starting.
+                source.pause()
+            } else if start == starts {
+                cameraState = .running
+                if torchOn { source.setTorch(true) }
+            }
+        }
+    }
+
+    /// Reads the source's frames, for as long as it lives.
+    private func read(_ source: any FrameSource) {
         if reading == nil {
             let (frames, reader) = (source.frames, reader)
             reading = Task { [weak self] in
                 for await frame in frames {
-                    guard let reading = await reader.ingest(frame, wantsFood: self?.wantsFood ?? false, wantsCard: self?.wantsCard ?? false) else {
-                        continue
-                    }
+                    guard let reading = await reader.ingest(
+                        frame, wantsFood: self?.wantsFood ?? false, wantsCard: self?.wantsCard ?? false,
+                        target: (self?.flow.awaiting ?? .topDown).targetTilt
+                    ) else { continue }
                     self?.take(reading)
                 }
             }
@@ -149,15 +186,16 @@ import UIKit
     }
 
     private func stop() {
-        guard isRunning else { return }
-        isRunning = false
+        guard cameraState != .stopped else { return }
+        cameraState = .stopped
         source?.pause()
         Task { [reader] in await reader.forget() }
     }
 
     private func take(_ reading: LiveReading) {
-        guard isRunning, reading.sessionGeneration == source?.sessionGeneration else { return }
+        guard cameraState == .running, reading.sessionGeneration == source?.sessionGeneration else { return }
         tilt = reading.tilt
+        deviation = reading.deviation
         distance = reading.distance
         foodSeenAt = reading.foodSeenAt
         cardSeenAt = reading.cardSeenAt
@@ -178,10 +216,6 @@ import UIKit
     func setTorch(_ isOn: Bool) {
         torchOn = isOn
         source?.setTorch(isOn)
-    }
-
-    func orientationChanged(_ orientation: Estimation.Orientation) {
-        source?.orientation = orientation
     }
 
     func shutterTapped() {

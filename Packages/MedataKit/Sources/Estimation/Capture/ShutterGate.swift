@@ -96,10 +96,16 @@ public enum ShutterGate {
     }
 }
 
-/// The level (1.3): one state within ±5° of the awaited photo's target, another beyond it. It gates nothing.
+/// The level (1.3): one state within 5° of the awaited photo's target, another beyond it. It gates nothing.
 public enum Level {
     public static let tolerance = 5.0
 
+    /// The level's own state, in both axes.
+    public static func onTarget(_ deviation: Tilt.Deviation) -> Bool {
+        hypot(deviation.across, deviation.along) <= tolerance
+    }
+
+    /// The tilt alone, which the status `Target 25°` reads.
     public static func onTarget(tilt: Double, awaiting: PhotoRole) -> Bool {
         abs(tilt - awaiting.targetTilt) <= tolerance
     }

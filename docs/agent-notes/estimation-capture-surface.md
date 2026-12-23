@@ -7,6 +7,8 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 - A distance that cannot be measured fails as `tooFar`. The bounds are inclusive: 250 and 500 mm pass, as do exactly 750 ms and exactly ±15°.
 - `ShutterCondition.chip`, `CaptureFlow.Status.text` and `CaptureFlow.Step`'s raw values hold the copy of `capture.md`, in the package, so its tests check the wording. The refusal copy (`RefusalCopy`) and the rest of the page's (`CaptureCopy`) are in the app.
 - `Level.onTarget` and `PhotoRole.targetTilt` are in `ShutterGate.swift`.
+- The level alone reads `Tilt.deviation`, the tilt from the awaited photo's target in the screen's two axes; the telemetry line, the gate and the estimate read `Tilt.degrees`. The target is taken off after the axes are turned to the screen's: taken off in the image's axes it is wrong in every orientation but `.up`.
+- `LevelView.offset` puts the bubble at `−(across, along)`, so it moves toward the raised edge, and holds it at the ring from 15°.
 
 ## Capture flow
 
@@ -17,7 +19,7 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 - `estimating(input:phase:)` has no input from the tap until the photo arrives. The step is `Finding food` from the tap.
 - Events the design's table does not list: `cameraDenied`, `cameraGranted`, `pathChosen` (only while `live`) and `photoFailed`, which shows the `error` pair. A failed oblique photo holds the top-down photo in that refusal, so `Retry` returns to the oblique while the session that took it runs (7.3). Effects it does not list: `logRefused`, for a refusal the flow decides itself, and `logFailed`, which logs a failed photo as `estimate.failed` at `error`, as the estimator logs its own failures (7.2).
 - A tap in `taking` is blocked with `wait`, as the design's table says, and logged. A tap in any other state is ignored and not logged; no shutter shows there.
-- `leftForeground` drops a held top-down photo and a capture in progress, and leaves a refusal or a review as it is. `closed` resets everything but `denied`.
+- `cameraStopped` (the scene is not active) drops a held top-down photo, a photo being taken and an estimate whose photo has not arrived; an estimate that has its photo goes on. `leftForeground` (the phase is `background`) abandons an estimate too. Both leave a refusal or a review as it is. `closed` resets everything but `denied`.
 - `retry` clears the broken-pair mark when it keeps the top-down photo.
 - A capture-stage refusal keeps the attempt and its settings, so the retaken oblique photo belongs to the same attempt.
 
@@ -44,8 +46,10 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 
 - `FrameSource` gives `CameraFrame`s: a `CapturedFrame` with an empty photo, and the pixels beside it. A photo is the newest frame, encoded by `LiveReader.photo`, so the source has no photo call. The design's "stream of `CapturedFrame`s" would encode every frame.
 - `CaptureSession` converts on the session's delegate queue. The plane's height comes from a raycast at the frame's centre, ten times a second. `hasDepthSensor` is worked out at each start.
-- `displayOrientation` comes from the interface orientation, which the page gives the source when its size changes. The sensor image is upright with the interface in landscape right.
-- `CameraPreview` is an `ARSCNView`; it compiles for the simulator.
+- `displayOrientation` is `ARSession.viewRotationAngle` as the frame arrives, through `Orientation(viewRotationAngle:)`. The session has an angle only once a view that draws it is on screen, which `RealityView` sees to by setting `viewLayer`; until then frames are taken as portrait. The property can be read on the delegate queue.
+- The camera starts when the page is presented, the scene is active and access is granted, whichever comes last (`CaptureModel.run`). The model takes the scene as not active until the page says otherwise, because a link can present the page first. `CapturePage` reads the phase with `initial: true` for the same reason.
+- `cameraState` is `starting` until the source's `start()` returns. A start that returns after the page closed or the scene left is paused at once; `starts` tells it from a later one that is still under way.
+- `CaptureSession.pause()` is synchronous and leaves RealityKit's `stop()` to a task, which the next `start()` awaits, so that a stop cannot end what a later start sets up.
 - `LiveReader` is an actor; decoding, segmenting and encoding are `@concurrent` static functions, so they do not hold the actor. `CaptureModel.run` is `@concurrent` for the same reason: `Estimator.run` would otherwise run on the caller's actor.
 - One `CaptureModel` lives for the app's life, made in `MedataApp.init` and owned by `RootTabs`. `RootTabs` calls `closed()` when `showsCapture` turns false, which is when the close begins; the page's `onDisappear` comes after the animation, too late for 1.8.
 - The source is made at the first `appeared()`, so nothing touches the camera at launch.
@@ -57,6 +61,26 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 - `CaptureModel.run` wraps `Estimator.run` in `LeastMemory.during`, which reads `os_proc_available_memory` at both ends and every 50 ms, and logs `estimate.memory id=… bytes=…` once. The function exists only on iOS, so this is in the app.
 - `RefusalCopy.words` shows a failure's kind with `.` and `_` as spaces, cut to three words.
 - The review is `MealReviewPage`, pushed with `navigationDestination(isPresented:)`; see `estimation-review-detail.md`.
+
+## The preview
+
+`CameraPreview` is a `RealityView` with the `.spatialTracking` camera and nothing in it. It draws the capture's own `ARSession`, which it is given in its `make` closure (`CaptureSession.attachToRealityView`), before the camera is set.
+
+- The order matters (Q64). The following was read in the compiled RealityKit of iOS 27.2.1, not in Apple's documentation, and has not been seen running:
+  - `SpatialTrackingSession.run(_:session:arConfiguration:)` works through one shared manager that each `RealityView` makes anew. With no `RealityView` made it returns everything as unavailable and keeps nothing.
+  - Setting `.spatialTracking` starts RealityKit's own default session unless a session was given to that manager first.
+  - Making the manager turns the view's `automaticallyConfigureSession` off, so RealityKit does not run a configuration of its own on the app's session.
+  - `stop()` does not pause a session the app gave; `CaptureSession.pause()` does that.
+- The page shows it only while `cameraState` is `running`, so every start makes a new `RealityView` and attaches again.
+- `run(_:session:arConfiguration:)` is missing from the simulator SDK, so `make debug` and `make test` do not compile it. Build for the phone after a change to it: `xcodebuild -quiet -project Medata.xcodeproj -scheme Medata -derivedDataPath .build/DerivedData -configuration Debug -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build`.
+- The compiler gives no warning for SceneKit on iOS, though it is deprecated from iOS 26; the lint rule `deprecated_scenekit` refuses it.
+
+## The controls over the camera
+
+- The layout is fixed by the Layout table of `capture.md`. An iPhone held sideways has the height for every row in 2-view only with 4 pt between them and no vertical margin, which `CapturePage.chrome` uses at a compact vertical size class.
+- The top-down thumbnail is an overlay of the level's row, standing on a zero-height frame at its top, so it lies above the level at the leading edge and takes no row of its own. An alignment guide on the thumbnail has no effect there. Sideways it is half as wide, to stay clear of the path control.
+- `CaptureTests.testEveryControlIsInsideTheScreenAndClearOfTheOthersInPortraitAndLandscape` checks both orientations in 2-view with a photo held and the status showing, the fullest the page gets.
+- The torch's `Toggle` keeps the label `Torch` for VoiceOver and shows only the symbol; tests find it by `CaptureTorch`.
 
 ## Simulator, stubs and tests
 
@@ -72,4 +96,5 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 - `.glassProminent` under the app's white tint draws a white button with a white label; the label is given the ground's colour.
 - The capture page is found by `descendants(matching: .any)["CapturePage"]`; it is a container, not a text.
 - HEIC encodes on the simulator and under `swift test`.
+- A model test calls `sceneActive(true)` before `appeared()`, or the camera never starts. `sceneActive(true)` on a page that has appeared returns before the source has started; wait for `cameraState`.
 - `CaptureLogTests` runs one stub 2-view capture with a remote double and checks every line the phone checks read: `shutter.fired` per photo, every stage's `stage.start`/`stage.end` including `remote`, `model.start`/`model.end` inside `volume.prepare`, `estimate.memory`, `estimate.model` per model, `host.refused code=not_local`, and that no line holds a food name, the key or the total.

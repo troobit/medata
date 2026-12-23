@@ -29,9 +29,11 @@ struct CaptureModelTests {
         defaults.removePersistentDomain(forName: suite)
     }
 
+    /// A model whose scene is active, as the page reads the scene phase in the foreground. With
+    /// `active` nothing it has been told nothing of the scene.
     private func model(
         source: FixedFrameSource = FixedFrameSource(), models: (any ModelProvider)? = StubModels(), camera: CameraAccess = .fixed(true),
-        volume: DebugCapture.Volume? = nil
+        volume: DebugCapture.Volume? = nil, active: Bool? = true
     ) -> CaptureModel {
         let lines = lines
         var services = CaptureServices(
@@ -42,7 +44,9 @@ struct CaptureModelTests {
         )
         services.camera = camera
         services.defaults = defaults
-        return CaptureModel(services: services)
+        let model = CaptureModel(services: services)
+        if let active { model.sceneActive(active) }
+        return model
     }
 
     private func wait(for what: Comment, until holds: () -> Bool) async throws {
@@ -74,6 +78,7 @@ struct CaptureModelTests {
         #expect(source.sessionGeneration == 1)
         model.sceneActive(false)
         model.sceneActive(true)
+        try await wait(for: "the camera") { model.cameraState == .running }
         #expect(source.sessionGeneration == 2)
         model.closed()
         await model.appeared()
@@ -86,12 +91,101 @@ struct CaptureModelTests {
         #expect(!source.isRunning)
         await model.appeared()
         #expect(source.isRunning)
+        #expect(model.cameraState == .running)
         model.closed()
         #expect(!source.isRunning)
+        #expect(model.cameraState == .stopped)
         // The scene becoming active with the page closed starts nothing.
         model.sceneActive(false)
         model.sceneActive(true)
+        #expect(model.cameraState == .stopped)
         #expect(!source.isRunning)
+    }
+
+    @Test func aPageThatAppearsBeforeTheSceneIsActiveStartsTheCameraOnceItIs() async throws {
+        let source = FixedFrameSource()
+        let model = model(source: source, active: false)
+        await model.appeared()
+        #expect(!source.isRunning)
+        #expect(source.sessionGeneration == 0)
+        #expect(model.cameraState == .stopped)
+
+        model.sceneActive(true)
+        try await wait(for: "the camera") { model.cameraState == .running }
+        #expect(source.sessionGeneration == 1)
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        #expect(source.sessionGeneration == 1)
+    }
+
+    @Test func aModelToldNothingOfTheSceneStartsNothing() async throws {
+        let source = FixedFrameSource()
+        let model = model(source: source, active: nil)
+        await model.appeared()
+        #expect(model.cameraState == .stopped)
+        #expect(!source.isRunning)
+        #expect(source.sessionGeneration == 0)
+    }
+
+    @Test func theCameraWaitsForTheAnswerToCameraAccess() async throws {
+        for granted in [true, false] {
+            let (answers, answer) = AsyncStream.makeStream(of: Bool.self)
+            let access = CameraAccess(state: { .undetermined }, request: { await answers.first { _ in true } ?? false })
+            let source = FixedFrameSource()
+            let model = model(source: source, camera: access, active: false)
+            let appearing = Task { await model.appeared() }
+            try await wait(for: "the page") { model.source != nil }
+            model.sceneActive(true)
+            try await Task.sleep(for: .milliseconds(100))
+            #expect(model.cameraState == .stopped)
+            #expect(source.sessionGeneration == 0)
+
+            answer.yield(granted)
+            await appearing.value
+            #expect(source.isRunning == granted)
+            #expect(model.cameraState == (granted ? .running : .stopped))
+            #expect(model.flow.state == (granted ? live : .denied))
+        }
+    }
+
+    @Test func aStartThatReturnsAfterThePageClosedOrTheSceneLeftIsPaused() async throws {
+        for leave in [{ (model: CaptureModel) in model.closed() }, { $0.sceneActive(false) }] {
+            let source = FixedFrameSource()
+            let model = model(source: source, active: false)
+            await model.appeared()
+            // The start has been asked for, and has not returned.
+            model.sceneActive(true)
+            #expect(model.cameraState == .starting)
+            leave(model)
+            #expect(model.cameraState == .stopped)
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(model.cameraState == .stopped)
+            #expect(!source.isRunning)
+        }
+    }
+
+    @Test func anEstimateGoesOnWhileTheSceneIsInactiveAndIsAbandonedInTheBackground() async throws {
+        for background in [false, true] {
+            let model = model(volume: DebugCapture.Volume(slow: true))
+            await model.appeared()
+            try await wait(for: "the shutter") { model.shutterEnabled }
+            model.shutterTapped()
+            try await wait(for: "the photo") { if case .estimating(.some, _) = model.flow.state { true } else { false } }
+            model.sceneActive(false)
+            #expect(model.cameraState == .stopped)
+            if background {
+                model.leftForeground()
+                #expect(model.flow.state == live)
+                #expect(model.heldTop == nil)
+                model.sceneActive(true)
+                // The abandoned estimate's result changes nothing when it arrives.
+                try await Task.sleep(for: .seconds(4))
+                #expect(model.flow.state == live)
+            } else {
+                model.sceneActive(true)
+                #expect(model.holdsWork)
+                try await wait(for: "the review") { isReview(model) }
+            }
+        }
     }
 
     @Test func leavingTheForegroundPausesInTheSameTurnAndDropsAHeldTopDownPhoto() async throws {
@@ -129,10 +223,30 @@ struct CaptureModelTests {
         await model.appeared()
         try await wait(for: "the shutter") { model.shutterEnabled }
         #expect(abs(model.tilt) < 1e-6)
+        #expect(abs(model.deviation.across) < 1e-6 && abs(model.deviation.along) < 1e-6)
         // The median depth over the food: the dome is up to 30 mm above a surface 350 mm away.
         let distance = try #require(model.distance)
         #expect((320...350).contains(distance))
         #expect(model.status == nil)
+
+        let tilted = self.model(source: FixedFrameSource(tilt: 10))
+        await tilted.appeared()
+        try await wait(for: "tracking") { tilted.tracking == .established }
+        #expect(abs(tilted.tilt - 10) < 0.1)
+        #expect(abs(tilted.deviation.along - 10) < 0.1 && abs(tilted.deviation.across) < 0.1)
+    }
+
+    @Test func theLevelReadsTheDeviationFromTheAwaitedPhotosTarget() async throws {
+        defaults.set(CapturePath.twoView.rawValue, forKey: CaptureDefaults.path)
+        let model = model()
+        await model.appeared()
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        #expect(abs(model.deviation.along) < 1e-6)
+        model.shutterTapped()
+        try await wait(for: "the top-down photo") { model.flow.awaiting == .oblique }
+        // The fixed frame still looks straight down, 25° short of the oblique target.
+        try await wait(for: "the oblique target") { abs(model.deviation.along + 25) < 1e-6 }
+        #expect(!Level.onTarget(model.deviation))
     }
 
     // MARK: the torch
@@ -385,6 +499,12 @@ struct CaptureModelTests {
 
     // MARK: copy
 
+    @Test func theTorchIsAFlashlightSymbolThatSaysWhetherItIsOnAndIsLabelledTorch() {
+        #expect(CaptureCopy.torchSymbol(on: false) == "flashlight.off.fill")
+        #expect(CaptureCopy.torchSymbol(on: true) == "flashlight.on.fill")
+        #expect(CaptureCopy.torch == "Torch")
+    }
+
     @Test func theTelemetryLineShowsTiltToOneDecimalAndDistanceInWholeCentimetres() {
         #expect(CaptureCopy.telemetry(tilt: 1.84, distance: 338) == "tilt 1.8° · dist 34 cm")
         #expect(CaptureCopy.telemetry(tilt: 0, distance: 350) == "tilt 0.0° · dist 35 cm")
@@ -392,6 +512,21 @@ struct CaptureModelTests {
         #expect(CaptureCopy.awaiting(.topDown, path: .oneView) == "1-VIEW")
         #expect(CaptureCopy.awaiting(.topDown, path: .twoView) == "2-VIEW · NADIR")
         #expect(CaptureCopy.awaiting(.oblique, path: .twoView) == "2-VIEW · OBLIQUE")
+    }
+
+    @Test func theLevelsBubbleMovesTowardTheRaisedEdgeAndReachesTheRingAt15Degrees() {
+        func expect(_ across: Double, _ along: Double, at x: CGFloat, _ y: CGFloat) {
+            let offset = LevelView.offset(Tilt.Deviation(across: across, along: along))
+            #expect(abs(offset.width - x) < 1e-9 && abs(offset.height - y) < 1e-9, "\(offset)")
+        }
+        #expect(LevelView.offset(Tilt.Deviation(across: 0, along: 0)) == .zero)
+        // The screen's top edge raised 10°: up, two thirds of the way. Its right edge: to the right.
+        expect(0, 10, at: 0, -16)
+        expect(-10, 0, at: 16, 0)
+        // Held at the ring beyond 15°, in the direction of the tilt.
+        expect(0, 30, at: 0, -24)
+        expect(-9, 12, at: 14.4, -19.2)
+        expect(-18, 24, at: 14.4, -19.2)
     }
 
     @Test func eachRefusalHasTheChipAndHintOfCaptureErrorMd() {

@@ -126,4 +126,11 @@ struct ShutterGateTests {
         #expect(!Level.onTarget(tilt: 19.9, awaiting: .oblique))
         #expect(!Level.onTarget(tilt: 30.1, awaiting: .oblique))
     }
+
+    @Test func theLevelIsOnTargetWhileTheDeviationsLengthIsWithin5Degrees() {
+        #expect(Level.onTarget(Tilt.Deviation(across: 0, along: 0)))
+        #expect(Level.onTarget(Tilt.Deviation(across: 3, along: 4)))
+        #expect(Level.onTarget(Tilt.Deviation(across: -3, along: -4)))
+        #expect(!Level.onTarget(Tilt.Deviation(across: 3, along: 4.1)))
+    }
 }
