@@ -3,8 +3,8 @@
   "role": "heldout",
   "prepared": "foodseg103_foodrec2022",
   "split": "heldout",
-  "images": 1829,
-  "images_sha256": "6adc96a058cfb91939c36f16c6e3e6f0f04bbbcf4d7b43231ad6de64a7478e3c",
+  "images": 1828,
+  "images_sha256": "2c3a9ffe0be972f4c584e85c1a0d72e0e3cbd63d16bd68e3e221aa0b1a06010d",
   "tolerance": {
     "mean_iou": 0.025
   }
