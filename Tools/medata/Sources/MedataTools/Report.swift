@@ -1,48 +1,57 @@
 import Foundation
 import Training
 
-/// What a command found: its tables, then how many inputs it skipped for each reason (1.4).
-/// The text and the JSON hold the same.
+/// What a command found: its tables, then how many inputs it skipped for each reason (1.4), then
+/// what a reader of its figures has to know. The text and the JSON hold the same.
 struct Report {
+    /// What every report of accuracy ends with (1.6).
+    static let weighedByChoice = "Meals were weighed when the developer chose to, not on days fixed in advance."
+
     var tables: [Table]
     /// Nothing for a command that skips no input.
     var skipped: [(reason: String, count: Int)]
+    var statement: String?
 
     init(tables: [Table]) {
         self.tables = tables
         skipped = []
     }
 
-    init<Reason>(tables: [Table], skipped: SkipTally<Reason>) {
+    init<Reason>(tables: [Table], skipped: SkipTally<Reason>, statement: String? = nil) {
         self.tables = tables
         self.skipped = skipped.counts.map { ($0.reason.rawValue, $0.count) }
+        self.statement = statement
     }
 
     var text: String {
         var blocks = tables.map { "\($0.title)\n" + Self.aligned([$0.columns] + $0.rows.map { $0.map(\.text) }) }
         if !skipped.isEmpty { blocks.append("skipped\n" + Self.aligned(skipped.map { [$0.reason, "\($0.count)"] })) }
+        if let statement { blocks.append(statement) }
         return blocks.joined(separator: "\n\n")
     }
 
-    /// One member for each table by its title, a list of rows keyed by column; and `skipped`, the counts by reason.
+    /// One member for each table by its title, a list of rows keyed by column; `skipped`, the counts by reason; and `statement`.
     func json() throws -> Data {
         var members: [String: Member] = [:]
         for table in tables {
             members[table.title] = .rows(table.rows.map { Dictionary(uniqueKeysWithValues: zip(table.columns, $0)) })
         }
         if !skipped.isEmpty { members["skipped"] = .counts(Dictionary(uniqueKeysWithValues: skipped.map { ($0.reason, $0.count) })) }
+        if let statement { members["statement"] = .text(statement) }
         return try JSONEncoder.file.encode(members) + Data("\n".utf8)
     }
 
     private enum Member: Encodable {
         case rows([[String: Cell]])
         case counts([String: Int])
+        case text(String)
 
         func encode(to encoder: any Encoder) throws {
             var container = encoder.singleValueContainer()
             switch self {
             case .rows(let rows): try container.encode(rows)
             case .counts(let counts): try container.encode(counts)
+            case .text(let text): try container.encode(text)
             }
         }
     }

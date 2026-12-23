@@ -19,7 +19,7 @@ struct ParityCommand: AsyncParsableCommand {
     func run() async throws {
         let corpus = try Corpus(shared.corpus)
         let report = try await URL.withTemporaryFolder { folder in
-            try await Parity(resources: Datasets.tools.appending(path: "../Medata/Resources").standardized, compiledIn: folder).report(attempts, in: corpus)
+            try await Parity(resources: Datasets.resources, compiledIn: folder).report(attempts, in: corpus)
         }
         try shared.publish(report)
     }
@@ -45,14 +45,10 @@ struct Parity {
 
     /// The model files of a build, whichever it has.
     init(resources: URL, compiledIn folder: URL, units: MLComputeUnits = CoreMLSegmenter.configuration.computeUnits) async throws {
-        func file(_ name: String) -> URL? {
-            let file = resources.appending(path: "\(name).mlpackage")
-            return file.isThere ? file : nil
-        }
         self.init(
             models: try await GivenModels(
-                segmenter: file("Segmenter"), reconstruction: file("Reconstruction"), depthCompletion: file("DepthCompletion"),
-                compiledIn: folder, units: units
+                segmenter: ModelRole.segmenter.file(in: resources), reconstruction: ModelRole.reconstruction.file(in: resources),
+                depthCompletion: ModelRole.depthCompletion.file(in: resources), compiledIn: folder, units: units
             ),
             units: units
         )
