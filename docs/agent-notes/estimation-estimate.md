@@ -17,7 +17,7 @@ How `specs/estimation/tasks.md` tasks 10–12 (phase `Estimate`) are built, and 
 - `EstimatedFood.volume` is `Calibrated.volume(food: nil, …)` for the chosen method: the measured volume, or for a blend the weighted mean of its methods' measured volumes.
 - `Estimate.calibrated` rebuilds the methods' volumes from the food rows, in the order the first rows list them. `Estimate.total(by:)` uses the recorded factors, so a later food database changes no recorded meal's totals.
 - `Calibrated.volume(number:method:factor:)` holds the blend arithmetic once; the form that takes a `Food` passes that food's factors.
-- `scaleAtSurface` and "may be chosen" are in the `VolumeResult` and not in the `Estimate`. `measure` is pure, so they are read by calling it again with the recorded `ModelOutputs`.
+- `scaleAtSurface` and "may be chosen" are in the `VolumeResult` and not in the `Estimate`. `AttemptRecord` holds both, the second as `choosable`: the methods that may be chosen, then the blends of the order whose methods were all worked out.
 - `RecordedModel` is a role with a `ModelIdentity`. `VolumeModelOutput.models` holds these, because two identities alone do not say which shape model ran.
 - `EstimateError` is the protocol whose `kind` a failure shows. `ShapeModelError` (also used for the segmenter, as `segmenter.failed`) and `PhotoDecoder.Failure` (`photo.unreadable`) conform; any other throw has no kind.
 

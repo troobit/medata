@@ -247,7 +247,7 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 
 **Estimation log (section 12).** `EstimationLogEntry(attempt:remote:bundle:)` is the one constructor, used by the phone and by replay, so replay reports the same quantities (8.1). The type has no `Data` member (12.4). Method names and per-method volumes are stored as the estimate gives them, keyed by string.
 
-**Recording a meal.** `MedataKit`'s record-meal operation takes an optional `WeighedRecord` from the review. Inside the one transaction it calls `WeighedStore.save` (13.4) and inserts or updates the attempt's `estimation_log` row with `meal` set, so the row exists and is tied to its meal whichever of this write and the recorder's task runs first. From meal detail the sheet saves through `WeighedStore.save` in its own write.
+**Recording a meal.** The review passes `MealExtras.writing(attempt:entry:weighed:)` to `MealRecorder.recordMeal` as its `extras`. Inside the one transaction it calls `WeighedStore.save` with the review's `WeighedRecord`, where there is one (13.4), then sets `meal` on the attempt's `estimation_log` row, or inserts `entry` where there is no row, so the row exists and is tied to its meal whichever of this write and the recorder's task runs first. `entry` is made when the attempt finishes and is nothing while developer mode is off; a row already there is tied to its meal in either case, so the cascade reaches it. A weighed record that cannot be saved fails the whole write, and the review keeps it. The log row is written in a savepoint: a failure there is logged and the meal is recorded (9.6). From meal detail the sheet saves through `WeighedStore.save` in its own write.
 
 **Benchmark (section 14).**
 

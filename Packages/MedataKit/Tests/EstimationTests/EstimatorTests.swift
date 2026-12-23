@@ -152,6 +152,18 @@ struct EstimatorTests {
         #expect(try JSONDecoder().decode(EstimateOutcome.self, from: first) == estimator.estimate(input, outputs))
     }
 
+    /// What could have been chosen is on the attempt, and not in the estimate (training 14.3).
+    @Test func theAttemptHoldsTheMethodsThatCouldBeChosen() async throws {
+        var result = measured()
+        result.methods.append(MethodVolumes(method: .own, volumes: [1: 90, 2: 40], mayBeChosen: false))
+        #expect(await estimator(FixedVolumes(result: result)).run(try input()).choosable == [.depth])
+
+        result.methods[0].mayBeChosen = false
+        result.refusal = .noScale
+        #expect(await estimator(FixedVolumes(result: result)).run(try input()).choosable == [])
+        #expect(await estimator(FixedVolumes(result: result), segmenterFails: true).run(try input()).choosable == [])
+    }
+
     @Test func massIsCalibratedVolumeTimesDensityAndEachNutrientMassTimesItsValue() async throws {
         let record = await estimator(FixedVolumes(result: measured())).run(try input())
         let estimate = try estimate(record.outcome)

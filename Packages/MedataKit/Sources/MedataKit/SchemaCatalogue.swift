@@ -31,6 +31,10 @@ public enum SchemaCatalogue {
         "meal_food_other": .records,
         "meal_correction": .records,
         "meal_remote": .records,
+        "estimation_log": .developer,
+        "weighed_record": .developer,
+        "bundle": .developer,
+        "training_meta": .developer,
         "grdb_migrations": .internal,
     ]
 

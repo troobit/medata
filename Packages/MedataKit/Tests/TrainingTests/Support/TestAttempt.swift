@@ -63,6 +63,85 @@ enum TestAttempt {
     }
 }
 
+extension TestAttempt {
+    static let mapSize = PixelSize(width: 4, height: 3)
+    static let photoSize = PixelSize(width: 8, height: 6)
+
+    /// Two photos, each with depth, the card and the user's own order.
+    static func input(_ attempt: UUID = UUID()) -> CaptureInput {
+        let lens = LensParameters(fx: 301.5, fy: 302.25, cx: 4.125, cy: 3, size: photoSize)
+        func frame(_ role: PhotoRole) -> CapturedFrame {
+            CapturedFrame(
+                role: role, takenAt: role == .topDown ? takenAt : takenAt + 4, photo: Data((0..<200).map { UInt8($0) + (role == .topDown ? 0 : 50) }),
+                size: photoSize, lens: lens,
+                pose: CameraPose(worldFromCamera: .rotation(about: Vector3(1, 0.1, 0), degrees: role == .topDown ? 91 : 118, translation: Vector3(1, 350.5, -2))),
+                depth: DepthMap(
+                    size: mapSize, lens: lens.scaled(to: mapSize), millimetres: [350, 349.5, .nan, 351, 350, 350, 320.25, .nan, 350, 350, 350, 350],
+                    confidence: [2, 2, 0, 1, 2, 2, 2, 0, 2, 2, 2, 2]
+                ),
+                sessionGeneration: 3, displayOrientation: .right
+            )
+        }
+        return CaptureInput(
+            attempt: attempt, path: .twoView, top: frame(.topDown), oblique: frame(.oblique),
+            card: CardCorners(points: [PixelPoint(x: 1, y: 1), PixelPoint(x: 5.5, y: 1), PixelPoint(x: 5.5, y: 4), PixelPoint(x: 1, y: 4)]),
+            settings: CaptureSettings(path: .twoView, hasDepthSensor: true, obliqueTiltUnlocked: true, estimateOrder: [.fused, .depth])
+        )
+    }
+
+    static func outputs(_ estimate: Estimate) -> ModelOutputs {
+        func scores(_ offset: Int) -> ClassScores {
+            ClassScores(
+                classes: FoodList.classCount, size: mapSize, photo: photoSize,
+                scores: (0..<(FoodList.classCount * mapSize.count)).map { Float16($0 % 97 + offset) / 8 }
+            )
+        }
+        return ModelOutputs(
+            segmenter: ModelIdentity(source: .bundled, version: "seg-1"), segmenterInputSide: 641, top: scores(0), oblique: scores(5),
+            foods: FoundFoods(
+                top: estimate.top, oblique: estimate.oblique, foods: [DetectedFood(number: 1, index: 0), DetectedFood(number: 2, index: 7), DetectedFood(number: 3, index: FoodList.unknownFood)],
+                unsupportedLiquidSeen: true, refusal: nil, mergedAwayTop: [3], mergedAwayOblique: [4]
+            ),
+            otherFoods: estimate.foods.map(\.others),
+            volume: VolumeModelOutput(
+                models: Array(estimate.models.dropFirst()),
+                blobs: ["reconstruction": Data(#"{"reliability":0.42}"#.utf8), "completion": Data((0..<97).map { UInt8($0) }), "stereo": Data("[]".utf8)]
+            )
+        )
+    }
+
+    static let remote = RemoteRecord(
+        provider: "anthropic", modelIdentifier: "claude-sonnet-5-6", tag: "sonnet5.6", wordingVersion: "2", sentAt: takenAt + 9, durationMs: 4200,
+        inputTokens: 1800, outputTokens: 240, answer: #"{"foods":[]}"#, outcome: .answered, applied: nil, way: nil, reason: nil
+    )
+
+    static let durations = Stage.allCases.enumerated().map { StageDuration(stage: $1, milliseconds: 100 + $0) }
+
+    /// The attempt with every field set. `outcome` gives what it came to; without one it is the estimate.
+    static func record(
+        _ attempt: UUID = UUID(), sources: [ModelSource] = [.bundled, .bundled, .bundled], outcome: ((Estimate) -> EstimateOutcome)? = nil
+    ) -> AttemptRecord {
+        var estimate = estimate()
+        for (index, source) in sources.enumerated() { estimate.models[index].identity.source = source }
+        var outputs = outputs(estimate)
+        outputs.segmenter.source = sources[0]
+        return AttemptRecord(
+            input: input(attempt), modelOutputs: outputs, outcome: outcome?(estimate) ?? .estimate(estimate), scaleAtSurface: 0.73, remote: remote,
+            durations: durations,
+            context: AttemptContext(
+                foodDatabase: try! TestFoods.database.encoded(), foodDatabaseEdition: TestFoods.database.edition,
+                order: EstimateOrder(version: "order-4", paths: [.twoView: order]), foodListVersion: FoodList.version, buildStamp: estimate.buildStamp
+            ),
+            choosable: [.depth, .fused, "depth+fused"]
+        )
+    }
+
+    /// The review's draft of the attempt's estimate.
+    static func draft(_ attempt: UUID = UUID()) -> MealDraft {
+        MealDraft(estimate: estimate(), input: input(attempt))
+    }
+}
+
 extension MethodName: ExpressibleByStringLiteral {
     public init(stringLiteral value: String) {
         self.init(value)

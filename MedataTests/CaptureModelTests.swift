@@ -4,6 +4,7 @@ import Foundation
 import Platform
 import Synchronization
 import Testing
+import Training
 
 /// The capture page's model over the fixed frame source (estimation tasks 16 and 17): the camera's
 /// life, the torch, the shutter's log trail, and what the page shows of a refusal.
@@ -264,6 +265,21 @@ struct CaptureModelTests {
         #expect(draft.estimate.stub)
         #expect(draft.estimate.chosenMethod == .depth)
         #expect(draft.estimate.foods.map(\.name) == ["White rice"])
+    }
+
+    /// `Record` writes it with the meal (training 12.1, 12.2).
+    @Test(arguments: [true, false])
+    func anAttemptMadeWithDeveloperModeOnLeavesItsEstimationLogEntry(developerMode: Bool) async throws {
+        DeveloperMode(defaults: defaults).isOn = developerMode
+        let model = model()
+        await model.appeared()
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        model.shutterTapped()
+        try await wait(for: "the review") { isReview(model) }
+
+        guard case .review(let draft) = model.flow.state else { return }
+        #expect(model.logEntry?.attempt == (developerMode ? draft.input.attempt : nil))
+        #expect(model.logEntry?.carbohydrate == (developerMode ? draft.estimate.totals.carbohydrate : nil))
     }
 
     @Test func aBlockedTapIsLoggedWithItsConditionAndShowsItsChip() async throws {

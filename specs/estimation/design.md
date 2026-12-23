@@ -719,7 +719,7 @@ public struct MealStore: Sendable {
 
 `insert` and `append` also write the meal's row summary to its event, through `EventLog.insert` and `update`: the displayed total, or NULL, as `value`, and the plate mass, the current food names in row order, `corrected`, the model tag and the tier as `detail` keys, computed from `MealState`. The Records row, the Graph and dosing read the event; none of them folds corrections (8.7, 11.5).
 
-**Observers.** `AttemptObserver` has two calls, `attemptFinished(_ record: AttemptRecord)` after the result is on screen and `mealRecorded(attempt:)`. `AttemptRecord`, the one value training's recorder and replay take ([training design](../training/design.md)), holds the `CaptureInput`, the `ModelOutputs`, the `EstimateOutcome`, each stage's duration, the remote record, and `context`: the food database's bytes and edition, the estimate order used, the food-list version and the build stamp. Training's collectors conform; a throw from one is logged and dropped (product rule 14).
+**Observers.** `AttemptObserver` has two calls, `attemptFinished(_ record: AttemptRecord)` after the result is on screen and `mealRecorded(attempt:)`. `AttemptRecord`, the one value training's recorder and replay take ([training design](../training/design.md)), holds the `CaptureInput`, the `ModelOutputs`, the `EstimateOutcome`, `choosable` (the methods, and the blends of the order, that could have been chosen), each stage's duration, the remote record, and `context`: the food database's bytes and edition, the estimate order used, the food-list version and the build stamp. Training's collectors conform; a throw from one is logged and dropped (product rule 14).
 
 ### Remote estimation
 

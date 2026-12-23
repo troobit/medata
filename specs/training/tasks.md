@@ -205,10 +205,10 @@ references:
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [7.6](requirements.md#7.6), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5), [14.10](requirements.md#14.10)
 
-- [ ] 10. Schema, estimation-log entries and weighed records <!-- id:t8oa4kn -->
+- [x] 10. Schema, estimation-log entries and weighed records <!-- id:t8oa4kn -->
   - Stream: 1
   - Requirements: [1.5](requirements.md#1.5), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [13.2](requirements.md#13.2), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
-  - [ ] 10.1. Write tests for the schema, `EstimationLogEntry`, `EstimationLogStore` and `WeighedStore` <!-- id:t8oa4ko -->
+  - [x] 10.1. Write tests for the schema, `EstimationLogEntry`, `EstimationLogStore` and `WeighedStore` <!-- id:t8oa4ko -->
     - The tables `estimation_log`, `weighed_record`, `bundle` and `training_meta` exist with the design's columns, the cascading foreign keys and the index on `estimation_log.meal`; all four are `developer` in `SchemaCatalogue`; `training_meta` holds one `database_id` made once.
     - `EstimationLogEntry(attempt:remote:bundle:)` from a fixture `AttemptRecord` with every field set: every member of 12.2 and 12.3 survives encode and decode, with method names and per-method volumes keyed by string; the type has no `Data` member (12.4).
     - `modelsBundled` is false when any model's source is `stub` or `host` (1.5).
@@ -217,7 +217,7 @@ references:
     - Deleting the meal's event removes its log row, weighed row and bundle row by cascade.
     - Stream: 1
     - Requirements: [1.5](requirements.md#1.5), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [13.2](requirements.md#13.2), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
-  - [ ] 10.2. Implement `Schema.swift`, `Log/` and `Weighed/` <!-- id:t8oa4kp -->
+  - [x] 10.2. Implement `Schema.swift`, `Log/` and `Weighed/` <!-- id:t8oa4kp -->
     - `Training/Schema.swift` registered in `MedataKit`'s schema list. Every identity is bound as `uuidString`.
     - `EstimationLogEntry`, `EstimationLogStore` (insert, set `meal`, set bundle state, observe the list, fetch an entry), `WeighedRecord`, `WeighedStore.save(_:in:)` and `record(meal:)`.
     - `recordMeal`'s `extras` is given a closure that calls `WeighedStore.save` and inserts or updates the attempt's log row with `meal` set, so the row exists whichever of this write and the recorder's task runs first.

@@ -3,11 +3,6 @@
 import Estimation
 import Foundation
 
-/// How an attempt ended, on the phone alone (training 12.2).
-public enum AttemptResult: String, Sendable, Codable {
-    case estimate, refusal, error
-}
-
 /// What a figure is for: one capture path and one method. Nothing is pooled across either (14.2).
 public struct BenchmarkKey: Hashable, Codable, Sendable {
     public let path: CapturePath

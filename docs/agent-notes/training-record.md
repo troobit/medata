@@ -1,0 +1,26 @@
+# Training: tables, estimation log and weighed records
+
+How `specs/training/tasks.md` task 10 is built, and what is not obvious from the code. Sources: `Packages/MedataKit/Sources/Training/Schema.swift`, `Log/` and `Weighed/`; tests in `Tests/TrainingTests/` (`TrainingSchemaTests`, `EstimationLogTests`, `WeighedRecordTests`). `Support/TestAttempt.swift` has an `AttemptRecord` with every field set, and `Support/TrainingDatabase.swift` a database with the app's whole schema.
+
+## Tables
+
+- `estimation_log`, `weighed_record`, `bundle` and `training_meta` are `developer` tables in `SchemaCatalogue`, so the export leaves them out.
+- Deletion needs no code here: a meal's event takes its log and weighed rows by cascade, and the log row takes the bundle's row. An attempt never recorded has a null `meal`, and no deletion of a meal reaches it.
+- An attempt's identity is its meal's event identity, so `setMeal` sets `meal = attempt`.
+- `training_meta.database_id` is inserted where the table is created. A Debug build that erases the database after a schema change has a new identity.
+
+## Estimation log
+
+- `recorded` and `bundle` are both a column (`recorded` as a non-null `meal`) and a member of the `entry` JSON. `setMeal` and `setBundle` change the two in one statement with `json_set`; nothing else may write either.
+- `insert` is an upsert. `INSERT OR REPLACE` would delete the old row and take its bundle's row by the cascade.
+- `insert` looks for the attempt's event and sets `recorded` itself, so a caller's value has no effect.
+- Every figure in an entry is the on-device estimate's. After a refusal `carbohydrate` is nil, and the foods, surface and scales are those of the partial estimate; after an error only the capture and the build are known.
+- `RemoteSummary(record)` works out `suppliedEstimate` as a refusal with an `answered` outcome: `applied` of the record handed to observers is always nil. `cost` is nil, because no provider client reads one.
+- `modelsBundled` is true for an attempt with no known model, which is one whose model stage threw. It counts in the completion rate as not completed.
+
+## Recording
+
+- `MealServices.training` is the `MealExtras`; `MealReviewPage.record()` passes `writing(attempt:entry:weighed:)` as `recordMeal`'s `extras`. `CaptureModel.logEntry` is the entry, with the bundle `pending`, made in `finished` while developer mode is on.
+- The page passes `weighed: nil`; the review has no weighed mass yet.
+- `MealExtras` never writes over a row that is there, so a bundle state set before `Record` was tapped is kept.
+- A weighed record that cannot be saved throws and nothing of the meal is stored. A log row that cannot be written is rolled back to a savepoint and logged as `log_entry.failed`, and the meal is stored.

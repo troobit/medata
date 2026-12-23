@@ -82,13 +82,23 @@ public struct PathOrder: Sendable, Codable, Equatable {
     /// The first method or blend of the order that may be chosen, given the methods worked out
     /// (4.17). Remote entries are passed over, and a method outside the order is never chosen.
     public func chosen(among workedOut: [MethodVolumes]) -> OrderEntry? {
-        entries.first { entry in
-            switch entry {
-            case .method(let name): workedOut.contains { $0.method == name && $0.mayBeChosen }
-            // A blend needs every method it names to have been worked out (4.22).
-            case .blend(_, let weights): !weights.isEmpty && weights.keys.allSatisfy { name in workedOut.contains { $0.method == name } }
-            case .remote: false
-            }
+        entries.first { mayBeChosen($0, among: workedOut) }
+    }
+
+    /// Every method worked out that may be chosen, then every blend of the order that may be,
+    /// whatever place the order gives them (training 14.3).
+    public func choosable(among workedOut: [MethodVolumes]) -> [MethodName] {
+        workedOut.filter(\.mayBeChosen).map(\.method) + entries.compactMap { entry in
+            if case .blend(let name, _) = entry, mayBeChosen(entry, among: workedOut) { name } else { nil }
+        }
+    }
+
+    private func mayBeChosen(_ entry: OrderEntry, among workedOut: [MethodVolumes]) -> Bool {
+        switch entry {
+        case .method(let name): workedOut.contains { $0.method == name && $0.mayBeChosen }
+        // A blend needs every method it names to have been worked out (4.22).
+        case .blend(_, let weights): !weights.isEmpty && weights.keys.allSatisfy { name in workedOut.contains { $0.method == name } }
+        case .remote: false
         }
     }
 
