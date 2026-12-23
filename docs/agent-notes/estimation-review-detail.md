@@ -1,10 +1,10 @@
 # Estimation: the review, the change-food sheet, meal detail and the capture settings
 
-How `specs/estimation/tasks.md` tasks 18–21 (phase `Review, meal detail and settings`) are built, and what is not obvious from the code. App sources: `Medata/Pages/Capture/MealReview/`, `Pages/ChangeFood/`, `Pages/MealDetail/`, `Pages/Settings/Capture/`, `Shared/Components/` (`MealContent`, `TotalBlock`, `FoodRow`, `OutlinedPhoto`, `MealMarkers`), `Shared/Formatters/MealText.swift` and `App/MealServices.swift`. Package: `Estimation/Meal/Shortlist.swift` and `MealStore.recentChoices`. Tests: `ShortlistTests` in the package, `MedataTests/MealTextTests` and `CaptureModelTests`, and `MedataUITests/MealReviewTests`, `ChangeFoodTests`, `MealDetailTests` and `CaptureSettingsTests`.
+How `specs/estimation/tasks.md` tasks 18–21 (phase `Review, meal detail and settings`) are built, and what is not obvious from the code. App sources: `Medata/Pages/Capture/MealReview/`, `Pages/ChangeFood/`, `Pages/MealDetail/`, `Pages/Settings/Capture/`, `Shared/Components/` (`MealContent`, `GramEditing`, `TotalBlock`, `FoodRow`, `OutlinedPhoto`, `MealMarkers`), `Shared/Formatters/MealText.swift` and `App/MealServices.swift`. Package: `Estimation/Meal/Shortlist.swift` and `MealStore.recentChoices`. Tests: `ShortlistTests` in the package, `MedataTests/MealTextTests`, `GramEditingTests` and `CaptureModelTests`, and `MedataUITests/MealReviewTests`, `ChangeFoodTests`, `MealDetailTests` and `CaptureSettingsTests`.
 
 ## Shape
 
-- `MealContent` is the list both pages share: photo, total block, the page's own rows (the review's `Record`), signals, food rows, `Add a food`. It owns the selection, the three sheets (`doseWorking`, `changeFood`, `addFood`) and the gram editor. A page gives it a `MealEditor`, a `SuggestedDoseModel` and the dose's subject.
+- `MealContent` is the list both pages share: photo, total block, the page's own rows (the review's `Record`), signals, food rows, `Add a food`. It owns the selection and the three sheets (`doseWorking`, `changeFood`, `addFood`). A page gives it a `MealEditor`, a `SuggestedDoseModel`, the dose's subject and the open gram editor.
 - Every correction goes through `MealEditor.apply(_:failed:)` (an extension in `MealContent.swift`). A write that throws sets `FailedCorrection`, `.row(n)` or `.meal`, and `Couldn't save` shows beneath that row or the total block. The next correction that is written clears it.
 - `MealServices` is made once in `MedataApp.init` and reaches the pages through the environment, as an optional: it is nil when the database or the food database did not open, and the capture page then pushes no review.
 - `CapturePage` takes `recorded`, which `RootTabs` supplies: it calls `EntryServices.offerBolus`. The page tells the attempt observers before it.
@@ -23,11 +23,21 @@ How `specs/estimation/tasks.md` tasks 18–21 (phase `Review, meal detail and se
 ## Rows
 
 - A `FoodRow` holds three controls: the name (opens the sheet), the amount (opens the gram editor) and the stepper. They work separately because the row's button style is `.borderless`.
-- The gram editor is a `NumberField` row beneath the food's row; the amount is stored when the field loses the number pad. `Add a food` opens it on the new row.
-- A stepper or editor that leaves the whole grams as they are writes no correction, so the stepper at 0 g adds nothing.
+- A stepper that leaves the whole grams as they are writes no correction, so at 0 g it adds nothing. The gram editor writes none where the field is untouched, empty or back at the grams it opened with.
 - `Keep <estimated name>` shows when the row's current values differ from its estimated ones and the estimate's row came from the device.
 - `Not in the database` is disabled until something is typed in the search field.
 - Rounding and copy are in `MealText`; `QuickAddName` is beside it. `Save as quick-add` stores the name and the total only, with no macros (records 4.7).
+
+## The gram editor
+
+- It is a `NumberField` row beneath the food's row. `Add a food` opens it on the new row.
+- The page holds it (`GramEditing?`), not the row: a list lets go of a row that leaves the screen, and leaving the page does not take the number pad from the field first, so a field that stored its own number would lose it.
+- What is typed is in no correction until the editor closes. The rows, the totals, the dose and `Record`'s label read `MealEditor.state(with:)`, which counts it. `MealEditor.state` and `corrections` do not have it.
+- `MealEditor.close(_:failed:)` closes the editor and applies what was typed. It runs before anything that changes the meal, reads its corrections, or opens a sheet or another row's editor, and as meal detail disappears; `apply(_:closing:failed:)` is that and a change. An entry a page adds, as `Weighed mass`, has to call it too. `Retake`, `Discard` and `Delete` drop what was typed.
+- Where the typed grams could not be written, the change after them is not made, so `Couldn't save` stays beneath their row.
+- A field that loses the number pad closes the editor only while it is still its own row's, so one that reports it late cannot close the next row's. No test holds this: `testOpeningAnotherRowsGramEditorKeepsWhatWasTyped` passes on iOS 27.3 without the check.
+- The app leaving the foreground does not take the number pad from the field, so nothing closes the editor. On the way back it is open with what was typed, still counted. On meal detail that is not written yet, and it is lost if the system ends the app meanwhile.
+- A row at the bottom of the screen opens its editor below the fold: the list does not build it, and no number pad shows, until the list is scrolled. The UI tests scroll the four-food meal before they tap an amount.
 
 ## Shortlist
 

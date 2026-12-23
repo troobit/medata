@@ -200,6 +200,40 @@ final class MealReviewTests: MealTestCase {
         XCTAssertEqual(app.staticTexts["FoodCarbs.1"].label, "0 g carbs")
     }
 
+    @MainActor
+    func testGramsTypedAreRecordedWithNoTapOnDone() throws {
+        let app = try launch()
+        capture(in: app)
+        let estimated = grams(record(in: app).label)
+
+        typeGrams("150", row: 1, in: app)
+        XCTAssertTrue(app.buttons["NumberFieldDone"].exists, "the editor is still open")
+        expect(app.buttons["FoodAmount.1"], toMatch: "^.* · 150 g$")
+        let typed = grams(record(in: app).label)
+        XCTAssertNotEqual(typed, estimated)
+
+        record(in: app).tap()
+        let row = mealRow(in: app)
+        XCTAssertTrue(row.label.hasPrefix("\(typed) g carbs · ≈ 150 g"), row.label)
+        XCTAssertEqual(try database().rows(in: "meal_correction"), 1)
+    }
+
+    @MainActor
+    func testOpeningAnotherRowsGramEditorKeepsWhatWasTyped() throws {
+        let app = try launch("plate")
+        capture(in: app)
+        app.collectionViews["MealReviewPage"].swipeUp()
+        typeGrams("150", row: 1, in: app)
+
+        app.buttons["FoodAmount.2"].tap()
+        expect(app.buttons["FoodAmount.1"], toMatch: "^.* · 150 g$")
+        XCTAssertEqual(app.textFields.matching(identifier: "GramEditor").count, 1)
+        // The editor that is open is the second row's.
+        type("45", in: app)
+        expect(app.buttons["FoodAmount.2"], toMatch: "^(.* · )?45 g$")
+        expect(app.buttons["FoodAmount.1"], toMatch: "^.* · 150 g$")
+    }
+
     // MARK: Save as quick-add (10.14)
 
     @MainActor

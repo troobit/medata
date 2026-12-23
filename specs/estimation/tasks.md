@@ -862,13 +862,13 @@ references:
 
 ## Typed grams, remote requests and the method list
 
-- [ ] 37. Typed grams count as entered <!-- id:b4jmfi3 -->
+- [x] 37. Typed grams count as entered <!-- id:b4jmfi3 -->
   - Sources: Q57; the design's 9.4 and 10.8 row under Meal review and meal detail, and the Review and Meal detail rows of its Testing Strategy.
   - `estimation-opus` has `Medata/Shared/Components/GramEditing.swift` and the three UI tests named below, in `MedataUITests/MealReviewTests.swift` and `MealDetailTests.swift`. Its identifiers and helpers differ from this build's.
   - Blocked-by: b4jmfi0 (Points placed from two photos are searched back and need the camera to have moved)
   - Stream: 1
   - Requirements: [9.5](requirements.md#9.5), [10.1](requirements.md#10.1), [10.8](requirements.md#10.8)
-  - [ ] 37.1. Write tests that typed grams are recorded, kept and written with no tap on `Done` <!-- id:b4jmfi4 -->
+  - [x] 37.1. Write tests that typed grams are recorded, kept and written with no tap on `Done` <!-- id:b4jmfi4 -->
     - `MedataTests/GramEditingTests.swift`: a `GramEditing` opened on a row gives no change while its field is untouched, is emptied or holds the whole grams it opened with, and an `amount` change for its row otherwise; closing gives that change once and leaves no editor open.
     - `MedataUITests/MealTestCase.swift`: `typeGrams(_:row:in:)` opens a row's editor and types, with no tap on `NumberFieldDone`; `setGrams` is that and the tap.
     - `MealReviewTests`: `testGramsTypedAreRecordedWithNoTapOnDone`: after typing, the label of `MealRecord` names another total, and a tap on it records the meal at that total with one row in `meal_correction`. `testOpeningAnotherRowsGramEditorKeepsWhatWasTyped`, on the four-food capture: with grams typed in row 1, tapping `FoodAmount.2` leaves row 1 at the typed grams and row 2's editor open.
@@ -876,7 +876,7 @@ references:
     - Blocked-by: b4jmfi0 (Points placed from two photos are searched back and need the camera to have moved)
     - Stream: 1
     - Requirements: [9.5](requirements.md#9.5), [10.1](requirements.md#10.1), [10.8](requirements.md#10.8)
-  - [ ] 37.2. Hold the gram editor on the page and apply it before anything else <!-- id:b4jmfi5 -->
+  - [x] 37.2. Hold the gram editor on the page and apply it before anything else <!-- id:b4jmfi5 -->
     - `Medata/Shared/Components/GramEditing.swift`: the row, its `NumberEntry` and the whole grams it opened with, with `change: Change?` and a `close()` on the optional that gives the change and clears it.
     - `MealReviewPage` and `MealDetailPage` each hold a `GramEditing?` and pass it to `MealContent` as a binding, as they do `failed`; it takes the place of `editing` and `grams` there. `MealContent` and `Record`'s label read the editor's state with the typed change applied, made by `MealState` from the editor's corrections and that change.
     - One function closes the editor and applies its change through `MealEditor.apply(_:failed:)`. It runs when the field loses the number pad, before any other change `MealContent` or `PortionPicker` applies, before another row's editor or a sheet opens, before `Record`, `Save as quick-add` and `Use <model tag>`, and in `MealDetailPage`'s `onDisappear`. A field that loses the number pad closes the editor only where it is still its own row's, so opening row 2's editor from row 1's leaves row 2's open.

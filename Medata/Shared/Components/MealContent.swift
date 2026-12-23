@@ -15,13 +15,28 @@ enum FailedCorrection: Equatable {
 extension MealEditor {
     /// Applies a correction by the user. A write that throws leaves the state as it was, and
     /// `failed` then says where `Couldn't save` shows.
-    func apply(_ change: Change, failed: Binding<FailedCorrection?>) {
+    @discardableResult
+    func apply(_ change: Change, failed: Binding<FailedCorrection?>) -> Bool {
         do {
             try apply(Correction(change: change))
             failed.wrappedValue = nil
+            return true
         } catch {
             failed.wrappedValue = change.editedRow.map { .row($0) } ?? .meal
+            return false
         }
+    }
+
+    /// Closes the gram editor and applies what was typed in it. False where that could not be written.
+    @discardableResult
+    func close(_ editing: Binding<GramEditing?>, failed: Binding<FailedCorrection?>) -> Bool {
+        editing.wrappedValue.close().map { apply($0, failed: failed) } ?? true
+    }
+
+    /// Applies a correction after what was typed in the gram editor. Where the typed grams could not
+    /// be written the correction is not made either, so `Couldn't save` stays beneath their row.
+    func apply(_ change: Change, closing editing: Binding<GramEditing?>, failed: Binding<FailedCorrection?>) {
+        if close(editing, failed: failed) { apply(change, failed: failed) }
     }
 }
 
@@ -37,10 +52,13 @@ private extension Change {
 /// `Portion eaten` (estimation 10.9): an inline picker for a page's menu, showing the fraction in effect.
 struct PortionPicker: View {
     let editor: MealEditor
+    @Binding var editing: GramEditing?
     @Binding var failed: FailedCorrection?
 
     var body: some View {
-        Picker("Portion eaten", selection: Binding(get: { editor.state.fraction }, set: { editor.apply(.portion($0), failed: $failed) })) {
+        Picker("Portion eaten", selection: Binding(
+            get: { editor.state.fraction }, set: { editor.apply(.portion($0), closing: $editing, failed: $failed) }
+        )) {
             ForEach(Fraction.allCases, id: \.self) { Text(MealText.fraction($0)).tag($0) }
         }
         .pickerStyle(.inline)
@@ -59,6 +77,8 @@ struct MealContent<Action: View, Footer: View>: View {
     let dose: SuggestedDoseModel
     /// The dose's subject for a total in whole grams, or for none.
     let subject: (Int?) -> Subject
+    /// The open gram editor. The page holds it, to take what was typed before `Record` and on leaving.
+    @Binding var editing: GramEditing?
     @Binding var failed: FailedCorrection?
     /// Whether this is meal detail, which adds `estimated N g` and `Placeholder estimate`.
     var recorded = false
@@ -72,11 +92,9 @@ struct MealContent<Action: View, Footer: View>: View {
     @State private var changing: Int?
     @State private var showsChange = false
     @State private var showsAdd = false
-    /// The row whose gram editor is open, and what is typed in it.
-    @State private var editing: Int?
-    @State private var grams = NumberEntry(decimals: 0, maximum: Int(MealState.amountRange.upperBound))
 
-    private var state: MealState { editor.state }
+    /// The meal with what is being typed counted.
+    private var state: MealState { editor.state(with: editing?.change) }
     private var tier: ConfidenceTier? { state.estimate.tier.flatMap { ConfidenceTier(rawValue: $0.rawValue) } }
     private var markers: MealMarkers { MealMarkers(corrected: state.corrected, tag: state.modelTag) }
     private var totalGrams: Int? { state.totals.carbohydrate.map(MealText.whole) }
@@ -124,8 +142,11 @@ struct MealContent<Action: View, Footer: View>: View {
             ForEach(state.rows) { row in
                 foodRow(row)
             }
-            Button("Add a food", systemImage: "plus") { showsAdd = true }
-                .accessibilityIdentifier("AddFood")
+            Button("Add a food", systemImage: "plus") {
+                closeGrams()
+                showsAdd = true
+            }
+            .accessibilityIdentifier("AddFood")
         }
     }
 
@@ -139,7 +160,10 @@ struct MealContent<Action: View, Footer: View>: View {
                 suggestedDose: dose.working?.suggested, tier: tier,
                 estimated: estimated.flatMap { $0 != totalGrams ? MealText.estimated($0) : nil },
                 placeholder: recorded && state.estimate.stub
-            ) { showsWorking = true }
+            ) {
+                closeGrams()
+                showsWorking = true
+            }
         }
         if failed == .meal { couldntSave("meal") }
     }
@@ -147,29 +171,28 @@ struct MealContent<Action: View, Footer: View>: View {
     @ViewBuilder
     private func foodRow(_ row: MealState.Row) -> some View {
         FoodRow(row: row, state: state, database: services.foods) {
+            closeGrams()
             changing = row.number
             showsChange = true
         } editAmount: {
-            edit(row)
+            edit(row.number)
         } setAmount: { amount in
             if state.amount(of: row).map(MealText.whole) != MealText.whole(amount) {
-                editor.apply(.amount(row: row.number, grams: amount), failed: $failed)
+                apply(.amount(row: row.number, grams: amount))
             }
         } restore: {
-            editor.apply(.restore(row: row.number), failed: $failed)
+            apply(.restore(row: row.number))
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if !row.removed {
-                Button("Remove", role: .destructive) { editor.apply(.remove(row: row.number), failed: $failed) }
+                Button("Remove", role: .destructive) { apply(.remove(row: row.number)) }
             }
         }
-        if editing == row.number {
-            // Whole grams from 0 to 9,999 (10.8). Stored as the field loses the number pad.
-            NumberField("Grams", entry: $grams, unit: "g", focusedOnAppear: true) {
-                if let typed = grams.value, state.amount(of: row).map(MealText.whole) != MealText.whole(typed) {
-                    editor.apply(.amount(row: row.number, grams: typed), failed: $failed)
-                }
-                editing = nil
+        if let open = editing, open.row == row.number {
+            // Whole grams from 0 to 9,999 (10.8).
+            NumberField("Grams", entry: grams(of: open), unit: "g", focusedOnAppear: true) {
+                // The field also loses the number pad to an editor opened on another row, which stays.
+                if editing?.row == row.number { closeGrams() }
             }
             .accessibilityIdentifier("GramEditor")
         }
@@ -183,9 +206,27 @@ struct MealContent<Action: View, Footer: View>: View {
             .accessibilityIdentifier("CouldntSave.\(name)")
     }
 
-    private func edit(_ row: MealState.Row) {
-        grams = NumberEntry(decimals: 0, maximum: Int(MealState.amountRange.upperBound), prefilled: state.amount(of: row).map(MealText.whole))
-        editing = row.number
+    /// Applies a change after what was typed in the gram editor.
+    private func apply(_ change: Change) {
+        editor.apply(change, closing: $editing, failed: $failed)
+    }
+
+    private func closeGrams() {
+        editor.close($editing, failed: $failed)
+    }
+
+    private func edit(_ row: Int) {
+        closeGrams()
+        editing = GramEditing(row: row, in: state)
+    }
+
+    /// What is typed in a row's editor. A key that arrives once another row's is open is dropped.
+    private func grams(of open: GramEditing) -> Binding<NumberEntry> {
+        Binding {
+            if let editing, editing.row == open.row { editing.entry } else { open.entry }
+        } set: { entry in
+            if editing?.row == open.row { editing?.entry = entry }
+        }
     }
 
     private func changeSheet(for row: MealState.Row) -> some View {
@@ -196,18 +237,18 @@ struct MealContent<Action: View, Footer: View>: View {
             allFoods: Shortlist.allFoods(for: row, db: services.foods),
             offersKeep: revertible && row.estimated.map { $0 != row.current } == true
         ) { choice, source in
-            editor.apply(.food(row: row.number, to: choice, from: source), failed: $failed)
+            apply(.food(row: row.number, to: choice, from: source))
         } remove: {
-            editor.apply(.remove(row: row.number), failed: $failed)
+            apply(.remove(row: row.number))
         } keep: {
-            editor.apply(.keepEstimate(row: row.number), failed: $failed)
+            apply(.keepEstimate(row: row.number))
         }
     }
 
     /// The food joins as a new row at one serving or 100 g, with the gram editor open (10.12).
     private func add(_ food: Food) {
         let number = state.nextRowNumber
-        editor.apply(.add(row: number, food: food.id, grams: MealState.startingGrams(of: food)), failed: $failed)
-        if let row = state.rows.first(where: { $0.number == number }) { edit(row) }
+        apply(.add(row: number, food: food.id, grams: MealState.startingGrams(of: food)))
+        if state.rows.contains(where: { $0.number == number }) { edit(number) }
     }
 }

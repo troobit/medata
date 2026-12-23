@@ -23,6 +23,7 @@ struct MealReviewPage: View {
     @State private var dose: SuggestedDoseModel
     @State private var outlines: PhotoOutlines
     @State private var photo: UIImage?
+    @State private var editing: GramEditing?
     @State private var failed: FailedCorrection?
     @State private var namesQuickAdd = false
     @State private var quickAddName = ""
@@ -38,12 +39,15 @@ struct MealReviewPage: View {
         _photo = State(initialValue: UIImage(mealPhoto: draft.input.top.photo))
     }
 
+    /// The meal with what is being typed counted.
+    private var state: MealState { editor.state(with: editing?.change) }
+
     var body: some View {
         MealContent(
             editor: editor, photo: photo, orientation: draft.input.top.displayOrientation, outlines: outlines, services: services,
-            dose: dose, subject: subject, failed: $failed
+            dose: dose, subject: subject, editing: $editing, failed: $failed
         ) {
-            SaveButton(MealText.record(editor.state.totals.carbohydrate), write: record)
+            SaveButton(MealText.record(state.totals.carbohydrate), write: record)
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
                 .accessibilityIdentifier("MealRecord")
@@ -62,12 +66,13 @@ struct MealReviewPage: View {
 
     private var menu: some View {
         Menu("More", systemImage: "ellipsis") {
-            PortionPicker(editor: editor, failed: $failed)
+            PortionPicker(editor: editor, editing: $editing, failed: $failed)
             Button("Save as quick-add") {
+                closeGrams()
                 quickAddName = QuickAddName.make(rows: editor.state.rows)
                 namesQuickAdd = true
             }
-            .disabled(!QuickAddName.allows(editor.state.totals.carbohydrate))
+            .disabled(!QuickAddName.allows(state.totals.carbohydrate))
             Button("Retake") { send(.retake) }
             Button("Discard", role: .destructive) { send(.discard) }
             if draft.heldAnswer != nil, let tag = draft.remote?.tag {
@@ -87,14 +92,21 @@ struct MealReviewPage: View {
         Subject(id: draft.input.attempt, time: LocalInstant(draft.input.top.takenAt, in: .current), grams: grams)
     }
 
+    /// Takes what was typed in the gram editor, whether or not the number pad was closed.
+    private func closeGrams() {
+        editor.close($editing, failed: $failed)
+    }
+
     /// Applies the remote answer the order did not (12.4), over the corrections made so far.
     private func useHeldAnswer() {
+        closeGrams()
         draft.corrections = editor.corrections
         draft.useHeldAnswer(database: services.foods)
         editor.take(draft)
     }
 
     private func record() async throws {
+        closeGrams()
         var draft = draft
         draft.corrections = editor.corrections
         let meal = try await services.recorder.recordMeal(draft)

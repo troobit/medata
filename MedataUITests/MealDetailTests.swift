@@ -138,6 +138,21 @@ final class MealDetailTests: MealTestCase {
     }
 
     @MainActor
+    func testGramsTypedAreWrittenOnLeavingThePageWithNoTapOnDone() throws {
+        let app = try launch()
+        capture(in: app)
+        recordAndOpenDetail(in: app)
+        typeGrams("150", row: 1, in: app)
+        XCTAssertTrue(app.buttons["NumberFieldDone"].exists, "the editor is still open")
+
+        app.navigationBars.buttons.firstMatch.tap()
+        expect(app.descendants(matching: .any)["RecordRow.meal"], toMatch: "^\\d+ g carbs · ≈ 150 g, corrected, .*$")
+        XCTAssertEqual(try database().rows(in: "meal_correction"), 1)
+        openDetail(in: app)
+        expect(app.buttons["FoodAmount.1"], toMatch: "^.* · 150 g$")
+    }
+
+    @MainActor
     func testDeleteRemovesTheMealsDirectoryAndReturnsToTheList() throws {
         let app = try launch()
         capture(in: app)
