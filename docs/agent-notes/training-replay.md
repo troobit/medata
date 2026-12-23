@@ -9,6 +9,7 @@ How `specs/training/tasks.md` task 20 is built, and what is not obvious from the
 - The estimator asks for its models as on the phone. `ReplayModels` gives it either the model given or one that gives back the recorded output, so the food finder and all the arithmetic run again. The photos are decoded and letterboxed too, and the result is not used.
 - `ReplayVolume` gives the volume step its recorded output untouched where the masks are the recorded ones and no shape model is run. Otherwise `StandardVolume.prepare` runs, and places the points from two photos again from the photos as the Mac decodes them.
 - `StandardVolume`'s record of the reconstruction (`RecordedReconstruction`, with the threshold) and the names of its outputs are internal to `Estimation`. `Replay.swift` has a private `Output` of the same two members and the names `reconstruction` and `completion`; `aModelGivenRunsAndTheOthersKeepWhatWasRecorded` fails when they part.
+- The table `carbohydrate` is `Difference`, as in `parity`: absolute differences over the captures with both totals. It is there with something given too, where a difference is what was asked for.
 - `Estimator` has no build stamp on the Mac, so an entry's `buildStamp` is empty. Its `bundle` is `written` and it has no `remote`.
 - `CaptureBundle` throws one error for a newer format and for a damaged file, so the reason names both.
 - A bundle whose food list is not the tool's is replayable with a segmenter and a food database for the tool's list.

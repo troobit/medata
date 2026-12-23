@@ -41,7 +41,7 @@ How `specs/platform/tasks.md` tasks 9–14 are built, and what is not obvious fr
 ## Log
 
 - Lines are `event=<event> key=value …`, logged with `privacy: .public` under subsystem `rtob.MeData`. `LogField` renders as `id=`, `count=`, `ms=`, `flag=true|false`, `code=`; `.named("pending", .count(14))` renders one of them under another key, `pending=14`. The key is a `StaticString`, so no value can be put in it.
-- The launch line has named keys (`stamp=`, `configuration=`, `model_source=stub|model`, `developer_mode=`), so it has its own method, `Log.launch(stubModels:developerMode:)`.
+- The launch line has named keys (`stamp=`, `configuration=`, `model_source=stub|model`, `developer_mode=`, then a role and version for each model there is, as `segmenter=a1b2c3d4e5f6`), so it has its own method, `Log.launch(stubModels:developerMode:models:)`. The app gives it `ModelProvider.identities`, which reads each model file's description and no weights, and leaves out a model that is not in the build or fails its load checks.
 - `LogLine` is a line as a value, an event and `LogField`s, with `rendered`; `Log.info(_ line:)` writes one. A module that wants its lines tested builds them as `LogLine`s, as glucose does (`glucose-logging.md`).
 - Glucose puts several counts in one line and tells them apart by position (`glucose-logging.md`); dosing names them.
 

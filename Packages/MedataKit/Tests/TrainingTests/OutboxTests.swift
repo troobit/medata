@@ -100,7 +100,7 @@ final class OutboxTests {
             #expect(bundle.bytes == file.bytes && bundle.sha256 == file.sha256)
         }
         #expect(files("tmp") == [])
-        #expect(database.lines.all == [])
+        #expect(database.errors.all == [])
     }
 
     /// The names the Mac's tool reads (training design, Pull manifest).
@@ -171,7 +171,7 @@ final class OutboxTests {
         let manifest = try manifest()
         #expect(!manifest.developerMode && manifest.snapshot == nil && manifest.notes == [] && manifest.bundles == [])
         #expect(files("outbox") == ["manifest.json"])
-        #expect(database.lines.all == [])
+        #expect(database.errors.all == [])
     }
 
     // MARK: failures
@@ -198,7 +198,7 @@ final class OutboxTests {
         }
         await publish.value
         #expect(files("outbox") == [] && files("tmp") == [])
-        #expect(database.lines.all.count == 1 && database.lines.all.first?.hasPrefix("event=outbox.failed code=") == true)
+        #expect(database.errors.all.count == 1 && database.errors.all.first?.hasPrefix("event=outbox.failed code=") == true)
     }
 
     /// A folder with something in it stands where the file is to go.

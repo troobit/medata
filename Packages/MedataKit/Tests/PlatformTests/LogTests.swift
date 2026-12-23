@@ -42,12 +42,18 @@ struct LogTests {
     }
 
     @Test func theLaunchLineCarriesTheStampConfigurationModelSourceAndDeveloperMode() {
-        let line = Log.launchLine(stamp: "1237df8-dirty-20261217-093000", configuration: "Debug", stubModels: true, developerMode: false)
+        let line = Log.launchLine(
+            stamp: "1237df8-dirty-20261217-093000", configuration: "Debug", stubModels: true, developerMode: false, models: []
+        )
         #expect(line == "event=launch stamp=1237df8-dirty-20261217-093000 configuration=Debug model_source=stub developer_mode=false")
     }
 
-    @Test func theLaunchLineNamesBundledModelsModel() {
-        let line = Log.launchLine(stamp: "1237df8-20261217-093000", configuration: "Release", stubModels: false, developerMode: true)
-        #expect(line == "event=launch stamp=1237df8-20261217-093000 configuration=Release model_source=model developer_mode=true")
+    @Test func theLaunchLineNamesBundledModelsModelAndHoldsTheVersionOfEach() {
+        let line = Log.launchLine(
+            stamp: "1237df8-20261217-093000", configuration: "Release", stubModels: false, developerMode: true,
+            models: [("segmenter", "a1b2c3d4e5f6"), ("depth_completion", "0f9e8d7c6b5a")]
+        )
+        #expect(line == "event=launch stamp=1237df8-20261217-093000 configuration=Release model_source=model developer_mode=true "
+            + "segmenter=a1b2c3d4e5f6 depth_completion=0f9e8d7c6b5a")
     }
 }

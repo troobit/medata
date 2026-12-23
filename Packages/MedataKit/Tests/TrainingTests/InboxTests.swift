@@ -59,7 +59,7 @@ struct InboxTests {
         // Its entry still says that a bundle was written.
         #expect(try database.entries.entry(pulled.attempt)?.bundle == .written)
         #expect(try database.count("estimation_log") == 2)
-        #expect(database.lines.all == [])
+        #expect(database.errors.all == [])
     }
 
     @Test func aListWithNoReadyFileDeletesNothing() async throws {
@@ -98,12 +98,12 @@ struct InboxTests {
         try Data("{".utf8).write(to: folder("inbox").appending(path: "pulled-p1.json"))
         await inbox.process()
         #expect(files("bundles").count == 1 && files("inbox") == ["pulled-p1.json", "pulled-p1.ready"])
-        #expect(database.lines.all.count == 1 && database.lines.all.first?.hasPrefix("event=inbox.failed code=") == true)
+        #expect(database.errors.all.count == 1 && database.errors.all.first?.hasPrefix("event=inbox.failed code=") == true)
     }
 
     @Test func withNoInboxThereIsNothingToDo() async throws {
         try FileManager.default.removeItem(at: folder("inbox"))
         await inbox.process()
-        #expect(database.lines.all == [])
+        #expect(database.errors.all == [])
     }
 }

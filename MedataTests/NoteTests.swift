@@ -48,10 +48,10 @@ struct NoteTests {
     }
 
     private func note(
-        _ link: Note.Link? = nil, screenshot: UIImage? = nil, transcriber: FakeTranscriber = FakeTranscriber()
+        _ link: Note.Link? = nil, screenshot: UIImage? = nil, transcriber: FakeTranscriber = FakeTranscriber(), log: Log = Log(category: "training")
     ) -> NoteModel {
         let raised = NoteModel.Raised(at: Date(timeIntervalSince1970: 1_800_000_000), screen: "Graph", link: link, screenshot: screenshot)
-        return NoteModel(raised: raised, store: store, transcriber: transcriber)
+        return NoteModel(raised: raised, store: store, transcriber: transcriber, log: log)
     }
 
     private func files() -> [String] {
@@ -298,11 +298,13 @@ struct NoteTests {
 
     @Test func aScreenThatCannotBeDrawnLeavesTheNoteWithoutAScreenshot() async throws {
         #expect(NoteScreenshot.take(of: UIView(frame: .zero), camera: nil) == nil)
-        let note = note(screenshot: nil)
+        let lines = Mutex<[String]>([])
+        let note = note(screenshot: nil, log: Log(category: "training") { _, line in lines.withLock { $0.append(line) } })
         note.text = "Kept"
         try await note.save()
         #expect(try saved().screenshot == nil)
         #expect(files().count == 1)
+        #expect(lines.withLock { $0 } == ["event=note.screenshot_failed"])
     }
 
     /// The tap reads the screen and draws it, and only then shows the sheet, over a window it leaves as it was.

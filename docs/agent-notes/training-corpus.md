@@ -19,6 +19,7 @@ How `specs/training/tasks.md` task 19 is built, and what is not obvious from the
 - A snapshot of a database that has not changed is the same file, byte for byte, so it is not copied again.
 - An empty file passes `PRAGMA integrity_check`. The comparison of tables refuses it. That comparison is of the `CREATE TABLE` text of the six tables read, so any change to one of them needs `medata` built from the phone's commit, or the phone installed from the Mac's.
 - A staged snapshot this build cannot read stops every later pull until a build that can read it has finished that pull, or its folder in `staging/` is removed.
+- Each file's line has its size and the time of its copy and checksum together. The last line counts what this run copied, the snapshot included and the manifest not; a pull that ends in a `Refusal` prints none.
 - `devicectl` gives the same failure for no manifest and for no phone, so its own words are printed before `developer mode is off on the phone; nothing copied`.
 - The app does not make `developer/inbox/`. `--remove-pulled` relies on `devicectl device copy to` making the folder, which has not been tried on a phone.
 - `corpus remove` is not remembered: a later pull brings back what the phone still has of the attempt.

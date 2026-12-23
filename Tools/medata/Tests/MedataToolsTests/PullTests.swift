@@ -45,13 +45,16 @@ struct PullTests {
 
     // MARK: 2. Plan
 
-    @Test func theSizeIsSaidBeforeTheFirstCopyAndALineAfterEachFile() async throws {
+    @Test func theSizeIsSaidBeforeTheFirstCopyThenEachFilesSizeAndTimeAndThenThoseOfThePull() async throws {
         let attempt = try await phone.attempt()
         let (pictured, bare) = (try phone.note(attempt), try phone.note(screenshot: nil))
         await phone.publish()
         var lines: [String] = []
         let container = phone.container
-        container.willCopy = { lines.append("copy \($0)") }
+        container.willCopy = { name in
+            lines.append("copy \(name)")
+            if name == PullFolder.snapshot { usleep(60_000) }
+        }
         try test.pull(container) { lines.append($0) }
 
         let manifest = try phone.manifest()
@@ -61,15 +64,30 @@ struct PullTests {
         #expect(lines.first == "copy \(PullFolder.manifest)")
         #expect(lines.dropFirst().first == "5 files, \(text(sizes.reduce(0, +))) to copy")
         let rest = Array(lines.dropFirst(2))
-        #expect(rest.count == 10)
+        #expect(rest.count == 11)
         let names = stride(from: 0, to: 10, by: 2).map { rest[$0].replacing("copy ", with: "") }
         #expect(names.first == PullFolder.snapshot)
         #expect(Set(names) == [
             PullFolder.snapshot, TestPhone.note(pictured), TestPhone.screenshot(pictured), TestPhone.note(bare), TestPhone.bundle(attempt),
         ])
-        for (index, name) in names.enumerated() {
-            #expect(rest[2 * index + 1] == "\(index + 1)/5 \(name) \(text(try Data(contentsOf: phone.folder.appending(path: name)).count))")
+        /// The time a line ends with, after what it is to begin with.
+        func time(_ line: String, after start: String) throws -> Int {
+            #expect(line.hasPrefix(start) && line.hasSuffix(" ms"))
+            return try #require(Int(line.dropFirst(start.count).dropLast(3)), "\(line)")
         }
+        let times = try names.enumerated().map { index, name in
+            let size = text(try Data(contentsOf: phone.folder.appending(path: name)).count)
+            return try time(rest[2 * index + 1], after: "\(index + 1)/5 \(name) \(size), ")
+        }
+        // The snapshot's copy was made to take 60 ms.
+        #expect(times[0] >= 60)
+        #expect(try time(rest[10], after: "5 files, \(text(sizes.reduce(0, +))) copied; the pull took ") >= times.reduce(0, +))
+
+        // Nothing new: the manifest alone is copied, and is not counted.
+        lines = []
+        try test.pull(phone.container) { lines.append($0) }
+        #expect(lines.count == 1)
+        _ = try time(try #require(lines.last), after: "0 files, 0 bytes copied; the pull took ")
     }
 
     @Test func bundlesAreCopiedOnlyWhenAskedForAndThenJoinWhatIsThere() async throws {
