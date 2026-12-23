@@ -1,0 +1,17 @@
+{
+  "id": "usda_hg72",
+  "name": "USDA Home and Garden Bulletin 72, Nutritive Value of Foods",
+  "version": "2002",
+  "source": "https://www.govinfo.gov/content/pkg/GOVPUB-A-PURL-LPS56953/pdf/GOVPUB-A-PURL-LPS56953.pdf",
+  "files": [
+    {
+      "path": "usda_hg72/hg72_2002.pdf",
+      "bytes": 850235,
+      "sha256": "896e8214130279f7d7ebf6ad9919b48e3fdebee146990e917dab0ac692c7a239"
+    }
+  ],
+  "licence": "Public domain",
+  "attribution": "Susan E. Gebhardt and Robin G. Thomas, Nutritive Value of Foods, U.S. Department of Agriculture, Agricultural Research Service, Home and Garden Bulletin 72, 2002",
+  "samples": 1274,
+  "classes": "classes.txt"
+}

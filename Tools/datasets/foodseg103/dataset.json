@@ -1,0 +1,22 @@
+{
+  "id": "foodseg103",
+  "name": "FoodSeg103",
+  "version": "Hugging Face mirror, downloaded 2026-07-04",
+  "source": "https://huggingface.co/datasets/EduardoPacheco/FoodSeg103",
+  "files": [
+    {
+      "path": "foodseg103/Images/",
+      "bytes": 1255660651,
+      "sha256": "81d469fb5596e694745884ac2b8bb3334aee00c4071bc970334497fba39910c4"
+    },
+    {
+      "path": "foodseg103/category_id.txt",
+      "bytes": 1198,
+      "sha256": "62b64c178f622f3594198735ee815c54f191d2d902bba1495f33a15f9f63e209"
+    }
+  ],
+  "licence": "Apache 2.0",
+  "attribution": "FoodSeg103. Xiongwei Wu, Xin Fu, Ying Liu, Ee-Peng Lim, Steven C.H. Hoi and Qianru Sun, \"A Large-Scale Benchmark for Food Image Segmentation\", ACM Multimedia 2021. https://xiongweiwu.github.io/foodseg103.html",
+  "samples": 7118,
+  "classes": "classes.txt"
+}

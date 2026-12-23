@@ -1,0 +1,25 @@
+{
+  "id": "prompt_depth_anything_small",
+  "name": "Prompt Depth Anything Small",
+  "version": "6f3768a5383d95a904ec00d2a7ca3bd186f8797e",
+  "source": "https://huggingface.co/depth-anything/prompt-depth-anything-vits-hf",
+  "files": [
+    {
+      "path": "~/.cache/huggingface/hub/models--depth-anything--prompt-depth-anything-vits-hf/snapshots/6f3768a5383d95a904ec00d2a7ca3bd186f8797e/config.json",
+      "bytes": 1053,
+      "sha256": "2aef1ceef354f6149f1cf6c3a50abb00ad94ba3118fc88d65923b82643a34261"
+    },
+    {
+      "path": "~/.cache/huggingface/hub/models--depth-anything--prompt-depth-anything-vits-hf/snapshots/6f3768a5383d95a904ec00d2a7ca3bd186f8797e/model.safetensors",
+      "bytes": 100368820,
+      "sha256": "b8dcec4ab96b47771addbfec2b7b410d801f472366b52fb5f20e2599e8d8c015"
+    },
+    {
+      "path": "~/.cache/huggingface/hub/models--depth-anything--prompt-depth-anything-vits-hf/snapshots/6f3768a5383d95a904ec00d2a7ca3bd186f8797e/preprocessor_config.json",
+      "bytes": 487,
+      "sha256": "e66d3972962427b98fa91bc51dc37b7946e3807e68998fb571fb6ffad4196164"
+    }
+  ],
+  "licence": "Apache 2.0",
+  "attribution": "Prompt Depth Anything. Haotong Lin and others, \"Prompting Depth Anything for 4K Resolution Accurate Metric Depth Estimation\", CVPR 2025. https://github.com/DepthAnything/PromptDA"
+}

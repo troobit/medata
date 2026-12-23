@@ -598,6 +598,13 @@ A capture row exists for every attempt the snapshot's log or the manifest's bund
   "licence": "Apache 2.0", "attribution": "…", "samples": 0, "classes": "classes.txt" }
 ```
 
+- `path` is relative to `$MEDATA_DATA`, or to the home folder when it starts `~/`, as downloaded weights sit in their library's cache. The files listed are those a tool reads.
+- A `path` ending in `/` names every file in that folder except those whose name starts with a dot. Its `bytes` is their total, and its `sha256` is that of the lines `shasum -a 256` prints for them, `<sha256>  <path in the folder>`, in path order.
+- A dataset that has not been obtained lists the file it would be, or no file where its checksum is not known; both read as `absent`.
+- `classes.txt` has one class name a line, trimmed, each once, in the dataset's own order; it is empty for a food table. `samples` counts images, dishes, scanned objects or food records.
+- Weights have no `samples` and no `classes`. Nutrition5k has `lens`: `fx`, `fy`, `cx`, `cy`, `width` and `height`.
+- `verified.json` is `{ "files": { "<path>": { "sha256", "bytes", "modified" } } }` with one entry per file, those inside a folder included, and `modified` in nanoseconds since 1970. A folder's checksum is worked out from it.
+
 **Mapping (2.3).** `{ "version", "dataset", "source_classes_sha256", "food_list_version", "map": { "<source class>": "<food-list name>" } }`.
 
 **Prepared set.** `prepared.json`: identifier; each source's identifier, version and checksum; each mapping's version; split seed; food-list version and channel names; excluded label sources; image count per split; the checksum of `images.jsonl`. `images.jsonl` has one line per image: split, file, source, SHA-256, difference hash.
@@ -704,7 +711,7 @@ A capture row exists for every attempt the snapshot's log or the manifest's bund
 | Scale threshold | 22 captures with none out give the lowest reliability present; 21 give 2; one out of 38 passes and one out of 37 does not (16.6) |
 | Order | With fewer than 30 shared captures every pair is `unresolved` and the starting order is returned; a clearly better lower entry moves up and a noisy one does not; the same corpus gives byte-equal files; a blend's reported error uses weights fitted without each capture (16.14); the bound is the stated rank, and absent below nine (16.15) |
 
-Python tests run with `uv run --project Tools pytest`; tests that need PyTorch skip without it. `ruff check Tools` lints.
+Python tests run with `uv run --project Tools pytest Tools`; tests that need PyTorch skip without it. `ruff check Tools` lints.
 
 | Area | Tests |
 | --- | --- |

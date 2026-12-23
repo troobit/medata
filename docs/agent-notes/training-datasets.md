@@ -1,0 +1,40 @@
+# Training: Python environment and dataset descriptions
+
+`Tools/` holds the Python side of the training spec. `Tools/datasets/datasets.py` is the one reader of dataset and weights descriptions; the form of `dataset.json`, `classes.txt` and `verified.json` is in `specs/training/design.md` (Dataset description).
+
+## Environment
+
+- `uv run --project Tools …` from the repository root, with `MEDATA_DATA` set in a worktree (the default is `data/` at that worktree's own root, which does not exist).
+- `Tools/` is installed editable, so every folder in it is importable from any script: `from datasets.datasets import require`, `from datasets.licence import record`, `from datasets.skips import SkipTally`. Only `datasets` is named in `[tool.uv.build-backend]`; the others need no entry and no `__init__.py`.
+- A file inside `Tools/datasets/` that imports `datasets.…` must be run as `python -m datasets.<name>`. Run by path, Python finds `datasets.py` in that folder in place of the package. `datasets.py` itself imports nothing of ours, so it runs by path.
+- The package name hides the Hugging Face `datasets` library; do not add that library.
+- `pytest Tools`, not bare `pytest`: from the repository root pytest finds the settings only through the path it is given (`importlib` import mode, which lets two folders each have a `test_prepare.py`).
+- Python is held at 3.13 because coremltools 9.0 has no wheel for a later one.
+- PyTorch 2.16 has no `torch.jit.trace`. Converting through `torch.export.export(model, (x,)).run_decompositions({})` and `ct.convert` works with coremltools 9.0: the torchvision DeepLabV3 MobileNetV3-Large at 641 agreed with PyTorch on every pixel of a random input, largest score difference 0.09. coremltools prints that it was tested only up to PyTorch 2.7.
+
+## Descriptions
+
+- `status` and `require` compare size and modification time only (about a second for 41,000 files); `verify` hashes. A file added to or removed from a described folder makes the dataset `not verified`.
+- `Refused` is a `SystemExit`, so an uncaught refusal ends a tool with its message and status 1, and an `except Exception` around one input does not swallow it. `Absent` is the subclass to catch where a missing source is reported and the rest go on (2.8).
+- `record(ids)` takes any identifier without a description to be weights with the licence `not recorded`. Datasets never reach it that way, because `require` refuses them first.
+- To describe a new dataset: write `dataset.json` with zeros for `sha256`, run `verify`, and copy the checksums and sizes it prints.
+
+## Where the files are
+
+Paths in a description are not always under the dataset's identifier: Nutrition5k is in `n5k/`, `metadata/` and `dish_ids/`. `verified.json` is always in `$MEDATA_DATA/<id>/`, for weights too.
+
+| Identifier | Note |
+| --- | --- |
+| `foodseg103` | Class names are the second column of `category_id.txt`, trimmed (two begin with a space); the row number is the pixel value. Four images have an EXIF orientation their mask follows (`foodseg103/SOURCE.md`) |
+| `foodrec2022` | Class names are `categories[].name` in the file's order, the same in both `annotations.json`; the category `id` is not the position. The test split has no annotations and is not described |
+| `nutrition5k` | Ingredient names, trimmed; `deprecated` is the name of several identifiers |
+| `metafood3d` | One `.obj` per object, `3D_Mesh/<category>/<object>/`. An object's name alone is not unique, category and object together are. The class list is the capitalised folder names; the mapping on `research` is keyed by normalised names |
+| `cofid` | Sheet `1.3 Proximates`, column `Food Code`, first record in row 4 |
+| `afcd` | Sheet `All solids & liquids per 100 g`, column `Public Food Key` |
+| `usda_fdc` | JSON: `FoundationFoods[]` and `SRLegacyFoods[]`, record number `ndbNumber`, measures in `foodPortions`. The CSV archive of the 2026-10-29 Foundation Foods release has no `food.csv`, `food_nutrient.csv` or `food_portion.csv`; the JSON one is whole |
+| `usda_hg72` | The GovInfo copy of the PDF; the Agricultural Research Service's address answers 403 to a script |
+| `vlm_food_benchmark` | The photos and `labels_flat.csv` of one commit. Its class list is the 363 food names as written, 314 when case is ignored |
+| `food101` | Not downloaded (5 GB). The checksum is the one TensorFlow Datasets publishes |
+| `food201` | The published address answers 403. Its class list is inside the archive, so `classes.txt` is empty |
+| `openfoodfacts` | Nothing cites a record yet, so nothing is downloaded |
+| `deeplabv3_mobilenet_v3_large` | What the R16 recipe starts from: `archs.py` builds with torchvision's `DeepLabV3_MobileNet_V3_Large_Weights.DEFAULT` and replaces the head. The timm MobileNetV3 weights are for `--init-checkpoint`, which R16 does not pass |

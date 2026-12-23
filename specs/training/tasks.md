@@ -8,14 +8,14 @@ references:
 
 ## What the first build bundles
 
-- [ ] 1. Tools environment, dataset descriptions and licence records <!-- id:t8oa4jw -->
+- [x] 1. Tools environment, dataset descriptions and licence records <!-- id:t8oa4jw -->
   - The platform, records and estimation task lists are done first: training needs `DeveloperMode` and its collectors, `RecordDeletion`, `SchemaCatalogue`, `SaveButton`, the router, and from estimation `Estimator`, `ModelProvider`, `AttemptRecord`, `AttemptObserver`, `FoodDatabase`, `FoodList`, `HeightGrid`, `recordMeal` and `RemoteEstimation`.
   - Streams: 1 is the phone (`Packages/MedataKit/Sources/Training/` and its pages), 2 is Python under `Tools/`, 3 is the Swift tool `Tools/medata`.
-  - Every numbered task ends with `make debug`, `make test` and `make lint` passing, and from this task on `make test` also runs `uv run --project Tools pytest` and `make lint` runs `ruff check Tools`. A test subtask may leave tests failing until the subtask after it.
+  - Every numbered task ends with `make debug`, `make test` and `make lint` passing, and from this task on `make test` also runs `uv run --project Tools pytest Tools` and `make lint` runs `ruff check Tools`. A test subtask may leave tests failing until the subtask after it.
   - Licences are recorded as found. No tool checks one or exits on one.
   - Stream: 2
   - Requirements: [1.4](requirements.md#1.4), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [2.8](requirements.md#2.8)
-  - [ ] 1.1. Write tests for `datasets.py`, `skips.py` and `licence.py` <!-- id:t8oa4jx -->
+  - [x] 1.1. Write tests for `datasets.py`, `skips.py` and `licence.py` <!-- id:t8oa4jx -->
     - `Tools/datasets/tests/`, pytest, against descriptions and files in a temporary `$MEDATA_DATA`.
     - `require` refuses with no description, with no `verified.json`, with a checksum that differs from the description's, with a file whose size or modification time differs from `verified.json`, and with a class list that differs from `classes` (2.1, 2.2).
     - `verify` writes `verified.json` and exits non-zero on a mismatch; `status` lists `verified`, `absent`, `not verified` and `checksum mismatch`, and an absent dataset leaves the others listed and the exit status 0 (2.8).
@@ -23,7 +23,7 @@ references:
     - `skips.py` prints every reason with its count, zero included (1.4).
     - Stream: 2
     - Requirements: [1.4](requirements.md#1.4), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [2.8](requirements.md#2.8)
-  - [ ] 1.2. Implement the Python environment, `datasets.py`, `skips.py`, `licence.py` and the descriptions <!-- id:t8oa4jy -->
+  - [x] 1.2. Implement the Python environment, `datasets.py`, `skips.py`, `licence.py` and the descriptions <!-- id:t8oa4jy -->
     - `Tools/pyproject.toml`: one uv environment with ruff and pytest settings. `$MEDATA_DATA` defaults to `data/` at the repository root, ignored by git.
     - `Tools/datasets/datasets.py` with `status`, `verify <id>` and `require(id, classes=…)`; `Tools/datasets/skips.py`; `Tools/datasets/licence.py` with `record(sources)`; `Tools/datasets/licence_order.json` as the design gives it.
     - `Tools/datasets/<id>/dataset.json` and `classes.txt` in the design's form for `foodseg103`, `foodrec2022`, `nutrition5k`, `metafood3d`, `food101`, `food201`, `vlm_food_benchmark`, `cofid`, `afcd`, `usda_fdc`, `openfoodfacts` and `usda_hg72`. A dataset whose files cannot be downloaded keeps its description and reads as `absent`.

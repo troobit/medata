@@ -1,0 +1,53 @@
+"""The committed descriptions hold every member of the design's form (requirements 2.1, 2.8)."""
+
+import pytest
+
+from datasets.datasets import describe, described
+
+DATASETS = {
+    "afcd",
+    "cofid",
+    "food101",
+    "food201",
+    "foodrec2022",
+    "foodseg103",
+    "metafood3d",
+    "nutrition5k",
+    "openfoodfacts",
+    "usda_fdc",
+    "usda_hg72",
+    "vlm_food_benchmark",
+}
+WEIGHTS = {"deeplabv3_mobilenet_v3_large", "depth_pro", "prompt_depth_anything_small"}
+
+
+def test_every_dataset_and_set_of_weights_is_described():
+    assert set(described()) == DATASETS | WEIGHTS
+
+
+@pytest.mark.parametrize("id", sorted(DATASETS | WEIGHTS))
+def test_a_description_holds_every_member(id):
+    description = describe(id)
+    assert description["id"] == id
+    assert description["kind"] == ("dataset" if id in DATASETS else "weights")
+    assert description["source"].startswith("https://")
+    for member in ("name", "version", "licence", "attribution"):
+        assert description[member], member
+    for entry in description["files"]:
+        assert set(entry) == {"path", "bytes", "sha256"}
+        assert entry["bytes"] > 0 and len(entry["sha256"]) == 64
+    if id in DATASETS:
+        assert isinstance(description["samples"], int)
+        assert len(set(description["classes"])) == len(description["classes"])
+
+
+def test_the_segmentation_datasets_list_their_classes():
+    assert len(describe("foodseg103")["classes"]) == 104
+    assert len(describe("foodrec2022")["classes"]) == 498
+    assert len(describe("metafood3d")["classes"]) == 108
+    assert len(describe("food101")["classes"]) == 101
+
+
+def test_nutrition5k_records_the_lens_every_dish_takes():
+    lens = describe("nutrition5k")["lens"]
+    assert lens == {"fx": 617, "fy": 617, "cx": 319.5, "cy": 239.5, "width": 640, "height": 480}
