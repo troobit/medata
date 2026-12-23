@@ -517,7 +517,7 @@ references:
   - Blocked-by: t8oa4k8 (Segmenter lineage and export), t8oa4kb (Bundling command and the build's printed versions)
   - Stream: 2
   - Requirements: [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4)
-  - [ ] 24.1. Write tests for `segmenter/train.py` and `segmenter/evaluate.py` <!-- id:t8oa4lu -->
+  - [x] 24.1. Write tests for `segmenter/train.py` and `segmenter/evaluate.py` <!-- id:t8oa4lu -->
     - Carried from `research:tools/segmenter/tests/`: `test_train_resume.py`, `test_train_seed.py`, `test_train_boundary.py`, `test_train_repeat_factor.py`, `test_class_weighting.py`, `test_archs.py`, `test_loss_config.py`, `test_validation.py`, `test_validation_target_size.py`, `test_mask_quality.py`, `test_mask_quality_scoring_space.py`. Tests of the co-occurrence loss, the staple gate, the release override, anchors and spikes are left out.
     - Resume continues from the last completed epoch and the lineage records `resumed_from_epoch` (3.3); a different class name, mapping version, input size, learning rate or batch size exits naming it and trains nothing (3.4); `resume.pt` present without `--resume` refuses (3.5); `resume.pt` is gone after the final save.
     - The lineage holds the evaluation figures written at the end of training; a leak failure is recorded, the command exits non-zero and the checkpoint is kept (3.1). Label 255 adds no loss.

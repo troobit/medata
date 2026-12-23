@@ -145,9 +145,8 @@ def test_a_model_is_scored_at_the_side_it_was_trained_at(table, make_run, monkey
     assert seen == [96]
 
 
-def test_a_photo_that_is_not_square_is_scored_without_its_padding(table, make_run):
-    # Foods read as background in a photo half as high as it is wide: with the padding, the background's
-    # overlap would be higher, but the food figure is of the photo's own pixels alone.
+def test_the_food_figures_leave_out_the_padding_of_a_photo_that_is_not_square(table, make_run):
+    # The padding is black, which this network reads as white rice: a food, where the label is background.
     labels = plate(1)[:32]
     found = run_evaluation(make_run("a", table([labels])))
     assert found["food_iou"]["value"] == 1.0
