@@ -160,6 +160,121 @@ def test_a_coated_food_and_green_beans_are_foods_of_their_own(id, source, food):
     assert committed(id)[source] == food
 
 
+@pytest.mark.parametrize(
+    "source, food",
+    [
+        # Its nutrients are those of crisps, and "potato chips" is there too.
+        ("chips", "crisps"),
+        ("french fries", "chips"),
+        # The bread alone, and the sausage alone.
+        ("wraps", "flatbread"),
+        ("hot dogs", "sausages"),
+        ("figs", "dried_fruit"),
+        ("noodles", "noodles"),
+        ("snow peas", "green_beans"),
+        ("spinach (raw)", "spinach"),
+        ("mixed greens", "salad_leaves"),
+        ("cookies", "biscuits"),
+        ("biscuits", "unknown_food"),
+        # The spice, a third of a gram of it.
+        ("pepper", "unknown_food"),
+        ("bell peppers", "pepper"),
+        # The patty alone.
+        ("veggie burgers", "unknown_food"),
+        ("burgers", "burger"),
+        ("fried chicken", "unknown_food"),
+        ("chicken nuggets", "breaded_chicken"),
+        ("apple pie", "fruit_pie"),
+        ("pecan pie", "unknown_food"),
+        ("pies", "unknown_food"),
+        ("chocolate cake", "cake"),
+        ("cheesecake", "unknown_food"),
+        ("chocolate", "chocolate"),
+        ("hot chocolate", "unknown_food"),
+        ("orange juice", "fruit_juice"),
+        ("squash", "unknown_food"),
+        ("berries", "unknown_food"),
+        ("corn", "sweetcorn"),
+        ("corn on the cob", "unknown_food"),
+        ("onion rings", "unknown_food"),
+        ("english muffins", "unknown_food"),
+        ("frozen yogurt", "unknown_food"),
+        ("coleslaw", "unknown_food"),
+    ],
+)
+def test_nutrition5k_by_the_nutrients_it_gives_each_name(source, food):
+    assert committed("nutrition5k")[source] == food
+
+
+@pytest.mark.parametrize(
+    "source, food",
+    [
+        # A scone, and what is called a biscuit here.
+        ("Biscuits", "unknown_food"),
+        ("Cookies", "biscuits"),
+        ("Tortilla", "flatbread"),
+        ("Tortilla_Chips", "crisps"),
+        ("Muffin", "cake"),
+        ("Pie", "fruit_pie"),
+        ("Chicken_Nugget", "breaded_chicken"),
+        # Every thigh is coated. Of the breasts one is grilled and three are coated.
+        ("Chicken_thighs", "breaded_chicken"),
+        ("Chicken_breast", "unknown_food"),
+        # Some of the shrimps and all of the mushrooms are coated.
+        ("Shrimp", "unknown_food"),
+        ("Fried mushrooms", "unknown_food"),
+        # A scan in a bowl or a tub holds the bowl.
+        ("Green_Bean", "green_beans"),
+        ("Green_beans", "unknown_food"),
+        ("Blueberries", "blueberries"),
+        ("Blueberry(bowl)", "unknown_food"),
+        ("Yogurt", "unknown_food"),
+        ("Corn_Stick", "unknown_food"),
+        ("Baked_Potato", "unknown_food"),
+    ],
+)
+def test_metafood3d_by_what_its_scans_show(source, food):
+    assert committed("metafood3d")[source] == food
+
+
+@pytest.mark.parametrize(
+    "source, food",
+    [
+        # A patty without a bun.
+        ("Hamburger", "unknown_food"),
+        ("Veggie burger", "unknown_food"),
+        ("Fish cutlet", "breaded_fish"),
+        ("Chicken cutlet", "breaded_chicken"),
+        ("Pork cutlet", "pork"),
+        ("breaded cutlet", "unknown_food"),
+        ("Zucchini", "courgette"),
+        ("Brussel sprouts", "cabbage"),
+        ("Boiled brussel sprouts and carrots", "mixed_vegetables"),
+        ("Green beans and carrots", "mixed_vegetables"),
+        ("roasted fennels", "mixed_vegetables"),
+        ("Apricots", "peach"),
+        ("mandarins", "orange"),
+        ("Beans", "kidney_beans"),
+        ("Beans with tomato sauce", "baked_beans"),
+        ("Boiled chickpeas", "chickpeas"),
+        ("Chickpea soup", "soup"),
+        ("boiled chickpeas and pumpkin", "unknown_food"),
+        ("Cherry yogurt", "yoghurt"),
+        ("Cous cous with fish", "couscous"),
+        ("Mackerel with cous cous", "unknown_food"),
+        ("white pizza with broccoli", "pizza"),
+        ("Quiche with spinach", "quiche"),
+        ("Vegetable pie", "unknown_food"),
+        ("Cooked ham", "ham"),
+        ("Vegetable meatballs with ham", "unknown_food"),
+        ("Pasta with green beans", "pasta"),
+        ("breadsticks", "unknown_food"),
+    ],
+)
+def test_vlm_food_benchmark_by_what_its_photos_show(source, food):
+    assert committed("vlm_food_benchmark")[source] == food
+
+
 def test_every_dataset_of_foods_has_a_mapping():
     foods = {
         "foodseg103",
