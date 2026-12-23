@@ -156,7 +156,7 @@ references:
     - `shape/prepare.py --kind reconstruction|completion --sources <id>… [--corpus-pairs <dir>] --split-seed N --out <dir>`: each pair is the top-down photo, for `completion` the coarse depth, and the target (measured depth image, its mask of readings, the food mask, the resting plane), targets in the tensor-file format.
     - `--corpus-pairs` reads `shape/<attempt>/` as `medata derive` writes it (task 23), honouring each capture's use.
     - A reference set description under `Tools/datasets/evaluation/` for the shape exports of task 8.
-    - The design names no source for a Nutrition5k dish's food mask (the dataset publishes none); MetaFood3D's comes from the render and a corpus pair's from its capture. Nutrition5k pairs wait on that answer and nothing else does.
+    - Nutrition5k publishes no food mask: every pixel more than 3 mm above the plane fitted to the plate is food. MetaFood3D's mask comes from the render and a corpus pair's from its capture.
     - Blocked-by: t8oa4kf (Write tests for the two dataset readers and `shape/prepare.py`)
     - Stream: 2
     - Requirements: [2.8](requirements.md#2.8), [16.1](requirements.md#16.1), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
