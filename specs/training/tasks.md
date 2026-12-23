@@ -225,11 +225,11 @@ references:
     - Stream: 1
     - Requirements: [1.5](requirements.md#1.5), [12.2](requirements.md#12.2), [12.3](requirements.md#12.3), [12.4](requirements.md#12.4), [13.2](requirements.md#13.2), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
 
-- [ ] 11. Capture bundle format and store <!-- id:t8oa4kq -->
+- [x] 11. Capture bundle format and store <!-- id:t8oa4kq -->
   - Design risk, read on the phone at the end: a bundle's model outputs may be too large to write without memory pressure. If so, tensors are streamed from the model's own buffers one at a time, held until the write ends.
   - Stream: 1
   - Requirements: [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.7](requirements.md#11.7)
-  - [ ] 11.1. Write tests for `TensorFile`, `CaptureBundle` and `BundleStore` <!-- id:t8oa4kr -->
+  - [x] 11.1. Write tests for `TensorFile`, `CaptureBundle` and `BundleStore` <!-- id:t8oa4kr -->
     - `TensorFile`: `MDT1`, the header length, the JSON header and little-endian bytes round-trip for `float16`, `float32` and `uint8`.
     - Write then read gives equal entries for every row of the design's capture-bundle table, including `food-database.json`, `estimate-order.json` and `outputs/volume/<name>`; blobs are byte-equal (11.2).
     - The manifest carries the attempt identity, each model's role, source and version, the food-list version, the edition and every entry's size and SHA-256 (11.2, 11.3).
@@ -239,7 +239,7 @@ references:
     - A bundle from a fixture record with every field set contains no credential, glucose or insulin key (11.7).
     - Stream: 1
     - Requirements: [11.2](requirements.md#11.2), [11.3](requirements.md#11.3), [11.4](requirements.md#11.4), [11.7](requirements.md#11.7)
-  - [ ] 11.2. Implement `Bundles/` <!-- id:t8oa4ks -->
+  - [x] 11.2. Implement `Bundles/` <!-- id:t8oa4ks -->
     - `CaptureBundle` reader and writer over Apple Archive (LZFSE), built from the `AttemptRecord` alone, compiled for iOS and macOS; `TensorFile`; `BundleStore`, an actor writing one bundle at a time to `developer/tmp/`, hashing it, then renaming it to `developer/bundles/<attempt id>.medatabundle`.
     - Entries are streamed to the archive one by one from the buffers the record holds. No code path opens an existing bundle for writing.
     - The launch clean-up is called from `MedataApp.init`.

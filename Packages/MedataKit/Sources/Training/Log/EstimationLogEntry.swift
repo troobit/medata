@@ -4,6 +4,14 @@ import Foundation
 /// How an attempt ended, on the phone alone (12.2).
 public enum AttemptResult: String, Sendable, Codable {
     case estimate, refusal, error
+
+    init(_ outcome: EstimateOutcome) {
+        self = switch outcome {
+        case .estimate: .estimate
+        case .refused: .refusal
+        case .failed: .error
+        }
+    }
 }
 
 /// What became of an attempt's capture bundle (9.2, 11.6, 12.2).
@@ -109,12 +117,13 @@ public struct EstimationLogEntry: Sendable, Codable, Equatable {
         let estimate: Estimate?
         switch record.outcome {
         case .estimate(let made):
-            (result, estimate) = (.estimate, made)
+            estimate = made
         case .refused(let reason, let partial):
-            (result, refusal, estimate) = (.refusal, reason, partial)
+            (refusal, estimate) = (reason, partial)
         case .failed(let kind):
-            (result, error, estimate) = (.error, kind, nil)
+            (error, estimate) = (kind, nil)
         }
+        result = AttemptResult(record.outcome)
         attempt = record.input.attempt
         time = record.input.top.takenAt
         recorded = false

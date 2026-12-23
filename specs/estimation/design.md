@@ -39,7 +39,7 @@ The AR session lives in the app target, in the Capture page's folder, because on
 | `Segmentation/` | `FoodList`, `SegmenterModel`, `CoreMLSegmenter`, `Letterbox`, `FoodFinder` (3.3 to 3.5), `OtherFoods` (3.8), `FoodMask`, `Outlines` |
 | `Volume/` | `VolumeMeasuring` and the value types at its seam, `StandardVolume`, the shape-model protocols and their Core ML wrappers, `DepthUse`, `RestingSurface`, `CardPose`, `StereoPoints`, `HeightGrid`, `EstimateOrder` |
 | `Foods/` | `FoodDatabase` |
-| `Pipeline/` | `Estimator`, `ModelProvider`, `Estimate`, `Refusal`, `Calibrated`, `Confidence`, `StandardConfidence`, `Signals`, `AttemptObserver` |
+| `Pipeline/` | `Estimator`, `ModelProvider`, `Estimate`, `Refusal`, `Calibrated`, `Confidence`, `StandardConfidence`, `Signals`, `AttemptObserver`, `TensorFile` |
 | `Meal/` | The schema, `MealStore`, `Correction`, `MealState`, `MealEditor`, `Shortlist` |
 | `Remote/` | `RemoteModelList`, `RemoteRequest`, `RemoteAnswer`, `RemoteRunner`, `RemoteApplication`, `RemoteEstimating` |
 

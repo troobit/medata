@@ -12,6 +12,8 @@ public extension URL {
 /// The one SQLite database that holds every record (platform 1.1, 1.4, 1.5).
 public final class Storage: Sendable {
     public let database: DatabasePool
+    /// `developer/`, where developer mode's collectors keep their files.
+    public let developer: URL
 
     /// Opens `<directory>/medata.sqlite`, creating the directory and the file when absent, and
     /// creates the tables of `schema`. When `schema` differs from the stored one the database is
@@ -22,6 +24,7 @@ public final class Storage: Sendable {
     /// backups (2.6).
     public init(directory: URL, schema: [@Sendable (Database) throws -> Void]) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: Layout.protection)
+        developer = directory.appending(path: Layout.developer, directoryHint: .isDirectory)
         let file = directory.appending(path: Layout.database)
         let isNew = !FileManager.default.fileExists(atPath: file.path)
 
@@ -49,9 +52,9 @@ public final class Storage: Sendable {
         if erases {
             // The files refer to records that no longer exist.
             try Self.empty(directory.appending(path: Layout.meals))
-            try Self.empty(directory.appending(path: Layout.developer))
+            try Self.empty(developer)
         }
-        try Self.createExcludedFromBackup(directory.appending(path: Layout.developer, directoryHint: .isDirectory))
+        try Self.createExcludedFromBackup(developer)
     }
 
     private static func createExcludedFromBackup(_ folder: URL) throws {
