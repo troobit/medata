@@ -40,18 +40,26 @@ public struct ViewInput: Sendable, Codable, Equatable {
     public var pose: CameraPose
     public var depth: DepthMap?
     public var mask: FoodMask
+    /// The frame's; two photos pair only when theirs match.
+    public var sessionGeneration: Int
 
-    public init(photo: Data, size: PixelSize, lens: LensParameters, pose: CameraPose, depth: DepthMap?, mask: FoodMask) {
+    public init(
+        photo: Data, size: PixelSize, lens: LensParameters, pose: CameraPose, depth: DepthMap?, mask: FoodMask, sessionGeneration: Int = 0
+    ) {
         self.photo = photo
         self.size = size
         self.lens = lens
         self.pose = pose
         self.depth = depth
         self.mask = mask
+        self.sessionGeneration = sessionGeneration
     }
 
     public init(_ frame: CapturedFrame, mask: FoodMask) {
-        self.init(photo: frame.photo, size: frame.size, lens: frame.lens, pose: frame.pose, depth: frame.depth, mask: mask)
+        self.init(
+            photo: frame.photo, size: frame.size, lens: frame.lens, pose: frame.pose, depth: frame.depth, mask: mask,
+            sessionGeneration: frame.sessionGeneration
+        )
     }
 }
 

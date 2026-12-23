@@ -1,6 +1,6 @@
-# Estimation: the volume step in 1-view
+# Estimation: the volume step
 
-How `specs/estimation/tasks.md` tasks 5–9 (phase `Volume in 1-view`) are built, and what is not obvious from the code. Sources: `Packages/MedataKit/Sources/Estimation/Volume/` and `Pipeline/Calibrated.swift`; tests in `Tests/EstimationTests/`, on macOS with `swift test --filter EstimationTests`.
+How `specs/estimation/tasks.md` tasks 5–9 (phase `Volume in 1-view`) and 22–23 (phase `2-view`) are built, and what is not obvious from the code. Sources: `Packages/MedataKit/Sources/Estimation/Volume/` and `Pipeline/Calibrated.swift`; tests in `Tests/EstimationTests/`, on macOS with `swift test --filter EstimationTests`.
 
 ## Shared geometry
 
@@ -40,7 +40,7 @@ How `specs/estimation/tasks.md` tasks 5–9 (phase `Volume in 1-view`) are built
 - The 30-second limit is checked after the model returns, against the injected `now`; a Core ML prediction cannot be stopped part-way. `model.end` is logged whatever became of the model.
 - `ShapeModelError.kind` is `reconstruction.failed`, `reconstruction.timeout`, `depth_completion.failed` or `depth_completion.timeout`. A provider's throw while loading is `failed` too.
 - The `reconstruction` blob is JSON of the model's output with its `scaleThreshold`, because `measure` reads nothing but the request and the blobs. The `completion` blob is JSON of a `DepthImage`. A blob that does not decode is treated as absent.
-- A method is a `VolumeMethod`: a name and `surface(in:)`, which gives a depth image, a factor, a plane at that factor and whether it may be chosen, or nothing when it is not worked out. `StandardVolume.table` holds `depth`, `fused`, `scaled`, `own`; a test adds a row through `init(methods:)`.
+- A method is a `VolumeMethod`: a name and `surface(in:)`, which gives a depth image, a factor, a plane at that factor and whether it may be chosen, or nothing when it is not worked out. `StandardVolume.table` holds the six methods in the table's order; a test adds a row through `init(methods:)`.
 - `depth`'s image is made at the mask's size: the sensor's readings, and at a food pixel with none among its four neighbours the reconstruction × the `scaled` factor.
 - The depth map is smaller than the mask, so at a steep edge `depth` blends the food with the surface beside it and reads a few per cent wide (4 % on the 60 × 40 × 30 mm box with a map half the mask's size).
 - A depth image offset by a constant from another is not the same shape: 5 mm farther makes a food 315 ÷ 310 larger across at 31 cm. `fused` offset by 5 mm reads 3.6 % above `depth`; from one shared plane it would read 19 % below.
@@ -48,9 +48,41 @@ How `specs/estimation/tasks.md` tasks 5–9 (phase `Volume in 1-view`) are built
 - `noVolume` is decided without factors: a food counts when the chosen method, or every method of the chosen blend, gives it a volume.
 - `ModelRole` (`segmenter`, `reconstruction`, `depth_completion`) is in `Pipeline/ModelProvider.swift`.
 
+## Points placed from two photos (`StereoPoints`)
+
+- `place(top:oblique:surface:card:)` takes the two `ViewInput`s, the surface pixels (indices into the top-down mask) and the card. `prepare` finds the resting surface itself to give them, with the reconstruction it has just run, so `RestingSurface.find` runs in `prepare` and again in `measure`.
+- `ViewInput.sessionGeneration` is the frame's; it is what "the two frames' session generations differ" reads.
+- The `stereo` blob is JSON of the points with sorted keys, and no bytes at all where none was placed. A plain `JSONEncoder` does not keep one key order between two encodings in one process, and the byte-equality test failed once in a full run before the keys were sorted. `decoded` gives an empty list for that, so `stereoPoints` is 0 in 2-view and nil in 1-view.
+- A point's `pixel` is in top-down photo pixels, at the centre of its pixel of the 640-wide grey image.
+- `GreyImage.resized(toWidth:)` averages a wider image down (each pixel the mean of what it covers) and spreads a narrower one bilinearly. Luma is `(77 r + 150 g + 29 b + 128) >> 8`.
+- Corner strength is from central differences; a corner needs a strength above 0, so a flat image gives none. "At least 8 pixels apart" is a distance of 8 or more between centres.
+- The surface pixels' bounding box grows by 10 % of its size about its centre, 5 % a side.
+- A patch pixel's ray is laid on the horizontal plane through the corner's point at the depth tried, taken to the oblique camera by `RigidTransform.between` and read bilinearly.
+- A corner is not placed when its patch leaves the oblique photo at any of the 256 depths. Without this rule, on a rendered textured plane four of some sixty points were 100 to 135 mm wrong: their true match was out of view and a chance match elsewhere on the line scored above 0.80. The line is about 235 pixels long at 640 wide with the cameras 25° apart at 35 cm, so corners far from the centre of the top-down photo are not placed.
+- A best score at the first or last depth is not accepted; there is no neighbour on one side for the parabola.
+- With two frames at one pose every depth gives the same match, so nothing is placed (the fixed frame source's 2-view captures record 0 points).
+- The tests' scenes are 640 × 480 at a focal length of 467; a rendered photo takes a second or two, so the pairs are static and rendered once.
+
+## The card and the 2-view methods
+
+- `CardPose.solve` builds the homography from the unit square to the four corners in closed form. `K⁻¹h₁` and `K⁻¹h₂` are the card's two sides at one unknown scale; the scale is `√(85.60 × 53.98 ÷ (‖K⁻¹h₁‖ × ‖K⁻¹h₂‖))`, so neither side is taken as the long one and the corners may start anywhere and run either way round. The plane passes through the card's centre.
+- `MethodCapture.cardFactor` and `stereoFactor` are worked out in `measure`, as `scaledFactor` is; the two rows of the table only read them. Both are nil in 1-view.
+- The card factor reads the mask pixels whose centres are inside the card's outline as found, not grown.
+- The stereo factor reads the reconstruction at the mask pixel that holds each point.
+- A user's order has `card` and `stereo` appended like any method the build carries.
+
+## The oblique carve
+
+- `HeightGrid.frame` holds the grid's origin, its two axes and the normal, in the top-down camera's frame; a grid with no cells has none.
+- `volumes(carvedBy:)` takes a `HeightGrid.Carve` made from the two `ViewInput`s. A step's centre behind the oblique camera counts, as one outside the frame does.
+- A food with no pixel in the oblique mask is summed whole by `volumes` and noted `topDownOnly` by `StandardVolume`. A liquid's note (`liquidMeasured`, `liquidLeftOut`) replaces `topDownOnly`, since a food has one note.
+- The grid is in the method's own scale and the camera positions are real, so a method whose scale is wrong is carved in the wrong place: a reconstruction at 0.8 of the truth reads below 0.8³ of the volume.
+- A box seen whole in both photos loses under 3 % to the carve. A box 60 mm wide carved by the outline of one 40 mm wide keeps 48 cm³ and up to 8 % more, which is what stands behind the narrow box from the oblique camera.
+
 ## Scene renderer (`Tests/EstimationTests/Support/SceneRenderer.swift`)
 
 - The plane is horizontal in the world; solids (box, hemisphere, cone, cylinder) stand on it or `base` mm above it. A solid with no `food` is background, as a plate is.
+- `SceneRenderer.view(sessionGeneration:)` gives a `ViewInput` with no photo. A 2-view `measure` test takes the shape models' blobs from `prepare` on a 1-view copy of the request and sets the `stereo` blob by hand (`TwoViewVolumeTests.measured`); `prepare` in 2-view decodes both photos.
 - `SceneCamera.looking(atX:z:from:tilt:size:focal:)`: the default is 480 × 360 with a focal length of 350, so straight down from 350 mm a millimetre on the plane is a pixel.
 - Depth, mask and photo are each cast at their own size, at pixel centres.
 - A solid of no height is not seen: its top is at the plane's own distance. A flat food is painted onto the mask by the test.

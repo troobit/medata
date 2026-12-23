@@ -70,6 +70,24 @@ struct CaptureFlowTests {
         flow(.twoView, tap(), .photoTaken(top))
     }
 
+    // MARK: the card
+
+    @Test func theCardFoundInTheTopDownPhotoGoesIntoTheTwoViewInputAndIsDroppedWithTheCapture() throws {
+        let card = CardCorners(points: [PixelPoint(x: 1, y: 1), PixelPoint(x: 2, y: 1), PixelPoint(x: 2, y: 2), PixelPoint(x: 1, y: 2)])
+        var flow = flow(.twoView, tap(), .photoTaken(top, card: card), tap(), .photoTaken(oblique))
+        #expect(try input(flow).card == card)
+
+        // A refusal of the pair keeps the card with the held photo.
+        flow = self.flow(.twoView, tap(), .photoTaken(top, card: card), .trackingLost, tap(), .photoTaken(oblique), .retry(sessionGeneration: 1), tap(), .photoTaken(oblique))
+        #expect(try input(flow).card == card)
+
+        // The next capture starts with none, and 1-view takes none.
+        _ = flow.handle(.closed)
+        for event in [tap(), .photoTaken(top), tap(), .photoTaken(oblique)] { _ = flow.handle(event) }
+        #expect(try input(flow).card == nil)
+        #expect(try input(self.flow(.oneView, tap(), .photoTaken(top, card: card))).card == nil)
+    }
+
     // MARK: the shutter
 
     @Test func itStartsLiveAtTheTopDownPhotoWithNothingHeld() {

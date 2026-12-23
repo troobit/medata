@@ -12,12 +12,50 @@ public struct HeightGrid: Sendable, Equatable {
         public var height: Double
     }
 
+    /// Where the cells lie, in the top-down camera's frame: a cell's corner is
+    /// `origin + first × column × cellSize + second × row × cellSize`, and height runs along `normal`.
+    public struct Frame: Sendable, Equatable {
+        public var origin: Vector3
+        public var first: Vector3
+        public var second: Vector3
+        public var normal: Vector3
+    }
+
+    /// The oblique photo the columns are cut by in 2-view (4.5).
+    public struct Carve: Sendable {
+        /// From the top-down camera's frame to the oblique camera's.
+        var toOblique: RigidTransform
+        /// The oblique lens at its mask's size.
+        var lens: LensParameters
+        var mask: FoodMask
+
+        public init(top: ViewInput, oblique: ViewInput) {
+            toOblique = RigidTransform.between(top.pose, oblique.pose)
+            lens = oblique.lens.scaled(to: oblique.mask.size)
+            mask = oblique.mask
+        }
+
+        /// Whether a point of the top-down camera's frame counts: seen from the oblique photo it
+        /// falls on food of any kind, or outside the photo's frame.
+        func counts(_ point: Vector3, classes: [UInt8]) -> Bool {
+            let seen = toOblique.apply(point)
+            guard seen.z > 0 else { return true }
+            let (x, y) = ((lens.fx * seen.x / seen.z + lens.cx).rounded(.down), (lens.fy * seen.y / seen.z + lens.cy).rounded(.down))
+            guard x >= 0, y >= 0, x < Double(mask.size.width), y < Double(mask.size.height) else { return true }
+            return FoodList.isFoodArea(Int(classes[Int(y) * mask.size.width + Int(x)]))
+        }
+    }
+
     /// The side of a cell in mm.
     public var cellSize: Double
     /// Row by row, each row by column.
     public var cells: [Cell]
+    /// Nothing for a grid with no cells.
+    public var frame: Frame?
 
     public static let cellSize = 2.0
+    /// The height of one step of a column in 2-view, in mm.
+    public static let stepSize = 2.0
     /// Adjacent cells of different foods farther apart in height than this are a height step (6.2).
     public static let stepHeight = 10.0
 
@@ -37,7 +75,7 @@ public struct HeightGrid: Sendable, Equatable {
             sumY += Double(pixel / width) + 0.5
             count += 1
         }
-        let empty = HeightGrid(cellSize: cellSize, cells: [])
+        let empty = HeightGrid(cellSize: cellSize, cells: [], frame: nil)
         guard count > 0 else { return empty }
         let centre = lens.ray(x: sumX / count, y: sumY / count)
         guard let reach = plane.depth(along: centre) else { return empty }
@@ -84,15 +122,34 @@ public struct HeightGrid: Sendable, Equatable {
         let cells = best.map { place, held in
             Cell(column: place.column, row: place.row, food: held.food, height: max(0, held.height / Double(held.points)))
         }
-        return HeightGrid(cellSize: cellSize, cells: cells.sorted { ($0.row, $0.column) < ($1.row, $1.column) })
+        return HeightGrid(
+            cellSize: cellSize, cells: cells.sorted { ($0.row, $0.column) < ($1.row, $1.column) },
+            frame: Frame(origin: origin, first: first, second: second, normal: plane.normal)
+        )
     }
 
-    /// Step 4: for each food, by its class, the sum of height × the cell's area over its cells,
-    /// in cm³. A food whose volume is zero is absent.
-    public func volumes() -> [Int: Double] {
+    /// Steps 4 to 6: for each food, by its class, the sum of height × the cell's area over its
+    /// cells, in cm³. A food whose volume is zero is absent. With `carve`, each column of a food
+    /// the oblique mask shows is cut into 2 mm steps from the plane up, the last one partial, and
+    /// a step counts by its centre; a food the oblique mask does not show is summed whole.
+    public func volumes(carvedBy carve: Carve? = nil) -> [Int: Double] {
+        let oblique = carve?.mask.indices ?? []
+        let seen = Set(oblique)
         var cubicMillimetres: [Int: Double] = [:]
         for cell in cells {
-            cubicMillimetres[cell.food, default: 0] += cell.height * cellSize * cellSize
+            var height = cell.height
+            if let carve, let frame, seen.contains(UInt8(cell.food)) {
+                let foot = frame.origin + frame.first * ((Double(cell.column) + 0.5) * cellSize)
+                    + frame.second * ((Double(cell.row) + 0.5) * cellSize)
+                height = 0
+                var low = 0.0
+                while low < cell.height {
+                    let high = min(cell.height, low + Self.stepSize)
+                    if carve.counts(foot + frame.normal * ((low + high) / 2), classes: oblique) { height += high - low }
+                    low += Self.stepSize
+                }
+            }
+            cubicMillimetres[cell.food, default: 0] += height * cellSize * cellSize
         }
         return cubicMillimetres.filter { $0.value > 0 }.mapValues { $0 / 1000 }
     }

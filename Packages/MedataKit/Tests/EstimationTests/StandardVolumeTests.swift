@@ -433,7 +433,7 @@ struct StandardVolumeTests {
         let users = try await measured(byUser, models(scene), order: shipped)
         #expect(users.chosen == .own)
         #expect(users.order.setByUser)
-        #expect(users.order.entries == [.method(.own), .method(.fused), .method(.depth), .method(.scaled)])
+        #expect(users.order.entries == [.method(.own), .method(.fused), .method(.depth), .method(.scaled), .method(.card), .method(.stereo)])
         #expect(users.order.bounds == ["scaled": 0.2])
     }
 

@@ -93,7 +93,8 @@ public struct CaptureFlow: Sendable, Equatable {
         /// The path control, or Settings, chose a path.
         case pathChosen(CapturePath)
         case shutterTapped(Tap)
-        case photoTaken(CapturedFrame)
+        /// `card` is the card found in the top-down frame of a 2-view capture (4.16).
+        case photoTaken(CapturedFrame, card: CardCorners? = nil)
         /// The photo asked for could not be made.
         case photoFailed(kind: String?)
         case trackingLost
@@ -139,6 +140,8 @@ public struct CaptureFlow: Sendable, Equatable {
     private var remoteTag: String?
     /// The top-down photo of a 2-view capture whose oblique photo was asked for.
     private var pendingTop: CapturedFrame?
+    /// The card found in the top-down photo of the 2-view capture in progress.
+    private var card: CardCorners?
     /// Tracking was lost while the top-down photo was held (7.1).
     private var pairBroken = false
     /// The on-device result while a remote answer is awaited.
@@ -201,8 +204,8 @@ public struct CaptureFlow: Sendable, Equatable {
             return []
         case .shutterTapped(let tap):
             return shutterTapped(tap)
-        case .photoTaken(let frame):
-            return photoTaken(frame)
+        case .photoTaken(let frame, let card):
+            return photoTaken(frame, card: card)
         case .photoFailed(let kind):
             guard isAwaitingPhoto else { return [] }
             state = .refused(.error(kind: kind), heldTop: nil)
@@ -270,6 +273,7 @@ public struct CaptureFlow: Sendable, Equatable {
         settings = nil
         remoteTag = nil
         pendingTop = nil
+        card = nil
         pairBroken = false
         deviceOutcome = nil
     }
@@ -309,11 +313,12 @@ public struct CaptureFlow: Sendable, Equatable {
         return [fired, .takePhoto(awaiting)]
     }
 
-    private mutating func photoTaken(_ frame: CapturedFrame) -> [Effect] {
+    private mutating func photoTaken(_ frame: CapturedFrame, card found: CardCorners?) -> [Effect] {
         switch state {
         case .taking(.topDown, _):
             var top = frame
             top.role = .topDown
+            card = found
             pairBroken = false
             state = .live(awaiting: .oblique, heldTop: top)
             return []
@@ -338,7 +343,7 @@ public struct CaptureFlow: Sendable, Equatable {
                 state = .refused(.reason(reason), heldTop: top)
                 return [.logRefused(attempt: attempt, reason)]
             }
-            let input = CaptureInput(attempt: attempt, path: path, top: top, oblique: last, card: nil, settings: settings)
+            let input = CaptureInput(attempt: attempt, path: path, top: top, oblique: last, card: card, settings: settings)
             state = .estimating(input: input, phase: phase)
             return [.startEstimate(input)]
         case .denied, .live, .taking, .estimating, .refused, .review:

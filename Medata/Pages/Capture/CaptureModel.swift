@@ -35,6 +35,7 @@ import UIKit
     let services: CaptureServices
     @ObservationIgnored private let reader: LiveReader
     @ObservationIgnored private var foodSeenAt: Date?
+    @ObservationIgnored private var cardSeenAt: Date?
     @ObservationIgnored private var presented = false
     @ObservationIgnored private var active = true
     @ObservationIgnored private(set) var isRunning = false
@@ -46,7 +47,7 @@ import UIKit
 
     init(services: CaptureServices) {
         self.services = services
-        reader = LiveReader(segmenter: services.segmenter, log: services.log)
+        reader = LiveReader(segmenter: services.segmenter, findCard: services.findCard, log: services.log)
         flow = CaptureFlow(path: Self.storedPath(services.defaults))
     }
 
@@ -121,13 +122,14 @@ import UIKit
         tracking = .initialising
         distance = nil
         foodSeenAt = nil
+        cardSeenAt = nil
         source.start()
         if torchOn { source.setTorch(true) }
         if reading == nil {
             let (frames, reader) = (source.frames, reader)
             reading = Task { [weak self] in
                 for await frame in frames {
-                    guard let reading = await reader.ingest(frame) else { continue }
+                    guard let reading = await reader.ingest(frame, wantsCard: self?.wantsCard ?? false) else { continue }
                     self?.take(reading)
                 }
             }
@@ -146,6 +148,7 @@ import UIKit
         tilt = reading.tilt
         distance = reading.distance
         foodSeenAt = reading.foodSeenAt
+        cardSeenAt = reading.cardSeenAt
         if reading.tracking {
             tracking = .established
         } else if tracking != .initialising {
@@ -186,6 +189,12 @@ import UIKit
         send(.retry(sessionGeneration: source?.sessionGeneration ?? 0))
     }
 
+    /// Whether the card detector runs on the live view: only on a phone with no depth sensor, in
+    /// 2-view, while the top-down photo is awaited, where the shutter waits for a card (2.1).
+    private var wantsCard: Bool {
+        flow.path == .twoView && flow.awaiting == .topDown && source?.hasDepthSensor == false
+    }
+
     private var obliqueTiltUnlocked: Bool {
         services.developerMode.isOn && services.defaults.bool(forKey: CaptureDefaults.obliqueTiltUnlocked)
     }
@@ -194,7 +203,7 @@ import UIKit
     private func liveGate(at now: Date) -> GateInput {
         GateInput(
             awaiting: .topDown, path: flow.path, trackingEstablished: tracking == .established, busy: false, distance: distance,
-            tilt: tilt, foodSeenAt: foodSeenAt, cardSeenAt: nil, at: now, hasDepthSensor: source?.hasDepthSensor ?? false,
+            tilt: tilt, foodSeenAt: foodSeenAt, cardSeenAt: cardSeenAt, at: now, hasDepthSensor: source?.hasDepthSensor ?? false,
             obliqueTiltUnlocked: obliqueTiltUnlocked
         )
     }
@@ -226,7 +235,7 @@ import UIKit
             if frozen.isEmpty { frozen = [input.top, input.oblique].compactMap { $0 }.compactMap(Self.frozen) }
         case .refused(_, let held):
             // A refusal of the pair, made before any estimate: the held photo and the one that just arrived.
-            if frozen.isEmpty, case .photoTaken(let last) = event {
+            if frozen.isEmpty, case .photoTaken(let last, _) = event {
                 frozen = [held, last].compactMap { $0 }.compactMap(Self.frozen)
             }
         case .estimating:
@@ -283,11 +292,11 @@ import UIKit
 
     private func takePhoto(_ role: PhotoRole) {
         photosAsked += 1
-        let asked = photosAsked
+        let (asked, twoView) = (photosAsked, flow.path == .twoView)
         Task { [reader] in
             do {
-                let frame = try await reader.photo(role)
-                if asked == photosAsked { send(.photoTaken(frame)) }
+                let photo = try await reader.photo(role, twoView: twoView)
+                if asked == photosAsked { send(.photoTaken(photo.frame, card: photo.card)) }
             } catch {
                 if asked == photosAsked { send(.photoFailed(kind: (error as? any EstimateError)?.kind)) }
             }

@@ -249,8 +249,11 @@ struct SceneRenderer {
     }
 
     /// The top-down view as the volume step receives it; the photo is not an image, because `measure` reads none.
-    func view(depth: DepthMap? = nil, maskSize: PixelSize? = nil) -> ViewInput {
-        ViewInput(photo: Data(), size: camera.lens.size, lens: camera.lens, pose: camera.pose, depth: depth, mask: mask(size: maskSize))
+    func view(depth: DepthMap? = nil, maskSize: PixelSize? = nil, sessionGeneration: Int = 0) -> ViewInput {
+        ViewInput(
+            photo: Data(), size: camera.lens.size, lens: camera.lens, pose: camera.pose, depth: depth, mask: mask(size: maskSize),
+            sessionGeneration: sessionGeneration
+        )
     }
 
     /// A 1-view request for the scene.

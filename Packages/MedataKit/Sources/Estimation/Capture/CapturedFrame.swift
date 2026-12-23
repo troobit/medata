@@ -127,6 +127,28 @@ public struct CardCorners: Sendable, Codable, Equatable {
     public init(points: [PixelPoint]) {
         self.points = points
     }
+
+    /// The same outline made larger about its centre: `share` 0.05 is 5 % larger.
+    public func grown(by share: Double) -> CardCorners {
+        guard !points.isEmpty else { return self }
+        let count = Double(points.count)
+        let (centreX, centreY) = (points.reduce(0) { $0 + $1.x } / count, points.reduce(0) { $0 + $1.y } / count)
+        return CardCorners(points: points.map {
+            PixelPoint(x: centreX + ($0.x - centreX) * (1 + share), y: centreY + ($0.y - centreY) * (1 + share))
+        })
+    }
+
+    /// Whether a position is inside the outline, by counting the edges a line to its right crosses.
+    public func contains(_ point: PixelPoint) -> Bool {
+        var inside = false
+        for index in points.indices {
+            let (a, b) = (points[index], points[(index + 1) % points.count])
+            if (a.y > point.y) != (b.y > point.y), point.x < a.x + (point.y - a.y) / (b.y - a.y) * (b.x - a.x) {
+                inside.toggle()
+            }
+        }
+        return inside
+    }
 }
 
 /// The settings that change an estimate, read once at the shutter tap. No stage reads `UserDefaults`.

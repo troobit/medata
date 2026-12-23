@@ -110,6 +110,65 @@ final class CaptureTests: XCTestCase {
         XCTAssertTrue(app.buttons["CaptureShutter"].exists)
     }
 
+    // MARK: The photo pair of 2-view (1.2, 2.4, 4.16, 8.3)
+
+    @MainActor
+    func testA2ViewCaptureNamesEachPhotoKeepsTheTorchAndRecordsThePairWithTheCardsCorners() throws {
+        // The fixed frame looks straight down for both photos, so the oblique tilt is unlocked (13.9).
+        let app = try launch("card", arguments: ["-developerMode", "YES", "-obliqueTiltUnlocked", "YES"])
+        app.segmentedControls["CapturePath"].buttons["2-VIEW"].tap()
+        XCTAssertEqual(app.staticTexts["CaptureAwaiting"].label, "2-VIEW · NADIR")
+        XCTAssertFalse(app.descendants(matching: .any)["CaptureNadir"].exists)
+        let torch = app.descendants(matching: .any)["CaptureTorch"]
+        let off = torch.value as? String
+        torch.tap()
+        let on = torch.value as? String
+        XCTAssertNotEqual(on, off)
+
+        enabledShutter(in: app).tap()
+        expect(app.staticTexts["CaptureAwaiting"], toRead: "2-VIEW · OBLIQUE")
+        XCTAssertTrue(app.descendants(matching: .any)["CaptureNadir"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.descendants(matching: .any)["CaptureNadir"].label, "Nadir")
+        XCTAssertEqual(torch.value as? String, on, "the torch stays as set after the first photo")
+        attachScreenshot(of: app, named: "Oblique")
+
+        enabledShutter(in: app).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["MealReviewPage"].waitForExistence(timeout: 30))
+        app.buttons["MealRecord"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["CapturePage"].waitForNonExistence(timeout: 10))
+
+        // The meal's files: both photos, both masks and the card's four top-down corners.
+        let meals = URL(fileURLWithPath: directory).appendingPathComponent("meals")
+        let meal = try XCTUnwrap(try FileManager.default.contentsOfDirectory(atPath: meals.path).first)
+        let files = try FileManager.default.contentsOfDirectory(atPath: meals.appendingPathComponent(meal).path)
+        for name in ["top.heic", "top.mask.png", "oblique.heic", "oblique.mask.png", "card.json"] {
+            XCTAssertTrue(files.contains(name), "\(name) is not among \(files)")
+        }
+        let card = try Data(contentsOf: meals.appendingPathComponent(meal).appendingPathComponent("card.json"))
+        let corners = try XCTUnwrap(try JSONSerialization.jsonObject(with: card) as? [[String: Double]])
+        XCTAssertEqual(corners.count, 4)
+        XCTAssertTrue(corners.allSatisfy { $0["x"] != nil && $0["y"] != nil })
+    }
+
+    @MainActor
+    func testWithNoDepthSensorThe2ViewShutterAsksForACard() throws {
+        let app = try launch("no-depth")
+        app.segmentedControls["CapturePath"].buttons["2-VIEW"].tap()
+        expect(app.staticTexts["CaptureTelemetry"], toMatch: #"^tilt 0\.0° · dist 3\d cm$"#)
+        let shutter = app.buttons["CaptureShutter"]
+        // Food is seen within a second or two; the card never is.
+        sleep(3)
+        XCTAssertEqual(shutter.value as? String, "disabled")
+        shutter.tap()
+        let chip = app.staticTexts["CaptureStatus"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 2))
+        XCTAssertEqual(chip.label, "No card in view")
+
+        // In 1-view the same phone asks for none.
+        app.segmentedControls["CapturePath"].buttons["1-VIEW"].tap()
+        _ = enabledShutter(in: app)
+    }
+
     // MARK: Refusals (7.2, 7.3)
 
     @MainActor
@@ -182,8 +241,11 @@ final class CaptureTests: XCTestCase {
     /// Launches with the capture page open. A build without the stub models cannot take a photo,
     /// so a test that needs them is skipped there: `make test` builds with `MODEL_STUB`.
     @MainActor
-    private func launch(_ options: String = "1", resettingDefaults: Bool = true, needsModels: Bool = true) throws -> XCUIApplication {
+    private func launch(
+        _ options: String = "1", arguments: [String] = [], resettingDefaults: Bool = true, needsModels: Bool = true
+    ) throws -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchArguments = arguments
         app.launchEnvironment["MEDATA_DIRECTORY"] = directory
         app.launchEnvironment["MEDATA_CAPTURE"] = options
         if resettingDefaults { app.launchEnvironment["MEDATA_RESET_DEFAULTS"] = "1" }

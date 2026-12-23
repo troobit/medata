@@ -13,6 +13,8 @@ struct CaptureServices {
     var observers = AttemptObservers()
     var camera = CameraAccess.system
     var makeSource: () -> any FrameSource
+    /// Finds the card in a frame: the system's rectangle detector.
+    var findCard: LiveReader.CardFinder = CardDetector.detect
     var defaults = UserDefaults.standard
     var developerMode: DeveloperMode
     var log: Log

@@ -7,7 +7,8 @@ import Platform
 /// can meet each state of the page on the fixed frame. The models are still the build's own, which
 /// are the stubs only under `MODEL_STUB`. The value is a comma-separated list of options:
 /// `denied` (camera access is denied), `close` (the food is 20 cm away), `tilted` (the camera is
-/// 10° from straight down), `no-models` (the build has no models), `slow` (the estimate takes three seconds longer),
+/// 10° from straight down), `card` (an ID-1 card lies by the plate), `no-depth` (the phone has no
+/// depth sensor), `no-models` (the build has no models), `slow` (the estimate takes three seconds longer),
 /// `refuse-<reason>` (the volume step refuses with that `RefusalReason`), `fail` (the estimate
 /// throws an error that names no kind), `fail-memory` (one whose kind is `out of memory`), `unknown`
 /// (the disc is `Unknown food`) and `plate` (four foods, one a liquid and one unknown, beside an
@@ -35,7 +36,9 @@ nonisolated struct DebugCapture {
         var services = CaptureServices(
             models: options.contains("no-models") ? nil : models, foodDatabase: AppModels.foodDatabase, order: AppModels.estimateOrder,
             developerMode: developerMode, volume: { step.over(StandardVolume(models: $0, order: AppModels.estimateOrder)) },
-            makeSource: { FixedFrameSource(distance: distance, tilt: tilt) }
+            makeSource: { [options] in
+                FixedFrameSource(distance: distance, tilt: tilt, card: options.contains("card"), hasDepthSensor: !options.contains("no-depth"))
+            }
         )
         services.camera = .fixed(!options.contains("denied"))
         return services

@@ -18,6 +18,12 @@ public struct MethodCapture: Sendable {
     /// The `scaled` factor (4.12): the median, over food pixels with a depth reading, of depth's
     /// distance divided by the reconstruction's.
     public var scaledFactor: Double?
+    /// The `card` factor: the median, over the pixels inside the card, of the card plane's depth
+    /// divided by the reconstruction's. Nothing in 1-view, or where no card passes `CardPose`.
+    public var cardFactor: Double?
+    /// The `stereo` factor: the median, over the points placed from two photos, of the point's
+    /// depth divided by the reconstruction's. Nothing in 1-view, or with fewer than 20 points.
+    public var stereoFactor: Double?
 }
 
 /// A method for one capture: a depth image of the top-down photo, the factor that multiplies it
@@ -85,6 +91,7 @@ public struct StandardVolume: VolumeMeasuring {
     enum Blob {
         static let reconstruction = "reconstruction"
         static let completion = "completion"
+        static let stereo = "stereo"
     }
 
     /// The `reconstruction` blob: the model's output with the threshold it shipped with.
@@ -96,26 +103,47 @@ public struct StandardVolume: VolumeMeasuring {
     public func prepare(_ request: VolumeRequest) async throws -> VolumeModelOutput {
         var output = VolumeModelOutput()
         // One after the other: each call returns, and lets its model go, before the next loads (14.4).
-        if let (identity, blob) = try await reconstruct(request) {
+        let reconstruction = try await reconstruct(request)
+        if let (identity, recorded) = reconstruction {
             output.models.append(RecordedModel(role: .reconstruction, identity: identity))
-            output.blobs[Blob.reconstruction] = blob
+            output.blobs[Blob.reconstruction] = try JSONEncoder().encode(recorded)
         }
         let top = request.top
-        if let depth = top.depth, DepthUse.isUsable(hasDepthSensor: request.hasDepthSensor, mask: top.mask, depth: depth) {
-            let (identity, blob) = try await complete(request, depth: depth)
+        let usableDepth = top.depth.flatMap { DepthUse.isUsable(hasDepthSensor: request.hasDepthSensor, mask: top.mask, depth: $0) ? $0 : nil }
+        if let usableDepth {
+            let (identity, blob) = try await complete(request, depth: usableDepth)
             output.models.append(RecordedModel(role: .depthCompletion, identity: identity))
             output.blobs[Blob.completion] = blob
+        }
+        // The points placed from two photos read photo pixels, so they are placed here (4.21).
+        if request.path == .twoView, let oblique = request.oblique {
+            let surface = Self.surface(request, depth: usableDepth, reconstruction: reconstruction?.1.reconstruction)
+            let points = try StereoPoints.place(top: top, oblique: oblique, surface: surface?.pixels ?? [], card: request.card)
+            output.blobs[Blob.stereo] = try StereoPoints.encoded(points)
         }
         return output
     }
 
-    private func reconstruct(_ request: VolumeRequest) async throws -> (ModelIdentity, Data)? {
+    private func reconstruct(_ request: VolumeRequest) async throws -> (ModelIdentity, RecordedReconstruction)? {
         try await run(.reconstruction) {
             guard let model = try models.reconstruction() else { return nil }
             let reconstruction = try await model.reconstruct(photo: request.top.photo, lens: request.top.lens)
-            let recorded = RecordedReconstruction(reconstruction: reconstruction, scaleThreshold: model.scaleThreshold)
-            return (model.identity, try JSONEncoder().encode(recorded))
+            return (model.identity, RecordedReconstruction(reconstruction: reconstruction, scaleThreshold: model.scaleThreshold))
         }
+    }
+
+    /// The resting surface: in depth where depth is usable, otherwise in the reconstruction.
+    /// Nothing is the refusal `noSurface`.
+    private static func surface(_ request: VolumeRequest, depth: DepthMap?, reconstruction: Reconstruction?) -> RestingSurface? {
+        let source: RestingSurface.Source
+        if let depth {
+            source = .depth(depth)
+        } else if let reconstruction {
+            source = .reconstruction(reconstruction.depth)
+        } else {
+            return nil
+        }
+        return RestingSurface.find(mask: request.top.mask, lens: request.top.lens, in: source, card: request.card)
     }
 
     private func complete(_ request: VolumeRequest, depth: DepthMap) async throws -> (ModelIdentity, Data) {
@@ -161,16 +189,7 @@ public struct StandardVolume: VolumeMeasuring {
         let completion = usableDepth == nil ? nil : models.blobs[Blob.completion].flatMap { try? JSONDecoder().decode(DepthImage.self, from: $0) }
         result.ownScaleReliability = recorded?.reconstruction.reliability
 
-        // The resting surface: in depth where depth is usable, otherwise in the reconstruction.
-        let source: RestingSurface.Source
-        if let usableDepth {
-            source = .depth(usableDepth)
-        } else if let recorded {
-            source = .reconstruction(recorded.reconstruction.depth)
-        } else {
-            return refused(.noSurface)
-        }
-        guard let surface = RestingSurface.find(mask: top.mask, lens: top.lens, in: source, card: request.card) else {
+        guard let surface = Self.surface(request, depth: usableDepth, reconstruction: recorded?.reconstruction) else {
             return refused(.noSurface)
         }
         result.surface = surface.facts
@@ -178,10 +197,19 @@ public struct StandardVolume: VolumeMeasuring {
 
         // Every method the capture allows, in the table's order.
         let reconstruction = recorded?.reconstruction
+        let twoView = request.path == .twoView
+        let points = twoView ? models.blobs[Blob.stereo].map(StereoPoints.decoded) ?? [] : []
+        result.stereoPoints = twoView ? points.count : nil
+        let cardPlane = twoView ? request.card.flatMap { CardPose.solve($0, lens: top.lens, pose: top.pose) } : nil
         let capture = MethodCapture(
             request: request, depthUsable: usableDepth != nil, reconstruction: reconstruction, scaleThreshold: recorded?.scaleThreshold,
             completion: completion, surface: surface, reconstructionPlane: reconstruction.flatMap { surface.plane(through: $0.depth) },
-            scaledFactor: zip(usableDepth, reconstruction).flatMap { Self.scaledFactor(depth: $0, reconstruction: $1.depth, mask: top.mask) }
+            scaledFactor: zip(usableDepth, reconstruction).flatMap { Self.scaledFactor(depth: $0, reconstruction: $1.depth, mask: top.mask) },
+            cardFactor: zip(zip(cardPlane, request.card), reconstruction).flatMap {
+                Self.cardFactor(plane: $0.0, card: $0.1, reconstruction: $1.depth, top: top)
+            },
+            stereoFactor: points.count >= StereoPoints.pointsNeeded
+                ? reconstruction.flatMap { Self.stereoFactor(points, reconstruction: $0.depth, mask: top.mask) } : nil
         )
         result.depthScaleFactor = capture.scaledFactor
         let centre = Self.foodCentre(top.mask)
@@ -191,12 +219,19 @@ public struct StandardVolume: VolumeMeasuring {
         result.ownScale = millimetresPerPixel(capture.reconstructionPlane)
 
         let number = Dictionary(request.foods.map { ($0.index, $0.number) }) { first, _ in first }
+        // In 2-view every method's columns are cut by the oblique photo (4.5).
+        let carve = twoView ? request.oblique.map { HeightGrid.Carve(top: top, oblique: $0) } : nil
+        if let oblique = request.oblique, twoView {
+            for food in request.foods where oblique.mask.count(of: food.index) == 0 {
+                result.foodNotes[food.number] = .topDownOnly
+            }
+        }
         var worked: [MethodName: (surface: MethodSurface, grid: HeightGrid)] = [:]
         for method in methods {
             guard let surface = method.surface(in: capture) else { continue }
             let grid = HeightGrid.build(depth: surface.depth, scale: surface.scale, plane: surface.plane, mask: top.mask)
             var volumes: [Int: Double] = [:]
-            for (food, volume) in grid.volumes() {
+            for (food, volume) in grid.volumes(carvedBy: carve) {
                 if let number = number[food] { volumes[number] = volume }
             }
             result.methods.append(MethodVolumes(method: method.name, volumes: volumes, mayBeChosen: surface.mayBeChosen))
@@ -255,9 +290,37 @@ public struct StandardVolume: VolumeMeasuring {
         return ratios.median
     }
 
+    static func cardFactor(plane: Plane, card: CardCorners, reconstruction: DepthImage, top: ViewInput) -> Double? {
+        let size = top.mask.size
+        let lens = top.lens.scaled(to: size)
+        let shape = DepthSampler(reconstruction, at: size)
+        let (toPhotoX, toPhotoY) = (Double(top.size.width) / Double(size.width), Double(top.size.height) / Double(size.height))
+        var ratios: [Double] = []
+        for y in 0..<size.height {
+            for x in 0..<size.width where card.contains(PixelPoint(x: (Double(x) + 0.5) * toPhotoX, y: (Double(y) + 0.5) * toPhotoY)) {
+                guard let own = shape.value(x: x, y: y), own > 0, let depth = plane.depth(along: lens.ray(x: Double(x) + 0.5, y: Double(y) + 0.5))
+                else { continue }
+                ratios.append(depth / own)
+            }
+        }
+        return ratios.median
+    }
+
+    static func stereoFactor(_ points: [StereoPoints.Point], reconstruction: DepthImage, mask: FoodMask) -> Double? {
+        let size = mask.size
+        let shape = DepthSampler(reconstruction, at: size)
+        let (toMaskX, toMaskY) = (Double(size.width) / Double(mask.photo.width), Double(size.height) / Double(mask.photo.height))
+        let ratios: [Double] = points.compactMap { point in
+            let (x, y) = (Int(point.pixel.x * toMaskX), Int(point.pixel.y * toMaskY))
+            guard x >= 0, y >= 0, x < size.width, y < size.height, let own = shape.value(x: x, y: y), own > 0 else { return nil }
+            return point.depth / own
+        }
+        return ratios.median
+    }
+
     // MARK: the method table
 
-    /// The methods of the table in section 4 that one photo allows, in its order.
+    /// The methods of the table in section 4, in its order.
     public static let table: [any VolumeMethod] = [
         TableMethod(name: .depth) { capture in
             guard capture.depthUsable, let sensor = capture.request.top.depth else { return nil }
@@ -271,6 +334,16 @@ public struct StandardVolume: VolumeMeasuring {
         TableMethod(name: .scaled) { capture in
             guard capture.depthUsable, let image = capture.reconstruction?.depth, let plane = capture.reconstructionPlane,
                   let factor = capture.scaledFactor
+            else { return nil }
+            return MethodSurface(depth: image, scale: factor, plane: plane.scaled(by: factor), mayBeChosen: true)
+        },
+        TableMethod(name: .card) { capture in
+            guard let image = capture.reconstruction?.depth, let plane = capture.reconstructionPlane, let factor = capture.cardFactor
+            else { return nil }
+            return MethodSurface(depth: image, scale: factor, plane: plane.scaled(by: factor), mayBeChosen: true)
+        },
+        TableMethod(name: .stereo) { capture in
+            guard let image = capture.reconstruction?.depth, let plane = capture.reconstructionPlane, let factor = capture.stereoFactor
             else { return nil }
             return MethodSurface(depth: image, scale: factor, plane: plane.scaled(by: factor), mayBeChosen: true)
         },

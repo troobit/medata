@@ -185,7 +185,7 @@ public enum ShutterCondition: String, Sendable { case tracking, busy, tooClose, 
 | `shutterTapped`, gate empty, last photo | `live` | `estimating(device)` at once, with the frozen frame; effects `logFired`, `takePhoto`, then `startEstimate` when the frame arrives | 2.5, 14.1 |
 | `shutterTapped`, gate not empty | `live`, `taking` | No change; effects `warningHaptic`, `showChip(first, 1.5 s)`, `logBlocked(first)` | 2.2, 2.3, 2.8 |
 | `shutterTapped` | any other | Ignored | 2.3 |
-| `photoTaken(top)` in 2-view | `taking` | `live(oblique, heldTop)` | 2.4 |
+| `photoTaken(top, card)` in 2-view | `taking` | `live(oblique, heldTop)`; the card found in the frame is kept for the capture's input | 2.4, 4.16 |
 | `photoTaken(oblique)` | `estimating` | A capture-stage refusal (below) or `startEstimate` | 7.1 |
 | `trackingLost` | `live(oblique, heldTop)` | Marks the held photo's pair as broken | 7.1 |
 | `stageStarted(stage)` | `estimating(device)` | The phase's step changes | 2.5 |
@@ -330,7 +330,7 @@ public struct SurfaceFacts: Sendable, Codable {
 | --- | --- | --- | --- |
 | `reconstruction` | `ReconstructionModel` | a reconstruction model is available | A depth image at the model's own scale, and its reliability value (4.1, 4.14) |
 | `completion` | `DepthCompletionModel` | depth is usable | A depth image at depth's scale (4.20) |
-| `stereo` | `StereoPoints.place` | 2-view | The placed points (4.21) |
+| `stereo` | `StereoPoints.place` | 2-view | The placed points (4.21); no bytes where none was placed |
 
 The shape models run one after the other, each loaded, run and released before the next, so no two are held at once (14.4).
 
@@ -400,8 +400,8 @@ Each method multiplies its depth image by one factor about the lens.
 | Step | Rule |
 | --- | --- |
 | 1. Candidates | Both photos as 8-bit grey, 640 pixels wide. In the top-down photo, the strongest 400 corners (smaller eigenvalue of the 7 × 7 structure tensor) at least 8 pixels apart, inside the food area or the surface pixels' bounding box grown by 10 %. Corners inside the card's blanked area, grown by 15 %, are left out. |
-| 2. Search | For each candidate, 256 depths from 200 to 600 mm, evenly spaced in inverse depth. At each depth the candidate's 11 × 11 patch is compared with the oblique photo through the homography of a horizontal plane at that depth, by zero-mean normalised cross-correlation. |
-| 3. Accept | The best score is at least 0.80, and no score at a depth whose match lies more than 2 pixels away along the search line exceeds 0.90 of it. The depth is refined by a parabola through the best score and its neighbours. |
+| 2. Search | For each candidate, 256 depths from 200 to 600 mm, evenly spaced in inverse depth. At each depth the candidate's 11 × 11 patch is compared with the oblique photo through the homography of a horizontal plane at that depth, by zero-mean normalised cross-correlation. A candidate whose patch leaves the oblique photo at any of the depths is not placed: its true match may be out of view, and the rest of its line then gives only a false one. |
+| 3. Accept | The best score is at least 0.80, it is not at the first or the last depth, and no score at a depth whose match lies more than 2 pixels away along the search line exceeds 0.90 of it. The depth is refined by a parabola through the best score and its neighbours. |
 | 4. Result | Each accepted candidate as its top-down pixel and its depth in millimetres. The count is recorded on the estimate (8.2). |
 
 `stereo` is worked out when the count is 20 or more (Q39). Nothing is placed, and the blob is empty, when the two frames' session generations differ.
@@ -512,7 +512,7 @@ The tier (6.3) is set in the `confidence` stage: where the order holds a bound f
 | --- | --- |
 | Live | On a phone with no depth sensor in 2-view, while the top-down photo is awaited, the detector runs on the newest frame at most four times a second and gives the gate `cardSeenAt` (2.1). On any other capture it does not run live. |
 | At the photo | For the top-down photo of every 2-view capture, the detector runs on the frame taken. Corners found go into `CaptureInput.card`; whether they are a valid card is `CardPose`'s check in `measure`. |
-| Blanking | Before a photo is encoded, the card's quadrilateral grown by 5 % about its centre is filled with one flat grey. In the oblique photo the quadrilateral is the top-down card's corners, placed on the card's plane by `CardPose` and projected through the tracked camera positions, grown by 15 %; the detector also runs on the oblique frame and any quadrilateral it finds there is filled too. The photo is encoded once, after blanking, so the stored photo, the bundle and the remote request can hold nothing printed on a card (4.16). |
+| Blanking | Before a photo is encoded, the card's quadrilateral grown by 5 % about its centre is filled with one flat grey, whether or not it passes `CardPose`. In the oblique photo the quadrilateral is the top-down card's corners, placed on the card's plane by `CardPose` and projected through the tracked camera positions, grown by 15 %; the detector also runs on the oblique frame and any quadrilateral it finds there is filled too. The photo is encoded once, after blanking, so the stored photo, the bundle and the remote request can hold nothing printed on a card (4.16). |
 | Kept | `card.json` holds the top-down corners (8.3). |
 
 In 1-view no detector runs and no card is used.

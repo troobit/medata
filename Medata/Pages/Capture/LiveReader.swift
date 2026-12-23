@@ -11,31 +11,44 @@ nonisolated struct LiveReading: Sendable, Equatable {
     var distance: Double?
     var tracking: Bool
     var foodSeenAt: Date?
+    var cardSeenAt: Date?
     var sessionGeneration: Int
 }
 
 /// The work on each live frame that is not the camera's own, off the main actor (14.1): the
-/// distance to the food, the live segmenter's runs, and the encoding of the frame taken as a photo.
+/// distance to the food, the live segmenter's and the card detector's runs, and the blanking and
+/// encoding of the frame taken as a photo.
 actor LiveReader {
     nonisolated struct NoFrame: EstimateError {
         let kind = "no camera frame"
     }
 
+    /// Finds the card in a frame's image.
+    typealias CardFinder = @Sendable (CGImage) -> CardCorners?
+
     private let segmenter: (any SegmenterModel)?
+    private let findCard: CardFinder
     private let log: Log
     private var newest: CameraFrame?
     private var food: LiveFood?
     private var foodSeenAt: Date?
+    private var cardSeenAt: Date?
     private var runs = LiveRuns()
+    private var cardRuns = LiveRuns()
     private var telemetry = Throttle(interval: Telemetry.interval)
+    /// The top-down photo of the 2-view capture in progress, as it was encoded, and the card found in it.
+    private var top: (frame: CapturedFrame, card: CardCorners?)?
 
-    init(segmenter: (any SegmenterModel)?, log: Log = Log(category: "Capture")) {
+    init(segmenter: (any SegmenterModel)?, findCard: @escaping CardFinder = CardDetector.detect, log: Log = Log(category: "Capture")) {
         self.segmenter = segmenter
+        self.findCard = findCard
         self.log = log
     }
 
-    /// Takes a frame as the newest, and gives a reading where one is due.
-    func ingest(_ camera: CameraFrame) -> LiveReading? {
+    /// Takes a frame as the newest, and gives a reading where one is due. The card detector runs
+    /// only while `wantsCard`: on a phone with no depth sensor, in 2-view, while the top-down
+    /// photo is awaited (2.1).
+    func ingest(_ camera: CameraFrame, wantsCard: Bool = false) -> LiveReading? {
         let frame = camera.frame
         // A frame of another start: what was seen before it is not of this view.
         if let newest, newest.frame.sessionGeneration != frame.sessionGeneration { forget() }
@@ -43,18 +56,39 @@ actor LiveReader {
         if let segmenter, runs.start(at: frame.takenAt) {
             Task { await segment(camera, with: segmenter) }
         }
+        if wantsCard, cardRuns.start(at: frame.takenAt) {
+            Task { await lookForCard(in: camera) }
+        }
         guard telemetry.pass(at: frame.takenAt) else { return nil }
         return LiveReading(
             tilt: Tilt.degrees(frame.pose),
             distance: FoodDistance.measure(food: food, depth: frame.depth, lens: frame.lens, pose: frame.pose, planeHeight: camera.planeHeight),
-            tracking: camera.tracking, foodSeenAt: foodSeenAt, sessionGeneration: frame.sessionGeneration
+            tracking: camera.tracking, foodSeenAt: foodSeenAt, cardSeenAt: cardSeenAt, sessionGeneration: frame.sessionGeneration
         )
     }
 
-    /// The newest frame as a photo: encoded once, as HEIC.
-    func photo(_ role: PhotoRole) async throws -> CapturedFrame {
+    /// The newest frame as a photo: encoded once, as HEIC, after any card is blanked (4.16). In
+    /// 2-view the detector runs on the frame taken; the corners it finds in the top-down frame are
+    /// given back with that photo. In 1-view no detector runs.
+    func photo(_ role: PhotoRole, twoView: Bool) async throws -> (frame: CapturedFrame, card: CardCorners?) {
         guard let newest else { throw NoFrame() }
-        return try await Self.encode(newest, as: role)
+        guard twoView else { return try await Self.encode(newest, as: role) { _, _ in ([], nil) } }
+        let findCard = findCard
+        switch role {
+        case .topDown:
+            let photo = try await Self.encode(newest, as: role) { image, _ in
+                let card = findCard(image)
+                return (CardBlanking.areas(topDown: card), card)
+            }
+            top = photo
+            return photo
+        case .oblique:
+            let top = top
+            return try await Self.encode(newest, as: role) { image, oblique in
+                guard let top else { return (CardBlanking.areas(topDown: findCard(image)), nil) }
+                return (CardBlanking.areas(oblique: oblique, top: top.frame, card: top.card, found: findCard(image)), nil)
+            }
+        }
     }
 
     /// The source paused: nothing seen before the pause is a photo or food in view after it.
@@ -62,6 +96,21 @@ actor LiveReader {
         newest = nil
         food = nil
         foodSeenAt = nil
+        cardSeenAt = nil
+        top = nil
+    }
+
+    private func lookForCard(in camera: CameraFrame) async {
+        let found = await Self.card(in: camera, with: findCard)
+        cardRuns.finish()
+        guard newest?.frame.sessionGeneration == camera.frame.sessionGeneration else { return }
+        // Seen when the run that found it ends, as food is.
+        if found != nil { cardSeenAt = newest?.frame.takenAt }
+        log.debug("live.card", .flag(found != nil))
+    }
+
+    @concurrent private static func card(in camera: CameraFrame, with findCard: CardFinder) async -> CardCorners? {
+        camera.image().flatMap(findCard)
     }
 
     private func segment(_ camera: CameraFrame, with segmenter: any SegmenterModel) async {
@@ -83,11 +132,15 @@ actor LiveReader {
         return LiveFood(scores: scores, at: camera.frame.takenAt)
     }
 
-    @concurrent private static func encode(_ camera: CameraFrame, as role: PhotoRole) async throws -> CapturedFrame {
+    /// `blanking` gives what is filled with grey before the one encoding, and the card to hand back.
+    @concurrent private static func encode(
+        _ camera: CameraFrame, as role: PhotoRole, blanking: @Sendable (CGImage, CapturedFrame) -> (areas: [CardCorners], card: CardCorners?)
+    ) async throws -> (frame: CapturedFrame, card: CardCorners?) {
         guard let image = camera.image() else { throw NoFrame() }
         var frame = camera.frame
         frame.role = role
-        frame.photo = try PhotoEncoder.heic(image, orientation: frame.displayOrientation)
-        return frame
+        let (areas, card) = blanking(image, frame)
+        frame.photo = try PhotoEncoder.heic(try CardBlanking.blank(image, areas), orientation: frame.displayOrientation)
+        return (frame, card)
     }
 }

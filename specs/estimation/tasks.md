@@ -501,12 +501,12 @@ references:
 
 ## 2-view
 
-- [ ] 22. Points placed from two photos <!-- id:b4jmfgu -->
+- [x] 22. Points placed from two photos <!-- id:b4jmfgu -->
   - Carries the design's risk that fewer than 20 points are placed on plain or glossy food: the count is recorded on every 2-view meal, and if it proves too low the search is replaced by a learned matcher behind `StereoPoints.place`, with its output in the same blob.
   - Blocked-by: b4jmffr (`StandardVolume` in 1-view)
   - Stream: 1
   - Requirements: [4.21](requirements.md#4.21)
-  - [ ] 22.1. Write tests for `StereoPoints` <!-- id:b4jmfgv -->
+  - [x] 22.1. Write tests for `StereoPoints` <!-- id:b4jmfgv -->
     - Two rendered views of a textured plane and box, 25° apart: at least 20 points, each within 2 mm of its true depth.
     - A blank scene places none; frames with different session generations place none and give an empty blob.
     - Corners inside the card's area grown by 15 % are left out.
@@ -514,7 +514,7 @@ references:
     - Blocked-by: b4jmffr (`StandardVolume` in 1-view)
     - Stream: 1
     - Requirements: [4.21](requirements.md#4.21)
-  - [ ] 22.2. Implement `Volume/StereoPoints.place(top:oblique:)` <!-- id:b4jmfgw -->
+  - [x] 22.2. Implement `Volume/StereoPoints.place(top:oblique:)` <!-- id:b4jmfgw -->
     - Steps 1 to 4 of the design: 8-bit grey at 640 pixels wide, the strongest 400 corners at least 8 pixels apart, 256 depths from 200 to 600 mm evenly spaced in inverse depth, 11 × 11 patches compared through the homography of a horizontal plane by zero-mean normalised cross-correlation, acceptance at 0.80 and 0.90, a parabola refinement.
     - The transform between the two cameras comes from `RigidTransform.between` and nowhere else.
     - It runs in `prepare`, because it reads photo pixels; its result is each accepted point's top-down pixel and depth in millimetres.
@@ -522,12 +522,12 @@ references:
     - Stream: 1
     - Requirements: [4.21](requirements.md#4.21)
 
-- [ ] 23. 2-view volume: the card, `stereo` and the oblique carve <!-- id:b4jmfgx -->
+- [x] 23. 2-view volume: the card, `stereo` and the oblique carve <!-- id:b4jmfgx -->
   - Two design risks are verified only by replay of the first 2-view captures, so the fallbacks are stated here and not built. If tracked positions prove too inaccurate, the oblique outline is grown by the measured projection error before the carve. If the `card` factor is spoilt by reading the reconstruction at the blanked card, the factor is read from the surface pixels beside the card.
   - Blocked-by: b4jmfgu (Points placed from two photos)
   - Stream: 1
   - Requirements: [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [4.10](requirements.md#4.10), [4.15](requirements.md#4.15), [4.21](requirements.md#4.21), [6.2](requirements.md#6.2), [7.1](requirements.md#7.1)
-  - [ ] 23.1. Write tests for `CardPose`, the 2-view methods and the carve <!-- id:b4jmfgy -->
+  - [x] 23.1. Write tests for `CardPose`, the 2-view methods and the carve <!-- id:b4jmfgy -->
     - `CardPose.solve` recovers a rendered card's plane at 25, 35 and 50 cm and at 20° of tilt to 1 mm; it rejects a square (side ratio more than 6 % from 85.60 ÷ 53.98), a card whose normal is more than 10° from `World.up`, and one with a corner within 8 pixels of the photo's edge.
     - `card` recovers a known factor from a shrunk reconstruction; `stereo` recovers one from 20 points and is not worked out from 19.
     - Each 2-view row of the method table: `card` exactly when the request has corners that pass `CardPose`, with or without depth; `stereo` exactly at 20 or more points; `stereoPoints` is recorded and is nil in 1-view. Neither is worked out with no reconstruction.
@@ -538,7 +538,7 @@ references:
     - Blocked-by: b4jmfgu (Points placed from two photos)
     - Stream: 1
     - Requirements: [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [4.10](requirements.md#4.10), [4.15](requirements.md#4.15), [4.21](requirements.md#4.21), [6.2](requirements.md#6.2), [7.1](requirements.md#7.1)
-  - [ ] 23.2. Implement `Volume/CardPose`, the `card` and `stereo` rows and the carve <!-- id:b4jmfgz -->
+  - [x] 23.2. Implement `Volume/CardPose`, the `card` and `stereo` rows and the carve <!-- id:b4jmfgz -->
     - `CardPose.solve`: the homography of a planar rectangle decomposed in closed form; the size check uses ‖K⁻¹h₁‖ ÷ ‖K⁻¹h₂‖.
     - `StandardVolume.prepare` adds the `stereo` blob in 2-view; `measure` adds the two rows and their scales (medians over the card's pixels and over the placed points).
     - `HeightGrid` step 5: each column cut into 2 mm steps, a step counted when its centre lands on an oblique mask pixel of any food or outside the frame; step 6 for a food seen in one photo.
@@ -546,12 +546,12 @@ references:
     - Stream: 1
     - Requirements: [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [4.10](requirements.md#4.10), [4.15](requirements.md#4.15), [4.21](requirements.md#4.21), [6.2](requirements.md#6.2), [7.1](requirements.md#7.1)
 
-- [ ] 24. 2-view capture: card detector, blanking and the photo pair <!-- id:b4jmfh0 -->
+- [x] 24. 2-view capture: card detector, blanking and the photo pair <!-- id:b4jmfh0 -->
   - Carries the design's risk that Vision misses a card or returns a plate mat (phone check 16): `CardPose` already rejects a wrong rectangle, and a missed card leaves `card` not worked out.
   - Blocked-by: b4jmfgf (Capture page), b4jmfgx (2-view volume: the card, `stereo` and the oblique carve)
   - Stream: 1
   - Requirements: [1.2](requirements.md#1.2), [2.1](requirements.md#2.1), [2.4](requirements.md#2.4), [4.15](requirements.md#4.15), [4.16](requirements.md#4.16), [7.1](requirements.md#7.1), [7.3](requirements.md#7.3), [8.3](requirements.md#8.3)
-  - [ ] 24.1. Write tests for card blanking and the 2-view surface <!-- id:b4jmfh1 -->
+  - [x] 24.1. Write tests for card blanking and the 2-view surface <!-- id:b4jmfh1 -->
     - Package tests: the encoded top-down photo has one flat grey over the card's quadrilateral grown by 5 %; the oblique photo over the top-down corners placed on the card's plane and projected through both poses, grown by 15 %, and over any quadrilateral found in the oblique frame; with no card found the photo is unchanged.
     - Package test: the detector's filter keeps the quadrilateral of highest confidence whose longer side is 4 % to 40 % of the frame's width.
     - UI tests on the stub build: 2-view names the top-down photo first, then `2-VIEW · OBLIQUE` with the `Nadir` thumbnail; the torch stays as set through both photos; the meal is recorded with `oblique.heic`, `oblique.mask.png` and, with a card in the fixed source, `card.json` holding the four top-down corners.
@@ -560,7 +560,7 @@ references:
     - Blocked-by: b4jmfgf (Capture page), b4jmfgx (2-view volume: the card, `stereo` and the oblique carve)
     - Stream: 1
     - Requirements: [1.2](requirements.md#1.2), [2.1](requirements.md#2.1), [2.4](requirements.md#2.4), [4.15](requirements.md#4.15), [4.16](requirements.md#4.16), [7.1](requirements.md#7.1), [7.3](requirements.md#7.3), [8.3](requirements.md#8.3)
-  - [ ] 24.2. Implement `CardDetector`, blanking and the held top-down photo <!-- id:b4jmfh2 -->
+  - [x] 24.2. Implement `CardDetector`, blanking and the held top-down photo <!-- id:b4jmfh2 -->
     - `Pages/Capture/CardDetector`: `VNDetectRectanglesRequest` with `minimumAspectRatio` 0.55, `maximumAspectRatio` 0.72, `minimumSize` 0.04, `maximumObservations` 8.
     - Live, at most four times a second, only on a phone with no depth sensor in 2-view while the top-down photo is awaited, giving `cardSeenAt`. At the photo, on the top-down frame of every 2-view capture; corners go into `CaptureInput.card`.
     - Blanking is a pure function in `Estimation/Capture/`, called before the one encoding, so the stored photo, the bundle and the remote request hold nothing printed on a card.

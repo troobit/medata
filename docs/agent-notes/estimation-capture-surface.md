@@ -1,6 +1,6 @@
 # Estimation: the capture surface
 
-How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) are built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Estimation/Capture/` (`ShutterGate`, `CaptureFlow`, `LiveView`, `PhotoDecoder`); app sources: `Medata/Pages/Capture/`, `Medata/App/AppModels.swift` and `DebugCapture.swift`. Tests: `ShutterGateTests`, `CaptureFlowTests` and `LiveViewTests` in the package, `MedataTests/CaptureModelTests` and `MedataUITests/CaptureTests` in the app.
+How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (2-view capture) are built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Estimation/Capture/` (`ShutterGate`, `CaptureFlow`, `LiveView`, `PhotoDecoder`, `CardBlanking`); app sources: `Medata/Pages/Capture/`, `Medata/App/AppModels.swift` and `DebugCapture.swift`. Tests: `ShutterGateTests`, `CaptureFlowTests`, `LiveViewTests` and `CardBlankingTests` in the package, `MedataTests/CaptureModelTests`, `MedataTests/TwoViewCaptureTests` and `MedataUITests/CaptureTests` in the app.
 
 ## Shutter gate
 
@@ -20,6 +20,17 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) are buil
 - `leftForeground` drops a held top-down photo and a capture in progress, and leaves a refusal or a review as it is. `closed` resets everything but `denied`.
 - `retry` clears the broken-pair mark when it keeps the top-down photo.
 - A capture-stage refusal keeps the attempt and its settings, so the retaken oblique photo belongs to the same attempt.
+
+## The card and the photo pair
+
+- `photoTaken` carries the card found in the frame. The flow keeps the one that arrives with the top-down photo of a 2-view capture, puts it in the `CaptureInput` and drops it with the capture; a retry that keeps the top-down photo keeps it.
+- `CardDetector.detect(in:)` runs Vision's rectangle request and gives `CardFilter.best` the quadrilaterals in pixels from the top-left corner. The longer side `CardFilter` measures is the longest of the four.
+- `LiveReader.photo(_:twoView:)` runs the detector on the frame taken, blanks and encodes. It keeps the top-down photo's frame and card for the oblique photo's areas, and forgets them when the source pauses or restarts.
+- `CardBlanking.blank(_:_:)` on an image returns the image itself where there is nothing to fill, so a photo with no card is encoded from the camera's own pixels. With a card the image is decoded to sRGB bytes, filled and made an image again.
+- A quadrilateral found in the top-down frame is blanked whether or not `CardPose` accepts it. Only one that `CardPose` accepts is projected into the oblique photo.
+- The detector runs on the live view only while `CaptureModel.wantsCard`: 2-view, the top-down photo awaited, and the source reporting no depth sensor. `cardSeenAt` is set when a run that found a card ends, as `foodSeenAt` is.
+- `CaptureServices.findCard` is the detector; a test wraps it to count its runs.
+- Tracking lost is sent to the flow by `CaptureModel.take` when a reading says tracking stopped after it was established.
 
 ## Live view
 
@@ -48,7 +59,10 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) are buil
 - `make test` builds the app with `MODEL_STUB`, because the capture UI tests need the stub models. `CaptureTests.launch` skips a test that needs them when the build has none (a run from Xcode's scheme).
 - `MEDATA_CAPTURE` (Debug) changes the fixed frame or the estimate; `DebugCapture.swift` lists the options. `DebugCapture.Volume` wraps the standard volume step to refuse, throw or take three seconds longer. `CaptureModelTests` uses it too.
 - The fixed frame is 480 × 360 at a focal length of 350, straight down from 350 mm, with a depth map of the stub models' dome. `depth` is the chosen method and the telemetry reads `dist 33 cm`, the median over the dome.
-- 2-view cannot go past the top-down photo on the fixed frame: the oblique gate asks for 25°. `tooTilted`, `trackingLost` and `noFood` are covered by `CaptureFlowTests` and the copy test, not by a UI test.
+- The fixed frame looks straight down for both photos, so a 2-view capture on it needs `Oblique tilt unlocked` with developer mode on: a model test sets both in its defaults, and a UI test passes `-developerMode YES -obliqueTiltUnlocked YES` as launch arguments, which `MEDATA_RESET_DEFAULTS` does not remove. `tooTilted` and `noFood` are covered by `CaptureFlowTests` and the copy test, not by a UI test.
+- `FixedFrameSource(card:hasDepthSensor:)`: with `card` an ID-1 card is drawn at `FixedFrameSource.card`, clear of the disc and its rings; with no depth sensor the frames carry no depth and the distance comes from the plane. `tracking` and `showsCard` can be changed while it runs. `MEDATA_CAPTURE=card` and `no-depth` set the first two.
+- Vision's rectangle request runs on the simulator and finds the drawn card to within 3 pixels a corner.
+- After `Record` the shell may present the insulin sheet, so a UI test cannot reopen the capture surface by tapping the tab at once.
 - A `Label`'s symbol is its own accessibility element with the label's identifier; the hint is an `Image` hidden from accessibility beside a `Text`.
 - `.glassProminent` under the app's white tint draws a white button with a white label; the label is given the ground's colour.
 - The capture page is found by `descendants(matching: .any)["CapturePage"]`; it is a container, not a text.

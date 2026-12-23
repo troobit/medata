@@ -14,6 +14,26 @@ public struct DecodedPhoto: Sendable, Equatable {
     }
 }
 
+extension DecodedPhoto {
+    /// The pixels as an image, as the encoder takes them.
+    public func image() throws -> CGImage {
+        var rgbx = [UInt8](repeating: 255, count: size.count * 4)
+        for index in 0..<size.count {
+            rgbx[index * 4] = rgb[index * 3]
+            rgbx[index * 4 + 1] = rgb[index * 3 + 1]
+            rgbx[index * 4 + 2] = rgb[index * 3 + 2]
+        }
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB), let provider = CGDataProvider(data: Data(rgbx) as CFData),
+              let image = CGImage(
+                  width: size.width, height: size.height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: size.width * 4, space: space,
+                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: provider, decode: nil,
+                  shouldInterpolate: false, intent: .defaultIntent
+              )
+        else { throw PhotoEncoder.Failure() }
+        return image
+    }
+}
+
 /// The one decoder of a photo's `Data`. Every stage, the stored artefact, the bundle and the
 /// remote request read a photo through it, so all of them see the same pixels.
 public enum PhotoDecoder {
