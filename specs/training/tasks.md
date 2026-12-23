@@ -118,7 +118,7 @@ references:
   - Blocked-by: t8oa4k2 (Food database build), t8oa4k8 (Segmenter lineage and export)
   - Stream: 2
   - Requirements: [2.6](requirements.md#2.6), [2.7](requirements.md#2.7), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7)
-  - [ ] 6.1. Write tests for `bundle.py` and `print-bundled.sh` <!-- id:t8oa4kc -->
+  - [x] 6.1. Write tests for `bundle.py` and `print-bundled.sh` <!-- id:t8oa4kc -->
     - `bundle.py segmenter <run>` refuses with no `export.json`, with `passed` false, and when the report's weight checksum differs from the model's (4.6).
     - A model or food database with no licence record is bundled, `<kind> <version>: licence not recorded` is printed, and the copy holds `{"sources": [], "strictest": [], "note": "licence not recorded"}` (2.7).
     - `Config/bundled.json` holds kind, version or edition, checksum and strictest licence for each kind bundled, and keeps the entries of kinds not named in the call.

@@ -1,0 +1,215 @@
+"""`bundle.py`: what it refuses, what it copies and what it writes to `Config/bundled.json`."""
+
+import hashlib
+import json
+import logging
+import shutil
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+import bundle
+
+logging.getLogger("coremltools").setLevel(logging.ERROR)
+
+RECORD = {
+    "sources": [
+        {
+            "name": "Photos",
+            "kind": "dataset",
+            "version": "1",
+            "licence": "CC BY 4.0",
+            "attribution": "Photos.",
+        }
+    ],
+    "strictest": ["CC BY 4.0"],
+}
+UNRECORDED = {"sources": [], "strictest": [], "note": "licence not recorded"}
+
+
+def sha256(file: Path) -> str:
+    return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+@pytest.fixture(scope="module")
+def package(tmp_path_factory) -> Path:
+    """A small Core ML package with a weight file, a version and a licence record."""
+    import coremltools as ct
+    from coremltools.converters.mil import Builder as mb
+
+    @mb.program(input_specs=[mb.TensorSpec(shape=(1, 3, 8, 8))])
+    def program(x):
+        return mb.conv(x=x, weight=np.random.default_rng(0).random((36, 3, 3, 3), dtype=np.float32))
+
+    model = ct.convert(program, convert_to="mlprogram", skip_model_load=True)
+    model.user_defined_metadata["medata.modelVersion"] = "3f9c2a71d0be"
+    model.user_defined_metadata["medata.licenceRecord"] = json.dumps(RECORD)
+    file = tmp_path_factory.mktemp("model") / "Model.mlpackage"
+    model.save(str(file))
+    return file
+
+
+@pytest.fixture
+def repository(tmp_path) -> Path:
+    (tmp_path / "repository/Medata/Resources").mkdir(parents=True)
+    (tmp_path / "repository/Config").mkdir()
+    return tmp_path / "repository"
+
+
+@pytest.fixture
+def exported(tmp_path, package):
+    """Makes a run directory holding the package under the kind's name, with its export report."""
+
+    def make(name="Segmenter.mlpackage", metadata=None, **report) -> Path:
+        import coremltools as ct
+
+        run = tmp_path / "run"
+        copy = run / "export" / name
+        shutil.copytree(package, copy)
+        if metadata is not None:
+            spec = ct.utils.load_spec(str(copy))
+            spec.description.metadata.userDefined.clear()
+            spec.description.metadata.userDefined.update(metadata)
+            weights = copy / bundle.WEIGHTS
+            (tmp_path / "weights").mkdir()
+            shutil.copy(weights, tmp_path / "weights")
+            shutil.rmtree(copy)
+            ct.utils.save_spec(spec, str(copy), weights_dir=str(tmp_path / "weights"))
+        report = {"weights_sha256": sha256(copy / bundle.WEIGHTS), "failures": [], "passed": True} | report
+        (run / "export/export.json").write_text(json.dumps(report))
+        return run
+
+    return make
+
+
+def bundled(repository: Path) -> dict:
+    return json.loads((repository / "Config/bundled.json").read_text())
+
+
+def metadata(package: Path) -> dict:
+    import coremltools as ct
+
+    return dict(ct.utils.load_spec(str(package)).description.metadata.userDefined)
+
+
+def test_a_model_with_a_passing_report_is_copied_and_recorded(repository, exported, package, capsys):
+    bundle.bundle("segmenter", exported(), repository)
+
+    copy = repository / "Medata/Resources/Segmenter.mlpackage"
+    assert metadata(copy) == metadata(package)
+    assert bundled(repository) == {
+        "segmenter": {
+            "version": "3f9c2a71d0be",
+            "weights_sha256": sha256(copy / bundle.WEIGHTS),
+            "strictest": ["CC BY 4.0"],
+        }
+    }
+    assert "licence not recorded" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("kind", "name"),
+    [("reconstruction", "Reconstruction.mlpackage"), ("depth-completion", "DepthCompletion.mlpackage")],
+)
+def test_a_shape_model_goes_to_its_own_file(repository, exported, kind, name):
+    bundle.bundle(kind, exported(name), repository)
+    assert (repository / "Medata/Resources" / name / bundle.WEIGHTS).is_file()
+    assert list(bundled(repository)) == [kind]
+
+
+def test_a_model_bundled_again_replaces_the_one_there(repository, exported):
+    earlier = repository / "Medata/Resources/Segmenter.mlpackage/Data/earlier"
+    earlier.parent.mkdir(parents=True)
+    earlier.write_text("")
+    bundle.bundle("segmenter", exported(), repository)
+    assert not earlier.exists()
+
+
+def refused(repository: Path, run: Path) -> str:
+    with pytest.raises(SystemExit) as refusal:
+        bundle.bundle("segmenter", run, repository)
+    assert list((repository / "Medata/Resources").iterdir()) == []
+    assert not (repository / "Config/bundled.json").exists()
+    return str(refusal.value)
+
+
+def test_a_model_with_no_report_is_refused(repository, exported):
+    run = exported()
+    (run / "export/export.json").unlink()
+    assert "no export report" in refused(repository, run)
+
+
+def test_a_model_whose_report_did_not_pass_is_refused_with_its_failures(repository, exported):
+    run = exported(passed=False, failures=["35 output channels, 36 expected"])
+    assert "35 output channels, 36 expected" in refused(repository, run)
+
+
+def test_a_report_of_other_weights_is_refused(repository, exported):
+    assert "differs" in refused(repository, exported(weights_sha256="0" * 64))
+
+
+def test_a_model_with_no_licence_record_is_bundled_with_one_that_says_so(repository, exported, capsys):
+    run = exported(metadata={"medata.modelVersion": "3f9c2a71d0be", "medata.foodListVersion": "1"})
+    bundle.bundle("segmenter", run, repository)
+
+    assert "segmenter 3f9c2a71d0be: licence not recorded" in capsys.readouterr().out.splitlines()
+    copy = repository / "Medata/Resources/Segmenter.mlpackage"
+    stamped = metadata(copy)
+    assert json.loads(stamped.pop("medata.licenceRecord")) == UNRECORDED
+    assert stamped == {"medata.modelVersion": "3f9c2a71d0be", "medata.foodListVersion": "1"}
+    # The weights are the ones the report describes, and the export keeps its own package.
+    assert sha256(copy / bundle.WEIGHTS) == sha256(run / "export/Segmenter.mlpackage" / bundle.WEIGHTS)
+    assert "medata.licenceRecord" not in metadata(run / "export/Segmenter.mlpackage")
+    assert bundled(repository)["segmenter"]["strictest"] == []
+
+
+def database(folder: Path, **members) -> Path:
+    file = folder / "built.json"
+    content = {"edition": "032c0e126131", "food_list_version": "1", "foods": [{"density": 0.85}]}
+    file.write_text(json.dumps(content | members))
+    return file
+
+
+def test_a_food_database_is_copied_byte_for_byte_and_recorded(repository, tmp_path, capsys):
+    file = database(tmp_path, licence=[RECORD])
+    bundle.bundle("food-database", file, repository)
+
+    copy = repository / "Medata/Resources/FoodDatabase.json"
+    assert copy.read_bytes() == file.read_bytes()
+    assert bundled(repository) == {
+        "food-database": {"edition": "032c0e126131", "sha256": sha256(copy), "strictest": ["CC BY 4.0"]}
+    }
+    assert "licence not recorded" not in capsys.readouterr().out
+
+
+def test_the_strictest_licence_is_taken_over_every_record_of_a_food_database(repository, tmp_path):
+    records = [RECORD, {"sources": [], "strictest": ["Apache 2.0"]}, {"sources": [], "strictest": ["Other"]}]
+    bundle.bundle("food-database", database(tmp_path, licence=records), repository)
+    assert bundled(repository)["food-database"]["strictest"] == ["Other"]
+
+
+@pytest.mark.parametrize("members", [{}, {"licence": []}, {"licence": [UNRECORDED]}])
+def test_a_food_database_with_no_licence_record_is_bundled_with_one_that_says_so(
+    repository, tmp_path, capsys, members
+):
+    bundle.bundle("food-database", database(tmp_path, **members), repository)
+
+    assert "food-database 032c0e126131: licence not recorded" in capsys.readouterr().out.splitlines()
+    copy = repository / "Medata/Resources/FoodDatabase.json"
+    content = json.loads(copy.read_text())
+    assert content["licence"] == [UNRECORDED]
+    assert content["foods"] == [{"density": 0.85}]
+    assert bundled(repository)["food-database"]["sha256"] == sha256(copy)
+
+
+def test_the_entries_of_other_kinds_are_kept(repository, exported, tmp_path):
+    other = {"version": "0a1b2c3d4e5f", "weights_sha256": "1" * 64, "strictest": []}
+    entries = {"reconstruction": other, "food-database": {"edition": "old"}}
+    (repository / "Config/bundled.json").write_text(json.dumps(entries))
+    bundle.bundle("food-database", database(tmp_path, licence=[RECORD]), repository)
+    bundle.bundle("segmenter", exported(), repository)
+
+    assert bundled(repository)["reconstruction"] == other
+    assert bundled(repository)["food-database"]["edition"] == "032c0e126131"
+    assert set(bundled(repository)) == {"segmenter", "reconstruction", "food-database"}
