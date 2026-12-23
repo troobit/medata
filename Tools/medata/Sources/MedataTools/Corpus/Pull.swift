@@ -20,6 +20,7 @@ struct Pull {
     private static let isOff = Refusal("developer mode is off on the phone; nothing copied")
 
     func run() throws -> Outcome {
+        let start = ContinuousClock.now
         let id = UUID()
         let scratch = URL.temporaryDirectory.appending(path: "medata-pull-\(id.uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
@@ -43,6 +44,7 @@ struct Pull {
 
         if removesPulled { try handBack(manifest, pull: id, scratch: scratch, &outcome) }
         outcome.unjoined = try corpus.index.read(Self.unjoined)
+        say("\(outcome.copied.files) files, \(Self.size(outcome.copied.bytes)) copied; the pull took \(Self.time(since: start))")
         return outcome
     }
 
@@ -86,7 +88,7 @@ struct Pull {
         let missing = hasSnapshot ? Array(files.dropFirst()) : files
         say("\(missing.count) files, \(Self.size(missing.map(\.bytes).reduce(0, +))) to copy")
 
-        if !hasSnapshot, try !copy(snapshot, into: stage, "1/\(missing.count)") {
+        if !hasSnapshot, try !copy(snapshot, into: stage, "1/\(missing.count)", &outcome) {
             throw Refusal("the database snapshot was not copied whole; nothing added")
         }
         let database: Snapshot
@@ -100,13 +102,14 @@ struct Pull {
         try pause()
 
         for (index, file) in missing.enumerated() where file.place != snapshot.place {
-            if try !copy(file, into: stage, "\(index + 1)/\(missing.count)") { outcome.notCopied += 1 }
+            if try !copy(file, into: stage, "\(index + 1)/\(missing.count)", &outcome) { outcome.notCopied += 1 }
         }
         return database
     }
 
-    /// Copies one file into the staging folder and says so. False where it does not arrive whole.
-    private func copy(_ file: File, into stage: Stage, _ number: String) throws -> Bool {
+    /// Copies one file into the staging folder and says so, with the time the copy and its check took. False where it does not arrive whole.
+    private func copy(_ file: File, into stage: Stage, _ number: String, _ outcome: inout Outcome) throws -> Bool {
+        let start = ContinuousClock.now
         let partial = stage[file].appendingPathExtension("partial")
         try FileManager.default.createDirectory(at: partial.deletingLastPathComponent(), withIntermediateDirectories: true)
         try partial.removeIfThere()
@@ -119,7 +122,8 @@ struct Pull {
             return false
         }
         try partial.rename(onto: stage[file])
-        say("\(number) \(file.source) \(Self.size(file.bytes))")
+        say("\(number) \(file.source) \(Self.size(file.bytes)), \(Self.time(since: start))")
+        outcome.copied = (outcome.copied.files + 1, outcome.copied.bytes + file.bytes)
         try pause()
         return true
     }
@@ -278,7 +282,11 @@ struct Pull {
     }
 
     private static func size(_ bytes: Int) -> String {
-        Int64(bytes).formatted(.byteCount(style: .file).locale(Locale(identifier: "en_IE")))
+        Int64(bytes).formatted(.byteCount(style: .file, spellsOutZero: false).locale(Locale(identifier: "en_IE")))
+    }
+
+    private static func time(since start: ContinuousClock.Instant) -> String {
+        "\(Int((ContinuousClock.now - start) / .milliseconds(1))) ms"
     }
 }
 
@@ -361,6 +369,8 @@ extension Pull {
         var unjoined: [(items: String, count: Int)] = []
         var notCopied = 0
         var unreadable = 0
+        /// By this run, the snapshot included.
+        var copied = (files: 0, bytes: 0)
 
         var report: Report {
             var skipped = SkipTally<Skip>()

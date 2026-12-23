@@ -119,6 +119,7 @@ extension Replay {
         var skipped = SkipTally<Corpus.Skip>()
         for _ in 0..<missing { skipped.add(.notInTheCorpus) }
         var (captures, mismatches, entries): ([[Cell]], [[Cell]], [[Cell]]) = ([], [], [])
+        var grams = Difference()
         for attempt in attempts {
             let name = Cell.text(attempt.uuidString)
             func leaveOut(_ status: ReplayStatus, _ reason: String? = nil) {
@@ -134,6 +135,7 @@ extension Replay {
                 let entry = EstimationLogEntry(attempt: try await run(bundle), remote: nil, bundle: .written)
                 let (total, recorded) = (entry.carbohydrate, bundle.outcome.carbohydrate)
                 let difference = total.flatMap { total in recorded.map { total - $0 } }
+                if let difference { grams.add(abs(difference)) }
                 let status: ReplayStatus = entry.result == .estimate ? .replayed : .noEstimate
                 captures.append([
                     name, .text(status.rawValue), .optional(entry.refusal?.rawValue ?? entry.error), .optional(entry.chosenMethod), .optional(total),
@@ -158,6 +160,7 @@ extension Replay {
             ),
         ]
         if asRecorded { tables.append(Table(title: "mismatches", columns: ["attempt", "result", "recorded_result", "difference"], rows: mismatches)) }
+        tables.append(Table(title: "carbohydrate", columns: ["captures", "largest_difference", "mean_difference"], rows: [grams.cells]))
         return Report(tables: tables, skipped: skipped)
     }
 }

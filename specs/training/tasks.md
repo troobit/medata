@@ -641,7 +641,7 @@ references:
     - Blocked-by: t8oa4kz (Outbox and inbox), t8oa4l2 (Note affordance, sheet and dictation), t8oa4lb (Benchmark page), t8oa4le (Corpus and pull)
     - Stream: 1
     - Requirements: [4.7](requirements.md#4.7), [9.6](requirements.md#9.6), [11.5](requirements.md#11.5), [15.4](requirements.md#15.4)
-  - [ ] 29.2. Add the log lines and the launch line <!-- id:t8oa4ma -->
+  - [x] 29.2. Add the log lines and the launch line <!-- id:t8oa4ma -->
     - `Log(category: "training")` with `Log.info`, durations as `ms` and sizes as bytes.
     - The launch line reads the versions from each model's metadata keys.
     - Blocked-by: t8oa4m9 (Write tests that each quantity is logged)

@@ -44,8 +44,9 @@ public struct AttemptRecorder: AttemptObserver {
     /// Returns at once. The task it gives ends when everything of the attempt is written.
     @discardableResult
     public func record(_ attempt: AttemptRecord, remote: RemoteSummary?) -> Task<Void, Never> {
-        Task.detached(priority: .utility) {
-            await inBackground { await write(attempt, remote: remote) }
+        let told = ContinuousClock.now
+        return Task.detached(priority: .utility) {
+            await inBackground { await write(attempt, remote: remote, told: told) }
         }
     }
 
@@ -56,7 +57,7 @@ public struct AttemptRecorder: AttemptObserver {
     /// Nothing is left to do: `recordMeal` tied the attempt's row to its meal in its own write.
     public func mealRecorded(attempt: UUID) {}
 
-    private func write(_ attempt: AttemptRecord, remote: RemoteSummary?) async {
+    private func write(_ attempt: AttemptRecord, remote: RemoteSummary?, told: ContinuousClock.Instant) async {
         guard await developerMode.isOn else { return }
         let id = attempt.input.attempt
         let bundle = bundleState()
@@ -67,6 +68,7 @@ public struct AttemptRecorder: AttemptObserver {
             return
         }
         guard bundle == .pending else { return }
+        log.info("bundle.started", .id(id), .ms(since: told))
         do {
             try await bundles.write(attempt)
         } catch {

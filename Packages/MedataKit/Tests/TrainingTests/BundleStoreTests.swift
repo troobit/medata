@@ -143,7 +143,7 @@ struct BundleStoreTests {
 
         #expect(files("tmp") == [] && files("bundles") == ["\(id.uuidString).medatabundle"])
         #expect(try Data(contentsOf: bundle(id)) == bytes)
-        #expect(database.lines.all.isEmpty)
+        #expect(database.errors.all.isEmpty)
     }
 
     /// The app ended before the bundle was written.
@@ -175,7 +175,7 @@ struct BundleStoreTests {
         try database.storage.database.close()
         store.cleanUp()
         #expect(files("bundles").count == 1)
-        #expect(database.lines.all == ["event=bundle.cleanup_failed"])
+        #expect(database.errors.all == ["event=bundle.cleanup_failed"])
     }
 }
 

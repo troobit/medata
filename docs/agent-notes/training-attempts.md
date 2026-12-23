@@ -20,4 +20,4 @@ How `specs/training/tasks.md` task 12 is built, and what is not obvious from the
 
 ## Log lines
 
-`log_entry.failed` and `bundle.failed`, both in the category `training`, with the attempt's id and the error's domain and code. A cancelled write gives `code=Swift.CancellationError.1`.
+`log_entry.failed` and `bundle.failed`, both in the category `training`, with the attempt's id and the error's domain and code. A cancelled write gives `code=Swift.CancellationError.1`. `bundle.started` and `bundle.written` are in [training-logging.md](training-logging.md).

@@ -59,6 +59,14 @@ struct ReplayTests {
         }
     }
 
+    /// What the phone's log names at launch is what a bundle names (4.1, 4.7).
+    @Test func aBundlesManifestHoldsTheVersionsTheLaunchLineHolds() async throws {
+        let models = TestModels()
+        let manifest = try bundle(await TestCapture.record(try await TestCapture.input(), models: models)).manifest
+        #expect(models.identities.map(\.identity.version) == ["seg-1", "rec-1", "pda-1"])
+        #expect(manifest.models == models.identities)
+    }
+
     /// They come from the photos' pixels, which the Mac may decode a little differently.
     @Test func thePointsPlacedFromTwoPhotosAreTheRecordedOnes() async throws {
         let input = try await TestCapture.input(path: .twoView, hasDepth: false)
@@ -115,9 +123,17 @@ struct ReplayTests {
         let one = try await Replay().report([unknown.input.attempt], in: test.corpus, asRecorded: true)
         #expect(try rows("mismatches", one).count == 1)
 
+        // Over the three with both totals, whatever its sign.
+        let largest = try #require(try rows("carbohydrate", report).first)
+        #expect(largest["captures"] as? Int == 3)
+        #expect(abs(try #require(largest["largest_difference"] as? Double) - 0.011) < 1e-9)
+        #expect(abs(try #require(largest["mean_difference"] as? Double) - 0.02 / 3) < 1e-9)
+        #expect(report.tables.last?.title == "carbohydrate")
+        #expect(try rows("carbohydrate", one).first?["largest_difference"] is NSNull)
+
         // With something given in its place, a difference is what was asked for.
         let given = try await Replay(foodDatabase: TestCapture.database(carbohydrate: 60)).report([], in: test.corpus, asRecorded: false)
-        #expect(given.tables.map(\.title) == ["log_entries", "captures"])
+        #expect(given.tables.map(\.title) == ["log_entries", "captures", "carbohydrate"])
         #expect(abs(try #require(difference(same, in: rows("captures", given))) - total) < 1e-9)
     }
 

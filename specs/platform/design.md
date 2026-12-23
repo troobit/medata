@@ -162,12 +162,12 @@ public struct Log: Sendable {
     public func info(_ event: StaticString, _ fields: LogField...)
     public func debug(_ event: StaticString, _ fields: LogField...)
     public func error(_ event: StaticString, _ fields: LogField...)
-    public func launch(stubModels: Bool, developerMode: Bool)   // the launch line (5.2)
+    public func launch(stubModels: Bool, developerMode: Bool, models: [(role: String, version: String)])   // the launch line (5.2)
 }
 public indirect enum LogField { case id(UUID), count(Int), ms(Int), flag(Bool), code(String), named(StaticString, LogField) }
 ```
 
-`Log` wraps `os.Logger`. A line is `event=<event>` followed by each field as `id=`, `count=`, `ms=`, `flag=` or `code=`, or, for a `named` one, under a key written in the source, as `pending=14`. `LogField` has no case for a measured quantity, a free string or data, so logging a health value, image or credential needs a deliberate change to this type (2.5). Anything emitted more than once a second uses `debug` (5.3). The launch line is `event=launch stamp=<stamp> configuration=<Debug|Release> model_source=<model|stub> developer_mode=<true|false>` (5.2); its keys are not `LogField` cases, so `launch` writes it.
+`Log` wraps `os.Logger`. A line is `event=<event>` followed by each field as `id=`, `count=`, `ms=`, `flag=` or `code=`, or, for a `named` one, under a key written in the source, as `pending=14`. `LogField` has no case for a measured quantity, a free string or data, so logging a health value, image or credential needs a deliberate change to this type (2.5). Anything emitted more than once a second uses `debug` (5.3). The launch line is `event=launch stamp=<stamp> configuration=<Debug|Release> model_source=<model|stub> developer_mode=<true|false>` (5.2), then `<role>=<version>` for each model the build has, where the role is `segmenter`, `reconstruction` or `depth_completion` and the version the one in the model's metadata; its keys are not `LogField` cases, so `launch` writes it.
 
 ### Build
 
@@ -289,7 +289,7 @@ Package tests use Swift Testing and run on macOS with `swift test`.
 | `DeveloperMode` | Default off; `collectedBytes`, `deleteCollected` and `deleteCollected(meal:)` reach every registered collector with the switch on and off. |
 | `AppRouter` | One test per row of the `open` table. A property test drives the router with seeded random sequences of `open`, `select`, `present(pageSheet:)`, `setHoldsWork` and `didDismiss`, and checks after every step: `tab` is never Capture; `surfaces` never holds both capture and entry; a surface holding work is never removed by `open`; a destination deferred behind such a surface opens when it closes, and it is the most recently deferred one. No library is needed: a seeded generator and a parameterised Swift Testing test. |
 | `Destination(url:)` | The six links of 6.7 parse, `entry/carbohydrate` to `.entry(.intake)`; `entry/intake` and unknown hosts give nil; extra path components and query items change nothing; `Destination(url: d.url) == d` for each of the six. |
-| `Log` | The launch line contains the four fields of 5.2. |
+| `Log` | The launch line contains the four fields of 5.2 and the version of each model given. |
 
 App tests run on the simulator with a Debug stub build.
 

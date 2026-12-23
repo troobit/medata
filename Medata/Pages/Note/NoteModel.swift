@@ -25,10 +25,12 @@ import UIKit
     let dictation: Dictation
 
     @ObservationIgnored private let store: NoteStore
+    @ObservationIgnored private let log: Log
 
-    init(raised: Raised, store: NoteStore, transcriber: any Transcriber = SpeechTranscription()) {
+    init(raised: Raised, store: NoteStore, transcriber: any Transcriber = SpeechTranscription(), log: Log = Log(category: "training")) {
         self.raised = raised
         self.store = store
+        self.log = log
         dictation = Dictation(transcriber: transcriber)
     }
 
@@ -43,14 +45,14 @@ import UIKit
         var link = raised.link
         link?.statedCarbohydrate = stated.scaled
         let note = Note(createdAt: raised.at, screen: raised.screen, text: text, buildStamp: BuildInfo.stamp, link: link)
-        try await Self.write(note, raised.screenshot, to: store)
+        try await Self.write(note, raised.screenshot, to: store, log: log)
     }
 
     /// The image is encoded and both files written off the main actor. A note whose screen could not
     /// be drawn is saved without its screenshot (10.2).
-    @concurrent private static func write(_ note: Note, _ screenshot: UIImage?, to store: NoteStore) async throws {
+    @concurrent private static func write(_ note: Note, _ screenshot: UIImage?, to store: NoteStore, log: Log) async throws {
         let image = screenshot?.pngData()
-        if image == nil { Log(category: "training").error("note.screenshot_failed") }
+        if image == nil { log.error("note.screenshot_failed") }
         try store.save(note, screenshot: image)
     }
 

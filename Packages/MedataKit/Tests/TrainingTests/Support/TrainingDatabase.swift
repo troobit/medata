@@ -18,6 +18,8 @@ final class TrainingDatabase: Sendable {
     let entries: EstimationLogStore
     let weighed: WeighedStore
     let lines = Lines()
+    /// Those of `lines` that tell of a failure.
+    let errors = Lines()
 
     init() throws {
         storage = try Storage(directory: directory, schema: Schema.all)
@@ -34,7 +36,10 @@ final class TrainingDatabase: Sendable {
     }
 
     var training: Log {
-        Log(category: "training") { [lines] _, line in lines.add(line) }
+        Log(category: "training") { [lines, errors] level, line in
+            lines.add(line)
+            if level == .error { errors.add(line) }
+        }
     }
 
     // The synchronous overloads, for tests that are asynchronous.

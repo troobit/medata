@@ -1,5 +1,6 @@
 import AVFAudio
 import Foundation
+import Platform
 import Speech
 
 /// The system's transcription, on the phone only (training 10.4). The microphone's buffers go
@@ -9,6 +10,7 @@ actor SpeechTranscription: Transcriber {
     /// A fifth of a second at 48 kHz.
     private static let bufferSize: AVAudioFrameCount = 9600
 
+    private let log = Log(category: "training")
     private var microphone: AsyncStream<AVReadOnlyAudioPCMBuffer>.Continuation?
 
     nonisolated var denied: DictationObstacle? {
@@ -22,7 +24,9 @@ actor SpeechTranscription: Transcriber {
 
     func transcribe(listening: @MainActor @Sendable () -> Void, heard: @MainActor @Sendable (String) -> Void) async throws {
         try await askForAccess()
-        let transcriber = SpeechTranscriber(locale: try await language(), preset: .transcription)
+        let locale = try await language()
+        log.info("note.dictation_locale", .code(locale.identifier))
+        let transcriber = SpeechTranscriber(locale: locale, preset: .transcription)
         try await install(transcriber)
         let converter = try await AnalyzerInputConverter.converter(compatibleWith: [transcriber])
         try Task.checkCancellation()
@@ -73,10 +77,13 @@ actor SpeechTranscription: Transcriber {
 
     /// The system asks once for each; after that these answer at once (10.5, platform 3.4).
     private func askForAccess() async throws {
-        guard await AVAudioApplication.requestRecordPermission() else { throw DictationObstacle.microphoneDenied }
+        let microphone = await AVAudioApplication.requestRecordPermission()
+        log.info("note.dictation_access", .named("microphone", .flag(microphone)))
+        guard microphone else { throw DictationObstacle.microphoneDenied }
         let speech = await withCheckedContinuation { answered in
             SFSpeechRecognizer.requestAuthorization { @Sendable status in answered.resume(returning: status) }
         }
+        log.info("note.dictation_access", .named("speech", .flag(speech == .authorized)))
         guard speech == .authorized else { throw DictationObstacle.speechDenied }
     }
 
@@ -91,10 +98,17 @@ actor SpeechTranscription: Transcriber {
 
     /// Downloads the language where the phone lacks it.
     private func install(_ transcriber: SpeechTranscriber) async throws {
+        await logAsset(of: transcriber)
         do {
-            try await AssetInventory.assetInstallationRequest(supporting: [transcriber])?.downloadAndInstall()
+            guard let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) else { return }
+            try await request.downloadAndInstall()
         } catch {
             throw DictationObstacle.languageMissing
         }
+        await logAsset(of: transcriber)
+    }
+
+    private func logAsset(of transcriber: SpeechTranscriber) async {
+        log.info("note.dictation_asset", .code("\(await AssetInventory.status(forModules: [transcriber]))"))
     }
 }

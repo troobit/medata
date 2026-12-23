@@ -4,6 +4,7 @@ import Foundation
 import GRDB
 import Platform
 import Records
+import Synchronization
 
 /// Writes capture bundles, one at a time, and keeps the `bundle` table that lists them (training
 /// design, Bundles). A bundle is written once: nothing here opens one that exists for writing (11.4).
@@ -30,6 +31,16 @@ public actor BundleStore {
     /// Throws where the attempt has a bundle already, which is left as it is, and where anything
     /// cannot be written, leaving no file.
     public func write(_ attempt: AttemptRecord) throws {
+        let start = ContinuousClock.now
+        let (bytes, peak) = try Self.peakMemory { try place(attempt) }
+        guard let bytes else { return }
+        log.info(
+            "bundle.written", .id(attempt.input.attempt), .named("bytes", .count(bytes)), .ms(since: start), .named("peak_memory_bytes", .count(peak))
+        )
+    }
+
+    /// The bundle's size, or nothing where it is not kept.
+    private func place(_ attempt: AttemptRecord) throws -> Int? {
         let id = attempt.input.attempt
         for folder in [bundles, temporary] {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -58,6 +69,7 @@ public actor BundleStore {
             if isPlaced { try? FileManager.default.removeItem(at: file) }
             throw error
         }
+        return isPlaced ? written.bytes : nil
     }
 
     /// Empties `tmp/`, removes each file of `bundles/` that has no row and makes each log row still
@@ -78,13 +90,42 @@ public actor BundleStore {
         }
     }
 
-    /// Deletes the attempt's bundle with its row, where the row has this checksum.
-    nonisolated func delete(_ attempt: UUID, sha256: String) throws {
-        let isListed = try storage.database.write { db in
-            try db.execute(sql: "DELETE FROM bundle WHERE attempt = ? AND sha256 = ?", arguments: [attempt.uuidString, sha256])
-            return db.changesCount > 0
+    /// Deletes the attempt's bundle with its row, where the row has this checksum, and gives its
+    /// size; nothing where there is no such row.
+    nonisolated func delete(_ attempt: UUID, sha256: String) throws -> Int? {
+        let bytes = try storage.database.write { db in
+            let row = "FROM bundle WHERE attempt = ? AND sha256 = ?"
+            let bytes = try Int.fetchOne(db, sql: "SELECT bytes \(row)", arguments: [attempt.uuidString, sha256])
+            try db.execute(sql: "DELETE \(row)", arguments: [attempt.uuidString, sha256])
+            return bytes
         }
-        if isListed { try delete(meal: attempt) }
+        if bytes != nil { try delete(meal: attempt) }
+        return bytes
+    }
+
+    /// Runs `work`, and gives its result with the most memory the app held while it ran, in bytes:
+    /// its footprint, which is what iOS limits, read at both ends and every 10 ms between.
+    static func peakMemory<Value>(during work: () throws -> Value) rethrows -> (value: Value, bytes: Int) {
+        let peak = Mutex(footprint())
+        let reading = Task.detached {
+            while !Task.isCancelled {
+                peak.withLock { $0 = max($0, footprint()) }
+                try? await Task.sleep(for: .milliseconds(10))
+            }
+        }
+        defer { reading.cancel() }
+        let value = try work()
+        return (value, peak.withLock { max($0, footprint()) })
+    }
+
+    /// 0 where the system does not say.
+    private static func footprint() -> Int {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let status = withUnsafeMutableBytes(of: &info) { bytes in
+            task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), bytes.bindMemory(to: integer_t.self).baseAddress, &count)
+        }
+        return status == KERN_SUCCESS ? Int(info.phys_footprint) : 0
     }
 
     private static func name(_ attempt: UUID) -> String {

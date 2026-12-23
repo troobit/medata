@@ -418,6 +418,12 @@ import UIKit
         services.observers.attemptFinished(record)
     }
 
+    /// The review or the refusal has come up. Logged beside training's `bundle.started` (training 11.5),
+    /// and so with developer mode on, and only for a result the estimator gave.
+    func resultShown(log: Log = Log(category: "training")) {
+        if let logEntry { log.info("result.shown", .id(logEntry.attempt)) }
+    }
+
     private func stageStarted(_ stage: Stage, of attempt: UUID) {
         if case .estimating(.some(let input), _) = flow.state, input.attempt == attempt {
             send(.stageStarted(stage))

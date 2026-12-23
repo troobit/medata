@@ -32,7 +32,10 @@ struct MedataApp: App {
         DebugSources.storeSettingsIfAsked()
         #endif
         let developerMode = DeveloperMode()
-        log.launch(stubModels: Self.stubModels, developerMode: developerMode.isOn)
+        log.launch(
+            stubModels: Self.stubModels, developerMode: developerMode.isOn,
+            models: AppModels.provider?.identities.map { ($0.role.rawValue, $0.identity.version) } ?? []
+        )
         self.developerMode = developerMode
 
         let access = DataAccess(developerMode: developerMode)

@@ -34,13 +34,16 @@ public actor Outbox {
     /// Takes the place of what was published before. With developer mode off there is a manifest
     /// that says so and no snapshot. One that fails, or whose task is cancelled, leaves neither.
     public func publish() async {
+        let start = ContinuousClock.now
         let isOn = await developerMode.isOn
         do {
             // The inbox is where a pull of what is published leaves its list, so it is there with it.
             for folder in [temporary, manifest.deletingLastPathComponent()] + (isOn ? [inbox] : []) {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             }
-            if isOn { try publishAll() } else { try publishOff() }
+            var bytes = 0
+            if isOn { bytes = try publishAll() } else { try publishOff() }
+            log.info("outbox.published", .named("bytes", .count(bytes)), .ms(since: start))
         } catch {
             withdraw()
             let error = error as NSError
@@ -63,7 +66,8 @@ public actor Outbox {
         }
     }
 
-    private func publishAll() throws {
+    /// Gives the snapshot's size.
+    private func publishAll() throws -> Int {
         let (copy, list) = (temporary.appending(path: UUID().uuidString), temporary.appending(path: UUID().uuidString))
         defer {
             // SQLite's own beside the copy, where the backup was cut short.
@@ -73,11 +77,13 @@ public actor Outbox {
         }
         var published = PullManifest(publishedAt: .now, developerMode: true, buildStamp: buildStamp)
         try copyDatabase(to: copy, for: &published)
-        published.snapshot = try SHA256.file(copy)
+        let file = try SHA256.file(copy)
+        published.snapshot = file
         published.notes = try notes.listed()
         try published.encoded().write(to: list)
         try Self.rename(copy, to: snapshot)
         try Self.rename(list, to: manifest)
+        return file.bytes
     }
 
     /// The bundles are those of the copy itself, so the manifest and the snapshot say the same.

@@ -44,6 +44,17 @@ public protocol ModelProvider: Sendable {
     func reconstruction() throws -> (any ReconstructionModel)?
 }
 
+extension ModelProvider {
+    /// The models there are, as a meal and a bundle record them. One that fails its load checks is left out.
+    public var identities: [RecordedModel] {
+        let models: [(ModelRole, ModelIdentity?)] = [
+            (.segmenter, try? segmenter().identity), (.reconstruction, try? reconstruction()?.identity),
+            (.depthCompletion, try? depthCompletion()?.identity),
+        ]
+        return models.compactMap { role, identity in identity.map { RecordedModel(role: role, identity: $0) } }
+    }
+}
+
 /// The stub models. Always compiled, so the package's tests use them; the app's provider gives
 /// them under `MODEL_STUB` (platform 4.2).
 public struct StubModels: ModelProvider {

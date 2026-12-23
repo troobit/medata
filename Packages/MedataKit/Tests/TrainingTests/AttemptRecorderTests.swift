@@ -69,7 +69,7 @@ final class AttemptRecorderTests {
         #expect(entry.result == result && entry.bundle == .written && !entry.recorded)
         #expect(try database.count("estimation_log") == 1 && database.count("bundle") == 1)
         #expect(files("bundles") == ["\(record.input.attempt.uuidString).medatabundle"] && files("tmp") == [])
-        #expect(database.lines.all == [])
+        #expect(database.errors.all == [])
     }
 
     /// As the capture flow tells it: the remote request's facts come from the attempt's own record.
@@ -104,7 +104,7 @@ final class AttemptRecorderTests {
         await recorder(freeBytes: { free }).record(record, remote: nil).value
         #expect(try database.entries.entry(id)?.bundle == expected)
         #expect(files("bundles").count == (expected == .written ? 1 : 0))
-        #expect(database.lines.all == [])
+        #expect(database.errors.all == [])
     }
 
     // MARK: failures
@@ -114,7 +114,7 @@ final class AttemptRecorderTests {
         await recorder().record(record, remote: nil).value
         #expect(try database.entries.entry(id)?.bundle == .failed)
         #expect(files("bundles") == [] && files("tmp") == [])
-        #expect(database.lines.all.count == 1 && database.lines.all[0].hasPrefix("event=bundle.failed id=\(id.uuidString) code="))
+        #expect(database.errors.all.count == 1 && database.errors.all[0].hasPrefix("event=bundle.failed id=\(id.uuidString) code="))
     }
 
     @Test func anEntryThatCannotBeWrittenIsLoggedAndLeavesNoBundle() async throws {
@@ -122,7 +122,7 @@ final class AttemptRecorderTests {
         await recorder().record(record, remote: nil).value
         #expect(try database.count("estimation_log") == 0 && database.count("bundle") == 0)
         #expect(files("bundles") == [] && files("tmp") == [])
-        #expect(database.lines.all.count == 1 && database.lines.all[0].hasPrefix("event=log_entry.failed id=\(id.uuidString) code="))
+        #expect(database.errors.all.count == 1 && database.errors.all[0].hasPrefix("event=log_entry.failed id=\(id.uuidString) code="))
     }
 
     /// The system's time runs out while the bundle is being written.
@@ -136,7 +136,7 @@ final class AttemptRecorderTests {
         #expect(try database.entries.entry(id)?.bundle == .failed)
         #expect(try database.count("bundle") == 0)
         #expect(files("bundles") == [] && files("tmp") == [])
-        #expect(database.lines.all == ["event=bundle.failed id=\(id.uuidString) code=Swift.CancellationError.1"])
+        #expect(database.errors.all == ["event=bundle.failed id=\(id.uuidString) code=Swift.CancellationError.1"])
     }
 
     // MARK: after the result is on screen

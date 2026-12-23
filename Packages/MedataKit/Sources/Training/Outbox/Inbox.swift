@@ -19,12 +19,13 @@ public actor Inbox {
     /// cannot be deleted, leaves them for the next time.
     public func process() {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        var (removed, bytes) = (0, 0)
         for list in files where list.lastPathComponent.hasPrefix("pulled-") && list.pathExtension == "json" {
             let ready = list.deletingPathExtension().appendingPathExtension("ready")
             guard FileManager.default.fileExists(atPath: ready.path) else { continue }
             do {
                 for bundle in try PulledBundles(json: Data(contentsOf: list)).bundles {
-                    try bundles.delete(bundle.attempt, sha256: bundle.sha256)
+                    if let size = try bundles.delete(bundle.attempt, sha256: bundle.sha256) { (removed, bytes) = (removed + 1, bytes + size) }
                 }
                 // This one first: a list left alone deletes nothing.
                 try FileManager.default.removeItem(at: ready)
@@ -34,5 +35,6 @@ public actor Inbox {
                 log.error("inbox.failed", .code("\(error.domain).\(error.code)"))
             }
         }
+        log.info("inbox.processed", .count(removed), .named("bytes", .count(bytes)))
     }
 }

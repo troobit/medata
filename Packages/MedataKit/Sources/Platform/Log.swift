@@ -53,11 +53,12 @@ public struct Log: Sendable {
     }
 
     /// The line logged once at every launch (5.2): the build stamp, the configuration, whether
-    /// the models are bundled (`model`) or stubs (`stub`), and whether developer mode is on.
-    public func launch(stubModels: Bool, developerMode: Bool) {
+    /// the models are bundled (`model`) or stubs (`stub`), whether developer mode is on, and the
+    /// version of each model the build has, under the model's role.
+    public func launch(stubModels: Bool, developerMode: Bool, models: [(role: String, version: String)]) {
         let line = Self.launchLine(
             stamp: BuildInfo.stamp, configuration: BuildInfo.configuration,
-            stubModels: stubModels, developerMode: developerMode
+            stubModels: stubModels, developerMode: developerMode, models: models
         )
         logger.info("\(line, privacy: .public)")
         observer?(.info, line)
@@ -67,9 +68,12 @@ public struct Log: Sendable {
         (["event=\(event)"] + fields.map(\.rendered)).joined(separator: " ")
     }
 
-    static func launchLine(stamp: String, configuration: String, stubModels: Bool, developerMode: Bool) -> String {
+    static func launchLine(
+        stamp: String, configuration: String, stubModels: Bool, developerMode: Bool, models: [(role: String, version: String)]
+    ) -> String {
         "event=launch stamp=\(stamp) configuration=\(configuration) "
             + "model_source=\(stubModels ? "stub" : "model") developer_mode=\(developerMode)"
+            + models.map { " \($0.role)=\($0.version)" }.joined()
     }
 }
 

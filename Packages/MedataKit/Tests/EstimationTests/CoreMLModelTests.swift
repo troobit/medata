@@ -290,6 +290,29 @@ struct CoreMLModelTests {
         #expect(loads.all[3].1 == CoreMLDepthCompletion.configuration.computeUnits)
     }
 
+    /// What the launch line names.
+    @Test func theModelsThereAreAreNamedByTheVersionsInTheirMetadata() {
+        func model(_ model: FakeModel, _ version: String?) -> FakeModel {
+            var model = model
+            model.declared.metadata[ModelMetadata.version] = version
+            return model
+        }
+        func identities(_ models: [String: FakeModel]) -> [RecordedModel] {
+            func file(_ name: String) -> URL? { models[name] == nil ? nil : Self.file(name) }
+            return BundledModels(
+                segmenter: file("Segmenter"), reconstruction: file("Reconstruction"), depthCompletion: file("DepthCompletion"),
+                foodDatabaseFoodList: FoodList.version, load: Self.load(models)
+            ).identities
+        }
+        let segmenter = model(.segmenter(side: 9), "seg-1")
+        #expect(identities([:]) == [])
+        #expect(identities(["Segmenter": segmenter]) == [RecordedModel(.segmenter, .bundled, "seg-1")])
+        #expect(identities(["Segmenter": segmenter, "Reconstruction": model(.reconstruction(), "rec-2"), "DepthCompletion": model(.depthCompletion(), "pda-3")])
+            == [RecordedModel(.segmenter, .bundled, "seg-1"), RecordedModel(.reconstruction, .bundled, "rec-2"), RecordedModel(.depthCompletion, .bundled, "pda-3")])
+        #expect(identities(["Segmenter": model(.segmenter(side: 9), nil), "Reconstruction": model(.reconstruction(), "rec-2")])
+            == [RecordedModel(.reconstruction, .bundled, "rec-2")])
+    }
+
     @Test func theSegmenterIsCheckedAgainstTheFoodDatabasesFoodList() {
         let provider = BundledModels(
             segmenter: Self.file("Segmenter"), reconstruction: nil, depthCompletion: Self.file("DepthCompletion"), foodDatabaseFoodList: "2026-01-01.1",
