@@ -331,9 +331,11 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 **Replay.**
 
 - A bundle is opened and each entry checked against the bundle manifest.
-- For each model, the bundle's recorded output is used when the requested model is the one the bundle names. Otherwise the model file is compiled and run on the Mac through `Estimation`'s `ModelProvider`.
-- The food database is the bundle's own unless one is given. A calibration given alone replaces the factors of that database.
-- `Estimator.run` gives an attempt record. An `EstimationLogEntry` is built from it and reported (8.1).
+- For each model, the bundle's recorded output is used when the requested model is the one the bundle names, by source and version. Otherwise the model file is compiled and run on the Mac through `Estimation`'s `ModelProvider`. A shape model that is neither recorded nor given is none, as in a build without it.
+- With every food where it was and no shape model run, the volume step is given its recorded output whole, the points placed from two photos included.
+- The food database is the bundle's own unless one is given. A calibration given replaces every factor of the database in use, and the database then has the edition its content gives.
+- An order given is used whatever order the user had set (Q70).
+- `Estimator.run` gives an attempt record. An `EstimationLogEntry` is built from it and reported (8.1), in the table `log_entries` with the whole entry in one cell. It has no remote summary, as a replay sends no request. The table `captures` has each capture's status with the reason, the chosen method, the total, the recorded total and the difference.
 - With nothing overridden, the replayed carbohydrate total is compared with the total in the bundle's `result.json`. The difference is reported for every capture, and one above 0.01 g, or a different kind of result, is listed as a mismatch (8.2).
 
 | Status (8.3) | When |
@@ -341,7 +343,7 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 | `replayed` | The estimator ran and gave an estimate |
 | `no estimate` | The estimator ran and gave a refusal or an error |
 | `missing bundle` | The index has the attempt and the corpus has no bundle for it |
-| `not replayable` | The bundle's format is newer than the tool's, an entry is missing or fails its checksum, or a model file given cannot be loaded |
+| `not replayable` | The bundle's format is newer than the tool's, an entry is missing or fails its checksum, or a model file given cannot be loaded, which leaves no capture replayable; or the bundle has no segmentation or no food database for the tool's food list, as after an error on the phone, and none is given |
 
 **Benchmark and comparison.**
 
@@ -448,7 +450,10 @@ The split is a function of the attempt identity alone (`CalibrationSplit.side`, 
 
 **Remote scoring in two ways (8.6, 8.7, 8.10).** One kept answer is applied twice through `Estimation`'s `MealDraft.apply(answer:way:by:)`, `whole` and `named`, and each is scored and given its verdict. The kept file records the method whose volumes the request carried. When the incumbent order chooses another method for that capture, the row is marked `rescore`, listed by `remote-score`, left out of `order build`, and replaced when the command next runs online.
 
-**Parity (8.11).** `medata parity [<attempt>…]` runs each bundle's inputs through the bundled model files on the Mac and reports, per model and capture, the largest and the mean absolute difference from the recorded output, and the difference between the two carbohydrate totals; then the same over all captures.
+**Parity (8.11).** `medata parity [<attempt>…]` runs each bundle's inputs through the bundled model files on the Mac and reports, per model and capture, the largest and the mean absolute difference from the recorded output, and the difference between the two carbohydrate totals; then the same over all captures, with each model's version and the compute units it was run with, which are the app's.
+
+- The segmenter's values are its scores for every photo; a shape model's are its distances in millimetres. Each figure states how many values it is from.
+- An output is compared when the build has the model it is of, by source and version. Any other is counted as `output of a model that is not the build's` and stays in use for the total (Q69).
 
 ### Shape models
 

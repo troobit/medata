@@ -15,12 +15,13 @@ How `Tools/medata` (`specs/training/tasks.md` task 2) is built, and what is not 
 - `shared.publish(report)` prints the report and writes its JSON. A command whose `--out` is a file of its own form (`food-list`) prints `report.text` and calls `shared.write`.
 - A `Report` is its tables and a `SkipTally`. A table's title is its member's name in the JSON and its column names are the rows' keys, so they are what Python reads. The text shows six significant digits; the JSON holds the number whole.
 - `SkipTally<Reason>` takes a `String` enum per command and lists every case. The type is `Training`'s.
+- A cell can be a value of several members (`.json`), on one line in the text and nested in the JSON, or `.absent`, which is `-` and `null`. `json(_:)` in `Report.swift` is the one-line form.
 - A `URL` can be an option's type directly. Read it with `path(percentEncoded: false)`: `path()` alone escapes a space.
 - `JSONEncoder.file` is the form of every file written: sorted keys, indented, slashes as they are.
 
-## Corpus and pull
+## Other notes
 
-- They are in `training-corpus.md`.
+- The corpus and `pull` are in `training-corpus.md`, `replay` and `parity` in `training-replay.md`.
 
 ## `food-list`
 

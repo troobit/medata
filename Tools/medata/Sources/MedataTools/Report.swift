@@ -75,16 +75,26 @@ enum Cell: Encodable, ExpressibleByStringLiteral, ExpressibleByIntegerLiteral, E
     case text(String)
     case integer(Int)
     case number(Double)
+    /// A value of several members, in one cell.
+    case json(any Encodable & Sendable)
+    /// There is none to give.
+    case absent
 
     init(stringLiteral value: String) { self = .text(value) }
     init(integerLiteral value: Int) { self = .integer(value) }
     init(floatLiteral value: Double) { self = .number(value) }
+
+    /// A number, or none.
+    static func optional(_ value: Double?) -> Cell { value.map(Cell.number) ?? .absent }
+    static func optional(_ value: String?) -> Cell { value.map(Cell.text) ?? .absent }
 
     var text: String {
         switch self {
         case .text(let value): value
         case .integer(let value): "\(value)"
         case .number(let value): String(format: "%.6g", value)
+        case .json(let value): (try? MedataTools.json(value)) ?? "-"
+        case .absent: "-"
         }
     }
 
@@ -94,8 +104,17 @@ enum Cell: Encodable, ExpressibleByStringLiteral, ExpressibleByIntegerLiteral, E
         case .text(let value): try container.encode(value)
         case .integer(let value): try container.encode(value)
         case .number(let value): try container.encode(value)
+        case .json(let value): try container.encode(value)
+        case .absent: try container.encodeNil()
         }
     }
+}
+
+/// A value on one line. Sorted keys, so the same value always gives the same text.
+func json(_ value: some Encodable) throws -> String {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    return String(decoding: try encoder.encode(value), as: UTF8.self)
 }
 
 extension JSONEncoder {

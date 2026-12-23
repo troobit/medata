@@ -6,7 +6,9 @@ import Foundation
 public struct Medata: AsyncParsableCommand {
     public static let configuration = CommandConfiguration(
         commandName: "medata", abstract: "Runs Medata's estimator and reads its captures on the Mac.",
-        subcommands: [PullCommand.self, CorpusCommand.self, FoodDatabaseCommand.self, FoodListCommand.self, ShapeVolumes.self]
+        subcommands: [
+            PullCommand.self, CorpusCommand.self, ReplayCommand.self, ParityCommand.self, FoodDatabaseCommand.self, FoodListCommand.self, ShapeVolumes.self,
+        ]
     )
 
     public init() {}
