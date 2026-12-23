@@ -157,12 +157,17 @@ extension UIImage {
     /// A meal's photo, turned as its file records (`PhotoEncoder`).
     convenience init?(mealPhoto data: Data) {
         guard let image = UIImage(data: data)?.cgImage else { return nil }
-        let orientation: UIImage.Orientation = switch Estimation.Orientation(ofPhoto: data) {
+        self.init(cgImage: image, scale: 1, orientation: .init(Estimation.Orientation(ofPhoto: data)))
+    }
+}
+
+extension UIImage.Orientation {
+    init(_ orientation: Estimation.Orientation) {
+        self = switch orientation {
         case .up: .up
         case .right: .right
         case .down: .down
         case .left: .left
         }
-        self.init(cgImage: image, scale: 1, orientation: orientation)
     }
 }

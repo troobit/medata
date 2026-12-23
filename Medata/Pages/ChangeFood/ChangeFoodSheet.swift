@@ -79,6 +79,7 @@ struct ChangeFoodSheet: View {
                 }
             }
             .accessibilityIdentifier("ChangeFoodSheet")
+            .noteScreen("ChangeFood")
             .navigationTitle(row.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -100,11 +101,14 @@ struct ChangeFoodSheet: View {
     }
 }
 
-/// `Add a food` (estimation 10.12): the solid foods of the database, with search.
+/// `Add a food` (estimation 10.12): the solid foods of the database, with search, or those of
+/// another kind or of both where the page asks for them.
 struct AddFoodSheet: View {
     static let sheetName = "addFood"
 
     let foods: FoodIndex
+    /// The kind of food offered, or both.
+    var kind: FoodKind? = .solid
     let add: (Food) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -112,13 +116,14 @@ struct AddFoodSheet: View {
 
     var body: some View {
         NavigationStack {
-            FoodSearch(foods: foods, kind: .solid, search: $search) { food in
+            FoodSearch(foods: foods, kind: kind, search: $search) { food in
                 add(food)
                 dismiss()
             } header: {
                 EmptyView()
             }
             .accessibilityIdentifier("AddFoodSheet")
+            .noteScreen("ChangeFood")
             .navigationTitle("Add a food")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

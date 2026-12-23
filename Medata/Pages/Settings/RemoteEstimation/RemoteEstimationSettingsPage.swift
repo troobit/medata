@@ -38,6 +38,7 @@ struct RemoteEstimationSettingsPage: View {
             }
         }
         .accessibilityIdentifier("RemoteEstimationSettingsPage")
+        .noteScreen("Settings/RemoteEstimation")
         .navigationTitle("Remote estimation")
     }
 

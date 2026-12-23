@@ -24,6 +24,7 @@ struct DoseWorkingPage: View {
                 row(line)
             }
             .accessibilityIdentifier("DoseWorkingPage")
+            .noteScreen("DoseWorking")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     CloseButton()

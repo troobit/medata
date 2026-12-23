@@ -173,6 +173,19 @@ class MealTestCase: XCTestCase {
         type(digits, in: app)
     }
 
+    /// The number typed is at the row's end, where `Done` would cover it.
+    @MainActor
+    func expectEditorAboveTheNumberPad(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let (editor, done) = (app.textFields["GramEditor"], app.buttons["NumberFieldDone"])
+        XCTAssertTrue(editor.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(done.waitForExistence(timeout: 5), file: file, line: line)
+        // The list may still be moving.
+        let deadline = Date(timeIntervalSinceNow: 3)
+        while editor.frame.maxY > done.frame.minY, Date() < deadline { usleep(200_000) }
+        attachScreenshot(of: app, named: "The editor, settled")
+        XCTAssertLessThanOrEqual(editor.frame.maxY, done.frame.minY, "the editor is above the number pad and its Done", file: file, line: line)
+    }
+
     /// Types a row's whole grams and ends the edit.
     @MainActor
     func setGrams(_ digits: String, row: Int, in app: XCUIApplication) {

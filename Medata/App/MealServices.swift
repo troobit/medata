@@ -7,7 +7,7 @@ import Platform
 import Records
 import Training
 
-/// What the meal review and meal detail work through. Made once, in `MedataApp.init`, and given
+/// What the meal review and meal detail work through. Made once, in `AppData.init`, and given
 /// to the pages through the environment.
 @Observable final class MealServices {
     let database: any DatabaseWriter
@@ -22,6 +22,7 @@ import Training
     let presets: Presets
     /// What training adds to the write behind `Record` (training design, Recording a meal).
     let training: MealExtras
+    private let weighed: WeighedStore
     private let dose: DoseContextLoader
     private let now: @Sendable () -> Date
 
@@ -42,6 +43,7 @@ import Training
         self.store = store
         recorder = MealRecorder(storage: storage, meals: store, artefacts: artefacts)
         training = MealExtras(storage: storage)
+        weighed = WeighedStore(storage: storage)
     }
 
     /// The suggested dose of a meal: for the present on the review, and for the meal's own time on meal detail.
@@ -57,5 +59,15 @@ import Training
     /// The meal's top-down photo, where its file is there (estimation 8.4).
     func photo(_ meal: UUID) -> Data? {
         artefacts.url(meal: meal, name: MealArtefacts.topPhoto).flatMap { try? Data(contentsOf: $0) }
+    }
+
+    /// What was weighed of a recorded meal (training 13.5).
+    func weighedRecord(_ meal: UUID) -> WeighedRecord? {
+        try? weighed.record(meal: meal)
+    }
+
+    /// Stores what was weighed of a recorded meal, in place of the record it had (training 13.4, 13.5).
+    func save(_ record: WeighedRecord) throws {
+        try database.write { try weighed.save(record, in: $0) }
     }
 }

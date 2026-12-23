@@ -1,6 +1,6 @@
 # Training: the outbox and the inbox
 
-How `specs/training/tasks.md` task 14 is built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Training/Outbox/`; wiring in `Medata/App/MedataApp.swift` and `DeveloperPage`. Tests: `Tests/TrainingTests/OutboxTests.swift` and `InboxTests.swift`, `MedataUITests/OutboxTests.swift` for when each runs.
+How `specs/training/tasks.md` task 14 is built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Training/Outbox/`; wiring in `Medata/App/AppData.swift` and, for the scene phase and the switch, `MedataApp.swift` and `DeveloperPage`. Tests: `Tests/TrainingTests/OutboxTests.swift` and `InboxTests.swift`, `MedataUITests/OutboxTests.swift` for when each runs.
 
 ## Outbox
 
@@ -14,6 +14,7 @@ How `specs/training/tasks.md` task 14 is built, and what is not obvious from the
 
 ## Inbox
 
+- `Outbox.publish` makes `developer/inbox/`, with developer mode on; `Inbox` does not. A pull only writes into it.
 - `process` runs at launch, before the launch's publish, and each time the scene becomes active.
 - `.ready` is removed before its list: a list left alone deletes nothing.
 - A list that cannot be read, or a bundle that cannot be deleted, leaves both files, is logged as `inbox.failed`, and is tried again the next time.

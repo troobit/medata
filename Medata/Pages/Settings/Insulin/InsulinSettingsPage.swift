@@ -21,6 +21,7 @@ struct InsulinSettingsPage: View {
         }
         .scrollDismissesKeyboard(.immediately)
         .accessibilityIdentifier("InsulinSettingsPage")
+        .noteScreen("Settings/Insulin")
         .navigationTitle("Insulin")
         // Read again on coming back from the system's settings, where it is changed (12.9).
         .task(id: scenePhase) {

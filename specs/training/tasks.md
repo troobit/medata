@@ -315,12 +315,12 @@ references:
     - Stream: 1
     - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.9](requirements.md#15.9)
 
-- [ ] 15. Note affordance, sheet and dictation <!-- id:t8oa4l2 -->
+- [x] 15. Note affordance, sheet and dictation <!-- id:t8oa4l2 -->
   - Design risk, read on the phone at the end: `SpeechTranscriber` may support no locale equivalent to `en_IE`. If so, the first supported English locale is used.
   - Blocked-by: t8oa4kw (Notes store, collectors and the Developer rows)
   - Stream: 1
   - Requirements: [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10)
-  - [ ] 15.1. Write model and UI tests for the note window, sheet and dictation <!-- id:t8oa4l3 -->
+  - [x] 15.1. Write model and UI tests for the note window, sheet and dictation <!-- id:t8oa4l3 -->
     - Model: a save that throws keeps the sheet's text and sets its failure line (10.9); the screen stored is the `.noteScreen` value at the tap, `Entry/<mode>` for the entry sheet (10.7); a context gives the attempt identity or the refusal's reason and the estimate as displayed, and the stated amount accepts whole grams 0 to 999 and nothing outside (10.8).
     - Dictation with a fake transcriber: results are appended to the same field and stay editable (10.3); each of access denied, asset unavailable and no supported locale shows its notice and leaves typing working (10.6); no audio file is created (10.4).
     - Screenshot: the image is taken before the sheet is presented, and a registered `NoteScreenshotSource` image is drawn beneath the hierarchy; a failure saves the note without one (10.2).
@@ -328,7 +328,7 @@ references:
     - Blocked-by: t8oa4kw (Notes store, collectors and the Developer rows)
     - Stream: 1
     - Requirements: [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10)
-  - [ ] 15.2. Implement `Pages/Note/` <!-- id:t8oa4l4 -->
+  - [x] 15.2. Implement `Pages/Note/` <!-- id:t8oa4l4 -->
     - `NoteWindow`, a second `UIWindow` above the app's while `DeveloperMode.isOn`, passing every touch through except on the affordance; the sheet is presented by it and registered with the router as `Surface.pageSheet("Note")` holding work.
     - `.noteScreen(_:context:)`, applied by every page with its inventory path; meal review, meal detail and the refusal overlay pass their context. `NoteScreenshotSource`, registered by the capture page.
     - The sheet: one text field, the grams field with a context, `Save` through `SaveButton` to `NoteStore`.
@@ -337,11 +337,11 @@ references:
     - Stream: 1
     - Requirements: [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10)
 
-- [ ] 16. Weighed mass sheet <!-- id:t8oa4l5 -->
+- [x] 16. Weighed mass sheet <!-- id:t8oa4l5 -->
   - Blocked-by: t8oa4kn (Schema, estimation-log entries and weighed records)
   - Stream: 1
   - Requirements: [13.1](requirements.md#13.1), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
-  - [ ] 16.1. Write model and UI tests for the weighed-mass sheet <!-- id:t8oa4l6 -->
+  - [x] 16.1. Write model and UI tests for the weighed-mass sheet <!-- id:t8oa4l6 -->
     - Model: grams accept whole numbers 1 to 5,000; save is disabled until one listed food has a mass and a food may be left without one (13.3); a food can be removed and any food of the food database added (13.2); each weighed food's carbohydrate is its grams multiplied by the build's food database value, stored with the edition (13.4).
     - From meal review the record is returned to the review and written by `Record`; `Retake` and `Discard` leave no weighed row. From meal detail it is saved at once (13.4).
     - Opening on a meal with a record shows it filled, and saving replaces it (13.5); changing a food's grams on the review or detail leaves the weighed row unchanged (13.6).
@@ -349,7 +349,7 @@ references:
     - Blocked-by: t8oa4kn (Schema, estimation-log entries and weighed records)
     - Stream: 1
     - Requirements: [13.1](requirements.md#13.1), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
-  - [ ] 16.2. Implement `Pages/WeighedMass/` and its menu items <!-- id:t8oa4l7 -->
+  - [x] 16.2. Implement `Pages/WeighedMass/` and its menu items <!-- id:t8oa4l7 -->
     - The meal's displayed foods, each with an optional `NumberField`; swipe to remove; `Add a food` presents the food search the change-food sheet uses.
     - The review holds the returned record with its unsaved work and passes it to `recordMeal` through `extras`; meal detail saves through `WeighedStore.save` in its own write.
     - Add the `WeighedMass/` row to the page inventory.
@@ -373,18 +373,18 @@ references:
     - Stream: 1
     - Requirements: [12.5](requirements.md#12.5), [12.6](requirements.md#12.6), [12.7](requirements.md#12.7)
 
-- [ ] 18. Benchmark page <!-- id:t8oa4lb -->
+- [x] 18. Benchmark page <!-- id:t8oa4lb -->
   - Blocked-by: t8oa4kk (Benchmark arithmetic, verdicts, skip tallies and the calibration split), t8oa4kt (Recording an attempt), t8oa4l5 (Weighed mass sheet)
   - Stream: 1
   - Requirements: [1.5](requirements.md#1.5), [1.6](requirements.md#1.6), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5), [14.6](requirements.md#14.6), [14.7](requirements.md#14.7), [14.8](requirements.md#14.8), [14.9](requirements.md#14.9), [14.10](requirements.md#14.10), [17.5](requirements.md#17.5)
-  - [ ] 18.1. Write tests for `BenchmarkModel` and the Benchmark page <!-- id:t8oa4lc -->
-    - Model: only meals on the scoring side with a complete weighed record, an on-device total and every model `bundled` are scored, once per method through `Estimate.total(by:)`; a meal with a `stub` or `host` model, and a fit-side meal, are not scored and their attempts are out of the completion rate (1.5, 17.5, 7.6).
+  - [x] 18.1. Write tests for `BenchmarkModel` and the Benchmark page <!-- id:t8oa4lc -->
+    - Model: only meals on the scoring side with a complete weighed record, an on-device total and every model `bundled` are scored, once per method through `Estimate.total(by:)`. A meal with a `stub` or `host` model is not scored and its attempt is out of the completion rate (1.5, 17.5). A fit-side meal is not scored and its attempt counts in the completion rate (7.6, 14.3).
     - The figures follow a weighed record being saved, replaced and deleted with no call from the page (14.8); partial records are counted and not scored (14.9); the count of complete records on the fit side is given.
     - UI tests on the stub build with `bundled` fixture rows: the empty state titled `No weighed meals` (14.7); one section per capture path with a row per method, the chosen method's row marked, the completion rate beside the errors; a method with one scored meal shows its count and no error figures (14.4); the figures by tier (14.10); the scored meals newest first with date, estimated and weighed carbohydrate and the signed difference, a row pushing meal detail (14.6); the line `Meals were weighed when the developer chose to, not on days fixed in advance.` (1.6).
     - Blocked-by: t8oa4kk (Benchmark arithmetic, verdicts, skip tallies and the calibration split), t8oa4kt (Recording an attempt), t8oa4l5 (Weighed mass sheet)
     - Stream: 1
     - Requirements: [1.5](requirements.md#1.5), [1.6](requirements.md#1.6), [14.1](requirements.md#14.1), [14.2](requirements.md#14.2), [14.3](requirements.md#14.3), [14.4](requirements.md#14.4), [14.5](requirements.md#14.5), [14.6](requirements.md#14.6), [14.7](requirements.md#14.7), [14.8](requirements.md#14.8), [14.9](requirements.md#14.9), [14.10](requirements.md#14.10), [17.5](requirements.md#17.5)
-  - [ ] 18.2. Implement `Pages/Settings/Benchmark/` and `BenchmarkModel` <!-- id:t8oa4ld -->
+  - [x] 18.2. Implement `Pages/Settings/Benchmark/` and `BenchmarkModel` <!-- id:t8oa4ld -->
     - `BenchmarkModel` observes the weighed, meal and log tables with one GRDB `ValueObservation`, builds `ScoredMeal` and `AttemptOutcome` values from estimation's per-meal request and the log, and calls `benchmark()`.
     - Blocked-by: t8oa4lc (Write tests for `BenchmarkModel` and the Benchmark page)
     - Stream: 1

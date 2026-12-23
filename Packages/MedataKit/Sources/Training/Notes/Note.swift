@@ -43,7 +43,7 @@ extension Note {
         /// Nothing where no estimate was showing.
         public let displayed: Displayed?
         /// The carbohydrate the developer says the meal had, in whole grams from 0 to 999.
-        public let statedCarbohydrate: Int?
+        public var statedCarbohydrate: Int?
 
         public init(attempt: UUID, displayed: Displayed?, statedCarbohydrate: Int? = nil) {
             self.attempt = attempt

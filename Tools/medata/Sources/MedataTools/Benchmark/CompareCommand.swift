@@ -120,7 +120,7 @@ struct Comparison {
             attempts.append(AttemptOutcome(EstimationLogEntry(attempt: made, remote: nil, bundle: .written)))
             guard case .estimate(let estimate) = made.outcome else { return made.outcome.failure }
             let rows = ScoredMeal.rows(attempt: made.input.attempt, time: made.input.top.takenAt, estimate: estimate, weighed: weighed)
-            guard rows.contains(where: \.isChosen) else { return "no carbohydrate total" }
+            guard !rows.isEmpty else { return "no carbohydrate total" }
             meals += rows
             return nil
         }

@@ -20,6 +20,7 @@ struct EstimationLogPage: View {
             if entries?.isEmpty == true { ContentUnavailableView { Text("No estimates") } }
         }
         .accessibilityIdentifier("EstimationLogPage")
+        .noteScreen("Settings/EstimationLog")
         .navigationTitle("Estimation log")
         .task {
             do {
@@ -64,6 +65,7 @@ struct EstimationLogEntryPage: View {
             if failed { ContentUnavailableView { Text("Couldn't read this entry") } }
         }
         .accessibilityIdentifier("EstimationLogEntryPage")
+        .noteScreen("Settings/EstimationLog")
         .navigationTitle("Entry")
         .onAppear {
             do {

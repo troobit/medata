@@ -41,6 +41,7 @@ struct LibreLinkUpSignInPage: View {
             }
         }
         .accessibilityIdentifier("LibreLinkUpSignInPage")
+        .noteScreen("Settings/Glucose/LibreLinkUpSignIn")
         .navigationTitle("LibreLinkUp")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

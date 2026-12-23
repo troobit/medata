@@ -87,13 +87,12 @@ extension Replay {
             let source = estimate.models.source
             guard source != .stub else { return Scoring(standing: .skipped(.stubModel)) }
             let missed = try MissedFood.missed(by: estimate, found: outputs.foods, of: record, corrections: corrections, in: bundle)
-            // `rows` gives none for a Mac's models, which here have figures of their own.
+            // `rows` gives none for a Mac's models, which here have figures of their own, and none without a total.
             for index in estimate.models.indices { estimate.models[index].identity.source = .bundled }
             let meals = ScoredMeal.rows(attempt: attempt, time: made.input.top.takenAt, estimate: estimate, weighed: record)
-            let hasTotal = meals.contains(where: \.isChosen)
             return Scoring(
-                standing: hasTotal ? .scored : .noEstimate, reason: hasTotal ? nil : "no carbohydrate total", source: source,
-                meals: hasTotal ? meals : [], missed: missed
+                standing: meals.isEmpty ? .noEstimate : .scored, reason: meals.isEmpty ? "no carbohydrate total" : nil, source: source,
+                meals: meals, missed: missed
             )
         } catch {
             return Scoring(standing: .skipped(.notReplayable), reason: "\(error)")

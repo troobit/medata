@@ -1,3 +1,4 @@
+import Estimation
 import Foundation
 import GRDB
 import Platform
@@ -77,6 +78,20 @@ public struct EstimationLogStore: Sendable {
             try String.fetchOne($0, sql: "SELECT entry FROM estimation_log WHERE attempt = ?", arguments: [attempt.uuidString])
         }
         return try text.map { try JSONDecoder().decode(EstimationLogEntry.self, from: Data($0.utf8)) }
+    }
+
+    /// What the completion rate reads of every attempt (14.3). Of the entry itself it reads one
+    /// member, so a long log is not decoded for it.
+    func outcomes(in db: Database) throws -> [AttemptOutcome] {
+        try Row.fetchAll(
+            db, sql: "SELECT path, result, models_bundled, json_extract(entry, '$.choosableMethods') AS choosable FROM estimation_log"
+        ).compactMap { row in
+            guard let path = CapturePath(rawValue: row["path"]), let result = AttemptResult(rawValue: row["result"]) else { return nil }
+            return AttemptOutcome(
+                path: path, modelsBundled: row["models_bundled"], result: result,
+                choosable: try JSONDecoder().decode([String].self, from: Data((row["choosable"] as String).utf8))
+            )
+        }
     }
 
     /// The list, newest first, now and after each change (12.5).

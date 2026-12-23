@@ -16,14 +16,14 @@ How `specs/records/tasks.md` tasks 13–14 are built, and what is not obvious fr
 - `BuildInfo.stamp` is empty in package tests, so the stamp is an initialiser argument.
 - `ExportArchive.hooks` (internal) are three points a test steps in at: before the copy, after it, and after the links.
 - `RecordDeletion` removes `tmp/export/` after every deletion's commit. A deletion made through it while an archive is being built therefore removes the staging folder, and the build throws (`Export failed`). `aBuildWhoseExportDirectoryIsRemovedMidBuildThrows` removes the folder from the `copyDidEnd` hook; there the reopening of the copy is what throws. The tests of step 4 delete through `EventLog.delete` instead.
-- The app supplies the presets, the glucose settings and `InsulinSettingsStore().exportSettings()`. Each later module that keeps a setting of 12.1 in `UserDefaults` adds its own to the closure in `MedataApp.init`.
+- The app supplies the presets, the glucose settings and `InsulinSettingsStore().exportSettings()`. Each later module that keeps a setting of 12.1 in `UserDefaults` adds its own to the closure in `AppData.init`.
 
 ## Export row
 
 - `ExportAction` holds the row's state (`isBuilding`, `failed`, `archive`) so `MedataTests/ExportRowTests` drives it without the view. It logs `export_built` with `ms` and `export_failed` with the error code; the package logs only files it could not remove.
 - The share sheet is `UIActivityViewController` in a representable inside `.sheet`. Its completion handler and the sheet's dismissal both call `shareEnded`, which removes the archive once.
 - The row carries `SettingsRow.export` on its button, not on the row, so the UI tests' ordered list of row buttons still finds it. In XCUITest the share sheet is `otherElements["ActivityListView"]`.
-- `MedataApp.init` calls `ExportArchive.sweep()` directly, not in the detached task, so it cannot remove an archive asked for just after launch.
+- `AppData.init` calls `ExportArchive.sweep()` directly, not in the detached task, so it cannot remove an archive asked for just after launch.
 
 ## Size tests
 

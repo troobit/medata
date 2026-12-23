@@ -82,6 +82,7 @@ final class OutboxTests {
 
         await outbox.publish()
 
+        #expect(FileManager.default.fileExists(atPath: folder("inbox").path), "a pull has where to leave its list")
         let manifest = try manifest()
         #expect(manifest.format == 1 && manifest.developerMode && manifest.buildStamp == "abc1234-20261224-101500")
         #expect(abs(manifest.publishedAt.timeIntervalSinceNow) < 60)

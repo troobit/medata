@@ -18,6 +18,7 @@ struct EntryPage: View {
 
     var body: some View {
         form
+            .noteScreen("Entry/\(configuration.mode)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if configuration.showsModeMenu {

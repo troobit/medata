@@ -28,6 +28,7 @@ struct AboutPage: View {
             }
         }
         .accessibilityIdentifier("AboutPage")
+        .noteScreen("Settings/About")
         .navigationTitle("About")
     }
 

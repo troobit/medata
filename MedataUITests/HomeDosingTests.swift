@@ -91,6 +91,39 @@ final class HomeDosingTests: XCTestCase {
         assertNothingWasRaised(in: app)
     }
 
+    /// The dose due at 07:00 takes the card of the one due at 05:30. XCTest's double tap ends before that card
+    /// is up; four taps last about half a second, as a slow double tap does.
+    @MainActor
+    func testASecondTapOnDismissLeavesTheNextDosesCard() throws {
+        let app = launch(schedules: [330, 420])
+        let card = app.staticTexts["ScheduledDose"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertEqual(card.label, "15 U basal · 05:30")
+
+        app.buttons["ScheduledDoseDismiss"].tap(withNumberOfTaps: 4, numberOfTouches: 1)
+        expectCard("15 U basal · 07:00", in: app)
+
+        // A tap after that is for the card it is on.
+        enabled("ScheduledDoseDismiss", in: app).tap()
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(try AppDatabase(directory: directory).rows(in: "event"), 1)
+    }
+
+    @MainActor
+    func testASecondTapOnLogWritesNoSecondDose() throws {
+        let app = launch(schedules: [330, 420])
+        XCTAssertTrue(app.buttons["ScheduledDoseLog"].waitForExistence(timeout: 5))
+        let database = try AppDatabase(directory: directory)
+
+        app.buttons["ScheduledDoseLog"].tap(withNumberOfTaps: 4, numberOfTouches: 1)
+        expectCard("15 U basal · 07:00", in: app)
+        XCTAssertEqual(try database.rows(in: "insulin_schedule_link"), 1)
+
+        enabled("ScheduledDoseLog", in: app).tap()
+        XCTAssertTrue(app.staticTexts["ScheduledDose"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(try database.rows(in: "insulin_schedule_link"), 2)
+    }
+
     @MainActor
     func testNoControlOfTheCardIsLargerThanAQuickEntryButton() {
         let app = launch()
@@ -225,6 +258,23 @@ final class HomeDosingTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.descendants(matching: .any)["HomePage"].waitForExistence(timeout: 10))
         return app
+    }
+
+    /// The card comes to be `label`, and is still there two seconds later.
+    @MainActor
+    private func expectCard(_ label: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let card = app.staticTexts["ScheduledDose"]
+        let shows = expectation(for: NSPredicate(format: "exists == true AND label == %@", label), evaluatedWith: card)
+        XCTAssertEqual(XCTWaiter.wait(for: [shows], timeout: 5), .completed, "the next dose's card shows", file: file, line: line)
+        XCTAssertFalse(card.waitForNonExistence(timeout: 2), "the next dose's card stays", file: file, line: line)
+        XCTAssertEqual(card.label, label, file: file, line: line)
+    }
+
+    @MainActor
+    private func enabled(_ button: String, in app: XCUIApplication) -> XCUIElement {
+        let button = app.buttons[button]
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: button)], timeout: 5), .completed)
+        return button
     }
 
     /// No alert of the app's or the system's, and no notification (15.5).

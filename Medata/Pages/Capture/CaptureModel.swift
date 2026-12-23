@@ -49,6 +49,8 @@ import UIKit
     /// only while the flow is `live`, and on returning to it these are older than the gate allows.
     private var foodSeenAt: Date?
     private var cardSeenAt: Date?
+    /// The live segmenter's last run threw, as one whose weights are damaged does (Q67).
+    private var segmenterFailed = false
     @ObservationIgnored private var presented = false
     /// Not until the page says so: a link can present it before the scene is active (1.9).
     @ObservationIgnored private var active = false
@@ -85,14 +87,15 @@ import UIKit
         flow.status(tracking: tracking, chip: chip, tilt: tilt)
     }
 
-    /// The `error` pair shown from opening, where the food database or a model failed its load checks.
+    /// The `error` pair over the camera: from opening, where the food database or a model failed its
+    /// load checks, and for as long as the segmenter throws on the live view.
     var unavailable: Refusal? {
-        services.unavailable.map { .error(kind: $0) }
+        (services.unavailable ?? (segmenterFailed ? "segmenter" : nil)).map { .error(kind: $0) }
     }
 
     /// Whether every condition of the shutter holds (2.1).
     var shutterEnabled: Bool {
-        flow.awaiting != nil && services.unavailable == nil && ShutterGate.failing(flow.gate(liveGate(at: .now))).isEmpty
+        flow.awaiting != nil && unavailable == nil && ShutterGate.failing(flow.gate(liveGate(at: .now))).isEmpty
     }
 
     /// An estimate is in progress or a review is open, so a link waits for the surface to close (platform 6.10).
@@ -154,6 +157,7 @@ import UIKit
         distance = nil
         foodSeenAt = nil
         cardSeenAt = nil
+        segmenterFailed = false
         read(source)
         starts += 1
         let start = starts
@@ -199,6 +203,8 @@ import UIKit
         distance = reading.distance
         foodSeenAt = reading.foodSeenAt
         cardSeenAt = reading.cardSeenAt
+        if reading.segmenterFailed, !segmenterFailed { services.log.error("capture.unavailable", .code("segmenter")) }
+        segmenterFailed = reading.segmenterFailed
         if reading.tracking {
             tracking = .established
         } else if tracking != .initialising {
@@ -219,6 +225,8 @@ import UIKit
     }
 
     func shutterTapped() {
+        // The last attempt's, which a refusal made before the estimator runs is not about.
+        if !flow.busy { logEntry = nil }
         // The capture's first tap sets these for the whole of it.
         if flow.awaiting == .topDown, !flow.busy {
             remoteAtTap = services.remote.atTap()
@@ -313,13 +321,7 @@ import UIKit
 
     private static func frozen(_ frame: CapturedFrame) -> Frozen? {
         guard let image = UIImage(data: frame.photo)?.cgImage else { return nil }
-        let orientation: UIImage.Orientation = switch frame.displayOrientation {
-        case .up: .up
-        case .right: .right
-        case .down: .down
-        case .left: .left
-        }
-        return Frozen(id: frame.role, image: UIImage(cgImage: image, scale: 1, orientation: orientation))
+        return Frozen(id: frame.role, image: UIImage(cgImage: image, scale: 1, orientation: .init(frame.displayOrientation)))
     }
 
     private func perform(_ effect: CaptureFlow.Effect) {

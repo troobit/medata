@@ -26,6 +26,7 @@ struct PresetEditorPage: View {
             }
         }
         .accessibilityIdentifier("PresetEditorPage")
+        .noteScreen("Entry/PresetEditor")
         .navigationTitle(model.isNew ? "New preset" : "Preset")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

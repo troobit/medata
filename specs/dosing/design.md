@@ -364,9 +364,10 @@ There is no occurrence table. An occurrence is a schedule and a due instant, and
 | First due at the next time after switch-on or a change of time | Both set `effectiveFrom` to that instant | 11.3 |
 | Ends when the next comes due | `latestDue` moves on; at most one `D` per schedule | 11.4 |
 | Ends on switch-off, delete or a new time | `isOn`, the row or `effectiveFrom` changes | 11.4, 13.3 |
-| Ends when logged, and never returns | `loggedThrough = D`; nothing lowers it | 11.4, 11.11 |
+| Ends when logged, and never returns | `loggedThrough = D`; only a change of time clears it, and that sets `effectiveFrom` past `D` | 11.4, 11.11 |
 | Ends when dismissed, and writes nothing | `loggedThrough = D`; nothing is written to the database | 11.4, 11.12 |
 | Logged or dismissed early never becomes outstanding | `loggedThrough` is set to the coming due instant | 11.4, 11.8 to 11.10, 11.12 |
+| Given an earlier time on a day it was dismissed early, it comes due at that time; on a day it was logged early, it does not | A change of time clears `loggedThrough`, and `all(in:)` raises it again to the due instant of the link row, which only a logged occurrence has (Q58) | 11.3 |
 | Deleting or editing the logged dose changes nothing | The link row goes by cascade; `loggedThrough` is on the schedule | 11.11, 13.1, 13.2 |
 | Ended without a log writes nothing | Nothing is stored per occurrence | 11.4 |
 | Follows the local clock through a zone change | `zone` is read at each call | Q33 |
@@ -401,7 +402,7 @@ public struct ScheduledDoseStore: Sendable {
 
 `ScheduleQuestion` holds the occurrence, the dose's identity and the text `Is this your 19:30 basal?`. The alert on `RootTabs` shows it with `Yes` and `No`, once no cover or sheet is up; `Yes` calls `confirm`, which writes the link and `loggedThrough` where the dose still exists and has no link (11.11). `No` and an unanswered question write nothing; the question is held in memory only.
 
-`HomeDosing` (`@MainActor @Observable`) follows the records and the schedules while Home shows (`observe`), works out again at each change of either and at the start of each minute, which is when a dose comes due, and publishes `card: HomeDosing.Card?`, the occurrence `shown` gives (11.8), and the lines of [Lows](#lows). The card holds the occurrence, units, kind and `hoursSinceLast`: whole hours, rounded down, since the latest dose of that kind, nil where there is none within 72 hours. `ScheduledDoseCard` draws it: its `Log 15 U basal` control is a `SaveButton` over `log(occurrence)`, which logs at the instant it is chosen; `Adjust` sets `EntryPrefill.insulin = .adjust(occurrence)` and opens the insulin sheet; the dismiss control calls `dismiss(occurrence)` (11.12); the fourth control selects the Settings tab and shows Insulin settings. No control on the card is larger than a Home quick-entry button ([home.md](../platform/visual/pages/home.md)). `RootTabs` keeps the Settings tab's navigation path for that.
+`HomeDosing` (`@MainActor @Observable`) follows the records and the schedules while Home shows (`observe`), works out again at each change of either and at the start of each minute, which is when a dose comes due, and publishes `card: HomeDosing.Card?`, the occurrence `shown` gives (11.8), and the lines of [Lows](#lows). The card holds the occurrence, units, kind and `hoursSinceLast`: whole hours, rounded down, since the latest dose of that kind, nil where there is none within 72 hours. `ScheduledDoseCard` draws it: its `Log 15 U basal` control is a `SaveButton` over `log(occurrence)`, which logs at the instant it is chosen; `Adjust` sets `EntryPrefill.insulin = .adjust(occurrence)` and opens the insulin sheet; the dismiss control calls `dismiss(occurrence)` (11.12); the fourth control selects the Settings tab and shows Insulin settings. For one second from a press of `Log` or `Dismiss` every control on the card is disabled, so the second tap of a double tap does nothing to the next dose, whose card can show at once (Q57). No control on the card is larger than a Home quick-entry button ([home.md](../platform/visual/pages/home.md)). `RootTabs` keeps the Settings tab's navigation path for that.
 
 ### Reminders
 
@@ -452,7 +453,7 @@ Refreshes run one after another, and each reads the schedules as it starts, so t
 
 Dosing is the only user of local notifications, so the whole of the system's 64 is its own.
 
-`MedataApp.init` registers the category and sets the notification delegate, `ReminderDelegate`, so both exist for a background launch. `ReminderActions.handle(_:)` resolves the occurrence from the schedule and the due day in the current zone:
+`MedataApp.init` registers the category and sets the notification delegate, `ReminderDelegate`, so both exist for a background launch. The delegate opens the database for each response where it is not open yet ([platform design](../platform/design.md#platform-module)). `ReminderActions.handle(_:)` resolves the occurrence from the schedule and the due day in the current zone:
 
 | Response | Behaviour | Criteria |
 | --- | --- | --- |
@@ -630,7 +631,7 @@ App tests run on the simulator with a Debug stub build.
 | --- | --- |
 | Dose pill (UI test) | Shown on the review, meal detail, the amount form and the correction case of the insulin sheet; absent with no total; follows a typed amount; opens the working. |
 | Insulin sheet (UI test) | Opens by itself after `Record`, the amount form and a preset; does not after an edit or a backdated entry; the source line for each row; one tap saves at the opening value. |
-| Home (UI test) | A card appears 2 hours before its due time with a stubbed clock and stays at its due time; with two schedules due, only the later shows; `Log` removes it, the dismiss control removes it and writes no record, `Adjust` opens the sheet on the schedule's kind and units; no card control is taller or wider than a quick-entry button; the low line appears, opens the preset list at the low's time, and `noeat` removes it. |
+| Home (UI test) | A card appears 2 hours before its due time with a stubbed clock and stays at its due time; with two schedules due, only the later shows; `Log` removes it, the dismiss control removes it and writes no record, a double tap on either acts on one dose where another's card follows, `Adjust` opens the sheet on the schedule's kind and units; no card control is taller or wider than a quick-entry button; the low line appears, opens the preset list at the low's time, and `noeat` removes it. |
 | Insulin settings (UI test) | Every row of 10.1 is present; an out-of-range value is not kept; the denied notice shows with notifications denied. |
 
 Checked on the phone once the app is built:

@@ -26,6 +26,7 @@ struct GlucoseSettingsPage: View {
             GlucoseRulesSections(glucose: glucose)
         }
         .accessibilityIdentifier("GlucoseSettingsPage")
+        .noteScreen("Settings/Glucose")
         .navigationTitle("Glucose")
         .pageSheet(LibreLinkUpSignInPage.sheetName, isPresented: $showsSignIn) {
             NavigationStack { LibreLinkUpSignInPage(source: sources.libreLinkUp) }

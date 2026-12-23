@@ -6,7 +6,7 @@ How `specs/estimation/tasks.md` tasks 18–21 (phase `Review, meal detail and se
 
 - `MealContent` is the list both pages share: photo, total block, the page's own rows (the review's `Record`), signals, food rows, `Add a food`. It owns the selection and the three sheets (`doseWorking`, `changeFood`, `addFood`). A page gives it a `MealEditor`, a `SuggestedDoseModel`, the dose's subject and the open gram editor.
 - Every correction goes through `MealEditor.apply(_:failed:)` (an extension in `MealContent.swift`). A write that throws sets `FailedCorrection`, `.row(n)`, `.add` or `.meal`, and `Couldn't save` shows beneath that row, `Add a food` or the total block. A food that could not be added has no row to show it beneath. The next correction that is written clears it.
-- `MealServices` is made once in `MedataApp.init` and reaches the pages through the environment, as an optional: it is nil when the database or the food database did not open, and the capture page then pushes no review.
+- `MealServices` is made once in `AppData.init` and reaches the pages through the environment, as an optional: it is nil when the database or the food database did not open, and the capture page then pushes no review.
 - `CapturePage` takes `recorded`, which `RootTabs` supplies: it calls `EntryServices.offerBolus`. The page tells the attempt observers before it.
 - The review is given `.id(attempt)`, so a retaken capture starts with a new editor.
 - The review hides the back button. `Retake` and `Discard` are in its menu, and `Close` on the cover drops the draft.
@@ -34,11 +34,11 @@ How `specs/estimation/tasks.md` tasks 18–21 (phase `Review, meal detail and se
 - It is a `NumberField` row beneath the food's row. `Add a food` opens it on the new row.
 - The page holds it (`GramEditing?`), not the row: a list lets go of a row that leaves the screen, and leaving the page does not take the number pad from the field first, so a field that stored its own number would lose it.
 - What is typed is in no correction until the editor closes. The rows, the totals, the dose and `Record`'s label read `MealEditor.state(with:)`, which counts it. `MealEditor.state` and `corrections` do not have it.
-- `MealEditor.close(_:failed:)` closes the editor and applies what was typed. It runs before anything that changes the meal, reads its corrections, or opens a sheet or another row's editor, and as meal detail disappears; `apply(_:closing:failed:)` is that and a change. An entry a page adds, as `Weighed mass`, has to call it too. `Retake`, `Discard` and `Delete` drop what was typed.
+- `MealEditor.close(_:failed:)` closes the editor and applies what was typed. It runs before anything that changes the meal, reads its corrections, or opens a sheet or another row's editor, and as meal detail disappears or goes to the background with the app; `apply(_:closing:failed:)` is that and a change. An entry a page adds has to call it too, as `Weighed mass` does (`training-record.md`). `Retake`, `Discard` and `Delete` drop what was typed.
 - Where the typed grams could not be written, the change after them is not made, so `Couldn't save` stays beneath their row.
 - A field that loses the number pad closes the editor only while it is still its own row's, so one that reports it late cannot close the next row's. No test holds this: `testOpeningAnotherRowsGramEditorKeepsWhatWasTyped` passes on iOS 27.3 without the check.
-- The app leaving the foreground does not take the number pad from the field, so nothing closes the editor. On the way back it is open with what was typed, still counted. On meal detail that is not written yet, and it is lost if the system ends the app meanwhile.
-- A row at the bottom of the screen opens its editor below the fold: the list does not build it, and no number pad shows, until the list is scrolled. The UI tests scroll the four-food meal before they tap an amount.
+- The app leaving the foreground does not take the number pad from the field. Meal detail closes the editor itself when the scene phase becomes `background`, so what was typed is written before the system can end the app, and on the way back the editor is closed. The review leaves its editor open with what was typed: its meal is stored only by `Record`, so there is nothing to write.
+- The list builds only the rows on screen. An editor that opens below them would have no field, and so no number pad, so `MealContent` scrolls the list to the editor's row as it opens, and the field takes the number pad as it appears. The list keeps a focused field above the pad but not above the pad's `Done`, which covers the number, so `MealContent` scrolls the row to the middle again once the pad is up. Before that there is no room below the last row to do it.
 
 ## Shortlist
 

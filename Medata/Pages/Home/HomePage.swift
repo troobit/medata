@@ -16,6 +16,9 @@ struct HomePage: View {
     @Environment(EntryPrefill.self) private var prefill
     /// Shows Insulin settings, which hold the scheduled doses.
     let showInsulinSettings: () -> Void
+    /// True for a second from a press of `Log` or `Dismiss`. The next dose's card can take the place
+    /// of the one pressed at once, and the second tap of a double tap is not meant for it (Q57).
+    @State private var settling = false
 
     private static let entries: [(title: String, mode: EntryMode, identifier: String)] = [
         ("Carbs", .intake, "intake"), ("Insulin", .insulin, "insulin"),
@@ -40,6 +43,7 @@ struct HomePage: View {
         .background(Color.surfacePrimary)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("HomePage")
+        .noteScreen("Home")
         .task { await dosing.observe() }
     }
 
@@ -67,16 +71,27 @@ struct HomePage: View {
     private var scheduledDose: some View {
         if let card = dosing.card {
             ScheduledDoseCard(card: card) {
+                settle()
                 try await dosing.log(card.occurrence)
             } adjust: {
                 prefill.open(.adjust(card.occurrence), through: router)
             } dismiss: {
+                settle()
                 dosing.dismiss(card.occurrence)
             } openSettings: {
                 showInsulinSettings()
             }
             // A `SaveButton` stays disabled once it has written, so each occurrence has its own.
             .id(card.occurrence)
+            .disabled(settling)
+        }
+    }
+
+    private func settle() {
+        settling = true
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            settling = false
         }
     }
 

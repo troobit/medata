@@ -15,6 +15,7 @@ public actor Outbox {
     private let temporary: URL
     private let snapshot: URL
     private let manifest: URL
+    private let inbox: URL
 
     public init(
         storage: Storage, notes: NoteStore, developerMode: DeveloperMode, buildStamp: String = BuildInfo.stamp, log: Log = Log(category: "training")
@@ -27,6 +28,7 @@ public actor Outbox {
         temporary = storage.developer.appending(path: "tmp", directoryHint: .isDirectory)
         snapshot = PullFolder.url(in: storage).appending(path: PullFolder.snapshot)
         manifest = PullFolder.url(in: storage).appending(path: PullFolder.manifest)
+        inbox = PullFolder.url(in: storage).appending(path: PullFolder.inbox, directoryHint: .isDirectory)
     }
 
     /// Takes the place of what was published before. With developer mode off there is a manifest
@@ -34,7 +36,8 @@ public actor Outbox {
     public func publish() async {
         let isOn = await developerMode.isOn
         do {
-            for folder in [temporary, manifest.deletingLastPathComponent()] {
+            // The inbox is where a pull of what is published leaves its list, so it is there with it.
+            for folder in [temporary, manifest.deletingLastPathComponent()] + (isOn ? [inbox] : []) {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             }
             if isOn { try publishAll() } else { try publishOff() }

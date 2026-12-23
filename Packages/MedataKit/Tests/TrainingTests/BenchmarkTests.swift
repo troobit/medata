@@ -226,6 +226,15 @@ struct BenchmarkTests {
         #expect(ScoredMeal.rows(attempt: id, time: .now, estimate: estimate, weighed: TestFoods.weighed(id, carbohydrate: 40)).isEmpty)
     }
 
+    /// The chosen method gave no food a volume, so the phone showed no total, though another method has one (14.1).
+    @Test func aMealWithNoOnDeviceTotalGivesNoRow() {
+        let id = TestFoods.attempt(on: .score)
+        var estimate = estimate()
+        for row in estimate.foods.indices { estimate.foods[row].methods[0].volume = nil }
+        #expect(estimate.total(by: .depth) == nil && estimate.total(by: .fused) != nil)
+        #expect(ScoredMeal.rows(attempt: id, time: .now, estimate: estimate, weighed: TestFoods.weighed(id, carbohydrate: 40)).isEmpty)
+    }
+
     /// A remote answer applied to a meal replaces its recorded tier (estimation 6.4); the figures are
     /// without any remote answer, so the tier is the one the phone's own estimate had.
     @Test func theTierIsTheOnDeviceEstimatesOwn() throws {

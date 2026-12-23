@@ -15,9 +15,11 @@ struct MealDetailPage: View {
     @Environment(MealServices.self) private var services: MealServices?
     @Environment(DeveloperMode.self) private var developerMode
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var shown: Shown?
     @State private var editing: GramEditing?
     @State private var failed: FailedCorrection?
+    @State private var showsWeighedMass = false
     @State private var leaving = false
 
     /// What the page shows once the meal is read.
@@ -51,28 +53,43 @@ struct MealDetailPage: View {
             }
         }
         .accessibilityIdentifier("MealDetailPage")
+        .noteScreen("MealDetail", context: .init(attempt: meal, displayed: shown.map { .init($0.editor.state(with: editing?.change)) }))
         .toolbar {
             if let shown {
                 ToolbarItem(placement: .primaryAction) { menu(shown) }
             }
         }
+        .pageSheet(WeighedMassSheet.sheetName, isPresented: $showsWeighedMass) {
+            if let shown, let services {
+                WeighedMassSheet(
+                    meal: meal, editor: shown.editor, saved: services.weighedRecord(meal), services: services, save: services.save
+                )
+            }
+        }
         .task(id: meal) { await observe() }
         // Grams typed count as entered, whether or not the number pad was closed (10.8).
-        .onDisappear { shown?.editor.close($editing, failed: $failed) }
+        .onDisappear { closeGrams() }
+        // The system can end the app in the background with nothing more said to it (10.1).
+        .onChange(of: scenePhase) { if scenePhase == .background { closeGrams() } }
+    }
+
+    private func closeGrams() {
+        shown?.editor.close($editing, failed: $failed)
     }
 
     private func menu(_ shown: Shown) -> some View {
         Menu("More", systemImage: "ellipsis") {
             PortionPicker(editor: shown.editor, editing: $editing, failed: $failed)
             Button("Delete", role: .destructive) { delete(shown.event) }
-            if developerMode.isOn { weighedMass }
+            if developerMode.isOn {
+                Button("Weighed mass") {
+                    shown.editor.close($editing, failed: $failed)
+                    showsWeighedMass = true
+                }
+            }
         }
         .accessibilityIdentifier("MealMenu")
     }
-
-    /// The slot for `Weighed mass`, which the training spec fills (11.2).
-    @ViewBuilder
-    private var weighedMass: some View {}
 
     /// Reads the meal through database observation (11.3), and leaves once it is deleted.
     private func observe() async {

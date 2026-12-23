@@ -5,9 +5,10 @@ import UserNotifications
 /// Hands `ReminderActions` what the user does with a reminder (dosing 12.4). The system needs it by
 /// the end of the launch, the one it makes in the background for `Log` included.
 final class ReminderDelegate: NSObject, UNUserNotificationCenterDelegate {
-    private nonisolated let actions: ReminderActions
+    private nonisolated let actions: @MainActor () -> ReminderActions
 
-    init(actions: ReminderActions) {
+    /// `actions` is called for each response, so it can open a database that could not be opened before.
+    init(actions: @escaping @MainActor () -> ReminderActions) {
         self.actions = actions
     }
 
@@ -25,7 +26,7 @@ final class ReminderDelegate: NSObject, UNUserNotificationCenterDelegate {
         // Not declared `Sendable`. It is called once, on the main thread, as UIKit requires.
         nonisolated(unsafe) let done = completionHandler
         Task { @MainActor in
-            if let chosen { await actions.handle(chosen) }
+            if let chosen { await actions().handle(chosen) }
             done()
         }
     }

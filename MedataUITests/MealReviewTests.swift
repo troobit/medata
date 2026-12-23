@@ -27,15 +27,15 @@ final class MealReviewTests: MealTestCase {
         XCTAssertEqual(try database().rows(in: "estimation_log"), 0, "developer mode is off")
     }
 
-    /// With developer mode on, the meal's write makes the attempt's estimation-log row (training 12.1, 9.5).
+    /// With developer mode on, the meal's write ties the attempt's estimation-log row to it (training 12.1, 9.5).
     @MainActor
     func testWithDeveloperModeOnRecordingMakesTheAttemptsLogRowTiedToItsMeal() throws {
         let app = try launch(arguments: ["-developerMode", "YES"])
         capture(in: app)
-        XCTAssertEqual(try database().rows(in: "estimation_log"), 0)
         record(in: app).tap()
         _ = mealRow(in: app)
 
+        XCTAssertEqual(try database().rows(in: "estimation_log"), 1)
         let meal = try XCTUnwrap(try database().text("SELECT id FROM event"))
         XCTAssertEqual(try database().text("SELECT meal FROM estimation_log WHERE attempt = meal"), meal)
         XCTAssertEqual(try database().text("SELECT result || ' ' || path || ' ' || models_bundled FROM estimation_log"), "estimate oneView 0")
@@ -234,11 +234,46 @@ final class MealReviewTests: MealTestCase {
         XCTAssertEqual(try database().rows(in: "meal_correction"), 1)
     }
 
+    /// The list is not scrolled: the last food whose amount is on the first screen has its editor below the screen.
+    @MainActor
+    func testTheGramEditorOfTheFoodAtTheBottomOfTheScreenComesIntoViewWithTheNumberPad() throws {
+        let app = try launch("plate")
+        capture(in: app)
+        let screen = app.windows.firstMatch.frame
+        let row = try XCTUnwrap((1...3).last { app.buttons["FoodAmount.\($0)"].exists && screen.contains(app.buttons["FoodAmount.\($0)"].frame) })
+        attachScreenshot(of: app, named: "Before the tap on row \(row)")
+        // A tap on the point, because XCTest scrolls to an element before it taps it.
+        app.buttons["FoodAmount.\(row)"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the number pad shows")
+        attachScreenshot(of: app, named: "The editor")
+        expectEditorAboveTheNumberPad(in: app)
+        XCTAssertGreaterThan(app.textFields["GramEditor"].frame.minY, app.buttons["FoodAmount.\(row)"].frame.minY)
+        type("45", in: app)
+        expect(app.buttons["FoodAmount.\(row)"], toMatch: "^(.* · )?45 g$")
+    }
+
+    /// 10.12: the new row is the fifth, at the foot of the list.
+    @MainActor
+    func testTheGramEditorOfAFoodAddedAfterFourOthersComesIntoViewWithTheNumberPad() throws {
+        let app = try launch("plate")
+        capture(in: app)
+        app.collectionViews["MealReviewPage"].swipeUp()
+        app.buttons["AddFood"].tap()
+        XCTAssertTrue(app.collectionViews["AddFoodSheet"].waitForExistence(timeout: 5))
+        app.collectionViews["AddFoodSheet"].buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'Food.'")).firstMatch.tap()
+        expectGone(app.collectionViews["AddFoodSheet"])
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the number pad shows")
+        attachScreenshot(of: app, named: "The added food's editor")
+        expectEditorAboveTheNumberPad(in: app)
+        type("45", in: app)
+        expect(app.buttons["FoodAmount.5"], toMatch: "^(.* · )?45 g$")
+    }
+
     @MainActor
     func testOpeningAnotherRowsGramEditorKeepsWhatWasTyped() throws {
         let app = try launch("plate")
         capture(in: app)
-        app.collectionViews["MealReviewPage"].swipeUp()
         typeGrams("150", row: 1, in: app)
 
         app.buttons["FoodAmount.2"].tap()
