@@ -27,7 +27,7 @@ How `specs/estimation/tasks.md` tasks 18–21 (phase `Review, meal detail and se
 - A stepper or editor that leaves the whole grams as they are writes no correction, so the stepper at 0 g adds nothing.
 - `Keep <estimated name>` shows when the row's current values differ from its estimated ones and the estimate's row came from the device.
 - `Not in the database` is disabled until something is typed in the search field.
-- `FoodSearch` is the list of both sheets. The change-food sheet's `header` holds the shortlist and the actions, and they stay above the foods while something is typed. With five foods in the shortlist and the keyboard up, every food found is under the keyboard until the list is scrolled. `testAFurtherFoodIsFoundByItsWords…` passes all the same, because XCTest scrolls to a button before it taps it; its screenshot `Change food, searched` shows it.
+- `FoodSearch` is the list of both sheets. The change-food sheet's `header` holds the shortlist and the actions; while something is typed only `Not in the database` is left of it, because five shortlist foods and the actions fill the screen down to the keyboard. XCTest scrolls to a button before it taps it, so a UI test that taps a food by its element passes with the food under the keyboard; `testWhileSearchingTheFoodsFoundAreAboveTheKeyboard…` compares frames and taps a point of the screen.
 - Rounding and copy are in `MealText`; `QuickAddName` is beside it. `Save as quick-add` stores the name and the total only, with no macros (records 4.7).
 
 ## Shortlist

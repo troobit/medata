@@ -84,6 +84,9 @@ final class MealDetailTests: MealTestCase {
 
         // An added food follows the estimated rows.
         app.buttons["AddFood"].tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
+        app.searchFields.firstMatch.tap()
+        app.searchFields.firstMatch.typeText("Chicken")
         XCTAssertTrue(app.buttons["Food.chicken"].waitForExistence(timeout: 5))
         app.buttons["Food.chicken"].tap()
         XCTAssertTrue(app.buttons["FoodRow.2"].waitForExistence(timeout: 5))

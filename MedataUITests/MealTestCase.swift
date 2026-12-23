@@ -133,7 +133,7 @@ class MealTestCase: XCTestCase {
         XCTFail("the capture cover has closed", file: file, line: line)
     }
 
-    /// A button of the change-food sheet, scrolled to: a list builds only the rows on screen.
+    /// A button of the change-food sheet.
     @MainActor
     func sheetButton(_ name: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let button = app.buttons[name]

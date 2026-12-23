@@ -62,11 +62,46 @@ final class ChangeFoodTests: MealTestCase {
         app.searchFields.firstMatch.tap()
         app.searchFields.firstMatch.typeText("naan bread")
         XCTAssertTrue(app.buttons["Food.cofid_11_973"].waitForExistence(timeout: 5))
-        attachScreenshot(of: app, named: "Change food, searched")
         app.buttons["Food.cofid_11_973"].tap()
         expectGone(app.collectionViews["ChangeFoodSheet"])
         XCTAssertTrue(app.buttons["FoodRow.1"].label.contains("Bread, naan, retail"))
         XCTAssertNotEqual(app.staticTexts["FoodCarbs.1"].label, before)
+    }
+
+    /// 10.3: what is found is in sight while typing. XCTest scrolls to a button before it taps it, so the
+    /// food's place is compared with the keyboard's and the tap is made at a point of the screen.
+    @MainActor
+    func testWhileSearchingTheFoodsFoundAreAboveTheKeyboardAndClearingBringsTheOtherSectionsBack() throws {
+        let app = try launch()
+        capture(in: app)
+        choose("Cereal", key: "cereal", row: 1, in: app)
+        app.buttons["FoodRow.1"].tap()
+        let sheet = app.collectionViews["ChangeFoodSheet"]
+        let hidden = ["Shortlist.1", "KeepEstimate", "RemoveFood"].map { sheet.buttons[$0] }
+        for button in hidden { XCTAssertTrue(button.waitForExistence(timeout: 5), "\(button) before a word is typed") }
+
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("naan")
+        let first = sheet.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'Food.'")).firstMatch
+        expect(first, toMatch: "(?i).*naan.*")
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.exists)
+        XCTAssertLessThan(first.frame.maxY, keyboard.frame.minY, "the first food found is above the keyboard")
+        XCTAssertLessThanOrEqual(sheet.buttons["NotInDatabase"].frame.maxY, first.frame.minY)
+        attachScreenshot(of: app, named: "Change food, searching")
+        for button in hidden { expectGone(button) }
+
+        search.buttons["Clear text"].tap()
+        for button in hidden { XCTAssertTrue(button.waitForExistence(timeout: 5), "\(button) once the search is cleared") }
+
+        search.typeText("naan")
+        for button in hidden { expectGone(button) }
+        XCTAssertTrue(keyboard.exists)
+        let name = first.label
+        first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        expectGone(sheet)
+        XCTAssertTrue(app.buttons["FoodRow.1"].label.contains(name), app.buttons["FoodRow.1"].label)
     }
 
     @MainActor
@@ -113,13 +148,12 @@ final class ChangeFoodTests: MealTestCase {
         let (amount, carbs) = (app.buttons["FoodAmount.1"].label, app.staticTexts["FoodCarbs.1"].label)
 
         app.buttons["FoodRow.1"].tap()
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["RemoveFood"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["KeepEstimate"].exists, "nothing was changed yet")
         app.searchFields.firstMatch.tap()
         app.searchFields.firstMatch.typeText("Paella")
-        // No food matches: the actions stay, with nothing to keep.
+        // No food matches: `Not in the database` is all that is left.
         XCTAssertTrue(app.buttons["NotInDatabase"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["RemoveFood"].exists)
-        XCTAssertFalse(app.buttons["KeepEstimate"].exists, "nothing was changed yet")
         app.buttons["NotInDatabase"].tap()
 
         expectGone(app.collectionViews["ChangeFoodSheet"])

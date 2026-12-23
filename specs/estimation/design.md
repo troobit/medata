@@ -694,7 +694,7 @@ A change followed by its opposite gives the earlier state, because the fold stor
 | 9.6, 9.9 | The draft lives in the flow's `review` state, in memory only. The page reads nothing from `CaptureSession`, so `Record`, `Retake` and `Discard` do not depend on the camera. |
 | 9.7 | Signals and food rows come after `SaveButton` in scroll order, and the photo takes the height the first screen has left. |
 | 9.8 | The stepper is on the row; choosing a shortlist entry closes the sheet; `Portion eaten` is an inline `Picker` in the page's `Menu`. |
-| 10.3 | Tapping a row presents `ChangeFoodSheet` with `.pageSheet`. |
+| 10.3 | Tapping a row presents `ChangeFoodSheet` with `.pageSheet`. While its search field holds a word, the list has `Not in the database` and then the foods found, so that they are above the keyboard; the shortlist, `Keep` and `Remove` return when the search is cleared. |
 | 10.13, 11.2 | The menus hold the entries the requirements list. `Weighed mass` is a slot the training spec fills. |
 | 10.14 | `Save as quick-add` shows an alert with one text field, filled by `QuickAddName.make(rows:)`, which gives at most 40 characters, and calls the Records preset store. The alert's `Save` is disabled while `Presets.validated` refuses the name, as in the preset editor. The menu entry is disabled when the total is absent or outside 1 to 999 g. |
 | 11.2 | `Delete` calls `RecordDeletion.delete` for the meal's event and pops the page. |

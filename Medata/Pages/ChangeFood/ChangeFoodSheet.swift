@@ -31,7 +31,8 @@ struct FoodSearch<Header: View>: View {
 
 /// The change-food sheet (estimation 10.3 to 10.7, 10.10): the shortlist, then `Not in the database`,
 /// `Keep <estimated name>` for a food that was changed and `Remove`, which could not be reached below
-/// some 2,000 foods, then `All foods` with search. Choosing anything closes it.
+/// some 2,000 foods, then `All foods` with search. While something is typed only `Not in the database`
+/// stands above the foods found, which the keyboard would otherwise cover. Choosing anything closes it.
 struct ChangeFoodSheet: View {
     static let sheetName = "changeFood"
 
@@ -52,7 +53,7 @@ struct ChangeFoodSheet: View {
             FoodSearch(foods: foods, kind: row.foodKind, title: "All foods", search: $search) { food in
                 close { choose(.listed(food.id), .allFoods) }
             } header: {
-                if let heading = shortlist.heading {
+                if typed.isEmpty, let heading = shortlist.heading {
                     Section(heading == .recent ? "Recent" : "Suggested") {
                         ForEach(Array(shortlist.foods.enumerated()), id: \.element.id) { position, food in
                             Button(food.name) {
@@ -67,12 +68,14 @@ struct ChangeFoodSheet: View {
                     Button("Not in the database") { close { choose(.named(typed), .allFoods) } }
                         .disabled(typed.isEmpty)
                         .accessibilityIdentifier("NotInDatabase")
-                    if offersKeep, let estimated = row.estimated {
-                        Button("Keep \(estimated.name)") { close(keep) }
-                            .accessibilityIdentifier("KeepEstimate")
+                    if typed.isEmpty {
+                        if offersKeep, let estimated = row.estimated {
+                            Button("Keep \(estimated.name)") { close(keep) }
+                                .accessibilityIdentifier("KeepEstimate")
+                        }
+                        Button("Remove", role: .destructive) { close(remove) }
+                            .accessibilityIdentifier("RemoveFood")
                     }
-                    Button("Remove", role: .destructive) { close(remove) }
-                        .accessibilityIdentifier("RemoveFood")
                 }
             }
             .accessibilityIdentifier("ChangeFoodSheet")

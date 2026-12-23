@@ -982,9 +982,11 @@ references:
   - [x] 42.1. Write tests for the order of the sheet, the sort and the word search <!-- id:b4jmfih -->
     - `naan bread` finds `Bread, naan, retail`; `chick` puts `Chicken` before `Beans, chick peas`; an empty search gives every food of the kind by name.
     - UI test: `NotInDatabase`, `KeepEstimate` and `RemoveFood` are above the first food of `All foods`, below the shortlist.
+    - UI test: with a word typed, the first food found is above the keyboard and can be tapped there, and the shortlist, `KeepEstimate` and `RemoveFood` are gone; clearing the search brings them back.
     - Stream: 1
     - Requirements: [10.3](requirements.md#10.3), [10.12](requirements.md#10.12)
   - [x] 42.2. Rearrange the sheet and sort and search the foods <!-- id:b4jmfii -->
     - The search is a function of the package, used by both sheets of `Medata/Pages/ChangeFood/ChangeFoodSheet.swift`; the names are sorted once, not at each letter typed.
+    - While the search field holds a word, the sheet shows `Not in the database` and the foods found, and nothing else.
     - Stream: 1
     - Requirements: [10.3](requirements.md#10.3), [10.7](requirements.md#10.7), [10.12](requirements.md#10.12)

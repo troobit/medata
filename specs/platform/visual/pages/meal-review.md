@@ -22,7 +22,7 @@ The suggested dose is one pill ([dosing 6.3](../../../dosing/requirements.md#6.3
 | Food row amount | `≈ 2 potatoes · 180 g`, with `estimated 160 g` where it differs |
 | Added food | `added` |
 | Unknown food | `Unknown food`, with its volume, `90 cm³` |
-| Change-food sheet | `Recent` or `Suggested`; `Not in the database`, `Keep <estimated name>`, `Remove`; `All foods` |
+| Change-food sheet | `Recent` or `Suggested`; `Not in the database`, `Keep <estimated name>`, `Remove`; `All foods`. While searching: `Not in the database`, then the foods found |
 | Removed food | `Restore` |
 | Menu | `Portion eaten` (`All`, `¾`, `½`, `¼`), `Save as quick-add`, `Retake`, `Discard`, and `Use sonnet5.5` (the model's tag) while a remote answer is held unapplied |
 
