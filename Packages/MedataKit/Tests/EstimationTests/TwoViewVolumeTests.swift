@@ -304,17 +304,16 @@ struct TwoViewVolumeTests {
         let both = try await measured(request(top, pair([rice, beans]).oblique), top: top)
         #expect(both.foodNotes.isEmpty)
 
-        // The view factor is 1.00 with every food in both photos and 0.75 with the note.
-        func view(_ result: VolumeResult) -> Double? {
-            let size = PixelSize(width: 1, height: 1)
-            let scores = ClassScores(classes: FoodList.classCount, size: size, photo: size, scores: [Float16](repeating: 0, count: FoodList.classCount))
+        // The view factor is 1.00 with every food in both photos and 0.75 with a food in the top-down photo only.
+        func view(_ result: VolumeResult, oblique: SceneRenderer) -> Double? {
+            let size = top.camera.lens.size
+            let scores = ClassScores(classes: FoodList.classCount, size: size, photo: size, scores: [Float16](repeating: 0, count: FoodList.classCount * size.count))
             let facts = CaptureFacts(path: .twoView, tiltDeviationTop: 0, tiltDeviationOblique: 0)
-            let mask = FoodMask(size: size, photo: size, classes: [0])
-            return StandardConfidence().factors(scores: scores, top: mask, oblique: mask, volume: result, capture: facts)
+            return StandardConfidence().factors(scores: scores, top: top.view().mask, oblique: oblique.view().mask, volume: result, capture: facts)
                 .first { $0.name == "view" }?.value
         }
-        #expect(view(both) == 1.00)
-        #expect(view(noted) == 0.75)
+        #expect(view(both, oblique: pair([rice, beans]).oblique) == 1.00)
+        #expect(view(noted, oblique: oblique) == 0.75)
     }
 
     private func randomPair(seed: UInt64) -> (top: SceneRenderer, oblique: SceneRenderer) {

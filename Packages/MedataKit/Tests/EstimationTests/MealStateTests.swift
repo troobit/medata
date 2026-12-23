@@ -297,6 +297,36 @@ struct MealStateTests {
         #expect(carbohydrateDiffers.modelTag == "sonnet5.5")
     }
 
+    @Test func removingAFoodAModelAddedIsACorrectionAndRemovingOneTheUserAddedIsNot() {
+        let outline = [PixelPoint(x: 0.1, y: 0.1), PixelPoint(x: 0.2, y: 0.1), PixelPoint(x: 0.2, y: 0.2)]
+        let naan = RemoteFood(number: nil, name: "Naan", closest: "white_bread", grams: 60, carbohydrate: 30, outline: outline)
+        let answer = remote(.whole, [], added: [naan])
+        #expect(!state(answer).corrected)
+        #expect(state(answer, .remove(row: 4)).corrected)
+        #expect(!state(answer, .remove(row: 4), .restore(row: 4)).corrected)
+        #expect(!state(.add(row: 4, food: "cereal", grams: 40), .remove(row: 4)).corrected)
+    }
+
+    @Test func anAmountTheUserSetStaysACorrectionWhenANamedAnswerNamesTheFood() {
+        let named = remote(.named, [RemoteFood(number: 1, name: "Penne", closest: "pasta", grams: 500, carbohydrate: 400)])
+        let state = state(.amount(row: 1, grams: 123), named)
+        #expect(state.rows[0].name == "Pasta")
+        #expect(near(state.amount(of: state.rows[0]), 123))
+        #expect(state.corrected)
+        // An amount set back to the estimate's grams is no correction in effect.
+        #expect(!self.state(.amount(row: 1, grams: 73), named).corrected)
+    }
+
+    @Test func plateMassIsOverTheFoodsTheTotalCounts() {
+        // A food a model made with 0 g has no carbohydrate per gram, so neither figure counts it (5.7).
+        let empty = EstimatedFood(number: 1, answer: RemoteFood(number: nil, name: "Water", closest: nil, grams: 0, carbohydrate: 0), database: database)
+        #expect(state(of: TestMeal.estimate([empty], in: database)).totals == Totals())
+        let rice = TestMeal.food(2, "white_rice", volume: 100, in: database)
+        let both = state(of: TestMeal.estimate([empty, rice], in: database))
+        #expect(near(both.totals.plateMass, 73))
+        #expect(near(both.totals.carbohydrate, 23.36))
+    }
+
     // MARK: properties
 
     @Test func aChangeThenItsOppositeRestoresTheTotals() {

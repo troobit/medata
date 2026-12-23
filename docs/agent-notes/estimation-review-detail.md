@@ -27,17 +27,18 @@ How `specs/estimation/tasks.md` tasks 18–21 (phase `Review, meal detail and se
 - A stepper or editor that leaves the whole grams as they are writes no correction, so the stepper at 0 g adds nothing.
 - `Keep <estimated name>` shows when the row's current values differ from its estimated ones and the estimate's row came from the device.
 - `Not in the database` is disabled until something is typed in the search field.
-- Rounding and copy are in `MealText`; `QuickAddName` is beside it. `Save as quick-add` stores the total and, where there is one, the fat total.
+- Rounding and copy are in `MealText`; `QuickAddName` is beside it. `Save as quick-add` stores the name and the total only, with no macros (records 4.7).
 
 ## Shortlist
 
 - `MealStore.recentChoices(forEstimated:)` reads `food` corrections by the user joined to `meal_food` on the row's number, newest first. An estimated `Unknown food` is a NULL `food`.
 - `Shortlist.make(for:in:store:db:)` is what the app calls; the form that takes `recent` and `others` is pure. A read that throws leaves the segmenter's other foods.
-- An added row has no other foods, so its shortlist is recent choices for a NULL food or nothing.
+- An added row was not estimated, so it has no recent choices and no other foods and its shortlist is empty. `recentChoices(forEstimated: nil)` means choices made for estimated `Unknown food` rows (and model-made rows with no closest food), so it must not be asked for an added row.
 
 ## Meal detail
 
-- The page reads the meal through `MealStore.observe` and makes its editor at the first value. Later values are ignored, since the editor holds what it wrote; nil means the meal was deleted and the page pops.
+- The page reads the meal through `MealStore.observe` and makes its editor at the first value. A later value goes to `MealEditor.take(meal)`, which takes it only when it holds a correction the editor lacks: one made on the same meal's detail on the other tab (11.3). A value whose corrections are a prefix of the editor's was read before its own latest write and is passed over. Nil means the meal was deleted and the page pops.
+- `corrected` (11.5): a removed row, a row the user renamed or re-amounted away from the estimate, and an amount the user set that still stands after a named remote answer named the food. A food the user added counts while it stays; one a model added, which always has an outline, counts once the user has changed or removed it.
 - `Delete` only calls `RecordDeletion.delete`; the observation's nil is what leaves the page.
 - The Records row and the Graph's row take `corrected` and the tag from the event's `detail` keys through `MealMarkers(event)`, drawn by `RecordRow` after the value. A row's accessibility label is then `<value>, corrected, <date and time>`.
 

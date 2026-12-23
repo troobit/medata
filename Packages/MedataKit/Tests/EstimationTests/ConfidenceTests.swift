@@ -45,10 +45,24 @@ struct ConfidenceTests {
     // MARK: view
 
     @Test func viewIsByThePathAndTheFoodsSeenInOnePhotoOnly() {
-        #expect(factors(result(), path: .oneView)["view"] == 0.90)
-        #expect(factors(result(), path: .twoView)["view"] == 1.00)
-        #expect(factors(result(notes: [1: .liquidMeasured]), path: .twoView)["view"] == 1.00)
-        #expect(factors(result(notes: [2: .topDownOnly]), path: .twoView)["view"] == 0.75)
+        let rice = UInt8(0), milk = UInt8(FoodList.foods.firstIndex { $0.key == "milk" } ?? 0)
+        let background = UInt8(FoodList.background), unknown = UInt8(FoodList.unknownFood), unsupported = UInt8(FoodList.unsupportedLiquid)
+        func view(top: [UInt8], oblique: [UInt8]?, path: CapturePath = .twoView) -> Double? {
+            let scores = self.rice().scores
+            let list = scoring.factors(
+                scores: scores, top: FoodMask(size: size, photo: size, classes: top),
+                oblique: oblique.map { FoodMask(size: size, photo: size, classes: $0) }, volume: result(),
+                capture: CaptureFacts(path: path, tiltDeviationTop: 0, tiltDeviationOblique: 0)
+            )
+            return list.first { $0.name == "view" }?.value
+        }
+        #expect(view(top: [rice, rice, rice, rice], oblique: nil, path: .oneView) == 0.90)
+        #expect(view(top: [rice, rice, milk, background], oblique: [milk, rice, background, background]) == 1.00)
+        // A liquid seen from above only lowers it as a solid does, whatever its note.
+        #expect(view(top: [rice, rice, milk, background], oblique: [rice, rice, background, background]) == 0.75)
+        #expect(view(top: [rice, unknown, background, background], oblique: [rice, background, background, background]) == 0.75)
+        // A food seen only in the oblique photo is not measured and does not count; nor does unsupported liquid.
+        #expect(view(top: [rice, unsupported, background, background], oblique: [rice, milk, background, background]) == 1.00)
     }
 
     // MARK: scale

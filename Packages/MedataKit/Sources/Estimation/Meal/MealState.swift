@@ -111,11 +111,13 @@ public struct MealState: Sendable, Equatable {
     }
 
     /// The sums over rows not removed that have the value; each absent when no row has it (5.7, 5.8).
+    /// Plate mass is over the rows the carbohydrate total counts.
     public var totals: Totals {
         var totals = Totals()
         for row in rows where !row.removed {
-            totals.carbohydrate = Self.sum(totals.carbohydrate, carbohydrate(of: row))
-            totals.plateMass = Self.sum(totals.plateMass, amount(of: row))
+            let carbohydrate = carbohydrate(of: row)
+            totals.carbohydrate = Self.sum(totals.carbohydrate, carbohydrate)
+            totals.plateMass = Self.sum(totals.plateMass, carbohydrate == nil ? nil : amount(of: row))
             totals.fat = Self.sum(totals.fat, fat(of: row))
         }
         return totals
@@ -130,11 +132,14 @@ public struct MealState: Sendable, Equatable {
         return total
     }
 
-    /// A correction by the user is in effect (11.5).
+    /// A correction by the user is in effect (11.5). A food the user added counts while it stays;
+    /// one a model added, which always has an outline, once the user has changed or removed it. An
+    /// amount the user set counts while it stands, whoever named the food after it.
     public var corrected: Bool {
         fraction != .all || rows.contains { row in
-            if row.added { return row.setBy == .user && !row.removed }
+            if row.added { return row.outline == nil ? !row.removed : row.removed || row.setBy == .user }
             return row.removed || (row.setBy == .user && Self.differs(row, carbohydrate: false))
+                || (row.amountIsUsers && Self.grams(row.current) != row.estimated.flatMap(Self.grams))
         }
     }
 
@@ -171,11 +176,12 @@ public struct MealState: Sendable, Equatable {
     /// whole grams of carbohydrate. An added row has no on-device row to equal.
     private static func differs(_ row: Row, carbohydrate: Bool) -> Bool {
         guard let estimated = row.estimated else { return true }
-        func grams(_ values: Values) -> Int? { values.amountAtAll.map(whole) }
         func carbs(_ values: Values) -> Int? { product(values.amountAtAll, values.carbohydratePerGram).map(whole) }
         return row.current.name != estimated.name || grams(row.current) != grams(estimated)
             || (carbohydrate && carbs(row.current) != carbs(estimated))
     }
+
+    private static func grams(_ values: Values) -> Int? { values.amountAtAll.map(whole) }
 
     private static func whole(_ value: Double) -> Int { Int(value.rounded()) }
 

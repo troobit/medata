@@ -365,4 +365,23 @@ struct MealStoreTests {
         #expect(editor.state == state)
         #expect(editor.corrections == [Self.corrections[2]])
     }
+
+    @Test @MainActor func anEditorTakesACorrectionMadeByAnotherAndPassesOverAValueReadBeforeItsOwn() throws {
+        let draft = draft()
+        try database.record(draft)
+        let meal = try #require(try store.meal(draft.input.attempt))
+        let (here, there) = (MealEditor(meal: meal, store: store, database: database.foods), MealEditor(meal: meal, store: store, database: database.foods))
+
+        try there.apply(Self.corrections[2])
+        here.take(try #require(try store.meal(meal.id)))
+        #expect(here.state.rows[1].removed)
+        #expect(here.state == there.state)
+
+        // Its own write followed by a value read before it: the newer state stands.
+        let before = try #require(try store.meal(meal.id))
+        try here.apply(Self.corrections[3])
+        let state = here.state
+        here.take(before)
+        #expect(here.state == state)
+    }
 }

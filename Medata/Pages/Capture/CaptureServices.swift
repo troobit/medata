@@ -72,15 +72,21 @@ struct CaptureServices {
         guard let foodDatabase else { return .failure(Unavailable(kind: "food database")) }
         guard let models else { return .failure(Unavailable(kind: "no models")) }
         guard let segmenter = try? models.segmenter() else { return .failure(Unavailable(kind: "segmenter")) }
-        guard let completion = try? models.depthCompletion() else { return .failure(Unavailable(kind: "depth completion")) }
-        // A build with no reconstruction model gives none, which is not a failure; a throw is.
-        let reconstruction: (any ReconstructionModel)?
+        // Each shape model is loaded, checked and let go before the next, so no two are held at once (14.4).
+        let completionLicence: LicenceRecord?
         do {
-            reconstruction = try models.reconstruction()
+            completionLicence = try models.depthCompletion().licence
+        } catch {
+            return .failure(Unavailable(kind: "depth completion"))
+        }
+        // A build with no reconstruction model gives none, which is not a failure; a throw is.
+        let reconstructionLicence: LicenceRecord?
+        do {
+            reconstructionLicence = try models.reconstruction()?.licence
         } catch {
             return .failure(Unavailable(kind: "reconstruction"))
         }
-        let licences = [segmenter.licence, reconstruction?.licence, completion.licence].compactMap(\.self)
+        let licences = [segmenter.licence, reconstructionLicence, completionLicence].compactMap(\.self)
         return .success((models, foodDatabase, segmenter, licences))
     }
 }

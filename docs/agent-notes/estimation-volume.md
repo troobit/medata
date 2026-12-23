@@ -60,7 +60,7 @@ How `specs/estimation/tasks.md` tasks 5–9 (phase `Volume in 1-view`) and 22–
 - A patch pixel's ray is laid on the horizontal plane through the corner's point at the depth tried, taken to the oblique camera by `RigidTransform.between` and read bilinearly.
 - A corner is not placed when its patch leaves the oblique photo at any of the 256 depths. Without this rule, on a rendered textured plane four of some sixty points were 100 to 135 mm wrong: their true match was out of view and a chance match elsewhere on the line scored above 0.80. The line is about 235 pixels long at 640 wide with the cameras 25° apart at 35 cm, so corners far from the centre of the top-down photo are not placed.
 - A best score at the first or last depth is not accepted; there is no neighbour on one side for the parabola.
-- With two frames at one pose every depth gives the same match, so nothing is placed (the fixed frame source's 2-view captures record 0 points).
+- Two frames at one pose do not stop points being placed. Every depth then gives nearly the same match, so rounding picks the best score, the rival rule cannot fire, and a point can land at any depth inside the range. The stub 2-view capture has been seen to place 20 or more and work out `stereo`. The spec has no rule on the distance between the two cameras.
 - The tests' scenes are 640 × 480 at a focal length of 467; a rendered photo takes a second or two, so the pairs are static and rendered once.
 
 ## The card and the 2-view methods
@@ -75,7 +75,7 @@ How `specs/estimation/tasks.md` tasks 5–9 (phase `Volume in 1-view`) and 22–
 
 - `HeightGrid.frame` holds the grid's origin, its two axes and the normal, in the top-down camera's frame; a grid with no cells has none.
 - `volumes(carvedBy:)` takes a `HeightGrid.Carve` made from the two `ViewInput`s. A step's centre behind the oblique camera counts, as one outside the frame does.
-- A food with no pixel in the oblique mask is summed whole by `volumes` and noted `topDownOnly` by `StandardVolume`. A liquid's note (`liquidMeasured`, `liquidLeftOut`) replaces `topDownOnly`, since a food has one note.
+- A food with no pixel in the oblique mask is summed whole by `volumes` and noted `topDownOnly` by `StandardVolume`. A liquid's note (`liquidMeasured`, `liquidLeftOut`) replaces `topDownOnly`, since a food has one note; the view factor reads the masks for that reason.
 - The grid is in the method's own scale and the camera positions are real, so a method whose scale is wrong is carved in the wrong place: a reconstruction at 0.8 of the truth reads below 0.8³ of the volume.
 - A box seen whole in both photos loses under 3 % to the carve. A box 60 mm wide carved by the outline of one 40 mm wide keeps 48 cm³ and up to 8 % more, which is what stands behind the narrow box from the oblique camera.
 

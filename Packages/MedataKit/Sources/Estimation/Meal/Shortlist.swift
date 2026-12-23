@@ -9,11 +9,14 @@ public struct Shortlist: Sendable, Equatable {
     /// The list foods the user chose for the row's estimated food in recorded meals, most recent
     /// first, then the row's other foods (3.8) in rank order. Repeats, the row's current food and
     /// foods of the other kind are dropped, and five are kept. An `Unknown food` row takes both kinds.
+    /// An added row was not estimated, so it has neither and its shortlist is empty.
     public static func make(for row: MealState.Row, in estimate: Estimate, store: MealStore, db: FoodDatabase) -> Shortlist {
+        guard let estimated = estimate.foods.first(where: { $0.number == row.number && !row.added }) else {
+            return Shortlist(heading: nil, foods: [])
+        }
         // A read that throws leaves the segmenter's other foods.
-        let recent = (try? store.recentChoices(forEstimated: row.estimated?.food)) ?? []
-        let others = estimate.foods.first { $0.number == row.number && !row.added }?.others ?? []
-        return make(for: row, recent: recent, others: others.compactMap { db.food(at: $0.index)?.id }, db: db)
+        let recent = (try? store.recentChoices(forEstimated: estimated.food)) ?? []
+        return make(for: row, recent: recent, others: estimated.others.compactMap { db.food(at: $0.index)?.id }, db: db)
     }
 
     /// `recent` and `others` are food-list keys in the order each source gives them.

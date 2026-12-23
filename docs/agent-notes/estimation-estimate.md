@@ -4,7 +4,7 @@ How `specs/estimation/tasks.md` tasks 10–12 (phase `Estimate`) are built, and 
 
 ## Confidence
 
-- `ConfidenceScoring.factors` takes the top-down scores, both masks, the `VolumeResult` and `CaptureFacts` (the path and each photo's tilt deviation), because the view and tilt factors need what the `VolumeResult` does not hold. It returns the factors in the order of the table of 6.2: `segmentation`, `view`, `scale`, `surface`, `occlusion`, `tilt`.
+- `ConfidenceScoring.factors` takes the top-down scores, both masks, the `VolumeResult` and `CaptureFacts` (the path and each photo's tilt deviation), because the view and tilt factors need what the `VolumeResult` does not hold. The view factor reads the masks (a food of the top-down mask with no pixel in the oblique mask), not the `topDownOnly` notes: a food holds one note, and a liquid's is its 4.7 one. It returns the factors in the order of the table of 6.2: `segmentation`, `view`, `scale`, `surface`, `occlusion`, `tilt`.
 - The estimator takes the factor named `segmentation` as the segmentation factor and the product of every other factor as geometry, so another conformance may return more factors and each is kept.
 - Segmentation reads the probability of the class the mask assigns, not the highest-scoring one, so a merged food lowers it. A photo with no list-food pixel gives 0, which `combine` takes as 0.01.
 - "Depth is usable" for the surface factor is `SurfaceFacts.source == "depth"`.

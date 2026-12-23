@@ -45,15 +45,15 @@ actor LiveReader {
         self.log = log
     }
 
-    /// Takes a frame as the newest, and gives a reading where one is due. The card detector runs
-    /// only while `wantsCard`: on a phone with no depth sensor, in 2-view, while the top-down
-    /// photo is awaited (2.1).
-    func ingest(_ camera: CameraFrame, wantsCard: Bool = false) -> LiveReading? {
+    /// Takes a frame as the newest, and gives a reading where one is due. The live segmenter runs
+    /// only while `wantsFood`: while the flow is `live`. The card detector runs only while
+    /// `wantsCard`: on a phone with no depth sensor, in 2-view, while the top-down photo is awaited (2.1).
+    func ingest(_ camera: CameraFrame, wantsFood: Bool = true, wantsCard: Bool = false) -> LiveReading? {
         let frame = camera.frame
         // A frame of another start: what was seen before it is not of this view.
         if let newest, newest.frame.sessionGeneration != frame.sessionGeneration { forget() }
         newest = camera
-        if let segmenter, runs.start(at: frame.takenAt) {
+        if wantsFood, let segmenter, runs.start(at: frame.takenAt) {
             Task { await segment(camera, with: segmenter) }
         }
         if wantsCard, cardRuns.start(at: frame.takenAt) {

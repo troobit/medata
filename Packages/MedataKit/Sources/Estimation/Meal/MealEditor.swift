@@ -33,6 +33,15 @@ public final class MealEditor {
         state = MealState(estimate: draft.estimate, corrections: draft.corrections, database: database)
     }
 
+    /// Takes the recorded meal again after a correction made on another surface, such as the same
+    /// meal's detail on the other tab (11.3). A value read before this editor's own latest write
+    /// holds a prefix of its corrections and is passed over.
+    public func take(_ meal: RecordedMeal) {
+        guard !corrections.map(\.id).starts(with: meal.corrections.map(\.id)) else { return }
+        corrections = meal.corrections
+        state = MealState(estimate: meal.estimate, corrections: meal.corrections, database: database)
+    }
+
     /// Appends a correction; the state is folded again from the estimate, so nothing is updated
     /// in place. On meal detail the correction is written first, and a write that throws leaves
     /// the state as it was.

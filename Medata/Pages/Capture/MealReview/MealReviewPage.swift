@@ -102,10 +102,9 @@ struct MealReviewPage: View {
         recorded(meal)
     }
 
-    /// The preset of records 4.7: the name, the total and the fat total where there is one.
+    /// The preset of records 4.7: the name and the total, with no macros.
     private func saveQuickAdd() {
-        let totals = editor.state.totals
-        guard let carbs = totals.carbohydrate.map(MealText.whole) else { return }
-        try? services.presets.save(Preset(name: quickAddName, carbs: carbs, fat: totals.fat.map(MealText.whole)))
+        guard let carbs = editor.state.totals.carbohydrate.map(MealText.whole) else { return }
+        try? services.presets.save(Preset(name: quickAddName, carbs: carbs))
     }
 }

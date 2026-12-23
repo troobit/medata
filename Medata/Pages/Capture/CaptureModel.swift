@@ -34,8 +34,10 @@ import UIKit
 
     let services: CaptureServices
     @ObservationIgnored private let reader: LiveReader
-    @ObservationIgnored private var foodSeenAt: Date?
-    @ObservationIgnored private var cardSeenAt: Date?
+    /// Observed, so a sighting redraws the shutter: the live segmenter and the card detector run
+    /// only while the flow is `live`, and on returning to it these are older than the gate allows.
+    private var foodSeenAt: Date?
+    private var cardSeenAt: Date?
     @ObservationIgnored private var presented = false
     @ObservationIgnored private var active = true
     @ObservationIgnored private(set) var isRunning = false
@@ -134,7 +136,9 @@ import UIKit
             let (frames, reader) = (source.frames, reader)
             reading = Task { [weak self] in
                 for await frame in frames {
-                    guard let reading = await reader.ingest(frame, wantsCard: self?.wantsCard ?? false) else { continue }
+                    guard let reading = await reader.ingest(frame, wantsFood: self?.wantsFood ?? false, wantsCard: self?.wantsCard ?? false) else {
+                        continue
+                    }
                     self?.take(reading)
                 }
             }
@@ -207,6 +211,11 @@ import UIKit
         send(.retry(sessionGeneration: source?.sessionGeneration ?? 0))
     }
 
+    /// The live segmenter runs while the flow is `live`, and not beside a photo or an estimate.
+    private var wantsFood: Bool {
+        if case .live = flow.state { true } else { false }
+    }
+
     /// Whether the card detector runs on the live view: only on a phone with no depth sensor, in
     /// 2-view, while the top-down photo is awaited, where the shutter waits for a card (2.1).
     private var wantsCard: Bool {
@@ -252,8 +261,9 @@ import UIKit
         case .estimating(.some(let input), _):
             if frozen.isEmpty { frozen = [input.top, input.oblique].compactMap { $0 }.compactMap(Self.frozen) }
         case .refused(_, let held):
-            // A refusal of the pair, made before any estimate: the held photo and the one that just arrived.
-            if frozen.isEmpty, case .photoTaken(let last, _) = event {
+            // A refusal made before any estimate: the held photo and the one that just arrived, if any.
+            if frozen.isEmpty {
+                let last: CapturedFrame? = if case .photoTaken(let frame, _) = event { frame } else { nil }
                 frozen = [held, last].compactMap { $0 }.compactMap(Self.frozen)
             }
         case .estimating:
@@ -284,6 +294,8 @@ import UIKit
             log.info("shutter.blocked", .code(condition.rawValue))
         case .logRefused(let attempt, let reason):
             log.info("estimate.refused", .id(attempt), .code(reason.rawValue))
+        case .logFailed(let attempt, let kind):
+            log.error("estimate.failed", .id(attempt), .code(kind ?? "none"))
         case .takePhoto(let role):
             takePhoto(role)
         case .startEstimate(let input):

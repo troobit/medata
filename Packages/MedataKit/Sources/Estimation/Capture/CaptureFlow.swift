@@ -116,6 +116,8 @@ public struct CaptureFlow: Sendable, Equatable {
         case logBlocked(ShutterCondition)
         /// A refusal the flow itself decided, before the estimator ran.
         case logRefused(attempt: UUID, RefusalReason)
+        /// A photo that could not be made, logged as the estimator logs a failure (7.2).
+        case logFailed(attempt: UUID, kind: String?)
         case takePhoto(PhotoRole)
         case startEstimate(CaptureInput)
         case startRemote(CaptureInput, EstimateOutcome)
@@ -142,7 +144,7 @@ public struct CaptureFlow: Sendable, Equatable {
     private var pendingTop: CapturedFrame?
     /// The card found in the top-down photo of the 2-view capture in progress.
     private var card: CardCorners?
-    /// Tracking was lost while the top-down photo was held (7.1).
+    /// Tracking was lost between the two photos of a 2-view capture (7.1).
     private var pairBroken = false
     /// The on-device result while a remote answer is awaited.
     private var deviceOutcome: EstimateOutcome?
@@ -208,10 +210,16 @@ public struct CaptureFlow: Sendable, Equatable {
             return photoTaken(frame, card: card)
         case .photoFailed(let kind):
             guard isAwaitingPhoto else { return [] }
-            state = .refused(.error(kind: kind), heldTop: nil)
-            return []
+            // A failed oblique photo keeps the top-down photo for Retry (7.3).
+            state = .refused(.error(kind: kind), heldTop: pendingTop)
+            return attempt.map { [.logFailed(attempt: $0, kind: kind)] } ?? []
         case .trackingLost:
-            if case .live(.oblique, .some) = state { pairBroken = true }
+            // From the top-down photo's tap until the oblique photo arrives.
+            switch state {
+            case .taking(.topDown, _), .live(.oblique, .some): pairBroken = true
+            case .estimating(nil, _) where pendingTop != nil: pairBroken = true
+            case .denied, .live, .taking, .estimating, .refused, .review: break
+            }
             return []
         case .stageStarted(let stage):
             if case .estimating(let input, .device) = state { state = .estimating(input: input, phase: .device(Step(stage))) }
@@ -232,7 +240,9 @@ public struct CaptureFlow: Sendable, Equatable {
             }
         case .retry(let sessionGeneration):
             guard case .refused(let refusal, let heldTop) = state else { return [] }
-            if case .reason(let reason) = refusal, reason.retakes == .oblique, let heldTop, heldTop.sessionGeneration == sessionGeneration {
+            // An error holds the top-down photo only when the oblique photo was the one that failed.
+            let atOblique = if case .reason(let reason) = refusal { reason.retakes == .oblique } else { true }
+            if atOblique, let heldTop, heldTop.sessionGeneration == sessionGeneration {
                 pairBroken = false
                 state = .live(awaiting: .oblique, heldTop: heldTop)
             } else {
@@ -319,7 +329,6 @@ public struct CaptureFlow: Sendable, Equatable {
             var top = frame
             top.role = .topDown
             card = found
-            pairBroken = false
             state = .live(awaiting: .oblique, heldTop: top)
             return []
         case .estimating(nil, let phase):

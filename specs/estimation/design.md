@@ -496,7 +496,7 @@ Checked in this order; the first that holds is returned, with whatever was worke
 | Factor | Mechanism |
 | --- | --- |
 | Segmentation | The mean, over top-down pixels whose class is a list food, of the softmax probability of that class |
-| View | From the path and the `topDownOnly` notes |
+| View | From the path and the masks: in 2-view, 0.75 where a food of the top-down mask has no pixel in the oblique mask, the rule that notes it `topDownOnly`. The masks are read, not the notes, because a liquid carries its 4.7 note in their place |
 | Scale | From the chosen method and the depth coverage; a blend takes the lowest value among its methods; a method outside the table of 6.2 takes 0.35 |
 | Surface | With usable depth, e^(−residual ÷ 5 mm); otherwise 0.80. Multiplied by 0.8 for kind `surrounding` |
 | Occlusion | 0.80 in 1-view when five or more pairs of edge-adjacent cells of the chosen method's grid belong to different foods and differ in height by more than 10 mm; for a blend, the grid of the first method it names. Otherwise 1.00 |

@@ -7,7 +7,7 @@ public struct StandardConfidence: ConfidenceScoring {
     public func factors(scores: ClassScores, top: FoodMask, oblique: FoodMask?, volume: VolumeResult, capture: CaptureFacts) -> [ConfidenceFactor] {
         [
             ConfidenceFactor(name: ConfidenceFactor.segmentation, value: Self.segmentation(scores: scores, mask: top)),
-            ConfidenceFactor(name: "view", value: Self.view(volume, path: capture.path)),
+            ConfidenceFactor(name: "view", value: Self.view(top: top, oblique: oblique, path: capture.path)),
             ConfidenceFactor(name: "scale", value: Self.scale(volume)),
             ConfidenceFactor(name: "surface", value: Self.surface(volume.surface)),
             ConfidenceFactor(name: "occlusion", value: capture.path == .oneView && volume.heightSteps >= Self.occlusionPairs ? 0.80 : 1.00),
@@ -40,10 +40,15 @@ public struct StandardConfidence: ConfidenceScoring {
         return pixels > 0 ? sum / Double(pixels) : 0
     }
 
-    static func view(_ volume: VolumeResult, path: CapturePath) -> Double {
+    /// In 2-view, 0.75 where a food of the top-down mask has no pixel in the oblique mask (4.6).
+    /// Read from the masks, not the `topDownOnly` notes, because a liquid's note is its 4.7 one.
+    static func view(top: FoodMask, oblique: FoodMask?, path: CapturePath) -> Double {
         switch path {
-        case .oneView: 0.90
-        case .twoView: volume.foodNotes.values.contains(.topDownOnly) ? 0.75 : 1.00
+        case .oneView: return 0.90
+        case .twoView:
+            guard let oblique else { return 1.00 }
+            let seen = Set(oblique.classes)
+            return Set(top.classes).contains { FoodList.isFoodArea(Int($0)) && !seen.contains($0) } ? 0.75 : 1.00
         }
     }
 

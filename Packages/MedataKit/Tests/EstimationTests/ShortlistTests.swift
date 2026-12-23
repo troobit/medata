@@ -88,5 +88,15 @@ struct ShortlistTests {
         let shortlist = Shortlist.make(for: state.rows[0], in: estimate, store: database.store, db: foods)
         #expect(keys(shortlist) == ["chips", "cereal", "pasta"])
         #expect(shortlist.heading == .recent)
+
+        // An added row was not estimated: the choices made for `Unknown food` are not its own.
+        try record([("banana", 70)], estimated: TestMeal.food(1, nil, volume: 100, in: foods))
+        let added = MealState(
+            estimate: estimate, corrections: [Correction(at: TestMeal.takenAt, author: .user, change: .add(row: 2, food: "cereal", grams: 40))],
+            database: foods
+        )
+        let addedShortlist = Shortlist.make(for: added.rows[1], in: estimate, store: database.store, db: foods)
+        #expect(addedShortlist.foods.isEmpty)
+        #expect(addedShortlist.heading == nil)
     }
 }

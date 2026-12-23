@@ -81,7 +81,11 @@ struct MealDetailPage: View {
                 if shown != nil { return leave() }
                 continue
             }
-            guard shown == nil, let event = await services.event(meal) else { continue }
+            if let shown {
+                shown.editor.take(recorded)
+                continue
+            }
+            guard let event = await services.event(meal) else { continue }
             let photo = services.photo(meal)
             shown = Shown(
                 editor: MealEditor(meal: recorded, store: services.store, database: services.foods),

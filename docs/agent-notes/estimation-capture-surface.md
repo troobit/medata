@@ -15,7 +15,7 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 - `remoteTag` on the tap is how the flow knows a request is due (12.1). `CaptureModel` sets it and performs `startRemote` ([estimation-remote.md](estimation-remote.md)).
 - `remoteFinished` takes the draft to review, made by `RemoteResult.draft`, or nothing where a refusal stands.
 - `estimating(input:phase:)` has no input from the tap until the photo arrives. The step is `Finding food` from the tap.
-- Events the design's table does not list: `cameraDenied`, `cameraGranted`, `pathChosen` (only while `live`) and `photoFailed`, which shows the `error` pair. One effect it does not list: `logRefused`, for a refusal the flow decides itself; the estimator logs its own.
+- Events the design's table does not list: `cameraDenied`, `cameraGranted`, `pathChosen` (only while `live`) and `photoFailed`, which shows the `error` pair. A failed oblique photo holds the top-down photo in that refusal, so `Retry` returns to the oblique while the session that took it runs (7.3). Effects it does not list: `logRefused`, for a refusal the flow decides itself, and `logFailed`, which logs a failed photo as `estimate.failed` at `error`, as the estimator logs its own failures (7.2).
 - A tap in `taking` is blocked with `wait`, as the design's table says, and logged. A tap in any other state is ignored and not logged; no shutter shows there.
 - `leftForeground` drops a held top-down photo and a capture in progress, and leaves a refusal or a review as it is. `closed` resets everything but `denied`.
 - `retry` clears the broken-pair mark when it keeps the top-down photo.
@@ -30,7 +30,9 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 - A quadrilateral found in the top-down frame is blanked whether or not `CardPose` accepts it. Only one that `CardPose` accepts is projected into the oblique photo.
 - The detector runs on the live view only while `CaptureModel.wantsCard`: 2-view, the top-down photo awaited, and the source reporting no depth sensor. `cardSeenAt` is set when a run that found a card ends, as `foodSeenAt` is.
 - `CaptureServices.findCard` is the detector; a test wraps it to count its runs.
-- Tracking lost is sent to the flow by `CaptureModel.take` when a reading says tracking stopped after it was established.
+- Tracking lost is sent to the flow by `CaptureModel.take` when a reading says tracking stopped after it was established. The flow marks the pair broken from the top-down photo's tap until the oblique photo arrives: while the top-down is being made (`taking`), while it is held, and while the oblique is being made (7.1).
+- The live segmenter runs only while the flow is `live` (`LiveReader.ingest(wantsFood:)`), so it does not share the segmenter with a photo or an estimate. On returning to `live` (Retry, Cancel, Retake) `foodSeenAt` is older than 750 ms until the next run, so the shutter is disabled for up to a run's length.
+- `shutterEnabled` is computed when the page redraws, from `foodSeenAt`, `cardSeenAt` and the clock. Both times are observed for that reason: setting an observed property to an equal value does not redraw, so with the fixed frame source's constant tilt and distance nothing else redraws the page after the segmenter resumes, and the shutter stayed disabled (`CaptureTests` Retry and `MealReviewTests` Retake failed). The shutter's look can still lag the 750 ms running out; a tap is gated again in the flow, so no capture starts while a condition fails.
 
 ## Live view
 
@@ -50,7 +52,7 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 - A late photo or stage is dropped by a count of the photos asked for and by the attempt's identifier.
 - `CaptureServices.init` runs the load checks. `try? models.reconstruction()` flattens "no model" and "threw" into one nil, so that check is a `do`/`catch`.
 - The load-failure kinds are `food database`, `no models`, `segmenter`, `depth completion` and `reconstruction`, logged once as `capture.unavailable`.
-- The load checks load every model the build carries, in `MedataApp.init` on the main actor; the shape models are let go at once. With real models this is a launch cost that phone checks 9 and 15 will show. The same pass keeps each model's licence record in `CaptureServices.modelLicences`, which `RootTabs` gives `SettingsPage` for About.
+- The load checks load every model the build carries, in `MedataApp.init` on the main actor. Each shape model's licence is read as it is loaded and the model let go before the next, so the checks never hold both shape models at once. With real models this is a launch cost that phone checks 9 and 15 will show. The same pass keeps each model's licence record in `CaptureServices.modelLicences`, which `RootTabs` gives `SettingsPage` for About.
 - `AppModels.provider` is a `static let`: `BundledModels` loads the segmenter when it is made, and the live view and every capture share that one.
 - `CaptureModel.run` wraps `Estimator.run` in `LeastMemory.during`, which reads `os_proc_available_memory` at both ends and every 50 ms, and logs `estimate.memory id=… bytes=…` once. The function exists only on iOS, so this is in the app.
 - `RefusalCopy.words` shows a failure's kind with `.` and `_` as spaces, cut to three words.

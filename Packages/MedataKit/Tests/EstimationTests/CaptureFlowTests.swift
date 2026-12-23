@@ -210,6 +210,20 @@ struct CaptureFlowTests {
         #expect(flow.state == .refused(.reason(.trackingLost), heldTop: top))
     }
 
+    @Test func trackingLostWhileTheTopDownIsBeingTakenOrTheObliqueAwaitedRefusesThePair() {
+        // Lost while the top-down photo was being made.
+        var taking = flow(.twoView, tap())
+        _ = taking.handle(.trackingLost)
+        _ = taking.handle(.photoTaken(top))
+        _ = taking.handle(tap())
+        #expect(taking.handle(.photoTaken(oblique)) == [.logRefused(attempt: attempt, .trackingLost)])
+        // Lost after the oblique photo's tap, before the photo arrived.
+        var awaiting = holding()
+        _ = awaiting.handle(tap())
+        _ = awaiting.handle(.trackingLost)
+        #expect(awaiting.handle(.photoTaken(oblique)) == [.logRefused(attempt: attempt, .trackingLost)])
+    }
+
     @Test func trackingLostWithNothingHeldMarksNothing() throws {
         var flow = CaptureFlow(path: .twoView)
         _ = flow.handle(.trackingLost)
@@ -262,13 +276,27 @@ struct CaptureFlowTests {
         #expect(failed.state == .refused(.error(kind: "out of memory"), heldTop: nil))
     }
 
-    @Test func aPhotoThatCannotBeMadeShowsTheErrorPair() {
+    @Test func aPhotoThatCannotBeMadeShowsTheErrorPairAndIsLogged() {
         var flow = flow(.oneView, tap())
-        _ = flow.handle(.photoFailed(kind: "photo.failed"))
+        #expect(flow.handle(.photoFailed(kind: "photo.failed")) == [.logFailed(attempt: attempt, kind: "photo.failed")])
         #expect(flow.state == .refused(.error(kind: "photo.failed"), heldTop: nil))
         var taking = self.flow(.twoView, tap())
-        _ = taking.handle(.photoFailed(kind: nil))
+        #expect(taking.handle(.photoFailed(kind: nil)) == [.logFailed(attempt: attempt, kind: nil)])
         #expect(taking.state == .refused(.error(kind: nil), heldTop: nil))
+        _ = taking.handle(.retry(sessionGeneration: 1))
+        #expect(taking.state == live)
+    }
+
+    @Test func aFailedObliquePhotoKeepsTheTopDownForRetryWhileTheSessionRuns() {
+        var flow = holding()
+        _ = flow.handle(tap())
+        _ = flow.handle(.photoFailed(kind: nil))
+        #expect(flow.state == .refused(.error(kind: nil), heldTop: top))
+        var restarted = flow
+        _ = flow.handle(.retry(sessionGeneration: 1))
+        #expect(flow.state == .live(awaiting: .oblique, heldTop: top))
+        _ = restarted.handle(.retry(sessionGeneration: 2))
+        #expect(restarted.state == live)
     }
 
     // MARK: remote
