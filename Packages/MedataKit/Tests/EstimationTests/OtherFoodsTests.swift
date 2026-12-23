@@ -11,7 +11,7 @@ struct OtherFoodsTests {
 
     /// Every pixel is rice, with the same scores at every pixel.
     private func scores(_ byClass: [Int: Float16], elsewhere: [Int: Float16]? = nil) -> ClassScores {
-        var values = [Float16](repeating: 0, count: 36 * size.count)
+        var values = [Float16](repeating: 0, count: FoodList.classCount * size.count)
         for y in 0..<size.height {
             for x in 0..<size.width {
                 let sampled = x % 4 == 0 && y % 4 == 0
@@ -20,7 +20,7 @@ struct OtherFoodsTests {
                 }
             }
         }
-        return ClassScores(classes: 36, size: size, photo: size, scores: values)
+        return ClassScores(classes: FoodList.classCount, size: size, photo: size, scores: values)
     }
 
     private var riceMask: FoodMask {
@@ -31,7 +31,7 @@ struct OtherFoodsTests {
         // Seven other solids, a liquid, background and both special classes, all scored.
         let byClass: [Int: Float16] = [
             0: 6, 1: 4, 2: 3, 3: 2, 5: 1.5, 7: 1, 8: 0.5, 9: 0.25,
-            25: 5, FoodList.background: 5.5, FoodList.unknownFood: 5.25, FoodList.unsupportedLiquid: 5.75,
+            FoodList["water"]: 5, FoodList.background: 5.5, FoodList.unknownFood: 5.25, FoodList.unsupportedLiquid: 5.75,
         ]
         let others = try OtherFoods.rank(for: rice, in: riceMask, scores: scores(byClass))
         #expect(others.map(\.index) == [1, 2, 3, 5, 7])
@@ -41,8 +41,8 @@ struct OtherFoodsTests {
     @Test func meansAreInThousandths() throws {
         let byClass: [Int: Float16] = [0: 2, 1: 2]
         let others = try OtherFoods.rank(for: rice, in: riceMask, scores: scores(byClass))
-        // Two classes at 2 and thirty-four at 0.
-        let expected = exp(2.0) / (2 * exp(2.0) + 34)
+        // Two classes at 2 and the rest at 0.
+        let expected = exp(2.0) / (2 * exp(2.0) + Double(FoodList.classCount - 2))
         #expect(others.first == OtherFood(index: 1, thousandths: Int((expected * 1000).rounded())))
         #expect(others.count == 5)
     }
@@ -54,12 +54,12 @@ struct OtherFoodsTests {
     }
 
     @Test func aLiquidIsRankedAgainstLiquidsOnly() throws {
-        let milk = DetectedFood(number: 1, index: 28)
-        let mask = FoodMask(size: size, photo: size, classes: [UInt8](repeating: 28, count: size.count))
-        let others = try OtherFoods.rank(for: milk, in: mask, scores: scores([28: 6, 0: 5, 25: 3, 31: 4]))
+        let (milk, water, beer) = (FoodList["milk"], FoodList["water"], FoodList["beer"])
+        let mask = FoodMask(size: size, photo: size, classes: [UInt8](repeating: UInt8(milk), count: size.count))
+        let others = try OtherFoods.rank(for: DetectedFood(number: 1, index: milk), in: mask, scores: scores([milk: 6, 0: 5, water: 3, beer: 4]))
         #expect(others.count == 5)
-        #expect(others.allSatisfy { FoodList.kind(of: $0.index) == .liquid && $0.index != 28 })
-        #expect(others.map(\.index).prefix(2) == [31, 25])
+        #expect(others.allSatisfy { FoodList.kind(of: $0.index) == .liquid && $0.index != milk })
+        #expect(others.map(\.index).prefix(2) == [beer, water])
     }
 
     @Test func onlyEveryFourthPixelInBothAxesIsRead() throws {
@@ -71,12 +71,12 @@ struct OtherFoodsTests {
     @Test func onlyTheFoodsOwnAreaIsRead() throws {
         var classes = [UInt8](repeating: UInt8(FoodList.background), count: size.count)
         classes[4] = 0   // the sampled pixel (4, 0)
-        var values = [Float16](repeating: 0, count: 36 * size.count)
+        var values = [Float16](repeating: 0, count: FoodList.classCount * size.count)
         values[2 * size.count + 4] = 5                    // pasta, on the rice
         values[3 * size.count] = 9                        // bread, on the background at (0, 0)
         let others = try OtherFoods.rank(
             for: rice, in: FoodMask(size: size, photo: size, classes: classes),
-            scores: ClassScores(classes: 36, size: size, photo: size, scores: values)
+            scores: ClassScores(classes: FoodList.classCount, size: size, photo: size, scores: values)
         )
         #expect(others.first?.index == 2)
     }
@@ -90,7 +90,7 @@ struct OtherFoodsTests {
 
     @Test func aThrownErrorGivesAnEmptyListAndIsLogged() {
         let other = PixelSize(width: 4, height: 4)
-        let mismatched = ClassScores(classes: 36, size: other, photo: other, scores: [Float16](repeating: 0, count: 36 * 16))
+        let mismatched = ClassScores(classes: FoodList.classCount, size: other, photo: other, scores: [Float16](repeating: 0, count: FoodList.classCount * 16))
         #expect(throws: OtherFoods.Failure.self) { try OtherFoods.rank(for: rice, in: riceMask, scores: mismatched) }
 
         let lines = Mutex<[String]>([])

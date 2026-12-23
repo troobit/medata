@@ -77,7 +77,7 @@ final class ChangeFoodTests: MealTestCase {
         app.buttons["FoodRow.1"].tap()
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
         app.searchFields.firstMatch.tap()
-        app.searchFields.firstMatch.typeText("Risotto")
+        app.searchFields.firstMatch.typeText("Paella")
         // No food matches, so the list is short: `Not in the database`, with nothing to keep, and `Remove`.
         XCTAssertTrue(app.buttons["NotInDatabase"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["RemoveFood"].exists)
@@ -85,7 +85,7 @@ final class ChangeFoodTests: MealTestCase {
         app.buttons["NotInDatabase"].tap()
 
         expectGone(app.collectionViews["ChangeFoodSheet"])
-        XCTAssertTrue(app.buttons["FoodRow.1"].label.contains("Risotto"))
+        XCTAssertTrue(app.buttons["FoodRow.1"].label.contains("Paella"))
         XCTAssertEqual(app.buttons["FoodAmount.1"].label, amount)
         XCTAssertEqual(app.staticTexts["FoodCarbs.1"].label, carbs)
     }

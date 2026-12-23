@@ -51,9 +51,9 @@ public struct CoreMLSegmenter: SegmenterModel {
         let array = try MLMultiArray.filled(shape: input.shape, type: input.type, values: image.values)
         let answer = try await model.prediction(from: MLDictionaryFeatureProvider(dictionary: [input.name: array]))
         // The photo's part of the square, at the top-left (Letterbox).
-        guard let scores = answer.featureValue(for: output)?.multiArrayValue?.planes(cropTo: image.content),
-              scores.count == FoodList.classCount * image.content.count
+        guard let scores = try answer.featureValue(for: output)?.multiArrayValue?.planes(cropTo: image.content, as: Float16.self),
+              let kept = ClassScores(classes: FoodList.classCount, size: image.content, photo: image.photo, values: scores)
         else { throw ModelAnswerError(role: .segmenter) }
-        return ClassScores(classes: FoodList.classCount, size: image.content, photo: image.photo, scores: scores.map { Float16($0) })
+        return kept
     }
 }

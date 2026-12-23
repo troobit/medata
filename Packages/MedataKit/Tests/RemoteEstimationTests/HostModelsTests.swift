@@ -31,18 +31,19 @@ struct HostModelsTests {
     )
     /// Pasta over a disc in the photo's part of a 40 × 40 square, and beer below it, where there is no photo.
     private static func segmentation(oblique: Bool = false) -> Served {
-        var scores = [Float16](repeating: 0, count: 36 * 40 * 40)
+        var scores = [Float16](repeating: 0, count: FoodList.classCount * 40 * 40)
+        let beer = FoodList.index(of: "beer")!
         for y in 0..<40 {
             for x in 0..<40 {
                 let (dx, dy) = (Double(x) - 19.5, Double(y) - 14.5)
-                let index = y >= 30 ? 31 : dx * dx + dy * dy <= 64 ? 2 : FoodList.background
+                let index = y >= 30 ? beer : dx * dx + dy * dy <= 64 ? 2 : FoodList.background
                 scores[(index * 40 + y) * 40 + x] = 10
             }
         }
         let bytes = scores.withUnsafeBufferPointer { Data(buffer: $0) }
         return Served(
             entry: #"{"role":"segmentation","name":"seg","version":"r2"}"#, name: "segmentation",
-            tensors: (oblique ? ["top", "oblique"] : ["top"]).map { .init(name: $0, shape: [36, 40, 40], type: .float16, bytes: bytes) }
+            tensors: (oblique ? ["top", "oblique"] : ["top"]).map { .init(name: $0, shape: [FoodList.classCount, 40, 40], type: .float16, bytes: bytes) }
         )
     }
 

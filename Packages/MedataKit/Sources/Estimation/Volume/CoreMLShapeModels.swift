@@ -197,7 +197,10 @@ enum ShapeModel {
             width: max(1, Int((Double(input.content.width) * Double(output.width) / Double(input.size.width)).rounded())),
             height: max(1, Int((Double(input.content.height) * Double(output.height) / Double(input.size.height)).rounded()))
         )
-        guard let metres = array.planes(cropTo: part), metres.count == part.count else { throw ModelAnswerError(role: role) }
-        return DepthImage(size: part, lens: lens.scaled(to: part), millimetres: metres.map { $0 * 1000 })
+        guard let metres = try array.planes(cropTo: part, as: Float.self), metres.count == part.count * MemoryLayout<Float>.size else {
+            throw ModelAnswerError(role: role)
+        }
+        let millimetres = metres.withUnsafeBytes { $0.bindMemory(to: Float.self).map { $0 * 1000 } }
+        return DepthImage(size: part, lens: lens.scaled(to: part), millimetres: millimetres)
     }
 }

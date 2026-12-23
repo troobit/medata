@@ -18,13 +18,15 @@ struct CoreMLModelTests {
     }
 
     @Test func aRowPaddedOutputIsReadThroughItsStrides() async throws {
-        // 36 classes of 4 × 4, each row padded to 6 values, the padding filled with a score no class has.
+        // Every class of 4 × 4, each row padded to 6 values, the padding filled with a score no class has.
         let (side, padded) = (4, 6)
         let recorded = Recorder<[String]>()
         let model = FakeModel.segmenter(side: side) { input in
             recorded.add(Array(input.featureNames).sorted())
-            let output = try TestArray.make(shape: [1, 36, side, side], strides: [36 * side * padded, side * padded, padded, 1], fill: 99) { index in
-                Float(index[1] * 100 + index[2] * 10 + index[3])
+            let output = try TestArray.make(
+                shape: [1, FoodList.classCount, side, side], strides: [FoodList.classCount * side * padded, side * padded, padded, 1], fill: 999
+            ) { index in
+                Float(index[1]) + Float(index[2] * 4 + index[3]) / 16
             }
             return try MLDictionaryFeatureProvider(dictionary: ["scores": output])
         }
@@ -34,13 +36,13 @@ struct CoreMLModelTests {
         let scores = try await segmenter.scores(for: Letterbox.make(photo, side: side))
 
         #expect(recorded.all == [["input"]])
-        #expect(scores.classes == 36)
+        #expect(scores.classes == FoodList.classCount)
         #expect(scores.size == PixelSize(width: 4, height: 2))
         #expect(scores.photo == photo.size)
-        for index in [0, 7, 33, 35] {
+        for index in 0..<FoodList.classCount {
             for y in 0..<2 {
                 for x in 0..<4 {
-                    #expect(scores.score(class: index, x: x, y: y) == Float16(index * 100 + y * 10 + x))
+                    #expect(scores.score(class: index, x: x, y: y) == Float16(index) + Float16(y * 4 + x) / 16)
                 }
             }
         }
@@ -52,7 +54,7 @@ struct CoreMLModelTests {
         let model = FakeModel.segmenter(side: side) { input in
             let array = try #require(input.featureValue(for: "input")?.multiArrayValue)
             seen.add((0..<array.count).map { array[$0].floatValue })
-            return try MLDictionaryFeatureProvider(dictionary: ["scores": TestArray.make(shape: [1, 36, side, side]) { _ in 0 }])
+            return try MLDictionaryFeatureProvider(dictionary: ["scores": TestArray.make(shape: [1, FoodList.classCount, side, side]) { _ in 0 }])
         }
         let photo = DecodedPhoto(size: PixelSize(width: 8, height: 4), rgb: TestPhoto.gradient(width: 8, height: 4))
         let letterboxed = Letterbox.make(photo, side: side)
@@ -71,8 +73,8 @@ struct CoreMLModelTests {
         #expect(throws: ModelRefusal(role: .segmenter, reason: .noVersion)) { try CoreMLSegmenter(model) }
     }
 
-    @Test func aSegmenterWith35ClassesIsRefused() {
-        let model = FakeModel.segmenter(side: 9, classes: 35)
+    @Test func aSegmenterWithOneClassTooFewIsRefused() {
+        let model = FakeModel.segmenter(side: 9, classes: FoodList.classCount - 1)
         #expect(throws: ModelRefusal(role: .segmenter, reason: .classCount)) { try CoreMLSegmenter(model) }
     }
 
@@ -259,7 +261,7 @@ struct CoreMLModelTests {
         let failing = BundledModels(
             segmenter: Self.file("Segmenter"), reconstruction: Self.file("Reconstruction"), depthCompletion: Self.file("DepthCompletion"),
             foodDatabaseFoodList: FoodList.version,
-            load: Self.load(["Segmenter": FakeModel.segmenter(side: 9, classes: 35), "Reconstruction": noVersion, "DepthCompletion": completionNoVersion])
+            load: Self.load(["Segmenter": FakeModel.segmenter(side: 9, classes: FoodList.classCount - 1), "Reconstruction": noVersion, "DepthCompletion": completionNoVersion])
         )
         #expect(throws: ModelRefusal(role: .segmenter, reason: .classCount)) { try failing.segmenter() }
         #expect(throws: ModelRefusal(role: .reconstruction, reason: .noVersion)) { try failing.reconstruction() }
@@ -344,7 +346,7 @@ struct FakeModel: CoreMLModel {
     }
 
     static func segmenter(
-        side: Int, classes: Int = 36, answer: @escaping @Sendable (any MLFeatureProvider) throws -> any MLFeatureProvider = unanswered
+        side: Int, classes: Int = FoodList.classCount, answer: @escaping @Sendable (any MLFeatureProvider) throws -> any MLFeatureProvider = unanswered
     ) -> FakeModel {
         var metadata = metadata
         metadata[ModelMetadata.foodListVersion] = FoodList.version
@@ -506,6 +508,33 @@ extension CoreMLModelTests {
         let input = try TestArray.make(shape: TinyModel.shape) { index in Float(index[2] * 3 + index[3]) }
         let answer = try await model.prediction(from: MLDictionaryFeatureProvider(dictionary: ["x": input]))
         let output = try #require(answer.featureValue(for: "y")?.multiArrayValue)
-        #expect(output.planes(cropTo: PixelSize(width: 3, height: 2)) == [0, 2, 4, 6, 8, 10])
+        let values = try #require(try output.planes(cropTo: PixelSize(width: 3, height: 2), as: Float.self))
+        #expect(values.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) } == [0, 2, 4, 6, 8, 10])
+    }
+
+    /// Each type a model's output may have, with padding after each row and each channel, against
+    /// each value read on its own through the strides.
+    @Test(arguments: [MLMultiArrayDataType.float16, .float32, .double, .int32])
+    func anOutputsValuesAreThoseReadOneByOneThroughItsStrides(type: MLMultiArrayDataType) throws {
+        var random = SeededRandom(seed: 7)
+        let (shape, strides) = ([1, 5, 9, 11], [1_000, 200, 16, 1])
+        let array = MLMultiArray(shape: shape, dataType: type, strides: strides)
+        for position in 0..<array.count {
+            array[position] = NSNumber(value: type == .int32 ? Double(Int.random(in: -3_000...3_000, using: &random)) : Double.random(in: -40...40, using: &random))
+        }
+        let size = PixelSize(width: 7, height: 6)
+        var expected: [Double] = []
+        for channel in 0..<5 {
+            for y in 0..<size.height {
+                for x in 0..<size.width {
+                    expected.append(array[[0, channel, y, x].map { NSNumber(value: $0) }].doubleValue)
+                }
+            }
+        }
+        let halves = try #require(try array.planes(cropTo: size, as: Float16.self))
+        #expect(halves.withUnsafeBytes { Array($0.bindMemory(to: Float16.self)) } == expected.map { Float16(Float($0)) })
+        let floats = try #require(try array.planes(cropTo: size, as: Float.self))
+        #expect(floats.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) } == expected.map { Float($0) })
+        #expect(try array.planes(cropTo: PixelSize(width: 12, height: 6), as: Float.self) == nil)
     }
 }

@@ -4,23 +4,23 @@ import Testing
 
 /// `FoodFinder` (estimation design, Detected foods; requirements 3.3 to 3.7), on synthetic score arrays.
 struct FoodFinderTests {
-    private let rice = 0, pasta = 2, chicken = 8, beef = 9, milk = 28
+    private let rice = FoodList["white_rice"], pasta = FoodList["pasta"], chicken = FoodList["chicken"], beef = FoodList["beef"], milk = FoodList["milk"]
     private let background = FoodList.background, unknown = FoodList.unknownFood, unsupported = FoodList.unsupportedLiquid
 
     // MARK: Step 1
 
     @Test func aTieGoesToTheLowerIndex() {
-        var scores = [Float16](repeating: 0, count: 36 * 3)
+        var scores = [Float16](repeating: 0, count: FoodList.classCount * 3)
         // Pixel 0: classes 3 and 7 equal and highest. Pixel 1: background. Pixel 2: class 7 alone.
         scores[3 * 3] = 4
         scores[7 * 3] = 4
         scores[FoodList.background * 3 + 1] = 4
         scores[7 * 3 + 2] = 4
         let found = FoodFinder.find(
-            top: ClassScores(classes: 36, size: PixelSize(width: 3, height: 1), photo: PixelSize(width: 3, height: 1), scores: scores),
+            top: ClassScores(classes: FoodList.classCount, size: PixelSize(width: 3, height: 1), photo: PixelSize(width: 3, height: 1), scores: scores),
             oblique: nil
         )
-        #expect(found.top.indices == [3, 33, 7])
+        #expect(found.top.indices == [3, UInt8(FoodList.background), 7])
     }
 
     // MARK: Step 2
@@ -247,7 +247,7 @@ struct FoodFinderTests {
     @Test func aMaskIsAtTheScoresResolutionAndMapsToThePhotoByOneScale() {
         var grid = Grid(width: 8, height: 6)
         grid.fill(x: 2..<4, y: 2..<4, rice)
-        let scores = ClassScores(classes: 36, size: grid.size, photo: PixelSize(width: 32, height: 24), scores: grid.scores.scores)
+        let scores = ClassScores(classes: FoodList.classCount, size: grid.size, photo: PixelSize(width: 32, height: 24), scores: grid.scores.scores)
         let mask = FoodFinder.find(top: scores, oblique: nil).top
         #expect(mask.size == grid.size)
         #expect(mask.photo == PixelSize(width: 32, height: 24))
@@ -277,6 +277,13 @@ struct FoodFinderTests {
         var grid = Grid(width: 6, height: 4)
         grid.fill(x: 1..<4, y: 1..<3, index)
         return grid
+    }
+}
+
+extension FoodList {
+    /// The class number of a food the test names.
+    static subscript(key: String) -> Int {
+        index(of: key)!
     }
 }
 

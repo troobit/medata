@@ -165,7 +165,7 @@ struct RemoteAnswerTests {
         (#"{"foods":[],"added":[{"name":"Rice","closest":null,"grams":1,"carbohydrate":0,"outline":[{"x":0,"y":0},{"x":1,"y":0},{"x":1,"y":1}]}]}"#, .number),
         (#"{"foods":[{"number":1,"name":"Rice","closest":null,"grams":1,"carbohydrate":0},{"number":1,"name":"Rice","closest":null,"grams":1,"carbohydrate":0}]}"#, .number),
         (#"{"foods":[{"number":1,"name":" ","closest":null,"grams":1,"carbohydrate":0}]}"#, .name),
-        (#"{"foods":[{"number":1,"name":"Rice","closest":"risotto","grams":1,"carbohydrate":0}]}"#, .closest),
+        (#"{"foods":[{"number":1,"name":"Rice","closest":"paella","grams":1,"carbohydrate":0}]}"#, .closest),
         (#"{"foods":[{"number":1,"name":"Rice","closest":null,"grams":-1,"carbohydrate":0}]}"#, .amount),
         (#"{"foods":[{"number":1,"name":"Rice","closest":null,"grams":1,"carbohydrate":-1}]}"#, .amount),
         (#"{"foods":[{"number":1,"name":"Rice","closest":null,"grams":10000,"carbohydrate":0}]}"#, .amount),

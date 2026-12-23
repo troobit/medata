@@ -76,7 +76,10 @@ struct MealStoreTests {
     @Test func theMasksAreReadFromTheMealsFiles() throws {
         var estimate = estimate
         estimate.path = .twoView
-        estimate.oblique = FoodMask(size: PixelSize(width: 2, height: 2), photo: estimate.photoSize, classes: [0, 33, 33, 26])
+        estimate.oblique = FoodMask(
+            size: PixelSize(width: 2, height: 2), photo: estimate.photoSize,
+            classes: [0, FoodList.background, FoodList.background, FoodList["milk"]].map { UInt8($0) }
+        )
         let draft = draft(estimate: estimate)
         try database.record(draft)
         try database.artefacts.write(try MealArtefacts.png(of: estimate.top), meal: draft.input.attempt, name: MealArtefacts.topMask)

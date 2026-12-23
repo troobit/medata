@@ -56,8 +56,8 @@ struct FoodDatabaseBuildTests {
     @Test func aFoodListThatIsNotTheEstimatorsFails() throws {
         fixture.setComposition("wine", [])
         #expect(throws: Refusal("composition.csv: its foods are not the food list's: no wine")) { try fixture.build() }
-        fixture.setComposition("pizza", ["cofid,11-99,as sold,monosaccharide,600,33,5,0.5,2"])
-        #expect(throws: Refusal("composition.csv: its foods are not the food list's: no wine; not in the list: pizza")) { try fixture.build() }
+        fixture.setComposition("paella", ["cofid,11-99,as sold,monosaccharide,600,33,5,0.5,2"])
+        #expect(throws: Refusal("composition.csv: its foods are not the food list's: no wine; not in the list: paella")) { try fixture.build() }
 
         let other = try SourceFixture()
         other.densities.removeFirst()
@@ -288,7 +288,7 @@ struct FoodDatabaseBuildTests {
 
     @Test func theCommittedTablesGiveAFoodDatabaseThatLoads() throws {
         let database = try FoodDatabase.load(committed().file)
-        #expect(database.foods.count == 33)
+        #expect(database.foods.map(\.id) == FoodList.foods.map(\.key))
         for food in database.foods {
             #expect(food.density.value > 0)
             for value in [food.energy, food.carbohydrate, food.protein, food.fat, food.fibre] {

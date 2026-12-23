@@ -87,7 +87,7 @@ extension TestMeal {
         var rice = food(1, "white_rice", volumes: [(.depth, 100), (.fused, 110), (.own, nil)], chosen: blend, order: order, in: database)
         rice.others = [OtherFood(index: 1, thousandths: 212), OtherFood(index: 2, thousandths: 87)]
         var milk = food(2, "milk", volumes: [(.depth, 60), (.fused, 62)], chosen: blend, order: order, note: .liquidMeasured, in: database)
-        milk.others = [OtherFood(index: 26, thousandths: 40)]
+        milk.others = [OtherFood(index: FoodList["coffee"], thousandths: 40)]
         let unknown = food(3, nil, volumes: [(.depth, 90), (.fused, 90)], chosen: blend, order: order, in: database)
         var estimate = estimate([rice, milk, unknown], chosen: blend, order: order, in: database)
         estimate.tier = .moderate
@@ -105,9 +105,10 @@ extension TestMeal {
         estimate.ownScaleReliability = 0.4
         estimate.buildStamp = "2026-12-23 abc1234"
         estimate.photoSize = PixelSize(width: 8, height: 6)
+        let (none, second, third) = (FoodList.background, FoodList["milk"], FoodList.unknownFood)
         estimate.top = FoodMask(
             size: PixelSize(width: 4, height: 3), photo: estimate.photoSize,
-            classes: [33, 0, 0, 33, 26, 0, 34, 33, 26, 35, 34, 33].map { UInt8($0) }
+            classes: [none, 0, 0, none, second, 0, third, none, second, FoodList.unsupportedLiquid, third, none].map { UInt8($0) }
         )
         return estimate
     }

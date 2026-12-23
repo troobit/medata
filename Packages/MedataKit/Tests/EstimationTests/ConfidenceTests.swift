@@ -134,14 +134,14 @@ struct ConfidenceTests {
         values[FoodList.unknownFood * size.count + 2] = 20
         values[FoodList.background * size.count + 3] = 20
         let scores = ClassScores(classes: FoodList.classCount, size: size, photo: size, scores: values)
-        // Pixel 1 has every class level, so rice has one part in 36 there.
+        // Pixel 1 has every class level, so rice has one part in the number of classes there.
         let mask = FoodMask(size: size, photo: size, classes: [0, 0, UInt8(FoodList.unknownFood), UInt8(FoodList.background)])
         let list = scoring.factors(
             scores: scores, top: mask, oblique: nil, volume: result(),
             capture: CaptureFacts(path: .oneView, tiltDeviationTop: 0, tiltDeviationOblique: nil)
         )
         let segmentation = try #require(list.first { $0.name == "segmentation" }?.value)
-        #expect(abs(segmentation - (1 + 1.0 / 36) / 2) < 1e-6)
+        #expect(abs(segmentation - (1 + 1 / Double(FoodList.classCount)) / 2) < 1e-6)
     }
 
     @Test func segmentationReadsTheClassTheMaskAssignsNotTheHighestScoring() throws {

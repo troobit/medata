@@ -124,11 +124,14 @@ nonisolated struct DebugCapture {
                 [(0, 0, 0.2, FoodList.unknownFood)]
             case .plate:
                 [
-                    (-0.13, -0.13, 0.09, 0), (0.13, -0.13, 0.09, 8), (-0.13, 0.13, 0.09, 28), (0.13, 0.13, 0.09, FoodList.unknownFood),
+                    (-0.13, -0.13, 0.09, food("white_rice")), (0.13, -0.13, 0.09, food("chicken")), (-0.13, 0.13, 0.09, food("milk")),
+                    (0.13, 0.13, 0.09, FoodList.unknownFood),
                     (-0.38, 0, 0.05, FoodList.unsupportedLiquid),
                 ]
             }
         }
+
+        private func food(_ key: String) -> Int { FoodList.index(of: key) ?? FoodList.unknownFood }
 
         func scores(for input: LetterboxedImage) async throws -> ClassScores {
             let size = input.content

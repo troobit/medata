@@ -32,7 +32,7 @@ How `specs/estimation/tasks.md` tasks 13 and 14 (phase `Meal record`) are built,
 ## Artefacts
 
 - `MealDraft.artefacts` lists each file by name with a closure that makes its bytes, so one that fails to encode is skipped like one that fails to write.
-- The mask PNG is written from a `CGImage` in device grey with no alpha. It is read back from the decoded image's own bytes (`dataProvider.data`), row by row through `bytesPerRow`, and not by drawing, so no colour conversion touches a class index. A test checks the file's header for bit depth 8 and colour type 0 and the round trip of all 36 classes.
+- The mask PNG is written from a `CGImage` in device grey with no alpha. It is read back from the decoded image's own bytes (`dataProvider.data`), row by row through `bytesPerRow`, and not by drawing, so no colour conversion touches a class index. A test checks the file's header for bit depth 8 and colour type 0 and the round trip of every class.
 - `card.json` is the array of the four `PixelPoint`s.
 - The oblique mask is given the top-down photo's size when read, since `meal` records one photo size.
 

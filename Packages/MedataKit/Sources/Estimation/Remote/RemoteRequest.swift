@@ -77,7 +77,8 @@ public struct RemoteRequest: Sendable, Codable, Equatable {
     // MARK: the wording
 
     /// The version of the wording, recorded with each request (12.9). It changes whenever the
-    /// text below, `message` or `RemoteAnswer.schema` does.
+    /// text below, `message` or `RemoteAnswer.schema` does. The food list the text ends with has
+    /// its own version, recorded with the meal.
     public static let wording = "1"
 
     static func instructions(_ database: FoodDatabase) -> String {

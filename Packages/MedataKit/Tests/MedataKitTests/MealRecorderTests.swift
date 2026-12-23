@@ -202,7 +202,10 @@ final class MealRecorderTests {
             ownScaleReliability: nil, stereoPoints: nil, degraded: nil, unsupportedLiquid: false, stub: true,
             models: [RecordedModel(.segmenter, .stub, "stub-1")], foodListVersion: FoodList.version, foodDatabaseEdition: "test",
             buildStamp: "test", segmenterInputSide: 641, photoSize: photo,
-            top: FoodMask(size: PixelSize(width: 3, height: 2), photo: photo, classes: [33, 0, 0, 33, 0, 34]), oblique: nil
+            top: FoodMask(
+                size: PixelSize(width: 3, height: 2), photo: photo,
+                classes: [FoodList.background, 0, 0, FoodList.background, 0, FoodList.unknownFood].map { UInt8($0) }
+            ), oblique: nil
         )
         return MealDraft(estimate: estimate, input: input, corrections: corrections, remote: remote)
     }

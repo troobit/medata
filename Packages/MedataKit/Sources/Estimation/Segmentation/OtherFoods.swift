@@ -29,28 +29,29 @@ public enum OtherFoods {
         guard mask.size == scores.size, scores.classes == FoodList.classCount else { throw Failure() }
         guard let kind = food.kind else { return [] }
 
-        let values = scores.scores
         let classes = mask.indices
         let (width, count) = (mask.size.width, mask.size.count)
         var sums = [Double](repeating: 0, count: FoodList.classCount)
         var sampled = 0
-        for y in stride(from: 0, to: mask.size.height, by: 4) {
-            for x in stride(from: 0, to: width, by: 4) where Int(classes[y * width + x]) == food.index {
-                let pixel = y * width + x
-                var highest = -Double.infinity
-                for index in 0..<FoodList.classCount {
-                    highest = max(highest, Double(values[index * count + pixel]))
+        scores.withScores { values in
+            for y in stride(from: 0, to: mask.size.height, by: 4) {
+                for x in stride(from: 0, to: width, by: 4) where Int(classes[y * width + x]) == food.index {
+                    let pixel = y * width + x
+                    var highest = -Double.infinity
+                    for index in 0..<FoodList.classCount {
+                        highest = max(highest, Double(values[index * count + pixel]))
+                    }
+                    var exponentials = [Double](repeating: 0, count: FoodList.classCount)
+                    var total = 0.0
+                    for index in 0..<FoodList.classCount {
+                        exponentials[index] = exp(Double(values[index * count + pixel]) - highest)
+                        total += exponentials[index]
+                    }
+                    for index in 0..<FoodList.classCount {
+                        sums[index] += exponentials[index] / total
+                    }
+                    sampled += 1
                 }
-                var exponentials = [Double](repeating: 0, count: FoodList.classCount)
-                var total = 0.0
-                for index in 0..<FoodList.classCount {
-                    exponentials[index] = exp(Double(values[index * count + pixel]) - highest)
-                    total += exponentials[index]
-                }
-                for index in 0..<FoodList.classCount {
-                    sums[index] += exponentials[index] / total
-                }
-                sampled += 1
             }
         }
         guard sampled > 0 else { return [] }
