@@ -28,6 +28,9 @@ public struct Preset: Identifiable, Hashable, Sendable, Codable {
 public struct Presets: Sendable {
     static let key = "records.presets"
 
+    /// The longest name, in characters (4.1).
+    public static let nameLimit = 40
+
     /// The three presets storage starts with (4.6).
     public static let starting = [
         Preset(id: UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)), name: "A pint", carbs: 17, alcohol: 2.2),
@@ -53,12 +56,12 @@ public struct Presets: Sendable {
     }
 
     /// The preset as it would be stored, its name trimmed of surrounding white space. Throws
-    /// `EntryError.outOfRange` unless the name has 1 to 40 characters, one emoji counting as one,
+    /// `EntryError.outOfRange` unless the name has 1 to `nameLimit` characters, one emoji counting as one,
     /// and the amounts pass the carbohydrate row of hand entry (4.1).
     public static func validated(_ preset: Preset) throws -> Preset {
         var preset = preset
         preset.name = preset.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard 1...40 ~= preset.name.count else { throw EntryError.outOfRange }
+        guard 1...nameLimit ~= preset.name.count else { throw EntryError.outOfRange }
         _ = try HandEntry.intake(
             carbs: preset.carbs, protein: preset.protein, fat: preset.fat, alcohol: preset.alcohol, time: .distantPast
         )

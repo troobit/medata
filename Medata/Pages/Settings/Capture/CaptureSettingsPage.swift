@@ -2,19 +2,20 @@ import Estimation
 import SwiftUI
 import Tokens
 
-/// `Estimate order` as Settings shows and stores it (estimation 13.12): the methods the build
-/// carries, in the order in effect. The stored order holds method names only, under `estimateOrder`,
+/// `Estimate order` as Settings shows and stores it (estimation 13.12): the methods of the build's
+/// method table, in the order in effect. The stored order holds method names only, under `estimateOrder`,
 /// and is absent until the user rearranges the list. A capture reads it at the shutter tap.
 nonisolated enum EstimateOrderSetting {
     /// The user's order with any method it lacks after it, or, with none set, the methods of the
     /// build's order for the path, with any it lacks after them.
-    static func inEffect(stored: [String]?, build: EstimateOrder, path: CapturePath) -> [MethodName] {
-        let carried = EstimateOrder.defaultMethods
+    static func inEffect(
+        stored: [String]?, build: EstimateOrder, path: CapturePath, methods: [MethodName] = StandardVolume.table.map(\.name)
+    ) -> [MethodName] {
         let first = stored.map { $0.map(MethodName.init(rawValue:)) } ?? build.path(path).entries.compactMap { entry in
             if case .method(let name) = entry { name } else { nil }
         }
-        let known = first.filter(carried.contains)
-        return known + carried.filter { !known.contains($0) }
+        let known = first.filter(methods.contains)
+        return known + methods.filter { !known.contains($0) }
     }
 
     /// The whole list after a move, as it is stored.

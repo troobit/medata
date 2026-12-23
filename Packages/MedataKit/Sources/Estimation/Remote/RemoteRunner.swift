@@ -116,7 +116,7 @@ public struct RemoteRunner: Sendable {
         )
         var answer: RemoteAnswer?
         if let reply, reply.outcome == .answered {
-            if reply.reportedModel == model.modelIdentifier,
+            if model.isNamed(by: reply.reportedModel),
                let valid = try? RemoteAnswer.validate(reply.body ?? "", numbers: request.foods.map(\.number)) {
                 answer = valid.turned(from: input.top.displayOrientation)
             } else {

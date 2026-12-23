@@ -216,6 +216,40 @@ final class MealReviewTests: MealTestCase {
         XCTAssertEqual(app.staticTexts["FoodCarbs.1"].label, "0 g carbs")
     }
 
+    @MainActor
+    func testGramsTypedAreRecordedWithNoTapOnDone() throws {
+        let app = try launch()
+        capture(in: app)
+        let estimated = grams(record(in: app).label)
+
+        typeGrams("150", row: 1, in: app)
+        XCTAssertTrue(app.buttons["NumberFieldDone"].exists, "the editor is still open")
+        expect(app.buttons["FoodAmount.1"], toMatch: "^.* · 150 g$")
+        let typed = grams(record(in: app).label)
+        XCTAssertNotEqual(typed, estimated)
+
+        record(in: app).tap()
+        let row = mealRow(in: app)
+        XCTAssertTrue(row.label.hasPrefix("\(typed) g carbs · ≈ 150 g"), row.label)
+        XCTAssertEqual(try database().rows(in: "meal_correction"), 1)
+    }
+
+    @MainActor
+    func testOpeningAnotherRowsGramEditorKeepsWhatWasTyped() throws {
+        let app = try launch("plate")
+        capture(in: app)
+        app.collectionViews["MealReviewPage"].swipeUp()
+        typeGrams("150", row: 1, in: app)
+
+        app.buttons["FoodAmount.2"].tap()
+        expect(app.buttons["FoodAmount.1"], toMatch: "^.* · 150 g$")
+        XCTAssertEqual(app.textFields.matching(identifier: "GramEditor").count, 1)
+        // The editor that is open is the second row's.
+        type("45", in: app)
+        expect(app.buttons["FoodAmount.2"], toMatch: "^(.* · )?45 g$")
+        expect(app.buttons["FoodAmount.1"], toMatch: "^.* · 150 g$")
+    }
+
     // MARK: Save as quick-add (10.14)
 
     @MainActor
@@ -235,6 +269,33 @@ final class MealReviewTests: MealTestCase {
         let preset = app.buttons["Preset.White rice + Chicken +2"]
         XCTAssertTrue(preset.waitForExistence(timeout: 10))
         XCTAssertTrue(preset.label.contains("\(total) g"), preset.label)
+    }
+
+    @MainActor
+    func testAQuickAddNameIsOneToFortyCharacters() throws {
+        let app = try launch()
+        capture(in: app)
+        menuItem("Save as quick-add", in: app).tap()
+        let name = app.alerts.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        let save = app.alerts.buttons["Save"]
+        XCTAssertTrue(save.isEnabled)
+        let delete = XCUIKeyboardKey.delete.rawValue
+
+        name.typeText(String(repeating: delete, count: "White rice".count))
+        XCTAssertFalse(save.isEnabled, "an empty name")
+        let forty = String(repeating: "1234567890", count: 4)
+        name.typeText(forty + "1")
+        XCTAssertEqual(name.value as? String, forty + "1")
+        XCTAssertFalse(save.isEnabled, "41 characters")
+        name.typeText(delete)
+        XCTAssertTrue(save.isEnabled, "40 characters")
+        save.tap()
+
+        menuItem("Discard", in: app).tap()
+        expectCoverClosed(in: app)
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "medata://entry/carbohydrate")))
+        XCTAssertTrue(app.buttons["Preset.\(forty)"].waitForExistence(timeout: 10))
     }
 
     // MARK: The camera paused (9.9)

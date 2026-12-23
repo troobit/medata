@@ -862,13 +862,13 @@ references:
 
 ## Typed grams, remote requests and the method list
 
-- [ ] 37. Typed grams count as entered <!-- id:b4jmfi3 -->
+- [x] 37. Typed grams count as entered <!-- id:b4jmfi3 -->
   - Sources: Q57; the design's 9.4 and 10.8 row under Meal review and meal detail, and the Review and Meal detail rows of its Testing Strategy.
   - `estimation-opus` has `Medata/Shared/Components/GramEditing.swift` and the three UI tests named below, in `MedataUITests/MealReviewTests.swift` and `MealDetailTests.swift`. Its identifiers and helpers differ from this build's.
   - Blocked-by: b4jmfi0 (Points placed from two photos are searched back and need the camera to have moved)
   - Stream: 1
   - Requirements: [9.5](requirements.md#9.5), [10.1](requirements.md#10.1), [10.8](requirements.md#10.8)
-  - [ ] 37.1. Write tests that typed grams are recorded, kept and written with no tap on `Done` <!-- id:b4jmfi4 -->
+  - [x] 37.1. Write tests that typed grams are recorded, kept and written with no tap on `Done` <!-- id:b4jmfi4 -->
     - `MedataTests/GramEditingTests.swift`: a `GramEditing` opened on a row gives no change while its field is untouched, is emptied or holds the whole grams it opened with, and an `amount` change for its row otherwise; closing gives that change once and leaves no editor open.
     - `MedataUITests/MealTestCase.swift`: `typeGrams(_:row:in:)` opens a row's editor and types, with no tap on `NumberFieldDone`; `setGrams` is that and the tap.
     - `MealReviewTests`: `testGramsTypedAreRecordedWithNoTapOnDone`: after typing, the label of `MealRecord` names another total, and a tap on it records the meal at that total with one row in `meal_correction`. `testOpeningAnotherRowsGramEditorKeepsWhatWasTyped`, on the four-food capture: with grams typed in row 1, tapping `FoodAmount.2` leaves row 1 at the typed grams and row 2's editor open.
@@ -876,7 +876,7 @@ references:
     - Blocked-by: b4jmfi0 (Points placed from two photos are searched back and need the camera to have moved)
     - Stream: 1
     - Requirements: [9.5](requirements.md#9.5), [10.1](requirements.md#10.1), [10.8](requirements.md#10.8)
-  - [ ] 37.2. Hold the gram editor on the page and apply it before anything else <!-- id:b4jmfi5 -->
+  - [x] 37.2. Hold the gram editor on the page and apply it before anything else <!-- id:b4jmfi5 -->
     - `Medata/Shared/Components/GramEditing.swift`: the row, its `NumberEntry` and the whole grams it opened with, with `change: Change?` and a `close()` on the optional that gives the change and clears it.
     - `MealReviewPage` and `MealDetailPage` each hold a `GramEditing?` and pass it to `MealContent` as a binding, as they do `failed`; it takes the place of `editing` and `grams` there. `MealContent` and `Record`'s label read the editor's state with the typed change applied, made by `MealState` from the editor's corrections and that change.
     - One function closes the editor and applies its change through `MealEditor.apply(_:failed:)`. It runs when the field loses the number pad, before any other change `MealContent` or `PortionPicker` applies, before another row's editor or a sheet opens, before `Record`, `Save as quick-add` and `Use <model tag>`, and in `MealDetailPage`'s `onDisappear`. A field that loses the number pad closes the editor only where it is still its own row's, so opening row 2's editor from row 1's leaves row 2's open.
@@ -886,13 +886,13 @@ references:
     - Stream: 1
     - Requirements: [9.5](requirements.md#9.5), [10.1](requirements.md#10.1), [10.8](requirements.md#10.8)
 
-- [ ] 38. Redirects, dated model names, one default model and the method list <!-- id:b4jmfi6 -->
+- [x] 38. Redirects, dated model names, one default model and the method list <!-- id:b4jmfi6 -->
   - Sources: Q58; the design's 13.5 row and the paragraph on `ProviderClient` after it, its Settings rows 13.3, 13.4 and 13.12, and the `RemoteRunner` and `ProviderClient` rows of its Testing Strategy.
   - `estimation-opus` has the same checks: `isSameModel` in `Packages/MedataKit/Sources/RemoteEstimation/ProviderClient.swift`, `RemoteModelListError` in `Packages/MedataKit/Sources/Estimation/Remote/RemoteModelList.swift`, and a stub that redirects in `Packages/MedataKit/Tests/RemoteEstimationTests/Support.swift`.
   - Blocked-by: b4jmfi3 (Typed grams count as entered)
   - Stream: 1
   - Requirements: [12.1](requirements.md#12.1), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.12](requirements.md#13.12), [15.4](requirements.md#15.4)
-  - [ ] 38.1. Write tests for redirects, reported model names, the default entry and the methods listed <!-- id:b4jmfi7 -->
+  - [x] 38.1. Write tests for redirects, reported model names, the default entry and the methods listed <!-- id:b4jmfi7 -->
     - `Packages/MedataKit/Tests/RemoteEstimationTests/StubProtocol.swift` reports an answer with a 3xx status and a `Location` as the system does, with `client?.urlProtocol(_:wasRedirectedTo:redirectResponse:)`, the new request keeping the stub's header so that a followed redirect reaches the same `Server`. Without that call no client can follow a redirect, and `HostModelsTests.aRedirectIsNotFollowed` passes whatever the client does.
     - `ProviderClientTests`, for each provider: a 307 to another address gives `networkError` and the server sees one request. Check once that this test and `aRedirectIsNotFollowed` fail with the session's delegate taken out.
     - `Packages/MedataKit/Tests/EstimationTests/RemoteRunnerTests.swift`: a reply that reports the entry's identifier followed by `-2026-08-14` is taken. One that reports it followed by `-20260814`, `-mini` or `-2026-08-14-mini`, or reports another model or none, is `invalid`.
@@ -901,7 +901,7 @@ references:
     - Blocked-by: b4jmfi3 (Typed grams count as entered)
     - Stream: 1
     - Requirements: [12.1](requirements.md#12.1), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.12](requirements.md#13.12), [15.4](requirements.md#15.4)
-  - [ ] 38.2. Refuse redirects, take dated names, require one default and list the method table <!-- id:b4jmfi8 -->
+  - [x] 38.2. Refuse redirects, take dated names, require one default and list the method table <!-- id:b4jmfi8 -->
     - `Sources/RemoteEstimation/NoRedirects.swift`: `HostClient`'s private delegate moved out, and given to the session in `HostClient` and in `ProviderClient`.
     - `RemoteRunner` compares the reply's `reportedModel` through one function on `RemoteModel`: the identifier, or the identifier, `-` and a date as `YYYY-MM-DD`.
     - `RemoteModelList.init(_: Data)` throws `RemoteModelListError.defaults(Int)` where the entries marked `isDefault` are not exactly one.
@@ -913,19 +913,19 @@ references:
 
 ## Quick-add names, foods that cannot be added, and composition
 
-- [ ] 39. A quick-add always saves, and a food that cannot be added says so <!-- id:b4jmfi9 -->
+- [x] 39. A quick-add always saves, and a food that cannot be added says so <!-- id:b4jmfi9 -->
   - Sources: the design's 10.14 row, the correction row of its Error Handling, and the Review and Meal detail rows of its Testing Strategy.
   - Blocked-by: b4jmfi6 (Redirects, dated model names, one default model and the method list)
   - Stream: 1
   - Requirements: [10.12](requirements.md#10.12), [10.14](requirements.md#10.14), [11.2](requirements.md#11.2)
-  - [ ] 39.1. Write tests for a long quick-add name and for a food that cannot be added <!-- id:b4jmfia -->
+  - [x] 39.1. Write tests for a long quick-add name and for a food that cannot be added <!-- id:b4jmfia -->
     - `MedataTests/MealTextTests.swift`: two names of 30 characters give a quick-add name of exactly 40, which `Presets.validated` accepts; the existing names are unchanged.
     - `MealReviewTests.testAQuickAddNameIsOneToFortyCharacters`: in the alert, `Save` is disabled with the field empty and with 41 characters, and enabled with 40; saving at 40 puts the preset in the carbohydrate mode's list.
     - `MealDetailTests`, launched refusing `meal_correction` as `testACorrectionWhoseWriteFails…` is: choosing a food in `Add a food` leaves the rows and the total as they were and shows `CouldntSave.add` beneath `AddFood`.
     - Blocked-by: b4jmfi6 (Redirects, dated model names, one default model and the method list)
     - Stream: 1
     - Requirements: [10.12](requirements.md#10.12), [10.14](requirements.md#10.14), [11.2](requirements.md#11.2)
-  - [ ] 39.2. Cut the quick-add name to a preset's length and show a failed add beneath its button <!-- id:b4jmfib -->
+  - [x] 39.2. Cut the quick-add name to a preset's length and show a failed add beneath its button <!-- id:b4jmfib -->
     - `QuickAddName.make` cuts its result to the preset's 40 characters. The number becomes a public constant of `Presets`, `nameLimit`, which `Presets.validated` uses too.
     - The review's alert disables `Save` while `Presets.validated` refuses the preset it would save, as `PresetEditorModel` does.
     - `FailedCorrection` gains `add`. `Change` gives the place its failure shows, `row`, `add` or `meal`, in place of `editedRow`, and `MealContent` draws the line for `add` beneath `Add a food`.

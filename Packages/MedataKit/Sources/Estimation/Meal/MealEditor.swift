@@ -42,6 +42,13 @@ public final class MealEditor {
         state = MealState(estimate: meal.estimate, corrections: meal.corrections, database: database)
     }
 
+    /// The state as it would be after one more change by the user, which is not applied: what a page
+    /// shows while grams are being typed (10.8).
+    public func state(with change: Change?) -> MealState {
+        guard let change else { return state }
+        return MealState(estimate: state.estimate, corrections: corrections + [Correction(change: change)], database: database)
+    }
+
     /// Appends a correction; the state is folded again from the estimate, so nothing is updated
     /// in place. On meal detail the correction is written first, and a write that throws leaves
     /// the state as it was.

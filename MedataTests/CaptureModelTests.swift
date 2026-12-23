@@ -578,6 +578,14 @@ struct CaptureModelTests {
         #expect(EstimateOrderSetting.inEffect(stored: ["own"], build: .default, path: .oneView) == [.own, .depth, .fused, .scaled, .card, .stereo])
     }
 
+    @Test func aMethodAddedToTheTableIsListedAfterTheOthers() {
+        let table = StandardVolume.table.map(\.name)
+        #expect(EstimateOrderSetting.inEffect(stored: nil, build: .default, path: .oneView) == table)
+        let raised = MethodName("raised")
+        #expect(EstimateOrderSetting.inEffect(stored: nil, build: .default, path: .oneView, methods: table + [raised]) == table + [raised])
+        #expect(EstimateOrderSetting.inEffect(stored: ["own"], build: .default, path: .oneView, methods: table + [raised]).last == raised)
+    }
+
     @Test func theObliqueTiltUnlockHasNoEffectWhileDeveloperModeIsOff() {
         let developerMode = DeveloperMode(defaults: defaults)
         let model = model()

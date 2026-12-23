@@ -67,6 +67,13 @@ final class StubProtocol: URLProtocol {
                 stub.client?.urlProtocol(stub, didFailWithError: URLError(.notConnectedToInternet))
                 return
             }
+            // As the system reports a redirect. The new request keeps the stub's header, so one that is
+            // followed reaches the same server.
+            if (300..<400).contains(answer.status), let target = response.value(forHTTPHeaderField: "Location").flatMap(URL.init(string:)) {
+                var next = stub.request
+                next.url = target
+                stub.client?.urlProtocol(stub, wasRedirectedTo: next, redirectResponse: response)
+            }
             stub.client?.urlProtocol(stub, didReceive: response, cacheStoragePolicy: .notAllowed)
             stub.client?.urlProtocol(stub, didLoad: answer.body)
             stub.client?.urlProtocolDidFinishLoading(stub)

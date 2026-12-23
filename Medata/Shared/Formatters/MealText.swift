@@ -81,10 +81,12 @@ nonisolated enum MealText {
 
 /// The name `Save as quick-add` is filled with (estimation 10.14).
 nonisolated enum QuickAddName {
-    /// The first two names joined by ` + `, then ` +N` for N further foods; each name cut at its first comma.
+    /// The first two names joined by ` + `, then ` +N` for N further foods; each name cut at its first comma, and the
+    /// whole at the longest name a preset may have.
     static func make(_ names: [String]) -> String {
         let cut = names.map { String($0.prefix { $0 != "," }).trimmingCharacters(in: .whitespaces) }
-        return cut.prefix(2).joined(separator: " + ") + (cut.count > 2 ? " +\(cut.count - 2)" : "")
+        let name = cut.prefix(2).joined(separator: " + ") + (cut.count > 2 ? " +\(cut.count - 2)" : "")
+        return String(name.prefix(Presets.nameLimit))
     }
 
     /// The names of the rows in the totals, in row order.

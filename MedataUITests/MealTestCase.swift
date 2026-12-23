@@ -169,12 +169,18 @@ class MealTestCase: XCTestCase {
         }
     }
 
-    /// Opens a row's gram editor, types whole grams and ends the edit.
+    /// Opens a row's gram editor and types whole grams, with no tap on `Done`.
     @MainActor
-    func setGrams(_ digits: String, row: Int, in app: XCUIApplication) {
+    func typeGrams(_ digits: String, row: Int, in app: XCUIApplication) {
         app.buttons["FoodAmount.\(row)"].tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         type(digits, in: app)
+    }
+
+    /// Types a row's whole grams and ends the edit.
+    @MainActor
+    func setGrams(_ digits: String, row: Int, in app: XCUIApplication) {
+        typeGrams(digits, row: row, in: app)
         app.buttons["NumberFieldDone"].tap()
     }
 
