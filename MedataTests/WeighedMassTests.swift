@@ -68,6 +68,10 @@ struct WeighedMassTests {
         #expect(Set(sheet.foods.map(\.id)).count == 4)
         type(6, 0, into: sheet, food: 3)
         #expect(sheet.foods.map(\.grams.scaled) == [nil, nil, nil, 60])
+        // Of two rows of one food, only the one removed goes.
+        sheet.remove(sheet.foods[0])
+        #expect(sheet.foods.map(\.food) == ["milk", "cofid_11_973", "chicken"])
+        #expect(sheet.canSave)
     }
 
     /// Q65: a food a remote model named is weighed as its closest food in the database, and one the user

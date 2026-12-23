@@ -337,11 +337,11 @@ references:
     - Stream: 1
     - Requirements: [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [10.5](requirements.md#10.5), [10.6](requirements.md#10.6), [10.7](requirements.md#10.7), [10.8](requirements.md#10.8), [10.9](requirements.md#10.9), [10.10](requirements.md#10.10)
 
-- [ ] 16. Weighed mass sheet <!-- id:t8oa4l5 -->
+- [x] 16. Weighed mass sheet <!-- id:t8oa4l5 -->
   - Blocked-by: t8oa4kn (Schema, estimation-log entries and weighed records)
   - Stream: 1
   - Requirements: [13.1](requirements.md#13.1), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
-  - [ ] 16.1. Write model and UI tests for the weighed-mass sheet <!-- id:t8oa4l6 -->
+  - [x] 16.1. Write model and UI tests for the weighed-mass sheet <!-- id:t8oa4l6 -->
     - Model: grams accept whole numbers 1 to 5,000; save is disabled until one listed food has a mass and a food may be left without one (13.3); a food can be removed and any food of the food database added (13.2); each weighed food's carbohydrate is its grams multiplied by the build's food database value, stored with the edition (13.4).
     - From meal review the record is returned to the review and written by `Record`; `Retake` and `Discard` leave no weighed row. From meal detail it is saved at once (13.4).
     - Opening on a meal with a record shows it filled, and saving replaces it (13.5); changing a food's grams on the review or detail leaves the weighed row unchanged (13.6).
@@ -349,7 +349,7 @@ references:
     - Blocked-by: t8oa4kn (Schema, estimation-log entries and weighed records)
     - Stream: 1
     - Requirements: [13.1](requirements.md#13.1), [13.2](requirements.md#13.2), [13.3](requirements.md#13.3), [13.4](requirements.md#13.4), [13.5](requirements.md#13.5), [13.6](requirements.md#13.6)
-  - [ ] 16.2. Implement `Pages/WeighedMass/` and its menu items <!-- id:t8oa4l7 -->
+  - [x] 16.2. Implement `Pages/WeighedMass/` and its menu items <!-- id:t8oa4l7 -->
     - The meal's displayed foods, each with an optional `NumberField`; swipe to remove; `Add a food` presents the food search the change-food sheet uses.
     - The review holds the returned record with its unsaved work and passes it to `recordMeal` through `extras`; meal detail saves through `WeighedStore.save` in its own write.
     - Add the `WeighedMass/` row to the page inventory.
