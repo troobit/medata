@@ -181,11 +181,11 @@ All run with `uv run --project Tools`. A run directory is `$MEDATA_DATA/runs/<na
 
 | Check | Mechanism | Criterion |
 | --- | --- | --- |
-| Model file | Core ML `mlpackage`, 16-bit weights, traced at the lineage's input side, stamped with the three metadata keys | 4.1 |
+| Model file | Core ML `mlpackage` with 16-bit weights, input and output, converted through `torch.export` at the lineage's input side and stamped with the three metadata keys | 4.1 |
 | Size | The bytes of the package's weight file, reported; no size fails an export | 4.2 |
 | Classes | The model's output channels against `Tools/food_list.json`; fails on any difference in count | 4.3 |
 | Agreement | Every image of the reference set is preprocessed once and run through the checkpoint and the exported model. Passes when more than 99 % of all pixels take the same class and the largest absolute difference in class score before normalisation is below 0.5 | 4.4 |
-| Report | `export.json`, written last in every case, pass or fail, with the checksum of the weight file it describes | 4.5 |
+| Report | `export.json`, written last, pass or fail, with the checksum of the weight file it describes. A checkpoint that is not the one its lineage names, or a reference set whose images are not those it was described with, is refused before anything is converted | 4.5 |
 
 The reference set is `Tools/datasets/evaluation/<id>.json` with `"role": "reference"`: 16 held-out images named by checksum.
 
@@ -607,7 +607,16 @@ A capture row exists for every attempt the snapshot's log or the manifest's bund
 
 **Mapping (2.3).** `{ "version", "dataset", "source_classes_sha256", "food_list_version", "map": { "<source class>": "<food-list name>" } }`.
 
-**Prepared set.** `prepared.json`: identifier; each source's identifier, version and checksum; each mapping's version; split seed; food-list version and channel names; excluded label sources; image count per split; the checksum of `images.jsonl`. `images.jsonl` has one line per image: split, file, source, SHA-256, difference hash.
+**Prepared set.** The folder `$MEDATA_DATA/prepared/<id>/`, beside the runs in `$MEDATA_DATA/runs/<name>/`. `train.py` takes the folder; `evaluate.py` and `export.py` find it from the identifier in the evaluation set or the lineage. `prepared.json`:
+
+```json
+{ "id": "…", "sources": [ { "id": "foodseg103", "version": "…", "sha256": "…" } ],
+  "mappings": { "foodseg103": "…" }, "split_seed": 0, "food_list_version": "…", "channels": ["white_rice"],
+  "excluded_label_sources": [], "images": { "train": 0, "val": 0, "heldout": 0 }, "images_sha256": "…" }
+```
+
+- `mappings` gives each source's mapping version, `channels` the food list's names in order, and `images_sha256` the checksum of `images.jsonl`.
+- `images.jsonl` has one object a line for each image: `{ "split", "file", "source", "sha256", "difference_hash" }`. `file` is the path in the prepared folder, `train/images/x.jpg`, and may be a link to the original; its mask is `train/masks/x.png`, one byte a pixel: a channel, or 255 where the label is left out. `sha256` is that of the image file, and `difference_hash` is 16 hexadecimal digits.
 
 <a name="shape-target"></a>**Shape target and prediction (16.3, 16.4).** What `medata shape-volumes` reads: one `<image>.tensors` for each image, in the tensor-file format, a prediction and its target under the same name in two folders. A prediction holds `depth` alone, at the model's output size, for the same view as the target's.
 
@@ -619,9 +628,36 @@ A capture row exists for every attempt the snapshot's log or the manifest's bund
 | `plane` | 4 | `float32` | The resting plane: its unit normal on the lens's side, so with a negative z, then the lens's height above it in metres. x is right, y down and z away from the lens |
 | `lens` | 4 | `float32` | fx, fy, cx and cy in pixels of `depth`, a pixel's centre being at its index plus a half |
 
-**Evaluation set.** `Tools/datasets/evaluation/<id>.json`: identifier; `role` (`heldout` or `reference`); prepared set; split; image count; the checksum of its image list; and, for a held-out set, `tolerance` with `food_iou`, `mean_iou` and `class_iou`. The held-out set of the carried model states `mean_iou` 0.025.
+**Evaluation set.** `Tools/datasets/evaluation/<id>.json`:
 
-**Lineage (3.1).** `lineage.json` in the run directory: `checkpoint_sha256`; `model_version`; `datasets` (identifier, version, checksum, licence, attribution for each); `starting_weights` (the same members); `mapping_versions`; `prepared` (identifier and `images.jsonl` checksum); `split_seed`; `food_list_version`; `settings` (every training argument); `code_commit`; `resumed_from_epoch`; `evaluation` (set identifier and the figures of 5.1, or the leak failure); `licence`.
+```json
+{ "id": "…", "role": "heldout", "prepared": "<prepared set>", "split": "heldout", "images": 0, "images_sha256": "…",
+  "tolerance": { "food_iou": 0.0, "mean_iou": 0.0, "class_iou": 0.0 } }
+```
+
+- `role` is `heldout` or `reference`. A held-out set is every image of its split. A reference set names its images by SHA-256 in `image_checksums`.
+- `images` is their count. `images_sha256` is the checksum of their SHA-256s, one a line in the order of `images.jsonl`, each line ended.
+- `tolerance` belongs to a held-out set, with a member for each figure whose run-to-run tolerance is known. The held-out set of the carried model states `mean_iou` 0.025 alone.
+
+**Lineage (3.1).** `lineage.json` in the run directory:
+
+| Member | Holds |
+| --- | --- |
+| `checkpoint_sha256`, `model_version` | The checksum of `checkpoint.pt` and its first 12 digits |
+| `datasets` | `id`, `version`, `sha256`, `licence` and `attribution` for each source of the prepared set |
+| `starting_weights` | The same members. With several files, `sha256` is that of the lines `<sha256>  <path>`, in the description's order |
+| `mapping_versions` | The prepared set's `mappings` |
+| `prepared` | `id` and `images_sha256` |
+| `split_seed`, `food_list_version` | The prepared set's |
+| `settings` | Every training argument by its name with underscores, the input side being `target_size` and the architecture `arch` |
+| `code_commit` | The commit checked out when training started |
+| `resumed_from_epoch` | The last completed epoch before the resume, or null |
+| `evaluation` | Null until the evaluation has run; then `set` with the figures of 5.1, or `set` with `leaks` |
+| `licence` | The licence record |
+
+- The figures are `food_iou`, `mean_iou`, `region_iou`, `boundary_f2` and `shortlist_top3_hit`, each `{ "value", "images" }`; `class_iou`, the same by class name; and `absent`, the names of the classes with no held-out image.
+- `leaks` has `heldout`, `training` and `distance` for each pair: the two images' `file` and the number of difference-hash bits in which they differ.
+- `checkpoint.pt` is a PyTorch file of `{ "model": <state>, "settings", "channels" }`.
 
 **Licence record (2.5).** `{ "sources": [ { "name", "kind": "dataset" | "weights", "version", "licence", "attribution" } ], "strictest": ["…"] }`, with `"note": "licence not recorded"` and empty lists where 2.7 applies.
 

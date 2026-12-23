@@ -21,9 +21,14 @@ def rank(licence: str) -> int:
 def record(sources: Iterable[str]) -> dict:
     """The licence record of what derives from these datasets and starting weights, given by identifier."""
     entries = [_source(id) for id in dict.fromkeys(sources)]
-    highest = max((rank(entry["licence"]) for entry in entries), default=None)
-    strictest = sorted({entry["licence"] for entry in entries if rank(entry["licence"]) == highest})
-    return {"sources": entries, "strictest": strictest}
+    return {"sources": entries, "strictest": strictest(entry["licence"] for entry in entries)}
+
+
+def strictest(licences: Iterable[str]) -> list[str]:
+    """Every licence name at the highest rank present."""
+    names = set(licences)
+    highest = max(map(rank, names), default=None)
+    return sorted(name for name in names if rank(name) == highest)
 
 
 def _source(id: str) -> dict:
