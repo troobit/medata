@@ -315,18 +315,18 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 | `scale-threshold` | `--model <run or host name>` | [Shape models](#shape-models) | 16.6 |
 | `order build` | `--previous <file> --out <file>` | [The estimate order](#the-estimate-order) | 16.10–16.15 |
 
-**Pull.** `devicectl` is run one file at a time: `xcrun devicectl device copy from --device <id> --domain-type appDataContainer --domain-identifier rtob.MeData --source <path> --destination <file>`. Each copy lands under a `.partial` name and is renamed when it completes.
+**Pull.** `devicectl` is run one file at a time: `xcrun devicectl device copy from --device <id> --domain-type appDataContainer --domain-identifier rtob.MeData --source <path> --destination <file>`. Each copy lands under a `.partial` name and is renamed when it completes. `<id>` is a name or identifier that `xcrun devicectl list devices` shows; without `--device` it is `$DEVICE`, then `you`, as for `make dev`.
 
 | Step | Behaviour | Criteria |
 | --- | --- | --- |
-| 1. Manifest | Copies `Library/Application Support/Medata/developer/outbox/manifest.json`. With no manifest, or `developerMode` false, prints `developer mode is off on the phone; nothing copied` and exits 1. A manifest whose `id` is the last one ingested ends the pull with zero added and the corpus untouched. | 15.2, 15.6 |
-| 2. Plan | Lists the snapshot, every note not in the corpus and, with `--bundles`, every bundle not in the corpus. Prints the file count and total bytes before any copy. | 15.1, 15.4 |
-| 3. Snapshot | Copies it into `staging/<manifest id>/`, checks its SHA-256 against the manifest and runs `PRAGMA integrity_check`. On any failure the pull exits 1 and ingests nothing. | 15.5 |
+| 1. Manifest | Copies `Library/Application Support/Medata/developer/outbox/manifest.json`. With no manifest, or `developerMode` false, prints `developer mode is off on the phone; nothing copied` and exits 1. A manifest already ingested, of which nothing asked for is missing from the corpus, leaves the corpus untouched and reports zero added. | 15.2, 15.6 |
+| 2. Plan | What a stopped pull of an earlier manifest left in `staging/` is added first, by steps 5 to 7 with the snapshot it belongs to, and the rest of its folder becomes this pull's (Q68). Then lists the snapshot, every note not in the corpus and, with `--bundles`, every bundle not in the corpus. Prints the file count and total bytes before any copy. | 15.1, 15.4 |
+| 3. Snapshot | Copies it into `staging/<manifest id>/`, checks its SHA-256 against the manifest, runs `PRAGMA integrity_check` and compares the tables it reads with those of its own build. On any failure the pull exits 1 and ingests nothing. A snapshot the corpus already holds is not copied again. | 15.5 |
 | 4. Files | Copies each planned file into the staging directory, printing one line per file with its size, then checks its SHA-256 against the manifest. A file that fails is deleted and counted. Files already in the staging directory with the right checksum are not copied again, so a second run after an interruption copies only the rest. | 15.4 |
-| 5. Ingest | In one index transaction: verified bundles move to `captures/`, notes to `notes/`, the snapshot replaces `snapshot/medata.sqlite`; capture, note, log, weighed, correction and remote-answer rows are inserted or replaced by identity. The staging directory is removed when nothing failed. | 15.3, 15.6 |
+| 5. Ingest | In one index transaction, with steps 6 and 7: verified bundles are linked into `captures/` and notes into `notes/`, a note only with its screenshot; capture, note, log, weighed, correction and remote-answer rows are inserted or replaced by identity; the snapshot replaces `snapshot/medata.sqlite`. The staged copies are removed after the commit, so a pull stopped at any point loses none, and the staging directory when nothing failed. | 15.3, 15.6 |
 | 6. Joins | By attempt identity only, which is also the meal identity. A note, weighed record or log entry whose attempt has no bundle in the corpus is kept with `unjoined_reason` `missing bundle`. The count is printed. | 15.7 |
 | 7. Deletions | For each index capture marked `recorded` whose `database_id` equals the snapshot's and whose meal is absent from the snapshot: the capture, its notes and its rows are removed, and its identity is printed. Captures from another database identity, and captures never recorded, are untouched. | 15.8 |
-| 8. Removal | With `--remove-pulled`, writes `pulled-<pull id>.json` listing each bundle whose corpus copy passed verification, with its checksum, copies it to `developer/inbox/` with `devicectl device copy to`, then copies the empty `.ready` file. | 15.9 |
+| 8. Removal | With `--remove-pulled`, reads the corpus copy of each bundle in the manifest again, writes `pulled-<pull id>.json` listing those whose checksum is the phone's, copies it to `developer/inbox/` with `devicectl device copy to`, then copies the empty `.ready` file. With none to list it sends nothing. | 15.9 |
 
 **Replay.**
 
@@ -606,7 +606,7 @@ $MEDATA_CORPUS/
 | `notes` | `id` primary key; `pull`; `created_at`; `screen`; `text`; `attempt`; `refusal_reason`; `stated_carbohydrate`; `screenshot`; `sha256`; `unjoined_reason` |
 | `remote_scores` | `attempt`, `model`, `request_sha256` primary key; `method` (whose volumes the request carried); `rescore` integer; `outcome`; `latency_ms`; `cost`; `file` |
 
-A capture row exists for every attempt the snapshot's log or the manifest's bundles name, with or without a bundle. The index holds its own copy of each log entry, weighed record, correction and kept answer, so they outlast a phone whose database has been erased.
+A capture row exists for every attempt that a log entry, a weighed record, a bundle or a note in the corpus names, with or without a bundle; what the log would say of it is null where the log has no entry (Q67). Corrections and kept answers are held for the attempts that have a row. `pull` is the pull that first named the attempt or the note. The index holds its own copy of each log entry, weighed record, correction and kept answer, so they outlast a phone whose database has been erased.
 
 ### Mac: tooling files
 
@@ -730,7 +730,8 @@ A capture row exists for every attempt the snapshot's log or the manifest's bund
 | Screenshot cannot be taken | The note is saved without one; logged |
 | Speech access denied, asset unavailable or locale unsupported | The sheet states which; typing works (10.6) |
 | Outbox publish fails | Logged; no snapshot or manifest is left in place |
-| Pull: no phone, phone locked, or a `devicectl` call times out | That file fails and is counted; the pull exits 1 after the remaining files and a second run resumes |
+| Pull: no phone, phone locked, or a `devicectl` call times out | That file fails and is counted; the pull exits 1 after the remaining files and a second run resumes. Where it is the manifest, what `devicectl` says is printed and the pull ends as with no manifest |
+| Pull: a log entry, weighed record, correction, kept answer or note in a form the tool's build cannot read | Counted as `written by a build this medata cannot read`, and the rest is ingested (1.4). A log entry is kept as the phone wrote it |
 | Pull: manifest names a snapshot whose checksum does not match | The phone was publishing; exits 1 and ingests nothing |
 | Pull: the snapshot's tables differ from what the tool's build reads | Exits 1 naming the phone's build stamp, and ingests nothing |
 | Dataset has no description, or its checksum or class list differs | The tool exits non-zero naming the dataset and the difference (2.1, 2.2) |

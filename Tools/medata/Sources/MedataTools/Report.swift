@@ -1,4 +1,5 @@
 import Foundation
+import Training
 
 /// What a command found: its tables, then how many inputs it skipped for each reason (1.4).
 /// The text and the JSON hold the same.
@@ -14,7 +15,7 @@ struct Report {
 
     init<Reason>(tables: [Table], skipped: SkipTally<Reason>) {
         self.tables = tables
-        self.skipped = skipped.counts
+        self.skipped = skipped.counts.map { ($0.reason.rawValue, $0.count) }
     }
 
     var text: String {
@@ -94,19 +95,6 @@ enum Cell: Encodable, ExpressibleByStringLiteral, ExpressibleByIntegerLiteral, E
         case .integer(let value): try container.encode(value)
         case .number(let value): try container.encode(value)
         }
-    }
-}
-
-/// How many inputs a command skipped, by reason. Every reason is listed, zero included (1.4).
-struct SkipTally<Reason: RawRepresentable<String> & CaseIterable & Hashable> {
-    private var tally: [Reason: Int] = [:]
-
-    mutating func add(_ reason: Reason) {
-        tally[reason, default: 0] += 1
-    }
-
-    var counts: [(reason: String, count: Int)] {
-        Reason.allCases.map { ($0.rawValue, tally[$0, default: 0]) }
     }
 }
 

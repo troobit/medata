@@ -2,6 +2,7 @@ import ArgumentParser
 import Estimation
 import Foundation
 import RemoteEstimation
+import Training
 
 /// `medata shape-volumes`: the food volume of each depth image a shape model gave, and of the
 /// measured one it stands against, by the estimator's own code (16.3, 16.4). No Python code works

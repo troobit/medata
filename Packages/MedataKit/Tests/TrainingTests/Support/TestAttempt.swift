@@ -142,7 +142,8 @@ extension TestAttempt {
     }
 }
 
-extension MethodName: ExpressibleByStringLiteral {
+// Named with their modules, as the tests of `Tools/medata`, another package, build this file too.
+extension Estimation.MethodName: Swift.ExpressibleByStringLiteral {
     public init(stringLiteral value: String) {
         self.init(value)
     }
