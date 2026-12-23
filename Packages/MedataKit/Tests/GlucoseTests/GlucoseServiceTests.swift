@@ -247,11 +247,13 @@ final class GlucoseServiceTests {
     // MARK: Disputed (2.3)
 
     @Test func theDisputedCountFollowsAMarkBeingSetAndAMarkedReadingBeingDeleted() async throws {
-        try database.ingest(.appleHealth, [cgm(6.0, at: now - minutes(2))])
+        // Both in one clock minute, whatever the time is now, so the second is refused (2.1).
+        let first = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 60).rounded(.down) * 60 - minutes(2) + 10)
+        try database.ingest(.appleHealth, [cgm(6.0, at: first)])
         let service = service()
         #expect(service.disputedCount == 0)
 
-        try database.ingest(.appleHealth, [cgm(7.0, at: now - minutes(2) + 5)])
+        try database.ingest(.appleHealth, [cgm(7.0, at: first + 5)])
         for _ in 0..<500 where service.disputedCount == 0 {
             try await Task.sleep(for: .milliseconds(10))
         }

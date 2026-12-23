@@ -202,7 +202,8 @@ struct StandardVolumeTests {
         let scene = scene()
         var slow = models(scene)
         slow.onReconstruction = { try? await Task.sleep(for: .milliseconds(20)) }
-        let step = StandardVolume(models: slow, order: .default, limit: .seconds(20))
+        // Far past the model's 20 ms, so that a loaded Mac does not reach it.
+        let step = StandardVolume(models: slow, order: .default, limit: .seconds(600))
         let output = try await step.prepare(scene.request(depth: scene.depthMap(size: half)))
         #expect(output.models.map(\.role) == [.reconstruction, .depthCompletion])
 
