@@ -551,7 +551,7 @@ Checked on the phone once the app is built:
 
 - `accessoryCircular` and `accessoryRectangular` accept a `Button(intent:)` action while the phone is locked, and the widget redraws without the app opening (11.6).
 - A tap on the refresh control shows a reading stored since the widget's last reload, with the day's reload allowance spent (11.6).
-- The three small-layout buttons open the entry sheet and capture from a cold start and from the background, each emoji readable and each capsule taking the tap across its whole area, in the full-colour and tinted Home Screen modes (11.1).
+- The three small-layout buttons open the entry sheet and capture from a cold start and from the background, each emoji readable and each capsule taking the tap across its whole area (11.1).
 - The age text advances each minute on the Lock Screen and in StandBy with the app not running, in the format of the visual page (11.4).
 - A widget moves from a `bgl` reading to a later `cgm` reading at the hold window's end with the app not running (11.4).
 - A widget fetches from LibreLinkUp after a restart and first unlock with the app not opened, and the app stores those readings at its next run (11.5, [platform 3.2](../platform/requirements.md#3.2)).
