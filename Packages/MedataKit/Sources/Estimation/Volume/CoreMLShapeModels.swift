@@ -18,7 +18,7 @@ public struct CoreMLReconstruction: ReconstructionModel {
     /// The one place the reconstruction model's compute units are set.
     public static var configuration: MLModelConfiguration {
         let configuration = MLModelConfiguration()
-        configuration.computeUnits = .all
+        configuration.computeUnits = .working
         return configuration
     }
 
@@ -71,7 +71,7 @@ public struct CoreMLDepthCompletion: DepthCompletionModel {
     /// The one place the depth-completion model's compute units are set.
     public static var configuration: MLModelConfiguration {
         let configuration = MLModelConfiguration()
-        configuration.computeUnits = .all
+        configuration.computeUnits = .working
         return configuration
     }
 

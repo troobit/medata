@@ -18,7 +18,7 @@ public struct CoreMLSegmenter: SegmenterModel {
     /// segmented the same way (estimation design, Determinism).
     public static var configuration: MLModelConfiguration {
         let configuration = MLModelConfiguration()
-        configuration.computeUnits = .all
+        configuration.computeUnits = .working
         return configuration
     }
 

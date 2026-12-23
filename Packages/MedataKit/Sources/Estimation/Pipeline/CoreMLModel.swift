@@ -227,3 +227,14 @@ extension MLMultiArray {
         return PixelSize(width: shape[shape.count - 1], height: shape[shape.count - 2])
     }
 }
+
+extension MLComputeUnits {
+    /// Every unit, but on the simulator the CPU alone: with `.all` there the segmenter scores 0 everywhere.
+    static var working: MLComputeUnits {
+        #if targetEnvironment(simulator)
+        .cpuOnly
+        #else
+        .all
+        #endif
+    }
+}
