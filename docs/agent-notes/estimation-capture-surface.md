@@ -37,7 +37,7 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 ## Live view
 
 - `LiveFood` reads every fourth score in both axes. `FoodDistance.measure` gives the median depth over the food's depth-map pixels (any confidence), else the distance along the ray through the food's centre to the horizontal plane, else the same at the frame's centre. The depth figure is distance along +z; the plane figure is distance to the point.
-- `foodSeenAt` is the time of the newest frame when the run that found the food ends, not the time of the frame segmented. A Debug run takes about a third of a second (`Letterbox` is most of it), and timed from the frame the 750 ms ran out between runs on a busy simulator.
+- `foodSeenAt` is the time of the newest frame when the run that found the food ends, not the time of the frame segmented. A Debug run on the stubs takes about half a second (`Letterbox` is half of it, `LiveFood` over 104 classes most of the rest), and timed from the frame the 750 ms ran out between runs on a busy simulator.
 - `LiveRuns` and `Throttle` take the frame's time, so the rates are tested without a clock.
 
 ## App: sources and the model

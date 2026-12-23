@@ -51,7 +51,7 @@ How `specs/estimation/tasks.md` tasks 1–4 (phase `Capture input, foods and stu
 - Step 2 counts "the list food with the most pixels" over the whole food area, not only the largest region.
 - Step 2 applies to any food area that is one region, a single small food included. Two adjacent pixels of different foods are therefore one region and become one food; a test of step 1 alone has to keep its foods apart.
 - Step 3's shares and its list of small foods are fixed before any merge. Areas are 8-connected, borders are counted on 4-connected edges, and only neighbours that are food area count: background and unsupported liquid are no border.
-- Unsupported liquid is not food area. It stays in the mask as class 35, has no share and no row, and sets `unsupportedLiquidSeen` from the top-down mask.
+- Unsupported liquid is not food area. It stays in the mask as class `FoodList.unsupportedLiquid`, has no share and no row, and sets `unsupportedLiquidSeen` from the top-down mask.
 - `mergedAwayTop` and `mergedAwayOblique` are the food classes a photo had after step 1 and no longer has, sorted.
 - `OtherFoods.rank` throws when the mask and scores differ in size; `OtherFoods.ranked` catches, logs `others.failed` at error level under `Capture` and gives none. `Unknown food`, and a food with no sampled pixel, have none.
 - Sampled pixels are those with x and y both multiples of four, counted from the photo's corner, not from the food's.
@@ -65,8 +65,27 @@ How `specs/estimation/tasks.md` tasks 1–4 (phase `Capture input, foods and stu
 - `Pipeline/CoreMLModel.swift` is the seam: `CoreMLModel` is what a model declares (`DeclaredModel`: creator-defined metadata, and each input and output as `.image(size)`, `.array(shape:type:)`, `.double` or `.other`) and one prediction over `MLFeatureProvider`. `LoadedModel` is Core ML's; tests give `FakeModel`s. `MLModel` is not `Sendable`, so `LoadedModel` holds it `nonisolated(unsafe)`; Core ML documents a loaded model as safe to predict with from several threads.
 - The metadata is `description.metadata[.creatorDefinedKey] as? [String: String]`. `CoreMLModelTests.aModelCoreMLLoadsIsReadForItsMetadataAndFormsAndRuns` proves it on a real model: `TinyModel` writes a one-layer `.mlmodel` as protocol-buffer bytes in the test (specification version 4, exact array mapping so a four-dimension array stays four), compiles it with `MLModel.compileModel(at:)` and loads it through `BundledModels.loadFile`.
 - `ModelRefusal(role:reason:)` is the load-check throw. Reasons: `missing` (no file for a model the build must carry), `noVersion`, `classCount`, `foodList`, `noThreshold`, and `input`/`output` for a declared form the wrapper cannot use. The design lists the last two with each model's load checks.
-- `CoreMLSegmenter`: one input, a square array of three channels whose side is the last dimension; one output whose channel dimension (third from last) is the class count. The input array is made in the declared type (16-bit float for the contract) from `Letterbox`'s values. The output is read through its strides by `MLMultiArray.planes(cropTo:)`, cropped to the letterbox's `content`, and kept as `Float16`.
-- `MLMultiArray.planes(cropTo:)` reads the last three dimensions (an array of two is one channel), leading dimensions at index 0, in `Float16`, `Float32`, `Double` or `Int32`. `MLMultiArray.filled` writes through the strides too.
+- `CoreMLSegmenter`: one input, a square array of three channels whose side is the last dimension; one output whose channel dimension (third from last) is the class count. The input array is made in the declared type (16-bit float for the contract) from `Letterbox`'s values. The output is read through its strides by `MLMultiArray.planes(cropTo:as:)`, cropped to the letterbox's `content`, and kept as `Float16`.
+- `MLMultiArray.planes(cropTo:as:)` gives the last three dimensions (an array of two is one channel), leading dimensions at index 0, as packed `Data` of the asked type. It lays one `MLMultiArray` over the crop with the source's strides and one over the packed bytes, and Core ML's `transfer(to:)` copies and converts. `MLMultiArray.filled` writes through the strides in a loop: a `transfer` from an `MLShapedArray` of `Float` takes 70 ms for the segmenter's input, the loop 2 ms.
+- Core ML pads each 641-wide row of the segmenter's output to 672 values, on the CPU and on the neural engine, and gives no pixel buffer.
+- **Size and time of the class scores** at 104 classes (4:3 photo, release build, M5 Pro, inference left out). Sizes and times grow with the number of classes; `Letterbox` and the decode do not.
+
+  | | |
+  | --- | --- |
+  | Core ML's output array | 90 MB |
+  | Kept in `ClassScores` | 64 MB, or about 35 MB under LZFSE |
+  | `CoreMLSegmenter.scores(for:)` | 10 to 16 ms |
+  | `FoodFinder.find` | 17 ms |
+  | `OtherFoods.rank`, five foods | 4 ms |
+  | `StandardConfidence.factors` | 34 ms |
+  | `LiveFood` | 8 ms |
+  | A live run, decode to `LiveFood` | 21 ms |
+  | Peak beyond the output array, 1 photo | 67 MB |
+  | The same, both photos of a 2-view estimate | 136 MB |
+
+- Read the scores with `ClassScores.withScores`. `scores` copies them all.
+- In a Debug build the loops over the scores are 100 times slower: at 104 classes a live run takes 2 s and `FoodFinder.find` 3 s on the same Mac, longer than the 750 ms a sighting of food lasts. With real models, use a Release build.
+- For the highest class, Accelerate has nothing better than the loop: `vDSP_maxvi` pixel by pixel takes twice as long, and `BNNSDirectApplyReduction` with ArgMax 20 times as long and does not document how it breaks a tie.
 - The shape models' `image` input must be a Core ML image of a fixed size; the wrappers make a 32-bit BGRA `CVPixelBuffer`, the photo resampled with `Letterbox`'s `Sample` at the top-left and black elsewhere. `ShapeModel.depth` crops the output to the photo's part at the output's size, multiplies by 1,000 and scales the photo's lens to that part.
 - `focal` is the lens `fx` × the photo's scale into the input, given as a one-element array in the declared type or as a double, only where the model declares the input. The reconstruction wrapper reads `reliability` (array of one or double) and holds it to 0 to 1; the formula `1 − |f_model − f_phone| ÷ f_phone` is inside the exported package (training task 8), and the test's fake does what the package does.
 - The completion `prompt` is the depth map in metres at its own size, in the declared array's rank with leading 1s; a `NaN` distance is 0.
