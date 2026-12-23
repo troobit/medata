@@ -1,5 +1,5 @@
 {
-  "edition" : "ef39c7444236",
+  "edition" : "295276d23db8",
   "food_list_version" : "2026-12-24.1",
   "foods" : [
     {
@@ -962,7 +962,7 @@
       },
       "density" : {
         "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Chicken_Nugget",
-        "value" : 0.666
+        "value" : 0.53
       },
       "energy" : {
         "source" : "CoFID 2021, 18-501",
@@ -1000,7 +1000,7 @@
       },
       "density" : {
         "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Chicken_tender",
-        "value" : 0.901
+        "value" : 0.622
       },
       "energy" : {
         "source" : "CoFID 2021, 938.6 g of 19-641 with 113 g of 19-496 with 84 g of 12-493",
@@ -1140,7 +1140,7 @@
       },
       "density" : {
         "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Sausages",
-        "value" : 1.043
+        "value" : 0.836
       },
       "energy" : {
         "source" : "CoFID 2021, 19-509",
@@ -1178,7 +1178,7 @@
       },
       "density" : {
         "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Bacon",
-        "value" : 0.758
+        "value" : 0.192
       },
       "energy" : {
         "source" : "CoFID 2021, 19-500",
@@ -2771,7 +2771,7 @@
       },
       "density" : {
         "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Pizza",
-        "value" : 0.621
+        "value" : 0.367
       },
       "energy" : {
         "source" : "CoFID 2021, 11-936",
@@ -2809,7 +2809,7 @@
       },
       "density" : {
         "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Burger",
-        "value" : 0.521
+        "value" : 0.42
       },
       "energy" : {
         "source" : "CoFID 2021, 19-487",
@@ -2841,7 +2841,7 @@
       },
       "density" : {
         "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Sushi",
-        "value" : 0.88
+        "value" : 0.633
       },
       "energy" : {
         "source" : "CoFID 2021, 16-362",
@@ -2905,7 +2905,7 @@
       },
       "density" : {
         "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Croissant",
-        "value" : 0.257
+        "value" : 0.218
       },
       "energy" : {
         "source" : "CoFID 2021, 11-988",
@@ -2937,7 +2937,7 @@
       },
       "density" : {
         "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Cookies",
-        "value" : 0.76
+        "value" : 0.633
       },
       "energy" : {
         "source" : "CoFID 2021, 11-799",
@@ -3007,7 +3007,7 @@
       },
       "density" : {
         "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Pie",
-        "value" : 0.811
+        "value" : 0.468
       },
       "energy" : {
         "source" : "CoFID 2021, 11-921",
@@ -3039,7 +3039,7 @@
       },
       "density" : {
         "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Pie",
-        "value" : 0.811
+        "value" : 0.468
       },
       "energy" : {
         "source" : "CoFID 2021, 12-936",
@@ -3185,7 +3185,7 @@
       },
       "density" : {
         "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Pancake",
-        "value" : 0.539
+        "value" : 0.418
       },
       "energy" : {
         "source" : "CoFID 2021, 11-1143",
@@ -3217,7 +3217,7 @@
       },
       "density" : {
         "source" : "MetaFood3D nutrition workbook MetaFood3D_new, v2, Tortilla",
-        "value" : 0.496
+        "value" : 0.574
       },
       "energy" : {
         "source" : "CoFID 2021, 11-925",

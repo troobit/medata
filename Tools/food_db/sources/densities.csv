@@ -24,13 +24,13 @@ banana,0.87,,,research_branch,estimate of material density,
 tomato,0.65,,,research_branch,estimate of material density,
 mixed_vegetables,0.65,,,research_branch,weighed,
 cereal,1.03,,,research_branch,estimate of material density,
-breaded_chicken,0.666,,,metafood3d_nutrition,Chicken_Nugget,middle of 11 weighed and scanned
-cordon_bleu,0.901,,,metafood3d_nutrition,Chicken_tender,middle of 5 weighed and scanned; the nearest food with a density
+breaded_chicken,0.530,,,metafood3d_nutrition,Chicken_Nugget,middle of 11 weighed and measured from above
+cordon_bleu,0.622,,,metafood3d_nutrition,Chicken_tender,middle of 5 weighed and measured from above; the nearest food with a density
 breaded_fish,,28,32.78,usda_fdc,SR Legacy 15027,"Fish, fish sticks, frozen, prepared: 1 stick (4"" x 1"" x 1/2"")"
 salmon,,17,16.39,usda_fdc,SR Legacy 15077,"Fish, salmon, chinook, smoked: 1 cubic inch, boneless"
 prawns,0.77,,,fao_infoods_density,"Prawns, whole, boiled, without shell",
-sausages,1.043,,,metafood3d_nutrition,Sausages,middle of 5 weighed and scanned
-bacon,0.758,,,metafood3d_nutrition,Bacon,middle of 6 weighed and scanned
+sausages,0.836,,,metafood3d_nutrition,Sausages,middle of 5 weighed and measured from above
+bacon,0.192,,,metafood3d_nutrition,Bacon,middle of 4 weighed and measured from above
 ham,,17,16.39,usda_fdc,SR Legacy 43326,"Pork, cured, ham, low sodium, lean and fat, cooked: 1 cubic inch, boneless"
 salami,,10,7.857,usda_fdc,SR Legacy 7071,"Salami, dry or hard, pork: 1 slice (3-1/8"" dia x 1/16"" thick)"
 tofu,,126,118.3,usda_fdc,SR Legacy 16426,"Tofu, raw, firm, prepared with calcium sulfate: 0.5 cup"
@@ -76,20 +76,20 @@ quinoa,,185,236.6,usda_fdc,SR Legacy 20137,"Quinoa, cooked: 1 cup"
 risotto,,205,236.6,usda_fdc,SR Legacy 20453,"Rice, white, short-grain, cooked, unenriched: 1 cup; the nearest food with a density"
 noodles,0.59,,,fao_infoods_density,"Pasta/ noodles, boiled",
 lasagne,1.04,,,fao_infoods_density,Lasagna,
-pizza,0.621,,,metafood3d_nutrition,Pizza,middle of 5 weighed and scanned
-burger,0.521,,,metafood3d_nutrition,Burger,middle of 6 weighed and scanned
-sushi,0.880,,,metafood3d_nutrition,Sushi,middle of 8 weighed and scanned
+pizza,0.367,,,metafood3d_nutrition,Pizza,middle of 5 weighed and measured from above
+burger,0.420,,,metafood3d_nutrition,Burger,middle of 6 weighed and measured from above
+sushi,0.633,,,metafood3d_nutrition,Sushi,middle of 8 weighed and measured from above
 curry,0.86,,,fao_infoods_density,"Stew, vegetable + meat","Stew, vegetable + meat; the nearest food with a density"
-croissant,0.257,,,metafood3d_nutrition,Croissant,middle of 8 weighed and scanned
-biscuits,0.760,,,metafood3d_nutrition,Cookies,middle of 5 weighed and scanned
+croissant,0.218,,,metafood3d_nutrition,Croissant,middle of 8 weighed and measured from above
+biscuits,0.633,,,metafood3d_nutrition,Cookies,middle of 5 weighed and measured from above
 cake,0.415,,,fao_infoods_density,Cake,
-fruit_pie,0.811,,,metafood3d_nutrition,Pie,middle of 6 weighed and scanned
-quiche,0.811,,,metafood3d_nutrition,Pie,middle of 6 weighed and scanned; the nearest food with a density
+fruit_pie,0.468,,,metafood3d_nutrition,Pie,middle of 6 weighed and measured from above
+quiche,0.468,,,metafood3d_nutrition,Pie,middle of 6 weighed and measured from above; the nearest food with a density
 ice_cream,0.61,,,fao_infoods_density,"Ice cream, dairy",
 chocolate,,168,236.6,usda_fdc,SR Legacy 19120,"Candies, milk chocolate: 1 cup chips"
 crisps,0.09,,,fao_infoods_density,Potato chips,
-pancakes,0.539,,,metafood3d_nutrition,Pancake,middle of 8 weighed and scanned
-flatbread,0.496,,,metafood3d_nutrition,Tortilla,middle of 3 weighed and scanned
+pancakes,0.418,,,metafood3d_nutrition,Pancake,middle of 8 weighed and measured from above
+flatbread,0.574,,,metafood3d_nutrition,Tortilla,middle of 5 weighed and measured from above
 crackers,,11,23.05,usda_fdc,SR Legacy 18226,"Crackers, rye, wafers, plain: 1 cracker (4-1/2"" x 2-1/2"" x 1/8"")"
 dried_fruit,,145,236.6,usda_fdc,SR Legacy 9298,"Raisins, dark, seedless (Includes foods for USDA's Food Distribution Program): 1 cup (not packed)"
 water,1.0,,,cofid,,
