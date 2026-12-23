@@ -123,7 +123,11 @@ final class RemoteEstimationTests: MealTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         expect(app.collectionViews["SettingsPage"].buttons["SettingsRow.remoteEstimation"], toMatch: "(?s)Remote estimation.*GPT-6.2 Sol.*")
         app.collectionViews["SettingsPage"].buttons["SettingsRow.about"].tap()
-        XCTAssertTrue(app.staticTexts["Meal photos are sent to OpenAI (gpt6.2-sol) when estimating."].waitForExistence(timeout: 5))
+        let sent = app.staticTexts["Meal photos are sent to OpenAI (gpt6.2-sol) when estimating."]
+        // Below the data sources, which are more than a screen; the page builds only what it shows.
+        XCTAssertTrue(app.collectionViews["AboutPage"].waitForExistence(timeout: 5))
+        for _ in 0..<6 where !sent.exists { app.swipeUp() }
+        XCTAssertTrue(sent.waitForExistence(timeout: 5))
     }
 
     @MainActor
