@@ -2,14 +2,16 @@ import CoreML
 import Foundation
 
 /// The models the build carries, from its compiled model files (estimation design, Model sources).
-/// The segmenter is loaded once and kept, because the live view runs it too. Each shape model is
-/// loaded at each call and let go when its caller is done with it, so no two are held at once
-/// (14.4). A build with no reconstruction file has no reconstruction model, which is not a failure.
+/// The load checks read each file's description and no weights; a model's weights load at its first
+/// prediction. The segmenter is made once and kept, because the live view runs it too. Each shape
+/// model is made at each call and let go when its caller is done with it, and its weights with it, so
+/// no two are held at once (14.4). A build with no reconstruction file has no reconstruction model,
+/// which is not a failure.
 public struct BundledModels: ModelProvider {
-    /// Loads a compiled model file with the configuration its wrapper sets.
+    /// Makes the model of a compiled file, to be loaded with the configuration its wrapper sets.
     public typealias Load = @Sendable (URL, MLModelConfiguration) throws -> any CoreMLModel
 
-    private let loadedSegmenter: Result<CoreMLSegmenter, any Error>
+    private let checkedSegmenter: Result<CoreMLSegmenter, any Error>
     private let reconstructionFile: URL?
     private let depthCompletionFile: URL?
     private let load: Load
@@ -20,7 +22,7 @@ public struct BundledModels: ModelProvider {
         segmenter: URL?, reconstruction: URL?, depthCompletion: URL?, foodDatabaseFoodList: String?,
         load: @escaping Load = BundledModels.loadFile
     ) {
-        loadedSegmenter = Result {
+        checkedSegmenter = Result {
             guard let segmenter else { throw ModelRefusal(role: .segmenter, reason: .missing) }
             return try CoreMLSegmenter(load(segmenter, CoreMLSegmenter.configuration), foodDatabaseFoodList: foodDatabaseFoodList)
         }
@@ -39,11 +41,11 @@ public struct BundledModels: ModelProvider {
         )
     }
 
-    /// Core ML's own load of a compiled model file.
-    public static let loadFile: Load = { try LoadedModel(contentsOf: $0, configuration: $1) }
+    /// Reads what a compiled model file declares; Core ML loads its weights at the first prediction.
+    public static let loadFile: Load = { try FileModel(contentsOf: $0, configuration: $1) }
 
     public func segmenter() throws -> any SegmenterModel {
-        try loadedSegmenter.get()
+        try checkedSegmenter.get()
     }
 
     public func depthCompletion() throws -> any DepthCompletionModel {

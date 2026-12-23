@@ -512,6 +512,69 @@ extension CoreMLModelTests {
         #expect(values.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) } == [0, 2, 4, 6, 8, 10])
     }
 
+    @MainActor @Test func theLoadChecksReadAFileWithNoWeightsAndItsFirstPredictionThrows() async throws {
+        let file = try await TinyModel.compiled(metadata: [ModelMetadata.version: "a1b2c3d4e5f6"])
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        try FileManager.default.removeItem(at: file.appending(path: "model.espresso.weights"))
+        let model = try BundledModels.loadFile(file, CoreMLSegmenter.configuration)
+
+        #expect(model.declared.metadata == [ModelMetadata.version: "a1b2c3d4e5f6"])
+        #expect(model.declared.inputs == ["x": .array(shape: TinyModel.shape, type: .float32)])
+        #expect(model.declared.outputs == ["y": .array(shape: TinyModel.shape, type: .float32)])
+        await #expect(throws: (any Error).self) { try await Self.predict(model) }
+    }
+
+    @Test func aFileThatIsNotThereIsAThrowFromTheLoadChecks() {
+        let file = FileManager.default.temporaryDirectory.appending(path: "absent-\(UUID().uuidString).mlmodelc")
+        #expect(throws: (any Error).self) { try BundledModels.loadFile(file, CoreMLSegmenter.configuration) }
+    }
+
+    @Test func aModelLoadsAtItsFirstPredictionAndPredictionsStartedTogetherShareTheOneLoad() async throws {
+        let (loads, started, gate) = (Recorder<Int>(), Recorder<Int>(), Gate())
+        let model = FileModel(declared: FakeModel.segmenter(side: 9).declared) {
+            loads.add(1)
+            await gate.pass()
+            return { $0 }
+        }
+        #expect(loads.all.isEmpty)
+
+        let predictions = (0..<2).map { number in
+            Task {
+                started.add(number)
+                try await Self.predict(model)
+            }
+        }
+        // Both are waiting before the load is let go on; were each to load, the second would have by then.
+        while started.all.count < 2 || loads.all.isEmpty { try await Task.sleep(for: .milliseconds(1)) }
+        try await Task.sleep(for: .milliseconds(50))
+        gate.open()
+        for prediction in predictions { try await prediction.value }
+        #expect(loads.all.count == 1)
+
+        try await Self.predict(model)
+        #expect(loads.all.count == 1)
+    }
+
+    @Test func aLoadThatThrowsIsNotKeptAndTheNextPredictionLoadsAgain() async throws {
+        struct NotRead: Error {}
+        let loads = Recorder<Int>()
+        let model = FileModel(declared: FakeModel.segmenter(side: 9).declared) {
+            loads.add(1)
+            if loads.all.count == 1 { throw NotRead() }
+            return { $0 }
+        }
+        await #expect(throws: NotRead.self) { try await Self.predict(model) }
+        try await Self.predict(model)
+        try await Self.predict(model)
+        #expect(loads.all.count == 2)
+    }
+
+    /// One prediction of an array of `TinyModel`'s shape, whose answer is dropped.
+    private static func predict(_ model: any CoreMLModel) async throws {
+        let input = try TestArray.make(shape: TinyModel.shape) { _ in 1 }
+        _ = try await model.prediction(from: MLDictionaryFeatureProvider(dictionary: ["x": input]))
+    }
+
     /// Each type a model's output may have, with padding after each row and each channel, against
     /// each value read on its own through the strides.
     @Test(arguments: [MLMultiArrayDataType.float16, .float32, .double, .int32])

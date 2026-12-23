@@ -1,16 +1,18 @@
 import CoreML
 import CoreVideo
+import Dispatch
 import Foundation
 import Platform
+import Synchronization
 
-/// A loaded Core ML model as the wrappers use it: what it declares, and one prediction. The app
-/// gives models Core ML loaded from the build's files; a test gives models it made.
+/// A Core ML model as the wrappers use it: what it declares, and one prediction. The app gives
+/// the build's model files (`FileModel`); a test gives models it made.
 public protocol CoreMLModel: Sendable {
     var declared: DeclaredModel { get }
     func prediction(from input: any MLFeatureProvider) async throws -> any MLFeatureProvider
 }
 
-/// What a Core ML model declares, read once when it loads: its metadata, and the form of each
+/// What a Core ML model declares, read without its weights: its metadata, and the form of each
 /// input and output by name.
 public struct DeclaredModel: Sendable, Equatable {
     public enum Feature: Sendable, Equatable {
@@ -65,7 +67,7 @@ public enum ModelMetadata {
     public static let scaleThreshold = "medata.scaleThreshold"
 }
 
-/// A model refused when it loads, and which check it failed (estimation design: Load checks).
+/// A model refused by its load checks, and which one it failed (estimation design: Load checks).
 public struct ModelRefusal: Error, Equatable {
     public enum Reason: String, Sendable {
         /// The build has no file for a model it must carry.
@@ -99,20 +101,65 @@ extension DeclaredModel {
     }
 }
 
-/// A model Core ML loaded from a compiled file in the build.
-struct LoadedModel: CoreMLModel {
-    // `MLModel` is not marked `Sendable`; Core ML documents a loaded model as safe to predict
-    // with from several threads, and nothing here changes it after loading.
-    nonisolated(unsafe) private let model: MLModel
-    let declared: DeclaredModel
+/// A compiled model file in the build. What it declares is read when this is made, with no weights;
+/// the weights are loaded at the first prediction and kept for as long as this lives.
+final class FileModel: CoreMLModel {
+    /// Runs the loaded model once, and holds it.
+    typealias Predict = @Sendable (any MLFeatureProvider) async throws -> any MLFeatureProvider
 
-    init(contentsOf url: URL, configuration: MLModelConfiguration) throws {
-        model = try MLModel(contentsOf: url, configuration: configuration)
-        declared = DeclaredModel(model.modelDescription)
+    let declared: DeclaredModel
+    private let load: @Sendable () async throws -> Predict
+    /// The one load, under way or done; nothing before the first prediction and after a load that failed.
+    private let loading = Mutex<Task<Predict, any Error>?>(nil)
+
+    init(declared: DeclaredModel, load: @escaping @Sendable () async throws -> Predict) {
+        self.declared = declared
+        self.load = load
+    }
+
+    convenience init(contentsOf url: URL, configuration: MLModelConfiguration) throws {
+        // Neither class is marked `Sendable`. The configuration is not changed once given, and Core ML
+        // documents a loaded model as safe to predict with from several threads.
+        nonisolated(unsafe) let configuration = configuration
+        self.init(declared: try Self.description(of: url)) {
+            nonisolated(unsafe) let model = try await MLModel.load(contentsOf: url, configuration: configuration)
+            return { try await model.prediction(from: $0) }
+        }
     }
 
     func prediction(from input: any MLFeatureProvider) async throws -> any MLFeatureProvider {
-        try await model.prediction(from: input)
+        let task = loading.withLock { loading in
+            let task = loading ?? Task { [load] in try await load() }
+            loading = task
+            return task
+        }
+        let predict: Predict
+        do {
+            predict = try await task.value
+        } catch {
+            loading.withLock { if $0 == task { $0 = nil } }
+            throw error
+        }
+        return try await predict(input)
+    }
+
+    /// Core ML gives the description through a callback, on a queue of its own, so waiting for it
+    /// here returns on the main thread as well.
+    private static func description(of url: URL) throws -> DeclaredModel {
+        let asset = try MLModelAsset(url: url)
+        let declared = Mutex<Result<DeclaredModel, any Error>>(.failure(CocoaError(.fileReadCorruptFile)))
+        let answered = DispatchSemaphore(value: 0)
+        asset.modelDescription { description, error in
+            if let description {
+                let read = DeclaredModel(description)
+                declared.withLock { $0 = .success(read) }
+            } else if let error {
+                declared.withLock { $0 = .failure(error) }
+            }
+            answered.signal()
+        }
+        answered.wait()
+        return try declared.withLock { $0 }.get()
     }
 }
 

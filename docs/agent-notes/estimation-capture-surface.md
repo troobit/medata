@@ -52,8 +52,8 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 - A late photo or stage is dropped by a count of the photos asked for and by the attempt's identifier.
 - `CaptureServices.init` runs the load checks. `try? models.reconstruction()` flattens "no model" and "threw" into one nil, so that check is a `do`/`catch`.
 - The load-failure kinds are `food database`, `no models`, `segmenter`, `depth completion` and `reconstruction`, logged once as `capture.unavailable`.
-- The load checks load every model the build carries, in `MedataApp.init` on the main actor. Each shape model's licence is read as it is loaded and the model let go before the next, so the checks never hold both shape models at once. With real models this is a launch cost that phone checks 9 and 15 will show. The same pass keeps each model's licence record in `CaptureServices.modelLicences`, which `RootTabs` gives `SettingsPage` for About.
-- `AppModels.provider` is a `static let`: `BundledModels` loads the segmenter when it is made, and the live view and every capture share that one.
+- The load checks run in `MedataApp.init` on the main actor and read each model file's description, no weights, so launch loads no model. The same pass keeps each model's licence record in `CaptureServices.modelLicences`, which `RootTabs` gives `SettingsPage` for About.
+- `AppModels.provider` is a `static let`: `BundledModels` makes the segmenter once, and the live view and every capture share that one and its weights. The first live run of the app's life loads them, and until it ends no food is seen and the shutter is disabled.
 - `CaptureModel.run` wraps `Estimator.run` in `LeastMemory.during`, which reads `os_proc_available_memory` at both ends and every 50 ms, and logs `estimate.memory id=… bytes=…` once. The function exists only on iOS, so this is in the app.
 - `RefusalCopy.words` shows a failure's kind with `.` and `_` as spaces, cut to three words.
 - The review is `MealReviewPage`, pushed with `navigationDestination(isPresented:)`; see `estimation-review-detail.md`.

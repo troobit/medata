@@ -35,9 +35,9 @@ public struct RecordedModel: Sendable, Codable, Equatable {
     }
 }
 
-/// Gives the pipeline its three models. Each call gives the model ready to run, loading it where
-/// it has to be loaded; a throw is a model that failed its load checks. A build may carry no
-/// reconstruction model, which is not a failure.
+/// Gives the pipeline its three models. Each call gives a model that passed its load checks, whose
+/// weights may load at its first prediction; a throw is a model that failed them. A build may carry
+/// no reconstruction model, which is not a failure.
 public protocol ModelProvider: Sendable {
     func segmenter() throws -> any SegmenterModel
     func depthCompletion() throws -> any DepthCompletionModel
