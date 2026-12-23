@@ -97,6 +97,8 @@ public enum StereoPoints {
     static let rivalDistance = 2.0
     static let surfaceMargin = 0.10
     static let cardMargin = 0.15
+    /// The least the camera moves between the two photos, in millimetres (Q59).
+    static let leastMove = 50.0
 
     /// The `stereo` blob: the points as JSON, and no bytes at all where none was placed. The keys
     /// are sorted, so the same points always give the same bytes.
@@ -111,11 +113,16 @@ public enum StereoPoints {
         (try? JSONDecoder().decode([Point].self, from: blob)) ?? []
     }
 
+    /// Whether points can be placed from two photos: tracking held between them, and the camera
+    /// moved. A camera tilted where it stands sees every depth at the same place.
+    static func isPair(top: ViewInput, oblique: ViewInput) -> Bool {
+        top.sessionGeneration == oblique.sessionGeneration && RigidTransform.between(top.pose, oblique.pose).translation.length >= leastMove
+    }
+
     /// Steps 1 to 4. `surface` is the capture's surface pixels, as indices into the top-down
-    /// mask; `card` the card's corners in top-down photo pixels. Nothing is placed when the two
-    /// frames' session generations differ.
+    /// mask; `card` the card's corners in top-down photo pixels.
     public static func place(top: ViewInput, oblique: ViewInput, surface: [Int], card: CardCorners?) throws -> [Point] {
-        guard top.sessionGeneration == oblique.sessionGeneration else { return [] }
+        guard isPair(top: top, oblique: oblique) else { return [] }
         return place(
             top: top, image: GreyImage(try PhotoDecoder.decode(top.photo)), oblique: oblique,
             image: GreyImage(try PhotoDecoder.decode(oblique.photo)), surface: surface, card: card
@@ -125,19 +132,27 @@ public enum StereoPoints {
     static func place(
         top: ViewInput, image topPhoto: GreyImage, oblique: ViewInput, image obliquePhoto: GreyImage, surface: [Int], card: CardCorners?
     ) -> [Point] {
-        guard top.sessionGeneration == oblique.sessionGeneration else { return [] }
+        guard isPair(top: top, oblique: oblique) else { return [] }
         let first = topPhoto.resized(toWidth: width)
         let second = obliquePhoto.resized(toWidth: width)
         let corners = corners(in: first, view: top, surface: surface, card: card)
         guard !corners.isEmpty else { return [] }
-        let search = Search(top: top, first: first, oblique: oblique, second: second)
+        let search = Search(from: top, first, to: oblique, second)
+        let back = Search(from: oblique, second, to: top, first)
         let toPhoto = Double(top.size.width) / Double(first.size.width)
         let toPhotoDown = Double(top.size.height) / Double(first.size.height)
         return corners.compactMap { corner in
-            search.depth(x: corner.x, y: corner.y).map {
-                Point(pixel: PixelPoint(x: (Double(corner.x) + 0.5) * toPhoto, y: (Double(corner.y) + 0.5) * toPhotoDown), depth: $0)
-            }
+            let centre = PixelPoint(x: Double(corner.x) + 0.5, y: Double(corner.y) + 0.5)
+            // The pixel that holds the match is searched back, and has to lead to the corner.
+            guard let found = search.depth(x: corner.x, y: corner.y), let returned = back.depth(x: Int(found.match.x), y: Int(found.match.y)),
+                  distance(returned.match, centre) <= rivalDistance
+            else { return nil }
+            return Point(pixel: PixelPoint(x: centre.x * toPhoto, y: centre.y * toPhotoDown), depth: found.depth)
         }
+    }
+
+    private static func distance(_ a: PixelPoint, _ b: PixelPoint) -> Double {
+        ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)).squareRoot()
     }
 
     // MARK: step 1
@@ -252,29 +267,35 @@ public enum StereoPoints {
 
     // MARK: steps 2 and 3
 
-    /// The search along one line for one corner's depth.
-    private struct Search {
+    /// The search along one line of `second` for the depth of one pixel of `first`.
+    struct Search {
         let first: GreyImage
         let second: GreyImage
-        let topLens: LensParameters
-        let obliqueLens: LensParameters
-        /// From the top-down camera's frame to the oblique camera's.
+        let firstLens: LensParameters
+        let secondLens: LensParameters
+        /// From the first camera's frame to the second's.
         let between: RigidTransform
-        /// `World.up` in the top-down camera's frame: the normal of a horizontal plane.
+        /// `World.up` in the first camera's frame: the normal of a horizontal plane.
         let up: Vector3
 
-        init(top: ViewInput, first: GreyImage, oblique: ViewInput, second: GreyImage) {
+        init(from view: ViewInput, _ first: GreyImage, to other: ViewInput, _ second: GreyImage) {
             self.first = first
             self.second = second
-            topLens = top.lens.scaled(to: first.size)
-            obliqueLens = oblique.lens.scaled(to: second.size)
-            between = RigidTransform.between(top.pose, oblique.pose)
-            up = top.pose.worldFromCamera.inverse().rotate(World.up)
+            firstLens = view.lens.scaled(to: first.size)
+            secondLens = other.lens.scaled(to: second.size)
+            between = RigidTransform.between(view.pose, other.pose)
+            up = view.pose.worldFromCamera.inverse().rotate(World.up)
         }
 
-        /// The oblique image at a position, bilinear; nothing outside it.
-        private func sample(x: Double, y: Double) -> Double? {
-            let (px, py) = (x - 0.5, y - 0.5)
+        /// Where the second photo shows a point of its camera's frame; nothing behind the camera.
+        private func position(_ point: Vector3) -> PixelPoint? {
+            guard point.z > 0 else { return nil }
+            return PixelPoint(x: secondLens.fx * point.x / point.z + secondLens.cx, y: secondLens.fy * point.y / point.z + secondLens.cy)
+        }
+
+        /// The second image at a position, bilinear; nothing outside it.
+        private func sample(_ at: PixelPoint) -> Double? {
+            let (px, py) = (at.x - 0.5, at.y - 0.5)
             let (width, height) = (second.size.width, second.size.height)
             guard px >= 0, py >= 0, px <= Double(width - 1), py <= Double(height - 1) else { return nil }
             let (x0, y0) = (min(width - 2, Int(px)), min(height - 2, Int(py)))
@@ -285,17 +306,19 @@ public enum StereoPoints {
             return upper * (1 - fy) + lower * fy
         }
 
-        /// Steps 2 and 3 for the corner at a pixel of the top-down image: its depth in mm, or nothing.
-        func depth(x: Int, y: Int) -> Double? {
+        /// Steps 2 and 3, but for the search back, for a pixel of the first image: its depth in mm
+        /// and where the second photo shows it. Nothing where the pixel's patch leaves the first image.
+        func depth(x: Int, y: Int) -> (depth: Double, match: PixelPoint)? {
             let reach = StereoPoints.patchReach
-            // The corner's patch about its mean, and each of its pixels' rays turned into the oblique camera's frame.
+            guard x >= reach, y >= reach, x < first.size.width - reach, y < first.size.height - reach else { return nil }
+            // The patch about its mean, and each of its pixels' rays turned into the second camera's frame.
             var patch: [Double] = []
             var turned: [Vector3] = []
             var along: [Double] = []
             for dy in -reach...reach {
                 for dx in -reach...reach {
                     patch.append(Double(first.pixels[(y + dy) * first.size.width + x + dx]))
-                    let ray = topLens.ray(x: Double(x + dx) + 0.5, y: Double(y + dy) + 0.5)
+                    let ray = firstLens.ray(x: Double(x + dx) + 0.5, y: Double(y + dy) + 0.5)
                     turned.append(between.rotate(ray))
                     along.append(up.dot(ray))
                 }
@@ -306,57 +329,47 @@ public enum StereoPoints {
             let norm = patch.reduce(0) { $0 + $1 * $1 }.squareRoot()
             guard norm > 0 else { return nil }
             let centre = patch.count / 2
-            let centreAlong = along[centre]
             let shift = between.translation
 
             let total = StereoPoints.depths
             let (nearInverse, farInverse) = (1 / StereoPoints.nearest, 1 / StereoPoints.farthest)
             let step = (farInverse - nearInverse) / Double(total - 1)
+            // A depth at which the patch leaves the second photo has no score: it is passed over.
             var scores = [Double](repeating: .nan, count: total)
             var matches = [PixelPoint](repeating: PixelPoint(x: 0, y: 0), count: total)
             for index in 0..<total {
-                // A horizontal plane through the corner's point at this depth: `up · X` is one value on it.
-                let level = centreAlong / (nearInverse + Double(index) * step)
+                // A horizontal plane through the pixel's point at this depth: `up · X` is one value on it.
+                let level = along[centre] / (nearInverse + Double(index) * step)
                 var (sum, squares, product) = (0.0, 0.0, 0.0)
                 var whole = true
                 for pixel in patch.indices {
                     // The patch pixel's ray meets the plane at ray × (level ÷ up · ray).
-                    let point = turned[pixel] * (level / along[pixel]) + shift
-                    guard point.z > 0,
-                          let value = sample(x: obliqueLens.fx * point.x / point.z + obliqueLens.cx, y: obliqueLens.fy * point.y / point.z + obliqueLens.cy)
-                    else {
+                    guard let at = position(turned[pixel] * (level / along[pixel]) + shift), let value = sample(at) else {
                         whole = false
                         break
                     }
-                    if pixel == centre {
-                        matches[index] = PixelPoint(
-                            x: obliqueLens.fx * point.x / point.z + obliqueLens.cx, y: obliqueLens.fy * point.y / point.z + obliqueLens.cy
-                        )
-                    }
+                    if pixel == centre { matches[index] = at }
                     sum += value
                     squares += value * value
                     product += patch[pixel] * value
                 }
-                // A line that leaves the oblique photo may hold the true match out of view, and
-                // what is left of it can only give a false one.
-                guard whole else { return nil }
                 let spread = squares - sum * sum / count
-                if spread > 1e-9 { scores[index] = product / (norm * spread.squareRoot()) }
+                if whole, spread > 1e-9 { scores[index] = product / (norm * spread.squareRoot()) }
             }
 
-            // Step 3: the best score, with no rival elsewhere on the line, refined by a parabola.
+            // Step 3: the best score, with no rival elsewhere on the line.
             var best = -1
             for index in 0..<total where scores[index].isFinite && (best < 0 || scores[index] > scores[best]) { best = index }
             guard best > 0, best < total - 1, scores[best] >= StereoPoints.accepted else { return nil }
-            let (before, peak, after) = (scores[best - 1], scores[best], scores[best + 1])
-            guard before.isFinite, after.isFinite else { return nil }
-            for index in 0..<total where scores[index].isFinite && scores[index] > StereoPoints.rival * peak {
-                let (dx, dy) = (matches[index].x - matches[best].x, matches[index].y - matches[best].y)
-                if (dx * dx + dy * dy).squareRoot() > StereoPoints.rivalDistance { return nil }
+            for index in 0..<total where scores[index].isFinite && scores[index] > StereoPoints.rival * scores[best] {
+                if distance(matches[index], matches[best]) > StereoPoints.rivalDistance { return nil }
             }
+            // Refined by a parabola through the neighbours, where both have a score.
+            let (before, peak, after) = (scores[best - 1], scores[best], scores[best + 1])
             let curve = before - 2 * peak + after
             let offset = curve < 0 ? 0.5 * (before - after) / curve : 0
-            return 1 / (nearInverse + (Double(best) + offset) * step)
+            let depth = 1 / (nearInverse + (Double(best) + offset) * step)
+            return position(turned[centre] * depth + shift).map { (depth, $0) }
         }
     }
 }

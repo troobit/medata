@@ -10,7 +10,7 @@ public struct MethodCapture: Sendable {
     public var reconstruction: Reconstruction?
     /// The reliability at or above which the reconstruction's own scale may be chosen (4.14).
     public var scaleThreshold: Double?
-    /// The completed surface, where depth is usable (4.20).
+    /// The completed surface, where depth is usable; nothing in a build with no depth-completion model (4.20).
     public var completion: DepthImage?
     public var surface: RestingSurface
     /// The reconstruction's plane at the surface pixels, fitted once at its own scale.
@@ -71,18 +71,18 @@ public struct StandardVolume: VolumeMeasuring {
     private let models: any ModelProvider
     private let order: EstimateOrder
     private let methods: [any VolumeMethod]
-    private let now: @Sendable () -> ContinuousClock.Instant
+    /// How long this one waits for each shape model.
+    let limit: Duration
     private let log: Log
 
-    /// `now` is the clock the shape models are timed by.
     public init(
         models: any ModelProvider, order: EstimateOrder, methods: [any VolumeMethod] = StandardVolume.table,
-        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, log: Log = Log(category: "Capture")
+        limit: Duration = StandardVolume.modelLimit, log: Log = Log(category: "Capture")
     ) {
         self.models = models
         self.order = order
         self.methods = methods
-        self.now = now
+        self.limit = limit
         self.log = log
     }
 
@@ -95,7 +95,7 @@ public struct StandardVolume: VolumeMeasuring {
     }
 
     /// The `reconstruction` blob: the model's output with the threshold it shipped with.
-    struct RecordedReconstruction: Codable {
+    struct RecordedReconstruction: Codable, Sendable {
         var reconstruction: Reconstruction
         var scaleThreshold: Double
     }
@@ -110,8 +110,7 @@ public struct StandardVolume: VolumeMeasuring {
         }
         let top = request.top
         let usableDepth = top.depth.flatMap { DepthUse.isUsable(hasDepthSensor: request.hasDepthSensor, mask: top.mask, depth: $0) ? $0 : nil }
-        if let usableDepth {
-            let (identity, blob) = try await complete(request, depth: usableDepth)
+        if let usableDepth, let (identity, blob) = try await complete(request, depth: usableDepth) {
             output.models.append(RecordedModel(role: .depthCompletion, identity: identity))
             output.blobs[Blob.completion] = blob
         }
@@ -125,7 +124,7 @@ public struct StandardVolume: VolumeMeasuring {
     }
 
     private func reconstruct(_ request: VolumeRequest) async throws -> (ModelIdentity, RecordedReconstruction)? {
-        try await run(.reconstruction) {
+        try await run(.reconstruction) { [models] in
             guard let model = try models.reconstruction() else { return nil }
             let reconstruction = try await model.reconstruct(photo: request.top.photo, lens: request.top.lens)
             return (model.identity, RecordedReconstruction(reconstruction: reconstruction, scaleThreshold: model.scaleThreshold))
@@ -146,31 +145,31 @@ public struct StandardVolume: VolumeMeasuring {
         return RestingSurface.find(mask: request.top.mask, lens: request.top.lens, in: source, card: request.card)
     }
 
-    private func complete(_ request: VolumeRequest, depth: DepthMap) async throws -> (ModelIdentity, Data) {
-        try await run(.depthCompletion) {
-            let model = try models.depthCompletion()
+    private func complete(_ request: VolumeRequest, depth: DepthMap) async throws -> (ModelIdentity, Data)? {
+        try await run(.depthCompletion) { [models] in
+            guard let model = try models.depthCompletion() else { return nil }
             let image = try await model.complete(photo: request.top.photo, lens: request.top.lens, depth: depth)
             return (model.identity, try JSONEncoder().encode(image))
         }
     }
 
-    /// Runs one shape model between its own start and end lines, and throws where it failed or
-    /// took longer than the limit.
-    private func run<Output>(_ role: ModelRole, _ work: () async throws -> Output) async throws -> Output {
-        let start = now()
+    /// Runs one shape model, the loading of its weights included, between its own start and end
+    /// lines, and throws where it fails or is not done at the limit. A model past the limit cannot
+    /// be stopped; only `work` holds it, so its memory is freed when its prediction returns.
+    private func run<Output: Sendable>(_ role: ModelRole, _ work: @escaping @Sendable () async throws -> Output) async throws -> Output {
+        let start = ContinuousClock.now
         log.info("model.start", .code(role.rawValue))
-        var elapsed = Duration.zero
-        defer { log.info("model.end", .code(role.rawValue), .ms(Int(elapsed / .milliseconds(1)))) }
-        let output: Output
-        do {
-            output = try await work()
-            elapsed = now() - start
-        } catch {
-            elapsed = now() - start
-            throw ShapeModelError(role: role, cause: .failed)
+        defer { log.info("model.end", .code(role.rawValue), .ms(Int((ContinuousClock.now - start) / .milliseconds(1)))) }
+        let result: Result<Output, any Error>? = await Deadline.value(by: start + limit) {
+            do { return .success(try await work()) } catch { return .failure(error) }
         }
-        guard elapsed <= Self.modelLimit else { throw ShapeModelError(role: role, cause: .timeout) }
-        return output
+        switch result {
+        case .success(let output): return output
+        case .failure: throw ShapeModelError(role: role, cause: .failed)
+        case nil:
+            try Task.checkCancellation()
+            throw ShapeModelError(role: role, cause: .timeout)
+        }
     }
 
     // MARK: measure
@@ -365,12 +364,13 @@ public struct StandardVolume: VolumeMeasuring {
 
     /// The `depth` method's image, at the mask's size: the sensor's depth sampled bilinearly from
     /// readings only and, at a food pixel with no reading among its four neighbours, the `scaled`
-    /// image where there is a reconstruction.
+    /// image or, with no reconstruction, the sensor's own distance whatever its confidence (Q65).
     private static func depthImage(sensor: DepthMap, capture: MethodCapture) -> DepthImage {
         let top = capture.request.top
         let size = top.mask.size
         let readings = DepthSampler(readings: sensor, at: size)
-        let scaled = zip(capture.reconstruction, capture.scaledFactor).map { (DepthSampler($0.depth, at: size), $1) }
+        let (fallback, factor) = zip(capture.reconstruction, capture.scaledFactor).map { (DepthSampler($0.depth, at: size), $1) }
+            ?? (DepthSampler(sensor, at: size), 1)
         let classes = top.mask.indices
         var distances = [Float](repeating: .nan, count: size.count)
         for y in 0..<size.height {
@@ -378,7 +378,7 @@ public struct StandardVolume: VolumeMeasuring {
                 let pixel = y * size.width + x
                 if let distance = readings.value(x: x, y: y) {
                     distances[pixel] = Float(distance)
-                } else if FoodList.isFoodArea(Int(classes[pixel])), let (shape, factor) = scaled, let distance = shape.value(x: x, y: y) {
+                } else if FoodList.isFoodArea(Int(classes[pixel])), let distance = fallback.value(x: x, y: y) {
                     distances[pixel] = Float(distance * factor)
                 }
             }

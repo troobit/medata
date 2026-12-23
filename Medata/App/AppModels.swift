@@ -6,7 +6,8 @@ import Platform
 /// `MODEL_STUB` (`make debug-stub`) gives a stub for every model; any other build gives the
 /// bundled models, whose load checks the capture surface runs.
 enum AppModels {
-    /// Made once, because the bundled provider loads the segmenter when it is made.
+    /// Made once, so the live view and every capture share the one segmenter. Making it reads each
+    /// file's description; weights load at a model's first prediction.
     static let provider: (any ModelProvider)? = {
         #if MODEL_STUB
         StubModels()

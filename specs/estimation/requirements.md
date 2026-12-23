@@ -96,7 +96,7 @@ The tilt of the top-down photo does not gate the shutter.
 
 **Acceptance Criteria:**
 
-1. <a name="4.1"></a>For every capture, on every phone, the bundled reconstruction model SHALL make the reconstruction from the top-down photo alone, with no network: the space the food occupies above the resting surface, on a grid of cells of one known size.  
+1. <a name="4.1"></a>For every capture, on every phone, WHERE the build has a reconstruction model, that model SHALL make the reconstruction from the top-down photo alone, with no network: the space the food occupies above the resting surface, on a grid of cells of one known size.  
 2. <a name="4.2"></a>Volume SHALL be measured upward from the resting surface; nothing below that surface SHALL count, and the height of a plate above the table SHALL NOT be counted as food.  
 3. <a name="4.3"></a>WHERE the resting surface cannot be identified, the system SHALL measure from the surface surrounding the food, SHALL record that it did, and SHALL lower confidence (6.2).  
 4. <a name="4.4"></a>In 1-view, a food's volume by a method SHALL be the volume between that method's surface and the resting surface, over the food's pixels.  
@@ -105,7 +105,7 @@ The tilt of the top-down photo does not gate the shutter.
 7. <a name="4.7"></a>A liquid's volume by a method SHALL be the volume between its surface and the resting surface where the method gives that surface; otherwise the liquid SHALL be left out of the estimate.  
 8. <a name="4.8"></a>A solid food's volume by a method SHALL be the volume that method measures multiplied by the calibration factor that [training](../training/) supplies for that food and that method; a food with no factor for the method, and every liquid, SHALL use 1.  
 9. <a name="4.9"></a>The same photos, depth and settings SHALL always give the same on-device estimate on the same build.  
-10. <a name="4.10"></a>For each capture the system SHALL work out every food's volume by every method the build carries that the capture allows, and the estimate SHALL record them all; the table below gives the methods.  
+10. <a name="4.10"></a>For each capture the system SHALL work out every food's volume by every method the build carries that the capture allows, and the estimate SHALL record them all; the table below gives the methods. A build carries `fused` only with a depth-completion model, and `scaled`, `card`, `stereo` and `own` only with a reconstruction model.  
 11. <a name="4.11"></a>A capture's depth coverage SHALL be the share of the food area with a depth reading the sensor reports at its highest confidence. Depth SHALL be usable for a capture when the phone has a depth sensor and the depth coverage is at least 30 %; a capture without usable depth SHALL be treated in every rule as one from a phone with no depth sensor.  
 12. <a name="4.12"></a>WHERE depth is usable, the resting surface SHALL be fitted from depth, and the estimate SHALL record the factor by which the scale of the `scaled` method differs from the reconstruction's own.  
 13. <a name="4.13"></a>WHERE depth is not usable, the resting surface SHALL be the one the reconstruction gives.  
@@ -115,14 +115,14 @@ The tilt of the top-down photo does not gate the shutter.
 17. <a name="4.17"></a>An estimate's measured volumes, and every figure worked out from them, SHALL be those of one method, the chosen method: the first method in the estimate order for the capture's path (4.18) that the table allows to be chosen for the capture. With no such method the capture SHALL be refused (7.1).  
 18. <a name="4.18"></a>Each capture path SHALL have its own estimate order, the one [training](../training/requirements.md#16.10) ships with the build: the methods and the remote entries (12.12), placed by their measured error on weighed meals. For a path whose order the build does not ship, the default order SHALL be used: `depth`, `fused`, `scaled`, `card`, `stereo`, `own`, with no blend and no remote entry. WHILE the user has set an order (13.12), it SHALL be used for both paths in place of these.  
 19. <a name="4.19"></a>The estimate order SHALL change on the phone only by the user's setting (13.12); with the same build and the same setting, the same order SHALL be used for every capture on a path.  
-20. <a name="4.20"></a>WHERE depth is usable, the bundled depth-completion model SHALL make the completed surface from the top-down photo and depth together, with no network: the height of the food's upper surface at every food pixel, at the scale depth gives.  
+20. <a name="4.20"></a>WHERE depth is usable and the build has a depth-completion model, that model SHALL make the completed surface from the top-down photo and depth together, with no network: the height of the food's upper surface at every food pixel, at the scale depth gives.  
 21. <a name="4.21"></a>In 2-view, WHERE position tracking held between the two photos, the system SHALL find points of the food and of the resting surface that both photos show and SHALL place each from the camera positions tracking gives for the two photos; where those positions are less than 50 mm apart it SHALL place none. The estimate SHALL record how many it placed; with fewer than 20 the `stereo` method SHALL NOT be worked out.  
 22. <a name="4.22"></a>A blend SHALL be a method, named and weighted by the estimate order, whose volume for a food is the weighted mean of that food's volumes (4.8) by the methods the order names for it; it SHALL have no calibration factor of its own, and no weight SHALL be set or changed on the phone.  
 23. <a name="4.23"></a>A build MAY carry a method the table does not list. It SHALL have a name of its own, SHALL be worked out and recorded as 4.10 requires, SHALL be calibrated by its own factors (4.8), and SHALL be chosen only through the estimate order (4.17).  
 
 | Method | Surface | Scale | Worked out when | May be chosen when |
 | --- | --- | --- | --- | --- |
-| `depth` | The surface depth measures; at a food pixel with no depth reading, the surface of `scaled` | depth | depth is usable | worked out |
+| `depth` | The surface depth measures; at a food pixel with no depth reading (4.11), the surface of `scaled` or, in a build with no reconstruction model, the distance the sensor gives there at a lower confidence | depth | depth is usable | worked out |
 | `fused` | The completed surface (4.20) | depth | depth is usable | worked out |
 | `scaled` | The reconstruction | set so that its distances from the camera agree with depth over the food area | depth is usable | worked out |
 | `card` | The reconstruction | the card (4.15) | 2-view, and a card is found in the top-down photo | worked out |

@@ -48,7 +48,7 @@ struct EstimatorTests {
         var rule: RuleSegmenter
 
         func segmenter() throws -> any SegmenterModel { rule }
-        func depthCompletion() throws -> any DepthCompletionModel { StubDepthCompletion() }
+        func depthCompletion() throws -> (any DepthCompletionModel)? { StubDepthCompletion() }
         func reconstruction() throws -> (any ReconstructionModel)? { StubReconstruction() }
     }
 
@@ -493,6 +493,75 @@ struct EstimatorTests {
         guard case .refused(.noSurface, _) = none.outcome else {
             Issue.record("not refused for no surface: \(none.outcome)")
             return
+        }
+    }
+
+    // MARK: the segmenter alone
+
+    /// Rendered photos of one scene, top-down first, and the build with the segmenter and neither
+    /// shape model that sees them.
+    private struct SegmenterAlone: ModelProvider {
+        /// Gives each photo's own classes, in the order the estimator asks for them.
+        struct Segmenter: SegmenterModel {
+            let identity = ModelIdentity(source: .bundled, version: "seg-1")
+            let foodListVersion = FoodList.version
+            let inputSide = 480
+            let scenes: [SceneRenderer]
+            let asked = Recorder<Int>()
+
+            func scores(for input: LetterboxedImage) async throws -> ClassScores {
+                let mask = scenes[asked.all.count].mask(size: input.content)
+                asked.add(1)
+                var scores = [Float16](repeating: 0, count: FoodList.classCount * mask.size.count)
+                for (pixel, food) in mask.indices.enumerated() { scores[Int(food) * mask.size.count + pixel] = 10 }
+                return ClassScores(classes: FoodList.classCount, size: mask.size, photo: input.photo, scores: scores)
+            }
+        }
+
+        let scenes: [SceneRenderer]
+
+        func segmenter() throws -> any SegmenterModel { Segmenter(scenes: scenes) }
+        func depthCompletion() throws -> (any DepthCompletionModel)? { nil }
+        func reconstruction() throws -> (any ReconstructionModel)? { nil }
+    }
+
+    private static let rice = Solid(shape: .hemisphere(radius: 40), food: 0)
+
+    /// The hemisphere of rice from above and, in 2-view, from 25° to the side.
+    private func estimated(_ path: CapturePath, depth options: DepthOptions?) async throws -> AttemptRecord {
+        var scenes = [SceneRenderer(solids: [Self.rice], camera: .looking(from: 350))]
+        if path == .twoView { scenes.append(SceneRenderer(solids: [Self.rice], camera: .looking(from: 350, tilt: 25))) }
+        let depth = options.map { scenes[0].depthMap(size: PixelSize(width: 240, height: 180), $0) }
+        var input = try input(path: path, size: stubSize, depth: depth)
+        input.oblique?.pose = scenes[scenes.count - 1].camera.pose
+        return await Estimator(models: SegmenterAlone(scenes: scenes), foodDatabase: try Fixtures.foodDatabase(), order: .default).run(input)
+    }
+
+    @Test(arguments: [CapturePath.oneView, .twoView])
+    func withDepthAndNeitherShapeModelTheEstimateIsMadeByDepth(path: CapturePath) async throws {
+        let estimate = try estimate(try await estimated(path, depth: DepthOptions()).outcome)
+        #expect(estimate.path == path)
+        #expect(estimate.chosenMethod == .depth)
+        // Neither shape model ran, so neither is recorded, nor any method of theirs.
+        #expect(estimate.models == [RecordedModel(.segmenter, .bundled, "seg-1")])
+        #expect(estimate.foods.map(\.name) == ["White rice"])
+        #expect(estimate.foods[0].methods.map(\.method) == [.depth])
+        #expect(abs(try #require(estimate.foods[0].volume) / Self.rice.volume - 1) < 0.05)
+        #expect(try #require(estimate.totals.carbohydrate) > 20)
+        #expect(estimate.surface?.source == "depth")
+        #expect(estimate.tier == .high)
+        #expect(Signals.of(MealState(estimate: estimate, database: try Fixtures.foodDatabase())) == [.calibrationFull])
+    }
+
+    @Test(arguments: [CapturePath.oneView, .twoView])
+    func withoutUsableDepthAndNeitherShapeModelTheRefusalIsNoSurface(path: CapturePath) async throws {
+        for options in [nil, DepthOptions(lowConfidence: { _, _ in true })] {
+            guard case .refused(.noSurface, let partial?) = try await estimated(path, depth: options).outcome else {
+                Issue.record("not refused for no surface")
+                return
+            }
+            #expect(partial.models == [RecordedModel(.segmenter, .bundled, "seg-1")])
+            #expect(partial.chosenMethod == nil)
         }
     }
 

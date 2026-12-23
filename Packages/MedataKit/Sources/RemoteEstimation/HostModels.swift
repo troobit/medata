@@ -17,7 +17,7 @@ public struct HostModels: ModelProvider {
         return try bundled.segmenter()
     }
 
-    public func depthCompletion() throws -> any DepthCompletionModel {
+    public func depthCompletion() throws -> (any DepthCompletionModel)? {
         if let served = answer.completion { return served }
         return try bundled.depthCompletion()
     }

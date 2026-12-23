@@ -106,7 +106,7 @@ nonisolated struct DebugCapture {
         let standard: any ModelProvider
 
         func segmenter() throws -> any SegmenterModel { Segmenter(scene: scene, inputSide: try standard.segmenter().inputSide) }
-        func depthCompletion() throws -> any DepthCompletionModel { try standard.depthCompletion() }
+        func depthCompletion() throws -> (any DepthCompletionModel)? { try standard.depthCompletion() }
         func reconstruction() throws -> (any ReconstructionModel)? { try standard.reconstruction() }
     }
 

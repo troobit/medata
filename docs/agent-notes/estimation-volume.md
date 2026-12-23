@@ -6,7 +6,7 @@ How `specs/estimation/tasks.md` tasks 5–9 (phase `Volume in 1-view`) and 22–
 
 - `Plane` is in the top-down camera's frame: a unit `normal` on the camera's side (its z is negative) and `offset`, the camera's height above the plane. `height(of:)` is `normal · point + offset`. `scaled(by:)` multiplies the offset only.
 - `PlaneFit.fit` is the one plane fit. The least-squares plane is `z = a·x + b·y + c`, least error in z, not in distance to the plane; the residual it reports is distance to the plane. Each trimming round judges every point again, about the median of the heights: a point is kept when its height is within 2.5 × 1.4826 × the median absolute deviation of the median. Measuring the deviation from the plane itself instead leaves one-sided outliers on a fifth of the points in.
-- `DepthSampler` reads a depth image at the pixels of another image of the same view (the top-down mask everywhere), pixel centres aligned. `value` is bilinear over those of the four neighbours that hold a distance, with the weights made to sum to 1; a neighbour of no weight is not read. `init(readings:)` counts only the sensor's pixels at confidence 2. `nearestIsValid` is the "nearest depth-map pixel" of 4.11.
+- `DepthSampler` reads a depth image at the pixels of another image of the same view (the top-down mask everywhere), pixel centres aligned. `value` is bilinear over those of the four neighbours that hold a distance, with the weights made to sum to 1; a neighbour of no weight is not read. `init(readings:)` counts only the sensor's pixels at confidence 2; the `init` for a `DepthMap` with no label counts every pixel with a distance. `nearestIsValid` is the "nearest depth-map pixel" of 4.11.
 - A mask pixel's ray is `lens.scaled(to: mask.size).ray(x + 0.5, y + 0.5)`; a `DepthImage` carries its own lens, so `HeightGrid` needs no other.
 
 ## Depth use and the resting surface
@@ -37,11 +37,16 @@ How `specs/estimation/tasks.md` tasks 5–9 (phase `Volume in 1-view`) and 22–
 ## StandardVolume
 
 - Built with a `ModelProvider`, not with models, so each shape model is asked for, run and let go inside its own function before the next is asked for.
-- The 30-second limit is checked after the model returns, against the injected `now`; a Core ML prediction cannot be stopped part-way. `model.end` is logged whatever became of the model.
+- Each shape model's run is raced against `limit` (`modelLimit`, 30 seconds, unless `init` is given another) with `Deadline`. The provider is asked for the model inside the raced work, so loading its weights counts, and nothing outside that work holds the model.
+- The estimate stops waiting at the limit. A Core ML prediction cannot be stopped part-way, so a model past it holds its memory until its prediction returns, which can be during the next capture.
+- A `prepare` that is cancelled ends at once with `CancellationError`, which `Estimator.run` makes `failed` with no kind and logs as `estimate.failed code=none`; `CaptureModel` drops the outcome.
+- `model.end` is logged whatever became of the model, with the time waited for it.
 - `ShapeModelError.kind` is `reconstruction.failed`, `reconstruction.timeout`, `depth_completion.failed` or `depth_completion.timeout`. A provider's throw while loading is `failed` too.
 - The `reconstruction` blob is JSON of the model's output with its `scaleThreshold`, because `measure` reads nothing but the request and the blobs. The `completion` blob is JSON of a `DepthImage`. A blob that does not decode is treated as absent.
+- With neither shape model `prepare` gives no blob in 1-view, `depth` is the only method worked out, and a capture without usable depth is refused `noSurface`. `depthCoverage` and the scale factor of the confidence are the only signs of how much of the food had no reading.
+- The `model.start` and `model.end` lines of a shape model are logged before it is asked for, so a build without the model logs the pair with `ms=0`. `estimate.model` names only the models that ran.
 - A method is a `VolumeMethod`: a name and `surface(in:)`, which gives a depth image, a factor, a plane at that factor and whether it may be chosen, or nothing when it is not worked out. `StandardVolume.table` holds the six methods in the table's order; a test adds a row through `init(methods:)`.
-- `depth`'s image is made at the mask's size: the sensor's readings, and at a food pixel with none among its four neighbours the reconstruction × the `scaled` factor.
+- `depth`'s image is made at the mask's size: the sensor's readings, and at a food pixel with none among its four neighbours the reconstruction × the `scaled` factor or, with no reconstruction, the sensor's own distance at whatever confidence it has (Q65). Only a pixel where the sensor gave no distance has no height, and the food reads low by its share. This is the one place a distance below the highest confidence is used.
 - The depth map is smaller than the mask, so at a steep edge `depth` blends the food with the surface beside it and reads a few per cent wide (4 % on the 60 × 40 × 30 mm box with a map half the mask's size).
 - A depth image offset by a constant from another is not the same shape: 5 mm farther makes a food 315 ÷ 310 larger across at 31 cm. `fused` offset by 5 mm reads 3.6 % above `depth`; from one shared plane it would read 19 % below.
 - `ownScale` is the reconstruction's millimetres per top-down photo pixel at its own plane under the food area's centroid. `scaleAtSurface` is the same for the chosen method's plane.
@@ -51,16 +56,18 @@ How `specs/estimation/tasks.md` tasks 5–9 (phase `Volume in 1-view`) and 22–
 ## Points placed from two photos (`StereoPoints`)
 
 - `place(top:oblique:surface:card:)` takes the two `ViewInput`s, the surface pixels (indices into the top-down mask) and the card. `prepare` finds the resting surface itself to give them, with the reconstruction it has just run, so `RestingSurface.find` runs in `prepare` and again in `measure`.
-- `ViewInput.sessionGeneration` is the frame's; it is what "the two frames' session generations differ" reads.
+- `isPair(top:oblique:)` is the one check before anything is placed: the same `ViewInput.sessionGeneration`, which is the frame's, and at least `leastMove` (50 mm) between the two camera positions (Q59).
 - The `stereo` blob is JSON of the points with sorted keys, and no bytes at all where none was placed. A plain `JSONEncoder` does not keep one key order between two encodings in one process, and the byte-equality test failed once in a full run before the keys were sorted. `decoded` gives an empty list for that, so `stereoPoints` is 0 in 2-view and nil in 1-view.
 - A point's `pixel` is in top-down photo pixels, at the centre of its pixel of the 640-wide grey image.
 - `GreyImage.resized(toWidth:)` averages a wider image down (each pixel the mean of what it covers) and spreads a narrower one bilinearly. Luma is `(77 r + 150 g + 29 b + 128) >> 8`.
 - Corner strength is from central differences; a corner needs a strength above 0, so a flat image gives none. "At least 8 pixels apart" is a distance of 8 or more between centres.
 - The surface pixels' bounding box grows by 10 % of its size about its centre, 5 % a side.
 - A patch pixel's ray is laid on the horizontal plane through the corner's point at the depth tried, taken to the oblique camera by `RigidTransform.between` and read bilinearly.
-- A corner is not placed when its patch leaves the oblique photo at any of the 256 depths. Without this rule, on a rendered textured plane four of some sixty points were 100 to 135 mm wrong: their true match was out of view and a chance match elsewhere on the line scored above 0.80. The line is about 235 pixels long at 640 wide with the cameras 25° apart at 35 cm, so corners far from the centre of the top-down photo are not placed.
-- A best score at the first or last depth is not accepted; there is no neighbour on one side for the parabola.
-- Two frames at one pose do not stop points being placed. Every depth then gives nearly the same match, so rounding picks the best score, the rival rule cannot fire, and a point can land at any depth inside the range. The stub 2-view capture has been seen to place 20 or more and work out `stereo`. The spec has no rule on the distance between the two cameras.
+- A depth at which the patch leaves the other photo has no score (`NaN`), so it is neither the best nor a rival. The line is about 235 pixels long at 640 wide with the cameras 25° apart at 35 cm, so many corners are out of view at the near depths and in view at their own.
+- `Search` runs either way. Each match is searched back from the pixel that holds it, which needs its whole patch inside the oblique photo, and has to return within 2 pixels of the corner. A lookalike elsewhere on the line is caught this way even where the corner's own match is hidden, because the way back leads to the lookalike's own place in the top-down photo.
+- A corner whose own match is out of view can still take a false one that the search back accepts. `stereo` uses a median, so the tests ask for the median and for no more than 1 point in 100 over 2 % off.
+- A best score at the first or last depth is not accepted. The parabola needs a score on both sides of the best; without both, the depth is the best one's own.
+- A camera tilted where it stands sees every depth at the same place, so any depth matches. The fixed frame source's two photos are at one pose, so a stub 2-view capture places no points and does not work out `stereo`.
 - The tests' scenes are 640 × 480 at a focal length of 467; a rendered photo takes a second or two, so the pairs are static and rendered once.
 
 ## The card and the 2-view methods

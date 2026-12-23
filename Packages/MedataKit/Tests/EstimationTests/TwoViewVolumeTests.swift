@@ -87,7 +87,7 @@ struct TwoViewVolumeTests {
         var filled: DepthImage
 
         func segmenter() throws -> any SegmenterModel { StubSegmenter() }
-        func depthCompletion() throws -> any DepthCompletionModel { Filled(output: filled) }
+        func depthCompletion() throws -> (any DepthCompletionModel)? { Filled(output: filled) }
         func reconstruction() throws -> (any ReconstructionModel)? { shape.map { Shape(output: $0) } }
     }
 

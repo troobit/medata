@@ -99,14 +99,15 @@ struct HostModelsTests {
         }
 
         var hasReconstruction = true
+        var hasDepthCompletion = true
 
         func segmenter() throws -> any SegmenterModel { Segmenter() }
-        func depthCompletion() throws -> any DepthCompletionModel { Completion() }
+        func depthCompletion() throws -> (any DepthCompletionModel)? { hasDepthCompletion ? Completion() : nil }
         func reconstruction() throws -> (any ReconstructionModel)? { hasReconstruction ? Shape() : nil }
     }
 
     private func sources(_ models: HostModels) throws -> [ModelSource?] {
-        [try models.segmenter().identity.source, try models.depthCompletion().identity.source, try models.reconstruction()?.identity.source]
+        [try models.segmenter().identity.source, try models.depthCompletion()?.identity.source, try models.reconstruction()?.identity.source]
     }
 
     // MARK: the request
@@ -185,7 +186,7 @@ struct HostModelsTests {
     @Test func eachModelServedIsRecordedAsTheHostsWithItsNameAndVersion() async throws {
         let models = await asked(try TestCapture.input(), try server([Self.reconstruction, Self.completion, Self.segmentation()]))
         #expect(try models.segmenter().identity == ModelIdentity(source: .host, version: "seg r2"))
-        #expect(try models.depthCompletion().identity == ModelIdentity(source: .host, version: "promptda r7"))
+        #expect(try models.depthCompletion()?.identity == ModelIdentity(source: .host, version: "promptda r7"))
         #expect(try models.reconstruction()?.identity == ModelIdentity(source: .host, version: "moge abc123"))
         #expect(try models.reconstruction()?.scaleThreshold == 0.6)
         #expect(lines.all.isEmpty)
@@ -210,6 +211,14 @@ struct HostModelsTests {
         let models = await asked(try TestCapture.input(), StubProtocol.Server { _ in nil }, bundled: Bundled(hasReconstruction: false))
         #expect(try models.reconstruction() == nil)
         #expect(lines.all.first?.hasSuffix("code=unreachable") == true)
+    }
+
+    @Test func withNoBundledDepthCompletionTheHostsIsUsedAndWithoutItTheCaptureGoesOn() async throws {
+        let segmenterAlone = Bundled(hasReconstruction: false, hasDepthCompletion: false)
+        let served = await asked(try TestCapture.input(), try server([Self.completion]), bundled: segmenterAlone)
+        #expect(try sources(served) == [.bundled, .host, nil])
+        let unreached = await asked(try TestCapture.input(), StubProtocol.Server { _ in nil }, bundled: segmenterAlone)
+        #expect(try sources(unreached) == [.bundled, nil, nil])
     }
 
     @Test func anInvalidModelFallsBackAlone() async throws {
@@ -273,7 +282,7 @@ struct HostModelsTests {
         }
 
         func segmenter() throws -> any SegmenterModel { Segmenter(model: try models.segmenter()) }
-        func depthCompletion() throws -> any DepthCompletionModel { Completion(model: try models.depthCompletion()) }
+        func depthCompletion() throws -> (any DepthCompletionModel)? { try models.depthCompletion().map(Completion.init) }
         func reconstruction() throws -> (any ReconstructionModel)? { try models.reconstruction().map(Shape.init) }
     }
 

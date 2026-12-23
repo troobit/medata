@@ -32,7 +32,9 @@ struct CaptureServices {
     var log: Log
 
     /// Runs the load checks: the food database is for this build's food list, and each model the
-    /// build carries loads. A build with no reconstruction model is not a failure.
+    /// build carries is one its wrapper can use. They read each model file's description and no
+    /// weights, which load at the model's first prediction. A build that lacks either shape model is
+    /// not a failure.
     /// `volume` replaces the standard volume step. With no remote models given, no request is sent.
     init(
         models: (any ModelProvider)?, foodDatabase: FoodDatabase?, order: EstimateOrder, developerMode: DeveloperMode,
@@ -72,14 +74,13 @@ struct CaptureServices {
         guard let foodDatabase else { return .failure(Unavailable(kind: "food database")) }
         guard let models else { return .failure(Unavailable(kind: "no models")) }
         guard let segmenter = try? models.segmenter() else { return .failure(Unavailable(kind: "segmenter")) }
-        // Each shape model is loaded, checked and let go before the next, so no two are held at once (14.4).
+        // A shape model the build does not carry is none, which is not a failure; a throw is.
         let completionLicence: LicenceRecord?
         do {
-            completionLicence = try models.depthCompletion().licence
+            completionLicence = try models.depthCompletion()?.licence
         } catch {
             return .failure(Unavailable(kind: "depth completion"))
         }
-        // A build with no reconstruction model gives none, which is not a failure; a throw is.
         let reconstructionLicence: LicenceRecord?
         do {
             reconstructionLicence = try models.reconstruction()?.licence

@@ -178,14 +178,24 @@ struct CaptureModelTests {
         struct NoSegmenter: ModelProvider {
             struct Failed: Error {}
             func segmenter() throws -> any SegmenterModel { throw Failed() }
-            func depthCompletion() throws -> any DepthCompletionModel { StubDepthCompletion() }
+            func depthCompletion() throws -> (any DepthCompletionModel)? { StubDepthCompletion() }
             func reconstruction() throws -> (any ReconstructionModel)? { nil }
         }
         #expect(self.model(models: NoSegmenter()).unavailable == .error(kind: "segmenter"))
         #expect(self.model(models: Failing(role: .depthCompletion)).unavailable == .error(kind: "depth completion"))
         #expect(self.model(models: Failing(role: .reconstruction)).unavailable == .error(kind: "reconstruction"))
-        // A build with no reconstruction model is not a failure.
-        #expect(self.model(models: StubModels(hasReconstruction: false)).unavailable == nil)
+    }
+
+    @Test func aBuildWithTheSegmenterAloneIsReadyAndMakesAnEstimateByDepth() async throws {
+        let model = model(models: StubModels(hasReconstruction: false, hasDepthCompletion: false))
+        #expect(model.unavailable == nil)
+        await model.appeared()
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        model.shutterTapped()
+        try await wait(for: "the review") { isReview(model) }
+        guard case .review(let draft) = model.flow.state else { return }
+        #expect(draft.estimate.chosenMethod == .depth)
+        #expect(draft.estimate.models.map(\.role) == [.segmenter])
     }
 
     /// The stub models, but for one that fails its load checks.
@@ -197,7 +207,7 @@ struct CaptureModelTests {
             return StubSegmenter()
         }
 
-        func depthCompletion() throws -> any DepthCompletionModel {
+        func depthCompletion() throws -> (any DepthCompletionModel)? {
             if role == .depthCompletion { throw ModelRefusal(role: role, reason: .noVersion) }
             return StubDepthCompletion()
         }
@@ -230,7 +240,7 @@ struct CaptureModelTests {
             let segmenterLicence: LicenceRecord
             let completionLicence: LicenceRecord
             func segmenter() -> any SegmenterModel { Segmenter(licence: segmenterLicence) }
-            func depthCompletion() -> any DepthCompletionModel { Completion(licence: completionLicence) }
+            func depthCompletion() -> (any DepthCompletionModel)? { Completion(licence: completionLicence) }
             // The stub reconstruction carries none.
             func reconstruction() -> (any ReconstructionModel)? { StubReconstruction() }
         }
