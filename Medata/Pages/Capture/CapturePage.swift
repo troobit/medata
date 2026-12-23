@@ -13,6 +13,7 @@ struct CapturePage: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(MealServices.self) private var meals: MealServices?
 
     var body: some View {
@@ -103,7 +104,10 @@ struct CapturePage: View {
     /// The controls over the live camera. With `enabled` false only `Close` works (1.7).
     /// With `live` false there is no camera to read, so the level and the telemetry line are not shown.
     private func chrome(awaiting: PhotoRole, heldTop: Bool, enabled: Bool, live: Bool = true) -> some View {
-        VStack(spacing: Spacing.m) {
+        // A phone held sideways has the height for every row only with the rows closer together.
+        let sideways = verticalSizeClass == .compact
+        let spacing = sideways ? Spacing.xs : Spacing.m
+        return VStack(spacing: spacing) {
             GlassEffectContainer {
                 HStack(spacing: Spacing.m) {
                     Picker("Capture path", selection: Binding(get: { model.path }, set: model.choose)) {
@@ -111,10 +115,13 @@ struct CapturePage: View {
                     }
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("CapturePath")
-                    Toggle(CaptureCopy.torch, isOn: Binding(get: { model.torchOn }, set: model.setTorch))
-                        .toggleStyle(.button)
-                        .buttonStyle(.glass)
-                        .accessibilityIdentifier("CaptureTorch")
+                    Toggle(isOn: Binding(get: { model.torchOn }, set: model.setTorch)) {
+                        Label(CaptureCopy.torch, systemImage: CaptureCopy.torchSymbol(on: model.torchOn))
+                    }
+                    .toggleStyle(.button)
+                    .buttonStyle(.glass)
+                    .labelStyle(.iconOnly)
+                    .accessibilityIdentifier("CaptureTorch")
                 }
             }
             .disabled(!enabled)
@@ -128,32 +135,28 @@ struct CapturePage: View {
                 CaptureCapsule(text: status.text)
                     .accessibilityIdentifier("CaptureStatus")
             }
-            Spacer()
-            if heldTop, let top = model.heldTop {
-                // The top-down photo already taken (2.4).
-                VStack(spacing: Spacing.xs) {
-                    Image(uiImage: top.image)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: Spacing.xxl * 2, height: Spacing.xxl * 2)
-                        .clipShape(.rect(cornerRadius: Spacing.s))
-                    Text(CaptureCopy.nadir)
-                        .font(.tag)
-                        .foregroundStyle(Color.captureChromeText)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("CaptureNadir")
-            }
+            Spacer(minLength: 0)
             if live {
                 LevelView(deviation: model.deviation)
+                    .frame(maxWidth: .infinity)
+                    // The top-down photo already taken (2.4), above the level and with no row of its own:
+                    // it stands on a line of no height at the level's top.
+                    .overlay(alignment: .topLeading) {
+                        if heldTop, let top = model.heldTop {
+                            NadirView(image: top.image, side: sideways ? Spacing.xxl : Spacing.xxl * 2)
+                                .padding(.bottom, spacing)
+                                .fixedSize()
+                                .frame(height: 0, alignment: .bottom)
+                        }
+                    }
                 CaptureCapsule(text: CaptureCopy.telemetry(tilt: model.tilt, distance: model.distance))
                     .accessibilityIdentifier("CaptureTelemetry")
             }
             ShutterButton(enabled: enabled && model.shutterEnabled, action: model.shutterTapped)
                 .disabled(!enabled)
         }
-        .padding(Spacing.m)
+        .padding(.horizontal, Spacing.m)
+        .padding(.vertical, sideways ? 0 : Spacing.m)
     }
 
     // MARK: the review

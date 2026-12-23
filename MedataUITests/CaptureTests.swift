@@ -209,6 +209,43 @@ final class CaptureTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["CaptureAwaiting"].label, "2-VIEW · NADIR")
     }
 
+    // MARK: The layout (capture.md)
+
+    @MainActor
+    func testEveryControlIsInsideTheScreenAndClearOfTheOthersInPortraitAndLandscape() throws {
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        let app = try launch("card", arguments: ["-developerMode", "YES", "-obliqueTiltUnlocked", "YES"])
+        app.segmentedControls["CapturePath"].buttons["2-VIEW"].tap()
+        enabledShutter(in: app).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["CaptureNadir"].waitForExistence(timeout: 5))
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            let turned = Date.now.addingTimeInterval(10)
+            while (app.frame.width > app.frame.height) != orientation.isLandscape, Date.now < turned { usleep(200_000) }
+            XCTAssertEqual(app.frame.width > app.frame.height, orientation.isLandscape)
+            attachScreenshot(of: app, named: orientation.isLandscape ? "Landscape" : "Portrait")
+
+            // Down the middle, from the top.
+            let names = ["CaptureClose", "CapturePath", "CaptureAwaiting", "CaptureStatus", "CaptureLevel", "CaptureTelemetry", "CaptureShutter"]
+            let frames = names.map { app.descendants(matching: .any)[$0].firstMatch.frame }
+            for (name, frame) in zip(names, frames) {
+                XCTAssertTrue(app.frame.contains(frame), "\(name) \(frame) is inside the screen")
+            }
+            for (upper, lower) in zip(frames.indices, frames.indices.dropFirst()) {
+                XCTAssertLessThanOrEqual(frames[upper].maxY, frames[lower].minY, "\(names[upper]) is above \(names[lower])")
+            }
+            // The home indicator's area is at least 20 pt high.
+            XCTAssertLessThanOrEqual(frames[6].maxY, app.frame.maxY - 20, "the shutter is inside the safe area")
+            let nadir = app.descendants(matching: .any)["CaptureNadir"].firstMatch.frame
+            XCTAssertTrue(app.frame.contains(nadir), "the thumbnail \(nadir) is inside the screen")
+            XCTAssertLessThanOrEqual(nadir.maxY, frames[4].minY, "the thumbnail is above the level")
+            for (name, frame) in zip(names, frames) {
+                XCTAssertFalse(nadir.intersects(frame), "the thumbnail is clear of \(name)")
+            }
+            XCTAssertTrue(app.buttons["CaptureClose"].isHittable)
+        }
+    }
+
     // MARK: Access and load checks (1.7)
 
     @MainActor

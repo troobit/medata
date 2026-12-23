@@ -769,18 +769,18 @@ references:
     - Stream: 1
     - Requirements: [1.8](requirements.md#1.8), [1.9](requirements.md#1.9), [14.1](requirements.md#14.1)
 
-- [ ] 33. Torch symbol and the fixed layout <!-- id:b4jmfhr -->
+- [x] 33. Torch symbol and the fixed layout <!-- id:b4jmfhr -->
   - Sources: Q51 and Q52; the Copy and Layout tables of `specs/platform/visual/pages/capture.md` and the torch row of `specs/platform/visual/components.md`.
   - Blocked-by: b4jmfho (Camera start in the foreground and the `RealityView` preview)
   - Stream: 1
   - Requirements: [1.2](requirements.md#1.2)
-  - [ ] 33.1. Write tests for the torch's symbol and label <!-- id:b4jmfhs -->
+  - [x] 33.1. Write tests for the torch's symbol and label <!-- id:b4jmfhs -->
     - `MedataTests/CaptureModelTests.swift`, beside `theTelemetryLineShowsTiltToOneDecimalAndDistanceInWholeCentimetres`: `CaptureCopy.torchSymbol(on:)` is `flashlight.off.fill` for false and `flashlight.on.fill` for true; `CaptureCopy.torch` is `Torch`.
     - `MedataUITests/CaptureTests.swift` finds the torch by its identifier `CaptureTorch` in every test, never by a word on screen. Its label stays `Torch` (`testTheTelemetryLineShowsTiltAndDistanceAndTheLevelIsOnTargetWithin5Degrees`), and a tap changes its value (`testA2ViewCaptureNamesEachPhotoKeepsTheTorchAndRecordsThePairWithTheCardsCorners`).
     - Blocked-by: b4jmfho (Camera start in the foreground and the `RealityView` preview)
     - Stream: 1
     - Requirements: [1.2](requirements.md#1.2)
-  - [ ] 33.2. Draw the torch as the flashlight symbol and keep the layout of `capture.md` <!-- id:b4jmfht -->
+  - [x] 33.2. Draw the torch as the flashlight symbol and keep the layout of `capture.md` <!-- id:b4jmfht -->
     - `CapturePage.chrome`: the torch is a `Toggle(isOn:)` labelled `Label(CaptureCopy.torch, systemImage: CaptureCopy.torchSymbol(on: model.torchOn))`, with `.toggleStyle(.button)`, `.buttonStyle(.glass)` and `.labelStyle(.iconOnly)` and the identifier `CaptureTorch`, in the `GlassEffectContainer` beside the path control. VoiceOver reads `Torch`.
     - The rest of `CapturePage.chrome` and `ShutterButton` match the Layout table of `capture.md` as built: keep them, and change only what differs from it. Path control and torch in one `GlassEffectContainer` at the top, then `CaptureAwaiting` in 2-view, then the status; `CaptureNadir` at the leading edge above `LevelView` and `CaptureTelemetry`, both centred; `ShutterButton` 76 pt across, a 4 pt `captureChromeText` ring around a `captureChromeText` disc inset 8 pt, at 40 % opacity while a condition fails and scaled to 0.92 while pressed with `Motion.shutterPulse`, centred alone on the bottom row; all inside the safe areas in portrait and landscape.
     - Blocked-by: b4jmfhs (Write tests for the torch's symbol and label)

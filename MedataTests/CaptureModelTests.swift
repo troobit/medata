@@ -473,6 +473,12 @@ struct CaptureModelTests {
 
     // MARK: copy
 
+    @Test func theTorchIsAFlashlightSymbolThatSaysWhetherItIsOnAndIsLabelledTorch() {
+        #expect(CaptureCopy.torchSymbol(on: false) == "flashlight.off.fill")
+        #expect(CaptureCopy.torchSymbol(on: true) == "flashlight.on.fill")
+        #expect(CaptureCopy.torch == "Torch")
+    }
+
     @Test func theTelemetryLineShowsTiltToOneDecimalAndDistanceInWholeCentimetres() {
         #expect(CaptureCopy.telemetry(tilt: 1.84, distance: 338) == "tilt 1.8° · dist 34 cm")
         #expect(CaptureCopy.telemetry(tilt: 0, distance: 350) == "tilt 0.0° · dist 35 cm")

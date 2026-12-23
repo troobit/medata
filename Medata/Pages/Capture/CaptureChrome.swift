@@ -8,6 +8,11 @@ nonisolated enum CaptureCopy {
     static let nadir = "Nadir"
     static let denied = "Camera access denied"
 
+    /// The torch shows as this symbol, with no word (`capture.md`, Copy).
+    static func torchSymbol(on isOn: Bool) -> String {
+        isOn ? "flashlight.on.fill" : "flashlight.off.fill"
+    }
+
     static func path(_ path: CapturePath) -> String {
         path == .oneView ? "1-VIEW" : "2-VIEW"
     }
@@ -39,6 +44,27 @@ struct CaptureCapsule: View {
             .padding(.horizontal, Spacing.m)
             .padding(.vertical, Spacing.s)
             .glassEffect()
+    }
+}
+
+/// The top-down photo of a 2-view capture, while the oblique one is awaited (2.4).
+struct NadirView: View {
+    let image: UIImage
+    let side: CGFloat
+
+    var body: some View {
+        VStack(spacing: Spacing.xs) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: side, height: side)
+                .clipShape(.rect(cornerRadius: Spacing.s))
+            Text(CaptureCopy.nadir)
+                .font(.tag)
+                .foregroundStyle(Color.captureChromeText)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("CaptureNadir")
     }
 }
 

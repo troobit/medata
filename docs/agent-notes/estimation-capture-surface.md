@@ -75,6 +75,13 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 - `run(_:session:arConfiguration:)` is missing from the simulator SDK, so `make debug` and `make test` do not compile it. Build for the phone after a change to it: `xcodebuild -quiet -project Medata.xcodeproj -scheme Medata -derivedDataPath .build/DerivedData -configuration Debug -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build`.
 - The compiler gives no warning for SceneKit on iOS, though it is deprecated from iOS 26; the lint rule `deprecated_scenekit` refuses it.
 
+## The controls over the camera
+
+- The layout is fixed by the Layout table of `capture.md`. An iPhone held sideways has the height for every row in 2-view only with 4 pt between them and no vertical margin, which `CapturePage.chrome` uses at a compact vertical size class.
+- The top-down thumbnail is an overlay of the level's row, standing on a zero-height frame at its top, so it lies above the level at the leading edge and takes no row of its own. An alignment guide on the thumbnail has no effect there. Sideways it is half as wide, to stay clear of the path control.
+- `CaptureTests.testEveryControlIsInsideTheScreenAndClearOfTheOthersInPortraitAndLandscape` checks both orientations in 2-view with a photo held and the status showing, the fullest the page gets.
+- The torch's `Toggle` keeps the label `Torch` for VoiceOver and shows only the symbol; tests find it by `CaptureTorch`.
+
 ## Simulator, stubs and tests
 
 - A Debug build on the simulator always uses `FixedFrameSource` and asks for no camera access, with or without `MODEL_STUB`. Without it the page shows the `error` pair `segmenter`, because the build has no model files.
