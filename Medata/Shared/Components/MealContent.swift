@@ -5,9 +5,12 @@ import SwiftUI
 import Tokens
 import UIKit
 
-/// What a correction could not be written for (estimation design, Error Handling).
+/// What a correction could not be written for, and so where `Couldn't save` shows (estimation
+/// design, Error Handling).
 enum FailedCorrection: Equatable {
     case row(Int)
+    /// `Add a food`: the food has no row to show it beneath.
+    case add
     /// A change to the whole meal, as `Portion eaten`.
     case meal
 }
@@ -22,7 +25,7 @@ extension MealEditor {
             failed.wrappedValue = nil
             return true
         } catch {
-            failed.wrappedValue = change.editedRow.map { .row($0) } ?? .meal
+            failed.wrappedValue = change.failure
             return false
         }
     }
@@ -41,10 +44,12 @@ extension MealEditor {
 }
 
 private extension Change {
-    var editedRow: Int? {
+    /// Where it shows that the change could not be written.
+    var failure: FailedCorrection {
         switch self {
-        case .food(let row, _, _), .amount(let row, _), .remove(let row), .restore(let row), .keepEstimate(let row), .add(let row, _, _): row
-        case .portion, .remote: nil
+        case .food(let row, _, _), .amount(let row, _), .remove(let row), .restore(let row), .keepEstimate(let row): .row(row)
+        case .add: .add
+        case .portion, .remote: .meal
         }
     }
 }
@@ -147,6 +152,7 @@ struct MealContent<Action: View, Footer: View>: View {
                 showsAdd = true
             }
             .accessibilityIdentifier("AddFood")
+            if failed == .add { couldntSave("add") }
         }
     }
 

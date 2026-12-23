@@ -60,6 +60,7 @@ struct MealReviewPage: View {
         .alert("Save as quick-add", isPresented: $namesQuickAdd) {
             TextField("Name", text: $quickAddName)
             Button("Save", action: saveQuickAdd)
+                .disabled(quickAdd == nil)
             Button("Cancel", role: .cancel) {}
         }
     }
@@ -114,9 +115,13 @@ struct MealReviewPage: View {
         recorded(meal)
     }
 
-    /// The preset of records 4.7: the name and the total, with no macros.
+    /// The preset of records 4.7: the name and the total, with no macros. Nil while a preset may not have them.
+    private var quickAdd: Preset? {
+        editor.state.totals.carbohydrate.flatMap { try? Presets.validated(Preset(name: quickAddName, carbs: MealText.whole($0))) }
+    }
+
     private func saveQuickAdd() {
-        guard let carbs = editor.state.totals.carbohydrate.map(MealText.whole) else { return }
-        try? services.presets.save(Preset(name: quickAddName, carbs: carbs))
+        guard let quickAdd else { return }
+        try? services.presets.save(quickAdd)
     }
 }

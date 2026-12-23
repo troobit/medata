@@ -5,7 +5,7 @@ How `specs/estimation/tasks.md` tasks 18–21 (phase `Review, meal detail and se
 ## Shape
 
 - `MealContent` is the list both pages share: photo, total block, the page's own rows (the review's `Record`), signals, food rows, `Add a food`. It owns the selection and the three sheets (`doseWorking`, `changeFood`, `addFood`). A page gives it a `MealEditor`, a `SuggestedDoseModel`, the dose's subject and the open gram editor.
-- Every correction goes through `MealEditor.apply(_:failed:)` (an extension in `MealContent.swift`). A write that throws sets `FailedCorrection`, `.row(n)` or `.meal`, and `Couldn't save` shows beneath that row or the total block. The next correction that is written clears it.
+- Every correction goes through `MealEditor.apply(_:failed:)` (an extension in `MealContent.swift`). A write that throws sets `FailedCorrection`, `.row(n)`, `.add` or `.meal`, and `Couldn't save` shows beneath that row, `Add a food` or the total block. A food that could not be added has no row to show it beneath. The next correction that is written clears it.
 - `MealServices` is made once in `MedataApp.init` and reaches the pages through the environment, as an optional: it is nil when the database or the food database did not open, and the capture page then pushes no review.
 - `CapturePage` takes `recorded`, which `RootTabs` supplies: it calls `EntryServices.offerBolus`. The page tells the attempt observers before it.
 - The review is given `.id(attempt)`, so a retaken capture starts with a new editor.
@@ -26,7 +26,7 @@ How `specs/estimation/tasks.md` tasks 18–21 (phase `Review, meal detail and se
 - A stepper that leaves the whole grams as they are writes no correction, so at 0 g it adds nothing. The gram editor writes none where the field is untouched, empty or back at the grams it opened with.
 - `Keep <estimated name>` shows when the row's current values differ from its estimated ones and the estimate's row came from the device.
 - `Not in the database` is disabled until something is typed in the search field.
-- Rounding and copy are in `MealText`; `QuickAddName` is beside it. `Save as quick-add` stores the name and the total only, with no macros (records 4.7).
+- Rounding and copy are in `MealText`; `QuickAddName` is beside it. `Save as quick-add` stores the name and the total only, with no macros (records 4.7). `QuickAddName` cuts the name to `Presets.nameLimit`, and the alert's `Save` is disabled while `Presets.validated` refuses the preset, so a save cannot fail unseen.
 
 ## The gram editor
 
@@ -65,5 +65,5 @@ How `specs/estimation/tasks.md` tasks 18–21 (phase `Review, meal detail and se
 - `MEDATA_REFUSE_INSERTS=<tables>` makes inserts into those tables fail: `meal` for `Record`, `meal_correction` for a correction in meal detail.
 - `MealTestCase` is the base class of the four UI test classes. A recorded meal with a total suggests a dose, so the insulin sheet opens after `Record` (dosing 8.6); `mealRow` closes it before it goes to Records.
 - A UI test removes a meal's `top.mask.png` or `top.heic` from its own data directory to meet a meal with no mask or no photo.
-- Identifiers: `MealReviewPage` and `MealDetailPage` (collection views), `MealRecord`, `MealTotal`, `MassLine`, `CorrectedMarker`, `ModelTag`, `PlaceholderEstimate`, `EstimatedTotal`, `CaptureLine`, `OutlinedPhoto`, `PhotoPlaceholder`, `SignalRow.<signal>`, `FoodRow.<n>`, `FoodAmount.<n>`, `FoodCarbs.<n>`, `FoodVolume.<n>`, `FoodStepper.<n>-Increment`, `FoodRestore.<n>`, `GramEditor`, `CouldntSave.<n|meal>`, `AddFood`, `MealMenu`, `ChangeFoodSheet`, `Shortlist.<position>`, `Food.<key>`, `NotInDatabase`, `KeepEstimate`, `RemoveFood`, `AddFoodSheet`, `CapturePathSetting`, `EstimateOrder.<method>`, `EstimateOrderReset`, `ObliqueTiltUnlockedSwitch`, `DepthSensorOffSwitch`.
+- Identifiers: `MealReviewPage` and `MealDetailPage` (collection views), `MealRecord`, `MealTotal`, `MassLine`, `CorrectedMarker`, `ModelTag`, `PlaceholderEstimate`, `EstimatedTotal`, `CaptureLine`, `OutlinedPhoto`, `PhotoPlaceholder`, `SignalRow.<signal>`, `FoodRow.<n>`, `FoodAmount.<n>`, `FoodCarbs.<n>`, `FoodVolume.<n>`, `FoodStepper.<n>-Increment`, `FoodRestore.<n>`, `GramEditor`, `CouldntSave.<n|add|meal>`, `AddFood`, `MealMenu`, `ChangeFoodSheet`, `Shortlist.<position>`, `Food.<key>`, `NotInDatabase`, `KeepEstimate`, `RemoveFood`, `AddFoodSheet`, `CapturePathSetting`, `EstimateOrder.<method>`, `EstimateOrderReset`, `ObliqueTiltUnlockedSwitch`, `DepthSensorOffSwitch`.
 - A meal event with no row in `meal` (the debug seed's meals) shows an empty page and is not popped: only a meal that was shown and then is no longer stored counts as deleted.

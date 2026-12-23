@@ -255,6 +255,33 @@ final class MealReviewTests: MealTestCase {
         XCTAssertTrue(preset.label.contains("\(total) g"), preset.label)
     }
 
+    @MainActor
+    func testAQuickAddNameIsOneToFortyCharacters() throws {
+        let app = try launch()
+        capture(in: app)
+        menuItem("Save as quick-add", in: app).tap()
+        let name = app.alerts.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        let save = app.alerts.buttons["Save"]
+        XCTAssertTrue(save.isEnabled)
+        let delete = XCUIKeyboardKey.delete.rawValue
+
+        name.typeText(String(repeating: delete, count: "White rice".count))
+        XCTAssertFalse(save.isEnabled, "an empty name")
+        let forty = String(repeating: "1234567890", count: 4)
+        name.typeText(forty + "1")
+        XCTAssertEqual(name.value as? String, forty + "1")
+        XCTAssertFalse(save.isEnabled, "41 characters")
+        name.typeText(delete)
+        XCTAssertTrue(save.isEnabled, "40 characters")
+        save.tap()
+
+        menuItem("Discard", in: app).tap()
+        expectCoverClosed(in: app)
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "medata://entry/carbohydrate")))
+        XCTAssertTrue(app.buttons["Preset.\(forty)"].waitForExistence(timeout: 10))
+    }
+
     // MARK: The camera paused (9.9)
 
     @MainActor

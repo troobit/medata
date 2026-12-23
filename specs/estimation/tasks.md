@@ -913,19 +913,19 @@ references:
 
 ## Quick-add names, foods that cannot be added, and composition
 
-- [ ] 39. A quick-add always saves, and a food that cannot be added says so <!-- id:b4jmfi9 -->
+- [x] 39. A quick-add always saves, and a food that cannot be added says so <!-- id:b4jmfi9 -->
   - Sources: the design's 10.14 row, the correction row of its Error Handling, and the Review and Meal detail rows of its Testing Strategy.
   - Blocked-by: b4jmfi6 (Redirects, dated model names, one default model and the method list)
   - Stream: 1
   - Requirements: [10.12](requirements.md#10.12), [10.14](requirements.md#10.14), [11.2](requirements.md#11.2)
-  - [ ] 39.1. Write tests for a long quick-add name and for a food that cannot be added <!-- id:b4jmfia -->
+  - [x] 39.1. Write tests for a long quick-add name and for a food that cannot be added <!-- id:b4jmfia -->
     - `MedataTests/MealTextTests.swift`: two names of 30 characters give a quick-add name of exactly 40, which `Presets.validated` accepts; the existing names are unchanged.
     - `MealReviewTests.testAQuickAddNameIsOneToFortyCharacters`: in the alert, `Save` is disabled with the field empty and with 41 characters, and enabled with 40; saving at 40 puts the preset in the carbohydrate mode's list.
     - `MealDetailTests`, launched refusing `meal_correction` as `testACorrectionWhoseWriteFails…` is: choosing a food in `Add a food` leaves the rows and the total as they were and shows `CouldntSave.add` beneath `AddFood`.
     - Blocked-by: b4jmfi6 (Redirects, dated model names, one default model and the method list)
     - Stream: 1
     - Requirements: [10.12](requirements.md#10.12), [10.14](requirements.md#10.14), [11.2](requirements.md#11.2)
-  - [ ] 39.2. Cut the quick-add name to a preset's length and show a failed add beneath its button <!-- id:b4jmfib -->
+  - [x] 39.2. Cut the quick-add name to a preset's length and show a failed add beneath its button <!-- id:b4jmfib -->
     - `QuickAddName.make` cuts its result to the preset's 40 characters. The number becomes a public constant of `Presets`, `nameLimit`, which `Presets.validated` uses too.
     - The review's alert disables `Save` while `Presets.validated` refuses the preset it would save, as `PresetEditorModel` does.
     - `FailedCorrection` gains `add`. `Change` gives the place its failure shows, `row`, `add` or `meal`, in place of `editedRow`, and `MealContent` draws the line for `add` beneath `Add a food`.

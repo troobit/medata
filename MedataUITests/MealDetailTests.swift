@@ -138,6 +138,26 @@ final class MealDetailTests: MealTestCase {
     }
 
     @MainActor
+    func testAFoodThatCannotBeAddedLeavesTheMealAsItWasAndShowsCouldntSaveBeneathAddAFood() throws {
+        let app = try launch(refusing: "meal_correction")
+        capture(in: app)
+        recordAndOpenDetail(in: app)
+        let total = app.staticTexts["MealTotal"].label
+
+        app.buttons["AddFood"].tap()
+        XCTAssertTrue(app.collectionViews["AddFoodSheet"].waitForExistence(timeout: 5))
+        app.collectionViews["AddFoodSheet"].buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'Food.'")).firstMatch.tap()
+        expectGone(app.collectionViews["AddFoodSheet"])
+        let failure = app.staticTexts["CouldntSave.add"]
+        XCTAssertTrue(failure.waitForExistence(timeout: 5))
+        XCTAssertEqual(failure.label, "Couldn't save")
+        XCTAssertGreaterThan(failure.frame.minY, app.buttons["AddFood"].frame.minY)
+        XCTAssertFalse(app.buttons["FoodRow.2"].exists)
+        XCTAssertEqual(app.staticTexts["MealTotal"].label, total)
+        XCTAssertEqual(try database().rows(in: "meal_correction"), 0)
+    }
+
+    @MainActor
     func testGramsTypedAreWrittenOnLeavingThePageWithNoTapOnDone() throws {
         let app = try launch()
         capture(in: app)

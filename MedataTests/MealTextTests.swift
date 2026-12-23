@@ -1,6 +1,7 @@
 import Estimation
 import Foundation
 @testable import Medata
+import Records
 import Testing
 
 /// What the review and meal detail read of a meal (estimation 5.2, 9.1, 9.4, 9.5, 10.14, 11.1).
@@ -53,6 +54,13 @@ struct MealTextTests {
 
     @Test func eachNameIsCutAtItsFirstComma() {
         #expect(QuickAddName.make(["Potato, boiled, in skin", "Beans, baked"]) == "Potato + Beans")
+    }
+
+    @Test func aLongNameIsCutToWhatAPresetMayHave() throws {
+        let name = QuickAddName.make([String(repeating: "a", count: 30), String(repeating: "b", count: 30)])
+        #expect(name == String(repeating: "a", count: 30) + " + " + String(repeating: "b", count: 7))
+        #expect(name.count == 40)
+        #expect(try Presets.validated(Preset(name: name, carbs: 47)).name == name)
     }
 
     @Test func aQuickAddNeedsATotalFrom1To999Grams() {
