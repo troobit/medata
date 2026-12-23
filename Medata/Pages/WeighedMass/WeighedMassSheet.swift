@@ -37,6 +37,7 @@ struct WeighedMassSheet: View {
                     .accessibilityIdentifier("WeighedAddFood")
             }
             .accessibilityIdentifier("WeighedMassSheet")
+            .noteScreen("WeighedMass")
             .navigationTitle("Weighed mass")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
