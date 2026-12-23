@@ -71,18 +71,18 @@ public struct StandardVolume: VolumeMeasuring {
     private let models: any ModelProvider
     private let order: EstimateOrder
     private let methods: [any VolumeMethod]
-    private let now: @Sendable () -> ContinuousClock.Instant
+    /// How long this one waits for each shape model.
+    let limit: Duration
     private let log: Log
 
-    /// `now` is the clock the shape models are timed by.
     public init(
         models: any ModelProvider, order: EstimateOrder, methods: [any VolumeMethod] = StandardVolume.table,
-        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, log: Log = Log(category: "Capture")
+        limit: Duration = StandardVolume.modelLimit, log: Log = Log(category: "Capture")
     ) {
         self.models = models
         self.order = order
         self.methods = methods
-        self.now = now
+        self.limit = limit
         self.log = log
     }
 
@@ -95,7 +95,7 @@ public struct StandardVolume: VolumeMeasuring {
     }
 
     /// The `reconstruction` blob: the model's output with the threshold it shipped with.
-    struct RecordedReconstruction: Codable {
+    struct RecordedReconstruction: Codable, Sendable {
         var reconstruction: Reconstruction
         var scaleThreshold: Double
     }
@@ -124,7 +124,7 @@ public struct StandardVolume: VolumeMeasuring {
     }
 
     private func reconstruct(_ request: VolumeRequest) async throws -> (ModelIdentity, RecordedReconstruction)? {
-        try await run(.reconstruction) {
+        try await run(.reconstruction) { [models] in
             guard let model = try models.reconstruction() else { return nil }
             let reconstruction = try await model.reconstruct(photo: request.top.photo, lens: request.top.lens)
             return (model.identity, RecordedReconstruction(reconstruction: reconstruction, scaleThreshold: model.scaleThreshold))
@@ -146,30 +146,30 @@ public struct StandardVolume: VolumeMeasuring {
     }
 
     private func complete(_ request: VolumeRequest, depth: DepthMap) async throws -> (ModelIdentity, Data)? {
-        try await run(.depthCompletion) {
+        try await run(.depthCompletion) { [models] in
             guard let model = try models.depthCompletion() else { return nil }
             let image = try await model.complete(photo: request.top.photo, lens: request.top.lens, depth: depth)
             return (model.identity, try JSONEncoder().encode(image))
         }
     }
 
-    /// Runs one shape model between its own start and end lines, and throws where it failed or
-    /// took longer than the limit.
-    private func run<Output>(_ role: ModelRole, _ work: () async throws -> Output) async throws -> Output {
-        let start = now()
+    /// Runs one shape model, the loading of its weights included, between its own start and end
+    /// lines, and throws where it fails or is not done at the limit. A model past the limit cannot
+    /// be stopped; only `work` holds it, so its memory is freed when its prediction returns.
+    private func run<Output: Sendable>(_ role: ModelRole, _ work: @escaping @Sendable () async throws -> Output) async throws -> Output {
+        let start = ContinuousClock.now
         log.info("model.start", .code(role.rawValue))
-        var elapsed = Duration.zero
-        defer { log.info("model.end", .code(role.rawValue), .ms(Int(elapsed / .milliseconds(1)))) }
-        let output: Output
-        do {
-            output = try await work()
-            elapsed = now() - start
-        } catch {
-            elapsed = now() - start
-            throw ShapeModelError(role: role, cause: .failed)
+        defer { log.info("model.end", .code(role.rawValue), .ms(Int((ContinuousClock.now - start) / .milliseconds(1)))) }
+        let result: Result<Output, any Error>? = await Deadline.value(by: start + limit) {
+            do { return .success(try await work()) } catch { return .failure(error) }
         }
-        guard elapsed <= Self.modelLimit else { throw ShapeModelError(role: role, cause: .timeout) }
-        return output
+        switch result {
+        case .success(let output): return output
+        case .failure: throw ShapeModelError(role: role, cause: .failed)
+        case nil:
+            try Task.checkCancellation()
+            throw ShapeModelError(role: role, cause: .timeout)
+        }
     }
 
     // MARK: measure

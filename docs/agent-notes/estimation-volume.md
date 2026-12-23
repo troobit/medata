@@ -37,7 +37,10 @@ How `specs/estimation/tasks.md` tasks 5–9 (phase `Volume in 1-view`) and 22–
 ## StandardVolume
 
 - Built with a `ModelProvider`, not with models, so each shape model is asked for, run and let go inside its own function before the next is asked for.
-- The 30-second limit is checked after the model returns, against the injected `now`; a Core ML prediction cannot be stopped part-way. `model.end` is logged whatever became of the model.
+- Each shape model's run is raced against `limit` (`modelLimit`, 30 seconds, unless `init` is given another) with `Deadline`. The provider is asked for the model inside the raced work, so loading its weights counts, and nothing outside that work holds the model.
+- The estimate stops waiting at the limit. A Core ML prediction cannot be stopped part-way, so a model past it holds its memory until its prediction returns, which can be during the next capture.
+- A `prepare` that is cancelled ends at once with `CancellationError`, which `Estimator.run` makes `failed` with no kind and logs as `estimate.failed code=none`; `CaptureModel` drops the outcome.
+- `model.end` is logged whatever became of the model, with the time waited for it.
 - `ShapeModelError.kind` is `reconstruction.failed`, `reconstruction.timeout`, `depth_completion.failed` or `depth_completion.timeout`. A provider's throw while loading is `failed` too.
 - The `reconstruction` blob is JSON of the model's output with its `scaleThreshold`, because `measure` reads nothing but the request and the blobs. The `completion` blob is JSON of a `DepthImage`. A blob that does not decode is treated as absent.
 - With neither shape model `prepare` gives no blob in 1-view, `depth` is the only method worked out, and a capture without usable depth is refused `noSurface`. A food pixel with no reading among its four neighbours then has no height at all, so a food read over 60 % of its area comes out at about that share of its volume; `depthCoverage` and the scale factor of the confidence are the only signs of it.

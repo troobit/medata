@@ -14,9 +14,9 @@ struct StandardVolumeTests {
         let scaleThreshold: Double
         let output: Result<Reconstruction, ModelFailure>
         let events: Recorder<String>
-        let onRun: @Sendable () -> Void
+        let onRun: @Sendable () async -> Void
 
-        init(threshold: Double, output: Result<Reconstruction, ModelFailure>, events: Recorder<String>, onRun: @escaping @Sendable () -> Void) {
+        init(threshold: Double, output: Result<Reconstruction, ModelFailure>, events: Recorder<String>, onRun: @escaping @Sendable () async -> Void) {
             scaleThreshold = threshold
             self.output = output
             self.events = events
@@ -28,7 +28,7 @@ struct StandardVolumeTests {
 
         func reconstruct(photo: Data, lens: LensParameters) async throws -> Reconstruction {
             events.add("run reconstruction")
-            onRun()
+            await onRun()
             return try output.get()
         }
     }
@@ -37,9 +37,9 @@ struct StandardVolumeTests {
         let identity = ModelIdentity(source: .host, version: "fill-2")
         let output: Result<DepthImage, ModelFailure>
         let events: Recorder<String>
-        let onRun: @Sendable () -> Void
+        let onRun: @Sendable () async -> Void
 
-        init(output: Result<DepthImage, ModelFailure>, events: Recorder<String>, onRun: @escaping @Sendable () -> Void) {
+        init(output: Result<DepthImage, ModelFailure>, events: Recorder<String>, onRun: @escaping @Sendable () async -> Void) {
             self.output = output
             self.events = events
             self.onRun = onRun
@@ -50,7 +50,7 @@ struct StandardVolumeTests {
 
         func complete(photo: Data, lens: LensParameters, depth: DepthMap) async throws -> DepthImage {
             events.add("run completion")
-            onRun()
+            await onRun()
             return try output.get()
         }
     }
@@ -63,8 +63,8 @@ struct StandardVolumeTests {
         var filled: Result<DepthImage, ModelFailure>
         var threshold = 0.5
         var events = Recorder<String>()
-        var onReconstruction: @Sendable () -> Void = {}
-        var onCompletion: @Sendable () -> Void = {}
+        var onReconstruction: @Sendable () async -> Void = {}
+        var onCompletion: @Sendable () async -> Void = {}
 
         func segmenter() throws -> any SegmenterModel { StubSegmenter() }
 
@@ -175,35 +175,89 @@ struct StandardVolumeTests {
         #expect(ShapeModelError(role: .depthCompletion, cause: .failed).kind == "depth_completion.failed")
     }
 
-    @Test func aShapeModelThatRunsPastThirtySecondsOnTheInjectedClockMakesPrepareThrow() async throws {
+    /// The shape models with one of them held at `gate`, whatever becomes of the task it runs in.
+    private func models(_ scene: SceneRenderer, holding role: ModelRole, at gate: Gate) -> FakeModels {
+        var models = models(scene)
+        if role == .reconstruction { models.onReconstruction = { await gate.pass() } } else { models.onCompletion = { await gate.pass() } }
+        return models
+    }
+
+    @Test(.timeLimit(.minutes(1)), arguments: [ModelRole.reconstruction, .depthCompletion])
+    func prepareThrowsAtTheLimitWhileTheModelStillRuns(role: ModelRole) async throws {
+        let scene = scene()
+        let gate = Gate()
+        let models = models(scene, holding: role, at: gate)
+        let step = StandardVolume(models: models, order: .default, limit: .milliseconds(200))
+        await #expect(throws: ShapeModelError(role: role, cause: .timeout)) {
+            try await step.prepare(scene.request(depth: scene.depthMap(size: half)))
+        }
+        // It runs on, and is let go when it returns.
+        let released = role == .reconstruction ? "release reconstruction" : "release completion"
+        #expect(!models.events.all.contains(released))
+        gate.open()
+        while !models.events.all.contains(released) { try await Task.sleep(for: .milliseconds(1)) }
+    }
+
+    @Test func aModelThatReturnsInsideTheLimitIsUsedAndTheLimitIsThirtySecondsWhereNoneIsGiven() async throws {
+        let scene = scene()
+        var slow = models(scene)
+        slow.onReconstruction = { try? await Task.sleep(for: .milliseconds(20)) }
+        let step = StandardVolume(models: slow, order: .default, limit: .seconds(20))
+        let output = try await step.prepare(scene.request(depth: scene.depthMap(size: half)))
+        #expect(output.models.map(\.role) == [.reconstruction, .depthCompletion])
+
+        #expect(StandardVolume.modelLimit == .seconds(30))
+        #expect(StandardVolume(models: slow, order: .default).limit == StandardVolume.modelLimit)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func eachModelHasOneStartLineAndOneEndLineWithItsDurationWhateverBecameOfIt() async throws {
         let scene = scene()
         let request = scene.request(depth: scene.depthMap(size: half))
-        let start = ContinuousClock.now
-        let lines = Recorder<String>()
-        let log = Log(category: "Capture") { _, line in lines.add(line) }
-
-        for (seconds, slow) in [(30, ModelRole.depthCompletion), (31, .reconstruction), (31, .depthCompletion)] {
-            let time = Recorder<Duration>()
-            var models = models(scene)
-            let pass: @Sendable () -> Void = { time.add(.seconds(seconds)) }
-            if slow == .reconstruction { models.onReconstruction = pass } else { models.onCompletion = pass }
-            let step = StandardVolume(models: models, order: .default, now: { start + time.all.reduce(.zero, +) }, log: log)
-            if seconds == 30 {
-                // Thirty seconds is within the limit.
-                _ = try await step.prepare(request)
-            } else {
-                await #expect(throws: ShapeModelError(role: slow, cause: .timeout)) { try await step.prepare(request) }
-            }
+        /// The model lines of one `prepare`, each end line without its duration, and the durations.
+        func lines(_ models: FakeModels, limit: Duration) async -> (lines: [String], durations: [Int]) {
+            let lines = Recorder<String>()
+            let log = Log(category: "Capture") { _, line in lines.add(line) }
+            _ = try? await StandardVolume(models: models, order: .default, limit: limit, log: log).prepare(request)
+            let parts = lines.all.map { $0.components(separatedBy: " ms=") }
+            return (parts.map { $0[0] }, parts.compactMap { $0.count == 2 ? Int($0[1]) : nil })
         }
+        let start = "event=model.start code=reconstruction", end = "event=model.end code=reconstruction"
+        let completion = ["event=model.start code=depth_completion", "event=model.end code=depth_completion"]
+
+        let returned = await lines(models(scene), limit: .seconds(30))
+        #expect(returned.lines == [start, end] + completion)
+        #expect(returned.durations.count == 2)
+
+        var failing = models(scene)
+        failing.shape = .failure(ModelFailure())
+        let threw = await lines(failing, limit: .seconds(30))
+        #expect(threw.lines == [start, end])
+        #expect(threw.durations.count == 1)
+
+        let gate = Gate()
+        let late = await lines(models(scene, holding: .reconstruction, at: gate), limit: .milliseconds(200))
+        gate.open()
+        #expect(late.lines == [start, end])
+        #expect(try #require(late.durations.first) >= 200)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func aCancelledPrepareEndsAtOnceAndIsNotATimeout() async throws {
+        let scene = scene()
+        let gate = Gate()
+        let models = models(scene, holding: .reconstruction, at: gate)
+        let step = step(models)
+        let request = scene.request()
+        let preparing = Task { try await step.prepare(request) }
+        while !models.events.all.contains("run reconstruction") { try await Task.sleep(for: .milliseconds(1)) }
+        preparing.cancel()
+        // The model is still held here.
+        await #expect(throws: CancellationError.self) { try await preparing.value }
+        gate.open()
+    }
+
+    @Test func aTimeoutsKindNamesItsModel() {
         #expect(ShapeModelError(role: .reconstruction, cause: .timeout).kind == "reconstruction.timeout")
-        // Each shape model has its own start and end line, with the duration, whatever became of it.
-        #expect(lines.all == [
-            "event=model.start code=reconstruction", "event=model.end code=reconstruction ms=0",
-            "event=model.start code=depth_completion", "event=model.end code=depth_completion ms=30000",
-            "event=model.start code=reconstruction", "event=model.end code=reconstruction ms=31000",
-            "event=model.start code=reconstruction", "event=model.end code=reconstruction ms=0",
-            "event=model.start code=depth_completion", "event=model.end code=depth_completion ms=31000",
-        ])
+        #expect(ShapeModelError(role: .depthCompletion, cause: .timeout).kind == "depth_completion.timeout")
     }
 
     // MARK: the method table
