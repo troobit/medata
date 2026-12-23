@@ -81,6 +81,29 @@ final class SettingsTests: XCTestCase {
         assertShowsSizeAndDelete(in: app)
     }
 
+    /// Training 9.2.
+    @MainActor
+    func testCaptureBundlesShowsWithDeveloperModeStartsOnAndIsKeptBetweenLaunches() {
+        let app = launchFresh()
+        openDeveloper(in: app)
+        let bundles = app.switches["CaptureBundlesSwitch"]
+        XCTAssertFalse(bundles.exists)
+        setDeveloperMode(true, in: app)
+        XCTAssertTrue(bundles.waitForExistence(timeout: 5))
+        XCTAssertEqual(bundles.label, "Capture bundles")
+        XCTAssertEqual(bundles.value as? String, "1", "on until it is switched off")
+        bundles.switches.firstMatch.tap()
+        XCTAssertEqual(bundles.value as? String, "0")
+
+        app.terminate()
+        app.launchEnvironment["MEDATA_RESET_DEFAULTS"] = nil
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        openDeveloper(in: app)
+        XCTAssertEqual(developerModeSwitch(in: app).value as? String, "1")
+        XCTAssertEqual(bundles.value as? String, "0", "kept between launches")
+    }
+
     /// No model or food database supplies a licence record yet, and remote estimation is off.
     @MainActor
     func testAboutShowsTheLegalLinesTheMethodAndTheStampAndNoUnsuppliedAttribution() {
@@ -137,10 +160,13 @@ final class SettingsTests: XCTestCase {
         app.switches["DeveloperModeSwitch"]
     }
 
-    /// The size of what developer mode collected, and the delete button (4.8).
+    /// The size of what developer mode collected, the count and size of each kind (training 9.3), and the delete button (4.8).
     @MainActor
     private func assertShowsSizeAndDelete(in app: XCUIApplication) {
         XCTAssertTrue(app.descendants(matching: .any)["CollectedData"].exists)
+        for kind in ["notes", "logEntries", "bundles", "weighedRecords"] {
+            XCTAssertTrue(app.descendants(matching: .any)["Collected.\(kind)"].exists, kind)
+        }
         let delete = app.buttons["DeleteCollectedData"]
         XCTAssertTrue(delete.exists)
         XCTAssertEqual(delete.label, "Delete collected data")

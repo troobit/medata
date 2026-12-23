@@ -19,6 +19,7 @@ Packages/MedataKit/Sources/Training/     phone and Mac; no UIKit, no network
   Weighed/        WeighedRecord, WeighedStore
   Benchmark/      BenchmarkKey, BenchmarkFigures, benchmark(), CalibrationSplit, Verdict, SkipTally
   Outbox/         PullManifest, Outbox, Inbox
+  CollectedKind.swift   the four kinds and what their stores share
   Schema.swift    the module's tables
 Medata/Pages/
   Note/                     note sheet, dictation, screenshot, the overlay window
@@ -225,7 +226,7 @@ public struct BenchmarkKey: Hashable, Codable, Sendable {
 public func benchmark(meals: [ScoredMeal], attempts: [AttemptOutcome]) -> [BenchmarkFigures]
 ```
 
-The four stores are registered with `DeveloperMode` at launch, so the platform's size, delete-all and delete-for-meal calls reach them (9.4, 9.5).
+The four stores are registered with `DeveloperMode` at launch, so the platform's size, delete-all and delete-for-meal calls reach them (9.4, 9.5). The log entries come before the bundles, so a bundle still being written while everything is deleted finds its log row gone and is not kept.
 
 **Recording an attempt (11.1, 11.5, 12.1).** The capture flow calls `record` after the review or the refusal overlay is on screen. `record` starts a detached utility-priority task and returns. The task:
 
@@ -529,7 +530,7 @@ Application Support/Medata/developer/
   inbox/pulled-<id>.json, pulled-<id>.ready
 ```
 
-**Note (10.7, 10.8).** The screenshot is renamed into place before the JSON; a screenshot with no JSON is removed at launch.
+**Note (10.7, 10.8).** The screenshot is renamed into place before the JSON. At launch a screenshot with no JSON is removed, and so is a note whose `attempt` has neither an event nor a log row, with its screenshot (Q63).
 
 ```json
 { "id": "<uuid>", "createdAt": "<ISO 8601>", "screen": "Capture/MealReview",
@@ -539,7 +540,7 @@ Application Support/Medata/developer/
             "statedCarbohydrate": 55 } }
 ```
 
-`link` is absent on a note raised elsewhere. Exactly one of `attempt` and `refusalReason` is set.
+`link` is absent on a note raised elsewhere. Exactly one of `attempt` and `refusalReason` is set. For a capture that failed before the estimator ran, `refusalReason` is the error's kind, or `error` where it has none.
 
 <a name="capture-bundle"></a>**Capture bundle.** An Apple Archive with these entries:
 
