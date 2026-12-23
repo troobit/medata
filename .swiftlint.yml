@@ -12,6 +12,7 @@ included:
   - Medata
   - MedataWidgets
   - Packages/MedataKit/Sources
+  - Tools/medata/Sources
 
 custom_rules:
   # Requirements 9.1, 9.2. `clear` is not treated as a colour; `.clear` is also a glass variant.
