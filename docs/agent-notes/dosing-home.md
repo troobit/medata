@@ -25,6 +25,7 @@ How `specs/dosing/tasks.md` tasks 17–18 (phase `Home, settings and export`) an
 - The low's time goes to the preset list in `carried`, and `Enter amount` puts the time the list then shows back there (`RootTabs.setEntryTime`), since the amount form is a new page made from `carried`. A time the user changed on the list is so the amount form's too.
 - The card's `Log` is a `SaveButton`, so it gives the success haptic when the dose is written (Q52). Nothing sounds or taps when the card or the low line appears, and `noeat` is a plain button (15.5).
 - The card has `.id(card.occurrence)`. A `SaveButton` stays disabled after a write that returns, and without the identity the next occurrence's card would keep it.
+- `HomePage.settling` disables the card for a second from a press of `Log` or `Dismiss` (Q57). The page holds it, since the card pressed and the one that follows are different views.
 - `Log` and `Adjust` share a row. The card's padding makes half of it narrower than a grid column, so both are within a quick-entry button's size with no width set.
 - The card's gear sets the Settings tab's navigation path, which `RootTabs` keeps and gives `SettingsPage` as a binding, and selects the tab.
 - **The entry sheet's closure captures `carried` and `prefillsTaken` explicitly.** They are read nowhere else in `RootTabs.body`. Read only inside the closure, they do not make the body run again, and the sheet is presented with the closure of the pass before the prefill was taken: a preset list with no time.
@@ -32,6 +33,7 @@ How `specs/dosing/tasks.md` tasks 17–18 (phase `Home, settings and export`) an
 ## UI tests
 
 - `MEDATA_SEED=low` writes readings below 3.9 from 04:10 to 04:20 and a basal dose sixteen and a half hours before now; with `MEDATA_NOW=2026-08-25T06:00` and a dose at 05:30 in `MEDATA_SCHEDULES`, Home shows the card and one line.
+- XCTest's `doubleTap()` ends before the next dose's card is up, so it cannot show a second tap landing on it. The tests use `tap(withNumberOfTaps: 4, numberOfTouches: 1)`.
 - The clock runs on from `MEDATA_NOW`, so a test that a dose at 08:01 has no card at 06:00 has a minute to look.
 - The glucose header counts its age from the real clock, not `MEDATA_NOW`, so its age is wrong in these tests.
 - The `home` seed holds an intake after its 3.2 `bgl`. Without one Home has a line for that low.
