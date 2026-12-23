@@ -39,13 +39,13 @@ references:
   - [x] 2.1. Write tests for the package, `food-list` and `shape-volumes` <!-- id:t8oa4k0 -->
     - `swift test --package-path Tools/medata`, Swift Testing; `make test` runs it.
     - `food-list --out` writes the version and the ordered channel names from `Estimation`'s `FoodList`; a package test fails when the committed `Tools/food_list.json` differs from it.
-    - `shape-volumes --predictions <dir> --targets <dir>`: for a fixture depth image of a box on a plane, with the target's food mask and resting plane, the volume equals `HeightGrid`'s for the same input; a prediction with no target is tallied and skipped.
+    - `shape-volumes --predictions <dir> --targets <dir>`: for a fixture depth image of a box on a plane, with the target's food mask, the volume equals `HeightGrid`'s for the same image and the plane it shows round the food; a prediction with no target is tallied and skipped.
     - Every command accepts `--corpus <dir>` and `--out <file>`, and the JSON written holds the same content as the printed table and skip tally.
     - Stream: 3
     - Requirements: [4.3](requirements.md#4.3), [16.3](requirements.md#16.3), [16.4](requirements.md#16.4)
   - [x] 2.2. Implement `Tools/medata`, `medata food-list` and `medata shape-volumes` <!-- id:t8oa4k1 -->
     - Swift package: library `MedataTools`, executable `medata`, depending on `MedataKit`. One shared piece prints a table and its skip tally and writes the same as JSON; `--corpus` defaults to `$MEDATA_CORPUS`, then `~/repos/medata-corpus`.
-    - `shape-volumes` reads depth images and targets in the tensor-file format of the design's Data Models and measures each with `HeightGrid.build` and `HeightGrid.volumes`. No Python code integrates a volume (decision Q46).
+    - `shape-volumes` reads depth images and targets in the tensor-file format of the design's Data Models and measures each with `RestingSurface`, `HeightGrid.build` and `HeightGrid.volumes` (decision Q51). No Python code integrates a volume (decision Q46).
     - Commit `Tools/food_list.json` as written by the command.
     - Blocked-by: t8oa4k0 (Write tests for the package, `food-list` and `shape-volumes`)
     - Stream: 3
@@ -166,7 +166,7 @@ references:
   - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3), [16.13](requirements.md#16.13)
   - [ ] 8.1. Write tests for `shape/export.py` <!-- id:t8oa4ki -->
     - The package has the contract's inputs and outputs: `image` and, where the network takes it, `focal`; `depth` in metres; for `reconstruction`, `reliability`; for `completion`, the `prompt` input of the estimation design.
-    - The export fails when `medata shape-volumes` gives a reference image's food volume more than 2 % apart between checkpoint and package, passes at 2 %, and writes its report either way (16.3).
+    - The export passes when the `agreement` table of `medata shape-volumes --checkpoint` says `yes` for every reference image, fails when it says `no` for one or has no row for it, and writes its report either way (16.3).
     - `--published` stamps `medata.modelVersion` (the first 12 digits of the weights file's SHA-256) and `medata.licenceRecord`; a `reconstruction` package also carries `medata.scaleThreshold`; a `completion` package carries none (16.2, 16.13).
     - The Depth Pro wrapper gives `reliability` = 1 − |f_model − f_phone| ÷ f_phone, floored at 0, for a focal input equal to, 20 % under and more than 100 % over the model's estimate.
     - The report holds the size of the exported weights (16.2).

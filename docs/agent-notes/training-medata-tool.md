@@ -34,8 +34,13 @@ How `Tools/medata` (`specs/training/tasks.md` task 2) is built, and what is not 
 
 ## `shape-volumes`
 
-- The files' form is in the training design, Shape target. Only `*.tensors` files of the predictions folder are read, in name order. A target with no prediction is not reported.
-- A skip is one of `no target`, `prediction cannot be read`, `target cannot be read` and `no food in the target`. A target whose plane has a normal with z not negative counts as one that cannot be read; `HeightGrid` would give it no volume.
+- The files' form and the rule are in the training design, Shape target and How a depth image is measured. Only `*.tensors` files of the predictions folder are read, in name order. A target with no prediction is not reported.
+- Every image has its plane fitted through its own distances, at the surface pixels the estimator finds in the target's depth. An error of scale k changes `volume_cm3` by k³ and leaves `true_scale_volume_cm3` as it was. An image shifted or tilted as a whole is measured from its own surface too.
+- The target's `plane` is not read. `shape/train.py` takes its heights from it.
+- The surface is the estimator's ring 8 to 25 mm round the food, or 25 to 60 mm where that is too small, so a target needs readings that far out. A food mask that reaches the photo's edge on most sides gives `no resting surface in the target`.
+- For depth completion the phone uses the image as it is (`fused`), so `volume_cm3` is the number it shows.
 - A food of the mask has a row even where its volume is 0. `HeightGrid` leaves such a food out.
-- Both volumes use the target's plane, so an error in a prediction's scale is read as height. A box 25 mm high at 350 mm (120 cm³) gives 232 cm³ from a depth image 10 % too near, 117 cm³ from one 1 % too far and 0 from one 10 % too far. The estimator's `own` method fits its plane in the model's own depth image, and there a scale error of k changes a volume by k³.
-- A 640 × 480 image and its target take about 0.3 s in a debug build and 0.01 s with `-c release`.
+- A flat image can have a volume a little above 0: 0.009 cm³ from rounding alone, and 1.8 cm³ from 0.5 mm of noise under a food of 290 cm². `agrees` asks that the checkpoint's volume does not round to 0 cm³, which finds the first and not the second.
+- A 640 × 480 target takes about 0.6 s to read and an image about 0.4 s to measure in a debug build, and about 0.02 s each with `-c release`.
+- `HeightGrid` counts a cell whole when a point falls in it, so a volume grows in steps as the scale changes: for a food 200 mm across, by up to 2 % for each side.
+- A target that cannot be read, holds no food or has no surface is skipped under its own reason, before the prediction is read.
