@@ -60,7 +60,7 @@ Not checked: a run in which a test fails and then passes on the retry. The flags
 
 ## Build phases (app target, in order)
 
-`Check stub`, `Check models`, `Stamp`, `Lint`, then Sources, and last `Embed Foundation Extensions` (`MedataWidgets.appex`). The widget target has `Stamp` and `Lint` only (`platform-launchers.md`). All run on every build (`alwaysOutOfDate`). Each calls a script in `Config/scripts/` that reads the variables Xcode sets, so the shell tests in `Config/scripts/tests/` call the scripts directly; `make test` runs every `*_test.sh` there.
+`Check stub`, `Check models`, `Print bundled` (`training-segmenter-export.md`), `Stamp`, `Lint`, then Sources, and last `Embed Foundation Extensions` (`MedataWidgets.appex`). The widget target has `Stamp` and `Lint` only (`platform-launchers.md`). All run on every build (`alwaysOutOfDate`). Each calls a script in `Config/scripts/` that reads the variables Xcode sets, so the shell tests in `Config/scripts/tests/` call the scripts directly; `make test` runs every `*_test.sh` there.
 
 - **Stamp.** `stamp.sh` writes `#define MEDATA_BUILD_STAMP <sha>[-dirty]-<YYYYMMDD-HHMMSS>` (local time) to `$(DERIVED_FILE_DIR)/Stamp.h`; `INFOPLIST_PREPROCESS` with that prefix header fills `MedataBuildStamp`. Dirty is `git diff --quiet HEAD`: tracked files only. The Info.plist is reprocessed on every build.
 - **Info.plist preprocessing runs the C preprocessor.** A `//` in a plist value (a URL) starts a comment, the plist becomes unreadable and the build fails. Any token equal to a macro name is also replaced.

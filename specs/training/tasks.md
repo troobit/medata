@@ -99,7 +99,7 @@ references:
   - Blocked-by: t8oa4k5 (Mappings and segmenter preparation)
   - Stream: 2
   - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5)
-  - [ ] 5.1. Write tests for `lineage.py` and `segmenter/export.py` <!-- id:t8oa4k9 -->
+  - [x] 5.1. Write tests for `lineage.py` and `segmenter/export.py` <!-- id:t8oa4k9 -->
     - Carried from `research:tools/segmenter/tests/`: `test_lineage.py` and `test_export_gates.py`; tests of the TFLite export and of options that skip a check are left out. Tests that need PyTorch skip without it.
     - The lineage holds every member of 3.1 in the design's form; `model_version` is the first 12 hexadecimal digits of the checkpoint file's SHA-256 (3.2).
     - Export: the size of the weight file is reported and no size fails (4.2); a channel count that differs from `Tools/food_list.json` fails (4.3); agreement passes above 99 % of pixels with a largest score difference below 0.5 and fails at each boundary (4.4); a failing export still writes `export.json` with `passed` false and its failures (4.5); the package's metadata carries `medata.modelVersion`, `medata.foodListVersion` and `medata.licenceRecord` (4.1).
@@ -108,8 +108,9 @@ references:
     - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5)
   - [ ] 5.2. Carry `lineage.py` and `export.py` <!-- id:t8oa4ka -->
     - `Tools/segmenter/lineage.py` from `research:tools/segmenter/lineage.py`: one `lineage.json` per run directory, every dataset and the starting weights with licence and attribution, and the licence record from `licence.py`.
-    - `Tools/segmenter/export.py` from `research:tools/segmenter/export.py`: Core ML only, 16-bit weights, traced at the lineage's input side; no option skips a check; `--run <dir> --reference-set <id>` writes `<run>/export/Segmenter.mlpackage` and `<run>/export/export.json`, the report last in every case with the weight file's checksum.
+    - `Tools/segmenter/export.py` from `research:tools/segmenter/export.py`: Core ML only, 16-bit weights, input and output, converted through `torch.export` at the lineage's input side; no option skips a check; `--run <dir> --reference-set <id>` writes `<run>/export/Segmenter.mlpackage` and `<run>/export/export.json`, the report last in every case with the weight file's checksum.
     - `Tools/datasets/evaluation/<id>.json` with `"role": "reference"`: 16 held-out images of the prepared set, named by checksum.
+    - Left: the export of the first trained segmenter, which waits for its training run and the reference set.
     - Blocked-by: t8oa4k9 (Write tests for `lineage.py` and `segmenter/export.py`)
     - Stream: 2
     - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5)
@@ -131,6 +132,7 @@ references:
     - It reads no comparison and no licence value decides anything (6.3, decision Q14).
     - `print-bundled.sh` is a build phase of the app target.
     - Bundle the exported segmenter of task 5 and the food database of task 3, so the app's About reads their `LicenceRecord` (2.6).
+    - Left: that bundling, which waits for the export of 5.2 and the food database of task 3.
     - Blocked-by: t8oa4kc (Write tests for `bundle.py` and `print-bundled.sh`)
     - Stream: 2
     - Requirements: [2.6](requirements.md#2.6), [2.7](requirements.md#2.7), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7)

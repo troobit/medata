@@ -52,13 +52,14 @@ def _model(kind: str, run: Path, resources: Path) -> dict:
     metadata = spec.description.metadata.userDefined
     version = metadata["medata.modelVersion"]
     record = json.loads(metadata.get("medata.licenceRecord", "null"))
-    if record and record != UNRECORDED:
+    if record:
         shutil.copytree(package, copy)
     else:
-        print(f"{kind} {version}: licence not recorded")
         record = UNRECORDED
         metadata["medata.licenceRecord"] = json.dumps(record)
         ct.utils.save_spec(spec, str(copy), weights_dir=str((package / WEIGHTS).parent))
+    if record == UNRECORDED:
+        print(f"{kind} {version}: licence not recorded")
     return {"version": version, "weights_sha256": weights_sha256, "strictest": record["strictest"]}
 
 
@@ -78,13 +79,14 @@ def _passed(report_file: Path, package: Path) -> str:
 def _food_database(file: Path, resources: Path) -> dict:
     copy = resources / "FoodDatabase.json"
     database = json.loads(file.read_text())
-    records = [record for record in database.get("licence", []) if record != UNRECORDED]
+    records = database.get("licence")
     if records:
-        shutil.copyfile(file, copy)
+        copy.write_bytes(file.read_bytes())
     else:
-        print(f"food-database {database['edition']}: licence not recorded")
-        database["licence"] = [UNRECORDED]
+        records = database["licence"] = [UNRECORDED]
         copy.write_text(json.dumps(database, indent=2, ensure_ascii=False) + "\n")
+    if records == [UNRECORDED]:
+        print(f"food-database {database['edition']}: licence not recorded")
     names = [name for record in records for name in record["strictest"]]
     return {"edition": database["edition"], "sha256": _sha256(copy), "strictest": strictest(names)}
 

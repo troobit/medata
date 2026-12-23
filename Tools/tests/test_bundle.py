@@ -189,7 +189,7 @@ def test_the_strictest_licence_is_taken_over_every_record_of_a_food_database(rep
     assert bundled(repository)["food-database"]["strictest"] == ["Other"]
 
 
-@pytest.mark.parametrize("members", [{}, {"licence": []}, {"licence": [UNRECORDED]}])
+@pytest.mark.parametrize("members", [{}, {"licence": []}])
 def test_a_food_database_with_no_licence_record_is_bundled_with_one_that_says_so(
     repository, tmp_path, capsys, members
 ):
@@ -201,6 +201,22 @@ def test_a_food_database_with_no_licence_record_is_bundled_with_one_that_says_so
     assert content["licence"] == [UNRECORDED]
     assert content["foods"] == [{"density": 0.85}]
     assert bundled(repository)["food-database"]["sha256"] == sha256(copy)
+
+
+def test_a_food_database_whose_record_already_says_so_is_copied_byte_for_byte(repository, tmp_path, capsys):
+    file = database(tmp_path, licence=[dict(reversed(UNRECORDED.items()))])
+    bundle.bundle("food-database", file, repository)
+    assert (repository / "Medata/Resources/FoodDatabase.json").read_bytes() == file.read_bytes()
+    assert "food-database 032c0e126131: licence not recorded" in capsys.readouterr().out.splitlines()
+
+
+def test_the_food_database_already_in_the_build_can_be_recorded(repository):
+    file = database(repository / "Medata/Resources", licence=[RECORD])
+    file = file.rename(file.with_name("FoodDatabase.json"))
+    content = file.read_bytes()
+    bundle.bundle("food-database", file, repository)
+    assert file.read_bytes() == content
+    assert bundled(repository)["food-database"]["sha256"] == sha256(file)
 
 
 def test_the_entries_of_other_kinds_are_kept(repository, exported, tmp_path):
