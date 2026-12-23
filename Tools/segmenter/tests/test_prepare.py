@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageOps
 
-from datasets import datasets, mapping
+from datasets import copies, datasets, mapping
 from datasets.datasets import Refused
 from segmenter import prepare
 
@@ -192,7 +192,7 @@ def test_images_jsonl_has_one_line_per_image_with_its_checksum_and_hash(both):
         assert image["file"].startswith(f"{image['split']}/images/{image['source']}_")
         assert image["sha256"] == hashlib.sha256(file.read_bytes()).hexdigest()
         with Image.open(file) as photo:
-            assert image["difference_hash"] == prepare.difference_hash(photo)
+            assert image["difference_hash"] == copies.difference_hash(photo)
         assert mask_of(prepared, image["file"]).shape == (30, 40)
     for split in ("train", "val", "heldout"):
         files = {f"{split}/images/{file.name}" for file in (prepared / split / "images").iterdir()}
@@ -443,28 +443,6 @@ def test_a_held_out_copy_of_a_training_image_is_left_out(sources, capsys):
     assert [file.name for file in (prepared / "heldout/masks").iterdir()] == ["foodrec2022_000005.png"]
     assert json.loads((prepared / "prepared.json").read_text())["images"]["heldout"] == 1
     assert skipped(capsys) == {"copy of a training image": 2}
-
-
-@pytest.mark.parametrize("bits, copy", [(5, True), (6, False)])
-def test_images_within_five_bits_are_copies(bits, copy):
-    heldout = [{"sha256": "a", "difference_hash": f"{0:016x}"}]
-    train = [{"sha256": "b", "difference_hash": f"{(1 << bits) - 1:016x}"}]
-    assert prepare.copies(heldout, train) == ([(heldout[0], train[0])] if copy else [])
-
-
-def test_an_equal_checksum_is_a_copy_whatever_the_hash():
-    heldout, train = ({"sha256": "a", "difference_hash": hash * 16} for hash in "0f")
-    assert prepare.copies([heldout], [train]) == [(heldout, train)]
-
-
-def test_the_difference_hash_is_of_the_upright_photo():
-    photo = picture(3, (90, 80))
-    turned = photo.transpose(Image.Transpose.ROTATE_90)
-    turned.getexif()[0x0112] = 6
-    assert prepare.difference_hash(turned) == prepare.difference_hash(photo)
-    row = Image.fromarray(np.tile(np.arange(9, dtype=np.uint8) * 20, (8, 1)))
-    assert prepare.difference_hash(row) == "0" * 16
-    assert prepare.difference_hash(ImageOps.mirror(row)) == "f" * 16
 
 
 # Corpus labels (5.3, 15.10)

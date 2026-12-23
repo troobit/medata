@@ -136,11 +136,11 @@ references:
     - Stream: 2
     - Requirements: [2.6](requirements.md#2.6), [2.7](requirements.md#2.7), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7)
 
-- [ ] 7. Shape pairs from Nutrition5k, MetaFood3D and the corpus <!-- id:t8oa4ke -->
+- [x] 7. Shape pairs from Nutrition5k, MetaFood3D and the corpus <!-- id:t8oa4ke -->
   - Blocked-by: t8oa4k5 (Mappings and segmenter preparation)
   - Stream: 2
   - Requirements: [2.8](requirements.md#2.8), [16.1](requirements.md#16.1), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
-  - [ ] 7.1. Write tests for the two dataset readers and `shape/prepare.py` <!-- id:t8oa4kf -->
+  - [x] 7.1. Write tests for the two dataset readers and `shape/prepare.py` <!-- id:t8oa4kf -->
     - Carried from `research:tools/nutrition5k/tests/` and `research:tools/metafood3d/tests/` for the depth-band check, the unit check and the ray-caster; tests of fixture files and height priors are left out.
     - A Nutrition5k dish whose median depth is outside 250 to 500 mm is skipped as `depth out of band`; values above 400 mm become no reading. A mesh whose largest extent is outside 10 to 400 mm is skipped as `unit check`. Both are tallied.
     - A pair's target plane is the one its depth gives; a `completion` pair holds the coarse depth and a `reconstruction` pair does not (16.13).
@@ -149,9 +149,9 @@ references:
     - Blocked-by: t8oa4k5 (Mappings and segmenter preparation)
     - Stream: 2
     - Requirements: [2.8](requirements.md#2.8), [16.1](requirements.md#16.1), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
-  - [ ] 7.2. Carry the readers and implement `shape/prepare.py` <!-- id:t8oa4kg -->
+  - [x] 7.2. Carry the readers and implement `shape/prepare.py` <!-- id:t8oa4kg -->
     - `Tools/datasets/nutrition5k.py` from `research:tools/nutrition5k/ingest.py`: reads each dish's overhead colour, depth (units of 10⁻⁴ m) and ingredient masses; writes no fixture file.
-    - `Tools/datasets/metafood3d.py` from `research:tools/metafood3d/render.py`, `ingest.py` and `derive_metadata.py`: meshes in millimetres, depth rendered from above at 350 mm onto a flat plane with the mesh's volume as truth; the height priors and the videos are left out.
+    - `Tools/datasets/metafood3d.py` from `research:tools/metafood3d/render.py`, `ingest.py` and `derive_metadata.py`: meshes in metres, depth rendered from above at 350 mm onto a flat plane with the mesh's volume as truth; the height priors and the videos are left out.
     - `shape/prepare.py --kind reconstruction|completion --sources <id>… [--corpus-pairs <dir>] --split-seed N --out <dir>`: each pair is the top-down photo, for `completion` the coarse depth, and the target (measured depth image, its mask of readings, the food mask, the resting plane), targets in the tensor-file format.
     - `--corpus-pairs` reads `shape/<attempt>/` as `medata derive` writes it (task 23), honouring each capture's use.
     - A reference set description under `Tools/datasets/evaluation/` for the shape exports of task 8.

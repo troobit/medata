@@ -1,0 +1,17 @@
+{
+  "id": "metafood3d_textures",
+  "name": "MetaFood3D, the textures of its meshes",
+  "version": "MetaFood3D_new, downloaded 2026-08-10",
+  "source": "https://lorenz.ecn.purdue.edu/~food3d/",
+  "files": [
+    {
+      "path": "metafood3d_textures/3D_Mesh/",
+      "bytes": 2741014069,
+      "sha256": "08f4079bc161b697bee2c1de9fceaf5b65d4ca80df101d1391f6341fd9693584"
+    }
+  ],
+  "licence": "CC BY-NC 4.0",
+  "attribution": "MetaFood3D. Yuhao Chen, Jiangpeng He, Chris Czarnecki, Gautham Vinod, Talha Ibn Mahmud, Siddeshwar Raghavan, Jinge Ma, Dayou Mao, Saeejith Nair, Pengcheng Xi, Alexander Wong, Edward Delp and Fengqing Zhu, \"MetaFood3D: Large 3D Food Object Dataset with Nutrition Values\", arXiv:2409.01966, 2024",
+  "samples": 637,
+  "classes": "classes.txt"
+}

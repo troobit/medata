@@ -18,3 +18,7 @@ class SkipTally:
         lines += [(f"  {reason}", count) for reason, count in self.counts.items()]
         width = max(len(label) for label, _ in lines)
         return "\n".join(f"{label:<{width}}  {count}" for label, count in lines)
+
+
+class Skipped(Exception):
+    """An input a tool cannot use. Its text is the reason, one the command tallies."""

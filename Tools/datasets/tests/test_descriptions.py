@@ -17,6 +17,7 @@ DATASETS = {
     "foodrec2022",
     "foodseg103",
     "metafood3d",
+    "metafood3d_textures",
     "nutrition5k",
     "openfoodfacts",
     "research_branch",
