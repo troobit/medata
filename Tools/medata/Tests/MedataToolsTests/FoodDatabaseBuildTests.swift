@@ -534,8 +534,7 @@ private final class SourceFixture {
         zip.executableURL = URL(filePath: "/usr/bin/zip")
         zip.arguments = ["-q", "-r", "../\(id).xlsx", "."]
         zip.currentDirectoryURL = parts
-        try zip.run()
-        zip.waitUntilExit()
+        try zip.start()()
         let files = try ["\(id).xlsx": Data(contentsOf: folder.url.appending(path: "\(id).xlsx"))]
         if id == "cofid" {
             try describe(id, name: "CoFID", version: "2021", licence: "OGL v3", files: files)

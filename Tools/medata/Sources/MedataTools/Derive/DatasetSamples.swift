@@ -151,6 +151,7 @@ final class DishReader {
 
     private let process = Process()
     private let output = Pipe()
+    private let wait: () -> Void
     private var held = Data()
 
     convenience init(dataset: String) throws {
@@ -162,7 +163,7 @@ final class DishReader {
         process.executableURL = URL(filePath: "/usr/bin/env")
         process.arguments = command
         process.standardOutput = output
-        try process.run()
+        wait = try process.start()
     }
 
     deinit {
@@ -172,7 +173,7 @@ final class DishReader {
     /// Nothing after the last dish. A reader that failed is refused.
     func next() throws -> Item? {
         guard let text = try line() else {
-            process.waitUntilExit()
+            wait()
             guard process.terminationStatus == 0 else { throw Refusal("the dataset's reader ended with status \(process.terminationStatus)") }
             return nil
         }

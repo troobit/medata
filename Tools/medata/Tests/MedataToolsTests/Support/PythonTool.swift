@@ -13,9 +13,9 @@ enum PythonTool {
         process.environment = ProcessInfo.processInfo.environment.merging(["MEDATA_DATA": data.path()]) { $1 }
         let output = Pipe()
         (process.standardOutput, process.standardError) = (output, output)
-        try process.run()
+        let wait = try process.start()
         let said = String(decoding: try output.fileHandleForReading.readToEnd() ?? Data(), as: UTF8.self)
-        process.waitUntilExit()
+        wait()
         #expect(process.terminationStatus == 0, "\(said)")
         return said
     }

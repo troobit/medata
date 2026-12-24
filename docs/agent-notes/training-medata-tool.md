@@ -19,6 +19,7 @@ How `Tools/medata` (`specs/training/tasks.md` task 2) is built, and what is not 
 - `ModelRole.file(in:)` finds a model's `.mlpackage` in a build's resources or a run's `export/`. `Datasets.resources` is the checkout's `Medata/Resources/`.
 - A cell can be a value of several members (`.json`), on one line in the text and nested in the JSON, or `.absent`, which is `-` and `null`. `json(_:)` in `Report.swift` is the one-line form.
 - A `URL` can be an option's type directly. Read it with `path(percentEncoded: false)`: `path()` alone escapes a space.
+- Another program is started with `Process.start()` (`Process+Start.swift`), which gives the wait for its end. `waitUntilExit` once went on waiting in a test, on a task's thread, for a program that had ended; 56,000 tries in a small program did not repeat it, so the cause is not known.
 - `JSONEncoder.file` is the form of every file written: sorted keys, indented, slashes as they are.
 
 ## Other notes

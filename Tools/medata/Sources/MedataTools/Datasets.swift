@@ -176,9 +176,9 @@ private struct Workbook {
         unzip.arguments = ["-p", file.path(percentEncoded: false), name]
         let output = Pipe()
         unzip.standardOutput = output
-        try unzip.run()
+        let wait = try unzip.start()
         let xml = output.fileHandleForReading.readDataToEndOfFile()
-        unzip.waitUntilExit()
+        wait()
         return try XMLDocument(data: xml)
     }
 }

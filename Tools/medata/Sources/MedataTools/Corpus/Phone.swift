@@ -38,9 +38,9 @@ struct Devicectl: PhoneContainer {
         let output = Pipe()
         process.standardOutput = output
         process.standardError = output
-        try process.run()
+        let wait = try process.start()
         let said = output.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
+        wait()
         guard process.terminationStatus == 0 else {
             throw Refusal(String(decoding: said, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
         }
