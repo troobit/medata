@@ -4,6 +4,10 @@
 
 ### Added
 
+- `medata benchmark` and `medata compare` on the Mac: the Benchmark page's figures from the corpus, and a candidate model's beside the bundled one's on the same weighed captures. `medata scale-threshold` finds the scale threshold from the weighed captures (training 6, 8.4, 8.5, 8.12, 16.6).
+- `medata derive` turns the corpus into segmentation labels, shape pairs and calibration samples; `medata dataset-samples` gives calibration samples from Nutrition5k and MetaFood3D; and `medata notes report` lists the notes (training 7.4, 10, 15.10, Q75, Q76).
+- `Tools/calibration/fit.py` fits a factor for each food and method to weighed food, with its standard error and whether captures from the phone confirm it, and reports the error on the captures kept out of the fit (training 7.1 to 7.14).
+- Log lines for the checks on the phone: when a result shows and when its bundle starts, the bundle's size, time and peak memory, what was published for the Mac and what a pull let go, dictation's access, language and speech model, and each bundled model's version at launch. `medata pull` and `medata replay` print times, sizes and differences (training 11.5, 29, Q71).
 - With developer mode on, each photo estimate is kept once its result shows: a row of the estimation log, and a capture bundle with everything the estimate was made from. `Capture bundles` on the Developer page switches the bundles off, and none is written with less than 1 GB free (training 9.2, 11.3 to 11.6, 12.1).
 - The Developer page shows the count and size of the notes, log entries, bundles and weighed records (training 9.3).
 - Settings › Estimation log lists every attempt, newest first, and an entry shows every value it holds (training 12.5, 12.6).
