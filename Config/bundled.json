@@ -8,5 +8,13 @@
       "\u00a9 BDA April 2021",
       "\u00a9 FAO 2012, all rights reserved"
     ]
+  },
+  "segmenter": {
+    "run": "runs/r16_size641_foods101_seed1",
+    "strictest": [
+      "BSD 3-Clause"
+    ],
+    "version": "5492381a83a0",
+    "weights_sha256": "dad5ae814480509e4ee605a4084da7147f0a62e8ed80fa93c6ef51ee840df386"
   }
 }
