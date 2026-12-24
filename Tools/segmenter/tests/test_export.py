@@ -255,7 +255,7 @@ def test_an_export_that_breaks_off_leaves_no_report_of_an_earlier_one(run, monke
     folder = run()
     export.export(folder, "plates-reference")
 
-    def broken(*_):
+    def broken(*_, **__):
         raise RuntimeError("no such operator")
 
     monkeypatch.setattr(export, "convert", broken)
