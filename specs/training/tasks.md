@@ -629,12 +629,12 @@ references:
     - Stream: 2
     - Requirements: [17.1](requirements.md#17.1), [17.2](requirements.md#17.2), [17.3](requirements.md#17.3), [17.4](requirements.md#17.4)
 
-- [ ] 29. Logging for the checks on the phone <!-- id:t8oa4m8 -->
+- [x] 29. Logging for the checks on the phone <!-- id:t8oa4m8 -->
   - The device checks in the design's Testing Strategy are run together on the phone at the end and have no task. This task makes sure each quantity they read is logged.
   - Blocked-by: t8oa4kz (Outbox and inbox), t8oa4l2 (Note affordance, sheet and dictation), t8oa4lb (Benchmark page), t8oa4le (Corpus and pull)
   - Stream: 1
   - Requirements: [4.7](requirements.md#4.7), [9.6](requirements.md#9.6), [11.5](requirements.md#11.5), [15.4](requirements.md#15.4)
-  - [ ] 29.1. Write tests that each quantity is logged <!-- id:t8oa4m9 -->
+  - [x] 29.1. Write tests that each quantity is logged <!-- id:t8oa4m9 -->
     - With a capturing log sink, under category `training`: the time from the result being shown to the bundle write starting, the bundle's size and write duration, and peak memory during the write; the snapshot's size and the duration of each `Outbox.publish`; each `Inbox.process` with the number and bytes of bundles removed; the dictation locale chosen, each access outcome and the asset's state; a screenshot failure.
     - The launch line holds each bundled model's version, and a bundle's manifest holds the same version.
     - `medata pull` prints the duration and bytes of each file copied and of the whole pull, and `medata replay` the largest difference found.
