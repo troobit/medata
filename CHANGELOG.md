@@ -4,6 +4,7 @@
 
 ### Added
 
+- The food model, `5492381a83a0`: it finds food in a photo and names 101 foods. Trained from FoodSeg103 and FoodRec2022 for 12 passes. On 1,828 photos kept out of training it covers food with an overlap of 0.783 and each food with 0.374 on average, and the right food is among its first three for 73.8 % of areas. It is weakest on pork, onion, pepper and biscuits (training 3, 4, 5, Q77).
 - `medata benchmark` and `medata compare` on the Mac: the Benchmark page's figures from the corpus, and a candidate model's beside the bundled one's on the same weighed captures. `medata scale-threshold` finds the scale threshold from the weighed captures (training 6, 8.4, 8.5, 8.12, 16.6).
 - `medata derive` turns the corpus into segmentation labels, shape pairs and calibration samples; `medata dataset-samples` gives calibration samples from Nutrition5k and MetaFood3D; and `medata notes report` lists the notes (training 7.4, 10, 15.10, Q75, Q76).
 - `Tools/calibration/fit.py` fits a factor for each food and method to weighed food, with its standard error and whether captures from the phone confirm it, and reports the error on the captures kept out of the fit (training 7.1 to 7.14).

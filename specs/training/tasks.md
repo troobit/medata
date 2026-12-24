@@ -94,7 +94,7 @@ references:
     - Stream: 2
     - Requirements: [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [5.2](requirements.md#5.2), [15.10](requirements.md#15.10)
 
-- [ ] 5. Segmenter lineage and export <!-- id:t8oa4k8 -->
+- [x] 5. Segmenter lineage and export <!-- id:t8oa4k8 -->
   - Blocked-by: t8oa4k5 (Mappings and segmenter preparation)
   - Stream: 2
   - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5)
@@ -105,16 +105,15 @@ references:
     - Blocked-by: t8oa4k5 (Mappings and segmenter preparation)
     - Stream: 2
     - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5)
-  - [ ] 5.2. Carry `lineage.py` and `export.py` <!-- id:t8oa4ka -->
+  - [x] 5.2. Carry `lineage.py` and `export.py` <!-- id:t8oa4ka -->
     - `Tools/segmenter/lineage.py` from `research:tools/segmenter/lineage.py`: one `lineage.json` per run directory, every dataset and the starting weights with licence and attribution, and the licence record from `licence.py`.
     - `Tools/segmenter/export.py` from `research:tools/segmenter/export.py`: Core ML only, 32-bit weights and arithmetic, 16-bit input and output (Q77), converted through `torch.export` at the lineage's input side; no option skips a check; `--run <dir> --reference-set <id>` writes `<run>/export/Segmenter.mlpackage` and `<run>/export/export.json`, the report last in every case with the weight file's checksum.
     - `Tools/datasets/evaluation/<id>.json` with `"role": "reference"`: 16 held-out images of the prepared set, named by checksum.
-    - Left: the export of the first trained segmenter, which waits for its training run and the reference set.
     - Blocked-by: t8oa4k9 (Write tests for `lineage.py` and `segmenter/export.py`)
     - Stream: 2
     - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5)
 
-- [ ] 6. Bundling command and the build's printed versions <!-- id:t8oa4kb -->
+- [x] 6. Bundling command and the build's printed versions <!-- id:t8oa4kb -->
   - Blocked-by: t8oa4k2 (Food database build), t8oa4k8 (Segmenter lineage and export)
   - Stream: 2
   - Requirements: [2.6](requirements.md#2.6), [2.7](requirements.md#2.7), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7)
@@ -126,12 +125,11 @@ references:
     - Blocked-by: t8oa4k2 (Food database build), t8oa4k8 (Segmenter lineage and export)
     - Stream: 2
     - Requirements: [2.6](requirements.md#2.6), [2.7](requirements.md#2.7), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7)
-  - [ ] 6.2. Implement `bundle.py` and `Config/print-bundled.sh`, and bundle the segmenter and the food database <!-- id:t8oa4kd -->
+  - [x] 6.2. Implement `bundle.py` and `Config/print-bundled.sh`, and bundle the segmenter and the food database <!-- id:t8oa4kd -->
     - `Tools/bundle.py segmenter <run dir>`, `reconstruction <run dir>`, `depth-completion <run dir>` and `food-database <file>`, copying to `Medata/Resources/Segmenter.mlpackage`, `Reconstruction.mlpackage`, `DepthCompletion.mlpackage` and `FoodDatabase.json`. `order <file>` is added in task 31.
     - It reads no comparison and no licence value decides anything (6.3, decision Q14).
     - `print-bundled.sh` is a build phase of the app target.
     - Bundle the exported segmenter of task 5 and the food database of task 3, so the app's About reads their `LicenceRecord` (2.6).
-    - Left: that bundling, which waits for the export of 5.2 and the food database of task 3.
     - Blocked-by: t8oa4kc (Write tests for `bundle.py` and `print-bundled.sh`)
     - Stream: 2
     - Requirements: [2.6](requirements.md#2.6), [2.7](requirements.md#2.7), [4.6](requirements.md#4.6), [4.7](requirements.md#4.7)
@@ -513,7 +511,7 @@ references:
 
 ## Training, evaluation and calibration
 
-- [ ] 24. Segmenter training and evaluation <!-- id:t8oa4lt -->
+- [x] 24. Segmenter training and evaluation <!-- id:t8oa4lt -->
   - Blocked-by: t8oa4k8 (Segmenter lineage and export), t8oa4kb (Bundling command and the build's printed versions)
   - Stream: 2
   - Requirements: [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4)
@@ -528,7 +526,7 @@ references:
     - Blocked-by: t8oa4k8 (Segmenter lineage and export), t8oa4kb (Bundling command and the build's printed versions)
     - Stream: 2
     - Requirements: [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4)
-  - [ ] 24.2. Carry `train.py` and the evaluation, and train, export and bundle the first segmenter <!-- id:t8oa4lv -->
+  - [x] 24.2. Carry `train.py` and the evaluation, and train, export and bundle the first segmenter <!-- id:t8oa4lv -->
     - `train.py`, `archs.py` and `loss_config.py` from `research:tools/segmenter/`: reads a prepared set through its description, writes `checkpoint.pt`, `lineage.json`, `train.log` and `resume.pt` into `--run`, checks the class list by name and the mapping versions on resume, ignores label 255, and runs the evaluation on `--evaluation-set` at the end. The co-occurrence loss and its statistics are left out.
     - `evaluate.py` from `research:tools/segmenter/run_validation.py`, `validation.py` and `mask_quality.py`: `--candidate <run dir> [--incumbent <run dir>] --set <id> [--out <file>]`, with the leak check against the training images of the prepared set the lineage names. No staple gate, no release override.
     - The held-out set description, `"role": "heldout"` with `tolerance.mean_iou` 0.025.
