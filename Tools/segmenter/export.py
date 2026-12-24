@@ -36,7 +36,7 @@ def export(run: Path, reference_set: str) -> dict:
     folder.mkdir()
     file = folder / "Segmenter.mlpackage"
     network = load_network(run / "checkpoint.pt", lineage["settings"]["arch"])
-    model = convert(network, _example(side))
+    model = convert(network, _example(side), in_16_bits=False)
     model.user_defined_metadata["medata.modelVersion"] = lineage["model_version"]
     model.user_defined_metadata["medata.foodListVersion"] = lineage["food_list_version"]
     model.user_defined_metadata["medata.licenceRecord"] = json.dumps(lineage["licence"], ensure_ascii=False)
@@ -152,9 +152,12 @@ IN_32_BITS = {"reduce_min", "reduce_max"}
 """What Core ML can get wrong in 16 bits on the CPU: the least and the greatest value of a map."""
 
 
-def convert(network, example: tuple, inputs: list | None = None, outputs: list | None = None):
-    """The network as a Core ML model with 16-bit weights and output. `example` is what it is exported with;
-    `inputs` and `outputs` give them other names or types."""
+def convert(
+    network, example: tuple, inputs: list | None = None, outputs: list | None = None, in_16_bits: bool = True
+):
+    """The network as a Core ML model with a 16-bit output. `example` is what it is exported with; `inputs`
+    and `outputs` give them other names or types. `in_16_bits` says whether the weights and the arithmetic
+    are in 16 bits; the Neural Engine runs nothing in 32."""
     import coremltools as ct
     import torch
 
@@ -166,7 +169,9 @@ def convert(network, example: tuple, inputs: list | None = None, outputs: list |
         outputs=outputs,
         convert_to="mlprogram",
         minimum_deployment_target=ct.target.iOS26,
-        compute_precision=ct.transform.FP16ComputePrecision(lambda op: op.op_type not in IN_32_BITS),
+        compute_precision=ct.transform.FP16ComputePrecision(
+            lambda op: in_16_bits and op.op_type not in IN_32_BITS
+        ),
         skip_model_load=True,
     )
 

@@ -183,7 +183,7 @@ All run with `uv run --project Tools`. A run directory is `$MEDATA_DATA/runs/<na
 
 | Check | Mechanism | Criterion |
 | --- | --- | --- |
-| Model file | Core ML `mlpackage` with 16-bit weights, input and output, converted through `torch.export` at the lineage's input side and stamped with the three metadata keys | 4.1 |
+| Model file | Core ML `mlpackage` with 32-bit weights and arithmetic and a 16-bit input and output ([Q77](decision_log.md)), converted through `torch.export` at the lineage's input side and stamped with the three metadata keys | 4.1, 4.4 |
 | Size | The bytes of the package's weight file, reported; no size fails an export | 4.2 |
 | Classes | The model's output channels against `Tools/food_list.json`; fails on any difference in count | 4.3 |
 | Agreement | Every image of the reference set is preprocessed once and run through the checkpoint and the exported model. Passes when more than 99 % of all pixels take the same class and the largest absolute difference in class score before normalisation is below 0.5 | 4.4 |

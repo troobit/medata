@@ -107,7 +107,7 @@ references:
     - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5)
   - [ ] 5.2. Carry `lineage.py` and `export.py` <!-- id:t8oa4ka -->
     - `Tools/segmenter/lineage.py` from `research:tools/segmenter/lineage.py`: one `lineage.json` per run directory, every dataset and the starting weights with licence and attribution, and the licence record from `licence.py`.
-    - `Tools/segmenter/export.py` from `research:tools/segmenter/export.py`: Core ML only, 16-bit weights, input and output, converted through `torch.export` at the lineage's input side; no option skips a check; `--run <dir> --reference-set <id>` writes `<run>/export/Segmenter.mlpackage` and `<run>/export/export.json`, the report last in every case with the weight file's checksum.
+    - `Tools/segmenter/export.py` from `research:tools/segmenter/export.py`: Core ML only, 32-bit weights and arithmetic, 16-bit input and output (Q77), converted through `torch.export` at the lineage's input side; no option skips a check; `--run <dir> --reference-set <id>` writes `<run>/export/Segmenter.mlpackage` and `<run>/export/export.json`, the report last in every case with the weight file's checksum.
     - `Tools/datasets/evaluation/<id>.json` with `"role": "reference"`: 16 held-out images of the prepared set, named by checksum.
     - Left: the export of the first trained segmenter, which waits for its training run and the reference set.
     - Blocked-by: t8oa4k9 (Write tests for `lineage.py` and `segmenter/export.py`)

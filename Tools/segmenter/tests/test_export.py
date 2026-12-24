@@ -186,12 +186,12 @@ def test_the_package_is_what_the_app_reads(run):
     assert json.loads(metadata["medata.licenceRecord"]) == written["licence"]
 
 
-def test_the_weights_are_16_bit(run):
+def test_the_weights_are_32_bit(run):
     folder = run()
     report = export.export(folder, "plates-reference")
     parameters = len(CHANNELS) * (3 * 3 * 3 + 1)
     # The file has a header, and each tensor begins on a 64-byte boundary.
-    assert 2 * parameters <= report["weights_bytes"] < 2 * parameters + 512
+    assert 4 * parameters <= report["weights_bytes"] < 4 * parameters + 512
 
 
 def test_the_models_are_compared_on_the_images_the_reference_set_names(run, store, monkeypatch):
