@@ -1,22 +1,8 @@
 # Training: the logged quantities
 
-How `specs/training/tasks.md` task 29 is built. These lines are what the checks on the phone at the end of the training design's Testing Strategy read. Tests: `Tests/TrainingTests/TrainingLogTests.swift`; the launch line in `PlatformTests/LogTests` and `EstimationTests/CoreMLModelTests`; `note.screenshot_failed` in `MedataTests/NoteTests`, and `result.shown` in `MedataTests/CaptureModelTests`, which calls `resultShown` itself: no test sees that the pages call it.
+Training writes these log lines so that a check on a phone can be read from Console: how long a bundle took to write and whether the result was on screen first, how large a publish was, how dictation got its language. The checks are at the end of the training design's [Testing Strategy](../../specs/training/design.md#testing-strategy). Tests: `TrainingLogTests` in the package; the launch line in `PlatformTests/LogTests` and `EstimationTests/CoreMLModelTests`; `note.screenshot_failed` in `MedataTests/NoteTests`, and `result.shown` in `MedataTests/CaptureModelTests`, which calls `resultShown` itself: no test sees that the pages call it.
 
-Read them from a simulator with `xcrun simctl spawn booted log stream --level info --predicate 'subsystem == "rtob.MeData" && category == "training"'`, and from the phone in Console with Action > Include Info Messages on. All are at `info`, but for the failures.
-
-| Line | Written by | Fields |
-| --- | --- | --- |
-| `result.shown` | `CaptureModel.resultShown`, as the review or the refusal's overlay appears | `id` attempt |
-| `bundle.started` | `AttemptRecorder`, as it asks for the bundle | `id` attempt; `ms` since the recorder was told of the attempt |
-| `bundle.written` | `BundleStore.write`, once the file is in `bundles/` with its row | `id` attempt; `bytes` of the file; `ms` of the whole write, its checksum and database write included; `peak_memory_bytes` |
-| `outbox.published` | `Outbox.publish`, once the manifest is in place | `bytes` of the snapshot, 0 with developer mode off; `ms` |
-| `inbox.processed` | `Inbox.process`, each time | `count` and `bytes` of the bundles removed |
-| `note.dictation_access` | `SpeechTranscription`, one line for each answer | `microphone` or `speech`, `true` where access is given |
-| `note.dictation_locale` | `SpeechTranscription` | `code` the locale's identifier |
-| `note.dictation_asset` | `SpeechTranscription`, before the language is asked for, and again once it has been downloaded | `code` `unsupported`, `supported`, `downloading` or `installed` |
-| `note.screenshot_failed` | `NoteModel`, as the note is saved | none |
-
-The launch line is in the category `app` ([platform-services.md](platform-services.md)).
+Numbers such as 11.5 are criteria of the [training requirements](../../specs/training/requirements.md), and `Q` numbers rows of the [decision log](../../specs/training/decision_log.md).
 
 ## Not obvious
 

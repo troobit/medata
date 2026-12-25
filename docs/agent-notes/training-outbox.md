@@ -1,6 +1,6 @@
 # Training: the outbox and the inbox
 
-How `specs/training/tasks.md` task 14 is built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Training/Outbox/`; wiring in `Medata/App/AppData.swift` and, for the scene phase and the switch, `MedataApp.swift` and `DeveloperPage`. Tests: `Tests/TrainingTests/OutboxTests.swift` and `InboxTests.swift`, `MedataUITests/OutboxTests.swift` for when each runs.
+A Mac can copy files from the app over the cable but can run nothing in it. So the phone *publishes*: `Outbox` leaves a snapshot of the database and a manifest of what may be copied, and `Inbox` reads the list a pull leaves of bundles that are safely on the Mac, and deletes them from the phone. Package sources: `Packages/MedataKit/Sources/Training/Outbox/`; wiring in `Medata/App/AppData.swift`, `MedataApp.swift` (the scene phase) and `DeveloperPage` (the switch). Tests: `OutboxTests` and `InboxTests` in the package, and `MedataUITests/OutboxTests` for when each runs. The rules are [training 15](../../specs/training/requirements.md#15-wired-pull-and-corpus) and the design's [`Training` module](../../specs/training/design.md#training-module-on-the-phone); the Mac's side is in [training-corpus.md](training-corpus.md).
 
 ## Outbox
 

@@ -1,6 +1,6 @@
 # Training: recording an attempt
 
-How `specs/training/tasks.md` task 12 is built, and what is not obvious from the code. Sources: `Packages/MedataKit/Sources/Training/Attempt/AttemptRecorder.swift` and `Medata/App/BackgroundWork.swift`; tests in `Tests/TrainingTests/AttemptRecorderTests.swift`, `BundleStoreTests` (the launch) and `MedataUITests/EstimationLogTests` (the wiring).
+An *attempt* is one capture and what the estimator made of it, recorded as a meal or not. While developer mode is on, `AttemptRecorder` keeps each one: a row in the estimation log and, where the storage allows, a capture bundle, the file with its photos, depth and model outputs. It runs after the result is on screen, so that nothing it does can delay or spoil an estimate. Sources: `Packages/MedataKit/Sources/Training/Attempt/AttemptRecorder.swift` and `Medata/App/BackgroundWork.swift`; tests: `AttemptRecorderTests`, `BundleStoreTests` (the launch) and `MedataUITests/EstimationLogTests` (the wiring). The rules are [training 11](../../specs/training/requirements.md#11-capture-bundles) and [12](../../specs/training/requirements.md#12-estimation-log), and the design's [`Training` module](../../specs/training/design.md#training-module-on-the-phone).
 
 ## The recorder
 
