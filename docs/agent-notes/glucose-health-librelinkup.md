@@ -1,12 +1,16 @@
 # Glucose: Apple Health and LibreLinkUp
 
-How `specs/glucose/tasks.md` tasks 10–14 are built, and what is not obvious from the code. Package sources: `Sources/LibreLinkUp/` (`LibreLinkUpClient`, `LibreLinkUpSession`, `RequestGate`, `LibreLinkUpFetcher`, `WidgetFetchedStore`), `Sources/Glucose/` (`HealthStore`, `AppleHealthSource`, `LibreLinkUpSource`), `Sources/GateClaimHelper/`; tests in `Tests/LibreLinkUpTests/` and `Tests/GlucoseTests/`. The app's part is `Medata/App/GlucoseRefresh.swift`. The source types are in [glucose-sensor.md](glucose-sensor.md), the ingestor in [glucose-rules-ingestion.md](glucose-rules-ingestion.md).
+Two of the three sources of glucose readings: Apple Health, read on the phone, and LibreLinkUp, Abbott's web service for followers of a Libre sensor, asked at most once every five minutes. The app and its widgets share that allowance through the *request gate*, a small locked file. Package sources: `Sources/LibreLinkUp/` (`LibreLinkUpClient`, `LibreLinkUpSession`, `RequestGate`, `LibreLinkUpFetcher`, `WidgetFetchedStore`), `Sources/Glucose/` (`HealthStore`, `AppleHealthSource`, `LibreLinkUpSource`), `Sources/GateClaimHelper/`; tests in `Tests/LibreLinkUpTests/` and `Tests/GlucoseTests/`. The app's part is `Medata/App/GlucoseRefresh.swift`. The rules are [glucose 4](../../specs/glucose/requirements.md#4-apple-health) and [5](../../specs/glucose/requirements.md#5-librelinkup).
+
+Three terms used below: the *exemption* lets the first delivery after a change of connection store readings older than the delivered-through time ([glucose 7.2](../../specs/glucose/requirements.md#7.2)); the *delivered-through time* is that of the latest `cgm` reading delivered, and later deliveries at or before it are dropped, so a deleted reading does not come back; `epoch` is a counter raised at each connect or disconnect, so that a result asked for earlier is dropped. The third source is in [glucose-sensor.md](glucose-sensor.md), and storing in [glucose-rules-ingestion.md](glucose-rules-ingestion.md).
+
+Numbers such as 5.4 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/glucose/decision_log.md).
 
 ## LibreLinkUp client
 
-- The API is the one on the `research` branch (`git show research:docs/agent-notes/librelinkup-api.md`). Nothing here has been sent to the real service: every test uses a stub transport with responses in that note's form.
+- The API is the one on the `research` branch (`git show research:docs/agent-notes/librelinkup-api.md`). Every test uses a stub transport with responses in that note's form; no check against the real service is recorded.
 - `LibreLinkUpTransport` is the seam; `URLSession` conforms. `LibreLinkUpClient()` uses an ephemeral session with a 15 second request and resource timeout, and each request also carries a 15 second timeout.
-- Headers set: `product` (`llu.ios`), `version` (`4.16.0`), and when signed in `Authorization` and `account-id`. The sign-in also sets `Content-Type`, which describes the JSON body it posts. No `User-Agent` is set, so the system's goes out; the research client sent a browser one. Whether the service accepts requests without it is not known.
+- Headers set: `product` (`llu.ios`), `version` (`4.16.0`), and when signed in `Authorization` and `account-id`. The sign-in also sets `Content-Type`, which describes the JSON body it posts. No `User-Agent` is set, so the system's goes out, where the `research` client sent a browser's. Whether the service accepts requests without it is not known.
 - Sign-in: status 0 with `redirect` repeats once at `api-<region>.libreview.io`; the region must be ASCII letters and digits only, since it becomes part of the host the email and password are sent to. Status 2, or HTTP 401, is `signInRejected`; status 4 is `accountStepPending`; any other status is `unrecognised`.
 - Response order in `send`: a transport error is `unreachable`; 429, 430 or a body with `error code: 1015` or `error 1015` (any status) is `tooFrequent`; 401 is what the caller says (`forcedSignIn` for `graph`, `signInRejected` for sign-in, `unrecognised` for `connections`); 403 with status 920 is `updateRequired`; anything but 200 with a body that decodes is `unrecognised`.
 - `data` is decoded only when `status` is 0, and is then required.
@@ -17,7 +21,7 @@ How `specs/glucose/tasks.md` tasks 10–14 are built, and what is not obvious fr
 ## Request gate
 
 - `gate.json` holds `lastRequestAt`, `interval`, `forcedSignIns` and `signInNeeded`. Every call, `nextOpening` included, runs under an exclusive `flock` on `gate.lock`, and writes only if the state changed.
-- `recordForcedSignIn` sets `signInNeeded`; `recordSignedIn` and `reset` clear it. While it is set (`needsSignIn`) the fetcher sends nothing and claims no slot, for the app and the widgets alike: the refused session would be refused again, and one expiry would count as two forced sign-ins and start slow mode (5.5). This is how a widget stops after a 401 (decision Q27).
+- `recordForcedSignIn` sets `signInNeeded`; `recordSignedIn` and `reset` clear it. While it is set (`needsSignIn`) the fetcher sends nothing and claims no slot, for the app and the widgets alike: the refused session would be refused again, and one expiry would count as two forced sign-ins and start slow mode (5.5). This is how a widget stops after a 401 (Q27).
 - `reset` restores the 300 second interval and clears the forced sign-ins. It keeps `lastRequestAt`, so disconnecting and reconnecting does not allow a second readings request inside 5 minutes (5.4).
 - A `lastRequestAt` after `now` refuses, and `nextOpening` is then that time plus the interval. Nothing clears it: if the clock was ahead when a slot was claimed and is then set back, no request is sent until the clock passes it.
 - When the lock cannot be opened or the state cannot be stored, `claim` is false and `nextOpening` is one interval from `now`.
@@ -26,7 +30,7 @@ How `specs/glucose/tasks.md` tasks 10–14 are built, and what is not obvious fr
 
 ## Fetcher and the widget-fetched file
 
-- `fetch(_:)` reads the session before it claims the gate (decision Q26). A slot is then spent only when a request follows; otherwise a widget with no account connected would spend slots and delay the first fetch after connecting. `fetch(_:)` returns nil when nothing was sent: no session, the gate refused, or a sign-in is needed. Its argument is what made the call, which is only logged ([glucose-logging.md](glucose-logging.md)).
+- `fetch(_:)` reads the session before it claims the gate (Q26). A slot is then spent only when a request follows; otherwise a widget with no account connected would spend slots and delay the first fetch after connecting. `fetch(_:)` returns nil when nothing was sent: no session, the gate refused, or a sign-in is needed. Its argument is what made the call, which is only logged ([glucose-logging.md](glucose-logging.md)).
 - `WidgetFetchedStore.write(_:after:)` keeps the points already in the file with the new ones, one per stored millisecond with the new one winning, and leaves out everything at or before the delivered-through time given. The app never rewrites the file; it removes it only on disconnect.
 
 ## Apple Health source
@@ -41,7 +45,6 @@ How `specs/glucose/tasks.md` tasks 10–14 are built, and what is not obvious fr
 - A failed authorisation request leaves the source not connected and shows `notWorking(.healthUnavailable)`; the failure is shown ahead of `notConnected`.
 - Whatever stops a delivery being stored, a database error included, is shown as `unrecognised`.
 - `protectedDataBecameAvailable()` is a method the app calls; the source observes no notification itself. `MedataApp` calls it on `UIApplication.protectedDataDidBecomeAvailableNotification`.
-- `GlucoseIngestor` gained `healthAnchor()`, `clearHealthAnchor()`, `healthWriters()` and `setProvenance(_:ofHealthWriter:)`. Glucose settings will use the last two.
 
 ## LibreLinkUp source
 
@@ -54,7 +57,7 @@ How `specs/glucose/tasks.md` tasks 10–14 are built, and what is not obvious fr
 - A rejected sign-in again deletes the session only; the email and password stay until the user connects again or disconnects. The failure is restored from the stored status at the next launch, which is what keeps a relaunch from fetching.
 - A fetch whose readings cannot be stored is `unrecognised` and does not move `lastSuccessAt`.
 - A fetch that returns after `stop()` or `disconnect()` is dropped (`epoch`).
-- The drain delivers only the points timed after the delivered-through time (`GlucoseIngestor.cgmDeliveredThrough()`, decision Q25). The app never removes the file, so the others were delivered at an earlier drain; delivered again they would store nothing and spend the exemption a change of connection set. A drain with nothing after that time ingests nothing and writes no `widget_drain` line.
+- The drain delivers only the points timed after the delivered-through time (`GlucoseIngestor.cgmDeliveredThrough()`, Q25). The app never removes the file, so the others were delivered at an earlier drain; delivered again they would store nothing and spend the exemption a change of connection set. A drain with nothing after that time ingests nothing and writes no `widget_drain` line.
 - A drained delivery moves `lastReadingAt` and not `lastSuccessAt`. A drain with new points is an ordinary `libreLinkUp` delivery, so it spends the exemption a connection set.
 - `sleep` and `now` are injected. The tests use the real gate in a temporary directory, a clock they move and a sleep they wake.
 

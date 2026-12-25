@@ -1,12 +1,16 @@
 # Glucose: source types, sensor state and the sensor source
 
-How `specs/glucose/tasks.md` tasks 7–9 are built, and what is not obvious from the code. Package sources in `Sources/Glucose/`: `GlucoseSource.swift`, `SensorState.swift`, `SensorSource.swift`, `SensorLink.swift`, `SensorDecoder.swift`; tests `SensorStateTests` and `SensorSourceTests` in `Tests/GlucoseTests/`. The rules and the ingestor are in [glucose-rules-ingestion.md](glucose-rules-ingestion.md).
+The third source of readings: the user's Libre 3+ sensor, read directly over Bluetooth. Pairing, connecting, reconnecting and storing are built; turning what the sensor sends into readings is not, since its session and frame layout are [not yet designed](../../specs/glucose/design.md#not-yet-designed). Until then the app is built with `PendingSensorDecoder`, a paired sensor shows `Cannot read sensor`, and LibreLinkUp is the working connection. The rules are [glucose, Libre 3+ sensor](../../specs/glucose/requirements.md#6-libre-3-sensor).
+
+Package sources in `Sources/Glucose/`: `GlucoseSource.swift` (the types every source shares), `SensorState.swift`, `SensorSource.swift`, `SensorLink.swift` (Bluetooth), `SensorDecoder.swift`; tests `SensorStateTests` and `SensorSourceTests` in `Tests/GlucoseTests/`. Storing is in [glucose-rules-ingestion.md](glucose-rules-ingestion.md).
+
+Numbers such as 6.7 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/glucose/decision_log.md).
 
 ## Source types
 
 - `SourceState`, `SourceStatus`, `SourceFailure`, `SensorState` and `SensorReadFailure` are `Codable`, so `SourceStatusStore` keeps a whole `SourceStatus` as JSON under `glucose.source.<id>.status`. The connected flag is `glucose.source.<id>.connected`.
 - The sensor does not use the connected flag: whether it is paired is whether `glucose.sensor.peripheral` holds an identifier.
-- The failure copy is `Medata/Pages/Settings/Glucose/SourceFailureCopy.swift`: a `line` on `SourceFailure` and on `SensorReadFailure`, each an exhaustive `switch`, so a new case does not compile without a line. The lines are listed under task 7 for review.
+- The failure copy is `Medata/Pages/Settings/Glucose/SourceFailureCopy.swift`: a `line` on `SourceFailure` and on `SensorReadFailure`, each an exhaustive `switch`, so a new case does not compile without a line.
 
 ## What is public, against the design
 
@@ -30,7 +34,7 @@ The design declares `SensorLink`, `SensorDecoder`, `SensorChannel`, `LinkEvent`,
 - An empty batch is ignored and does not clear a failure.
 - Every point is stored as `cgm` whatever provenance the decoder gave it (1.2).
 - `ended` is `glucose.source.sensor.ended` in `UserDefaults`. `confirm` and `disconnect` clear it.
-- `confirm` writes an empty `SensorPairing` under the `sensorPairing` credential, as JSON, replacing the earlier one. A session with no stored credential is given an empty `SensorPairing`. Nothing yet lets the decoder write the credential; that waits on the design of what pairing keeps.
+- `confirm` writes an empty `SensorPairing` under the `sensorPairing` credential, as JSON, replacing the earlier one. A session with no stored credential is given an empty `SensorPairing`. Nothing lets the decoder write the credential: what pairing keeps is not designed.
 - `confirm` and `disconnect` forget the last reading time, the failure and `connectedSinceLaunch`: they describe the sensor that was paired.
 - If the credential or the exemption cannot be written in `confirm`, the pairing still stands and the failure is logged (`sensor_pairing_not_stored`).
 - `startPairing()` returns a stream that forwards `link.search()`. Dropping it ends the link's search and clears `searching`; a later search is not cleared by an earlier one ending.
@@ -47,7 +51,7 @@ The design declares `SensorLink`, `SensorDecoder`, `SensorChannel`, `LinkEvent`,
 
 ## Platform
 
-- `CredentialStore` is the protocol `Credentials` conforms to. Code that keeps a secret takes `any CredentialStore`, and package tests pass one in memory, because the Keychain needs the app's entitlements. `CredentialKey` has `sensorPairing`, `libreLinkUpEmail`, `libreLinkUpPassword` and `libreLinkUpSession`.
+- `CredentialStore` is the protocol `Credentials` conforms to. Code that keeps a secret takes `any CredentialStore`, and package tests pass one in memory, because the Keychain needs the app's entitlements.
 - `GlucoseIngestor.exemptNextDelivery()` sets the exemption of 7.2 for whoever pairs, connects or changes the selection.
 - `UserDefaults` is not `Sendable`: a test that passes its suite to the actor holds it `nonisolated(unsafe)`.
 
