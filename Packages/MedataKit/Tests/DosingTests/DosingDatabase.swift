@@ -1,6 +1,6 @@
 import Foundation
 import GRDB
-import MedataKit
+@testable import MedataKit
 import Platform
 import Records
 @testable import Dosing
@@ -57,6 +57,8 @@ final class DosingDatabase {
             exportDirectory: directory.appending(path: "export", directoryHint: .isDirectory)
         )
         try await deletion.delete(scope)
+        // The export folder is removed in the background.
+        await deletion.settled()
     }
 }
 
