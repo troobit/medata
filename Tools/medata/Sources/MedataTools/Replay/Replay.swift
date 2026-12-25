@@ -52,7 +52,8 @@ struct Replay: Sendable {
         return await Estimator(models: models, foodDatabase: try database(for: bundle), order: order, volume: volume).run(input)
     }
 
-    private func database(for bundle: CaptureBundle) throws -> FoodDatabase {
+    /// The food database a bundle is replayed with: the one given or its own, with the calibration given.
+    func database(for bundle: CaptureBundle) throws -> FoodDatabase {
         var database: FoodDatabase
         if let foodDatabase {
             database = foodDatabase

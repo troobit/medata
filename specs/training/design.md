@@ -356,11 +356,13 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 
 **Remote scoring.**
 
-- For each capture the request is built by `RemoteEstimation` from the replayed attempt, as the phone builds it.
-- The answer is kept at `remote/<attempt>/<model identifier>/<request checksum>.json`, with the request body, latency and the token counts or cost the provider reports. The request checksum is the SHA-256 of the body. An existing file is read and no call is made (8.8).
-- The key is read from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` and passed to the client as an argument. The kept file holds the body only, never headers, and no report type has a member for a key (8.9).
-- The report gives, beside the on-device figure for the same captures: mean absolute carbohydrate error on weighed captures, and, of the foods the user changed to one of the food list (Q60), the share whose closest food-list name equals the user's choice. It also gives the share of invalid answers, the median latency and the cost per call where reported (8.6).
+- Every capture that is not marked `training` and was not made with a stub is replayed with the incumbent order, which is `Medata/Resources/estimate-order.json` or the default order, and the request is built by `RemoteEstimation` from the replayed attempt, as the phone builds it. A refusal the phone sends a photo after is sent the same way, with no volumes and so no method.
+- The answer is kept at `remote/<attempt>/<model identifier>/<request checksum>.json`, with the request body, the method whose volumes it carried, the phone's record of a request (latency, the token counts the provider reports, the answer's text and how the request ended) and the answer where it is valid. The request checksum is the SHA-256 of the body, whose keys are sorted so that the same request gives the same bytes. An existing file is read and no call is made (8.8).
+- A capture has one kept answer for a model: a new call's answer takes the place of every other (Q78). No provider reports a cost, so `remote_scores.cost` and the report's `cost_per_call` are empty, and the report gives the mean token counts.
+- The key is read from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` before a capture is read and passed to the client as an argument; without one the command ends with an error. The kept file holds the body only, never headers, and no report type has a member for a key (8.9).
+- The table `figures` gives, for each capture path and each way, beside the on-device figure for the same captures: the mean absolute carbohydrate error over weighed captures on the scoring side (7.6). The table `naming` gives, of the foods the user changed to one of the food list (Q60) on captures not on the fit side, the share whose closest food-list name in the answer equals the user's choice, beside the share the phone named so. The table `answers` gives the share of invalid answers, the median latency and the cost per call where reported (8.6).
 - Verdict: `eligible`, `not eligible` or `not measured`, by `Verdict` (8.7).
+- `--offline` makes no call. It marks `rescore` each kept answer whose method is no longer the one chosen, lists them in the table `rescore`, and reports from the others (8.10).
 
 **Derive.**
 
@@ -408,7 +410,7 @@ Facts the readers rely on, measured on `research` (`docs/agent-notes/research-br
 - Every dish on a plate with a dish of Nutrition5k's published test split is left out (7.6).
 - The models are the build's, and a build with no segmenter is refused.
 
-`medata outside-check --model <entry>` scores `vlm_food_benchmark` and reports it apart from every corpus figure: the share of weighed foods the segmenter named, and for a remote model the share it named and its error in grams, each with its count (2.8).
+`medata outside-check --model <entry>` scores `vlm_food_benchmark` and reports it apart from every corpus figure: the share of weighed foods the segmenter named, and for a remote model the share it named and its error in grams, each with its count (2.8). Each photo is run through the estimator as a capture of one photo with no depth, with the build's models, and a remote model is sent the request the phone would send of it. A weighed food counts where the mapping gives it a food of the food list; a model has named it where an answer's closest food is that one, and its error is the answer's grams for that food less the weighed grams. No answer is kept (Q79).
 
 ### Calibration
 

@@ -464,11 +464,11 @@ references:
     - Stream: 3
     - Requirements: [1.5](requirements.md#1.5), [1.6](requirements.md#1.6), [5.3](requirements.md#5.3), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.12](requirements.md#8.12), [16.7](requirements.md#16.7), [16.8](requirements.md#16.8), [16.9](requirements.md#16.9)
 
-- [ ] 22. Remote scoring and the outside check <!-- id:t8oa4ln -->
+- [x] 22. Remote scoring and the outside check <!-- id:t8oa4ln -->
   - Blocked-by: t8oa4lk (Benchmark and comparison on the Mac)
   - Stream: 3
   - Requirements: [2.8](requirements.md#2.8), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [8.8](requirements.md#8.8), [8.9](requirements.md#8.9), [8.10](requirements.md#8.10)
-  - [ ] 22.1. Write tests for `remote-score` and `outside-check` with a stub client <!-- id:t8oa4lo -->
+  - [x] 22.1. Write tests for `remote-score` and `outside-check` with a stub client <!-- id:t8oa4lo -->
     - The request is the one `RemoteEstimation` builds from the replayed attempt, carrying the volumes of the method the incumbent order chooses (8.6).
     - The answer is kept at `remote/<attempt>/<model identifier>/<request checksum>.json` with the request body, latency and reported cost; a second run makes no call (8.8); `--offline` makes none and reports from kept answers.
     - One kept answer gives a `whole` and a `named` figure through `MealDraft.apply(answer:way:by:)`, each beside the on-device figure for the same captures and each with `eligible`, `not eligible` or `not measured` (8.6, 8.7).
@@ -479,7 +479,7 @@ references:
     - Blocked-by: t8oa4lk (Benchmark and comparison on the Mac)
     - Stream: 3
     - Requirements: [2.8](requirements.md#2.8), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [8.8](requirements.md#8.8), [8.9](requirements.md#8.9), [8.10](requirements.md#8.10)
-  - [ ] 22.2. Implement `medata remote-score` and `medata outside-check` <!-- id:t8oa4lp -->
+  - [x] 22.2. Implement `medata remote-score` and `medata outside-check` <!-- id:t8oa4lp -->
     - `remote-score --model <entry of the bundled list> [--offline] [<attempt>…]`; the key is read from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` and passed to `ProviderClient` as an argument; captures marked `training` are left out.
     - `outside-check [--model <entry>]` reads `vlm_food_benchmark` through its description and mapping.
     - Blocked-by: t8oa4lo (Write tests for `remote-score` and `outside-check` with a stub client)

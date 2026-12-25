@@ -81,7 +81,7 @@ struct DatasetSamples {
 }
 
 /// The models of a build: those it has, and no stub in place of another.
-private struct BuildModels: ModelProvider {
+struct BuildModels: ModelProvider {
     var given: GivenModels
 
     func segmenter() throws -> any SegmenterModel {

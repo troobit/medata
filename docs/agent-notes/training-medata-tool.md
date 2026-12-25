@@ -24,7 +24,7 @@ How `Tools/medata` (`specs/training/tasks.md` task 2) is built, and what is not 
 
 ## Other notes
 
-- The corpus and `pull` are in `training-corpus.md`, `replay` and `parity` in `training-replay.md`, `benchmark` and `compare` in `training-mac-benchmark.md`, `scale-threshold` in `training-scale-threshold.md`, and `derive`, `dataset-samples` and `notes report` in `training-derive.md`.
+- The corpus and `pull` are in `training-corpus.md`, `replay` and `parity` in `training-replay.md`, `benchmark` and `compare` in `training-mac-benchmark.md`, `scale-threshold` in `training-scale-threshold.md`, `remote-score` and `outside-check` in `training-remote-score.md`, and `derive`, `dataset-samples` and `notes report` in `training-derive.md`.
 
 ## `food-list`
 
