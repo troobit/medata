@@ -152,7 +152,7 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | Developer notes; handing files to the Mac | `Training/Notes/`, `Training/Outbox/` | [notes](agent-notes/training-notes.md), [outbox](agent-notes/training-outbox.md) |
 | How accuracy is scored | `Training/Benchmark/` | [benchmark](agent-notes/training-benchmark.md) |
 | **Training, on the Mac** | | |
-| A `medata` command | `Tools/medata/Sources/MedataTools/` | [the tool](agent-notes/training-medata-tool.md), [corpus and pull](agent-notes/training-corpus.md), [replay](agent-notes/training-replay.md), [benchmark](agent-notes/training-mac-benchmark.md), [derive](agent-notes/training-derive.md), [scale threshold](agent-notes/training-scale-threshold.md) |
+| A `medata` command | `Tools/medata/Sources/MedataTools/` | [the tool](agent-notes/training-medata-tool.md), [corpus and pull](agent-notes/training-corpus.md), [replay](agent-notes/training-replay.md), [benchmark](agent-notes/training-mac-benchmark.md), [derive](agent-notes/training-derive.md), [scale threshold](agent-notes/training-scale-threshold.md), [remote scoring](agent-notes/training-remote-score.md), [estimate order](agent-notes/training-order.md) |
 | Datasets | `Tools/datasets/` | [datasets](agent-notes/training-datasets.md) |
 | The segmenter | `Tools/segmenter/`; the steps are in [MODEL_TRAINING.md](MODEL_TRAINING.md) | [data](agent-notes/training-segmenter-data.md), [trainer](agent-notes/training-segmenter-trainer.md), [export and bundling](agent-notes/training-segmenter-export.md) |
 | The shape models | `Tools/shape/` | [pairs](agent-notes/training-shape-pairs.md), [export](agent-notes/training-shape-export.md) |

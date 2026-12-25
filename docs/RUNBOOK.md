@@ -89,4 +89,4 @@ Newest first. `Approved` is who said to start it and when; `not recorded` means 
 | glucose | none | `glucose-ios27` | not recorded | no: phone checks |
 | dosing | none | `dosing-ios27` | not recorded | no: phone checks |
 | estimation | none | `estimation-ios27` | not recorded | no: phone checks |
-| training | 8, 22, 25, 28, 30, 31 | `phone-test-2` | not recorded | no: open tasks, phone checks |
+| training | 8, 25, 28 | `phone-test-2` | not recorded | no: open tasks, phone checks |

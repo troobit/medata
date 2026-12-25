@@ -154,4 +154,22 @@ medata benchmark --out <file>      # score every method on the weighed captures
 medata compare --candidate-segmenter <package> --out <file>   # a candidate against what the app carries
 ```
 
-Here `medata` is short for `swift run --package-path Tools/medata medata`, and an attempt is the identifier of one capture. `compare` takes `--candidate-…` and `--incumbent-…` for `segmenter`, `reconstruction`, `depth-completion`, `food-database` and `calibration`; its verdict stops nothing from being bundled. Notes: [corpus](agent-notes/training-corpus.md), [replay and parity](agent-notes/training-replay.md), [benchmark and compare](agent-notes/training-mac-benchmark.md).
+Here `medata` is short for `swift run --package-path Tools/medata medata`, and an attempt is the identifier of one capture. `compare` takes `--candidate-…` and `--incumbent-…` for `segmenter`, `reconstruction`, `depth-completion`, `food-database` and `calibration`; its verdict stops nothing from being bundled.
+
+Two more commands judge the remote models. With a model named, each makes calls that are paid for, using the key in `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`:
+
+- `medata remote-score --model <model>` asks a remote model about the weighed captures and keeps its answers, so a second run makes no call. `--offline` reports from the kept answers alone.
+- `medata outside-check` counts how many weighed foods of a public dataset the food model names. With `--model <model>` it asks a remote model too, and keeps nothing: every run pays for all 200 photos.
+
+Notes: [corpus](agent-notes/training-corpus.md), [replay and parity](agent-notes/training-replay.md), [benchmark and compare](agent-notes/training-mac-benchmark.md), [remote scoring](agent-notes/training-remote-score.md).
+
+## The estimate order
+
+An estimate can be made by several methods, and the **estimate order** says which one the app shows: the first in the order that the capture allows. The app has a default order. `medata order build` makes one from evidence: it scores every method on the weighed meals and moves one up only when it is clearly better than the one above, over 30 or more shared meals. With fewer, it gives the default order back.
+
+```sh
+medata order build [--previous <estimate-order.json>] --out <file>
+uv run --project Tools Tools/bundle.py order <file>
+```
+
+No order file is in the app, because no weighed meals have been collected to make one from. Notes: [estimate order](agent-notes/training-order.md).
