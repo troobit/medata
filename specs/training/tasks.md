@@ -605,11 +605,11 @@ references:
     - Stream: 2
     - Requirements: [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3), [7.4](requirements.md#7.4), [7.5](requirements.md#7.5), [7.6](requirements.md#7.6), [7.7](requirements.md#7.7), [7.12](requirements.md#7.12), [7.13](requirements.md#7.13), [7.14](requirements.md#7.14)
 
-- [ ] 28. Model host <!-- id:t8oa4m5 -->
+- [x] 28. Model host <!-- id:t8oa4m5 -->
   - Blocked-by: t8oa4kh (Export and bundle the published shape models), t8oa4kq (Capture bundle format and store)
   - Stream: 2
   - Requirements: [17.1](requirements.md#17.1), [17.2](requirements.md#17.2), [17.3](requirements.md#17.3), [17.4](requirements.md#17.4)
-  - [ ] 28.1. Write tests for `host/serve.py` <!-- id:t8oa4m6 -->
+  - [x] 28.1. Write tests for `host/serve.py` <!-- id:t8oa4m6 -->
     - A `POST /v1/shape` request in the estimation design's multipart form returns a JSON part naming each served model's role, name and version and, for the reconstruction, its reliability and scale threshold, and one tensor file per output in the `MDT1` format, depth in metres at the model's output size (17.1, 17.2).
     - A run directory's version is its lineage's; published weights take the first 12 digits of their file's SHA-256 (17.2).
     - With `--completion` and `--segmenter` the answer holds those roles too; without them it holds the reconstruction alone (17.1).
@@ -619,7 +619,7 @@ references:
     - Blocked-by: t8oa4kh (Export and bundle the published shape models), t8oa4kq (Capture bundle format and store)
     - Stream: 2
     - Requirements: [17.1](requirements.md#17.1), [17.2](requirements.md#17.2), [17.3](requirements.md#17.3), [17.4](requirements.md#17.4)
-  - [ ] 28.2. Implement `Tools/host/serve.py` <!-- id:t8oa4m7 -->
+  - [x] 28.2. Implement `Tools/host/serve.py` <!-- id:t8oa4m7 -->
     - `--reconstruction <run dir or weights id> [--completion <run dir or weights id>] [--segmenter <run dir>] [--port 8791]`, running each named model on the request's top-down photo, depth and lens parameters.
     - A Python writer of the tensor-file format, checked against a file `TensorFile` wrote.
     - For Depth Pro the reliability is the same value the exported package gives (task 8).
