@@ -260,8 +260,9 @@ def test_the_completion_model_as_published_is_what_the_app_reads(pairs, tool, pu
 
     folder = published.data / "tiny_completion"
     description = spec_of(folder, "completion").description
-    assert form_of(description.input) == {"image": (56, 42), "prompt": ([1, 1, 192, 256], HALF)}
-    assert form_of(description.output) == {"depth": ([1, 42, 56], HALF)}
+    # In 16 bits a flat surface 350 mm away is 0.1 mm farther at every pixel, and a thin food 3 % larger.
+    assert form_of(description.input) == {"image": (56, 42), "prompt": ([1, 1, 192, 256], WHOLE)}
+    assert form_of(description.output) == {"depth": ([1, 42, 56], WHOLE)}
 
     weights = lineage.file_sha256(published.data / "completion/model.safetensors")
     metadata = dict(description.metadata.userDefined)
@@ -270,15 +271,33 @@ def test_the_completion_model_as_published_is_what_the_app_reads(pairs, tool, pu
     assert "medata.scaleThreshold" not in metadata
 
 
-def test_the_prompts_range_is_taken_in_32_bits(published, tmp_path):
-    # On the CPU, Core ML gets the least and greatest of a 16-bit map wrong, and the depth is not a number.
-    network = networks.load("completion", "tiny_completion", SIZES["completion"])
-    export.write_package(tmp_path / "Model.mlpackage", network, "completion", SIZES["completion"], {})
+@pytest.mark.parametrize(
+    ("kind", "bits"), [("completion", MIL_pb2.FLOAT32), ("reconstruction", MIL_pb2.FLOAT16)]
+)
+def test_the_completion_model_works_in_32_bits_and_the_reconstruction_model_in_16(
+    published, tmp_path, kind, bits
+):
+    # The CPU, which the completion model runs on, gets the least and greatest of a 16-bit map wrong.
+    network = networks.load(kind, f"tiny_{kind}", SIZES[kind])
+    export.write_package(tmp_path / "Model.mlpackage", network, kind, SIZES[kind], {})
     spec = ct.utils.load_spec(str(tmp_path / "Model.mlpackage"))
     (block,) = spec.mlProgram.functions["main"].block_specializations.values()
     types = {operation.type: operation.outputs[0].type.tensorType.dataType for operation in block.operations}
-    assert types["reduce_min"] == types["reduce_max"] == MIL_pb2.FLOAT32
-    assert types["conv"] == MIL_pb2.FLOAT16
+    assert types["conv"] == bits
+    if kind == "completion":
+        assert types["reduce_min"] == types["reduce_max"] == bits
+
+
+def test_a_flat_surface_is_as_far_in_the_package_as_in_the_network(published, tmp_path):
+    # 0.35 is not a 16-bit number: the nearest is 0.1 mm farther.
+    form = networks.load("completion", "tiny_completion", SIZES["completion"])
+    form.network = Scaling()
+    export.write_package(tmp_path / "Model.mlpackage", form, "completion", SIZES["completion"], {})
+    package = export.open_package(tmp_path / "Model.mlpackage", export.UNITS["completion"])
+    flat = np.full(export.PROMPT, 0.35, dtype=np.float32)
+    flat[..., 80:110, 100:150] = 0.345
+    depth = export.package_depth(package, {"image": PHOTO, "prompt": flat})
+    np.testing.assert_allclose(depth[0], flat[0, 0], atol=1e-6)
 
 
 def test_the_reconstruction_model_as_published_is_what_the_app_reads(pairs, tool, published):
@@ -453,6 +472,34 @@ def test_a_run_gives_its_own_checkpoint_and_lineage(pairs, tool, tmp_path):
     assert tool.depths["predictions"]["000"].mean() == pytest.approx(0.35 + 0.05 * 0.8176, abs=0.002)
 
 
+def test_a_trained_reconstruction_model_is_exported_with_its_reliability_head(pairs, tool, tmp_path):
+    folder = tmp_path / "run"
+    folder.mkdir()
+    torch.manual_seed(2)
+    form = networks.load("reconstruction", "tiny_reconstruction", SIZES["reconstruction"], to_train=True)
+    torch.save(networks.state_of(form), folder / "checkpoint.pt")
+    written = lineage.build_lineage(
+        folder / "checkpoint.pt",
+        prepared=json.loads((pairs / "prepared.json").read_text()),
+        weights="tiny_reconstruction",
+        settings={"kind": "reconstruction", "input_size": list(SIZES["reconstruction"])},
+        code_commit="abc",
+    )
+    lineage.write_lineage(folder, written)
+
+    assert run("reconstruction", "--run", str(folder)) == 0
+    # With the reliability its head gives.
+    package = export.open_package(folder / "export" / export.FILES["reconstruction"], "CPU_ONLY")
+    photo = np.random.default_rng(4).integers(0, 256, (48, 64, 3), dtype=np.uint8)
+    given = {"image": Image.fromarray(photo), "focal": np.array([40], dtype=np.float32)}
+    with torch.no_grad():
+        _, expected = form(as_input(photo), torch.tensor([40.0]))
+    assert 0 < float(expected) < 1
+    assert float(package.predict(given)["reliability"].reshape(-1)[0]) == pytest.approx(
+        float(expected), abs=0.01
+    )
+
+
 # What each network is given and gives
 
 
@@ -552,6 +599,19 @@ class Scaling(torch.nn.Module):
         return SimpleNamespace(predicted_depth=(depth + 0 * pixel_values[:, :1, :1, :1])[:, 0])
 
 
+@pytest.mark.parametrize(("kind", "units"), [("completion", "CPU_ONLY"), ("reconstruction", "ALL")])
+def test_the_package_is_checked_on_the_units_the_app_runs_it_on(pairs, tool, monkeypatch, kind, units):
+    run_on, depth = set(), export.package_depth
+
+    def recorded(package, given):
+        run_on.add(package.compute_unit)
+        return depth(package, given)
+
+    monkeypatch.setattr(export, "package_depth", recorded)
+    assert run_published(kind) == 0
+    assert run_on == {ct.ComputeUnit[units]}
+
+
 @pytest.mark.parametrize("units", ["CPU_ONLY", "CPU_AND_NE"])
 def test_a_prompt_with_no_reading_gives_no_depth(published, tmp_path, units):
     form = networks.load("completion", "tiny_completion", SIZES["completion"])
@@ -580,6 +640,22 @@ def test_the_reconstruction_model_does_to_a_photo_what_its_publisher_does(publis
         depth, reliability = form(as_input(PHOTO), estimate[None])
     torch.testing.assert_close(depth[0], expected["predicted_depth"], atol=1e-4, rtol=1e-4)
     assert float(reliability[0]) == pytest.approx(1, abs=1e-4)
+
+
+def test_the_patches_are_the_publishers_cut_out_without_unfolding(published):
+    images = torch.rand(2, 3, 40, 40)
+    for overlap in (0.25, 0.5):
+        unfolded = torch.nn.functional.unfold(images, kernel_size=(16, 16), stride=int(16 * (1 - overlap)))
+        expected = unfolded.permute(2, 0, 1).reshape(-1, 3, 16, 16)
+        assert torch.equal(networks.split_to_patches(images, 16, overlap), expected)
+    assert networks.split_to_patches(images, 40, 0.25) is images
+    # coremltools makes of an unfolding a weight of 780 GB for the published network's patches.
+    form = networks.load("reconstruction", "tiny_reconstruction", SIZES["reconstruction"])
+    example = (torch.zeros(1, 3, 48, 64), torch.tensor([64.0]))
+    program = torch.export.export(form, example).run_decompositions({})
+    assert not any(
+        "im2col" in str(node.target) or "unfold" in str(node.target) for node in program.graph.nodes
+    )
 
 
 def test_twice_the_focal_length_is_twice_as_far(published):

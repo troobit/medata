@@ -56,7 +56,7 @@ struct ScaleThreshold {
     /// run: its output is in the bundle of each capture made with it (Q74).
     init(
         of name: String, in corpus: Corpus, data: URL = Datasets().data, compiledIn folder: URL,
-        units: MLComputeUnits = CoreMLReconstruction.configuration.computeUnits
+        units: MLComputeUnits? = nil
     ) async throws {
         let runs = [URL(filePath: name), data.appending(path: name)]
         if let file = runs.lazy.compactMap({ ModelRole.reconstruction.file(in: $0.appending(path: "export")) }).first {

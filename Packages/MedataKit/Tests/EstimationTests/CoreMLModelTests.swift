@@ -290,6 +290,11 @@ struct CoreMLModelTests {
         #expect(loads.all[3].1 == CoreMLDepthCompletion.configuration.computeUnits)
     }
 
+    /// Its package is in 32 bits, and loaded at each estimate it is quickest there (training Q82).
+    @Test func theDepthCompletionModelRunsOnTheCPUAlone() {
+        #expect(CoreMLDepthCompletion.configuration.computeUnits == .cpuOnly)
+    }
+
     /// What the launch line names.
     @Test func theModelsThereAreAreNamedByTheVersionsInTheirMetadata() {
         func model(_ model: FakeModel, _ version: String?) -> FakeModel {

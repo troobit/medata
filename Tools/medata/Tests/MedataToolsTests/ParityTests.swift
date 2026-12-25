@@ -121,6 +121,14 @@ struct ParityTests {
         #expect(try rows("totals", report).first?["carbohydrate"] is NSNull)
     }
 
+    /// The tests' models are no files, so none is loaded on the units named.
+    @Test func eachModelIsNamedWithTheUnitsTheAppRunsItOn() async throws {
+        try test.add(await TestCapture.record(try await TestCapture.input()))
+        let report = try await Parity(models: TestModels().given).report([], in: test.corpus)
+        let models = try rows("models", try #require(JSONSerialization.jsonObject(with: report.json()) as? [String: Any]))
+        #expect(models.map { $0["compute_units"] as? String } == ["all", "all", "cpu"])
+    }
+
     /// From the files of a build's folder, whichever it has.
     @Test func theModelsAreThoseOfTheBuild() async throws {
         let empty = try await Parity(resources: folder.url, compiledIn: folder.url, units: .cpuOnly)

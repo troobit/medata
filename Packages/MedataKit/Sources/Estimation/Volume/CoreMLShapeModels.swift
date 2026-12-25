@@ -68,10 +68,12 @@ public struct CoreMLDepthCompletion: DepthCompletionModel {
     private let image: PixelSize
     private let prompt: (rank: Int, type: MLMultiArrayDataType)
 
-    /// The one place the depth-completion model's compute units are set.
+    /// The one place the depth-completion model's compute units are set: the CPU alone. Its
+    /// package is in 32 bits, which the Neural Engine does not run, and a model loaded at each
+    /// estimate has its answer sooner from the CPU than from the graphics processor (training Q82).
     public static var configuration: MLModelConfiguration {
         let configuration = MLModelConfiguration()
-        configuration.computeUnits = .working
+        configuration.computeUnits = .cpuOnly
         return configuration
     }
 

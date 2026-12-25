@@ -4,11 +4,11 @@
 
 ## The sets
 
-- `$MEDATA_DATA/prepared/nutrition5k_metafood3d_reconstruction/` (6.8 GB) and `…_completion/` (7.5 GB) list the same 3,928 images: 3,157 train, 371 val, 400 held out. Each takes 3 to 6 minutes with six processes. A process holds 1 to 3 GB while it renders the large meshes, so six need more memory than is free beside a training run.
+- `$MEDATA_DATA/prepared/nutrition5k_metafood3d_reconstruction_foods101/` (6.8 GB) and `…_completion_foods101/` (7.5 GB) list the same 3,928 images: 3,157 train, 371 val, 400 held out. The folders without `_foods101` are of an earlier food list, which every tool refuses. Each takes 3 to 6 minutes with six processes. A process holds 1 to 3 GB while it renders the large meshes, so six need more memory than is free beside a training run.
 
       MEDATA_DATA=… PYTHON_CPU_COUNT=6 uv run --project Tools Tools/shape/prepare.py --kind reconstruction \
           --sources nutrition5k metafood3d --split-seed 20260715 \
-          --out $MEDATA_DATA/prepared/nutrition5k_metafood3d_reconstruction
+          --out $MEDATA_DATA/prepared/nutrition5k_metafood3d_reconstruction_foods101
 
 | | Train | Val | Held out | Left out |
 | --- | --- | --- | --- | --- |
@@ -17,7 +17,7 @@
 
 - `PYTHON_CPU_COUNT` limits the processes. Stop a run by its parent and then its workers, which outlive it. The photos of Nutrition5k and the corpus are links relative to the set; the renders are files.
 - The same sources and seed give the same files, target for target: the plane's search has a fixed seed.
-- The exports' reference sets are `Tools/datasets/evaluation/<set>_reference.json`, 16 held-out pairs of 120 to 1,330 cm³, the same in both sets.
+- The exports' reference sets are `Tools/datasets/evaluation/<set>_reference.json`, 16 held-out pairs of 120 to 1,330 cm³, the same in both sets. The held-out sets of evaluation are `nutrition5k_metafood3d_<kind>_heldout.json`, all 400.
 - `medata shape-volumes` with a set's `targets/` as both `--predictions` and `--targets` gives the volume of every target. All 3,928 can be measured.
 
 ## What the targets are worth

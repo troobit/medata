@@ -1,7 +1,8 @@
 """The shape models' networks in the form the app runs them (specs/estimation/design.md, Shape models):
 `image` is RGB from 0 to 255, distances are in metres, and everything the publisher does to a photo is inside.
 
-`load(kind, weights)` gives a published network, or with `checkpoint` the one a run trained from it.
+`load(kind, weights, size)` gives a published network, or with `checkpoint` the one a run trained from it.
+`state_of` gives what a run saves of one.
 """
 
 import json
@@ -11,6 +12,7 @@ from pathlib import Path
 import torch
 from torch.nn.functional import avg_pool2d, interpolate
 from transformers import DepthProForDepthEstimation, PromptDepthAnythingForDepthEstimation
+from transformers.models.depth_pro import modeling_depth_pro
 
 from datasets.datasets import Refused, locate, require
 
@@ -20,20 +22,47 @@ publisher's preparation makes of one: 756 high, in whole patches of 14. Depth Pr
 stretched to a square of 1536."""
 
 
-def load(kind: str, weights: str, size: tuple[int, int], checkpoint: Path | None = None) -> torch.nn.Module:
-    """The network these starting weights describe, for an image of this width and height, ready to run."""
+def load(
+    kind: str, weights: str, size: tuple[int, int], checkpoint: Path | None = None, to_train: bool = False
+) -> torch.nn.Module:
+    """The network these starting weights describe, for an image of this width and height, ready to run: as
+    published, as a run's `checkpoint` has it, or `to_train`, in the form a run trains."""
     files = {Path(file["path"]).name: locate(file["path"]) for file in require(weights)["files"]}
     published, form = NETWORKS[kind]
+    if checkpoint or to_train:
+        form = TRAINED.get(kind, form)
     network, found = published.from_pretrained(
         files["config.json"].parent, dtype=torch.float32, local_files_only=True, output_loading_info=True
     )
     # transformers fills what a file lacks with random numbers.
     if absent := found["missing_keys"]:
         raise Refused(f"{weights} is not a {kind} model: {len(absent)} tensors are missing")
+    state = torch.load(checkpoint, map_location="cpu") if checkpoint else {}
     if checkpoint:
-        network.load_state_dict(torch.load(checkpoint, map_location="cpu")["model"])
+        network.load_state_dict(state["model"])
     preparation = json.loads(files["preprocessor_config.json"].read_text())
-    return form(network, preparation, size).eval()
+    form = form(network, preparation, size)
+    if "reliability" in state:
+        form.scale_error.load_state_dict(state["reliability"])
+    return form.eval()
+
+
+def restore(form: torch.nn.Module, state: dict) -> None:
+    """Gives a network in its form the weights `state_of` gave of another."""
+    form.network.load_state_dict(state["model"], strict=False)
+    if "reliability" in state:
+        form.scale_error.load_state_dict(state["reliability"])
+
+
+def state_of(form: torch.nn.Module) -> dict:
+    """What a checkpoint holds of a trained network: `model`, the publisher's network, and for a
+    reconstruction model `reliability`, its head. The positions `fix_positions` worked out are left out:
+    `load` works them out again."""
+    weights = form.network.state_dict()
+    state = {"model": {name: value for name, value in weights.items() if not name.endswith(FIXED)}}
+    if isinstance(form, TrainedReconstruction):
+        state["reliability"] = form.scale_error.state_dict()
+    return state
 
 
 class _Form(torch.nn.Module):
@@ -48,14 +77,17 @@ class _Form(torch.nn.Module):
         return (image / 255 - self.image_mean) / self.image_std
 
 
+FIXED = "fixed_positions"
+
+
 def fix_positions(vit: torch.nn.Module, width: int, height: int) -> None:
     """Resamples the position of each patch of a vision transformer to an image of this size, once: Core ML
-    has no bicubic resampling."""
+    has no bicubic resampling. A run that trains the network leaves them as they are."""
     embeddings, patch = vit.embeddings, vit.config.patch_size
     with torch.no_grad():
         sequence = torch.zeros(1, (width // patch) * (height // patch) + 1, vit.config.hidden_size)
         positions = embeddings.interpolate_pos_encoding(sequence, height, width).clone()
-    embeddings.register_buffer("fixed_positions", positions)
+    embeddings.register_buffer(FIXED, positions)
     embeddings.interpolate_pos_encoding = lambda *_: embeddings.fixed_positions
 
 
@@ -100,6 +132,26 @@ class Completion(_Form):
         return torch.where(read, depth, torch.full_like(depth, math.inf))
 
 
+def split_to_patches(pixel_values, patch_size: int, overlap_ratio: float):
+    """The patches Depth Pro cuts an image into, in its publisher's order, cut out one by one. The publisher
+    unfolds the image, which coremltools converts to a convolution with a weight for every pixel of a patch
+    squared: 780 GB for patches 384 wide."""
+    height, width = pixel_values.shape[-2:]
+    if height == width == patch_size:
+        return pixel_values
+    stride = int(patch_size * (1 - overlap_ratio))
+    return torch.cat(
+        [
+            pixel_values[:, :, top : top + patch_size, left : left + patch_size]
+            for top in range(0, height - patch_size + 1, stride)
+            for left in range(0, width - patch_size + 1, stride)
+        ]
+    )
+
+
+modeling_depth_pro.split_to_patches = split_to_patches
+
+
 class Reconstruction(_Form):
     """Depth Pro: `image` and `focal`, the phone's focal length in pixels of `image`. Gives the depth at that
     focal length, and the reliability: how near the model's own estimate of it is.
@@ -128,6 +180,11 @@ class Reconstruction(_Form):
             fix_positions(part.model, patch, patch)
 
     def forward(self, image, focal):
+        depth, estimate = self.measured(image, focal)
+        return depth, reliability(estimate, focal)
+
+    def measured(self, image, focal):
+        """The depth at the phone's focal length, and the focal length the network estimates."""
         width = image.shape[-1]
         # Stretched after the normalisation, as its publisher does.
         square = interpolate(
@@ -135,10 +192,10 @@ class Reconstruction(_Form):
         )
         answer = self.network(pixel_values=square)
         # The network gives the inverse distance for a focal length as long as the image is wide.
-        inverse = answer.predicted_depth * (width / focal)
+        inverse = answer.predicted_depth * (width / focal.reshape(-1, 1, 1))
         # The field of view is across the width, in degrees.
         estimate = 0.5 * width / torch.tan(answer.field_of_view * (math.pi / 360))
-        return 1 / inverse.clamp(1e-4, 1e4), reliability(estimate, focal)
+        return 1 / inverse.clamp(1e-4, 1e4), estimate
 
 
 def reliability(estimate, focal):
@@ -146,8 +203,48 @@ def reliability(estimate, focal):
     return (1 - (estimate - focal).abs() / focal).clamp(min=0)
 
 
+class ScaleError(torch.nn.Module):
+    """The head of a trained reconstruction model: what it expects |ln(scale error)| of its own depth to be,
+    from the depth's mean in each of 8 × 8 areas and from how far its focal length is from the phone's. Depth
+    Pro's depth is a square whose side is a multiple of 8."""
+
+    AREAS = 8
+
+    def __init__(self):
+        super().__init__()
+        self.layers = torch.nn.Sequential(
+            torch.nn.Linear(self.AREAS**2 + 1, 64),
+            torch.nn.ReLU(),
+            torch.nn.Linear(64, 1),
+            torch.nn.Softplus(),
+        )
+
+    def forward(self, depth, estimate, focal):
+        height, width = depth.shape[-2:]
+        areas = avg_pool2d(depth.log()[:, None], (height // self.AREAS, width // self.AREAS))
+        lens = (estimate / focal).log().abs().reshape(-1, 1)
+        return self.layers(torch.cat([areas.flatten(1), lens], dim=1))[:, 0]
+
+
+class TrainedReconstruction(Reconstruction):
+    """Depth Pro as a run trains it: its reliability is e^(−the scale error its head expects), and the head
+    learns from the depth without changing it (Q44)."""
+
+    def __init__(self, network, preparation: dict, size: tuple[int, int]):
+        super().__init__(network, preparation, size)
+        self.scale_error = ScaleError()
+
+    def forward(self, image, focal):
+        depth, estimate = self.measured(image, focal)
+        # Cut off while it trains. coremltools converts no `detach`, and a package has no gradient.
+        given = (depth.detach(), estimate.detach()) if self.training else (depth, estimate)
+        return depth, torch.exp(-self.scale_error(*given, focal))
+
+
 NETWORKS = {
     "completion": (PromptDepthAnythingForDepthEstimation, Completion),
     "reconstruction": (DepthProForDepthEstimation, Reconstruction),
 }
 """The publisher's class and its form for the app, for each kind of model."""
+TRAINED = {"reconstruction": TrainedReconstruction}
+"""The form of a network that a run trains or trained, where it is not the published one's."""

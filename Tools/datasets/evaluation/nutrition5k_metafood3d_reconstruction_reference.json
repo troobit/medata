@@ -1,7 +1,7 @@
 {
   "id": "nutrition5k_metafood3d_reconstruction_reference",
   "role": "reference",
-  "prepared": "nutrition5k_metafood3d_reconstruction",
+  "prepared": "nutrition5k_metafood3d_reconstruction_foods101",
   "split": "heldout",
   "images": 16,
   "images_sha256": "3e8e08bef9ff6bc31f9b7aaadae7bda05e47cfdc9f730ef5e2478356b2273053",

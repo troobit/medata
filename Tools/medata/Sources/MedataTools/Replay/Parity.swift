@@ -36,15 +36,16 @@ struct Parity {
     }
 
     var models: GivenModels
-    var units: MLComputeUnits
+    /// What every model is run on, in place of the units the app runs each on.
+    var units: MLComputeUnits?
 
-    init(models: GivenModels, units: MLComputeUnits) {
+    init(models: GivenModels, units: MLComputeUnits? = nil) {
         self.models = models
         self.units = units
     }
 
     /// The model files of a build, whichever it has.
-    init(resources: URL, compiledIn folder: URL, units: MLComputeUnits = CoreMLSegmenter.configuration.computeUnits) async throws {
+    init(resources: URL, compiledIn folder: URL, units: MLComputeUnits? = nil) async throws {
         self.init(
             models: try await GivenModels(
                 segmenter: ModelRole.segmenter.file(in: resources), reconstruction: ModelRole.reconstruction.file(in: resources),
@@ -102,7 +103,7 @@ struct Parity {
                 Table(title: "models", columns: ["model", "version", "compute_units", "captures"] + differences, rows: Self.roles.compactMap { role in
                     guard let (captures, difference) = overall[role] else { return nil }
                     return [
-                        .text(role.rawValue), .optional(models.identity(of: role)?.version), .text(units.name), .integer(captures),
+                        .text(role.rawValue), .optional(models.identity(of: role)?.version), .text((units ?? role.units).name), .integer(captures),
                     ] + difference.cells
                 }),
                 Table(title: "carbohydrate", columns: ["captures", "largest_difference", "mean_difference"], rows: [grams.cells]),
