@@ -648,12 +648,12 @@ references:
 
 ## After the first working build
 
-- [ ] 30. Estimate order: scores, promotion and report <!-- id:t8oa4mb -->
+- [x] 30. Estimate order: scores, promotion and report <!-- id:t8oa4mb -->
   - Built after the first working build (decision Q42); until an order is bundled the phone uses the default order or the user's own.
   - Blocked-by: t8oa4ln (Remote scoring and the outside check)
   - Stream: 3
   - Requirements: [8.10](requirements.md#8.10), [16.10](requirements.md#16.10), [16.11](requirements.md#16.11)
-  - [ ] 30.1. Write tests for `medata order build` <!-- id:t8oa4mc -->
+  - [x] 30.1. Write tests for `medata order build` <!-- id:t8oa4mc -->
     - With fewer than 30 shared captures every pair is `unresolved` and the starting order is returned; 30 is enough (16.10).
     - A clearly better lower entry moves up one place at a time and is tried against each new neighbour until its first failure; a noisy one does not move (decision Q45).
     - The test: `d` is the lower entry's error minus the higher's; 10,000 sign flips from SplitMix64 started from seed 0 for every pair; p is the share of means at or below the observed one, counting the observed; the entry moves only when p < 0.05.
@@ -664,7 +664,7 @@ references:
     - Blocked-by: t8oa4ln (Remote scoring and the outside check)
     - Stream: 3
     - Requirements: [8.10](requirements.md#8.10), [16.10](requirements.md#16.10), [16.11](requirements.md#16.11)
-  - [ ] 30.2. Implement `medata order build` <!-- id:t8oa4md -->
+  - [x] 30.2. Implement `medata order build` <!-- id:t8oa4md -->
     - `--previous <estimate-order.json> --out <file>`, writing the file the estimation design defines, one order per capture path, from replays that work out every method (16.12) and the kept remote answers.
     - Blocked-by: t8oa4mc (Write tests for `medata order build`)
     - Stream: 3

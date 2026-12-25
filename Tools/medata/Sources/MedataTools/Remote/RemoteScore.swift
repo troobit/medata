@@ -201,10 +201,7 @@ struct RemoteScore {
                 if let capture = weighed[attempt], capture.standing == nil, let truth = capture.record?.carbohydrate,
                    let device = estimate.totals.carbohydrate {
                     for way in [RemoteWay.whole, .named] {
-                        var draft = MealDraft(estimate: estimate, input: made.input, remote: record)
-                        draft.apply(answer, way: way, by: .order, database: database)
-                        guard let total = MealState(estimate: draft.estimate, corrections: draft.corrections, database: database).totals.carbohydrate
-                        else { continue }
+                        guard let total = Self.total(applying: answer, way, to: estimate, of: made.input, record: record, database: database) else { continue }
                         let key = BenchmarkKey(path: estimate.path, method: way.rawValue)
                         errors[key, default: Errors()].remote.append(abs(total - truth))
                         errors[key, default: Errors()].device.append(abs(device - truth))
@@ -262,6 +259,15 @@ struct RemoteScore {
             ],
             skipped: skipped, statement: Report.weighedByChoice
         )
+    }
+
+    /// The carbohydrate total of an estimate with an answer applied to it in one way, as the phone applies it (estimation 12.12).
+    static func total(
+        applying answer: RemoteAnswer, _ way: RemoteWay, to estimate: Estimate, of input: CaptureInput, record: RemoteRecord, database: FoodDatabase
+    ) -> Double? {
+        var draft = MealDraft(estimate: estimate, input: input, remote: record)
+        draft.apply(answer, way: way, by: .order, database: database)
+        return MealState(estimate: draft.estimate, corrections: draft.corrections, database: database).totals.carbohydrate
     }
 
     /// `eligible` where the answer's error is no greater than the phone's on the same captures (8.7).
