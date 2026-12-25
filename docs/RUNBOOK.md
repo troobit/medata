@@ -70,8 +70,8 @@ Newest first. `Approved` is who said to start it and when; `not recorded` means 
 
 | Run | Kind | Built | From | To | Approved | State |
 | --- | --- | --- | --- | --- | --- | --- |
-| `docs-entry` | Sub-agent streams | No spec task: the documentation checked and cleaned up as a way into the codebase (streams `entry`, `guides`, `notes`) | `docs-entry-pre` | | User, 25 Dec 2026 | Running |
-| `training-close` | Sub-agent streams | training 8, 25, 28 (stream `shape`); 22, 30, 31 (stream `order`) | `training-close-pre` | | User, 25 Dec 2026 | Running |
+| `docs-entry` | Sub-agent streams | No spec task: the documentation checked and cleaned up as a way into the codebase (streams `entry`, `guides`, `notes`, `training`) | `docs-entry-pre` | `docs-entry-merged` | User, 25 Dec 2026 | Merged |
+| `training-close` | Sub-agent streams | training 8, 25, 28 (stream `shape`); 22, 30, 31 (stream `order`) | `training-close-pre` | `training-close-merged` | User, 25 Dec 2026 | Merged. Task 8.2 is open: both shape models are exported to `data/`, and neither is bundled |
 | 24 December build | Sub-agent streams, 33 merges, and a training run | training 1 to 7, 9 to 21, 23, 24, 26, 27, 29, and 8's code; platform 22 to 24; glucose 20; dosing 21, 22; estimation 31 to 44; the food model `5492381a83a0` (`data/runs/r16_size641_foods101_seed1`) | `ios27-pre` | `training-close-pre`; installed as `phone-test-2` | not recorded | Merged. The four Orbit single runs planned for the app's follow-up tasks were not run; these agents built them, and `platform-ios27`, `glucose-ios27`, `dosing-ios27` and `estimation-ios27` mark where each spec's tasks were complete |
 | `estimation` | Orbit variants | estimation 1 to 30 | `dev-merged` | `estimation-merged` (variant 1, `estimation-fable`; variant 2 is `estimation-opus`) | not recorded | Merged |
 | `dev` | By hand | `make dev`, the phone install of a tag | `dosing-merged` | `dev-merged` | User, whose commit it is (`93f45bce`) | Merged |
@@ -89,4 +89,4 @@ Newest first. `Approved` is who said to start it and when; `not recorded` means 
 | glucose | none | `glucose-ios27` | not recorded | no: phone checks |
 | dosing | none | `dosing-ios27` | not recorded | no: phone checks |
 | estimation | none | `estimation-ios27` | not recorded | no: phone checks |
-| training | 8 | `phone-test-2` | not recorded | no: open tasks, phone checks |
+| training | 8 | `training-close-merged` | not recorded | no: open tasks, phone checks |
