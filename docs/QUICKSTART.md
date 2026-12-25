@@ -64,7 +64,7 @@ uv run --project Tools pytest Tools             # the Python tools
 make lint                                       # SwiftLint, ruff, and a scan for secrets
 ```
 
-Command-U in Xcode runs the app's unit and UI tests. The capture UI tests need the stub models and are skipped there; `make test` builds with them.
+Command-U in Xcode runs the app's unit and UI tests. The UI tests that take a photo need the stub models, so their result there means nothing; `make test` builds with them.
 
 `make test` runs everything but the lint: the build scripts' tests, the three above, and the app's tests on the simulator. It takes about 90 minutes. `make test SIMULATOR='<name>'` picks another simulator.
 
