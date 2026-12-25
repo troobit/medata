@@ -670,11 +670,11 @@ references:
     - Stream: 3
     - Requirements: [8.10](requirements.md#8.10), [16.10](requirements.md#16.10), [16.11](requirements.md#16.11)
 
-- [ ] 31. Blends, measured bounds and bundling the order <!-- id:t8oa4me -->
+- [x] 31. Blends, measured bounds and bundling the order <!-- id:t8oa4me -->
   - Blocked-by: t8oa4kb (Bundling command and the build's printed versions), t8oa4mb (Estimate order: scores, promotion and report)
   - Stream: 3
   - Requirements: [16.11](requirements.md#16.11), [16.14](requirements.md#16.14), [16.15](requirements.md#16.15)
-  - [ ] 31.1. Write tests for blends, bounds and `bundle.py order` <!-- id:t8oa4mf -->
+  - [x] 31.1. Write tests for blends, bounds and `bundle.py order` <!-- id:t8oa4mf -->
     - For each pair of methods with 30 or more shared captures on a path, a blend entry with the weight, in steps of 0.05, of lowest mean absolute carbohydrate error; weights are from 0 to 1 and sum to 1; a pair with 29 gets none (16.14).
     - A blend's reported error on each capture uses the weight fitted without that capture (16.14).
     - Blends are appended after the methods and before the remote entries, and are tested for promotion like any entry.
@@ -684,7 +684,7 @@ references:
     - Blocked-by: t8oa4kb (Bundling command and the build's printed versions), t8oa4mb (Estimate order: scores, promotion and report)
     - Stream: 3
     - Requirements: [16.11](requirements.md#16.11), [16.14](requirements.md#16.14), [16.15](requirements.md#16.15)
-  - [ ] 31.2. Add blends and bounds to `order build`, and `order` to `bundle.py` and `print-bundled.sh` <!-- id:t8oa4mg -->
+  - [x] 31.2. Add blends and bounds to `order build`, and `order` to `bundle.py` and `print-bundled.sh` <!-- id:t8oa4mg -->
     - Blends and bounds are fitted and scored on weighed captures kept out of calibration only.
     - The bundled file is the one the app decodes at launch in place of the default order.
     - Blocked-by: t8oa4mf (Write tests for blends, bounds and `bundle.py order`)

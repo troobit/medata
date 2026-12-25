@@ -21,3 +21,18 @@ How `specs/training/tasks.md` tasks 30 and 31 are built, and what is not obvious
 - `SignFlip.p` compares sums, not means. All the flips of one pair come from one generator.
 - The mean error and its interval are absent with fewer than two captures, as on the phone.
 - The file's `version` is from its content. The report is printed and not written: `--out` is the order file.
+
+## Blends and bounds
+
+- A blend's total on a capture at each of the 21 weights comes from `Estimate.total(by:)` with the blend as the estimate's only order entry, so it is the phone's arithmetic. It is not the weighted mean of the two methods' totals where a food has a volume by one method only: such a food is in neither.
+- `OrderFit.fit` gives the entry with the weight fitted on every shared capture, and for each capture the estimate at the weight fitted on the others. The blend's figures, its pair tests and its bound are all of those left-out estimates.
+- On a level the first lowest step wins: the least weight for the first method.
+- The bound's place is worked out in whole numbers, `(9 × (n + 1) + 9) ÷ 10`, because 0.9 is not a binary fraction. `n` counts only the captures whose estimate is above 0 g, so `captures` and `bound_captures` can differ.
+- An entry with no bound has no key in `bounds`, and a path with none has no `bounds` member in the file.
+- The test with 30 captures, which fits six pairs, takes about 2 s in a debug build.
+
+## Bundling
+
+- `bundle.py order <file>` copies the bytes and writes `order` in `Config/bundled.json` with `version` and `sha256`. It reads no report and refuses nothing.
+- `Config/print-bundled.sh` prints the order's lines from the file in `Medata/Resources/`, after its `bundled order <version>` line, and warns as for the other kinds when the file is not the one recorded. `jq` lists the paths by name.
+- No order file is in the build: the corpus has no weighed captures to fit one from. The app then takes the default order (`AppModels.estimateOrder`).

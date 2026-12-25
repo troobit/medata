@@ -58,6 +58,25 @@ enum OrderFit {
         var estimates: [String: [UUID: Double]] = [:]
         /// The models `remote-score` has scored, by identifier.
         var remoteModels: [String] = []
+        /// Each pair of methods with what their blend gives.
+        var blends: [Blend] = []
+    }
+
+    /// Two methods, and for each capture both were worked out on, the carbohydrate total of their
+    /// blend at each weight of the first from 0 to 1 in steps of 0.05, as the estimator gives it.
+    struct Blend {
+        var first: MethodName
+        var second: MethodName
+        var totals: [UUID: [Double]] = [:]
+
+        var name: MethodName { MethodName("\(first.rawValue)+\(second.rawValue)") }
+    }
+
+    /// A blend that was fitted (16.14).
+    struct FittedBlend {
+        var name: String
+        var entry: OrderEntry
+        var shared: Int
     }
 
     /// An entry in its place, with its error as the benchmark works it out.
@@ -67,6 +86,10 @@ enum OrderFit {
         var meanAbsoluteError: Double?
         /// Half the width of the 95 % interval.
         var interval: Double?
+        /// The measured bound (16.15); nothing with fewer than nine captures whose estimate is above 0 g.
+        var bound: Double?
+        /// How many captures have an estimate above 0 g.
+        var boundCount: Int
     }
 
     struct PairTest {
@@ -86,13 +109,30 @@ enum OrderFit {
         var figures: [EntryFigures]
         /// In the order they were made.
         var pairs: [PairTest]
+        var blends: [FittedBlend]
     }
 
+    /// The fewest captures with an estimate above 0 g that give an entry a bound (16.15).
+    static let leastForABound = 9
+    /// A blend's weights are so many twentieths (Q45).
+    static let steps = 20
+
     static func path(start: PathOrder?, evidence: Evidence, carried: [MethodName] = StandardVolume.table.map(\.name)) -> Result {
+        let scored = evidence.estimates.keys.filter { !$0.hasPrefix("remote:") }.map { MethodName($0) }
+        let methods = carried + scored.filter { !carried.contains($0) }.sorted { $0.rawValue < $1.rawValue }
+        // A blend is scored on each capture by the weight the others give it.
+        var evidence = evidence
+        var blends: [FittedBlend] = []
+        func place(_ blend: Blend) -> (Int, Int) { (methods.firstIndex(of: blend.first) ?? methods.count, methods.firstIndex(of: blend.second) ?? methods.count) }
+        for blend in evidence.blends.sorted(by: { place($0) < place($1) }) {
+            guard let fitted = fit(blend, truth: evidence.truth) else { continue }
+            evidence.estimates[blend.name.rawValue] = fitted.estimates
+            blends.append(FittedBlend(name: blend.name.rawValue, entry: fitted.entry, shared: fitted.estimates.count))
+        }
         let errors = evidence.estimates.mapValues { estimates in
             Dictionary(uniqueKeysWithValues: estimates.compactMap { capture, estimate in evidence.truth[capture].map { (capture, abs(estimate - $0)) } })
         }
-        var entries = self.start(start, evidence: evidence, carried: carried)
+        var entries = self.start(start, methods: methods, blends: blends.map(\.entry), remoteModels: evidence.remoteModels)
         var pairs: [PairTest] = []
         // Each entry in its starting order climbs while it beats the entry directly above (Q45).
         for entry in entries.dropFirst() {
@@ -103,22 +143,53 @@ enum OrderFit {
                 entries.swapAt(place, place - 1)
             }
         }
+        var bounds: [String: Double] = [:]
         let figures = entries.map { entry in
-            let errors = (errors[entry.boundKey] ?? [:]).sorted { $0.key.uuidString < $1.key.uuidString }.map(\.value)
+            let key = entry.boundKey
+            let scored = (evidence.estimates[key] ?? [:]).filter { evidence.truth[$0.key] != nil }.sorted { $0.key.uuidString < $1.key.uuidString }
+            let errors = scored.map { abs($0.value - evidence.truth[$0.key]!) }
             let (mean, interval) = meanAndInterval(errors)
-            return EntryFigures(entry: entry.boundKey, count: errors.count, meanAbsoluteError: mean, interval: interval)
+            let ratios = zip(scored, errors).filter { $0.0.value > 0 }.map { $0.1 / $0.0.value }
+            let bound = bound(ratios)
+            bounds[key] = bound
+            return EntryFigures(entry: key, count: errors.count, meanAbsoluteError: mean, interval: interval, bound: bound, boundCount: ratios.count)
         }
-        return Result(order: PathOrder(entries: entries), figures: figures, pairs: pairs)
+        return Result(order: PathOrder(entries: entries, bounds: bounds), figures: figures, pairs: pairs, blends: blends)
     }
 
-    /// The previous order's entries that the build still has, then those it lacks: the methods in
-    /// the method table's order, any further method by name, and the two entries of each remote model by identifier.
-    private static func start(_ start: PathOrder?, evidence: Evidence, carried: [MethodName]) -> [OrderEntry] {
-        let scored = evidence.estimates.keys.filter { !$0.hasPrefix("remote:") }.map { MethodName($0) }
-        let methods = carried + scored.filter { !carried.contains($0) }.sorted { $0.rawValue < $1.rawValue }
-        let remote = evidence.remoteModels.sorted().flatMap { model in [OrderEntry.remote(model, way: .whole), .remote(model, way: .named)] }
-        let all = methods.map(OrderEntry.method) + remote
-        let kept = (start ?? .default).entries.filter(all.contains)
+    /// Of the n ratios of absolute error to estimated total, the ⌈0.9 × (n + 1)⌉-th smallest; nothing below nine (16.15).
+    static func bound(_ ratios: [Double]) -> Double? {
+        guard ratios.count >= leastForABound else { return nil }
+        // In whole numbers: 0.9 is not a binary fraction.
+        return ratios.sorted()[(9 * (ratios.count + 1) + 9) / 10 - 1]
+    }
+
+    /// The blend of a pair with 30 or more shared captures: its entry, with the weight of lowest
+    /// mean absolute error over all of them, the lowest such weight of the first method where two
+    /// are level; and its estimate for each capture, by the weight fitted without that capture (16.14).
+    private static func fit(_ blend: Blend, truth: [UUID: Double]) -> (entry: OrderEntry, estimates: [UUID: Double])? {
+        let captures = blend.totals.keys.filter { truth[$0] != nil && blend.totals[$0]?.count == steps + 1 }.sorted { $0.uuidString < $1.uuidString }
+        guard captures.count >= leastShared else { return nil }
+        let errors = captures.map { capture in blend.totals[capture]!.map { abs($0 - truth[capture]!) } }
+        /// The step of lowest summed error, over every capture but the one left out.
+        func best(without left: Int?) -> Int {
+            let sums = (0...steps).map { step in
+                errors.indices.reduce(0.0) { $1 == left ? $0 : $0 + errors[$1][step] }
+            }
+            return sums.indices.min { sums[$0] < sums[$1] }!
+        }
+        let step = best(without: nil)
+        let weights = [blend.first: Double(step) / Double(steps), blend.second: Double(steps - step) / Double(steps)]
+        let estimates = captures.enumerated().map { index, capture in (capture, blend.totals[capture]![best(without: index)]) }
+        return (.blend(blend.name, weights: weights), Dictionary(uniqueKeysWithValues: estimates))
+    }
+
+    /// The previous order's entries that are still entries, a blend with the weights fitted now,
+    /// then those it lacks: the methods, the blends, and the two entries of each remote model by identifier.
+    private static func start(_ start: PathOrder?, methods: [MethodName], blends: [OrderEntry], remoteModels: [String]) -> [OrderEntry] {
+        let remote = remoteModels.sorted().flatMap { model in [OrderEntry.remote(model, way: .whole), .remote(model, way: .named)] }
+        let all = methods.map(OrderEntry.method) + blends + remote
+        let kept = (start ?? .default).entries.compactMap { previous in all.first { $0.boundKey == previous.boundKey } }
         return kept + all.filter { !kept.contains($0) }
     }
 

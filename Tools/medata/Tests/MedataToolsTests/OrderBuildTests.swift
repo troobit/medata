@@ -231,3 +231,202 @@ struct OrderBuildCorpusTests {
         for path in CapturePath.allCases { #expect(order.paths[path]?.entries == PathOrder.default.entries) }
     }
 }
+
+/// Blends and measured bounds (training 16.14, 16.15), and the file that carries them.
+struct OrderBlendTests {
+    private typealias Evidence = OrderFit.Evidence
+
+    private static func captures(_ count: Int) -> [UUID] {
+        (0..<count).map { UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", $0))! }
+    }
+
+    /// `depth` and `fused` each so many grams over the weighed 100 g, and their blend at every weight.
+    private static func evidence(_ count: Int, depth: (Int) -> Double, fused: (Int) -> Double) -> Evidence {
+        var evidence = Evidence()
+        var blend = OrderFit.Blend(first: .depth, second: .fused)
+        for (place, capture) in captures(count).enumerated() {
+            let (first, second) = (100 + depth(place), 100 + fused(place))
+            evidence.truth[capture] = 100
+            evidence.estimates["depth", default: [:]][capture] = first
+            evidence.estimates["fused", default: [:]][capture] = second
+            blend.totals[capture] = (0...20).map { step in
+                let weight = Double(step) / 20
+                return weight * first + (1 - weight) * second
+            }
+        }
+        evidence.blends = [blend]
+        return evidence
+    }
+
+    private static let two: [MethodName] = [.depth, .fused]
+
+    /// 16.14: 10 g over and 30 g under meet the weighed total at three parts to one.
+    @Test func aPairWithThirtySharedCapturesGetsTheWeightOfLowestError() throws {
+        let result = OrderFit.path(start: nil, evidence: Self.evidence(30, depth: { _ in 10 }, fused: { _ in -30 }), carried: Self.two)
+        let blend = try #require(result.order.entries.first { $0.boundKey == "depth+fused" })
+        #expect(blend == .blend("depth+fused", weights: [.depth: 0.75, .fused: 0.25]))
+        #expect(result.blends.map(\.name) == ["depth+fused"] && result.blends.first?.shared == 30)
+        let figures = try #require(result.figures.first { $0.entry == "depth+fused" })
+        #expect(figures.count == 30)
+        #expect(abs(try #require(figures.meanAbsoluteError)) < 1e-9)
+    }
+
+    @Test func aPairWithTwentyNineGetsNone() {
+        let result = OrderFit.path(start: nil, evidence: Self.evidence(29, depth: { _ in 10 }, fused: { _ in -30 }), carried: Self.two)
+        #expect(result.order.entries == [.method(.depth), .method(.fused)] && result.blends.isEmpty)
+    }
+
+    /// Every weight is a step of 0.05 from 0 to 1, and the two sum to 1.
+    @Test(arguments: [(3.0, -17.0, 0.85), (1, -1, 0.5), (-4, 0, 0), (0, 9, 1), (19, -1, 0.05)])
+    func theWeightsAreStepsOfFiveHundredthsThatSumToOne(depth: Double, fused: Double, weight: Double) throws {
+        let result = OrderFit.path(start: nil, evidence: Self.evidence(30, depth: { _ in depth }, fused: { _ in fused }), carried: Self.two)
+        guard case .blend(_, let weights)? = result.order.entries.first(where: { $0.boundKey == "depth+fused" }) else {
+            Issue.record("no blend")
+            return
+        }
+        let (first, second) = (try #require(weights[.depth]), try #require(weights[.fused]))
+        #expect(first == weight)
+        #expect(first + second == 1 && weights.count == 2)
+    }
+
+    /// 16.14. Sixteen captures on which `depth` is right and `fused` 20 g under, fifteen on which
+    /// `fused` is right and `depth` 21 g over: all of them say `depth` alone, with a mean error of
+    /// 315 / 31. Without one of the sixteen the rest say `fused` alone, which is 20 g out on it;
+    /// without one of the fifteen they say `depth` alone, which is 21 g out on it.
+    @Test func aBlendsErrorOnEachCaptureUsesTheWeightFittedWithoutIt() throws {
+        let evidence = Self.evidence(31, depth: { $0 < 16 ? 0 : 21 }, fused: { $0 < 16 ? -20 : 0 })
+        let result = OrderFit.path(start: nil, evidence: evidence, carried: Self.two)
+        #expect(result.order.entries.contains(.blend("depth+fused", weights: [.depth: 1, .fused: 0])))
+        let figures = try #require(result.figures.first { $0.entry == "depth+fused" })
+        let leftOut: Double = 635.0 / 31
+        #expect(abs(try #require(figures.meanAbsoluteError) - leftOut) < 1e-9)
+        let depth = try #require(result.figures.first { $0.entry == "depth" }?.meanAbsoluteError)
+        let alone: Double = 315.0 / 31
+        #expect(abs(depth - alone) < 1e-9)
+    }
+
+    /// A new blend joins after the methods and before the remote entries, and climbs like any entry.
+    @Test func blendsComeAfterTheMethodsAndBeforeTheRemoteEntriesAndAreTestedForPromotion() {
+        var evidence = Self.evidence(29, depth: { _ in 10 }, fused: { _ in -30 })
+        evidence.remoteModels = ["a-model"]
+        #expect(OrderFit.path(start: nil, evidence: evidence).order.entries.map(\.boundKey) == [
+            "depth", "fused", "scaled", "card", "stereo", "own", "remote:a-model:whole", "remote:a-model:named",
+        ])
+        evidence = Self.evidence(30, depth: { _ in 10 }, fused: { _ in -30 })
+        evidence.remoteModels = ["a-model"]
+        let held = OrderFit.path(start: nil, evidence: evidence)
+        // Below `own`, which no capture has scored.
+        #expect(held.order.entries.map(\.boundKey) == [
+            "depth", "fused", "scaled", "card", "stereo", "own", "depth+fused", "remote:a-model:whole", "remote:a-model:named",
+        ])
+        let climbed = OrderFit.path(start: nil, evidence: evidence, carried: Self.two)
+        #expect(climbed.order.entries.map(\.boundKey) == ["depth+fused", "depth", "fused", "remote:a-model:whole", "remote:a-model:named"])
+        #expect(climbed.pairs.prefix(3).map { "\($0.lower)>\($0.higher) \($0.moved)" } == ["fused>depth false", "depth+fused>fused true", "depth+fused>depth true"])
+    }
+
+    /// The previous order's blend keeps its place and takes the weights fitted now; one that can no longer be fitted goes.
+    @Test func aBlendOfThePreviousOrderKeepsItsPlaceWithNewWeights() {
+        let previous = PathOrder(entries: [.blend("depth+fused", weights: [.depth: 0.5, .fused: 0.5]), .method(.fused), .method(.depth)])
+        // Appended, it would stay below `own`, which no capture has scored.
+        let fitted = OrderFit.path(start: previous, evidence: Self.evidence(30, depth: { _ in 10 }, fused: { _ in -30 }))
+        #expect(fitted.order.entries.first == .blend("depth+fused", weights: [.depth: 0.75, .fused: 0.25]))
+        #expect(fitted.order.entries.count == 7)
+        let few = OrderFit.path(start: previous, evidence: Self.evidence(29, depth: { _ in 10 }, fused: { _ in -30 }))
+        #expect(few.order.entries.map(\.boundKey) == ["fused", "depth", "scaled", "card", "stereo", "own"])
+    }
+
+    // MARK: bounds
+
+    /// Estimates of 100 g that are 1 g to n g out, so the ratios are 0.01 to n / 100.
+    private static func out(_ count: Int, zeros: Int = 0) -> Evidence {
+        var evidence = Evidence()
+        for (place, capture) in captures(count + zeros).enumerated() {
+            evidence.truth[capture] = place < count ? 100 + Double(place + 1) : 7
+            evidence.estimates["depth", default: [:]][capture] = place < count ? 100 : 0
+        }
+        return evidence
+    }
+
+    /// 16.15: the ⌈0.9 × (n + 1)⌉-th smallest ratio, over the captures with an estimate above 0 g.
+    @Test(arguments: [(9, 9), (10, 10), (19, 18), (29, 27), (30, 28), (99, 90)])
+    func theBoundIsTheRatioAtTheNinetiethPercentPlace(count: Int, place: Int) throws {
+        let result = OrderFit.path(start: nil, evidence: Self.out(count))
+        let depth = try #require(result.figures.first { $0.entry == "depth" })
+        #expect(depth.boundCount == count)
+        #expect(abs(try #require(depth.bound) - Double(place) / 100) < 1e-12)
+        #expect(result.order.bounds.keys.sorted() == ["depth"] && result.order.bounds["depth"] == depth.bound)
+    }
+
+    @Test func eightCapturesGiveNoBoundAndAnEstimateOfNothingIsNotCounted() throws {
+        let eight = OrderFit.path(start: nil, evidence: Self.out(8, zeros: 3))
+        let figures = try #require(eight.figures.first { $0.entry == "depth" })
+        #expect(figures.bound == nil && figures.boundCount == 8 && figures.count == 11 && eight.order.bounds.isEmpty)
+        let nine = OrderFit.path(start: nil, evidence: Self.out(9, zeros: 3))
+        #expect(nine.order.bounds == ["depth": 0.09] && nine.figures.first { $0.entry == "depth" }?.boundCount == 9)
+    }
+
+    // MARK: the file
+
+    /// 16.11, 16.14, 16.15: thirty weighed captures give blends and bounds, the file carries them,
+    /// the app's own type reads them, and the estimator can choose a blend by them.
+    @Test func theOrderFileCarriesEachBlendsWeightsAndEachEntrysBound() async throws {
+        let test = try TestCorpus()
+        var (attempt, total) = (UUID(), 0.0)
+        for _ in 0..<30 {
+            let record = try await TestCapture.richRecord(TestFoods.attempt(on: .score))
+            (attempt, total) = (record.input.attempt, try #require(try record.estimate.totals.carbohydrate))
+            try test.add(record, weighed: TestFoods.weighed(attempt, carbohydrate: total + 5))
+        }
+        let (order, report) = try await OrderBuild(previous: nil).build(in: test.corpus)
+        let file = try OrderBuild.file(order)
+        let decoded = try JSONDecoder().decode(EstimateOrder.self, from: file)
+        #expect(decoded == order)
+
+        let path = try #require(decoded.paths[.oneView])
+        let blends = path.entries.compactMap { entry -> [MethodName: Double]? in
+            if case .blend(_, let weights) = entry { weights } else { nil }
+        }
+        #expect(path.entries.contains { $0.boundKey == "depth+own" } && blends.count >= 3)
+        for weights in blends {
+            #expect(weights.count == 2 && abs(weights.values.reduce(0, +) - 1) < 1e-12)
+            for weight in weights.values { #expect((0...1).contains(weight) && abs(weight * 20 - (weight * 20).rounded()) < 1e-12) }
+        }
+        // Every capture is the same: `depth` gave `total`, 5 g under.
+        #expect(abs(try #require(path.bound(for: .method(.depth))) - 5 / total) < 1e-9)
+        #expect(["depth", "own", "depth+own"].allSatisfy { path.bounds[$0] != nil } && path.bounds["card"] == nil)
+        #expect(decoded.paths[.twoView]?.bounds.isEmpty == true)
+        let text = String(decoding: file, as: UTF8.self)
+        #expect(text.contains("\"weights\"") && text.contains("\"bounds\"") && !text.contains("setByUser"))
+
+        // 16.11: each bound with its n, and each blend with its weights.
+        let depth = try #require(try report.rows("entries").first { $0["path"] as? String == "oneView" && $0["entry"] as? String == "depth" })
+        #expect(depth["bound"] as? Double == path.bounds["depth"] && depth["bound_captures"] as? Int == 30)
+        #expect(try report.rows("blends").contains { $0["path"] as? String == "oneView" && $0["blend"] as? String == "depth+own" && $0["shared"] as? Int == 30 })
+
+        // 16.11: the build prints the order from the file as it is written.
+        let root = try TemporaryFolder()
+        for folder in ["Config", "Medata/Resources"] {
+            try FileManager.default.createDirectory(at: root.url.appending(path: folder), withIntermediateDirectories: true)
+        }
+        try file.write(to: root.url.appending(path: "Medata/Resources/estimate-order.json"))
+        try Data(#"{"order":{"version":"\#(order.version)","sha256":"\#(file.sha256)"}}"#.utf8).write(to: root.url.appending(path: "Config/bundled.json"))
+        let script = Process()
+        script.executableURL = Datasets.tools.appending(path: "../Config/print-bundled.sh").standardized
+        script.environment = ProcessInfo.processInfo.environment.merging(["SRCROOT": root.url.path(percentEncoded: false)]) { $1 }
+        let output = Pipe()
+        (script.standardOutput, script.standardError) = (output, output)
+        let wait = try script.start()
+        let printed = String(decoding: try output.fileHandleForReading.readToEnd() ?? Data(), as: UTF8.self).split(separator: "\n").map(String.init)
+        wait()
+        #expect(script.terminationStatus == 0 && printed.count == 3 && printed.first == "bundled order \(order.version)")
+        #expect(printed.contains { $0.hasPrefix("bundled order oneView: ") && $0.contains("depth+own [depth ") && $0.contains(" bound ") })
+        #expect(printed.last == "bundled order twoView: depth, fused, scaled, card, stereo, own")
+
+        // The estimator chooses the blend where the order puts it first, and gives it the bound's tier.
+        var first = order
+        let blend = try #require(path.entries.first { $0.boundKey == "depth+own" })
+        first.paths[.oneView]?.entries = [blend] + path.entries.filter { $0 != blend }
+        let replayed = try await Replay(order: first).run(try #require(try test.corpus.openBundle(attempt)))
+        #expect(try replayed.estimate.chosenMethod == "depth+own" && replayed.estimate.tierBound == path.bounds["depth+own"])
+    }
+}

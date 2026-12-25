@@ -41,16 +41,17 @@ struct OrderBuild {
     func build(in corpus: Corpus) async throws -> (order: EstimateOrder, report: Report) {
         let (evidence, skipped) = try await evidence(in: corpus)
         var paths: [CapturePath: PathOrder] = [:]
-        var (entries, pairs): ([[Cell]], [[Cell]]) = ([], [])
+        var (entries, pairs, blends): ([[Cell]], [[Cell]], [[Cell]]) = ([], [], [])
         for path in CapturePath.allCases {
             let result = OrderFit.path(start: previous?.paths[path], evidence: evidence[path] ?? OrderFit.Evidence())
             paths[path] = result.order
             entries += result.figures.enumerated().map { place, figures in
                 [
                     .text(path.rawValue), .integer(place + 1), .text(figures.entry), .integer(figures.count), .optional(figures.meanAbsoluteError),
-                    .optional(figures.interval),
+                    .optional(figures.interval), .optional(figures.bound), .integer(figures.boundCount),
                 ]
             }
+            blends += result.blends.map { [.text(path.rawValue), .text($0.name), .json($0.entry), .integer($0.shared)] }
             pairs += result.pairs.map { pair in
                 [
                     .text(path.rawValue), .text(pair.lower), .text(pair.higher), .integer(pair.shared), .optional(pair.meanDifference), .optional(pair.p),
@@ -64,7 +65,11 @@ struct OrderBuild {
             tables: [
                 Table(title: "order", columns: ["version"], rows: [[.text(order.version)]]),
                 Table(title: "pairs", columns: ["path", "lower", "higher", "shared", "mean_difference", "p", "result"], rows: pairs),
-                Table(title: "entries", columns: ["path", "place", "entry", "captures", "mean_absolute_error", "interval"], rows: entries),
+                Table(title: "blends", columns: ["path", "blend", "entry", "shared"], rows: blends),
+                Table(
+                    title: "entries", columns: ["path", "place", "entry", "captures", "mean_absolute_error", "interval", "bound", "bound_captures"],
+                    rows: entries
+                ),
             ],
             skipped: skipped, statement: Report.weighedByChoice
         )
@@ -111,6 +116,27 @@ struct OrderBuild {
                         )
                     }
                 }
+                // Each pair's blend at every weight, by the estimator's own arithmetic (estimation 4.22).
+                let methods = scored.keys.filter { !$0.hasPrefix("remote:") }.map { MethodName($0) }.sorted { place($0) < place($1) }
+                for (index, first) in methods.enumerated() {
+                    for second in methods[(index + 1)...] {
+                        var blend = OrderFit.Blend(first: first, second: second)
+                        var blended = estimate
+                        let totals = (0...OrderFit.steps).compactMap { step -> Double? in
+                            let weight = Double(step) / Double(OrderFit.steps)
+                            blended.order = PathOrder(entries: [.blend(blend.name, weights: [first: weight, second: 1 - weight])])
+                            return blended.total(by: blend.name)
+                        }
+                        guard totals.count == OrderFit.steps + 1 else { continue }
+                        let known = evidence[estimate.path]?.blends.firstIndex { $0.name == blend.name }
+                        if let known {
+                            evidence[estimate.path]?.blends[known].totals[attempt] = totals
+                        } else {
+                            blend.totals[attempt] = totals
+                            evidence[estimate.path]?.blends.append(blend)
+                        }
+                    }
+                }
                 evidence[estimate.path]?.truth[attempt] = truth
                 for (entry, total) in scored { evidence[estimate.path]?.estimates[entry, default: [:]][attempt] = total }
             } catch {
@@ -118,6 +144,12 @@ struct OrderBuild {
             }
         }
         return (evidence, skipped)
+    }
+
+    /// Where a method comes in the method table; one outside it comes after, by name.
+    private func place(_ method: MethodName) -> (Int, String) {
+        let table = StandardVolume.table.map(\.name)
+        return (table.firstIndex(of: method) ?? table.count, method.rawValue)
     }
 
     /// `estimate-order.json`: a path's bounds only where it has some, and nothing of the user's setting.
