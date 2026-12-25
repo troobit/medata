@@ -96,12 +96,12 @@ What is not obvious in each step: [datasets](agent-notes/training-datasets.md), 
 
 The reconstruction and depth-completion models take the same steps with `Tools/shape/`. A published model needs no training: its weights are described and verified, then exported as they are. The photos its export is checked on still come from a prepared set.
 
-**Neither is in the app.** Both published models have been exported and pass their check, but GitHub takes no file over 100 MB, and how to store them is not decided (training task 8.2). Their packages are in `$MEDATA_DATA/<weights id>/export/`.
+**Neither is in the app.** Both published models have been exported and pass their check, but GitHub takes no file over 100 MiB, and how to store them is not decided (training task 8.2). Their packages are in `$MEDATA_DATA/<weights id>/export/`.
 
 | Model | Published weights | Size | Not yet known |
 | --- | --- | --- | --- |
-| Depth completion | `prompt_depth_anything_small` | 104 MB | |
-| Reconstruction | `depth_pro` | 1.9 GB | Whether the phone has the memory and time to run it. On the Mac it takes 4.3 GB or more |
+| Depth completion | `prompt_depth_anything_small` | 99.3 MiB, just under the limit | Its time on the phone |
+| Reconstruction | `depth_pro` | 1,814 MiB | Whether the phone has the memory and time to run it. On the Mac it takes 4.3 GB or more |
 
 ```sh
 # 4. Prepare pairs of a photo and its measured shape; --kind is reconstruction or completion

@@ -103,4 +103,3 @@ Numbers such as 4.11 are criteria of the [estimation requirements](../../specs/e
 
 ## Tests that fail by themselves
 
-- `DosingExportTests.whatWentWithADeletedReadingIsNotInTheArchive` failed once in a full `swift test` with `unable to open database` on `VACUUM INTO`, and passed on its own twice.

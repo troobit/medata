@@ -2,7 +2,7 @@
 
 `Tools/shape/export.py` converts a shape model to a Core ML package, the form the iPhone runs, and checks that both give the same food volumes; `Tools/shape/networks.py` holds the networks in the form the app needs. The *reconstruction* model, Depth Pro, works out a food's shape from the photo alone. The *depth-completion* model, Prompt Depth Anything Small, refines the phone's depth reading with the photo.
 
-**Neither package is in the app or in git.** Both published models are exported and pass their check, and are in `$MEDATA_DATA/<weights id>/export/`. GitHub takes no file over 100 MB, and their weight files are 1.9 GB and 104 MB (104,120,768 bytes). How to store them is not decided: training [task 8.2](../../specs/training/tasks.md) is open. Until they are bundled, the app has a shape model only from a model host ([training-host.md](training-host.md)).
+**Neither package is in the app or in git.** Both published models are exported and pass their check, and are in `$MEDATA_DATA/<weights id>/export/`. GitHub takes no file over 100 MiB. Depth Pro's weight file is 1,814 MiB; the completion model's is 99.3 MiB (104,120,768 bytes), just under. How to store them is not decided: training [task 8.2](../../specs/training/tasks.md) is open. Until they are bundled, the app has a shape model only from a model host ([training-host.md](training-host.md)).
 
 The rules are the design's [Shape models](../../specs/training/design.md#shape-models); what the app reads of the packages is in the [estimation design](../../specs/estimation/design.md#shape-models) and `CoreMLShapeModels.swift`. What is shared with the segmenter's export is in [training-segmenter-export.md](training-segmenter-export.md).
 
