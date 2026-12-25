@@ -1,6 +1,6 @@
 # Orbit runs: building a spec with more than one model
 
-How a spec's task list is built, compared, accepted and merged up. The user-facing part (opening a tag in Xcode) is `docs/running-in-xcode.md`.
+How a spec's task list is built, compared, accepted and merged up. The user-facing part (opening a tag in Xcode) is `docs/running-in-xcode.md`. Every run, by Orbit or by sub-agents, has a row in `docs/RUNBOOK.md` before it starts; the tag names and the sub-agent sequence are there.
 
 ## Sequence for one spec
 

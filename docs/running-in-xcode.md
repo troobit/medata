@@ -1,11 +1,13 @@
 # Running a build in Xcode from a tag
 
-Each spec is built by more than one model, and the results are tagged:
+Every build worth opening is tagged. The kinds of tag, and who makes each, are in [RUNBOOK.md](RUNBOOK.md#tags); the ones most often opened:
 
 | Tag | Holds |
 | --- | --- |
 | `<spec>-<model>` | One model's build of the spec, for example `platform-fable` and `platform-opus`. |
-| `<spec>-merge` | The accepted build with the other builds' improvements merged in, for example `platform-merge`. This is what the spec's branch and `integration` carry. |
+| `<spec>-merged` | The accepted build, as `integration` carries it, for example `records-merged` (platform's is `platform-merge`). |
+| `<spec>-ios27` | `integration` where the spec's follow-up tasks were complete. |
+| `phone-test-<n>` | A commit built for the phone. |
 
 `git tag -l '<spec>-*'` lists the tags of a spec.
 
@@ -48,4 +50,4 @@ git diff platform-fable platform-opus --stat
 git diff platform-opus platform-merge
 ```
 
-The second shows what the merge took from the other build.
+The second shows what the accepted build took from the other one.

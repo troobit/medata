@@ -5,7 +5,7 @@
 - Medata must not depend on medreg: constants (band hours, IOB curve) are stated in the dosing spec, and dosing parameters are typed in Settings, never imported.
 - Each spec keeps a short `decision_log.md` in starwave's format (full ADR entries for real trade-offs, Quick Decisions rows for minor resolutions; every entry must be a decision in force). Set-wide decisions are in `specs/decision_log.md`. `.agentic.json` sets `decision_mode: overwrite`, so a changed decision is edited in place. No history or rationale narrative goes in `requirements.md`, `design.md` or `README.md`.
 - App source must be one file or folder per page, named as the user sees the page (platform requirements section 11).
-- How-we-work rules go in a root `AGENTS.md`, not in specs.
+- How-we-work rules are in the root `AGENTS.md`, not in specs. Runs, tags and what closes a spec are in `docs/RUNBOOK.md`; where the interface's defaults live is `docs/UI_CONFIGURATION.md`; the path of a model to the phone is `docs/MODEL_TRAINING.md`.
 - `rune batch` takes the JSON file as its positional argument, with the target ledger in the JSON `file` field.
 - `rune batch` can reject an absolute path in the JSON `file` field ("path traversal attempt detected", seen when updating a file that has phases); run it from the repository root with a relative path. `add` operations accept `details` directly.
 - rune does not treat a subtask as blocked because its parent is: `blocked_by` must be set on the subtasks themselves, or `rune streams` and `rune next` report them ready. In `specs/platform/tasks.md` each first subtask carries its parent's blockers and each later subtask is blocked by the one before it.
@@ -90,7 +90,7 @@
 - The Home Screen small layout has `Carbs`, `Insulin` and `Capture` buttons. `medata://entry/carbohydrate` opens the preset list (platform 6.7, 6.8).
 - A widget may read the LibreLinkUp credentials and fetch within the app's request limits (glucose 11.5, Q16). Widgets never open the database (platform Decision 6: a SQLite file locked in a shared container gets a suspended app killed); that limits where the file is, not what a widget does. Widgets read the shared snapshot, a widget that fetched adds its readings to it, and the app stores them as records at its next run. `research` has this merge (`GlucoseSnapshotMergeTests`).
 - Launchers are Capture and Log dose (platform 7.1). Glucose entry has a link and a Home button, and no launcher.
-- The app icon has no badge (platform non-goal). A Live Activity is not wanted: the user finds it obtrusive. Options considered for minute-level display and not adopted: a silent mixable audio session (makes every reload free; battery and App Review cost), the icon badge, one silent notification replaced each reading, a calendar event.
+- The app has no icon set (no `AppIcon` in `Medata/Resources/Assets.xcassets`, no spec asks for one); how to add it is in `docs/UI_CONFIGURATION.md`. The app icon has no badge (platform non-goal). A Live Activity is not wanted: the user finds it obtrusive. Options considered for minute-level display and not adopted: a silent mixable audio session (makes every reload free; battery and App Review cost), the icon badge, one silent notification replaced each reading, a calendar event.
 
 ## Design drafts
 
@@ -123,4 +123,4 @@
 - The glucose task list builds the sensor phase directly after `Rules and ingestion`, ahead of Apple Health and LibreLinkUp (external reviewers: reading the Libre 3+ matters more than Apple Health). The sensor source depends on no LibreLinkUp task: `CredentialKey.sensorPairing` is added by the sensor task itself. The order does not produce a sensor reading; that waits on `Libre3Decoder`.
 - All six task lists are approved. Building starts only when the owner says so.
 - No segmenter checkpoint is carried (training Q47): the `research` checkpoint `88d34e27e8bf` is not on this machine, so the first build's segmenter is retrained by `research:tools/segmenter/queue/90-r16_size641_seed1.sh` (about ten hours on the Mac) in training task 24.2, which also exports and bundles it. An older export, `ab812dc3aa9d` (input side 513), sits in Xcode DerivedData and is not used.
-- The root `README.md` holds only the coloured logo (`specs/platform/visual/brand/favicon-colour.svg`) and the name. The owner adds to it as needed. Requests for opinions and other conversation do not go in the repository; that is what Spadre is for.
+- The root `README.md` holds the coloured logo (`specs/platform/visual/brand/favicon-colour.svg`), the name, one sentence and a table of where to read what. It restates nothing from the specs. Requests for opinions and other conversation do not go in the repository; that is what Spadre is for.
