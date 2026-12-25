@@ -1,6 +1,10 @@
 # Estimation: the volume step
 
-How `specs/estimation/tasks.md` tasks 5–9 (phase `Volume in 1-view`) and 22–23 (phase `2-view`) are built, and what is not obvious from the code. Sources: `Packages/MedataKit/Sources/Estimation/Volume/` and `Pipeline/Calibrated.swift`; tests in `Tests/EstimationTests/`, on macOS with `swift test --filter EstimationTests`.
+The volume step turns a capture into the volume of each food. It gets the food's surface as a depth image, finds the table or plate under it, and adds up the height between the two. The surface can come from the depth sensor or from a *shape model*: the *reconstruction* model works it out from the photo, the *depth-completion* model fills in the sensor's reading. The scale can come from the sensor, a bank card in the picture or a second photo (*2-view*). Each combination is a *method*, every one the capture allows is worked out, and the *estimate order* says which is shown. Without shape models in the build only `depth` can be worked out, unless a model host supplies one.
+
+Sources: `Packages/MedataKit/Sources/Estimation/Volume/` and `Pipeline/Calibrated.swift`; tests in `Tests/EstimationTests/`, on macOS with `swift test --package-path Packages/MedataKit --filter EstimationTests`. The rules are [estimation 4](../../specs/estimation/requirements.md#4-scale-and-volume), and the design's [Inside the volume step](../../specs/estimation/design.md#inside-the-volume-step), which has the table of methods.
+
+Numbers such as 4.11 are criteria of the [estimation requirements](../../specs/estimation/requirements.md), and `Q` numbers rows of the [decision log](../../specs/estimation/decision_log.md).
 
 ## Shared geometry
 
@@ -96,7 +100,3 @@ How `specs/estimation/tasks.md` tasks 5–9 (phase `Volume in 1-view`) and 22–
 - `DepthOptions`: `scale`, `offset`, `outlierShare` (40 to 120 mm either way, by the scene's seed), and `removed` / `lowConfidence` as closures over depth-map pixels.
 - `Recorder` (same folder) is a list several tasks can add to, for log lines and model events.
 - A property and a method of one name (`reconstruction` and `reconstruction()`) do not compile in one type, which a fake `ModelProvider` runs into.
-
-## Tests that fail by themselves
-
-- `DosingExportTests.whatWentWithADeletedReadingIsNotInTheArchive` failed once in a full `swift test` with `unable to open database` on `VACUUM INTO`, and passed on its own twice.

@@ -38,6 +38,8 @@ from shape.tensors import read_tensors, write_tensors
 FILES = {"completion": MODELS["depth-completion"], "reconstruction": MODELS["reconstruction"]}
 PROMPT = (1, 1, 192, 256)
 """The phone's depth map, as the package takes it."""
+UNITS = {"completion": "CPU_ONLY", "reconstruction": "ALL"}
+"""The compute units the app runs each model on (`CoreMLShapeModels.swift`; Q82 for the CPU alone)."""
 UNREACHED = 2
 """The scale threshold no capture reaches (16.6)."""
 
@@ -56,6 +58,7 @@ def export(
         lineage = read_lineage(run)
         weights, checkpoint = lineage["starting_weights"]["id"], run / "checkpoint.pt"
         version, licence = lineage["model_version"], lineage["licence"]
+        size = size or tuple(lineage["settings"].get("input_size") or networks.SIZE[kind])
     else:
         run, weights, checkpoint = data_dir() / published, published, None
         files = require(published)["files"]
@@ -83,7 +86,7 @@ def export(
         write_depths(of_checkpoint, kind, photos, targets, size, partial(network_depth, network))
         write_package(folder / FILES[kind], network, kind, size, metadata)
         del network
-        package = open_package(folder / FILES[kind])
+        package = open_package(folder / FILES[kind], UNITS[kind])
         write_depths(of_package, kind, photos, targets, size, partial(package_depth, package))
         volumes = measured(of_package, targets, of_checkpoint)
 
@@ -130,38 +133,47 @@ def errors_of(volumes: list[dict]) -> dict[str, float]:
 def write_package(
     file: Path, network: torch.nn.Module, kind: str, size: tuple[int, int], metadata: dict[str, str]
 ) -> None:
-    """The network as a Core ML package with the inputs and outputs the app reads by name."""
+    """The network as a Core ML package with the inputs and outputs the app reads by name. A completion model
+    is in 32 bits throughout, its prompt and depth too (Q82); a reconstruction model is in 16, which the
+    Neural Engine needs."""
     shape = (1, 3, size[1], size[0])
     image = ct.ImageType("image", shape, color_layout=ct.colorlayout.RGB)
     if kind == "completion":
         example = (torch.zeros(shape), torch.linspace(0.3, 0.4, 192 * 256).reshape(PROMPT))
-        inputs, outputs = [image, ct.TensorType("prompt", PROMPT, np.float16)], ["depth"]
+        inputs = [image, ct.TensorType("prompt", PROMPT, np.float32)]
+        outputs = [ct.TensorType("depth", dtype=np.float32)]
     else:
         example = (torch.zeros(shape), torch.tensor([float(size[0])]))
-        inputs, outputs = [image, ct.TensorType("focal", (1,), np.float32)], ["depth", "reliability"]
-    model = convert(network, example, inputs, [ct.TensorType(name) for name in outputs])
+        inputs = [image, ct.TensorType("focal", (1,), np.float32)]
+        outputs = [ct.TensorType("depth"), ct.TensorType("reliability")]
+    model = convert(network, example, inputs, outputs, in_16_bits=kind == "reconstruction")
     model.user_defined_metadata.update(metadata)
     model.save(str(file))
 
 
 def write_depths(
-    folder: Path, kind: str, photos: list[Path], targets: Path, size: tuple[int, int], depth_of
+    folder: Path, kind: str, photos: list[Path], targets: Path, size: tuple[int, int], depth_of, progress=None
 ) -> None:
-    """A model's depth image of each reference photo, as `medata shape-volumes` reads it. `depth_of` gives it
-    from the model's inputs as the app makes them."""
+    """A model's depth image of each photo, as `medata shape-volumes` reads it. `depth_of` gives it from the
+    model's inputs as the app makes them. `progress` is told how many are written."""
     folder.mkdir()
-    for photo in photos:
+    for done, photo in enumerate(photos):
+        if progress:
+            progress(done)
         target = read_tensors(targets / f"{photo.stem}.tensors")
         with Image.open(photo) as image:
             given, content = inputs(kind, image, target, size)
-        depth = depth_of(given)
-        # The part the photo covers, at the output's own size.
-        width, height = (
-            max(1, half_up(part * length / whole))
-            for part, length, whole in zip(content, depth.shape[:-3:-1], size, strict=True)
-        )
-        depth = depth.reshape(depth.shape[-2:])[:height, :width]
-        write_tensors(folder / f"{photo.stem}.tensors", {"depth": depth.astype(np.float32)})
+        depth = covered(depth_of(given), content, size)
+        write_tensors(folder / f"{photo.stem}.tensors", {"depth": depth})
+
+
+def covered(depth: np.ndarray, content: tuple[int, int], size: tuple[int, int]) -> np.ndarray:
+    """The part of a model's depth that the photo covers, at the output's own size, as the app keeps it."""
+    width, height = (
+        max(1, half_up(part * length / whole))
+        for part, length, whole in zip(content, depth.shape[:-3:-1], size, strict=True)
+    )
+    return depth.reshape(depth.shape[-2:])[:height, :width].astype(np.float32)
 
 
 def inputs(
@@ -180,10 +192,11 @@ def inputs(
 
 
 def network_depth(network: torch.nn.Module, given: dict[str, np.ndarray]) -> np.ndarray:
-    image, other = (torch.from_numpy(values.astype(np.float32)) for values in given.values())
+    device = next(network.parameters()).device
+    image, other = (torch.from_numpy(values.astype(np.float32)).to(device) for values in given.values())
     with torch.no_grad():
         answer = network(image.permute(2, 0, 1)[None], other)
-    return (answer[0] if isinstance(answer, tuple) else answer).numpy()
+    return (answer[0] if isinstance(answer, tuple) else answer).cpu().numpy()
 
 
 def package_depth(package, given: dict[str, np.ndarray]) -> np.ndarray:
@@ -194,15 +207,23 @@ def measured(package: Path, targets: Path, checkpoint: Path) -> list[dict]:
     """The table `agreement` of `medata shape-volumes`: a row for each image whose food could be measured in
     both models' depth images, with both volumes and whether they agree. The volume in the target's own depth
     is added."""
-    out = package.parent / "volumes.json"
-    command = ["swift", "run", "--package-path", str(REPOSITORY / "Tools/medata"), "medata", "shape-volumes"]
-    folders = ["--predictions", str(package), "--targets", str(targets), "--checkpoint", str(checkpoint)]
-    subprocess.run([*command, *folders, "--out", str(out)], check=True)
-    tables = json.loads(out.read_text())
+    tables = shape_volumes(package, targets, checkpoint)
     own = Counter()
     for row in tables["volumes"]:
         own[row["image"]] += row["target_volume_cm3"]
     return [row | {"target_volume_cm3": own[row["image"]]} for row in tables["agreement"]]
+
+
+def shape_volumes(predictions: Path, targets: Path, checkpoint: Path | None = None) -> dict:
+    """The report of `medata shape-volumes` on a folder of depth images: the table `volumes`, a row for each
+    food of each image, `skipped` and, with a checkpoint's images, `agreement`."""
+    out = predictions.parent / "volumes.json"
+    command = ["swift", "run", "--package-path", str(REPOSITORY / "Tools/medata"), "medata", "shape-volumes"]
+    folders = ["--predictions", str(predictions), "--targets", str(targets)]
+    if checkpoint:
+        folders += ["--checkpoint", str(checkpoint)]
+    subprocess.run([*command, *folders, "--out", str(out)], check=True)
+    return json.loads(out.read_text())
 
 
 def input_size(text: str) -> tuple[int, int]:

@@ -52,6 +52,13 @@ class Leak(SystemExit):
 
 def evaluate(run: Path, set_id: str, *, device: str, workers: int, log: Callable[[str], None]) -> dict:
     """The figures of 5.1 for the model in a run directory. Raises `Leak` before scoring anything."""
+    lineage, chosen = unseen(run, set_id)
+    return {"set": set_id} | score(run, lineage["settings"], chosen, device=device, workers=workers, log=log)
+
+
+def unseen(run: Path, set_id: str) -> tuple[dict, EvaluationSet]:
+    """A run's lineage and a held-out set none of whose images the model was trained on (5.2). One it was
+    trained on is a `Leak`."""
     lineage = read_lineage(run)
     chosen = read_evaluation_set(set_id, "heldout")
     trained_on = read_prepared(folder_of(lineage["prepared"]["id"]))
@@ -59,7 +66,7 @@ def evaluate(run: Path, set_id: str, *, device: str, workers: int, log: Callable
         raise Refused(f"{run}: {trained_on.folder} is no longer the set this model was trained on")
     if leaks := find_leaks(chosen.images, trained_on.split("train")):
         raise Leak(leaks)
-    return {"set": set_id} | score(run, lineage["settings"], chosen, device=device, workers=workers, log=log)
+    return lineage, chosen
 
 
 def score(
@@ -149,15 +156,15 @@ def images_by_class(images: LabelledImages, classes: int) -> np.ndarray:
 # The report
 
 
-def rows(candidate: dict, incumbent: dict | None, tolerance: dict) -> list[dict]:
-    """A row for each figure, with both models' where there are two."""
+def figures(model: dict) -> dict[str, tuple[str, dict]]:
+    """Each figure by its label in the report, with the member of `tolerance` that applies to it."""
+    return {name: (name, model[name]) for name in FIGURES} | {
+        name: ("class_iou", figure) for name, figure in model["class_iou"].items()
+    }
 
-    def figures(model: dict) -> dict[str, tuple[str, dict]]:
-        """Each figure by its label in the report, with the member of `tolerance` that applies to it."""
-        return {name: (name, model[name]) for name in FIGURES} | {
-            name: ("class_iou", figure) for name, figure in model["class_iou"].items()
-        }
 
+def rows(candidate: dict, incumbent: dict | None, tolerance: dict, figures=figures) -> list[dict]:
+    """A row for each figure, with both models' where there are two. `figures` gives a model's."""
     others = figures(incumbent) if incumbent else {}
     table = []
     for label, (kind, figure) in figures(candidate).items():

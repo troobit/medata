@@ -16,11 +16,11 @@ struct CompareCommand: AsyncParsableCommand {
     @OptionGroup var shared: SharedOptions
 
     func run() async throws {
-        try await run(resources: Datasets.resources, units: CoreMLSegmenter.configuration.computeUnits)
+        try await run(resources: Datasets.resources)
     }
 
     /// `resources` is where the build's files are.
-    func run(resources: URL, units: MLComputeUnits) async throws {
+    func run(resources: URL, units: MLComputeUnits? = nil) async throws {
         let corpus = try Corpus(shared.corpus)
         let report = try await sides.withComparison(resources: resources, units: units) { try await $0.report(in: corpus) }
         try shared.publish(report)
@@ -60,7 +60,7 @@ struct CompareOptions: ParsableArguments {
 
     /// The model files are compiled into a folder that goes when `body` returns.
     func withComparison<Value>(
-        resources: URL, units: MLComputeUnits, _ body: (Comparison) async throws -> Value
+        resources: URL, units: MLComputeUnits? = nil, _ body: (Comparison) async throws -> Value
     ) async throws -> Value {
         try await URL.withTemporaryFolder { folder in
             // On the Mac both sides run their models, so neither has the phone's output (Q73).
@@ -86,7 +86,7 @@ struct CompareOptions: ParsableArguments {
 extension Replay {
     /// Takes over what is given and keeps the rest.
     fileprivate mutating func take(
-        segmenter: URL?, reconstruction: URL?, depthCompletion: URL?, calibration: URL?, compiledIn folder: URL, units: MLComputeUnits
+        segmenter: URL?, reconstruction: URL?, depthCompletion: URL?, calibration: URL?, compiledIn folder: URL, units: MLComputeUnits?
     ) async throws {
         if let calibration { foodDatabase = try foodDatabase?.calibrated(by: .read(calibration)) }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

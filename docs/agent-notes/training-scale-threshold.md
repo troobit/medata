@@ -1,6 +1,6 @@
 # Training: `medata scale-threshold`
 
-How `specs/training/tasks.md` task 26 is built, and what is not obvious from the code. Source: `Tools/medata/Sources/MedataTools/ScaleThreshold/`. Tests: `ScaleThresholdTests` in `Tools/medata/Tests/MedataToolsTests/`.
+A reconstruction model works out a shape from one photo and can also claim a size for it; its *reliability*, 0 to 1, says how far to trust that size. `medata scale-threshold` finds the lowest reliability at which the claim is good enough for the app to use it, by comparing volumes at the model's own scale with volumes at the depth sensor's. Source: `Tools/medata/Sources/MedataTools/ScaleThreshold/`; tests: `ScaleThresholdTests`. The rule is [training 16.6](../../specs/training/requirements.md#16-shape-models-and-the-estimate-order).
 
 ## The model
 
@@ -12,7 +12,7 @@ How `specs/training/tasks.md` task 26 is built, and what is not obvious from the
 ## The rule
 
 - The Clopper-Pearson bound itself is not worked out. It is 0.10 or less exactly where the binomial probability of `k` or fewer out of `n`, at a share of 0.10, is 0.10 or less, which is a sum of `k + 1` terms.
-- With 0, 1, 2, 3, 4 and 5 captures out it takes 22, 38, 52, 65, 78 and 91.
+- A capture is *out* when its volume at the model's own scale is more than 20 % from the volume at the sensor's (`Sample.isOut`). With 0, 1, 2, 3, 4 and 5 captures out it takes 22, 38, 52, 65, 78 and 91 captures to pass.
 - The volumes are those before the calibration factor (`measured` in the log entry), summed over the foods.
 - The threshold a model file already carries is not used: `own` is worked out whatever the reliability, and only its choice depends on it.
 - `share` is of the captures measured, not of the corpus.

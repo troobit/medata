@@ -1,6 +1,10 @@
 # Training: the corpus and `medata pull`
 
-How `specs/training/tasks.md` task 19 is built, and what is not obvious from the code. Sources: `Tools/medata/Sources/MedataTools/Corpus/`. Tests: `CorpusTests`, `PullTests`, `StoppedPullTests` and `DevicectlTests` in `Tools/medata/Tests/MedataToolsTests/`. The phone's side is in `training-outbox.md`.
+The *corpus* is a folder on the Mac, outside the repository, that holds what developer mode collected on the phone: capture bundles, log entries, weighed records and notes, with an SQLite index. `medata pull` fills it over the cable, and survives being stopped at any moment. Sources: `Tools/medata/Sources/MedataTools/Corpus/`; tests: `CorpusTests`, `PullTests`, `StoppedPullTests` and `DevicectlTests`. The rules are [training 15](../../specs/training/requirements.md#15-wired-pull-and-corpus) and the design's [Mac: corpus](../../specs/training/design.md#mac-corpus); the phone's side is in [training-outbox.md](training-outbox.md).
+
+An *attempt* is one capture and what the estimator made of it, recorded as a meal or not. Its *bundle* is the file with its photos, depth and model outputs.
+
+`Q` numbers are rows of the training [decision log](../../specs/training/decision_log.md).
 
 ## Corpus
 
@@ -21,7 +25,7 @@ How `specs/training/tasks.md` task 19 is built, and what is not obvious from the
 - A staged snapshot this build cannot read stops every later pull until a build that can read it has finished that pull, or its folder in `staging/` is removed.
 - Each file's line has its size and the time of its copy and checksum together. The last line counts what this run copied, the snapshot included and the manifest not; a pull that ends in a `Refusal` prints none.
 - `devicectl` gives the same failure for no manifest and for no phone, so its own words are printed before `developer mode is off on the phone; nothing copied`.
-- The app does not make `developer/inbox/`. `--remove-pulled` relies on `devicectl device copy to` making the folder, which has not been tried on a phone.
+- `--remove-pulled` copies its list into `developer/inbox/`, which the app makes when it publishes with developer mode on. The copy has not been tried on a phone.
 - `corpus remove` is not remembered: a later pull brings back what the phone still has of the attempt.
 - A phone restored from a backup keeps its `database_id`, so the next pull removes the captures of meals recorded after that backup.
 - A log entry of an attempt pulled before `Record` or `Discard` has `recorded` false. If it is recorded and its meal deleted before the next pull, no snapshot has had the meal, and the capture stays.

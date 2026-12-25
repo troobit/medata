@@ -176,11 +176,11 @@ def convert(
     )
 
 
-def open_package(file: Path):
-    """The package as written, run on all compute units, as the app runs it."""
+def open_package(file: Path, units: str = "ALL"):
+    """The package as written, on the compute units the app runs it on."""
     import coremltools as ct
 
-    return ct.models.MLModel(str(file), compute_units=ct.ComputeUnit.ALL)
+    return ct.models.MLModel(str(file), compute_units=ct.ComputeUnit[units])
 
 
 def network_scores(network, photo: np.ndarray) -> np.ndarray:

@@ -4,6 +4,12 @@
 
 ### Added
 
+- `Tools/host/serve.py`, the model host: the Mac runs shape models and a segmenter on a capture's photo and depth and answers the phone over the local network, keeping nothing (training 17.1 to 17.4).
+- `Tools/shape/train.py` and `Tools/shape/evaluate.py` train and judge the reconstruction and depth-completion models from published weights (training 16.1, 16.4, 16.5, 16.13, Q83).
+- Depth Pro and Prompt Depth Anything Small export to Core ML and pass their check on 16 of 16 reference images. Neither is in the app: their weights are 1,814 MiB and 99.3 MiB, and how to store them is open (training 8.2). The depth-completion model runs in 32 bits on the CPU alone (Q82).
+- `medata order build` ranks the estimating methods, their blends and the remote models from weighed meals, with a measured bound for each, and `bundle.py order` puts the result in the app. With under 30 shared meals it gives the default order (training 16.10, 16.11, 16.14, 16.15, Q80, Q81).
+- `medata remote-score` scores a remote model on the weighed captures and keeps its answers, and `medata outside-check` counts the weighed foods of a public dataset the food model names: 290 of 766 over 200 photos (training 2.8, 8.6 to 8.10, Q78, Q79).
+- `docs/CODEBASE.md`, the way into the code; `docs/RUNBOOK.md`, how agent work is approved, tagged, merged and closed; `docs/MODEL_TRAINING.md`, a model's path from datasets to the phone; `docs/UI_CONFIGURATION.md`, where text, colours, the Graph and the app icon are decided and changed; and a quickstart.
 - The food model, `5492381a83a0`: it finds food in a photo and names 101 foods. Trained from FoodSeg103 and FoodRec2022 for 12 passes. On 1,828 photos kept out of training it covers food with an overlap of 0.783 and each food with 0.374 on average, and the right food is among its first three for 73.8 % of areas. It is weakest on pork, onion, pepper and biscuits (training 3, 4, 5, Q77).
 - `medata benchmark` and `medata compare` on the Mac: the Benchmark page's figures from the corpus, and a candidate model's beside the bundled one's on the same weighed captures. `medata scale-threshold` finds the scale threshold from the weighed captures (training 6, 8.4, 8.5, 8.12, 16.6).
 - `medata derive` turns the corpus into segmentation labels, shape pairs and calibration samples; `medata dataset-samples` gives calibration samples from Nutrition5k and MetaFood3D; and `medata notes report` lists the notes (training 7.4, 10, 15.10, Q75, Q76).

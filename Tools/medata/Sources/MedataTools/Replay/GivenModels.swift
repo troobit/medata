@@ -22,14 +22,14 @@ extension GivenModels {
     /// into `folder`, which has to stay for as long as the models are used.
     ///
     /// The checks read no weights, so each file is loaded whole here once: a file that cannot be
-    /// is found before a capture is run, and refused by its name.
+    /// is found before a capture is run, and refused by its name. Each runs on the compute units
+    /// the app runs it on, or on `units`.
     init(
-        segmenter: URL?, reconstruction: URL?, depthCompletion: URL?, compiledIn folder: URL,
-        units: MLComputeUnits = CoreMLSegmenter.configuration.computeUnits
+        segmenter: URL?, reconstruction: URL?, depthCompletion: URL?, compiledIn folder: URL, units: MLComputeUnits? = nil
     ) async throws(Refusal) {
-        let files = [segmenter, reconstruction, depthCompletion]
+        let files = [(segmenter, ModelRole.segmenter), (reconstruction, .reconstruction), (depthCompletion, .depthCompletion)]
         var compiled: [URL?] = []
-        for file in files {
+        for (file, role) in files {
             guard let file else {
                 compiled.append(nil)
                 continue
@@ -39,7 +39,7 @@ extension GivenModels {
                 let place = folder.appending(path: "\(compiled.count).mlmodelc", directoryHint: .isDirectory)
                 try FileManager.default.moveItem(at: made, to: place)
                 let configuration = MLModelConfiguration()
-                configuration.computeUnits = units
+                configuration.computeUnits = units ?? role.units
                 _ = try await MLModel.load(contentsOf: place, configuration: configuration)
                 compiled.append(place)
             } catch {
@@ -49,7 +49,7 @@ extension GivenModels {
         let models = BundledModels(
             segmenter: compiled[0], reconstruction: compiled[1], depthCompletion: compiled[2], foodDatabaseFoodList: nil
         ) { file, configuration in
-            configuration.computeUnits = units
+            if let units { configuration.computeUnits = units }
             return try BundledModels.loadFile(file, configuration)
         }
         /// Nothing where no file is given; the error of a file that fails its load checks names the file.
@@ -68,6 +68,15 @@ extension GivenModels {
 }
 
 extension ModelRole {
+    /// The compute units the app runs the model on.
+    var units: MLComputeUnits {
+        switch self {
+        case .segmenter: CoreMLSegmenter.configuration.computeUnits
+        case .reconstruction: CoreMLReconstruction.configuration.computeUnits
+        case .depthCompletion: CoreMLDepthCompletion.configuration.computeUnits
+        }
+    }
+
     /// The model's file in a build's resources or a run's `export/`; nothing where the folder has none.
     func file(in folder: URL) -> URL? {
         let name = switch self {

@@ -1,6 +1,20 @@
 # Training: the `medata` tool
 
-How `Tools/medata` (`specs/training/tasks.md` task 2) is built, and what is not obvious from the code. Sources: `Tools/medata/Sources/MedataTools/`; tests in `Tools/medata/Tests/MedataToolsTests/`, with `swift test --package-path Tools/medata`.
+`Tools/medata` is a Swift command-line tool that runs the phone's estimator on the Mac: it pulls captures from the phone, replays and scores them, and builds the food database. This note covers how the package is put together, how to add a command, and the commands `food-list`, `food-db build` and `shape-volumes`. Sources: `Tools/medata/Sources/MedataTools/`; tests in `Tools/medata/Tests/MedataToolsTests/`, run with `swift test --package-path Tools/medata`. The rules are in the [training design](../../specs/training/design.md#the-medata-tool).
+
+The other commands have their own notes:
+
+| Commands | Note |
+| --- | --- |
+| `pull`, `corpus` | [corpus](training-corpus.md) |
+| `replay`, `parity` | [replay](training-replay.md) |
+| `benchmark`, `compare` | [benchmark on the Mac](training-mac-benchmark.md) |
+| `remote-score`, `outside-check` | [remote scoring](training-remote-score.md) |
+| `derive`, `dataset-samples`, `notes report` | [derive](training-derive.md) |
+| `scale-threshold` | [scale threshold](training-scale-threshold.md) |
+| `order build` | [estimate order](training-order.md) |
+
+Numbers such as 1.6 are criteria of the [training requirements](../../specs/training/requirements.md), and `Q` numbers rows of the [decision log](../../specs/training/decision_log.md).
 
 ## Package
 
@@ -22,17 +36,15 @@ How `Tools/medata` (`specs/training/tasks.md` task 2) is built, and what is not 
 - Another program is started with `Process.start()` (`Process+Start.swift`), which gives the wait for its end. `waitUntilExit` once went on waiting in a test, on a task's thread, for a program that had ended; 56,000 tries in a small program did not repeat it, so the cause is not known.
 - `JSONEncoder.file` is the form of every file written: sorted keys, indented, slashes as they are.
 
-## Other notes
-
-- The corpus and `pull` are in `training-corpus.md`, `replay` and `parity` in `training-replay.md`, `benchmark` and `compare` in `training-mac-benchmark.md`, `scale-threshold` in `training-scale-threshold.md`, `remote-score` and `outside-check` in `training-remote-score.md`, `order build` in `training-order.md`, and `derive`, `dataset-samples` and `notes report` in `training-derive.md`.
-
 ## `food-list`
 
-- `Tools/food_list.json` is committed. A package test fails when it differs from `FoodList`; write it again with `swift run --package-path Tools/medata medata food-list --out Tools/food_list.json`.
+- `Tools/food_list.json` is committed. A package test fails when it differs from `FoodList`; [MODEL_TRAINING.md](../MODEL_TRAINING.md#the-food-model-segmenter) has the command that writes it again.
 
 ## `food-db build`
 
-- `swift run --package-path Tools/medata medata food-db build --sources Tools/food_db/sources --out <file>`, with `MEDATA_DATA` set in a worktree. It needs CoFID's workbook, which the further foods are read from. The other datasets are read only to look the cited records up. A build takes about 7 seconds, most of it CoFID's workbook and the 210 MB SR Legacy file.
+The database is built from the tables in `Tools/food_db/sources/`: `composition.csv`, `densities.csv` and `servings.csv` for the 101 foods of the food list, and `groups.csv`, which picks the *further foods*, those the user can choose by name but the segmenter does not know, from CoFID, the UK's food composition tables. The command is in [MODEL_TRAINING.md](../MODEL_TRAINING.md#the-food-database-and-calibration).
+
+- Set `MEDATA_DATA` in a worktree. The build needs CoFID's workbook. The other datasets are read only to look the cited records up. A build takes about 7 seconds, most of it CoFID's workbook and the 210 MB SR Legacy file.
 - `groups.csv` decides what becomes of each CoFID record: rows are read in order and the first that fits wins, so a row with `words` stands above the row of the rest of its group. A phrase is compared as whole words with punctuation as spaces (`eve s pudding`). A record's group may be one letter (`J`, `A`), which a row for `JA` does not match, so each letter has a last row of its own. After a change, read the names it keeps and leaves out: `Bacon loin steaks` are ham and not rashers, and `Mango, unripe` is in the vegetables.
 - A density in `groups.csv` is multiplied by the volume from above, like the others: a `cup` of the food is right and a `cubic inch` or a piece's own weight ÷ volume is too high.
 - CoFID's sheet `1.3 Proximates` has 2,887 records: 32 with `N` for carbohydrate and 2 with nothing. The code `13-669` and the names `Beef, mince, stewed` and `Red snapper, flesh only, fried in blended oil, weighed with bones and skin` are there twice.
@@ -44,7 +56,9 @@ How `Tools/medata` (`specs/training/tasks.md` task 2) is built, and what is not 
 - `Workbook` finds a sheet by name through an XPath string, in which an ampersand is written `&amp;` (AFCD's sheet has one).
 - FoodData Central is one dataset and two places in the source order, so its records are cited as `SR Legacy 11584` or `Foundation Foods <number>`.
 - A calibration's factors are found by food-list name (`white_rice`), and compared with the density as a number, with no tolerance.
-- For the first 25 solids and the liquids the densities and servings are those of `research:tools/food_db/generate.py`. The other foods' follow Q59, and each names its record. A row whose source does not hold its value names no record, and each build prints them. They are the FAO table's for `pasta` (0.58, between its two entries), `carrot` (0.73; it has raw carrot only, at 0.54 and 0.71) and `peas` (0.75; it has fresh peas at 0.73); CoFID's for every liquid but `milk` (it gives none for them, and 1.00 for the wine used where the table has 0.99); and the servings of `egg` (50 g, where the BDA's sheet makes it 60), `white_fish` (90 g, where it has 140), `broccoli`, `tomato` and the five from Food Portion Sizes. The density of `chips` cites Table II of Dehais and others, which compares feature detectors and holds no density.
+- For the first 25 solids and the liquids the densities and servings are those of `research:tools/food_db/generate.py`, on the branch that holds the earlier app. The other foods' follow Q59, and each names its record.
+- A row whose source does not hold its value names no record, and each build prints them. They are the FAO table's for `pasta` (0.58, between its two entries), `carrot` (0.73; it has raw carrot only, at 0.54 and 0.71) and `peas` (0.75; it has fresh peas at 0.73); CoFID's for every liquid but `milk` (it gives none for them, and 1.00 for the wine used where the table has 0.99); and the servings of `egg` (50 g, where the BDA's sheet makes it 60), `white_fish` (90 g, where it has 140), `broccoli`, `tomato` and the five from Food Portion Sizes.
+- The density of `chips` cites Table II of Dehais and others, which compares feature detectors and holds no density.
 - A density from MetaFood3D is the workbook's weight ÷ the volume `medata shape-volumes` gives for the object's target in the prepared shape set (`metafood3d_*.tensors`, given as both `--predictions` and `--targets`). The app multiplies its volume from above by the density, so the space under a piece has to be in it. By the scan's own volume pizza is 0.62 and by the volume from above 0.37; pie 0.81 and 0.47; sushi 0.88 and 0.63.
 - The scans of a food can hold its container: four of the five of fries are in a plate, packet or basket, so they say nothing of `chips`. Look at the renders before using a category.
 - One whole piece from above, against the table: apple 0.68 (0.55), banana in its skin 0.72 (0.87), kiwi 0.77 (0.76), strawberry 0.55 (0.61), sweet potato 0.72 (0.65), tomato 0.87 (0.65), boiled egg 0.79 (1.03).
@@ -53,7 +67,9 @@ How `Tools/medata` (`specs/training/tasks.md` task 2) is built, and what is not 
 
 ## `shape-volumes`
 
-- The files' form and the rule are in the training design, Shape target and How a depth image is measured. Only `*.tensors` files of the predictions folder are read, in name order. A target with no prediction is not reported.
+Measures the food in a shape model's depth images as the phone would, beside the food in the measured *targets*. The shape models' export and evaluation call it.
+
+- The files' form and the rule are in the [training design](../../specs/training/design.md#the-medata-tool), Shape target and How a depth image is measured. Only `*.tensors` files of the predictions folder are read, in name order. A target with no prediction is not reported.
 - Every image has its plane fitted through its own distances, at the surface pixels the estimator finds in the target's depth. An error of scale k changes `volume_cm3` by k³ and leaves `true_scale_volume_cm3` as it was. An image shifted or tilted as a whole is measured from its own surface too.
 - The target's `plane` is not read. `shape/train.py` takes its heights from it.
 - The surface is the estimator's ring 8 to 25 mm round the food, or 25 to 60 mm where that is too small, so a target needs readings that far out. A food mask that reaches the photo's edge on most sides gives `no resting surface in the target`.

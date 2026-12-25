@@ -1,6 +1,10 @@
 # Training: benchmark arithmetic and the Benchmark page
 
-How `specs/training/tasks.md` tasks 9 and 18 are built, and what is not obvious from the code. Sources: `Packages/MedataKit/Sources/Training/Benchmark/`, `Weighed/WeighedRecord.swift` and `Medata/Pages/Settings/Benchmark/`; tests in `Tests/TrainingTests/` (`BenchmarkTests`, `BenchmarkModelTests`), `MedataTests/BenchmarkTextTests` and `MedataUITests/BenchmarkTests`.
+The benchmark says how far the app's carbohydrate is from the truth, method by method, over meals whose foods the user weighed on a kitchen scale. This note covers the arithmetic, which the phone and `medata benchmark` share, and the Benchmark page in Settings. Sources: `Packages/MedataKit/Sources/Training/Benchmark/`, `Weighed/WeighedRecord.swift` beside it, and `Medata/Pages/Settings/Benchmark/`; tests: `BenchmarkTests` and `BenchmarkModelTests` in the package, `MedataTests/BenchmarkTextTests` and `MedataUITests/BenchmarkTests`. The rules are [training 1](../../specs/training/requirements.md#1-measurement-rules) and [14](../../specs/training/requirements.md#14-benchmark), and the design's [Benchmark by method](../../specs/training/design.md#benchmark-by-method).
+
+Each weighed meal falls by its identity on the *fit side*, used to fit calibration, or the *scoring side*, used here. A meal is never on both, so calibration is not judged on the meals it was fitted to.
+
+Numbers such as 14.1 are criteria of the [training requirements](../../specs/training/requirements.md).
 
 ## Scoring a meal
 

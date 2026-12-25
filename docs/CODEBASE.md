@@ -155,7 +155,7 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | A `medata` command | `Tools/medata/Sources/MedataTools/` | [the tool](agent-notes/training-medata-tool.md), [corpus and pull](agent-notes/training-corpus.md), [replay](agent-notes/training-replay.md), [benchmark](agent-notes/training-mac-benchmark.md), [derive](agent-notes/training-derive.md), [scale threshold](agent-notes/training-scale-threshold.md), [remote scoring](agent-notes/training-remote-score.md), [estimate order](agent-notes/training-order.md) |
 | Datasets | `Tools/datasets/` | [datasets](agent-notes/training-datasets.md) |
 | The segmenter | `Tools/segmenter/`; the steps are in [MODEL_TRAINING.md](MODEL_TRAINING.md) | [data](agent-notes/training-segmenter-data.md), [trainer](agent-notes/training-segmenter-trainer.md), [export and bundling](agent-notes/training-segmenter-export.md) |
-| The shape models | `Tools/shape/` | [pairs](agent-notes/training-shape-pairs.md), [export](agent-notes/training-shape-export.md) |
+| The shape models, and the Mac serving them to the phone | `Tools/shape/`, `Tools/host/serve.py` | [pairs](agent-notes/training-shape-pairs.md), [trainer](agent-notes/training-shape-trainer.md), [export](agent-notes/training-shape-export.md), [model host](agent-notes/training-host.md) |
 | Calibration of grams | `Tools/calibration/fit.py` | [calibration](agent-notes/training-calibration.md) |
 | **How the work is done** | | |
 | A spec, or a run of agent work | [specs/README.md](../specs/README.md), [RUNBOOK.md](RUNBOOK.md) | [spec structure](agent-notes/specs-structure.md), [Orbit runs](agent-notes/orbit-runs.md), [evidence from the earlier app](agent-notes/research-branch-evidence.md) |

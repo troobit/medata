@@ -96,22 +96,51 @@ What is not obvious in each step: [datasets](agent-notes/training-datasets.md), 
 
 The reconstruction and depth-completion models take the same steps with `Tools/shape/`. A published model needs no training: its weights are described and verified, then exported as they are. The photos its export is checked on still come from a prepared set.
 
+**Neither is in the app.** Both published models have been exported and pass their check, but GitHub takes no file over 100 MiB, and how to store them is not decided (training task 8.2). Their packages are in `$MEDATA_DATA/<weights id>/export/`.
+
+| Model | Published weights | Size | Not yet known |
+| --- | --- | --- | --- |
+| Depth completion | `prompt_depth_anything_small` | 99.3 MiB, just under the limit | Its time on the phone |
+| Reconstruction | `depth_pro` | 1,814 MiB | Whether the phone has the memory and time to run it. On the Mac it takes 4.3 GB or more |
+
 ```sh
 # 4. Prepare pairs of a photo and its measured shape; --kind is reconstruction or completion
-uv run --project Tools Tools/shape/prepare.py --kind reconstruction \
-  --sources nutrition5k metafood3d --split-seed 20260715 --out data/prepared/<set id>
+uv run --project Tools Tools/shape/prepare.py --kind completion \
+  --sources nutrition5k metafood3d --split-seed 20260715 \
+  --out data/prepared/nutrition5k_metafood3d_completion_foods101
+
+# 5. Train from published weights, then score on the held-out pairs
+uv run --project Tools Tools/shape/train.py --kind completion \
+  --data data/prepared/nutrition5k_metafood3d_completion_foods101 \
+  --evaluation-set nutrition5k_metafood3d_completion_heldout \
+  --run data/runs/<run> --start prompt_depth_anything_small --seed 1
+uv run --project Tools Tools/shape/evaluate.py --candidate data/runs/<run> \
+  --set nutrition5k_metafood3d_completion_heldout
 
 # 6. Export published weights (depth_pro, prompt_depth_anything_small) or a run's checkpoint
-uv run --project Tools Tools/shape/export.py --kind reconstruction --published depth_pro \
-  --reference-set <id>
-uv run --project Tools Tools/shape/export.py --kind completion --run <run> --reference-set <id>
+uv run --project Tools Tools/shape/export.py --kind completion \
+  --published prompt_depth_anything_small --reference-set nutrition5k_metafood3d_completion_reference
+uv run --project Tools Tools/shape/export.py --kind completion --run data/runs/<run> \
+  --reference-set nutrition5k_metafood3d_completion_reference
 
 # 7. Bundle; the run of published weights is $MEDATA_DATA/<weights id>
-uv run --project Tools Tools/bundle.py reconstruction <run>
 uv run --project Tools Tools/bundle.py depth-completion <run>
 ```
 
-The export's check compares food volumes, which it has `medata shape-volumes` work out, in place of pixels. The reference set has to be of the current food list. Notes: [pairs](agent-notes/training-shape-pairs.md), [export](agent-notes/training-shape-export.md).
+For the reconstruction model put `reconstruction` in place of `completion` throughout, start from `depth_pro`, and bundle with `bundle.py reconstruction <run>`.
+
+The export's check compares food volumes, which it has `medata shape-volumes` work out, in place of pixels. The reference set has to be of the current food list. Notes: [pairs](agent-notes/training-shape-pairs.md), [training and evaluation](agent-notes/training-shape-trainer.md), [export](agent-notes/training-shape-export.md).
+
+### Trying a model without bundling it
+
+The **model host** runs models on the Mac and answers the phone over the local network. The phone sends a capture's photo and depth, and uses the answer in place of its own models'.
+
+```sh
+uv run --project Tools Tools/host/serve.py --reconstruction depth_pro \
+  --completion prompt_depth_anything_small --segmenter data/runs/r16_size641_foods101_seed1
+```
+
+It prints the address to type into **Settings > Developer > Model host**. The phone waits 10 seconds for an answer, then uses its own models. Notes: [model host](agent-notes/training-host.md).
 
 ## The food database and calibration
 

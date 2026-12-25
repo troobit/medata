@@ -1,6 +1,10 @@
 # Training: mappings and the segmenter's prepared set
 
-`Tools/datasets/mapping.py` reads and checks a `mapping.json`; `Tools/segmenter/prepare.py` makes a prepared set. The forms are in `specs/training/design.md` (Data Models).
+The segmenter gives each pixel of a photo a food, and learns from public datasets whose labels are other people's food names. A *mapping* says which of the app's foods each of those names is; *preparing* merges the datasets by their mappings into one set and splits it into train, val and held out. Sources: `Tools/datasets/mapping.py` and `mapping.json` in each dataset's folder; `Tools/segmenter/prepare.py`. The rules are [training 2 and 3](../../specs/training/requirements.md#3-segmenter-training); the files' forms are in the design's [Mac: tooling files](../../specs/training/design.md#mac-tooling-files). The command is in [MODEL_TRAINING.md](../MODEL_TRAINING.md#the-food-model-segmenter).
+
+`research` is the branch that holds the earlier app.
+
+Numbers such as 2.9 are criteria of the [training requirements](../../specs/training/requirements.md), and `Q` numbers rows of the [decision log](../../specs/training/decision_log.md).
 
 ## Mappings
 
@@ -17,10 +21,6 @@
 ## The prepared set
 
 - `$MEDATA_DATA/prepared/foodseg103_foodrec2022/`: 45,515 train, 711 val, 1,828 held out, 276 MB, about 40 seconds to make. Its images are links relative to the set's folder, so the set and the datasets must stay where they are to each other.
-
-      MEDATA_DATA=… uv run --project Tools Tools/segmenter/prepare.py --sources foodseg103 foodrec2022 \
-          --split-seed 20260715 --out $MEDATA_DATA/prepared/foodseg103_foodrec2022
-
 - An absent source is reported and the others are prepared (2.8), so read the output before training on a set. `prepare.py` reads the two datasets that have pixel labels, and the corpus; it refuses another by name.
 - `--out` must not exist, and its name is the set's `id`. The same sources and seed give the same `images.jsonl`, so a set can be deleted and made again.
 - Masks are stored upright. A reader turns the photo with `ImageOps.exif_transpose` and leaves the mask alone. 17 of the photos named `.jpg` are PNG files.
@@ -36,7 +36,7 @@
 
 ## Beside the `research` corpus
 
-`$MEDATA_DATA/merged_foodseg_foodrec2022` is what R16 was trained on. FoodSeg103's splits differ, and so do the labels:
+`$MEDATA_DATA/merged_foodseg_foodrec2022` is what R16, the earlier app's model, was trained on. FoodSeg103's splits differ, and so do the labels:
 
 - There the food list has 33 foods; 68 more have a class of their own here.
 - 1,336 FoodSeg103 masks there hold `sauce` and `other ingredients` as `wine`: `research:tools/segmenter/prepare_dataset.py` writes a dropped class as channel 32, which is `wine` in a list of 36 channels. A `wine` figure of a run on that corpus is mostly a figure for sauce.

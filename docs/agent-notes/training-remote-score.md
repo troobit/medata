@@ -1,6 +1,10 @@
 # Training: `medata remote-score` and `medata outside-check`
 
-How `specs/training/tasks.md` task 22 is built, and what is not obvious from the code. Sources: `Tools/medata/Sources/MedataTools/Remote/`. Tests: `RemoteScoreTests` and `OutsideCheckTests` in `Tools/medata/Tests/MedataToolsTests/`. No test and no check sends anything: a paid call is only ever made by a person running the command with a key.
+`medata remote-score` asks a remote model, such as Claude, about the weighed captures with the phone's own request, and scores its answers beside the app's. `medata outside-check` tests the food model, and a remote model if named, on a public set of photos with weighed foods. Sources: `Tools/medata/Sources/MedataTools/Remote/`; tests: `RemoteScoreTests` and `OutsideCheckTests`. The rules are [training 8](../../specs/training/requirements.md#8-replay-and-the-benchmark-on-the-mac).
+
+No test sends anything: a paid call is only ever made by a person running the command with a key.
+
+`Q` numbers are rows of the training [decision log](../../specs/training/decision_log.md).
 
 ## `remote-score`
 

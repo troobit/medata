@@ -18,6 +18,7 @@ Numbers such as 12.1 below are criteria of that spec, and `Q` numbers rows of it
 - `BuildInfo.stamp` is empty in package tests, so the stamp is an initialiser argument.
 - `ExportArchive.hooks` (internal) are three points a test steps in at: before the copy, after it, and after the links.
 - `RecordDeletion` removes `tmp/export/` after every deletion's commit. A deletion made through it while an archive is being built therefore removes the staging folder, and the build throws (`Export failed`). `aBuildWhoseExportDirectoryIsRemovedMidBuildThrows` removes the folder from the `copyDidEnd` hook; there the reopening of the copy is what throws. The tests of a meal deleted while its files are linked delete through `EventLog.delete` instead.
+- That removal runs in the background, after `delete` has returned, and can wait up to 5 seconds for the write-ahead log. An export started in that time loses its staging folder in the same way. A test that exports after a deletion first awaits `RecordDeletion.settled()`.
 - The settings of 12.1 are in `UserDefaults`, not the database. Each store that keeps one has an `exportSettings()`, and the closure in `AppData.init` joins them: presets, glucose settings, insulin settings, scheduled doses. A new one is added there.
 
 ## Export row
