@@ -1,6 +1,10 @@
 # Dosing: reminders
 
-How `specs/dosing/tasks.md` tasks 15–16 (phase `Reminders`) are built, and what is not obvious from the code. Package: `Packages/MedataKit/Sources/Dosing/Reminders.swift`; tests: `ReminderPlanTests`, `ReminderSchedulerTests`. App: `Medata/App/ReminderDelegate.swift` and the wiring in `MedataApp.init`; tests: `MedataTests/ReminderActionsTests`.
+Each scheduled dose that is on has notifications: one when it is due and repeats while it is outstanding, with `Log` and `Adjust` on the notification itself. `ReminderPlan` works out which notifications there should be, `ReminderScheduler` makes the system's match. Package: `Packages/MedataKit/Sources/Dosing/Reminders.swift`; tests: `ReminderPlanTests`, `ReminderSchedulerTests`. App: `Medata/App/ReminderDelegate.swift` and the wiring in `AppData.init` and `MedataApp.init`; tests: `MedataTests/ReminderActionsTests`. The rules are [dosing, Reminders](../../specs/dosing/requirements.md#12-reminders).
+
+An *occurrence* is one due time of a scheduled dose; it is *outstanding* from then until it is logged, dismissed or overtaken by the next ([dosing-schedules.md](dosing-schedules.md)).
+
+Numbers such as 12.6 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/dosing/decision_log.md).
 
 ## The plan
 
@@ -25,7 +29,7 @@ How `specs/dosing/tasks.md` tasks 15–16 (phase `Reminders`) are built, and wha
 - `ReminderDelegate` uses the completion-handler forms of the delegate methods and calls the handler on the main thread. `UNNotificationRequest` and `UNNotificationResponse` are not `Sendable`, so the response is read into a `ReminderResponse` first.
 - With the app open iOS drops a notification unless `willPresent` asks for it (Q51).
 - Reminders are time-sensitive (12.7, Q53): `interruptionLevel` on the content, and `com.apple.developer.usernotifications.time-sensitive` in `Config/Medata.entitlements`. Without the entitlement the system delivers them as ordinary ones, with no error. One comes through a Focus only while that Focus allows time-sensitive notifications for Medata; whether a banner stays until dismissed is the user's Banner Style setting, which an app cannot set.
-- `Log` before the first unlock after a restart cannot open the database and writes nothing. The delegate makes `ReminderActions` for each response through `DataAccess.open()` (`platform-services.md`, Start-up), so `Log` on a later reminder writes once the phone has been unlocked.
+- `Log` before the first unlock after a restart cannot open the database and writes nothing. The delegate makes `ReminderActions` for each response through `DataAccess.open()` ([platform-services.md](platform-services.md), Start-up), so `Log` on a later reminder writes once the phone has been unlocked.
 
 ## Log lines
 

@@ -1,6 +1,8 @@
 # Platform launchers: intents, quick actions, controls
 
-How `specs/platform/tasks.md` task 21 is built, and what is not obvious from the code.
+A launcher opens Capture or Log dose from outside the app: a control on the Lock Screen or in Control Centre, Siri or Shortcuts, or a long press on the app's icon. The rules are [platform, Launchers](../../specs/platform/requirements.md#7-launchers).
+
+Numbers such as 6.12 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/platform/decision_log.md).
 
 ## Where things are
 
@@ -9,13 +11,13 @@ How `specs/platform/tasks.md` task 21 is built, and what is not obvious from the
 - `Medata/App/MedataShortcuts.swift`: the `AppShortcutsProvider` (Capture, Log dose).
 - `Medata/App/SceneDelegate.swift`: `AppDelegate` (named by `@UIApplicationDelegateAdaptor` in `MedataApp`) returns a scene configuration whose `delegateClass` is `SceneDelegate`, which opens quick actions.
 - `Config/Medata-Info.plist`: `UIApplicationShortcutItems`; each item's type is a `Launcher` raw value.
-- `MedataWidgets/`: `MedataWidgetsBundle` (`@main`) and `LauncherControls.swift` (`CaptureControl`, `LogDoseControl`), and the glucose widgets (`glucose-surfaces.md`).
+- `MedataWidgets/`: `MedataWidgetsBundle` (`@main`) and `LauncherControls.swift` (`CaptureControl`, `LogDoseControl`), and the glucose widgets ([glucose-surfaces.md](glucose-surfaces.md)).
 
 ## Intents
 
 - iOS only because an `AppIntent` conformance built with a macOS 27 deployment target strongly references `AppIntent.allowedExecutionTargets` (new in macOS 27). On a macOS 26 Mac every test bundle that links `Launchers` (including `MedataKitTests`) then fails to load with `Symbol not found: …allowedExecutionTargets…`. Leaving the property out does not help; the conformance itself references it. Hence the `Launcher` enum for the package test, and `MedataTests/LauncherIntentTests` (iOS simulator) for `allowedExecutionTargets == .main` and `supportedModes == .foreground`.
-- The glucose widget's buttons are links, not intents (`glucose-surfaces.md`).
-- No `AppIntentsPackage` (decision Q14). Both targets link `Launchers` statically and get its intents in their metadata; Xcode warns "Remove 'Launchers.LaunchersPackage' from 'includedPackages'" if one is listed. Check what a target exposes in `<bundle>/Metadata.appintents/extract.actionsdata` (JSON: `actions`, `autoShortcuts`, each action's `allowedTargets`, `isDiscoverable`, `supportedModes`).
+- The glucose widget's buttons are links, not intents ([glucose-surfaces.md](glucose-surfaces.md)).
+- No `AppIntentsPackage` (Q14). Both targets link `Launchers` statically and get its intents in their metadata; Xcode warns "Remove 'Launchers.LaunchersPackage' from 'includedPackages'" if one is listed. Check what a target exposes in `<bundle>/Metadata.appintents/extract.actionsdata` (JSON: `actions`, `autoShortcuts`, each action's `allowedTargets`, `isDiscoverable`, `supportedModes`).
 
 ## From a launcher to its page
 
@@ -41,8 +43,7 @@ How `specs/platform/tasks.md` task 21 is built, and what is not obvious from the
 ## MedataWidgets target
 
 - Links the `Launchers`, `WidgetShared`, `LibreLinkUp`, `Platform` and `Tokens` products, and nothing that reaches `Storage`.
-- Hand-written in `project.pbxproj` with the same fixed IDs: target `…0104`, product `…0204`, synchronised group `…0404`, phases `…0514` Sources, `…0524` Frameworks, `…0534` Resources, `…0545` Stamp, `…0546` Lint, app's embed phase `…0551`, `Launchers` product `…0602`, dependency `…0703`/`…0713`, configurations `…0805`/`…0851`/`…0852`.
-- Phases: Stamp then Lint, then Sources, Frameworks, Resources. Info.plist preprocessing with the stamp header, as in the app; `MedataBuildStamp` is in `Config/MedataWidgets-Info.plist`. Lint runs the same whole-tree SwiftLint as the app's phase.
-- Default actor isolation is `MainActor`, as in the app. Entitlements in `Config/MedataWidgets.entitlements` are the app's (App Group, Keychain access group); check with `plutil -p` on `MedataWidgets.appex-Simulated.xcent` in DerivedData.
-- The app embeds it with a copy-files phase to `PlugIns` (`dstSubfolderSpec = 13`). `COPY_PHASE_STRIP = NO` in both xcconfigs: with the default YES, each build warns "not stripping binary because it is signed" for the extension.
-- The simulator shows the controls working (above). The phone checks in the platform design's Testing Strategy are still to be made.
+- Its Info.plist is preprocessed with the stamp header, as the app's is; `MedataBuildStamp` is in `Config/MedataWidgets-Info.plist`. Lint runs the same whole-tree SwiftLint as the app's phase.
+- Default actor isolation is `MainActor`, as in the app. `Config/MedataWidgets.entitlements` holds the App Group and the Keychain access group; check with `plutil -p` on `MedataWidgets.appex-Simulated.xcent` in DerivedData.
+- The app embeds it with a copy-files phase to `PlugIns` (`dstSubfolderSpec = 13`).
+- The controls have been seen working on the simulator only. The phone checks are in the platform design's [Testing Strategy](../../specs/platform/design.md#testing-strategy); [RUNBOOK.md](../RUNBOOK.md#state-of-the-specs) says whether they have been made.

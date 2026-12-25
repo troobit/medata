@@ -1,12 +1,14 @@
 # Records: schema and the event log
 
-How `specs/records/tasks.md` task 1 is built, and what is not obvious from the code. Sources are in `Packages/MedataKit/Sources/Records/` (`Event.swift`, `Detail.swift`, `EventLog.swift`); tests in `Tests/RecordsTests/`.
+Every record is a row in one of two tables: `event` for meals, intakes, insulin and activity, and the narrow `reading` for glucose, which is about 99 % of all rows. `EventLog` is the one way in and out: it writes rows inside the caller's transaction and tells the pages what changed. Sources are in `Packages/MedataKit/Sources/Records/` (`Event.swift`, `Detail.swift`, `EventLog.swift`); tests in `Tests/RecordsTests/`. The rules are [records, Event log](../../specs/records/requirements.md#1-event-log).
+
+Numbers such as 1.2 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/records/decision_log.md).
 
 ## Module and schema
 
 - `Records` depends on `Platform` and GRDB. `MedataKit` depends on it and lists `EventLog.schema` in `Schema.all`. The app imports `Records` without a package dependency of its own, as it does `Platform`.
 - `EventLog.schema` is a static function holding the SQL of the design's Data Models. No column has a `CHECK`, so a new event type or reading kind needs no schema change (1.2).
-- The filter class is `RecordStream`, not `Stream`: Foundation has a `Stream`, and every file that imports both would have to write `Records.Stream` (decision Q22).
+- The filter class is `RecordStream`, not `Stream`: Foundation has a `Stream`, and every file that imports both would have to write `Records.Stream` (Q22).
 
 ## Time
 
@@ -24,12 +26,11 @@ How `specs/records/tasks.md` task 1 is built, and what is not obvious from the c
 - `update(_ event:)` writes `time`, `value`, `kind`, `detail` by `id`; `update(_ reading:)` writes `time`, `value` by `seq`. The other fields of the value passed in are ignored.
 - `events(in:from:to:in:)` and `readings` are half-open (`from <= time < to`) and oldest first, `ORDER BY time, seq`. `latest` and `latestReading` take `time < before`.
 - `kind: nil` on the reading functions means every stored kind. The kinds are found by one index seek each (`SELECT min(kind) … WHERE kind > ?`) and named in the query, because `reading_kind_time` starts with `kind` and a query without it scans the table.
-- `EventLog.storage` is kept from the initialiser and not yet used.
 
 ## Detail
 
 - `Detail` wraps `[String: Detail.Value]`, where `Value` is any JSON value, so keys this build does not know are kept whole through a read and an update. An empty object is stored as NULL; keys are written sorted.
-- Numbers are `Double`. The typed readers for hand entry's keys (`event.protein`, `event.product` …) are in `HandEntry.swift`; see `records-entry.md`.
+- Numbers are `Double`. The typed readers for hand entry's keys (`event.protein`, `event.product` …) are in `HandEntry.swift`; see [records-entry.md](records-entry.md).
 
 ## Tests
 

@@ -1,6 +1,10 @@
 # Dosing: scheduled doses
 
-How `specs/dosing/tasks.md` tasks 10–11 (phase `Scheduled doses`) and 21 are built, and what is not obvious from the code. Source: `Packages/MedataKit/Sources/Dosing/ScheduledDoses.swift`; tests: `ScheduleClockTests`, `ScheduledDoseStoreTests`, `ScheduleMatcherTests`.
+A scheduled dose is one the user takes at the same time every day, such as a basal dose at 21:00. This note covers how the doses are stored, which *occurrence* (one due time of one dose) is *outstanding* (due, and not yet logged, dismissed or overtaken by the next; [dosing 11.4](../../specs/dosing/requirements.md#11.4)), and how a dose recorded by hand is matched to one. Source: `Packages/MedataKit/Sources/Dosing/ScheduledDoses.swift`; tests: `ScheduleClockTests`, `ScheduledDoseStoreTests`, `ScheduleMatcherTests`. The rules are [dosing, Scheduled doses](../../specs/dosing/requirements.md#11-scheduled-doses).
+
+The doses are in `UserDefaults`, each with `loggedThrough`, the instant up to which its occurrences are done with; a logged dose also has a row in `insulin_schedule_link`.
+
+Numbers such as 12.5 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/dosing/decision_log.md).
 
 ## Reading the schedules
 

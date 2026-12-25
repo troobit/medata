@@ -1,6 +1,8 @@
 # Glucose: the logged quantities
 
-How `specs/glucose/tasks.md` task 19 is built. Package sources: `Sources/Platform/Log.swift` (`LogLine`), `Sources/LibreLinkUp/GlucoseLog.swift`; tests `Tests/LibreLinkUpTests/GlucoseLogTests.swift`. The lines are what the phone checks at the end of the glucose design's Testing Strategy read.
+Glucose arrives in the background, so the log is how its timing is checked on a phone. This note lists each line glucose writes, its fields and how to read them; the phone checks at the end of the [glucose design](../../specs/glucose/design.md#testing-strategy) use them. Package sources: `Sources/Platform/Log.swift` (`LogLine`), `Sources/LibreLinkUp/GlucoseLog.swift`; tests `Tests/LibreLinkUpTests/GlucoseLogTests.swift`.
+
+Numbers such as 5.4 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/glucose/decision_log.md).
 
 ## How a line is built and written
 

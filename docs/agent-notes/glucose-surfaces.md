@@ -1,6 +1,8 @@
 # Glucose: Home, Glucose settings and the widgets
 
-How `specs/glucose/tasks.md` tasks 16–18 are built, and what is not obvious from the code. App: `Medata/Pages/Home/`, `Medata/Pages/Settings/Glucose/` (the page, `LibreLinkUpSignIn/`, `SensorPairing/`, the copy files), `Medata/Shared/Components/GlucoseValueText.swift`, `Medata/App/DebugSources.swift`. Widgets: `MedataWidgets/GlucoseTimeline.swift`, `GlucoseWidgets.swift`, `GlucoseWidgetViews.swift`. The copy is in `specs/platform/visual/pages/home.md`, `glucose-settings.md` and `glucose-widget.md`.
+Where glucose is seen: the header of Home, the Glucose settings page and the widgets. App: `Medata/Pages/Home/`, `Medata/Pages/Settings/Glucose/` (the page, `LibreLinkUpSignIn/`, `SensorPairing/`, the copy files), `Medata/Shared/Components/GlucoseValueText.swift`, `Medata/App/DebugSources.swift`. Widgets: `MedataWidgets/GlucoseTimeline.swift`, `GlucoseWidgets.swift`, `GlucoseWidgetViews.swift`. The rules are [glucose 9 to 12](../../specs/glucose/requirements.md#9-target-range); the copy is in [home.md](../../specs/platform/visual/pages/home.md), [glucose-settings.md](../../specs/platform/visual/pages/glucose-settings.md) and [glucose-widget.md](../../specs/platform/visual/pages/glucose-widget.md).
+
+Numbers such as 11.6 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/glucose/decision_log.md).
 
 ## The glucose value and the age
 
@@ -14,7 +16,7 @@ How `specs/glucose/tasks.md` tasks 16–18 are built, and what is not obvious fr
 - `TimelineView(.everyMinute)` gives a tick dated at the start of its minute. A reading stored since then would be "after the instant" and not current, so the header evaluates `current(at: max(context.date, .now))`. The `home` debug seed ends five seconds before launch to hold this.
 - The header is one `Button`; its parts reach XCUITest as the button's label, `4.0, Rising slowly, cgm, 0 minutes`, and also as static texts under `HomePage`.
 - `HomePage` is a container (`accessibilityElement(children: .contain)`), so tests find it with `descendants(matching: .any)["HomePage"]`, not as a static text.
-- What dosing adds between the header and the grid is in `dosing-home.md`. The developer-mode slot is an `EmptyView` until a spec supplies it.
+- What dosing adds between the header and the grid is in [dosing-home.md](dosing-home.md). The developer-mode slot is an `EmptyView` until a spec supplies it.
 
 ## Glucose settings
 
@@ -24,7 +26,7 @@ How `specs/glucose/tasks.md` tasks 16–18 are built, and what is not obvious fr
 - A source's action is `Disconnect` whenever its state is not `notConnected` (for the sensor, whenever a sensor is paired), so a rejected LibreLinkUp sign-in is put right by disconnecting and connecting again.
 - Writers are read through `GlucoseSources.healthWriters()` and set through `setProvenance`; the list is read again whenever Apple Health's status changes.
 - Stepper buttons reach XCUITest as `<identifier>-Increment` and `<identifier>-Decrement`, labelled `<title>, <value>, Increment`.
-- After a successful sign-in the system shows `Save Password?` over the app a few seconds after the sheet closes. Taps then go to that prompt while the app's own elements still read as present. The UI tests tap `Not Now`, in SpringBoard or the app, once it is hittable, and tap it again until the prompt has gone: a tap that lands while the prompt is still coming in is lost. With a single tap, `testAFailedFetchShowsNotWorkingWithItsReason` once failed in a full `make test` with the prompt still open after 5 seconds, and passed on the retry.
+- After a successful sign-in the system shows `Save Password?` over the app a few seconds after the sheet closes. Taps then go to that prompt while the app's own elements still read as present. The UI tests tap `Not Now`, in SpringBoard or the app, once it is hittable, and tap it again until the prompt has gone: a tap that lands while the prompt is still coming in is lost.
 - `LibreLinkUpSource.start()` publishes its status before fetching. Selected again inside the request interval it cannot fetch, and it would otherwise keep saying `Not selected` until the gate opened.
 
 ## Debug fakes for the UI tests
@@ -48,7 +50,6 @@ How `specs/glucose/tasks.md` tasks 16–18 are built, and what is not obvious fr
 - The small layout's three buttons are `Link`s to `Destination.url`, so the app opens them through `onOpenURL` like any link and no App Intent is involved. `systemSmall` takes `Link`s ([Linking to specific app scenes from your widget](https://developer.apple.com/documentation/widgetkit/linking-to-specific-app-scenes-from-your-widget-or-live-activity)). A tap outside the links and the refresh button opens the app where it was: the layout sets no `widgetURL`.
 - Each link's label is its emoji in a font larger than the capsule, scaled down by `minimumScaleFactor`, so the capsule's width decides the emoji's size. The words are only accessibility labels.
 - The colour lint matches `.systemSmall` as a system colour; write `WidgetFamily.systemSmall`.
-- `MedataWidgets` also links the `Tokens` product (`…0606`, build file `…0307`) for the status colours. `Navigation` comes with `Launchers`.
 
 ## Widget tests
 

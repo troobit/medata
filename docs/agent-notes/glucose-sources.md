@@ -1,6 +1,10 @@
 # Glucose: source selection and app wiring
 
-How `specs/glucose/tasks.md` task 15 is built, and what is not obvious from the code. Package source `Sources/Glucose/GlucoseSources.swift`; tests `Tests/GlucoseTests/GlucoseSourcesTests.swift`; the app's part is `startSources` in `Medata/App/AppData.swift`. The sources themselves are in [glucose-health-librelinkup.md](glucose-health-librelinkup.md) and [glucose-sensor.md](glucose-sensor.md).
+The user chooses which connection gives `cgm` (sensor) readings, the sensor itself or LibreLinkUp; Apple Health runs beside either. `GlucoseSources` holds the three sources, starts them at launch, and is the only thing that may change the choice. Package source `Sources/Glucose/GlucoseSources.swift`; tests `Tests/GlucoseTests/GlucoseSourcesTests.swift`; the app's part is `startSources` in `Medata/App/AppData.swift`. The rules are [glucose, Sources](../../specs/glucose/requirements.md#3-sources) and the design's [Schedules](../../specs/glucose/design.md#schedules).
+
+The sources themselves are in [glucose-health-librelinkup.md](glucose-health-librelinkup.md) and [glucose-sensor.md](glucose-sensor.md), and so is the *exemption* `select` sets.
+
+Numbers such as 5.8 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/glucose/decision_log.md).
 
 ## GlucoseSources
 
@@ -24,7 +28,7 @@ How `specs/glucose/tasks.md` task 15 is built, and what is not obvious from the 
 - `GlucoseSources` is in the environment on `RootTabs`, for Glucose settings.
 - `onChange(of: scenePhase)` on the root view calls `sceneBecameActive()` at each `.active`. `onChange` does not fire for the phase the view starts with; the launch `start()` covers that.
 - A task in `MedataApp.init` follows `UIApplication.protectedDataDidBecomeAvailableNotification`, opens the database where it is not open yet and calls `appleHealth.protectedDataBecameAvailable()` (4.3).
-- A process launched before the first unlock has no sources until the database opens; `launch()` then runs as at any launch (see `platform-services.md`, Start-up).
+- A process launched before the first unlock has no sources until the database opens; `launch()` then runs as at any launch (see [platform-services.md](platform-services.md), Start-up).
 - With no source set up, as in the simulator and the UI tests, launch makes no request and asks for no permission.
 
 ## Tests

@@ -1,6 +1,10 @@
 # Dosing: the insulin sheet and saving a dose
 
-How `specs/dosing/tasks.md` tasks 12–14 (phase `Insulin sheet`) are built, and what is not obvious from the code. Package: `InsulinSheet.swift`, `InsulinDoseSaver.swift` in `Packages/MedataKit/Sources/Dosing/`. App: `Medata/Pages/Entry/InsulinFormModel.swift`, `InsulinEntryForm` in `EntryForm.swift`, `Medata/App/RootTabs.swift`, `Medata/Shared/Components/ScheduleQuestion.swift`.
+The insulin form of the entry sheet: which dose it opens with and why, how a save stores the dose with its calculation, and how the sheet opens by itself after food is recorded. Package: `InsulinSheet.swift`, `InsulinDoseSaver.swift` in `Packages/MedataKit/Sources/Dosing/`. App: `Medata/Pages/Entry/InsulinFormModel.swift`, `InsulinEntryForm` in `EntryForm.swift`, `Medata/App/RootTabs.swift`, `Medata/Shared/Components/ScheduleQuestion.swift`. The rules are [dosing 8](../../specs/dosing/requirements.md#8-insulin-sheet-opening-value) and [9](../../specs/dosing/requirements.md#9-calculation-snapshot).
+
+The *prefill* is what a page hands the sheet as it opens it: a meal or intake to dose for, or a scheduled dose. The form itself is in [records-entry.md](records-entry.md).
+
+Numbers such as 8.3 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/dosing/decision_log.md).
 
 ## What the form opens with
 
@@ -8,7 +12,7 @@ How `specs/dosing/tasks.md` tasks 12–14 (phase `Insulin sheet`) are built, and
 - `context.carbohydrate` is nil where 8.3 does not hold, a dose under 1 U included. The correction's pill shows only while it is nil.
 - `lastUnits` goes by the dose's time, not by when it was entered.
 - Uncovered food alone can make the correction 1 U or more with no reading. Its line is then `correction` (Q50).
-- The markers passed in are `[]`: a meal has none until estimation writes them.
+- `InsulinFormModel.chosen` passes `[]` for the markers, so the source line of a corrected meal does not say `corrected`, or name a remote model, as row 3 of section 8 asks.
 
 ## The form
 

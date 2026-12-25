@@ -1,6 +1,10 @@
 # Estimation: confidence, the estimate, meal state and the estimator
 
-How `specs/estimation/tasks.md` tasks 10–12 (phase `Estimate`) are built, and what is not obvious from the code. Sources: `Packages/MedataKit/Sources/Estimation/Pipeline/`, `Meal/` and `Remote/RemoteApplication.swift`; tests in `Tests/EstimationTests/`, on macOS with `swift test --filter EstimationTests`.
+What happens to a capture once its photos are taken: the models run, then plain arithmetic turns volume into mass and carbohydrate, a confidence is worked out, and the result is an `Estimate`. The user's later corrections never change it: `MealState` is the estimate with the corrections applied in order. Sources: `Packages/MedataKit/Sources/Estimation/Pipeline/`, `Meal/` and `Remote/RemoteApplication.swift`; tests in `Tests/EstimationTests/`, on macOS with `swift test --filter EstimationTests`. The rules are [estimation 5](../../specs/estimation/requirements.md#5-mass-and-carbohydrate), [6](../../specs/estimation/requirements.md#6-confidence) and [10](../../specs/estimation/requirements.md#10-corrections).
+
+A *method* is one way of getting a volume (`depth`, `card` …); the *order* ranks them, and the first the capture allows is *chosen*. Finding the foods is in [estimation-input-foods-models.md](estimation-input-foods-models.md) and the volume step in [estimation-volume.md](estimation-volume.md).
+
+Numbers such as 6.2 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/estimation/decision_log.md).
 
 ## Confidence
 
