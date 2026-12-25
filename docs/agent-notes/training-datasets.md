@@ -1,6 +1,8 @@
 # Training: Python environment and dataset descriptions
 
-`Tools/` holds the Python side of the training spec. `Tools/datasets/datasets.py` is the one reader of dataset and weights descriptions; the form of `dataset.json`, `classes.txt` and `verified.json` is in `specs/training/design.md` (Dataset description).
+`Tools/` holds the Python side of training. This note covers its environment, how a dataset is described and verified, and what is odd in each dataset. `Tools/datasets/datasets.py` is the one reader of dataset and weights descriptions; the form of `dataset.json`, `classes.txt` and `verified.json` is in the design's [Mac: tooling files](../../specs/training/design.md#mac-tooling-files). The rules are [training 2](../../specs/training/requirements.md#2-datasets-and-licence-records).
+
+Numbers such as 2.8 are criteria of the [training requirements](../../specs/training/requirements.md).
 
 ## Environment
 
@@ -28,7 +30,7 @@ Paths in a description are not always under the dataset's identifier: Nutrition5
 | `foodseg103` | Class names are the second column of `category_id.txt`, trimmed (two begin with a space); the row number is the pixel value. Four training images have an EXIF orientation. The mask of `00006505` follows it. Those of `00000273`, `00002585` and `00003969` have the size of the upright photo but were drawn on the stored one and cut off at row 384, so they do not fit it; `foodseg103/SOURCE.md` compared sizes only |
 | `foodrec2022` | Class names are `categories[].name` in the file's order, the same in both `annotations.json`; the category `id` is not the position. 31 training photos have an EXIF orientation, and their polygons are drawn on the pixels as stored. The test split has no annotations and is not described |
 | `nutrition5k` | Ingredient names, trimmed; `deprecated` is the name of several identifiers. The overhead photo and depth image of a dish are of one view. `depth_raw.png` of `dish_1564159636` cannot be opened |
-| `metafood3d` | One `.obj` per object, `3D_Mesh/<category>/<object>/`, in metres. The folder has no colour images. An object's name alone is not unique, category and object together are. The class list is the capitalised folder names; the mapping on `research` is keyed by normalised names |
+| `metafood3d` | One `.obj` per object, `3D_Mesh/<category>/<object>/`, in metres. The folder has no colour images. An object's name alone is not unique, category and object together are. The class list is the capitalised folder names; the mapping on `research`, the branch that holds the earlier app, is keyed by normalised names |
 | `metafood3d_textures` | The colour image of each of the 637 meshes, in the same folders, taken from `_MetaFood3D_new_3D_Mesh.tar.gz`. 2.7 GB |
 | `cofid` | Sheet `1.3 Proximates`, column `Food Code`, first record in row 4; code `13-669` is there twice. Specific gravity is in sheet `1.2 Factors`, for 54 records only |
 | `afcd` | Sheet `All solids & liquids per 100 g`, column `Public Food Key` |
@@ -41,4 +43,4 @@ Paths in a description are not always under the dataset's identifier: Nutrition5
 | `usda_fndds` | One record of FoodData Central's API, cordon bleu, for the weights its parts are mixed in. No row of the source tables names it |
 | `dehais_2017`, `research_branch`, `bda_portion_sizes`, `food_portion_sizes` | What the food database's densities and servings name as their source. No file is listed, so they read as `absent`. `research_branch` is the `research` branch's own weighings and estimates (`tools/food_db/generate.py`) |
 | `openfoodfacts` | Nothing cites a record yet, so nothing is downloaded |
-| `deeplabv3_mobilenet_v3_large` | What the R16 recipe starts from: `archs.py` builds with torchvision's `DeepLabV3_MobileNet_V3_Large_Weights.DEFAULT` and replaces the head. The timm MobileNetV3 weights are for `--init-checkpoint`, which R16 does not pass |
+| `deeplabv3_mobilenet_v3_large` | What the segmenter's recipe, R16, starts from: `archs.py` builds with torchvision's `DeepLabV3_MobileNet_V3_Large_Weights.DEFAULT` and replaces the head. The timm MobileNetV3 weights are for `--init-checkpoint`, which R16 does not pass |

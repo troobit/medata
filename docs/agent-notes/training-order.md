@@ -1,6 +1,6 @@
 # Training: `medata order build`
 
-How `specs/training/tasks.md` tasks 30 and 31 are built, and what is not obvious from the code. Sources: `Tools/medata/Sources/MedataTools/Order/`. Tests: `OrderBuildTests` and `OrderBuildCorpusTests` in `Tools/medata/Tests/MedataToolsTests/`. The app's side is in `estimation-volume.md` (Estimate order and calibration).
+The *estimate order* ranks the ways of making an estimate; the app shows the first the capture allows. An *entry* is one method, a blend of two, or a remote model. `medata order build` makes an order from the weighed captures, moving an entry up only when it beats the one above it. Sources: `Tools/medata/Sources/MedataTools/Order/`; tests: `OrderBuildTests` and `OrderBuildCorpusTests`. The rules are [training 16](../../specs/training/requirements.md#16-shape-models-and-the-estimate-order) and the design's [The estimate order](../../specs/training/design.md#the-estimate-order). The app's side is in [estimation-volume.md](estimation-volume.md#estimate-order-and-calibration).
 
 ## Two parts
 
