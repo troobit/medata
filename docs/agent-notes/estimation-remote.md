@@ -1,6 +1,12 @@
 # Estimation: the remote request and the model host
 
-How `specs/estimation/tasks.md` tasks 25–28 (phase `Remote estimation and model host`) are built, and what is not obvious from the code. Sources: `Packages/MedataKit/Sources/Estimation/Remote/`, `Meal/MealDraft+Remote.swift`, `Packages/MedataKit/Sources/RemoteEstimation/`, `Platform/Deadline.swift`; app sources: `Medata/Pages/Settings/RemoteEstimation/`, `Medata/Pages/Capture/CaptureModel.swift`, `Medata/Resources/remote-models.json`. Tests: `RemoteAnswerTests`, `RemoteRunnerTests`, `ProviderClientTests` and `HostModelsTests` in the package, `MedataTests/RemoteCaptureTests` and `MedataUITests/RemoteEstimationTests` in the app.
+Two ways an estimate can use a machine other than the phone, both off unless the user sets them up. *Remote estimation* sends the photo, and the volumes measured on the phone, to a provider's model (Anthropic or OpenAI) with the user's own key, and applies its answer to the estimate or holds it for the user to choose. The *model host* is a Mac on the local network that runs the shape models for the phone, in developer mode. The rules are [estimation 12](../../specs/estimation/requirements.md#12-remote-estimation) and [15](../../specs/estimation/requirements.md#15-model-sources), and the design's [Remote estimation](../../specs/estimation/design.md#remote-estimation) and [Model sources](../../specs/estimation/design.md#model-sources-section-15).
+
+- Package sources: `Estimation/Remote/`, `Estimation/Meal/MealDraft+Remote.swift`, `RemoteEstimation/` and `Platform/Deadline.swift` in `Packages/MedataKit/Sources/`.
+- App: `Medata/Pages/Settings/RemoteEstimation/`, `Medata/Pages/Capture/CaptureModel.swift`, `Medata/Resources/remote-models.json`.
+- Tests: `RemoteAnswerTests`, `RemoteRunnerTests`, `ProviderClientTests` and `HostModelsTests` in the package, `MedataTests/RemoteCaptureTests` and `MedataUITests/RemoteEstimationTests` in the app.
+
+Numbers such as 13.5 are criteria of the [estimation requirements](../../specs/estimation/requirements.md).
 
 ## Request
 
@@ -41,7 +47,7 @@ How `specs/estimation/tasks.md` tasks 25–28 (phase `Remote estimation and mode
 ## Model host
 
 - `HostModels.asked` sends the capture's one request before the estimate starts and gives a provider for that capture alone. `CaptureServices.hostEstimator` builds the estimator over it.
-- The wire format is in the estimation design, Model sources, `host` row. `TensorFile` reads and writes the `MDT1` format. It is in `Estimation` and public, because training's `CaptureBundle`, which may not depend on `RemoteEstimation`, and `Tools/medata` ([the tool](training-medata-tool.md)) use it too.
+- The Mac's side is in [training-host.md](training-host.md). The wire format is in the design's [Model sources](../../specs/estimation/design.md#model-sources-section-15). `TensorFile` reads and writes the `MDT1` format. It is in `Estimation` and public, because training's `CaptureBundle`, which may not depend on `RemoteEstimation`, and `Tools/medata` ([the tool](training-medata-tool.md)) use it too.
 - `HostSegmenter` tells the oblique photo from the top-down one by comparing the letterboxed image, because `SegmenterModel.scores` is not told which it is given.
 - A name that is not `.local` is resolved, every address is checked, and the request goes to the IPv4 address that was checked, so a second lookup cannot lead elsewhere. Loopback is not a local-network address, so a host on the Mac cannot be reached from the simulator by `127.0.0.1`.
 - `host.refused` carries `code=not_local`. `host.failed` carries a reason: `late`, `unreachable`, `status`, `invalid` or `absent`, the last two also per model with `model=`. A host that does not segment is not a failure, nor is a missing completion where the capture had no depth.

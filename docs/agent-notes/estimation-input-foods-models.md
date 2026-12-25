@@ -1,12 +1,15 @@
 # Estimation: capture input, food list and database, model protocols, detected foods, Core ML wrappers
 
-How `specs/estimation/tasks.md` tasks 1–4 (phase `Capture input, foods and stub models`) and task 29 (the Core ML wrappers) are built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Estimation/`; tests in `Tests/EstimationTests/`, all on macOS with `swift test --filter EstimationTests`.
+The first half of an estimate, up to the list of foods: the captured photo and its geometry, the food list and food database, the segmenter that gives every pixel a food, and the step that turns those pixels into separate foods. The Core ML wrappers here load all three models, the two shape models included. The rules are [estimation 3](../../specs/estimation/requirements.md#3-detected-foods), [5](../../specs/estimation/requirements.md#5-mass-and-carbohydrate) and [15](../../specs/estimation/requirements.md#15-model-sources), and the design's [Geometry at the ARKit boundary](../../specs/estimation/design.md#geometry-at-the-arkit-boundary), [Segmenter](../../specs/estimation/design.md#segmenter), [Detected foods](../../specs/estimation/design.md#detected-foods) and [Mass, carbohydrate and the food database](../../specs/estimation/design.md#mass-carbohydrate-and-the-food-database).
+
+Package sources: `Capture/`, `Foods/`, `Segmentation/` and `Pipeline/` in `Packages/MedataKit/Sources/Estimation/`; tests in `Tests/EstimationTests/`, all on macOS with `swift test --package-path Packages/MedataKit --filter EstimationTests`.
+
+Numbers such as 14.4 are criteria of the [estimation requirements](../../specs/estimation/requirements.md), and `Q` numbers rows of the [decision log](../../specs/estimation/decision_log.md).
 
 ## Module
 
 - `Estimation` depends on `Platform`, `Records` and GRDB; Core ML, Core Graphics and ImageIO are system frameworks and need no entry in `Package.swift`. `MedataKit` depends on it, so the app imports `Estimation` without a package dependency of its own.
 - `EstimationTests` copies `Tests/EstimationTests/Fixtures/` as a resource; a fixture is read with `Bundle.module.url(forResource:withExtension:subdirectory: "Fixtures")`.
-- Folders follow the design's table: `Capture/`, `Segmentation/`, `Volume/`, `Foods/`, `Pipeline/`.
 
 ## Geometry (`Capture/Geometry.swift`, `CapturedFrame.swift`)
 
@@ -31,8 +34,8 @@ How `specs/estimation/tasks.md` tasks 1–4 (phase `Capture input, foods and stu
 - A further food's id is its record, `cofid_11_973` for `Bread, naan, retail`. Corrections hold the id and are folded with the bundled database each time a meal is read, so taking a record out of `groups.csv` undoes the changes of food that chose it.
 - A further food has no serving and no calibration, and `fibre` is absent for the 959 whose record gives none.
 - `FoodIndex` sorts and folds the names once, in `MealServices`; both sheets search it. The build sorts the file's further foods with it too, so the order needs no locale.
-- The file is 1,561,971 bytes with 2,289 foods. In a release build on the Mac (24 December 2026, beside a training run) `load` takes 16 ms, which `AppData.init` spends once; `FoodIndex` 1.5 ms to make and at most 2.5 ms for a search; and `food(_ id:)`, which looks at each food in turn, at most 0.04 ms, so it has no table of ids. A phone has not been measured.
-- `Tests/EstimationTests/Fixtures/FoodDatabase.json` and `Medata/Resources/FoodDatabase.json` are the same file, written by `medata food-db build` from `Tools/food_db/sources` (`training-medata-tool.md`). `Tools/bundle.py food-database <file>` puts it in the app and records its edition in `Config/bundled.json`; the fixture is copied by hand after it. No calibration is built in and every food's `calibration` is empty.
+- The file is 1,561,971 bytes with 2,289 foods. In a release build on the Mac, beside a training run, `load` takes 16 ms, which `AppData.init` spends once; `FoodIndex` 1.5 ms to make and at most 2.5 ms for a search; and `food(_ id:)`, which looks at each food in turn, at most 0.04 ms, so it has no table of ids. A phone has not been measured.
+- `Tests/EstimationTests/Fixtures/FoodDatabase.json` and `Medata/Resources/FoodDatabase.json` are the same file, written by `medata food-db build` from `Tools/food_db/sources` ([the tool](training-medata-tool.md#food-db-build)). `Tools/bundle.py food-database <file>` puts it in the app and records its edition in `Config/bundled.json`; the fixture is copied by hand after it. No calibration is built in and every food's `calibration` is empty.
 - Tests that work a figure out from the database (`MealStateTests`, `SignalsTests`, `EstimatorTests`) state it as a number, for white rice, pasta, apple, chicken and boiled potato; a changed record changes them.
 - The liquids, and 36 solids for which the sources give no household unit, have no serving, so they step in grams.
 - `Medata/Resources/` is a synchronised group, so the file is in the app's bundle with no project change.
@@ -65,7 +68,7 @@ How `specs/estimation/tasks.md` tasks 1–4 (phase `Capture input, foods and stu
 - `ConnectedAreas.find` is the one flood fill: 8-connected, areas in row-major order of their first pixel.
 - `RefusalReason` is in `Pipeline/RefusalReason.swift`.
 
-## Core ML wrappers and the bundled provider (task 29)
+## Core ML wrappers and the bundled provider
 
 - `Pipeline/CoreMLModel.swift` is the seam: `CoreMLModel` is what a model declares (`DeclaredModel`: creator-defined metadata, and each input and output as `.image(size)`, `.array(shape:type:)`, `.double` or `.other`) and one prediction over `MLFeatureProvider`. `FileModel` is Core ML's; tests give `FakeModel`s.
 - `FileModel` reads `declared` when it is made, from `MLModelAsset(url:)` and `modelDescription(completionHandler:)`, waiting on a semaphore: Core ML calls back on a queue of its own, so this returns on the main thread. It reads no weights. The weights load with `MLModel.load(contentsOf:configuration:)` at the first `prediction` and stay for as long as the `FileModel` does.
@@ -98,9 +101,8 @@ How `specs/estimation/tasks.md` tasks 1–4 (phase `Capture input, foods and stu
 - `Estimation` is compiled with `-O` in a Debug build too (`Packages/MedataKit/Package.swift`), so `make dev` can be used with real models. Without it the loops over the scores are 100 times slower: `FoodFinder.find` takes 3.6 s in place of 0.03 s at 104 classes, and a live run 2 s, longer than the 750 ms a sighting of food lasts. Xcode passes `-Onone` as well and the later `-O` counts. Stepping through `Estimation` in the debugger skips lines; take the setting out for that.
 - For the highest class, Accelerate has nothing better than the loop: `vDSP_maxvi` pixel by pixel takes twice as long, and `BNNSDirectApplyReduction` with ArgMax 20 times as long and does not document how it breaks a tie.
 - The shape models' `image` input must be a Core ML image of a fixed size; the wrappers make a 32-bit BGRA `CVPixelBuffer`, the photo resampled with `Letterbox`'s `Sample` at the top-left and black elsewhere. `ShapeModel.depth` crops the output to the photo's part at the output's size, multiplies by 1,000 and scales the photo's lens to that part.
-- `focal` is the lens `fx` × the photo's scale into the input, given as a one-element array in the declared type or as a double, only where the model declares the input. The reconstruction wrapper reads `reliability` (array of one or double) and holds it to 0 to 1; the formula `1 − |f_model − f_phone| ÷ f_phone` is inside the exported package (training task 8), and the test's fake does what the package does.
+- `focal` is the lens `fx` × the photo's scale into the input, given as a one-element array in the declared type or as a double, only where the model declares the input. The reconstruction wrapper reads `reliability` (array of one or double) and holds it to 0 to 1; the formula `1 − |f_model − f_phone| ÷ f_phone` is inside the exported package ([training-shape-export.md](training-shape-export.md)), and the test's fake does what the package does.
 - The completion `prompt` is the depth map in metres at its own size, in the declared array's rank with leading 1s; a `NaN` distance is 0.
-- `BundledModels` makes and checks the segmenter in its `init` (the result is kept, a throw included) and each shape model at each call, so a shape model's weights are let go with the wrapper. Each wrapper's `configuration` is the one place its compute units are set (`.all` for all three); the provider passes it to the loader, which `theSegmenterIsLoadedOnce…` checks.
-- `BundledModels(bundle:foodDatabaseFoodList:)` looks for `Segmenter.mlmodelc`, `Reconstruction.mlmodelc` and `DepthCompletion.mlmodelc`, the names Xcode compiles the `.mlpackage`s to. None is in the build yet, so a build without `MODEL_STUB` shows the `error` pair `segmenter`.
+- `BundledModels` makes and checks the segmenter in its `init` (the result is kept, a throw included) and each shape model at each call, so a shape model's weights are let go with the wrapper. Each wrapper's `configuration` is the one place its compute units are set (every unit for the segmenter and the reconstruction, the CPU alone for depth completion, training Q82); the provider passes it to the loader, which `theSegmenterIsLoadedOnce…` checks.
+- `BundledModels(bundle:foodDatabaseFoodList:)` looks for `Segmenter.mlmodelc`, `Reconstruction.mlmodelc` and `DepthCompletion.mlmodelc`, the names Xcode compiles the `.mlpackage`s to. The build has the segmenter and neither shape model. A build with no segmenter shows the `error` pair `segmenter`.
 - Each model protocol has `licence: LicenceRecord?`, nil by default (stubs, host models); the wrappers decode `medata.licenceRecord`.
-
