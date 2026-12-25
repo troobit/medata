@@ -1,14 +1,16 @@
 # Run book
 
-A run is any stretch of agent work that changes code or bundled models: an Orbit build of a task list, a set of sub-agents working streams of one, or a model training run. This file says how a run is started, tagged, merged and closed, and lists every run.
+Much of Medata is built by coding agents. A **run** is one piece of agent work that is started, tagged and merged as a unit, whatever it produces: code, a trained model or documentation. This file says how a run goes from approval to closing, and lists [every run](#runs).
 
-The specs are the source of truth. A run builds open tasks of a spec's `tasks.md` and nothing else; work that has no task gets one first.
+A run is bracketed by git tags so that the user can compare what it did, install it on the phone, or go back. In short: the user approves it, its row is added, the start is tagged, the agents work on branches of their own, the result is merged into `integration` and tagged, and the row is filled in.
+
+`integration` is the branch all finished work is merged into. A run that changes the app or its tools builds open tasks of a spec's `tasks.md` and nothing else; work that has no task gets one first. A documentation run needs no task, and its row says what it covers.
 
 ## Rules
 
-1. **A run is approved before it starts.** The user says to start it. Its row is added to [Runs](#runs) before the first agent or command is started, with who approved it and when.
-2. **A run has a name**, `<spec>-<what>`, used for its tags, its branches and its working folder `tmp/runs/<run>/`.
-3. **A run starts from a tag** on `integration` and ends in a tag on `integration`.
+1. **A run is approved before it starts.** The user says to start it. Its row, with who approved it and when, is committed to [Runs](#runs) before the first agent or command is started.
+2. **A run has a name**, `<spec>-<what>` or `docs-<what>`, used for its tags, its branches and its working folder `tmp/runs/<run>/`.
+3. **A run starts from a tag and ends in a tag**, both on commits that `integration` contains.
 4. **Nothing is pushed by an agent.** The user pushes branches and tags.
 5. **A run that stops early is still recorded**: its row says what was left open, and the tasks stay unchecked.
 
@@ -16,19 +18,21 @@ The specs are the source of truth. A run builds open tasks of a spec's `tasks.md
 
 | Kind | When | How |
 | --- | --- | --- |
-| Orbit variants | A spec's first build, by more than one model | [agent-notes/orbit-runs.md](agent-notes/orbit-runs.md), Sequence for one spec |
-| Orbit single | A short follow-up phase on built code | [agent-notes/orbit-runs.md](agent-notes/orbit-runs.md), Follow-up phases |
-| Sub-agent streams | Open tasks that split into streams (`rune streams <tasks file>`) | [Sub-agent streams](#sub-agent-streams) below |
+| Orbit variants | A spec's first build, made by more than one model with the `orbit` command, so the better one can be chosen | [agent-notes/orbit-runs.md](agent-notes/orbit-runs.md), Sequence for one spec |
+| Orbit single | A short follow-up phase on built code, by one model | [agent-notes/orbit-runs.md](agent-notes/orbit-runs.md), Follow-up phases |
+| Sub-agent streams | Work that splits into parts, called streams, that agents can do side by side. `rune streams <tasks file>` lists those of a task list | [Sub-agent streams](#sub-agent-streams) below |
 | Training | A model is trained, exported and bundled | [MODEL_TRAINING.md](MODEL_TRAINING.md) |
+| By hand | The user makes the change | Recorded here with its tags |
 
 ## Tags
 
-| Tag | Put on | By |
+| Tag | Put on | By whom, or when |
 | --- | --- | --- |
-| `<run>-pre` | The `integration` commit a run starts from | Whoever starts the run, before it starts |
+| `<run>-pre` | The commit a run starts from, which holds its row | Whoever starts the run, before it starts |
 | `<spec>-<model>` | One model's build of a spec, as built (`platform-fable`, `platform-opus`) | After an Orbit variant run, before `orbit finalize` |
 | `<run>-<stream>` | A sub-agent stream's branch tip, as built | The main agent, before merging it |
-| `<spec>-merged` | The accepted build of a spec on `integration`, or the merge that completes a run | After the merge |
+| `<spec>-merged` | The accepted build of a spec | Orbit: after `orbit finalize`, before the merge into `integration`. Sub-agent streams: after the last merge |
+| `<run>-merged` | The last merge of a run that leaves its spec with open tasks, or has no spec | After the merge |
 | `<spec>-<round>` | The `integration` merge at which a spec's follow-up tasks of that round were all complete (`estimation-ios27`) | After the merge |
 | `phone-test-<n>` | A commit built for the phone, installed with `make dev TAG=phone-test-<n>` | Before the install |
 | `<name>-pre`, `<name>-post` | Either side of one change worth comparing on the phone | By hand |
@@ -39,26 +43,26 @@ A tag is never moved. `git tag -l '<spec>-*'` lists a spec's tags; `git tag --so
 
 ## Sub-agent streams
 
-1. Check the tree is clean and on `integration`. Add the run's row to [Runs](#runs). Tag `<run>-pre`.
+1. Check the tree is clean and on `integration`. Add the run's row to [Runs](#runs) and commit it. Tag that commit `<run>-pre`.
 2. Write `tmp/runs/<run>/brief.md`: the rules every agent of the run follows (where to work, the checks before a commit, the commit form, what it must never do, what to report).
-3. One worktree and one branch for each ready stream: `git worktree add .worktrees/<run>-<stream> -b stream/<run>-<stream> integration`.
-4. Start one agent for each worktree with its stream number, its worktree, the tasks file and the brief. Each does its tasks' tests first, marks tasks complete with `rune complete`, updates `docs/agent-notes/`, and commits on its branch. No agent touches `CHANGELOG.md`, this file or tags.
+3. Make one worktree (a second checkout of the repository) and one branch for each ready stream: `git worktree add .worktrees/<run>-<stream> -b stream/<run>-<stream> integration`.
+4. Start one agent for each worktree with its stream, its worktree, the tasks file and the brief. Each writes its tasks' tests first, marks tasks complete with `rune complete`, updates `docs/agent-notes/`, and commits on its branch. No agent touches `CHANGELOG.md`, the tables below or tags.
 5. When an agent reports, read what it left undone. Tag its branch tip `<run>-<stream>`.
 6. Merge each branch into `integration` with `--no-ff`. Both sides check off tasks in `tasks.md`; keep both.
-7. On the merged code: `make lint`, the package tests, the Python tests, and the app tests (`make test`, about 90 minutes for all of them).
-8. Write the changelog entry. Tag `<spec>-merged` when `rune list specs/<spec>/tasks.md --filter pending` is empty, otherwise `<run>-merged`.
+7. On the merged code: `make lint` and `make test`, which runs the package, Python and app tests in about 90 minutes. For documentation alone: `npx --yes markdownlint-cli2 <files>`, and that links resolve.
+8. Write the changelog entry. Tag `<spec>-merged` when `rune list specs/<spec>/tasks.md --filter pending` finds nothing, otherwise `<run>-merged`.
 9. Remove the worktrees and branches, and fill in the row.
 
 ## Closing a spec
 
 A spec is closed when all four hold:
 
-- `rune list specs/<spec>/tasks.md --filter pending` reports nothing.
+- `rune list specs/<spec>/tasks.md --filter pending` finds no task.
 - Its build is merged into `integration` and tagged.
 - `CHANGELOG.md` has its entry and `docs/agent-notes/` describes what was built.
-- The device checks in its design's Testing Strategy have been made on the phone, from a `phone-test-<n>` tag.
+- The phone checks listed in its `design.md`, under Testing Strategy, have been made from a `phone-test-<n>` tag.
 
-A device finding after that goes back into the spec as a new phase of tasks, and a new run builds it.
+What the phone shows after that goes back into the spec as a new phase of tasks, and a new run builds it.
 
 ## Runs
 

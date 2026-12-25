@@ -1,6 +1,8 @@
 # The interface's defaults: where they are and how to change them
 
-Each thing the user sees has one place it is decided (a spec file) and one place it is built (a source file). Change the spec first, then the code; a value written only in the code is a defect ([platform 9.1, 9.2](../specs/platform/requirements.md#9.1)).
+Find what you want to change in the table, and follow it to the file. Each thing on screen is decided in a spec, a document under `specs/` that says what the app must do, and built in a source file. Change the spec first, then the code, so the two agree.
+
+Colours, sizes and spacing are **tokens**: named values such as `Color.glucoseLow`, defined once and used by name, so one edit changes every screen ([platform 9.1](../specs/platform/requirements.md#9.1)).
 
 | What | Decided in | Built in |
 | --- | --- | --- |
@@ -13,9 +15,9 @@ Each thing the user sees has one place it is decided (a spec file) and one place
 | [App name](#app-name) | | `Config/Medata-Info.plist`, `Config/MedataWidgets-Info.plist` |
 | [Brand mark](#brand-mark) | `specs/platform/visual/brand/` | `Medata/Shared/Components/EstimatingMark.swift` |
 | [App icon](#app-icon) | `specs/platform/visual/brand/icon.svg` | not in the app |
-| [Defaults of settings](#defaults-of-settings) | The owning spec's requirements | The setting's page under `Medata/Pages/Settings/` |
+| [Defaults of settings](#defaults-of-settings) | The owning spec's requirements | The file that holds each setting |
 
-After any change: `make lint`, then `make test`, or in Xcode Command-U for the app's tests alone.
+After any change: `make lint`, then `make test`, or Command-U in Xcode for the app's tests alone. To look at the result, run the app in a simulator ([QUICKSTART.md](QUICKSTART.md)).
 
 ## Text
 
@@ -43,6 +45,7 @@ After any change: `make lint`, then `make test`, or in Xcode Command-U for the a
 | `captureBackground`, `captureChromeText`, `captureScrim` | The capture screen and photos |
 | `surfacePrimary`, `surfaceElevated`, `textPrimary`, `textSecondary`, `separatorSubtle` | Lists and cards |
 | `indicatorGood`, `indicatorWarn` | The level and depth indicators on capture |
+| `placeholderFG`, `placeholderBG` | The chip on a meal made with stub models |
 
 ## Type, spacing and motion
 
@@ -90,18 +93,21 @@ The reasons behind the chart's layout are in [agent-notes/records-graph.md](agen
 
 ## App icon
 
-The app has no icon. `Medata/Resources/Assets.xcassets` holds `AccentColor` alone and the project names no icon set, so the Home Screen shows the system's blank icon. No spec asks for one.
+The app has no icon, so the Home Screen shows the system's blank one. `Medata/Resources/Assets.xcassets`, the asset catalogue Xcode builds images and colours from, holds `AccentColor` alone, and the project names no icon. No spec asks for one.
 
-To add or change it:
+To add one:
 
-1. Make a 1024 × 1024 PNG with no transparency. From the brand mark on black:
+1. Make a 1024 × 1024 PNG with no transparency. This draws the brand mark on black, centred and filling 81 % of the width:
 
    ```sh
    inkscape specs/platform/visual/brand/icon.svg --export-type=png --export-width=1024 \
-     --export-background='#000000' --export-background-opacity=1 -o AppIcon.png
+     --export-background='#000000' --export-background-opacity=1 \
+     --export-png-color-mode=RGB_8 -o AppIcon.png
    ```
 
-2. Make the folder `Medata/Resources/Assets.xcassets/AppIcon.appiconset/`, put `AppIcon.png` in it, and beside it a `Contents.json`:
+   For a wider margin add `--export-area=-64:-64:576:576`, with which the mark fills 65 %. `sips -g pixelWidth -g pixelHeight -g hasAlpha AppIcon.png` should print 1024, 1024 and `no`.
+
+2. Make the folder `Medata/Resources/Assets.xcassets/AppIcon.appiconset/`. Move `AppIcon.png` into it and put this beside it as `Contents.json`:
 
    ```json
    {
@@ -112,32 +118,37 @@ To add or change it:
    }
    ```
 
-3. Name it in the app target's two build configurations in `Medata.xcodeproj/project.pbxproj`, beside `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;`:
+   Xcode makes the other sizes, and the phone rounds the corners. The files need no entry in the project, which takes in everything under `Medata/`.
+
+3. Name the icon in `Medata.xcodeproj/project.pbxproj`. The app target has two build configurations, Debug and Release, and each has a line `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;`. Add this above both:
 
    ```text
    ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
    ```
 
-   In Xcode this is the target's General tab, App Icons and Launch Screen, App Icon.
+   In Xcode it is the App Icon field in the target's General tab.
 
-4. Build and run. To change the icon later, replace `AppIcon.png`.
+4. Build, run, and go to the Home Screen.
+
+To change the icon later, replace `AppIcon.png`.
 
 A layered icon with the system's glass, dark and tinted appearances is made in Icon Composer (`/Applications/Xcode.app/Contents/Applications/Icon Composer.app`), which saves an `AppIcon.icon` file. It goes in `Medata/Resources/` and is named by the same build setting. This has not been tried in this project.
 
-The icon carries no badge ([platform non-goals](../specs/platform/requirements.md)).
+The icon carries no badge ([platform non-goals](../specs/platform/requirements.md#non-goals)).
 
 ## Defaults of settings
 
-A setting's default is stated in its owning spec and set where the setting is read.
+The default is the value a setting has until the user changes it. The owning spec states it. Pages are under `Medata/Pages/Settings/`, and modules under `Packages/MedataKit/Sources/`.
 
-| Settings row | Spec | Page |
-| --- | --- | --- |
-| Glucose | [glucose](../specs/glucose/requirements.md) | `Medata/Pages/Settings/Glucose/` |
-| Capture | [estimation](../specs/estimation/requirements.md) section 13 | `Medata/Pages/Settings/Capture/` |
-| Insulin | [dosing](../specs/dosing/requirements.md) | `Medata/Pages/Settings/Insulin/` |
-| Remote estimation | [estimation](../specs/estimation/requirements.md) section 12 | `Medata/Pages/Settings/RemoteEstimation/` |
-| Export | [records](../specs/records/requirements.md) section 12 | `Medata/Pages/Settings/ExportRow.swift` |
-| About | [platform](../specs/platform/requirements.md) section 8 | `Medata/Pages/Settings/About/` |
-| Developer, Estimation log, Benchmark | [platform](../specs/platform/requirements.md), [training](../specs/training/requirements.md) | `Medata/Pages/Settings/Developer/`, `EstimationLog/`, `Benchmark/` |
+| Settings row | Spec | Page | Defaults set in |
+| --- | --- | --- | --- |
+| Glucose | [glucose](../specs/glucose/requirements.md) section 12 | `Glucose/` | `Glucose/GlucoseSettings.swift` in the modules |
+| Capture | [estimation](../specs/estimation/requirements.md) section 13 | `Capture/` | The page; the order of methods in `Estimation/Volume/EstimateOrder.swift` in the modules |
+| Insulin | [dosing](../specs/dosing/requirements.md) | `Insulin/` | `Dosing/InsulinSettings.swift` in the modules |
+| Remote estimation | [estimation](../specs/estimation/requirements.md) section 13 | `RemoteEstimation/` | `RemoteEstimationStore.swift` beside the page; the models offered and the first one selected in `Medata/Resources/remote-models.json` |
+| Export | [records](../specs/records/requirements.md) section 12 | `ExportRow.swift` | |
+| About | [platform](../specs/platform/requirements.md) section 8 | `About/` | |
+| Developer | [platform](../specs/platform/requirements.md) section 4, [training](../specs/training/requirements.md) section 9 | `Developer/` | The page; developer mode itself, off, in `Platform/DeveloperMode.swift` in the modules |
+| Estimation log, Benchmark | [training](../specs/training/requirements.md) sections 12 and 14 | `EstimationLog/`, `Benchmark/` | |
 
-The list of rows itself is `Medata/Pages/Settings/SettingsPage.swift`. The remote models offered are `Medata/Resources/remote-models.json`.
+The rows and their order are in `SettingsPage.swift`. The Graph's defaults are under [Graph](#graph).
