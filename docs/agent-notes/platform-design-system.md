@@ -1,6 +1,8 @@
 # Platform design system: tokens and shared elements
 
-How `specs/platform/tasks.md` tasks 15–18 are built, and what is not obvious from the code.
+The app's colours, fonts, spacing and motion are named values ("tokens") in one file, `Packages/MedataKit/Sources/Tokens/Tokens.swift`, and the elements several pages share (save button, close button, permission notice, the estimating mark) are in `Medata/Shared/Components/`. The rules are [platform, Design system](../../specs/platform/requirements.md#9-design-system); the values are in [MASTER.md](../../specs/platform/visual/MASTER.md) and the elements in [components.md](../../specs/platform/visual/components.md).
+
+Numbers such as 9.8 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/platform/decision_log.md).
 
 ## Tokens (`Packages/MedataKit/Sources/Tokens/Tokens.swift`)
 
@@ -17,20 +19,20 @@ How `specs/platform/tasks.md` tasks 15–18 are built, and what is not obvious f
 
 ## PermissionNotice
 
-- `PermissionState` (`granted`, `denied`, `undetermined`) is in `Platform`, so every owning module reports the same type; dosing's design already names it.
+- `PermissionState` (`granted`, `denied`, `undetermined`) is in `Platform`, so every owning module reports the same type.
 - `PermissionNotice(state, receivedData:, deniedLine:, noDataLine:)`. The denied line comes from the caller because each feature words it differently (`Camera access denied`, Bluetooth access denied …); `No data received` and `Open Settings` are fixed. Undetermined with data, and granted, show nothing.
-- Built from `ContentUnavailableView` with an `Open Settings` `.glass` button (recorded in `visual/components.md`). `Open Settings` opens `UIApplication.openSettingsURLString`. The notice never requests access.
+- Built from `ContentUnavailableView` with an `Open Settings` `.glass` button. `Open Settings` opens `UIApplication.openSettingsURLString`. The notice never requests access.
 - Tests check the pure `PermissionNotice.notice(for:receivedData:deniedLine:)`. `MedataUITests/PermissionTests` resets camera, microphone, photos, Bluetooth, Health and local-network access, launches, and fails on a SpringBoard alert or anything covering Home. A temporary microphone request on Home made it fail, so it does catch a request at launch.
 - `noDataLine` lets a feature word what it has not received: Apple Health passes `No readings received` (glucose 4.4). The default is `No data received`.
 
 ## Usage strings (`Config/Medata-Info.plist`)
 
 - Camera, Health read, Bluetooth (always), speech, microphone and local network. `MedataTests/InfoPlistTests` checks each is present and ends with a full stop.
-- No photo-library string: estimation Decision 2 says Medata saves nothing to the photo library and asks for no photo-library permission.
+- No photo-library string: [estimation Decision 2](../../specs/estimation/decision_log.md) says Medata saves nothing to the photo library and asks for no photo-library permission.
 - Info.plist preprocessing runs the C preprocessor: an apostrophe in a value survives but gives `warning: missing terminating ' character`, and `//` cuts the value. Write usage lines without either.
 
 ## EstimatingMark
 
-- The three subpaths of `specs/platform/visual/brand/icon.svg` (bowl, stem, dot) in its 128-unit square, scaled to fit and stroked at 24 units with round caps. `PhaseAnimator` draws bowl, then stem, then dot with `Motion.presentEnter` and clears them with `Motion.presentExit`, repeating. The motion awaits review.
+- The three subpaths of `specs/platform/visual/brand/icon.svg` (bowl, stem, dot) in its 128-unit square, scaled to fit and stroked at 24 units with round caps. `PhaseAnimator` draws bowl, then stem, then dot with `Motion.presentEnter` and clears them with `Motion.presentExit`, repeating.
 - The dot is a zero-length line. `trimmedPath(from: 0, to: t)` of it strokes to the whole dot for any `t > 0` and to nothing at 0, so trimming makes it pop; it fades in with opacity instead.
 - `MarkStroke` is declared `nonisolated` because `Shape.path(in:)` is a nonisolated requirement and the app target defaults to `MainActor`.
