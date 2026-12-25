@@ -1,35 +1,29 @@
-# Running a build in Xcode from a tag
+# Opening a tagged build in Xcode
 
-Each spec is built by more than one model, and the results are tagged:
+A tag marks a build worth opening again: one model's version of a feature, the version accepted, or what was put on the phone. This page is how to open one, or two side by side. To run the code you have checked out, [QUICKSTART.md](QUICKSTART.md) is enough.
 
-| Tag | Holds |
-| --- | --- |
-| `<spec>-<model>` | One model's build of the spec, for example `platform-fable` and `platform-opus`. |
-| `<spec>-merge` | The accepted build with the other builds' improvements merged in, for example `platform-merge`. This is what the spec's branch and `integration` carry. |
+## Find a tag
 
-`git tag -l '<spec>-*'` lists the tags of a spec.
+`git tag -l '<spec>-*'` lists the tags of a spec. What each kind of tag holds is in [RUNBOOK.md](RUNBOOK.md#tags).
 
-## Open a tag
+## Open it
 
-A tag is opened in its own worktree, so the branch you are working on is not disturbed and two tags can be open at once. From the repository root:
+Open a tag in its own worktree, a second checkout of the same repository. Your branch is not disturbed and two tags can be open at once. From the repository root:
 
 ```sh
 git worktree add .worktrees/platform-opus platform-opus
 open .worktrees/platform-opus/Medata.xcodeproj
 ```
 
-Every worktree's Xcode window is titled `Medata`. The path is in the menu shown by a Command-click on the window title.
+Every worktree's Xcode window is titled `Medata`. To tell them apart, Command-click the window title for its path.
 
 When finished, `git worktree remove .worktrees/platform-opus` removes it.
 
 ## Run
 
-1. Choose the `Medata` scheme and an iPhone simulator.
-2. Run with Command-R. The scheme runs the Debug configuration.
+Choose the `Medata` scheme and an iPhone simulator, and press Command-R.
 
-A Release build fails when a model that `Config/bundled.json` lists is not in `Medata/Resources/`.
-
-Every tag builds the same app (`rtob.MeData`), so on one simulator the latest run replaces the earlier one and inherits its data. To keep two builds side by side, give each its own simulator:
+Every tag builds the same app (`rtob.MeData`), so on one simulator the latest run replaces the earlier one and inherits its data. If the two builds' database tables differ, that data is erased. To keep two builds side by side, give each its own simulator:
 
 ```sh
 xcrun simctl create "Medata platform-opus" "iPhone 18 Pro"
@@ -37,9 +31,11 @@ xcrun simctl create "Medata platform-opus" "iPhone 18 Pro"
 
 Then choose that simulator as the run destination in the tag's window.
 
+To put a tag on the phone, use `make dev TAG=<tag>` from any checkout; it needs no worktree of yours.
+
 ## Test
 
-Command-U runs the app and UI tests, with results in the Test navigator (Command-6). The package tests and the build-script tests are not in that scheme; `make test` in the worktree runs all three sets, and `make lint` runs SwiftLint and the secret scan.
+Command-U runs the app's tests, with results in the Test navigator (Command-6). The other tests are run from the worktree's folder, as in [QUICKSTART.md](QUICKSTART.md#run-the-tests).
 
 ## Compare two tags
 
@@ -48,4 +44,4 @@ git diff platform-fable platform-opus --stat
 git diff platform-opus platform-merge
 ```
 
-The second shows what the merge took from the other build.
+The second shows what the accepted build took from the other one.

@@ -1,6 +1,10 @@
 # Dosing: reading and showing a suggested dose
 
-How `specs/dosing/tasks.md` tasks 8–9 (phase `Suggested dose`) are built, and what is not obvious from the code. The calculation itself is in [dosing-calculation.md](dosing-calculation.md).
+The *pill* beside a carbohydrate total shows the suggested dose, follows every change while it is on screen, and opens the working on a tap. `DoseContextLoader` reads what the calculation needs in one transaction, `SuggestedDoseModel` keeps it current, and `DosePill` and `DoseWorkingPage` draw it. Package: `DoseContextLoader.swift` and `SuggestedDoseModel.swift` in `Packages/MedataKit/Sources/Dosing/`; app: `Medata/Shared/Components/DosePill.swift`, `Medata/Pages/DoseWorking/`. The rules are [dosing 6](../../specs/dosing/requirements.md#6-suggested-dose) and [7](../../specs/dosing/requirements.md#7-working).
+
+The *subject* is the meal or intake the dose is for. The calculation itself is in [dosing-calculation.md](dosing-calculation.md).
+
+Numbers such as 6.6 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/dosing/decision_log.md).
 
 ## The read
 
@@ -21,7 +25,7 @@ How `specs/dosing/tasks.md` tasks 8–9 (phase `Suggested dose`) are built, and 
 
 ## Traps
 
-- **A saved intake counts twice without an identity.** The observation delivers the stored intake while the sheet is closing. With a nil subject id it was another uncovered meal, and the pill showed about double the dose until the sheet had gone. `EntryFormModel.newID` is the subject's id and the stored event's. The meal review needs the same: give the subject the id the meal will be stored with.
+- **A saved intake counts twice without an identity.** The observation delivers the stored intake while the sheet is closing. With a nil subject id it is another uncovered meal, and the pill shows about double the dose until the sheet has gone. `EntryFormModel.newID` is the subject's id and the stored event's. The meal review does the same with the id the meal will be stored with.
 - **Closures given to the model must not capture a test.** The observation holds them and can release them on GRDB's own queue; `DosingDatabase.deinit` then closes the database from that queue and traps (`dispatch_sync called on queue already owned by current thread`).
 
 ## The pill, the working sheet and the prefill

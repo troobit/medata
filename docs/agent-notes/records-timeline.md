@@ -1,6 +1,8 @@
 # Records: the timeline and the Records page
 
-How `specs/records/tasks.md` tasks 6–7 are built, and what is not obvious from the code. Package sources are in `Packages/MedataKit/Sources/Records/` (`Timeline.swift`, `EventText.swift`); the page is in `Medata/Pages/Records/` (`RecordsPage`, `RecordsModel`, `TimelineList`), with `RecordRow` in `Medata/Shared/Components/`.
+The Records tab lists every record, newest first, under its day. Consecutive `cgm` (sensor) readings collapse into one row, a *run*, that opens on tap. Package source: `Packages/MedataKit/Sources/Records/Timeline.swift` and `EventText.swift`; the page is in `Medata/Pages/Records/` (`RecordsPage`, `RecordsModel`, `TimelineList`), with `RecordRow` in `Medata/Shared/Components/`. The rules are [records, Records timeline](../../specs/records/requirements.md#9-records-timeline).
+
+Numbers such as 9.8 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/records/decision_log.md).
 
 ## Day pages and runs (`Timeline.swift`)
 
@@ -14,8 +16,8 @@ How `specs/records/tasks.md` tasks 6–7 are built, and what is not obvious from
 
 ## EventText
 
-- `valueLine` gives `ValueLine(value:note:)`: the note is the word beside the value (`manual`, `Bolus`, `cgm`). A meal's line is `47 g carbs · ≈ 214 g` from `value` and the `plate_g` detail key; its markers (`corrected`, the model tag) are estimation's to add.
-- `dateTime` joins a date and a time formatted separately. `Date.FormatStyle().hour().minute()` printed `14:0` for 14:00; the minute needs `.twoDigits`.
+- `valueLine` gives `ValueLine(value:note:)`: the note is the word beside the value (`manual`, `Bolus`, `cgm`). A meal's line is `47 g carbs · ≈ 214 g` from `value` and the `plate_g` detail key; its markers (`corrected`, the model tag) are drawn by `RecordRow` ([estimation-review-detail.md](estimation-review-detail.md)).
+- `dateTime` joins a date and a time formatted separately. `Date.FormatStyle().hour().minute()` prints `14:0` for 14:00; the minute needs `.twoDigits`.
 
 ## RecordsModel
 
@@ -24,23 +26,23 @@ How `specs/records/tasks.md` tasks 6–7 are built, and what is not obvious from
 - `apply(_:)` reloads the days from the start of the span's first day to the end of its last, bounded below by the oldest loaded day while older days are still to be paged. Once history has ended (`reachedEnd`) there is no lower bound, since nothing would page the older day in. Within the range it seeks day by day with `latestListedTime`, so a day that lost its last record drops out.
 - After a change is applied, the model loads afresh if no day is left and pages on if fewer than `pageRows` rows are left. A deletion can empty the loaded days while older records exist, and an empty list never asks for more.
 - A change whose streams are all switched off is ignored. A nil span, or a change while no day is loaded, is a first load.
-- `setListed` changes `filterOff` and writes `records.filterOff` at once and returns the task that reloads. With the change made inside a `Task`, the menu's `Toggle` read back the old value and the menu sometimes closed after one tap.
+- `setListed` changes `filterOff` and writes `records.filterOff` at once and returns the task that reloads. With the change made inside a `Task`, the menu's `Toggle` reads back the old value and the menu sometimes closes after one tap.
 - `observe()` subscribes to `changes()` before the first load. The page also reloads on `NSCalendarDayChanged` and `NSSystemTimeZoneDidChange`.
 - Tests check "only the touched days" by changing every stored value with SQL that bypasses the log, then applying one announced change: the touched day shows new values and the others stay stale.
 
 ## TimelineList
 
-- A `UICollectionView` plain list in a representable, with a diffable data source over `TimelineRow.ID` and `UIHostingConfiguration` cells. A SwiftUI `List` failed the scroll-position test: a record inserted above moved the top row down by one row height.
+- A `UICollectionView` plain list in a representable, with a diffable data source over `TimelineRow.ID` and `UIHostingConfiguration` cells. A SwiftUI `List` fails the scroll-position test: a record inserted above moves the top row down by one row height.
 - `show` notes the topmost visible row and its distance below the content offset, applies the snapshot without animation, lays out, and sets the content offset so the row is where it was. At the top of the list (`contentOffset.y + adjustedContentInset.top <= 0`) nothing is noted, so a new record shows as the first row.
 - A row whose content changed under the same id (an edited value, a run's count or open state) is passed to `reconfigureItems`.
 - Hosted cells do not inherit the SwiftUI environment: `NavigationLink(value:)` and `@Environment` do not work in a row. A meal row is a `Button` that appends the meal's id to the page's navigation path.
 - `.ignoresSafeArea()` on the representable lets the collection view run under the bars; the large title collapses and the tab bar insets work as for a `List`.
-- The swipe is the list configuration's `trailingSwipeActionsConfigurationProvider`, not `.swipeActions`; see `records-deletion.md`.
+- The swipe is the list configuration's `trailingSwipeActionsConfigurationProvider`, not `.swipeActions`; see [records-deletion.md](records-deletion.md).
 
 ## The page
 
 - The editor is `EntryPage` in `.pageSheet("RecordEditor")`, with its own `NavigationStack` and `CloseButton` (`EntryClose`). The form reports unsaved input to the router for `.pageSheet("RecordEditor")`.
-- `MealDetailPage(meal:)` in `Medata/Pages/MealDetail/` is estimation's (`estimation-review-detail.md`).
+- `MealDetailPage(meal:)` in `Medata/Pages/MealDetail/` is estimation's ([estimation-review-detail.md](estimation-review-detail.md)).
 - A reading's value is `GlucoseValueText` in its status colour, given to `RecordRow`'s `value` closure in `TimelineRowView`, which is handed the `GlucoseService` for the target range.
 - The filter's `Label` title is `Filter` or `Filter, on`; only its symbol shows. The UI test reads the title, since XCUITest cannot see which symbol is drawn; `accessibilityValue` on a toolbar `Menu` did not reach the button.
 - Identifiers: the list (or the empty state) is `RecordsPage`; rows are `RecordRow.<meal|intake|insulin|activity|bgl|cgm|run>` with the label `<value>, <note>, <date and time>`; a run's value is `Open` or `Collapsed`; `RecordsFilter`; `MealDetailPage`.

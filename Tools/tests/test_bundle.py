@@ -229,3 +229,60 @@ def test_the_entries_of_other_kinds_are_kept(repository, exported, tmp_path):
     assert bundled(repository)["reconstruction"] == other
     assert bundled(repository)["food-database"]["edition"] == "032c0e126131"
     assert set(bundled(repository)) == {"segmenter", "reconstruction", "food-database"}
+
+
+ORDER = """{
+  "paths" : {
+    "oneView" : {
+      "bounds" : {
+        "depth" : 0.18
+      },
+      "entries" : [
+        {
+          "method" : "depth"
+        },
+        {
+          "blend" : "depth+fused",
+          "weights" : {
+            "depth" : 0.75,
+            "fused" : 0.25
+          }
+        }
+      ]
+    }
+  },
+  "version" : "7c1e0b2a9d4f"
+}
+"""
+
+
+def test_an_estimate_order_is_copied_byte_for_byte_and_recorded(repository, tmp_path, capsys):
+    file = tmp_path / "order.json"
+    file.write_text(ORDER)
+    (repository / "Config/bundled.json").write_text(json.dumps({"food-database": {"edition": "old"}}))
+    bundle.bundle("order", file, repository)
+
+    copy = repository / "Medata/Resources/estimate-order.json"
+    assert copy.read_bytes() == file.read_bytes()
+    assert bundled(repository) == {
+        "food-database": {"edition": "old"},
+        "order": {"version": "7c1e0b2a9d4f", "sha256": sha256(copy)},
+    }
+    assert capsys.readouterr().out.splitlines() == ["bundled order 7c1e0b2a9d4f"]
+
+
+def test_an_estimate_order_bundled_again_replaces_the_one_there(repository, tmp_path):
+    file = tmp_path / "order.json"
+    file.write_text(ORDER)
+    bundle.bundle("order", file, repository)
+    file.write_text(ORDER.replace("7c1e0b2a9d4f", "000000000001"))
+    bundle.bundle("order", file, repository)
+    assert bundled(repository)["order"]["version"] == "000000000001"
+    assert (repository / "Medata/Resources/estimate-order.json").read_bytes() == file.read_bytes()
+
+
+def test_the_command_takes_an_order_file(monkeypatch):
+    asked = []
+    monkeypatch.setattr(bundle, "bundle", lambda kind, source: asked.append((kind, source)))
+    assert bundle.main(["order", "built/estimate-order.json"]) == 0
+    assert asked == [("order", Path("built/estimate-order.json"))]

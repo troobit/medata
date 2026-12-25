@@ -1,6 +1,10 @@
 # Records: periods, graph series and the Graph page
 
-How `specs/records/tasks.md` tasks 10–12 are built, and what is not obvious from the code. Package sources are in `Packages/MedataKit/Sources/Records/` (`Period.swift`, `Graph.swift`); the page is in `Medata/Pages/Graph/` (`GraphPage`, `GraphChart`, `GraphModel`, `GraphOptions/`).
+The Graph tab draws a day, a week or a month: the glucose line, carbohydrate, insulin and activity over one time axis, with a list of the day's records on request. Package sources are in `Packages/MedataKit/Sources/Records/` (`Period.swift`, `Graph.swift`); the page is in `Medata/Pages/Graph/` (`GraphPage`, `GraphChart`, `GraphModel`, `GraphOptions/`). The rules are [records, Graph](../../specs/records/requirements.md#11-graph).
+
+`cgm` is a reading from a sensor, `bgl` one from a meter or typed by hand.
+
+Numbers such as 11.6 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/records/decision_log.md).
 
 ## Period
 
@@ -40,8 +44,8 @@ How `specs/records/tasks.md` tasks 10–12 are built, and what is not obvious fr
 - The Day list shows only while `Records` (`GraphSeries.Records`, view state, off at launch) is on; the chart is 0.75 of the height without it and 0.55 with it. An empty day lists nothing.
 - The `cgm` line is drawn in `chartOverlay`: `proxy.position(forX:)` and `position(forY:)` for the period's ends and for 0 and the maximum give one `CGAffineTransform`, offset by the plot frame.
 - `Fixed` in the options starts from the maximum the automatic axis shows, brought within 8–25.
-- The target range is a parameter of `GraphPage` and is nil until glucose passes one from `RootTabs`; no band is drawn and the options sheet shows `Target band` with no range.
-- A series button is `.glassProminent` while on. The app's tint is white, so the label's colour is set to `surfacePrimary` then; the default label colour was white on white.
+- The target range is a parameter of `GraphPage`, which `RootTabs` fills from the glucose settings. With nil no band is drawn and the options sheet shows `Target band` with no range.
+- A series button is `.glassProminent` while on. The app's tint is white, so the label's colour is set to `surfacePrimary` then, since the default label would be white on white.
 - Identifiers: `GraphPage` (the scroll view), `GraphRange`, `GraphPeriod`, `GraphPrevious`, `GraphNext`, `GraphToday`, `GraphOptions`, `GraphSeries.<Carbs|Glucose|Insulin>` with the value `On` or `Off`, `GraphChart`, `GraphNoGlucose`, `GraphSeries.Records`, `GraphDayRow.<type>`; in the sheet `GraphOptionsPage`, `GraphOption.<carbs|glucose|insulin|targetBand|axis|max>`, `GraphOptionsClose`.
 - `MedataUITests/Destinations.swift` finds the Graph by `descendants(matching: .any)["GraphPage"]`.
 
@@ -49,4 +53,4 @@ How `specs/records/tasks.md` tasks 10–12 are built, and what is not obvious fr
 
 - `MEDATA_SEED=graph` writes today's records: a meal at 00:10, a dose at 00:07, an intake at 00:05, an activity, twenty `cgm` readings and one `bgl`. The Graph opens on today, and the seeds dated 25 August 2026 are months of steps away.
 - Row labels hold today's date, so the tests match their prefix.
-- `XCUIApplication.close(_:)` waits for the Close button to stop moving before it taps. From a cold start XCUITest tapped `EntryClose` about 0.25 s after the sheet appeared, while it was sliding in, and a sheet tapped then stays open. The Graph tab's larger body changed launch timing enough to make this fail most runs of `QuickActionTests`.
+- `XCUIApplication.close(_:)` waits for the Close button to stop moving before it taps. From a cold start XCUITest tapped `EntryClose` about 0.25 s after the sheet appeared, while it was sliding in, and a sheet tapped then stays open.

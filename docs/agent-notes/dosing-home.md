@@ -1,6 +1,10 @@
 # Dosing: what Home shows
 
-How `specs/dosing/tasks.md` tasks 17–18 (phase `Home, settings and export`) and 22 are built, and what is not obvious from the code. Package: `Lows.swift`, `HomeDosing.swift` and `EachMinute.swift` in `Packages/MedataKit/Sources/Dosing/`, `HomeDosingTarget.swift` in `MedataKit`; tests: `LowsTests`, `HomeDosingTests`, `DoseSourcesTests`. App: `Medata/Pages/Home/ScheduledDoseCard.swift` and `LowLine.swift`; tests: `MedataUITests/HomeDosingTests`.
+What Home shows for dosing beneath the glucose header: a card for a scheduled dose that is due or coming, and a line for each low with no carbohydrate recorded, asking what was eaten. Package: `Lows.swift`, `HomeDosing.swift` and `EachMinute.swift` in `Packages/MedataKit/Sources/Dosing/`, `HomeDosingTarget.swift` in `MedataKit`; tests: `LowsTests`, `HomeDosingTests`, `DoseSourcesTests`. App: `Medata/Pages/Home/ScheduledDoseCard.swift` and `LowLine.swift`; tests: `MedataUITests/HomeDosingTests`. The rules are [dosing 11](../../specs/dosing/requirements.md#11-scheduled-doses) and [15](../../specs/dosing/requirements.md#15-low-with-no-carbohydrate-recorded).
+
+`noeat` is the user's answer that nothing was eaten for a low. An *occurrence* is one due time of a scheduled dose; which one the card shows is in [dosing-schedules.md](dosing-schedules.md).
+
+Numbers such as 15.5 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/dosing/decision_log.md).
 
 ## HomeDosing
 

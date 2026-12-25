@@ -1,20 +1,24 @@
 # Platform Settings: the Settings list, Developer and About
 
-How `specs/platform/tasks.md` tasks 19–20 are built, and what is not obvious from the code. Pages are in `Medata/Pages/Settings/`; tests in `MedataUITests/SettingsTests` and `MedataTests/AboutPageTests`.
+The Settings tab is a list of rows, each opening a page. This note covers the list itself, the Developer page and About, in `Medata/Pages/Settings/`; tests are `MedataUITests/SettingsTests` and `MedataTests/AboutPageTests`. The rules are [platform, Settings and About](../../specs/platform/requirements.md#8-settings-and-about).
+
+The other pages have their own notes: Glucose ([glucose-surfaces.md](glucose-surfaces.md)), Capture ([estimation-review-detail.md](estimation-review-detail.md)), Insulin ([dosing-insulin-settings.md](dosing-insulin-settings.md)), Remote estimation ([estimation-remote.md](estimation-remote.md)), Export ([records-export.md](records-export.md)), the Estimation log ([training-record.md](training-record.md)) and the Benchmark ([training-benchmark.md](training-benchmark.md)).
+
+Numbers such as 8.3 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/platform/decision_log.md).
 
 ## Settings list (`SettingsPage.swift`)
 
 - `SettingsPage.Row` is the one table of rows: its `CaseIterable` order is the order shown, `Row.shown(developerMode:)` drops Estimation log and Benchmark while developer mode is off, and `Row.page` maps each row to the page it pushes. `SettingsPage` has its own `NavigationStack`, whose path `RootTabs` keeps so that Home can open a page of it, and the `List` carries the accessibility identifier `SettingsPage`, so in UI tests the page is `app.collectionViews["SettingsPage"]`, not a static text. Each row carries `Row.identifier`, `SettingsRow.<case>` from the enum's raw value, so the UI tests find rows by identifier and adding a row means one enum case and one entry in the tests' lists.
 - `DeveloperMode` reaches the pages through the environment (`MedataApp` puts it on `RootTabs`). The list re-reads `isOn` on every render, so the developer rows come and go without a relaunch.
-- Export is `Pages/Settings/ExportRow.swift`, which carries its own identifier (`records-export.md`). `SettingsPage` takes the `ExportArchive` from `RootTabs`.
-- Glucose settings (`glucose-surfaces.md`) and Insulin settings (`dosing-insulin-settings.md`) are built. So are Capture (`estimation-review-detail.md`) and Remote estimation (`estimation-remote.md`), whose row also shows the selected model's name while its switch is on. So are the Estimation log ([training-record.md](training-record.md)) and the Benchmark ([training-benchmark.md](training-benchmark.md)). Type names carry `Settings` where the bare name would clash with another page (`CapturePage`).
+- Export is `Pages/Settings/ExportRow.swift`, which carries its own identifier. `SettingsPage` takes the `ExportArchive` from `RootTabs`.
+- The Remote estimation row also shows the selected model's name while its switch is on. Page types carry `Settings` where the bare name would clash with another page (`CapturePage`).
 
 ## Developer (`Developer/DeveloperPage.swift`)
 
 - The switch binds straight to `DeveloperMode.isOn` (`@Bindable` in `body`). Turning it off calls nothing.
 - Identifiers: the `List` is `DeveloperPage`, the switch `DeveloperModeSwitch`, the size `CollectedData`, the delete button `DeleteCollectedData`. About's `List` is `AboutPage`.
 - `Collected data` shows `collectedBytes()` formatted with `.byteCount(style: .file)` (`Zero KB` with nothing collected). The value is read on appear and after a delete, not observed: collectors are not observable.
-- `Delete collected data` asks through a `.confirmationDialog` (the task and `components.md` name it). A throw is logged as `event=delete_collected_failed code=<domain>.<code>`, and the size is read again, so what a failed collector kept stays visible.
+- `Delete collected data` asks through a `.confirmationDialog`. A throw is logged as `event=delete_collected_failed code=<domain>.<code>`, and the size is read again, so what a failed collector kept stays visible.
 - `developerSettings` holds the `Capture bundles` switch, estimation's developer switches and the model host's rows. The model host's are the page's last and can be below the screen: a UI test scrolls to them.
 - `TrainingRows` is beside `Collected data`, one row for each kind (`Collected.<kind>`, as `Notes, 3 · 1.2 MB`), with the switch on or off ([training-notes.md](training-notes.md)).
 
@@ -27,7 +31,7 @@ How `specs/platform/tasks.md` tasks 19–20 are built, and what is not obvious f
 
 ## Platform types
 
-- `LicenceRecord` (`Platform/LicenceRecord.swift`) is `Codable` and matches the JSON training's tools write: `sources` (each `name`, `kind`, `version`, `licence`, `attribution`), `strictest`, and optional `note`. `LicenceRecordTests` decodes both forms. Estimation's design gives `FoodDatabase.licence` as `[LicenceRecord]`, while training's says the database holds one record; About takes a list either way.
+- `LicenceRecord` (`Platform/LicenceRecord.swift`) is `Codable` and matches the JSON training's tools write: `sources` (each `name`, `kind`, `version`, `licence`, `attribution`), `strictest`, and optional `note`. `LicenceRecordTests` decodes both forms. `FoodDatabase.licence` is a list of them.
 - `RemoteEstimationStatus` is `.off` or `.on(provider:modelTag:modelName:)`. About's copy uses the provider and the tag; the name is the one the Settings row shows.
 
 ## UI tests

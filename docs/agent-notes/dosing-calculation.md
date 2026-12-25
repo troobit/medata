@@ -1,6 +1,10 @@
 # Dosing: schema, settings, the calculation and its working
 
-How `specs/dosing/tasks.md` tasks 1–7 (phase `Calculation`) are built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Dosing/`; tests in `Tests/DosingTests/`. How a dose is read and shown is in [dosing-suggested-dose.md](dosing-suggested-dose.md). Scheduled doses are in [dosing-schedules.md](dosing-schedules.md).
+Given the carbohydrate about to be eaten, the app adds up a suggested insulin dose from the user's own settings, the current glucose, recent insulin and recent activity. `DoseCalculator.calculate` is that sum: a pure function whose result, the *working*, holds every term. This note covers it, the settings it reads, dosing's tables, and the lines that show the working. Package sources: `Packages/MedataKit/Sources/Dosing/`; tests in `Tests/DosingTests/`. The rules are [dosing 1 to 5](../../specs/dosing/requirements.md#1-dose-calculation), with a worked example in section 1.
+
+The *subject* is the meal or intake the dose is for. A *snapshot* is the calculation stored with a saved dose. How a dose is read and shown is in [dosing-suggested-dose.md](dosing-suggested-dose.md); scheduled doses are in [dosing-schedules.md](dosing-schedules.md).
+
+Numbers such as 5.3 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/dosing/decision_log.md).
 
 ## Module and schema
 
@@ -8,7 +12,6 @@ How `specs/dosing/tasks.md` tasks 1–7 (phase `Calculation`) are built, and wha
 - `DosingSchema.create` runs after Records' and glucose's schema functions. The four tables are `records` in `SchemaCatalogue`.
 - A foreign key cascade into `dose_snapshot_name` does fire `dose_snapshot_named_deleted`, so deleting a named event removes the snapshot whole. The deletion tests fail with the trigger emptied.
 - `Delete All Records…` with 1,000 snapshots stays inside Records' 2 s bound on the Mac (`SizeTests`). The phone is not measured.
-- Adding the tables changes the schema, so `Storage` erases an existing database at the first launch of a build with them (platform Decision 3).
 
 ## Settings
 
@@ -34,7 +37,7 @@ How `specs/dosing/tasks.md` tasks 1–7 (phase `Calculation`) are built, and wha
 
 - `Tests/DosingTests/Golden/v<version>/` holds inputs with their working, one file a case, one value a line (`DoseJSON.encode(_:pretty:)`) so a change reads in a diff. A file in the folder that is no case in `GoldenTests.cases` fails the test. The test reads them from the source folder (`#filePath`), and the target excludes the folder.
 - If a rule change makes `GoldenTests` fail, raise `DoseRule.version` and run `MEDATA_WRITE_GOLDEN=1 swift test --package-path Packages/MedataKit --filter GoldenTests`. It writes only files that are missing, so it cannot replace a version's answers.
-- `DoseJSON` is the one encoder for a calculation: instants in milliseconds, amounts as counts of tenths, keys sorted. The snapshot should use it. The files hold the curve's fractions in full, so another `exp` in the last digit would also fail the test.
+- `DoseJSON` is the one encoder for a calculation: instants in milliseconds, amounts as counts of tenths, keys sorted. The snapshot is stored with it. The files hold the curve's fractions in full, so another `exp` in the last digit would also fail the test.
 - The version 1 files were checked against a separate implementation written from the requirements; all agreed.
 
 ## Working lines

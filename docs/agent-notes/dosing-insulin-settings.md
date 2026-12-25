@@ -1,6 +1,8 @@
 # Dosing: Insulin settings
 
-How `specs/dosing/tasks.md` task 19 (phase `Home, settings and export`) is built, and what is not obvious from the code. App: `Medata/Pages/Settings/Insulin/`; tests: `MedataTests/InsulinSettingsModelTests`, `MedataUITests/InsulinSettingsTests`. The ranges and the store are in `Packages/MedataKit/Sources/Dosing/InsulinSettings.swift`.
+The Settings page where the user types what every dose is worked out from (ratios, sensitivities, the target, activity reductions, the usual meal) and their scheduled doses and reminders. App: `Medata/Pages/Settings/Insulin/`; tests: `MedataTests/InsulinSettingsModelTests`, `MedataUITests/InsulinSettingsTests`. The ranges and the store are in `Packages/MedataKit/Sources/Dosing/InsulinSettings.swift`. The rules are [dosing, Insulin settings](../../specs/dosing/requirements.md#10-insulin-settings).
+
+Numbers such as 10.4 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/dosing/decision_log.md).
 
 - `InsulinSettingsStore.store` holds one `Mutex` for every store in the process while it reads, changes and writes the JSON, so two writers cannot each store over the other's change.
 - `InsulinSettingsModel` is made in `AppData` and put in the environment, so `SettingsPage.Row.page` needs no argument for it. It copies the settings and the doses and reads them again after each of its own writes.

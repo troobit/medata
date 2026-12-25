@@ -1,6 +1,8 @@
 # Estimation: the meal record
 
-How `specs/estimation/tasks.md` tasks 13 and 14 (phase `Meal record`) are built, and what is not obvious from the code. Sources: `Packages/MedataKit/Sources/Estimation/Meal/` (`EstimationSchema`, `MealStore`, `MealDraft`, `MealArtefacts`), `Remote/RemoteRecord.swift` and `Sources/MedataKit/MealRecorder.swift`; tests in `Tests/EstimationTests/MealStoreTests.swift`, `MealArtefactsTests.swift` and `Tests/MedataKitTests/MealRecorderTests.swift`.
+How a meal is stored when the user taps `Record`: an event in the event log, eight tables holding the estimate and its corrections, and a folder of files (photos, depth, masks). Sources: `Packages/MedataKit/Sources/Estimation/Meal/` (`EstimationSchema`, `MealStore`, `MealDraft`, `MealArtefacts`), `Remote/RemoteRecord.swift` and `Sources/MedataKit/MealRecorder.swift`; tests in `Tests/EstimationTests/MealStoreTests.swift`, `MealArtefactsTests.swift` and `Tests/MedataKitTests/MealRecorderTests.swift`. The rules are [estimation, Meal record and artefacts](../../specs/estimation/requirements.md#8-meal-record-and-artefacts).
+
+Numbers such as 5.7 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/estimation/decision_log.md).
 
 ## Schema
 
@@ -20,7 +22,7 @@ How `specs/estimation/tasks.md` tasks 13 and 14 (phase `Meal record`) are built,
 - The event's summary: `value` is the displayed carbohydrate total and `plate_g` the plate mass, both rounded to whole grams, because `EventText.valueLine` cuts the fraction off and the row would otherwise show a gram less than the review. `foods` is the names of the rows not removed, in row order. `corrected` is always written, true or false. `tag` and `tier` are absent where the meal has none. `tier` is the estimate's.
 - `append` reads the stored meal, writes the correction with the next `sequence`, folds, and updates the event with `EventLog.update`, all in one write. It sets only its own `detail` keys, so another module's keys stay.
 - The masks are not in the database. `meal(_:)` reads `top.mask.png` and `oblique.mask.png` from the meal's files and sets them on the estimate. With no file, or one that does not decode, `estimate.top` is a mask of size 0 × 0 with the recorded photo size, and `estimate.oblique` is nil. `FoodMask.scale` divides by the mask's width, so a caller checks for the empty mask before using it.
-- `estimate(_:in:)` is the estimate alone as the database holds it, for a reader that takes it inside a read of its own (`training-benchmark.md`). `stored`, which `meal(_:)` and `append` use, adds the corrections and the remote record to it.
+- `estimate(_:in:)` is the estimate alone as the database holds it, for a reader that takes it inside a read of its own ([training-benchmark.md](training-benchmark.md)). `stored`, which `meal(_:)` and `append` use, adds the corrections and the remote record to it.
 - `observe` subscribes to `EventLog.changes()` before its first read, sends the meal after every change to the `meal` stream, whichever meal changed, and sends nil once the meal is deleted. A read that throws sends nothing.
 - `try? meal(id)` flattens "not stored" and "the read threw" into one nil; `observe` uses `do`/`catch` to tell them apart.
 - The module's SQL has no `UPDATE`, `DELETE`, `REPLACE` or `INSERT OR …` at all; a test scans `Sources/Estimation` for them.

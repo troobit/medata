@@ -1,0 +1,92 @@
+# Run book
+
+Much of Medata is built by coding agents. A **run** is one piece of agent work that is started, tagged and merged as a unit, whatever it produces: code, a trained model or documentation. This file says how a run goes from approval to closing, and lists [every run](#runs).
+
+A run is bracketed by git tags so that the user can compare what it did, install it on the phone, or go back.
+
+`integration` is the branch all finished work is merged into. A run that changes the app or its tools builds open tasks of a spec's `tasks.md` and nothing else; work that has no task gets one first. A documentation run needs no task, and its row says what it covers.
+
+## Rules
+
+1. **A run is approved before it starts.** The user says to start it. Its row, with who approved it and when, is committed to [Runs](#runs) before the first agent or command is started.
+2. **A run has a name**, `<spec>-<what>` or `docs-<what>`, used for its tags, its branches and its working folder `tmp/runs/<run>/`.
+3. **A run starts from a tag and ends in a tag**, both on commits that `integration` contains.
+4. **Nothing is pushed by an agent.** The user pushes branches and tags.
+5. **A run that stops early is still recorded**: its row says what was left open, and the tasks stay unchecked.
+
+## Kinds of run
+
+| Kind | When | How |
+| --- | --- | --- |
+| Orbit variants | A spec's first build, made by more than one model with the `orbit` command, so the better one can be chosen | [agent-notes/orbit-runs.md](agent-notes/orbit-runs.md), Sequence for one spec |
+| Orbit single | A short follow-up phase on built code, by one model | [agent-notes/orbit-runs.md](agent-notes/orbit-runs.md), Follow-up phases |
+| Sub-agent streams | Work that splits into parts, called streams, that agents can do side by side. `rune streams <tasks file>` lists those of a task list (`rune` is the command-line tool that reads and checks off `tasks.md`) | [Sub-agent streams](#sub-agent-streams) below |
+| Training | A model is trained, exported and bundled | [MODEL_TRAINING.md](MODEL_TRAINING.md) |
+| By hand | The user makes the change | Recorded here with its tags |
+
+## Tags
+
+| Tag | Put on | By whom, or when |
+| --- | --- | --- |
+| `<run>-pre` | The commit a run starts from, which holds its row | Whoever starts the run, before it starts |
+| `<spec>-<model>` | One model's build of a spec, as built (`platform-fable`, `platform-opus`) | After an Orbit variant run, before `orbit finalize` |
+| `<run>-<stream>` | A sub-agent stream's branch tip, as built | The main agent, before merging it |
+| `<spec>-merged` | The accepted build of a spec | Orbit: after `orbit finalize`, before the merge into `integration`. Sub-agent streams: after the last merge |
+| `<run>-merged` | The last merge of a run that leaves its spec with open tasks, or has no spec | After the merge |
+| `<spec>-<round>` | The `integration` merge at which a spec's follow-up tasks of that round were all complete (`estimation-ios27`) | After the merge |
+| `phone-test-<n>` | A commit built for the phone, installed with `make dev TAG=phone-test-<n>` | Before the install |
+| `<name>-pre`, `<name>-post` | Either side of one change worth comparing on the phone | By hand |
+
+`platform-merge` is the one accepted build tagged without the final `d`.
+
+A tag is never moved. `git tag -l '<spec>-*'` lists a spec's tags; `git tag --sort=-creatordate` lists the newest first. Opening a tag in Xcode is in [running-in-xcode.md](running-in-xcode.md); installing one on the phone is `make dev TAG=<tag>`.
+
+## Sub-agent streams
+
+1. Check the tree is clean and on `integration`. Add the run's row to [Runs](#runs) and commit it. Tag that commit `<run>-pre`.
+2. Write `tmp/runs/<run>/brief.md`: the rules every agent of the run follows (where to work, the checks before a commit, the commit form, what it must never do, what to report).
+3. Make one worktree (a second checkout of the repository) and one branch for each ready stream: `git worktree add .worktrees/<run>-<stream> -b stream/<run>-<stream> integration`.
+4. Start one agent for each worktree with its stream, its worktree, the tasks file and the brief. Each writes its tasks' tests first, marks tasks complete with `rune complete`, updates `docs/agent-notes/`, and commits on its branch. No agent touches `CHANGELOG.md`, the tables below or tags.
+5. When an agent reports, read what it left undone. Tag its branch tip `<run>-<stream>`.
+6. Merge each branch into `integration` with `--no-ff`. Both sides check off tasks in `tasks.md`; keep both.
+7. On the merged code: `make lint` and `make test`, which runs the package, Python and app tests in about 90 minutes. For documentation alone: `npx --yes markdownlint-cli2 <files>`, and that links resolve.
+8. Write the changelog entry. Tag `<spec>-merged` when `rune list specs/<spec>/tasks.md --filter pending` finds nothing, otherwise `<run>-merged`.
+9. Remove the worktrees and branches, and fill in the row.
+
+## Closing a spec
+
+A spec is closed when all four hold:
+
+- `rune list specs/<spec>/tasks.md --filter pending` finds no task.
+- Its build is merged into `integration` and tagged.
+- `CHANGELOG.md` has its entry and `docs/agent-notes/` describes what was built.
+- The phone checks listed in its `design.md`, under Testing Strategy, have been made from a `phone-test-<n>` tag. Whoever makes them writes the tag and the date in [State of the specs](#state-of-the-specs).
+
+What the phone shows after that goes back into the spec as a new phase of tasks, and a new run builds it.
+
+## Runs
+
+Newest first. `Approved` is who said to start it and when; `not recorded` means nothing in the repository says.
+
+| Run | Kind | Built | From | To | Approved | State |
+| --- | --- | --- | --- | --- | --- | --- |
+| `docs-entry` | Sub-agent streams | No spec task: the documentation checked and cleaned up as a way into the codebase (streams `entry`, `guides`, `notes`) | `docs-entry-pre` | | User, 25 Dec 2026 | Running |
+| `training-close` | Sub-agent streams | training 8, 25, 28 (stream `shape`); 22, 30, 31 (stream `order`) | `training-close-pre` | | User, 25 Dec 2026 | Running |
+| 24 December build | Sub-agent streams, 33 merges, and a training run | training 1 to 7, 9 to 21, 23, 24, 26, 27, 29, and 8's code; platform 22 to 24; glucose 20; dosing 21, 22; estimation 31 to 44; the food model `5492381a83a0` (`data/runs/r16_size641_foods101_seed1`) | `ios27-pre` | `training-close-pre`; installed as `phone-test-2` | not recorded | Merged. The four Orbit single runs planned for the app's follow-up tasks were not run; these agents built them, and `platform-ios27`, `glucose-ios27`, `dosing-ios27` and `estimation-ios27` mark where each spec's tasks were complete |
+| `estimation` | Orbit variants | estimation 1 to 30 | `dev-merged` | `estimation-merged` (variant 1, `estimation-fable`; variant 2 is `estimation-opus`) | not recorded | Merged |
+| `dev` | By hand | `make dev`, the phone install of a tag | `dosing-merged` | `dev-merged` | User, whose commit it is (`93f45bce`) | Merged |
+| `dosing` | Orbit variants | dosing 1 to 20 | `glucose-graph-post` | `dosing-merged` (`dosing-opus`; the other is `dosing-fable`) | not recorded | Merged |
+| `glucose` | Orbit variants | glucose 1 to 19 | `50a73d92`, after `records-merged` | `glucose-merged` (`glucose-fable`; the other is `glucose-opus`); `glucose-graph-pre` and `glucose-graph-post` are either side of a Graph change | not recorded | Merged |
+| `records` | Orbit variants | records 1 to 14 | `platform-merge` | `records-merged` (`records-fable`; the other is `records-opus`) | not recorded | Merged |
+| `platform` | Orbit variants | platform 1 to 21 | `50d63915`, untagged | `platform-merge` (`platform-opus`; the other is `platform-fable`) | not recorded | Merged |
+
+## State of the specs
+
+| Spec | Open tasks | Last tag | Phone checks made | Closed |
+| --- | --- | --- | --- | --- |
+| platform | none | `platform-ios27` | not recorded | no: phone checks |
+| records | none | `records-merged` | not recorded | no: phone checks |
+| glucose | none | `glucose-ios27` | not recorded | no: phone checks |
+| dosing | none | `dosing-ios27` | not recorded | no: phone checks |
+| estimation | none | `estimation-ios27` | not recorded | no: phone checks |
+| training | 8, 25, 28 | `phone-test-2` | not recorded | no: open tasks, phone checks |

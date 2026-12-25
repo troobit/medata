@@ -2,7 +2,7 @@
 
 How `specs/training/tasks.md` task 29 is built. These lines are what the checks on the phone at the end of the training design's Testing Strategy read. Tests: `Tests/TrainingTests/TrainingLogTests.swift`; the launch line in `PlatformTests/LogTests` and `EstimationTests/CoreMLModelTests`; `note.screenshot_failed` in `MedataTests/NoteTests`, and `result.shown` in `MedataTests/CaptureModelTests`, which calls `resultShown` itself: no test sees that the pages call it.
 
-Read them with `log stream --predicate 'subsystem == "rtob.MeData" && category == "training"'`, or in Console. All are at `info`, but for the failures.
+Read them from a simulator with `xcrun simctl spawn booted log stream --level info --predicate 'subsystem == "rtob.MeData" && category == "training"'`, and from the phone in Console with Action > Include Info Messages on. All are at `info`, but for the failures.
 
 | Line | Written by | Fields |
 | --- | --- | --- |

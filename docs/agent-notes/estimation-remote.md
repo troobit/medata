@@ -22,6 +22,7 @@ How `specs/estimation/tasks.md` tasks 25–28 (phase `Remote estimation and mode
 
 - `Deadline.value` returns at the deadline even where the work ignores its cancellation, and ends at once when the caller is cancelled. `withTaskGroup` would wait for the work.
 - The timeout runs from the start of the `remote` stage, so drawing the image is inside it.
+- `ProviderClient.body(_:for:)` is the body `send` posts, with sorted keys and no key: training's `remote-score` names a kept answer by its checksum.
 - `ProviderClient` writes no log line. Errors: 400, 401, 402, 403, 404 and other 4xx are `refused` with the provider's message; a 429 is `rate_limited` unless its code says credit or a spending limit, which is `refused`; 5xx and a failed connection are `network_error`. A model that declines (HTTP 200) is `refused`; an answer cut short is `invalid`.
 - The model identifiers are the providers' pinned ones without a date. `RemoteModel.isNamed(by:)` takes a reply whose `model` is that identifier, alone or followed by `-` and a date (`YYYY-MM-DD`); one that names anything else is `invalid`. A new entry has to be an identifier of that kind, not an alias. The meal records the entry's identifier, not the dated one.
 - `RemoteModelList.init(_: Data)` throws unless one entry is marked `isDefault`. The app then has an empty list and sends nothing; `RemoteAnswerTests` reads the bundled file, so such a file fails the tests.

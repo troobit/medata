@@ -1,6 +1,8 @@
 # Records: the export archive and the size tests
 
-How `specs/records/tasks.md` tasks 13–14 are built, and what is not obvious from the code. Package sources: `Sources/MedataKit/ExportArchive.swift`, `Sources/Platform/ExportSetting.swift`; tests in `Tests/MedataKitTests/` (`ExportArchiveTests`, `EventSeeder`, `SizeTests`). App: `Medata/Pages/Settings/ExportRow.swift`.
+Settings has an `Export` row that builds a zip of the user's records (a copy of the database, each meal's files and a manifest) and hands it to the share sheet. This note covers that, and the tests that hold the database's size and time bounds. Package sources: `Sources/MedataKit/ExportArchive.swift`, `Sources/Platform/ExportSetting.swift`; tests in `Tests/MedataKitTests/` (`ExportArchiveTests`, `EventSeeder`, `SizeTests`); app: `Medata/Pages/Settings/ExportRow.swift`. The rules are [records, Export](../../specs/records/requirements.md#12-export) and the design's [Size bounds](../../specs/records/design.md#size-bounds).
+
+Numbers such as 12.1 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/records/decision_log.md).
 
 ## ExportArchive
 
@@ -15,8 +17,8 @@ How `specs/records/tasks.md` tasks 13–14 are built, and what is not obvious fr
 - It zipped 5 GB of data that does not compress in 69 to 87 s on the Mac, and `unzip -t` passed. That test runs only with `MEDATA_LARGE_EXPORT=1` (`swift test --filter aStagingFolderOfFiveGigabytes`).
 - `BuildInfo.stamp` is empty in package tests, so the stamp is an initialiser argument.
 - `ExportArchive.hooks` (internal) are three points a test steps in at: before the copy, after it, and after the links.
-- `RecordDeletion` removes `tmp/export/` after every deletion's commit. A deletion made through it while an archive is being built therefore removes the staging folder, and the build throws (`Export failed`). `aBuildWhoseExportDirectoryIsRemovedMidBuildThrows` removes the folder from the `copyDidEnd` hook; there the reopening of the copy is what throws. The tests of step 4 delete through `EventLog.delete` instead.
-- The app supplies the presets, the glucose settings and `InsulinSettingsStore().exportSettings()`. Each later module that keeps a setting of 12.1 in `UserDefaults` adds its own to the closure in `AppData.init`.
+- `RecordDeletion` removes `tmp/export/` after every deletion's commit. A deletion made through it while an archive is being built therefore removes the staging folder, and the build throws (`Export failed`). `aBuildWhoseExportDirectoryIsRemovedMidBuildThrows` removes the folder from the `copyDidEnd` hook; there the reopening of the copy is what throws. The tests of a meal deleted while its files are linked delete through `EventLog.delete` instead.
+- The settings of 12.1 are in `UserDefaults`, not the database. Each store that keeps one has an `exportSettings()`, and the closure in `AppData.init` joins them: presets, glucose settings, insulin settings, scheduled doses. A new one is added there.
 
 ## Export row
 
@@ -31,7 +33,7 @@ How `specs/records/tasks.md` tasks 13–14 are built, and what is not obvious fr
 - The seeded database has `Schema.all` and nothing else. A test-only table in it would make `Storage` on the phone see a schema change and erase the file.
 - Each run also copies it to `$TMPDIR/MedataSizeTests/seeded/` (`EventSeeder.kept`), replacing the last run's, and folds the write-ahead log into that copy, so `medata.sqlite` there is whole alone. That is the file for the phone checks (below).
 - The tests' own copies keep the write-ahead log, about 90 MB. Opening a copy reads the log and leaves the pages the timed reads use in memory. With the log folded in, the count of 10.12 read from disk and took about 350 ms on the Mac instead of 50 ms, over its 150 ms bound. The Mac times are therefore warm-cache times.
-- The seeded database holds dosing's rows: 1,000 doses with a snapshot that names four events and a reading, and a schedule link, and 1,000 `noeat` choices. `EventSeeder.addDependents` makes `note` and `reading_note` stand for what the modules with no tables yet will keep: one per event and one per hundredth reading. Each has its owner as primary key; a dependent table with no index on its owner makes every cascaded delete scan it. Only the delete-all test adds them, to its own copy after `Storage` has opened it. When a module adds a real table with an owner, the seeder fills it (`addDosing`).
+- The seeded database holds dosing's rows: 1,000 doses with a snapshot that names four events and a reading, and a schedule link, and 1,000 `noeat` choices. `EventSeeder.addDependents` makes two tables of the tests' own, `note` and `reading_note`, stand for further dependents: one per event and one per hundredth reading. Each has its owner as primary key; a dependent table with no index on its owner makes every cascaded delete scan it. Only the delete-all test adds them, to its own copy after `Storage` has opened it. When a module adds a real table with an owner, the seeder fills it (`addDosing`).
 - The padded month is the calendar month before the present one in `Europe/Dublin`; the padding readings are half a minute off the others.
 - The suite is `.serialized` and `@MainActor` (`DeveloperMode` is). Measured on the Mac in a Debug build: first rows about 30 ms, the count about 50 ms, delete all about 1 s, the month about 80 ms.
 - The 9.8 test times `EventLog.timelineDays` and `Timeline.rows`, the calls `RecordsModel` makes, not a copy of them.

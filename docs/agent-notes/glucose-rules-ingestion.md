@@ -1,14 +1,17 @@
 # Glucose: rules, display, ingestion, snapshot and the service
 
-How `specs/glucose/tasks.md` tasks 1–6 are built, and what is not obvious from the code. Package sources: `Sources/WidgetShared/` (`GlucosePoint`, `GlucoseRules`, `GlucoseDisplay`, `GlucoseSnapshot`), `Sources/Glucose/` (`GlucoseSchema`, `GlucoseIngestor`, `GlucoseSource`, `GlucoseSettings`, `GlucoseService`); tests in `Tests/WidgetSharedTests/` and `Tests/GlucoseTests/`.
+What happens to a glucose reading once a source delivers it: duplicates are refused, it is stored, the current value and its trend are worked out, and a snapshot file is written for the widgets, which never open the database. Package sources: `Sources/WidgetShared/` (`GlucosePoint`, `GlucoseRules`, `GlucoseDisplay`, `GlucoseSnapshot`), `Sources/Glucose/` (`GlucoseSchema`, `GlucoseIngestor`, `GlucoseSource`, `GlucoseSettings`, `GlucoseService`); tests in `Tests/WidgetSharedTests/` and `Tests/GlucoseTests/`. The rules are [glucose 1, 2, 7 and 8](../../specs/glucose/requirements.md#1-readings).
+
+`cgm` is a reading from a sensor, `bgl` one from a meter or typed by hand. The *hold window* is how long a `bgl` reading stays the current one ahead of `cgm` readings. The *delivered-through time* is that of the latest `cgm` reading delivered: what LibreLinkUp or the sensor delivers at or before it is dropped, so a deleted reading does not come back. The *exemption* lifts that for the first delivery after a change of connection.
+
+Numbers such as 7.2 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/glucose/decision_log.md).
 
 ## Modules and wiring
 
-- `LibreLinkUp` depends on `Platform` and `WidgetShared`; `Glucose` on `Platform`, `Records`, `WidgetShared`, `LibreLinkUp` and GRDB; `MedataKit` on both.
 - `GlucoseTests` also depends on `MedataKit`, for `Schema.all`, `SchemaCatalogue` and `RecordDeletion`.
-- `MedataWidgets` links the `WidgetShared`, `LibreLinkUp` and `Platform` products (`project.pbxproj` IDs `…0603`–`…0605`, build files `…0304`–`…0306`) beside `Launchers`.
-- App entitlements add HealthKit and HealthKit background delivery; `Medata-Info.plist` adds `UIBackgroundModes` (`fetch`, `bluetooth-central`) and `BGTaskSchedulerPermittedIdentifiers` (`rtob.MeData.glucose.refresh`). Nothing registers the task or uses HealthKit yet.
-- The network lint rule already exempted `LibreLinkUp` and `RemoteEstimation`. The fixture `lint-fixtures/Packages/MedataKit/Sources/Glucose/Source.swift` shows `URLSession` in `Glucose` fails.
+- `MedataWidgets` links `WidgetShared`, `LibreLinkUp` and `Platform`, not `Glucose`: whatever a widget needs of a rule or a setting has to be in one of those.
+- The app's entitlements hold HealthKit and its background delivery; `Medata-Info.plist` holds `UIBackgroundModes` (`fetch`, `bluetooth-central`) and `BGTaskSchedulerPermittedIdentifiers` (`rtob.MeData.glucose.refresh`). What uses them is in [glucose-health-librelinkup.md](glucose-health-librelinkup.md) and [glucose-sensor.md](glucose-sensor.md).
+- The network lint rule exempts `LibreLinkUp` and `RemoteEstimation` only: `URLSession` in `Glucose` fails the build.
 
 ## Rules (`GlucoseRules`)
 
@@ -29,14 +32,13 @@ How `specs/glucose/tasks.md` tasks 1–6 are built, and what is not obvious from
 
 - `glucose_state` is created with its one row (`id` = 1, checked), so every write to it is an `UPDATE`.
 - `health_sample_id` is unique through a partial index (`WHERE health_sample_id IS NOT NULL`).
-- Adding the tables changes the schema, so `Storage` erases an existing database at the first launch of a build with them (platform Decision 3).
-- In `GlucoseSchemaTests`, `PRAGMA foreign_key_list(glucose_reading)` through `Row.fetchAll` returned no rows; `SELECT * FROM pragma_foreign_key_list('glucose_reading')` returned the key. `RecordDeletionTests.noSettingsTableHasAForeignKeyToARecord` uses the first form.
+- In `GlucoseSchemaTests`, `PRAGMA foreign_key_list(glucose_reading)` through `Row.fetchAll` returns no rows; `SELECT * FROM pragma_foreign_key_list('glucose_reading')` returns the key. `RecordDeletionTests.noSettingsTableHasAForeignKeyToARecord` uses the first form.
 
 ## Ingestor
 
 - `ingest` is synchronous (`storage.database.write`). An asynchronous caller gets GRDB's asynchronous overload unless it calls from a synchronous function.
 - Errors: `IngestError.unrecognised` for a value not finite or not above 0, or a time not finite or beyond about the year 5100 (so the conversion to milliseconds cannot trap).
-- An empty delivery from LibreLinkUp or the sensor changes nothing: the exemption stays set for the first delivery that carries readings, and the delivered-through time does not move (decision Q23).
+- An empty delivery from LibreLinkUp or the sensor changes nothing: the exemption stays set for the first delivery that carries readings, and the delivered-through time does not move (Q23).
 - `cgmDeliveredThrough()` reads the delivered-through time. The LibreLinkUp source's drain uses it to leave out the widget-fetched points already delivered ([glucose-health-librelinkup.md](glucose-health-librelinkup.md)).
 - Readings are sorted by time with arrival order as the tie-break, then handled one at a time, each `cgm` reading with its own read of the two minutes either side. That is one query per reading; a 90-day Apple Health first read of a `cgm` writer is about 130,000.
 - `IngestResult.disputed` counts readings newly marked in this delivery, not refusals that differed. `refused` includes an Apple Health `bgl` sample already held. Readings dropped by the delivered-through rule are in no count.
@@ -55,9 +57,9 @@ How `specs/glucose/tasks.md` tasks 1–6 are built, and what is not obvious from
 
 ## Settings
 
-- `GlucoseSettings` clamps in `didSet` and in its initialisers; a stored value outside the ranges is brought in when read. The hold window rounds to the nearest 5.
+- `GlucoseSettings` clamps in `didSet` and in its initialisers; a stored value outside the ranges is brought in when read. The hold window rounds to the nearest 5. Its limits, 5 to 30 minutes, are in `GlucoseSettings.holdWindow` and again in the stepper of `GlucoseSettingsPage.swift`: change both.
 - `cgmConnection` starts as `.libreLinkUp`. The requirements give no starting value.
-- Export rows: `glucose.hold` (`20`) and `glucose.target` (`4.0-8.0`), owner `glucose`, as `ExportArchiveTests` already named them.
+- Export rows: `glucose.hold` (`20`) and `glucose.target` (`4.0-8.0`), owner `glucose`.
 
 ## Service
 

@@ -464,11 +464,11 @@ references:
     - Stream: 3
     - Requirements: [1.5](requirements.md#1.5), [1.6](requirements.md#1.6), [5.3](requirements.md#5.3), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [8.4](requirements.md#8.4), [8.5](requirements.md#8.5), [8.12](requirements.md#8.12), [16.7](requirements.md#16.7), [16.8](requirements.md#16.8), [16.9](requirements.md#16.9)
 
-- [ ] 22. Remote scoring and the outside check <!-- id:t8oa4ln -->
+- [x] 22. Remote scoring and the outside check <!-- id:t8oa4ln -->
   - Blocked-by: t8oa4lk (Benchmark and comparison on the Mac)
   - Stream: 3
   - Requirements: [2.8](requirements.md#2.8), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [8.8](requirements.md#8.8), [8.9](requirements.md#8.9), [8.10](requirements.md#8.10)
-  - [ ] 22.1. Write tests for `remote-score` and `outside-check` with a stub client <!-- id:t8oa4lo -->
+  - [x] 22.1. Write tests for `remote-score` and `outside-check` with a stub client <!-- id:t8oa4lo -->
     - The request is the one `RemoteEstimation` builds from the replayed attempt, carrying the volumes of the method the incumbent order chooses (8.6).
     - The answer is kept at `remote/<attempt>/<model identifier>/<request checksum>.json` with the request body, latency and reported cost; a second run makes no call (8.8); `--offline` makes none and reports from kept answers.
     - One kept answer gives a `whole` and a `named` figure through `MealDraft.apply(answer:way:by:)`, each beside the on-device figure for the same captures and each with `eligible`, `not eligible` or `not measured` (8.6, 8.7).
@@ -479,7 +479,7 @@ references:
     - Blocked-by: t8oa4lk (Benchmark and comparison on the Mac)
     - Stream: 3
     - Requirements: [2.8](requirements.md#2.8), [8.6](requirements.md#8.6), [8.7](requirements.md#8.7), [8.8](requirements.md#8.8), [8.9](requirements.md#8.9), [8.10](requirements.md#8.10)
-  - [ ] 22.2. Implement `medata remote-score` and `medata outside-check` <!-- id:t8oa4lp -->
+  - [x] 22.2. Implement `medata remote-score` and `medata outside-check` <!-- id:t8oa4lp -->
     - `remote-score --model <entry of the bundled list> [--offline] [<attempt>…]`; the key is read from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` and passed to `ProviderClient` as an argument; captures marked `training` are left out.
     - `outside-check [--model <entry>]` reads `vlm_food_benchmark` through its description and mapping.
     - Blocked-by: t8oa4lo (Write tests for `remote-score` and `outside-check` with a stub client)
@@ -648,12 +648,12 @@ references:
 
 ## After the first working build
 
-- [ ] 30. Estimate order: scores, promotion and report <!-- id:t8oa4mb -->
+- [x] 30. Estimate order: scores, promotion and report <!-- id:t8oa4mb -->
   - Built after the first working build (decision Q42); until an order is bundled the phone uses the default order or the user's own.
   - Blocked-by: t8oa4ln (Remote scoring and the outside check)
   - Stream: 3
   - Requirements: [8.10](requirements.md#8.10), [16.10](requirements.md#16.10), [16.11](requirements.md#16.11)
-  - [ ] 30.1. Write tests for `medata order build` <!-- id:t8oa4mc -->
+  - [x] 30.1. Write tests for `medata order build` <!-- id:t8oa4mc -->
     - With fewer than 30 shared captures every pair is `unresolved` and the starting order is returned; 30 is enough (16.10).
     - A clearly better lower entry moves up one place at a time and is tried against each new neighbour until its first failure; a noisy one does not move (decision Q45).
     - The test: `d` is the lower entry's error minus the higher's; 10,000 sign flips from SplitMix64 started from seed 0 for every pair; p is the share of means at or below the observed one, counting the observed; the entry moves only when p < 0.05.
@@ -664,17 +664,17 @@ references:
     - Blocked-by: t8oa4ln (Remote scoring and the outside check)
     - Stream: 3
     - Requirements: [8.10](requirements.md#8.10), [16.10](requirements.md#16.10), [16.11](requirements.md#16.11)
-  - [ ] 30.2. Implement `medata order build` <!-- id:t8oa4md -->
+  - [x] 30.2. Implement `medata order build` <!-- id:t8oa4md -->
     - `--previous <estimate-order.json> --out <file>`, writing the file the estimation design defines, one order per capture path, from replays that work out every method (16.12) and the kept remote answers.
     - Blocked-by: t8oa4mc (Write tests for `medata order build`)
     - Stream: 3
     - Requirements: [8.10](requirements.md#8.10), [16.10](requirements.md#16.10), [16.11](requirements.md#16.11)
 
-- [ ] 31. Blends, measured bounds and bundling the order <!-- id:t8oa4me -->
+- [x] 31. Blends, measured bounds and bundling the order <!-- id:t8oa4me -->
   - Blocked-by: t8oa4kb (Bundling command and the build's printed versions), t8oa4mb (Estimate order: scores, promotion and report)
   - Stream: 3
   - Requirements: [16.11](requirements.md#16.11), [16.14](requirements.md#16.14), [16.15](requirements.md#16.15)
-  - [ ] 31.1. Write tests for blends, bounds and `bundle.py order` <!-- id:t8oa4mf -->
+  - [x] 31.1. Write tests for blends, bounds and `bundle.py order` <!-- id:t8oa4mf -->
     - For each pair of methods with 30 or more shared captures on a path, a blend entry with the weight, in steps of 0.05, of lowest mean absolute carbohydrate error; weights are from 0 to 1 and sum to 1; a pair with 29 gets none (16.14).
     - A blend's reported error on each capture uses the weight fitted without that capture (16.14).
     - Blends are appended after the methods and before the remote entries, and are tested for promotion like any entry.
@@ -684,7 +684,7 @@ references:
     - Blocked-by: t8oa4kb (Bundling command and the build's printed versions), t8oa4mb (Estimate order: scores, promotion and report)
     - Stream: 3
     - Requirements: [16.11](requirements.md#16.11), [16.14](requirements.md#16.14), [16.15](requirements.md#16.15)
-  - [ ] 31.2. Add blends and bounds to `order build`, and `order` to `bundle.py` and `print-bundled.sh` <!-- id:t8oa4mg -->
+  - [x] 31.2. Add blends and bounds to `order build`, and `order` to `bundle.py` and `print-bundled.sh` <!-- id:t8oa4mg -->
     - Blends and bounds are fitted and scored on weighed captures kept out of calibration only.
     - The bundled file is the one the app decodes at launch in place of the default order.
     - Blocked-by: t8oa4mf (Write tests for blends, bounds and `bundle.py order`)

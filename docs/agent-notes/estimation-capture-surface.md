@@ -1,6 +1,10 @@
 # Estimation: the capture surface
 
-How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (2-view capture) are built, and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Estimation/Capture/` (`ShutterGate`, `CaptureFlow`, `LiveView`, `PhotoDecoder`, `CardBlanking`); app sources: `Medata/Pages/Capture/`, `Medata/App/AppModels.swift` and `DebugCapture.swift`. Tests: `ShutterGateTests`, `CaptureFlowTests`, `LiveViewTests` and `CardBlankingTests` in the package, `MedataTests/CaptureModelTests`, `MedataTests/TwoViewCaptureTests` and `MedataUITests/CaptureTests` in the app.
+The full-screen page that shows the camera, says when the phone is held well enough to take a photo, takes one or two, and shows the estimate being made or why it was refused. The logic is in the package and tested without a camera: `Packages/MedataKit/Sources/Estimation/Capture/` (`ShutterGate`, `CaptureFlow`, `LiveView`, `PhotoDecoder`, `CardBlanking`). The camera and the page are in the app: `Medata/Pages/Capture/`, `Medata/App/AppModels.swift` and `DebugCapture.swift`. Tests: `ShutterGateTests`, `CaptureFlowTests`, `LiveViewTests` and `CardBlankingTests` in the package, `MedataTests/CaptureModelTests`, `MedataTests/TwoViewCaptureTests` and `MedataUITests/CaptureTests` in the app. The rules are [estimation 1](../../specs/estimation/requirements.md#1-capture-surface), [2](../../specs/estimation/requirements.md#2-shutter-and-capture-sequence) and [7](../../specs/estimation/requirements.md#7-refusals-degraded-estimates-and-signals); the copy and layout are in [capture.md](../../specs/platform/visual/pages/capture.md).
+
+How a tap travels: `CaptureModel` hands `CaptureFlow`, a state machine, an event; the flow returns effects (take a photo, estimate, log), which the model performs. The *gate* is the set of conditions the shutter needs. A 1-view capture is one photo from above (*top-down*); 2-view adds a tilted one (*oblique*).
+
+Numbers such as 7.3 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/estimation/decision_log.md).
 
 ## Shutter gate
 
@@ -34,12 +38,12 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 - `CaptureServices.findCard` is the detector; a test wraps it to count its runs.
 - Tracking lost is sent to the flow by `CaptureModel.take` when a reading says tracking stopped after it was established. The flow marks the pair broken from the top-down photo's tap until the oblique photo arrives: while the top-down is being made (`taking`), while it is held, and while the oblique is being made (7.1).
 - The live segmenter runs only while the flow is `live` (`LiveReader.ingest(wantsFood:)`), so it does not share the segmenter with a photo or an estimate. On returning to `live` (Retry, Cancel, Retake) `foodSeenAt` is older than 750 ms until the next run, so the shutter is disabled for up to a run's length.
-- `shutterEnabled` is computed when the page redraws, from `foodSeenAt`, `cardSeenAt` and the clock. Both times are observed for that reason: setting an observed property to an equal value does not redraw, so with the fixed frame source's constant tilt and distance nothing else redraws the page after the segmenter resumes, and the shutter stayed disabled (`CaptureTests` Retry and `MealReviewTests` Retake failed). The shutter's look can still lag the 750 ms running out; a tap is gated again in the flow, so no capture starts while a condition fails.
+- `shutterEnabled` is computed when the page redraws, from `foodSeenAt`, `cardSeenAt` and the clock. Both times are observed for that reason: setting an observed property to an equal value does not redraw, so with the fixed frame source's constant tilt and distance nothing else redraws the page after the segmenter resumes, and the shutter would stay disabled (`CaptureTests` Retry and `MealReviewTests` Retake catch it). The shutter's look can still lag the 750 ms running out; a tap is gated again in the flow, so no capture starts while a condition fails.
 
 ## Live view
 
 - `LiveFood` reads every fourth score in both axes. `FoodDistance.measure` gives the median depth over the food's depth-map pixels (any confidence), else the distance along the ray through the food's centre to the horizontal plane, else the same at the frame's centre. The depth figure is distance along +z; the plane figure is distance to the point.
-- `foodSeenAt` is the time of the newest frame when the run that found the food ends, not the time of the frame segmented. A Debug run on the stubs takes about half a second (`Letterbox` is half of it, `LiveFood` over 104 classes most of the rest), and timed from the frame the 750 ms ran out between runs on a busy simulator.
+- `foodSeenAt` is the time of the newest frame when the run that found the food ends, not the time of the frame segmented. A Debug run on the stubs takes about half a second (`Letterbox` is half of it, `LiveFood` over 104 classes most of the rest), and timed from the frame the 750 ms would run out between runs on a busy simulator.
 - `LiveRuns` and `Throttle` take the frame's time, so the rates are tested without a clock.
 
 ## App: sources and the model
@@ -61,7 +65,7 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 - `AppModels.provider` is a `static let`: `BundledModels` makes the segmenter once, and the live view and every capture share that one and its weights. The first live run of the app's life loads them, and until it ends no food is seen and the shutter is disabled.
 - `CaptureModel.run` wraps `Estimator.run` in `LeastMemory.during`, which reads `os_proc_available_memory` at both ends and every 50 ms, and logs `estimate.memory id=… bytes=…` once. The function exists only on iOS, so this is in the app.
 - `RefusalCopy.words` shows a failure's kind with `.` and `_` as spaces, cut to three words.
-- The review is `MealReviewPage`, pushed with `navigationDestination(isPresented:)`; see `estimation-review-detail.md`.
+- The review is `MealReviewPage`, pushed with `navigationDestination(isPresented:)`; see [estimation-review-detail.md](estimation-review-detail.md).
 
 ## The preview
 
@@ -85,8 +89,8 @@ How `specs/estimation/tasks.md` tasks 15–17 (phase `Capture surface`) and 24 (
 
 ## Simulator, stubs and tests
 
-- A Debug build on the simulator always uses `FixedFrameSource` and asks for no camera access, with or without `MODEL_STUB`. Without it the page shows the `error` pair `segmenter`, because the build has no model files.
-- `make test` builds the app with `MODEL_STUB`, because the capture UI tests need the stub models. `CaptureTests.launch` skips a test that needs them when the build has none (a run from Xcode's scheme).
+- A Debug build on the simulator always uses `FixedFrameSource` and asks for no camera access, with or without `MODEL_STUB`. Without it the frames go to the segmenter in `Medata/Resources/`, which is a model of real food and is given a drawn disc; `MEDATA_CAPTURE=no-models` shows the page of a build with no models.
+- `make test` builds the app with `MODEL_STUB`, because the capture UI tests need the stub models. `CaptureTests.launch` skips a test that needs them only where the page opens on a refusal, as it does with no model files. A run from Xcode's scheme has the bundled segmenter and no stubs, so it does not skip.
 - `MEDATA_CAPTURE` (Debug) changes the fixed frame or the estimate; `DebugCapture.swift` lists the options. `DebugCapture.Volume` wraps the standard volume step to refuse, throw or take three seconds longer. `CaptureModelTests` uses it too.
 - The fixed frame is 480 × 360 at a focal length of 350, straight down from 350 mm, with a depth map of the stub models' dome. `depth` is the chosen method and the telemetry reads `dist 33 cm`, the median over the dome.
 - The fixed frame looks straight down for both photos, so a 2-view capture on it needs `Oblique tilt unlocked` with developer mode on: a model test sets both in its defaults, and a UI test passes `-developerMode YES -obliqueTiltUnlocked YES` as launch arguments, which `MEDATA_RESET_DEFAULTS` does not remove. `tooTilted` and `noFood` are covered by `CaptureFlowTests` and the copy test, not by a UI test.

@@ -1,25 +1,26 @@
 # Platform build: project, scripts, lint
 
-How the skeleton from `specs/platform/tasks.md` tasks 1–4 is put together, and what is not obvious from the files.
+Medata is a hand-written Xcode project over one Swift package, `Packages/MedataKit`. This note covers building, testing and linting them and installing a build on a phone: the `Makefile`, `Medata.xcodeproj`, `Config/` and `Config/scripts/`. The rules are [platform, Builds and developer mode](../../specs/platform/requirements.md#4-builds-and-developer-mode) and the design's [Build](../../specs/platform/design.md#build).
+
+Numbers such as 9.5 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/platform/decision_log.md).
 
 ## Toolchain and machine
 
-- Built with Xcode 27.3 (Swift 6.4.4) on macOS 26.7.1. Package: `swift-tools-version: 6.4`, `.iOS("27.3")`, `.macOS(.v27)`, language mode `.v6` (the newest the manifest API offers). App: `IPHONEOS_DEPLOYMENT_TARGET = 27.3`, `SWIFT_VERSION = 6.0`. The manifest API names major releases only (`.v27` is 27.0), so a point release is given as a string. The Mac stays at 27.0, as the package tests run on macOS 26.
+- Built with Xcode 27.3 (Swift 6.4.4). Package: `swift-tools-version: 6.4`, `.iOS("27.3")`, `.macOS(.v27)`, language mode `.v6` (the newest the manifest API offers). App: `IPHONEOS_DEPLOYMENT_TARGET = 27.3`, `SWIFT_VERSION = 6.0`. The manifest API names major releases only (`.v27` is 27.0), so a point release is given as a string.
 - Warnings are errors: `SWIFT_TREAT_WARNINGS_AS_ERRORS` in both xcconfigs for the project's targets, and `.treatAllWarnings(as: .error)`, which the loop at the end of `Package.swift` appends to every target's settings, so a target's own (`-O` for `Estimation`) stay. Both apply to our own targets only, so GRDB's warnings are not errors. `Tools/medata` has neither setting, but builds `MedataKit` with the package's. An incremental build says nothing about files it does not compile, so check a change to these settings from an empty `.build`.
 - `make debug` exits 0 on some warnings all the same: `actor-isolated instance method can not be referenced from the main actor`, from passing an actor's method as a closure, is printed as a warning under `error: the following command failed with exit code 0 but produced no further output`. Read the log for `warning:`, and pass `{ await actor.method() }`.
 - `#expect(try …)` around a call that cannot throw is a warning in the macro's expansion, and so an error. A concrete type whose method does not throw needs no `try`, though the protocol's method throws.
 - A package built for macOS 27 still runs `swift test` on a macOS 26 host; the test binary records `minos 27.0` and loads anyway.
-- The iOS 27.3 simulator runtime did not come with Xcode; it was installed with `xcodebuild -downloadPlatform iOS` (about 9 GB). `make test` uses `iPhone 18 Pro` with `OS=latest`; override with `make test SIMULATOR='<name>'`.
+- The iOS 27.3 simulator runtime does not come with Xcode: `xcodebuild -downloadPlatform iOS` installs it (about 9 GB). `make test` uses `iPhone 18 Pro` with `OS=latest`; override with `make test SIMULATOR='<name>'`.
 - Release device builds sign automatically with team `6G974YC4Z2`; `make release` passes `-allowProvisioningUpdates`.
-- A full `make test` takes about 18 minutes: script and package tests under half a minute, then the app's tests on the simulator (142 tests; the 45 UI tests are nearly all of the time, and three Records UI tests take about a minute each).
-- The app's tests take about 7 minutes when split over four simulators. Run `build-for-testing` once, copy `.build/DerivedData/Build/Products` (`cp -cR`), then run `xcodebuild test-without-building -xctestrun <copy>/….xctestrun` with `-only-testing:` and a simulator for each group, and the Makefile's `TEST_LIMITS`.
+- The app's tests, the last stage of `make test`, take about 95 minutes on one simulator: on 24 December 2026, 253 unit tests in 48 seconds and 181 UI tests in 94 minutes, about 31 seconds each. A model was being trained on the same Mac; no run on an idle one is recorded.
 - Do not run the package tests while simulators start. `SizeTests` and `GlucoseSourcesTests` have time limits of their own and fail on a machine that busy.
 - `make test` gives each app test 180 seconds and runs a failed test once more; why, and what that costs, is under Test limits below.
 
 ## Running the app tests in parts
 
-- `make test` runs the app's tests one after another on one simulator. They can also be built once and split over several, which took 13 minutes for the 251 tests on three; the machine is busy enough that each test is slower than alone: `xcodebuild … build-for-testing`, then one `xcodebuild … test-without-building -only-testing:<target>/<class> …` for each simulator at the same time, with the same `TEST_LIMITS`. Each UI test has a data directory of its own, so the parts do not meet.
-- Give each part its own `-resultBundlePath`, and do not build while a part runs: they share the products in `.build/DerivedData`.
+- The app's tests can be built once and split over several simulators; on three, 251 tests took 13 minutes. Run `xcodebuild … build-for-testing`, then at the same time one `xcodebuild … test-without-building -only-testing:<target>/<class> …` for each simulator, with the Makefile's `TEST_LIMITS`. Each UI test has a data directory of its own, so the parts do not meet.
+- Give each part its own `-resultBundlePath`, and do not build while a part runs: they share the products in `.build/DerivedData`. To build meanwhile, run the parts from a copy (`cp -cR .build/DerivedData/Build/Products <copy>`) with `-xctestrun <copy>/….xctestrun`.
 
 ## Test limits
 
@@ -36,13 +37,11 @@ How the skeleton from `specs/platform/tasks.md` tasks 1–4 is put together, and
 ### Where this departs from good practice
 
 - **A retry hides an intermittent failure.** A test that fails once and passes the second time leaves `make test` at exit 0, whatever the cause: a race in the app passes as easily as the lost callback. The first failure is only in the result bundle. After a green run, `xcrun xcresulttool get test-results tests --path <latest .build/DerivedData/Logs/Test/*.xcresult>` shows any test with more than one repetition; treat a retried test other than an idle-wait stop as a failure to look into.
-- **The retry is not limited to the known failure.** It applies to all 142 tests, unit tests included, because xcodebuild has no per-test retry flag. The narrow form is a test plan with retry set on the UI target only; the project has no test plan.
+- **The retry is not limited to the known failure.** It applies to every test, unit tests included, because xcodebuild has no per-test retry flag. The narrow form is a test plan with retry set on the UI target only; the project has no test plan.
 - **The allowance is one size for every test.** 180 seconds is set by the three slowest UI tests. A unit test that should take milliseconds can hang for three minutes before it is reported, and a test that slows from 5 seconds to 100 passes unnoticed.
 - **A real failure costs twice.** A test that fails for a real reason runs twice before the run fails; a real hang costs six minutes.
 - **The cause is not removed.** The limits contain an OS fault, they do not avoid it. Nothing in the app or the tests is changed to stop the list being removed mid-animation.
 - **Retries repeat in the same runner process** (`-test-repetition-relaunch-enabled` is left off). Each UI test launches the app itself, so the app is fresh; state held in the unit-test process is not.
-
-Not checked: a run in which a test fails and then passes on the retry. The flags were run on a passing selection (exit 0), and the 180-second limit on its own turned a stopped test into a failed one.
 
 ### Finding and confirming a stop
 
@@ -52,23 +51,23 @@ Not checked: a run in which a test fails and then passes on the retry. The flags
 
 ## Xcode project
 
-- `Medata.xcodeproj/project.pbxproj` is written by hand with fixed IDs (`A000…0101` targets, `…05xx` build phases, `…08xx` configurations). `Medata/`, `MedataTests/`, `MedataUITests/` and `MedataWidgets/` are file-system-synchronised groups; `Config/` is a plain group so the xcconfigs can be `baseConfigurationReference`s.
-- A synchronised group copies every non-Swift file into the bundle, dotfiles included. A `.gitkeep` that keeps an empty folder in git (now only `Shared/Formatters/`) is excluded from the `Medata` target by a `PBXFileSystemSynchronizedBuildFileExceptionSet`; without it the build fails with "Multiple commands produce …/.gitkeep". When a folder gets real files, delete its `.gitkeep` and its entry in that set.
+- `Medata.xcodeproj/project.pbxproj` is written by hand with fixed IDs (`A000…0101` targets, `…05xx` build phases, `…08xx` configurations). `Medata/`, `MedataTests/`, `MedataUITests/` and `MedataWidgets/` are file-system-synchronised groups; `Config/` is a plain group, so the xcconfigs can be `baseConfigurationReference`s.
+- A synchronised group copies every non-Swift file into the bundle, dotfiles included, so two `.gitkeep` files in it fail the build with "Multiple commands produce …/.gitkeep". A file is kept out by naming it in the group's `PBXFileSystemSynchronizedBuildFileExceptionSet` (`…0411` for `Medata`).
 - `Resources/Assets.xcassets` holds `AccentColor` (white, the neutral tint of platform 9.5); the app target's `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME` names it. The `#63FF00` accent is never the global tint (`visual/MASTER.md`).
 - Two xcconfigs only (`Config/Debug.xcconfig`, `Config/Release.xcconfig`). The shared settings at the top of each are repeated in the other; change both together. `MEDATA_BUNDLE_ID` there feeds each target's `PRODUCT_BUNDLE_IDENTIFIER`. `COPY_PHASE_STRIP = NO` (Xcode's templates set it; the default YES warns when the signed extension is embedded).
-- Info.plists are complete files in `Config/` (`GENERATE_INFOPLIST_FILE = NO`). Entitlements (App Group, Keychain group) are in `Config/Medata.entitlements` and, the same for the widgets, `Config/MedataWidgets.entitlements`; simulator builds carry them in the binary's simulated entitlements, not the signature.
+- Info.plists are complete files in `Config/` (`GENERATE_INFOPLIST_FILE = NO`). Entitlements (App Group, Keychain group) are in `Config/Medata.entitlements` and `Config/MedataWidgets.entitlements`; the app's also has HealthKit and time-sensitive notifications. Simulator builds carry them in the binary's simulated entitlements, not the signature.
 - `MedataTests` imports `Platform` without a package dependency of its own: the module resolves because the app links the `MedataKit` product. The package declares one library product per module so a target can link a module explicitly when it needs to.
 - `#if DEBUG` in package code follows the Xcode configuration, so `BuildInfo.configuration` is right in both.
 - Shared scheme `Medata` tests `MedataTests` and `MedataUITests`, not parallelised. `xcodebuild -quiet` hides test results: read them with `xcrun xcresulttool get test-results summary --path <latest .build/DerivedData/Logs/Test/*.xcresult>`.
 
 ## Build phases (app target, in order)
 
-`Check stub`, `Check models`, `Print bundled` (`training-segmenter-export.md`), `Stamp`, `Lint`, then Sources, and last `Embed Foundation Extensions` (`MedataWidgets.appex`). The widget target has `Stamp` and `Lint` only (`platform-launchers.md`). All run on every build (`alwaysOutOfDate`). Each calls a script in `Config/scripts/` that reads the variables Xcode sets, so the shell tests in `Config/scripts/tests/` call the scripts directly; `make test` runs every `*_test.sh` there.
+`Check stub`, `Check models`, `Print bundled` ([training-segmenter-export.md](training-segmenter-export.md)), `Stamp`, `Lint`, then Sources, and last `Embed Foundation Extensions` (`MedataWidgets.appex`). The widget target has `Stamp` and `Lint` only ([platform-launchers.md](platform-launchers.md)). All run on every build (`alwaysOutOfDate`). Each calls a script in `Config/scripts/` (`Print bundled` calls `Config/print-bundled.sh`) that reads the variables Xcode sets, so the shell tests in `Config/scripts/tests/` call the scripts directly; `make test` runs every `*_test.sh` there.
 
 - **Stamp.** `stamp.sh` writes `#define MEDATA_BUILD_STAMP <sha>[-dirty]-<YYYYMMDD-HHMMSS>` (local time) to `$(DERIVED_FILE_DIR)/Stamp.h`; `INFOPLIST_PREPROCESS` with that prefix header fills `MedataBuildStamp`. Dirty is `git diff --quiet HEAD`: tracked files only. The Info.plist is reprocessed on every build.
 - **Info.plist preprocessing runs the C preprocessor.** A `//` in a plist value (a URL) starts a comment, the plist becomes unreadable and the build fails. Any token equal to a macro name is also replaced.
 - **Check stub / Check models.** Both do nothing unless `CONFIGURATION` is `Release`. The model check maps `bundled.json` kinds to files: `segmenter` → `Segmenter.mlpackage`, `reconstruction` → `Reconstruction.mlpackage`, `depth-completion` → `DepthCompletion.mlpackage` (training design, Bundling); other kinds are not models. It reads JSON with `/usr/bin/jq`, which macOS ships. `Config/bundled.json` is tracked and written by training's `bundle.py`; `make release` fails without it.
-- **MODEL_STUB.** `make debug-stub` sets `SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) MODEL_STUB` on the xcodebuild command line, which reaches package targets as well as the app. `make test` sets it the same way for the simulator stage, because the capture UI tests need the stub models (`estimation-capture-surface.md`).
+- **MODEL_STUB.** `make debug-stub` sets `SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) MODEL_STUB` on the xcodebuild command line, which reaches package targets as well as the app. `make test` sets it the same way for the simulator stage, because the capture UI tests need the stub models ([estimation-capture-surface.md](estimation-capture-surface.md)).
 
 ## Lint
 
@@ -86,10 +85,10 @@ Not checked: a run in which a test fails and then passes on the retry. The flags
 ## One test run per simulator
 
 - Two `xcodebuild test` runs on the same simulator kill each other's UI test runner. Installing the runner terminates the one already running, and each relaunch terminates the other run's runner again. The tests fail with `Test crashed with signal kill`, twice each because of the retry, and no crash report is written.
-- Seen when a second `make test` was started on `iPhone 18 Pro` while one was already running there: 22 UI tests failed, the runner was terminated every 21 seconds, and the same classes passed (39 of 39) when run alone.
+- Seen when a second `make test` was started on `iPhone 18 Pro` while one was running there: 22 UI tests failed, and the same classes passed when run alone.
 - To confirm: `xcrun simctl spawn <udid> log show --predicate 'process == "runningboardd" AND eventMessage CONTAINS "xctrunner" AND eventMessage CONTAINS "Received termination request"'` shows `installcoordinationd` (the other run's install) or `Termination requested by simulator host` (the other run's launch).
 - Before `make test`, check `ps -Ao pid,command | grep xcodebuild` for a run on the same simulator. A parallel run needs its own simulator: `make test SIMULATOR='<name>'`.
-- `IDELaunchParametersSnapshot: debugger version lookup failed` and `no debugger version` are printed on every launch in a passing run (51 pairs for 39 UI tests). They are not errors; `-quiet` shows them because they go to standard error.
+- `IDELaunchParametersSnapshot: debugger version lookup failed` and `no debugger version` are printed on every launch in a passing run. They are not errors; `-quiet` shows them because they go to standard error.
 
 ## Installing a tag on the phone
 
