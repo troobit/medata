@@ -100,6 +100,3 @@ Numbers such as 4.11 are criteria of the [estimation requirements](../../specs/e
 - `DepthOptions`: `scale`, `offset`, `outlierShare` (40 to 120 mm either way, by the scene's seed), and `removed` / `lowConfidence` as closures over depth-map pixels.
 - `Recorder` (same folder) is a list several tasks can add to, for log lines and model events.
 - A property and a method of one name (`reconstruction` and `reconstruction()`) do not compile in one type, which a fake `ModelProvider` runs into.
-
-## Tests that fail by themselves
-
