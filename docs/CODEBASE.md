@@ -72,7 +72,7 @@ flowchart TD
 3. **Shoot.** [`CaptureModel`](../Medata/Pages/Capture/CaptureModel.swift) passes the tap to [`CaptureFlow`](../Packages/MedataKit/Sources/Estimation/Capture/CaptureFlow.swift). The flow is a state machine: it takes an event and returns effects ("take a photo", "start the estimate") for the model to carry out. That keeps every decision testable without a camera.
 4. **Estimate.** [`Estimator.run`](../Packages/MedataKit/Sources/Estimation/Pipeline/Estimator.swift) works in two halves. The first runs the models: the *segmenter* labels each pixel with a food, and the volume step prepares the shape. The second is plain arithmetic: volume, then grams by density, then carbohydrate from the food database, then a confidence. The same model outputs always give the same answer, which is what lets the Mac replay a capture.
 5. **Ask a remote model,** only if switched on: [`RemoteRunner`](../Packages/MedataKit/Sources/Estimation/Remote/RemoteRunner.swift) sends the request through [`ProviderClient`](../Packages/MedataKit/Sources/RemoteEstimation/ProviderClient.swift).
-6. **Review.** The result is a `MealDraft`, held in memory only. [`MealReviewPage`](../Medata/Pages/Capture/MealReview/MealReviewPage.swift) shows it, and changes made there are kept beside the estimate, not over it.
+6. **Review.** The result is a `MealDraft`, held in memory only. [`MealReviewPage`](../Medata/Pages/Capture/MealReview/MealReviewPage.swift) shows it through [`MealContent`](../Medata/Shared/Components/MealContent.swift), which meal detail uses too. Changes made there are kept beside the estimate, not over it.
 7. **Record.** [`MealRecorder.recordMeal`](../Packages/MedataKit/Sources/MedataKit/MealRecorder.swift) writes the photo and other files, then the event, estimate and corrections in one transaction through [`MealStore`](../Packages/MedataKit/Sources/Estimation/Meal/MealStore.swift) and [`EventLog`](../Packages/MedataKit/Sources/Records/EventLog.swift).
 8. **After.** Records and Graph follow `EventLog.changes()` and redraw. If the meal is recent and suggests a dose, [`EntryServices.offerBolus`](../Medata/Pages/Entry/EntryServices.swift) opens the insulin sheet.
 
@@ -106,7 +106,7 @@ On the Mac, datasets and training runs are in the git-ignored `data/`, and captu
 
 Two things about the database:
 
-- Each module creates its own tables, and [`Schema.swift`](../Packages/MedataKit/Sources/MedataKit/Schema.swift) lists them. There are no migrations. **A build whose tables differ from the stored ones erases the database and the files beside it.**
+- Each module creates its own tables, and [`Schema.swift`](../Packages/MedataKit/Sources/MedataKit/Schema.swift) lists them. There are no migrations. **A build whose tables differ from the stored ones erases every record, every meal's files and what developer mode collected.** Settings and Keychain entries stay.
 - A meal, dose or activity is a row of `event`; a glucose reading is a row of `reading`. What other modules keep about it refers to that row and is deleted with it.
 
 ## To change something
@@ -129,7 +129,7 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | The Graph's data | `Records/Graph.swift`, `Medata/Pages/Graph/` | [graph](agent-notes/records-graph.md) |
 | Deletion or export | `MedataKit/RecordDeletion.swift`, `MedataKit/ExportArchive.swift` | [deletion](agent-notes/records-deletion.md), [export](agent-notes/records-export.md) |
 | **Glucose** | | |
-| Current glucose, trend, duplicates | `WidgetShared/GlucoseRules.swift`, `Glucose/GlucoseIngestor.swift` | [rules and ingestion](agent-notes/glucose-rules-ingestion.md) |
+| Current glucose, trend, duplicates; the hold window and target range | `WidgetShared/GlucoseRules.swift`, `Glucose/GlucoseIngestor.swift`; `Glucose/GlucoseSettings.swift` | [rules and ingestion](agent-notes/glucose-rules-ingestion.md) |
 | A source, or a new one | `Glucose/GlucoseSource.swift` | [selection](agent-notes/glucose-sources.md), [Health and LibreLinkUp](agent-notes/glucose-health-librelinkup.md), [sensor](agent-notes/glucose-sensor.md) |
 | Home's value, the widgets | `Medata/Pages/Home/`, `MedataWidgets/` | [surfaces](agent-notes/glucose-surfaces.md), [log lines](agent-notes/glucose-logging.md) |
 | **Dosing** | | |

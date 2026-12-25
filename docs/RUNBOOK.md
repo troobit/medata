@@ -2,7 +2,7 @@
 
 Much of Medata is built by coding agents. A **run** is one piece of agent work that is started, tagged and merged as a unit, whatever it produces: code, a trained model or documentation. This file says how a run goes from approval to closing, and lists [every run](#runs).
 
-A run is bracketed by git tags so that the user can compare what it did, install it on the phone, or go back. In short: the user approves it, its row is added, the start is tagged, the agents work on branches of their own, the result is merged into `integration` and tagged, and the row is filled in.
+A run is bracketed by git tags so that the user can compare what it did, install it on the phone, or go back.
 
 `integration` is the branch all finished work is merged into. A run that changes the app or its tools builds open tasks of a spec's `tasks.md` and nothing else; work that has no task gets one first. A documentation run needs no task, and its row says what it covers.
 
@@ -20,7 +20,7 @@ A run is bracketed by git tags so that the user can compare what it did, install
 | --- | --- | --- |
 | Orbit variants | A spec's first build, made by more than one model with the `orbit` command, so the better one can be chosen | [agent-notes/orbit-runs.md](agent-notes/orbit-runs.md), Sequence for one spec |
 | Orbit single | A short follow-up phase on built code, by one model | [agent-notes/orbit-runs.md](agent-notes/orbit-runs.md), Follow-up phases |
-| Sub-agent streams | Work that splits into parts, called streams, that agents can do side by side. `rune streams <tasks file>` lists those of a task list | [Sub-agent streams](#sub-agent-streams) below |
+| Sub-agent streams | Work that splits into parts, called streams, that agents can do side by side. `rune streams <tasks file>` lists those of a task list (`rune` is the command-line tool that reads and checks off `tasks.md`) | [Sub-agent streams](#sub-agent-streams) below |
 | Training | A model is trained, exported and bundled | [MODEL_TRAINING.md](MODEL_TRAINING.md) |
 | By hand | The user makes the change | Recorded here with its tags |
 
@@ -60,7 +60,7 @@ A spec is closed when all four hold:
 - `rune list specs/<spec>/tasks.md --filter pending` finds no task.
 - Its build is merged into `integration` and tagged.
 - `CHANGELOG.md` has its entry and `docs/agent-notes/` describes what was built.
-- The phone checks listed in its `design.md`, under Testing Strategy, have been made from a `phone-test-<n>` tag.
+- The phone checks listed in its `design.md`, under Testing Strategy, have been made from a `phone-test-<n>` tag. Whoever makes them writes the tag and the date in [State of the specs](#state-of-the-specs).
 
 What the phone shows after that goes back into the spec as a new phase of tasks, and a new run builds it.
 
@@ -82,11 +82,11 @@ Newest first. `Approved` is who said to start it and when; `not recorded` means 
 
 ## State of the specs
 
-| Spec | Open tasks | Last tag | Device checks made |
-| --- | --- | --- | --- |
-| platform | none | `platform-ios27` | not recorded |
-| records | none | `records-merged` | not recorded |
-| glucose | none | `glucose-ios27` | not recorded |
-| dosing | none | `dosing-ios27` | not recorded |
-| estimation | none | `estimation-ios27` | not recorded |
-| training | 8, 22, 25, 28, 30, 31 | `phone-test-2` | not recorded |
+| Spec | Open tasks | Last tag | Phone checks made | Closed |
+| --- | --- | --- | --- | --- |
+| platform | none | `platform-ios27` | not recorded | no: phone checks |
+| records | none | `records-merged` | not recorded | no: phone checks |
+| glucose | none | `glucose-ios27` | not recorded | no: phone checks |
+| dosing | none | `dosing-ios27` | not recorded | no: phone checks |
+| estimation | none | `estimation-ios27` | not recorded | no: phone checks |
+| training | 8, 22, 25, 28, 30, 31 | `phone-test-2` | not recorded | no: open tasks, phone checks |

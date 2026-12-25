@@ -17,7 +17,7 @@ Colours, sizes and spacing are **tokens**: named values such as `Color.glucoseLo
 | [App icon](#app-icon) | `specs/platform/visual/brand/icon.svg` | not in the app |
 | [Defaults of settings](#defaults-of-settings) | The owning spec's requirements | The file that holds each setting |
 
-After any change: `make lint`, then `make test`, or Command-U in Xcode for the app's tests alone. To look at the result, run the app in a simulator ([QUICKSTART.md](QUICKSTART.md)).
+After a change: `make lint` and the tests of what you touched ([QUICKSTART.md](QUICKSTART.md#run-the-tests)). To look at the result, run the app in a simulator ([QUICKSTART.md](QUICKSTART.md)).
 
 ## Text
 
@@ -40,7 +40,7 @@ After any change: `make lint`, then `make test`, or Command-U in Xcode for the a
 | Tokens | Colour |
 | --- | --- |
 | `glucoseLow`, `glucoseInRange`, `glucoseHigh` | A glucose value below, within and above the target range |
-| `seriesCarbs`, `seriesGlucose`, `seriesGlucoseBgl`, `seriesInsulinBolus`, `seriesInsulinBasal`, `seriesActivity`, `bandTarget`, `bandActivity` | The Graph |
+| `seriesCarbs`, `seriesGlucose`, `seriesGlucoseBgl`, `seriesInsulinBolus`, `seriesInsulinBasal`, `seriesActivity`, `bandTarget`, `bandActivity` | The Graph, and the `series…` ones the symbols in Records. `seriesGlucose` is the sensor's line, its bubble and the Glucose button; `seriesGlucoseBgl`, for meter and typed readings, is a lighter tint written separately, so change both. Glucose is red by decision (platform Q8) |
 | `confidenceHigh`, `confidenceModerate`, `confidenceLow`, `confidenceVeryLow` | The confidence pill |
 | `captureBackground`, `captureChromeText`, `captureScrim` | The capture screen and photos |
 | `surfacePrimary`, `surfaceElevated`, `textPrimary`, `textSecondary`, `separatorSubtle` | Lists and cards |

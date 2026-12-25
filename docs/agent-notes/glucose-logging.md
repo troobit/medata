@@ -15,7 +15,7 @@ Numbers such as 5.4 below are criteria of that spec, and `Q` numbers rows of its
 
 ## The lines
 
-Read them with `log stream --predicate 'subsystem == "rtob.MeData" && category == "glucose"'`, or in Console.
+Read them from a simulator with `xcrun simctl spawn booted log stream --level info --predicate 'subsystem == "rtob.MeData" && category == "glucose"'`, and from the phone in Console with Action > Include Info Messages on.
 
 | Line | Written by | Fields |
 | --- | --- | --- |

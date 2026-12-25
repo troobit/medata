@@ -57,7 +57,7 @@ Numbers such as 7.2 below are criteria of that spec, and `Q` numbers rows of its
 
 ## Settings
 
-- `GlucoseSettings` clamps in `didSet` and in its initialisers; a stored value outside the ranges is brought in when read. The hold window rounds to the nearest 5.
+- `GlucoseSettings` clamps in `didSet` and in its initialisers; a stored value outside the ranges is brought in when read. The hold window rounds to the nearest 5. Its limits, 5 to 30 minutes, are in `GlucoseSettings.holdWindow` and again in the stepper of `GlucoseSettingsPage.swift`: change both.
 - `cgmConnection` starts as `.libreLinkUp`. The requirements give no starting value.
 - Export rows: `glucose.hold` (`20`) and `glucose.target` (`4.0-8.0`), owner `glucose`.
 

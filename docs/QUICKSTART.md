@@ -7,6 +7,7 @@ From a clean Mac to the app running in a simulator, then on a phone. No dataset 
 - Xcode 27.3, which brings Swift 6.4, and the iOS 27.3 simulator runtime: `xcodebuild -downloadPlatform iOS`.
 - SwiftLint, which every build of the app runs: `brew install swiftlint`.
 - For `make lint` and the Python tools: `brew install gitleaks uv`. `uv` manages the Python tools' environment (Python 3.13).
+- To work on a spec's tasks: [`rune`](https://github.com/arjenschwarz/rune), the command-line tool that reads and checks off `tasks.md`.
 
 ```sh
 xcodebuild -version
@@ -35,7 +36,7 @@ xcrun simctl install booted .build/DerivedData/Build/Products/Debug-iphonesimula
 xcrun simctl launch booted rtob.MeData
 ```
 
-The next Command-R in Xcode puts the bundled model back.
+Tap Capture, then the shutter: the review opens with a carbohydrate figure. Stay in 1-VIEW, as the drawn camera cannot tilt for the second photo. The next Command-R in Xcode puts the bundled model back.
 
 ## Run it on a phone
 
