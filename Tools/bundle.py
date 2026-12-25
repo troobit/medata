@@ -1,9 +1,10 @@
-"""Places a model or the food database in the build (specs/training/design.md, Bundling).
+"""Places a model, the food database or the estimate order in the build (specs/training/design.md, Bundling).
 
     uv run --project Tools Tools/bundle.py segmenter <run dir>
     uv run --project Tools Tools/bundle.py reconstruction <run dir>
     uv run --project Tools Tools/bundle.py depth-completion <run dir>
     uv run --project Tools Tools/bundle.py food-database <file>
+    uv run --project Tools Tools/bundle.py order <file>
 
 A model needs a passing export report. What was bundled is written to `Config/bundled.json`, which
 `Config/print-bundled.sh` prints in every build.
@@ -33,7 +34,12 @@ UNRECORDED = {"sources": [], "strictest": [], "note": "licence not recorded"}
 
 def bundle(kind: str, source: Path, repository: Path = REPOSITORY) -> None:
     resources = repository / "Medata/Resources"
-    entry = _food_database(source, resources) if kind == "food-database" else _model(kind, source, resources)
+    if kind == "food-database":
+        entry = _food_database(source, resources)
+    elif kind == "order":
+        entry = _order(source, resources)
+    else:
+        entry = _model(kind, source, resources)
     file = repository / "Config/bundled.json"
     entries = json.loads(file.read_text()) if file.is_file() else {}
     file.write_text(json.dumps(entries | {kind: entry}, indent=2, sort_keys=True) + "\n")
@@ -91,6 +97,13 @@ def _food_database(file: Path, resources: Path) -> dict:
     return {"edition": database["edition"], "sha256": _sha256(copy), "strictest": strictest(names)}
 
 
+def _order(file: Path, resources: Path) -> dict:
+    """The estimate order `medata order build` wrote, as the app decodes it at launch."""
+    copy = resources / "estimate-order.json"
+    copy.write_bytes(file.read_bytes())
+    return {"version": json.loads(file.read_text())["version"], "sha256": _sha256(copy)}
+
+
 def _sha256(file: Path) -> str:
     with file.open("rb") as content:
         return hashlib.file_digest(content, "sha256").hexdigest()
@@ -98,13 +111,15 @@ def _sha256(file: Path) -> str:
 
 def main(arguments: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="bundle.py", description="Places a model or food database in the build."
+        prog="bundle.py", description="Places a model, food database or estimate order in the build."
     )
     kinds = parser.add_subparsers(dest="kind", required=True)
     for kind, file in MODELS.items():
         command = kinds.add_parser(kind, help=f"copy a run's exported {file}")
         command.add_argument("source", type=Path, metavar="run")
     command = kinds.add_parser("food-database", help="copy a built food database")
+    command.add_argument("source", type=Path, metavar="file")
+    command = kinds.add_parser("order", help="copy a built estimate order")
     command.add_argument("source", type=Path, metavar="file")
     options = parser.parse_args(arguments)
     bundle(options.kind, options.source)

@@ -10,17 +10,14 @@ public struct ProviderClient: RemoteEstimating {
 
     /// `configuration` is replaced in tests.
     public init(provider: RemoteProvider, key: String, configuration: URLSessionConfiguration = .ephemeral) {
-        format = switch provider {
-        case .anthropic: AnthropicFormat(key: key)
-        case .openai: OpenAIFormat(key: key)
-        }
+        format = Self.format(provider, key: key)
         // The runner decides how long an answer is waited for, up to 60 seconds.
         configuration.timeoutIntervalForRequest = 60
         self.configuration = configuration
     }
 
     public func send(_ request: RemoteRequest, to model: RemoteModel) async -> RemoteReply {
-        guard let body = try? JSONSerialization.data(withJSONObject: format.body(request, model: model.modelIdentifier)) else {
+        guard let body = try? Self.body(request, model: model.modelIdentifier, in: format) else {
             return RemoteReply(outcome: .invalid)
         }
         var post = URLRequest(url: format.endpoint)
@@ -34,6 +31,23 @@ public struct ProviderClient: RemoteEstimating {
             return RemoteReply(outcome: .networkError)
         }
         return status == 200 ? format.reply(data) : Self.failure(status, format.failure(data))
+    }
+
+    /// The body a request to `model` is sent with, which holds no key. Its keys are sorted, so the
+    /// same request always gives the same bytes (training 8.8).
+    public static func body(_ request: RemoteRequest, for model: RemoteModel) throws -> Data {
+        try body(request, model: model.modelIdentifier, in: format(model.provider, key: ""))
+    }
+
+    private static func body(_ request: RemoteRequest, model: String, in format: any ProviderFormat) throws -> Data {
+        try JSONSerialization.data(withJSONObject: format.body(request, model: model), options: [.sortedKeys])
+    }
+
+    private static func format(_ provider: RemoteProvider, key: String) -> any ProviderFormat {
+        switch provider {
+        case .anthropic: AnthropicFormat(key: key)
+        case .openai: OpenAIFormat(key: key)
+        }
     }
 
     /// The outcome of an answer that is an error. A rejected key, a failed payment, a spending

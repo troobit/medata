@@ -356,11 +356,13 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 
 **Remote scoring.**
 
-- For each capture the request is built by `RemoteEstimation` from the replayed attempt, as the phone builds it.
-- The answer is kept at `remote/<attempt>/<model identifier>/<request checksum>.json`, with the request body, latency and the token counts or cost the provider reports. The request checksum is the SHA-256 of the body. An existing file is read and no call is made (8.8).
-- The key is read from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` and passed to the client as an argument. The kept file holds the body only, never headers, and no report type has a member for a key (8.9).
-- The report gives, beside the on-device figure for the same captures: mean absolute carbohydrate error on weighed captures, and, of the foods the user changed to one of the food list (Q60), the share whose closest food-list name equals the user's choice. It also gives the share of invalid answers, the median latency and the cost per call where reported (8.6).
+- Every capture that is not marked `training` and was not made with a stub is replayed with the incumbent order, which is `Medata/Resources/estimate-order.json` or the default order, and the request is built by `RemoteEstimation` from the replayed attempt, as the phone builds it. A refusal the phone sends a photo after is sent the same way, with no volumes and so no method.
+- The answer is kept at `remote/<attempt>/<model identifier>/<request checksum>.json`, with the request body, the method whose volumes it carried, the phone's record of a request (latency, the token counts the provider reports, the answer's text and how the request ended) and the answer where it is valid. The request checksum is the SHA-256 of the body, whose keys are sorted so that the same request gives the same bytes. An existing file is read and no call is made (8.8).
+- A capture has one kept answer for a model: a new call's answer takes the place of every other (Q78). No provider reports a cost, so `remote_scores.cost` and the report's `cost_per_call` are empty, and the report gives the mean token counts.
+- The key is read from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` before a capture is read and passed to the client as an argument; without one the command ends with an error. The kept file holds the body only, never headers, and no report type has a member for a key (8.9).
+- The table `figures` gives, for each capture path and each way, beside the on-device figure for the same captures: the mean absolute carbohydrate error over weighed captures on the scoring side (7.6). The table `naming` gives, of the foods the user changed to one of the food list (Q60) on captures not on the fit side, the share whose closest food-list name in the answer equals the user's choice, beside the share the phone named so. The table `answers` gives the share of invalid answers, the median latency and the cost per call where reported (8.6).
 - Verdict: `eligible`, `not eligible` or `not measured`, by `Verdict` (8.7).
+- `--offline` makes no call. It marks `rescore` each kept answer whose method is no longer the one chosen, lists them in the table `rescore`, and reports from the others (8.10).
 
 **Derive.**
 
@@ -408,7 +410,7 @@ Facts the readers rely on, measured on `research` (`docs/agent-notes/research-br
 - Every dish on a plate with a dish of Nutrition5k's published test split is left out (7.6).
 - The models are the build's, and a build with no segmenter is refused.
 
-`medata outside-check --model <entry>` scores `vlm_food_benchmark` and reports it apart from every corpus figure: the share of weighed foods the segmenter named, and for a remote model the share it named and its error in grams, each with its count (2.8).
+`medata outside-check --model <entry>` scores `vlm_food_benchmark` and reports it apart from every corpus figure: the share of weighed foods the segmenter named, and for a remote model the share it named and its error in grams, each with its count (2.8). Each photo is run through the estimator as a capture of one photo with no depth, with the build's models, and a remote model is sent the request the phone would send of it. A weighed food counts where the mapping gives it a food of the food list; a model has named it where an answer's closest food is that one, and its error is the answer's grams for that food less the weighed grams. No answer is kept (Q79).
 
 ### Calibration
 
@@ -497,14 +499,15 @@ Built after the first working build (Q42). `medata order build --previous <estim
 
 | Step | Rule | Criterion |
 | --- | --- | --- |
-| Scores | Replay works out every method on every capture (`StandardVolume` always does), so each weighed capture on the scoring side gives an absolute carbohydrate error for every entry it allows: each method, each blend, and each remote entry with a kept answer not marked `rescore`. | 16.10, 16.12 |
+| Scores | Replay works out every method on every capture (`StandardVolume` always does), so each weighed capture on the scoring side gives an absolute carbohydrate error for every entry it allows: each method, each blend, and each remote entry with a kept answer not marked `rescore`. The replays use the previous order, or the default order, whatever order the user had set, and a kept answer is used only where its method is the one that order chooses for the capture. A capture made with a stub is left out; one made with a model host is used. | 16.10, 16.12 |
 | Start | The previous file's order for the path, or the default order; entries the build carries that it lacks are appended in the estimation design's method order, then blends, then remote entries by model identifier. | 16.10 |
 | Promotion | Entries are taken in starting order from the second. An entry moves up one place when the test against the entry directly above passes, and is tried again against its new neighbour; it stops at the first failure. | 16.10 |
-| Test | Over the captures scored by both, at least 30: `d` is the lower entry's error minus the higher's on each capture. The statistic is the mean of `d`. 10,000 times, each `d` is negated or not by the next bit of SplitMix64, started again from seed 0 for every pair, and p is the share of those means at or below the observed one, counting the observed. The lower entry moves when p < 0.05; otherwise the pair is `unresolved`. | 16.10 |
-| Blends | For each pair of methods with 30 or more shared captures on a path, a blend with the weight, in steps of 0.05, that gives the lowest mean absolute carbohydrate error. Its error on each capture uses the weight fitted without that capture. | 16.14 |
+| Test | Over the captures scored by both, at least 30: `d` is the lower entry's error minus the higher's on each capture. The statistic is the mean of `d`. The differences are taken in the order of the captures' identities. 10,000 times, each `d` is negated or not by the next bit of SplitMix64, started again from seed 0 for every pair, the bits of each of its values taken from the lowest and a set bit negating, and p is the share of those means at or below the observed one, counting the observed. The lower entry moves when p < 0.05; otherwise the pair is `unresolved`. | 16.10 |
+| Blends | For each pair of methods with 30 or more shared captures on a path, a blend with the weight, in steps of 0.05, that gives the lowest mean absolute carbohydrate error; where two weights are level, the one that gives the first method less. Its name is the two methods' names in the method table's order, joined by `+`. Its total on a capture at each weight is the estimator's own ([estimation 4.22](../estimation/requirements.md#4.22)). Its error on each capture, and its estimated total for the bound, use the weight fitted without that capture. A blend of the previous order keeps its place with the weights fitted now, and goes where the pair has fewer than 30 (Q81). | 16.14 |
 | Bounds | For each entry with nine or more scored captures whose estimated total is above 0 g: the ⌈0.9 × (n + 1)⌉-th smallest of |error| ÷ estimated total. | 16.15 |
-| Report | Per path and entry: place, n, mean absolute error with its 95 % interval; per pair tested: shared captures, mean difference, p, and `moved` or `unresolved`; each bound with its n. | 16.11 |
-| Bundling | `bundle.py order <file>` copies it to `Medata/Resources/estimate-order.json` and records its version; the build prints `bundled order <version>` and each path's entries. | 16.11 |
+| Report | Per path and entry: place, n, mean absolute error with its 95 % interval; per pair tested: shared captures, mean difference, p, and `moved` or `unresolved`; each bound with its n; each blend with its weights and its shared captures. | 16.11 |
+| File | Both capture paths, each with its entries and, where it has some, its bounds. `version` is the first twelve digits of the SHA-256 of the paths as written, so the same corpus gives the same bytes (Q80). | 16.10 |
+| Bundling | `bundle.py order <file>` copies it to `Medata/Resources/estimate-order.json` byte for byte and records its version and checksum; the build prints `bundled order <version>` and, for each path, a line `bundled order <path>:` with its entries in order, a blend followed by its weights and an entry by its bound. | 16.11 |
 
 ### Model host
 

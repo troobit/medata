@@ -26,5 +26,6 @@ To run a package through the app's own code on the Mac, `BundledModels(segmenter
 
 ## The build's printed lines
 
+- `bundle.py order <file>` and what the build prints of an order are in `training-order.md`.
 - `Config/print-bundled.sh` is the `Print bundled` build phase, after `Check models`. With no `Config/bundled.json`, or an empty one, it prints nothing.
 - Every `make` build passes `-quiet`, which hides a phase's output unless the phase printed a warning. So the `bundled …` lines show in the terminal only when a file does not match; otherwise they are in Xcode's build log and in the output of `xcodebuild` without `-quiet`. A `note:` prefix does not change that.
