@@ -1,6 +1,8 @@
 # Training: derive, dataset samples and the notes report
 
-How `medata derive`, `dataset-samples` and `notes report` work (`specs/training/tasks.md` task 23), and what is not obvious from the code. Sources: `Tools/medata/Sources/MedataTools/Derive/`, `Tools/datasets/samples.py`. The forms are in `specs/training/design.md` (Data Preparation, Data Models).
+`medata derive` turns the corpus into training material: labelled photos for the segmenter, pairs of photo and measured shape for the shape models, and samples of volume against weighed grams for calibration. `medata dataset-samples` makes the calibration samples from a public dataset, and `medata notes report` prints the notes that belong to no capture. Sources: `Tools/medata/Sources/MedataTools/Derive/`, `Tools/datasets/samples.py`. The rules and the files' forms are in the design's [`medata` tool](../../specs/training/design.md#the-medata-tool) and [Mac: tooling files](../../specs/training/design.md#mac-tooling-files).
+
+`Q` numbers are rows of the training [decision log](../../specs/training/decision_log.md).
 
 ## `derive`
 
@@ -20,7 +22,6 @@ How `medata derive`, `dataset-samples` and `notes report` work (`specs/training/
 - The lens and the size are the depth image's, and every distance has the highest confidence.
 - MetaFood3D's workbook and its folders spell objects differently in case. Ignoring case, 635 of 637 are found; `carrot_8` and `new_edamame_4` are misspelt in the workbook. `lasagna1` has no weight there. All three are `no weight`.
 - `Datasets` cannot describe a workbook inside a folder dataset, so the weights are read from `metafood3d_nutrition`.
-
 - The estimator drops one point for each pixel of the mask onto cells of 2 mm, so a test's mask needs pixels under 2 mm at the surface before a volume can be worked out by hand. One of 160 pixels across a 160-pixel photo at 350 mm gives 47 % of the volume.
 
 ## `notes report`

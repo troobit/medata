@@ -1,6 +1,11 @@
 # Training: tables, estimation log and weighed records
 
-How `specs/training/tasks.md` tasks 10 and 17 are built, and what is not obvious from the code. Sources: `Packages/MedataKit/Sources/Training/Schema.swift`, `Log/` and `Weighed/`, and `Medata/Pages/Settings/EstimationLog/`; tests in `Tests/TrainingTests/` (`TrainingSchemaTests`, `EstimationLogTests`, `EntryRowTests`, `WeighedRecordTests`) and `MedataUITests/EstimationLogTests`. `Support/TestAttempt.swift` has an `AttemptRecord` with every field set, and `Support/TrainingDatabase.swift` a database with the app's whole schema.
+What training keeps in the database: a row for each attempt (one capture and what the estimator made of it) in the estimation log, the *weighed record* of a meal, which holds the grams the user weighed, and a row for each capture bundle. This note also covers the Estimation log pages and the sheet where the grams are entered. The rules are [training 12](../../specs/training/requirements.md#12-estimation-log) and [13](../../specs/training/requirements.md#13-weighed-mass), and the design's [Phone: tables](../../specs/training/design.md#phone-tables).
+
+- Sources: `Packages/MedataKit/Sources/Training/Schema.swift`, `Log/` and `Weighed/`; `Medata/Pages/Settings/EstimationLog/` and `Medata/Pages/WeighedMass/`.
+- Tests: `TrainingSchemaTests`, `EstimationLogTests`, `EntryRowTests` and `WeighedRecordTests` in the package, and `MedataUITests/EstimationLogTests`. `Support/TestAttempt.swift` has an `AttemptRecord` with every field set, and `Support/TrainingDatabase.swift` a database with the app's whole schema.
+
+`Q` numbers are rows of the training [decision log](../../specs/training/decision_log.md).
 
 ## Tables
 
@@ -37,11 +42,11 @@ How `specs/training/tasks.md` tasks 10 and 17 are built, and what is not obvious
 
 ## The weighed-mass sheet
 
-`Medata/Pages/WeighedMass/` (task 16): `WeighedMassModel` and `WeighedMassSheet`. Tests: `MedataTests/WeighedMassTests` and `MedataUITests/WeighedMassTests`.
+`WeighedMassModel` and `WeighedMassSheet`. Tests: `MedataTests/WeighedMassTests` and `MedataUITests/WeighedMassTests`.
 
 - The sheet gives its page a `WeighedRecord`. The review keeps it and shows it when the sheet is opened again; meal detail stores it with `MealServices.save(_:)` and reads it back with `weighedRecord(_:)`.
 - With a record, the sheet lists the record's foods and not the meal's. A food added to the meal after it was weighed is added in the sheet by hand.
-- A row is weighed as `MealState.Row.food`, its food in the database, and shown by that food's name (Q65). `Not in the database` changes only a row's shown name and leaves `food` as it was, so the model looks for that choice in the editor's corrections. Such a food has grams and no carbohydrate, and its meal is complete with no score (`training-benchmark.md`).
+- A row is weighed as `MealState.Row.food`, its food in the database, and shown by that food's name (Q65). `Not in the database` changes only a row's shown name and leaves `food` as it was, so the model looks for that choice in the editor's corrections. Such a food has grams and no carbohydrate, and its meal is complete with no score ([training-benchmark.md](training-benchmark.md)).
 - Saving works every carbohydrate out again by the build's database, the untouched foods' as well, so one record never holds two editions.
 - A field never holds 0: `NumberEntry` has a maximum and no minimum, so `WeighedFood.grams` empties itself at 0.
 - `AddFoodSheet(kind: nil)` lists drinks as well. On the meal page it lists solid foods only (estimation 10.12).

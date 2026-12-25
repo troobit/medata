@@ -1,10 +1,10 @@
 # Training: `medata replay` and `medata parity`
 
-How `specs/training/tasks.md` task 20 is built, and what is not obvious from the code. Sources: `Tools/medata/Sources/MedataTools/Replay/`. Tests: `ReplayTests` and `ParityTests` in `Tools/medata/Tests/MedataToolsTests/`.
+`medata replay` runs the phone's estimator again on a pulled capture, from what the models gave on the phone or with another model or food database in their place. `medata parity` runs the models in this checkout on the captures the phone made with the same versions, and reports how far the two outputs differ. `benchmark`, `compare`, `remote-score`, `scale-threshold` and `order build` are built on `replay`. Sources: `Tools/medata/Sources/MedataTools/Replay/`; tests: `ReplayTests` and `ParityTests`. The rules are [training 8](../../specs/training/requirements.md#8-replay-and-the-benchmark-on-the-mac).
 
 ## Replay
 
-- `Replay.run(_ bundle:)` gives an `AttemptRecord` from `Estimator.run`, whatever it is given; `Replay.report` makes the command's tables from it. A command that needs replays (`benchmark`, `compare`, `derive`) takes `ReplayOptions` for its options and calls `run`.
+- `Replay.run(_ bundle:)` gives an `AttemptRecord` from `Estimator.run`, whatever it is given; `Replay.report` makes the command's tables from it. A command that needs replays calls `run`; one that lets the user name models or a food database takes `ReplayOptions`.
 - `Replay.runs` decides whether a model given is run, from its identity and the recorded one. `replay` runs one that differs and `parity` one that is the same. With `usesRecorded` false every model given runs and nothing the phone recorded is used, which is how `compare` makes its two sides.
 - The estimator asks for its models as on the phone. `ReplayModels` gives it either the model given or one that gives back the recorded output, so the food finder and all the arithmetic run again. The photos are decoded and letterboxed too, and the result is not used.
 - `ReplayVolume` gives the volume step its recorded output untouched where the masks are the recorded ones and no shape model is run. Otherwise `StandardVolume.prepare` runs, and places the points from two photos again from the photos as the Mac decodes them.
@@ -29,7 +29,7 @@ How `specs/training/tasks.md` task 20 is built, and what is not obvious from the
 
 ## Figures
 
-- With the photo and scores of the phone's size (4032 × 3024, 104 × 481 × 641), made-up content and no shape model, two captures replay in 1.4 s and `parity` without the model's own time takes 0.5 s for one photo and 0.9 s for two, in a debug build on an M5 Pro (24 December 2026).
+- With the photo and scores of the phone's size (4032 × 3024, 104 × 481 × 641), made-up content and no shape model, two captures replay in 1.4 s and `parity` without the model's own time takes 0.5 s for one photo and 0.9 s for two, in a debug build on an M5 Pro.
 
 ## Tests
 

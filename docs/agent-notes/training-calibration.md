@@ -1,9 +1,8 @@
 # Training: the calibration fit
 
-`Tools/calibration/fit.py` fits a factor for each food and method to weighed food (`specs/training/tasks.md` task 27). The model, the widths and the file's form are in `specs/training/design.md` (Calibration, Calibration file). Tests: `Tools/calibration/tests/test_fit.py`, and `CalibrationFitTests` in `Tools/medata`, which reads the file as the food database does.
+A calibration factor corrects the volume one estimation method measures for one food. `Tools/calibration/fit.py` works the factors out from foods whose weight is known, and says how sure each one is. The model, the widths and the file's form are in the design's [Calibration](../../specs/training/design.md#calibration) and [Mac: tooling files](../../specs/training/design.md#mac-tooling-files); the rules are [training 7](../../specs/training/requirements.md#7-calibration-and-the-food-database). Tests: `Tools/calibration/tests/test_fit.py`, and `CalibrationFitTests` in `Tools/medata`, which reads the file as the food database does. The command is in [MODEL_TRAINING.md](../MODEL_TRAINING.md#the-food-database-and-calibration).
 
-    uv run --project Tools Tools/calibration/fit.py --samples <calibration-samples.jsonl>… \
-        --densities Tools/food_db/sources/densities.csv --out <calibration.json>
+No calibration is in the app; the weighed meals it needs have not been collected.
 
 ## The fit
 

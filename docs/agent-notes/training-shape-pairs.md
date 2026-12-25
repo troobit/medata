@@ -1,6 +1,6 @@
 # Training: shape pairs
 
-`Tools/shape/prepare.py` makes a set of photos and measured shapes for the reconstruction or the depth-completion model. `Tools/datasets/nutrition5k.py` and `Tools/datasets/metafood3d.py` read the two datasets, and `Tools/shape/tensors.py` the tensor files. The forms are in `specs/training/design.md` (Data Models, Prepared set of shape pairs). Splitting, copies and the description files are the functions of `Tools/segmenter/prepare.py`.
+The shape models learn from pairs: a photo of food and its measured shape. `Tools/shape/prepare.py` makes a set of them from Nutrition5k (plates photographed from above with a depth camera), MetaFood3D (3D scans of single foods, rendered) and the corpus. A pair for the *reconstruction* model is the photo and the shape; one for the *depth-completion* model has a coarse depth image as well, standing for the phone's sensor. This note also says how good the pairs are. `Tools/datasets/nutrition5k.py` and `metafood3d.py` read the two datasets, and `Tools/shape/tensors.py` the tensor files; splitting, copies and the description files are the functions of `Tools/segmenter/prepare.py`. The forms are in the design's [Mac: tooling files](../../specs/training/design.md#mac-tooling-files), Prepared set of shape pairs.
 
 ## The sets
 
@@ -21,6 +21,8 @@
 - `medata shape-volumes` with a set's `targets/` as both `--predictions` and `--targets` gives the volume of every target. All 3,928 can be measured.
 
 ## What the targets are worth
+
+A *target* is the measured shape of a pair, with a mask of what is food in it.
 
 MetaFood3D, volume `medata` gives against the mesh's own (591 objects): median 44 % more, quartiles 25 % and 69 %. The meshes and the tool are right; what is left is the space under a food.
 

@@ -1,6 +1,8 @@
 # Training: `medata benchmark` and `medata compare`
 
-How `specs/training/tasks.md` task 21 is built, and what is not obvious from the code. Sources: `Tools/medata/Sources/MedataTools/Benchmark/`. Tests: `BenchmarkTests` and `CompareTests` in `Tools/medata/Tests/MedataToolsTests/`. The arithmetic is `Training`'s and is in `training-benchmark.md`.
+`medata benchmark` scores every estimation method on the captures whose food was weighed. `medata compare` does it twice, with a candidate model, food database or calibration and with what the app carries, and gives a verdict on the difference. Sources: `Tools/medata/Sources/MedataTools/Benchmark/`; tests: `BenchmarkTests` and `CompareTests`. The rules are [training 8](../../specs/training/requirements.md#8-replay-and-the-benchmark-on-the-mac) and [6](../../specs/training/requirements.md#6-comparison-with-the-incumbent). The arithmetic is shared with the phone and is in [training-benchmark.md](training-benchmark.md).
+
+Each capture falls by its identity on the *fit side*, used to fit calibration, or the *scoring side*, used to judge.
 
 ## Which captures
 

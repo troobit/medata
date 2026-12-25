@@ -1,6 +1,6 @@
 # Training: capture bundles
 
-How `specs/training/tasks.md` task 11 is built, and what is not obvious from the code. Sources: `Packages/MedataKit/Sources/Training/Bundles/`; `TensorFile` is `Packages/MedataKit/Sources/Estimation/Pipeline/TensorFile.swift`. Tests: `Tests/TrainingTests/CaptureBundleTests.swift`, `BundleStoreTests.swift` and `Tests/EstimationTests/TensorFileTests.swift`.
+A capture bundle is one file with everything an estimate was made from and what came of it: photos, depth, lens, model outputs and result. With it the Mac can run the same estimate again. `CaptureBundle` is the format, an Apple Archive, and `BundleStore` keeps the files and their rows. Sources: `Packages/MedataKit/Sources/Training/Bundles/`, and `TensorFile` in `Packages/MedataKit/Sources/Estimation/Pipeline/TensorFile.swift`; tests: `CaptureBundleTests`, `BundleStoreTests` and `TensorFileTests`. The rules are [training 11](../../specs/training/requirements.md#11-capture-bundles) and the design's [Phone: files](../../specs/training/design.md#phone-files).
 
 ## The file
 
@@ -9,7 +9,7 @@ How `specs/training/tasks.md` task 11 is built, and what is not obvious from the
 - The attempt's remote record, its stage durations and `choosable` are not in a bundle. The first two are in the log entry.
 - Tensors go to the archive from the attempt's own buffers: the tensor file's `header()`, then the bytes.
 - `write` looks for cancellation before each entry, so a cancelled task ends it with `CancellationError` and leaves a partial file. `BundleStore` removes it.
-- An attempt of phone size (two photos of 2.5 MB, scores of 36 × 481 × 641 for each; made-up values) is 50 MB of entries and a 33 MB file. On the Mac the write took 0.07 s and raised the peak footprint by about 47 MB. The phone's figures are still to be read.
+- An attempt of phone size (two photos of 2.5 MB, scores of 36 × 481 × 641 for each, where the food list has 104 classes; made-up values) is 50 MB of entries and a 33 MB file. On the Mac the write took 0.07 s and raised the peak footprint by about 47 MB. It has not been measured on a phone.
 - `aa list -i <file>` and `aa extract -i <file>` read a bundle in Terminal.
 
 ## Apple Archive

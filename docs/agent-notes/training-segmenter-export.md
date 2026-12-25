@@ -1,13 +1,15 @@
 # Training: exporting the segmenter and bundling models
 
-`Tools/segmenter/export.py`, `Tools/bundle.py` and `Config/print-bundled.sh`. The rules are in `specs/training/design.md` (Export, Bundling); what the app reads of the package is in `specs/estimation/design.md` (Segmenter).
+`Tools/segmenter/export.py` converts a trained segmenter to a Core ML package, the form the iPhone runs, and checks that the two agree. `Tools/bundle.py` puts a package, the food database or the estimate order in the app and records it in `Config/bundled.json`; `Config/print-bundled.sh` prints that record in each build. The rules are [training 4](../../specs/training/requirements.md#4-export-and-bundling); what the app reads of the package is in the [estimation design](../../specs/estimation/design.md#segmenter). The commands are in [MODEL_TRAINING.md](../MODEL_TRAINING.md#the-food-model-segmenter).
+
+`Q` numbers are rows of the training [decision log](../../specs/training/decision_log.md).
 
 ## Export
 
-- `uv run --project Tools Tools/segmenter/export.py --run <run dir> --reference-set <id>`: about 15 seconds at 641 with 16 images. Exit 1 when a check fails; the report and the package are both there then.
+- An export takes about 15 seconds at 641 with 16 images. Exit 1 when a check fails; the report and the package are both there then.
 - PyTorch 2.16 has no `torch.jit.trace`. The path is `torch.export.export(...)`, then `.run_decompositions({})`, which coremltools asks for because it takes only the `ATEN` dialect, then `ct.convert`.
 - **16-bit input.** For an exported program coremltools takes the input's type from the program, so a 32-bit example gives a 32-bit input whatever the deployment target. The program is exported with a 16-bit example and the network widens it (`image.float()`), which the 16-bit pass removes. `inputs=` also changes the type, but its documentation says it is not supported for an exported program. The output follows `compute_precision`.
-- **32 bits between.** `convert(…, in_16_bits=False)` gives 32-bit weights, 44.4 MB for the 11.0 million parameters of DeepLabV3 MobileNetV3-Large, with the input and output still 16-bit. In 16 bits (22.1 MB) the largest difference was 0.91 with the model of 12 passes and 0.45 with that of 4, so a model that passes early in training can fail later (Q77). The shape models stay in 16 bits, for the Neural Engine.
+- **32 bits between.** `convert(…, in_16_bits=False)` gives 32-bit weights, 44.1 MB for the 11.0 million parameters of DeepLabV3 MobileNetV3-Large, with the input and output still 16-bit. In 16 bits (22.1 MB) the largest difference was 0.91 with the model of 12 passes and 0.45 with that of 4, so a model that passes early in training can fail later (Q77). The shape models stay in 16 bits, for the Neural Engine.
 - The input is named `image` and the output `upsample_bilinear2d_1`; the app takes the only one of each, whatever its name.
 - iOS 26 is the newest deployment target coremltools 9.0 has.
 - The class count comes from the checkpoint's `channels`, so a network of another count is exported and then fails its check with every figure reported.
@@ -26,6 +28,6 @@ To run a package through the app's own code on the Mac, `BundledModels(segmenter
 
 ## The build's printed lines
 
-- `bundle.py order <file>` and what the build prints of an order are in `training-order.md`.
+- `bundle.py order <file>` and what the build prints of an order are in [training-order.md](training-order.md#bundling).
 - `Config/print-bundled.sh` is the `Print bundled` build phase, after `Check models`. With no `Config/bundled.json`, or an empty one, it prints nothing.
 - Every `make` build passes `-quiet`, which hides a phase's output unless the phase printed a warning. So the `bundled …` lines show in the terminal only when a file does not match; otherwise they are in Xcode's build log and in the output of `xcodebuild` without `-quiet`. A `note:` prefix does not change that.

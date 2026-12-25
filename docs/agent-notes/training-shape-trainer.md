@@ -1,11 +1,13 @@
 # Training: training and evaluating the shape models
 
-`Tools/shape/train.py` and `Tools/shape/evaluate.py`, with the networks' trained form in `Tools/shape/networks.py`. The rules are in `specs/training/design.md` (Shape models; Lineage) and Q44 and Q83. The pairs are in [training-shape-pairs.md](training-shape-pairs.md), the export in [training-shape-export.md](training-shape-export.md).
+`Tools/shape/train.py` trains a shape model further from published weights, and `Tools/shape/evaluate.py` scores one, by food volume, on held-out pairs. The *reconstruction* model (Depth Pro) works out a food's shape from the photo alone; the *depth-completion* model (Prompt Depth Anything Small) refines the phone's depth reading with the photo. The networks' trained form is in `Tools/shape/networks.py`. No shape model has been trained beyond the one-epoch trials below. The rules are the design's [Shape models](../../specs/training/design.md#shape-models), with Q44 and Q83 on the reliability. The pairs are in [training-shape-pairs.md](training-shape-pairs.md), the export in [training-shape-export.md](training-shape-export.md).
+
+Numbers such as 16.13 are criteria of the [training requirements](../../specs/training/requirements.md), and `Q` numbers rows of the [decision log](../../specs/training/decision_log.md).
 
 ## Running it
 
-```
-MEDATA_DATA=/Users/r/repos/medata/data uv run --project Tools Tools/shape/train.py --kind completion \
+```sh
+uv run --project Tools Tools/shape/train.py --kind completion \
   --data $MEDATA_DATA/prepared/nutrition5k_metafood3d_completion_foods101 \
   --evaluation-set nutrition5k_metafood3d_completion_heldout \
   --run $MEDATA_DATA/runs/<name> --start prompt_depth_anything_small --epochs 5 --batch-size 2 --lr 1e-5 --seed 1
@@ -16,12 +18,11 @@ uv run --project Tools Tools/shape/export.py --kind completion --run $MEDATA_DAT
 ```
 
 - `reconstruction`, `depth_pro` and the `…_reconstruction_…` sets are the same for Depth Pro. `--input-size WxH` trains at another size, which the lineage keeps and evaluation, the export and the host read.
-- The sets of the current food list are `prepared/nutrition5k_metafood3d_<kind>_foods101`. The folders without `_foods101` are of the food list before it and are refused.
 - The held-out sets state no tolerance, so every row of a two-model table says `tolerance not stated`.
 
 ## What is the segmenter's code
 
-`only_evaluation_is_left`, `seeded`, `read_state`, `save`, `random_state`, `restore_random`, `check_evaluation`, `finish` and `logged` of `segmenter/train.py`; `unseen` (the lineage and the leak check), `rows`, `mark` and `table_text` of `segmenter/evaluate.py`; and `segmenter/lineage.py`. `finish` and `rows` take the shape model's evaluation and figures as arguments. The epoch loop is written again in `shape/train.py`.
+These functions are shared, so a change to one changes both trainers: `only_evaluation_is_left`, `seeded`, `read_state`, `save`, `random_state`, `restore_random`, `check_evaluation`, `finish` and `logged` of `segmenter/train.py`; `unseen` (the lineage and the leak check), `rows`, `mark` and `table_text` of `segmenter/evaluate.py`; and `segmenter/lineage.py`. `finish` and `rows` take the shape model's evaluation and figures as arguments. The epoch loop is written again in `shape/train.py`.
 
 ## The networks
 
@@ -57,7 +58,8 @@ One epoch of the completion model at 504 × 378, batch 8, `--lr 1e-5`, `--seed 1
 | MetaFood3D | 30 | 1.7 % | −1.6 % |
 | `unknown_food` | 336 | 1.0 % | +0.4 % |
 
-Its export at that size passed, 16 of 16, with volumes 1.4 % from the targets' in the mean. A dataset pair's coarse depth is made from the target itself, so these say nothing of the phone's sensor. 
+Its export at that size passed, 16 of 16, with volumes 1.4 % from the targets' in the mean. A dataset pair's coarse depth is made from the target itself, so these say nothing of the phone's sensor.
+
 One epoch of Depth Pro at 512 × 384 on 24 pairs, batch 2, ran in 40 s on the GPU with 9 GB, was evaluated and went through `export.py --run`: the head converts and the package runs. Its export did not pass, 4 of 16: at that size the model gives a food no shape (below), and volumes of a few cm³ do not agree to 2 %. Nothing has been trained at Depth Pro's own size, where a forward pass alone takes 18 s an image on the CPU.
 
 ## Depth Pro at a smaller input

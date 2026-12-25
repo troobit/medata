@@ -1,16 +1,20 @@
 # Training: exporting the shape models
 
-`Tools/shape/export.py` and `Tools/shape/networks.py`. The rules are in `specs/training/design.md` (Shape models, Q61, Q62 and Q82); what the app reads of the packages is in `specs/estimation/design.md` (Shape models) and `CoreMLShapeModels.swift`. What is shared with the segmenter's export is in `Tools/segmenter/export.py` and [training-segmenter-export.md](training-segmenter-export.md).
+`Tools/shape/export.py` converts a shape model to a Core ML package, the form the iPhone runs, and checks that both give the same food volumes; `Tools/shape/networks.py` holds the networks in the form the app needs. The *reconstruction* model, Depth Pro, works out a food's shape from the photo alone. The *depth-completion* model, Prompt Depth Anything Small, refines the phone's depth reading with the photo.
+
+**Neither package is in the app or in git.** Both published models are exported and pass their check, and are in `$MEDATA_DATA/<weights id>/export/`. GitHub takes no file over 100 MB, and their weight files are 1.9 GB and 104 MB (104,120,768 bytes). How to store them is not decided: training [task 8.2](../../specs/training/tasks.md) is open. Until they are bundled, the app has a shape model only from a model host ([training-host.md](training-host.md)).
+
+The rules are the design's [Shape models](../../specs/training/design.md#shape-models); what the app reads of the packages is in the [estimation design](../../specs/estimation/design.md#shape-models) and `CoreMLShapeModels.swift`. What is shared with the segmenter's export is in [training-segmenter-export.md](training-segmenter-export.md).
+
+Numbers such as 16.2 are criteria of the [training requirements](../../specs/training/requirements.md), and `Q` numbers rows of the [decision log](../../specs/training/decision_log.md).
 
 ## Running it
 
-```
-MEDATA_DATA=/Users/r/repos/medata/data uv run --project Tools Tools/shape/export.py --kind completion \
+```sh
+uv run --project Tools Tools/shape/export.py --kind completion \
   --published prompt_depth_anything_small --reference-set nutrition5k_metafood3d_completion_reference
-uv run --project Tools Tools/bundle.py depth-completion $MEDATA_DATA/prompt_depth_anything_small
-MEDATA_DATA=/Users/r/repos/medata/data uv run --project Tools Tools/shape/export.py --kind reconstruction \
+uv run --project Tools Tools/shape/export.py --kind reconstruction \
   --published depth_pro --reference-set nutrition5k_metafood3d_reconstruction_reference
-uv run --project Tools Tools/bundle.py reconstruction $MEDATA_DATA/depth_pro
 ```
 
 - The reference sets are 16 held-out pairs of `prepared/nutrition5k_metafood3d_<kind>_foods101`, the sets of the current food list.
@@ -38,10 +42,10 @@ uv run --project Tools Tools/bundle.py reconstruction $MEDATA_DATA/depth_pro
 | Volume against the target's, mean absolute and signed | 6.2 %, −2.9 % | 4,631 %, +4,631 % |
 | The export, on an M5 Pro | 31 s, 5 GB | 8 minutes, 27 GB |
 
-- Depth Pro's own scale is far out, and its checkpoint's with it, so the export passes. On four reference pairs its distances are 1.6 to 9 times the measured ones, and its focal length 0.9 to 3.8 times the lens's: least wrong on Nutrition5k's photos, most on MetaFood3D's renders, which show nothing but the food. The stamp is 2, so `own` is never chosen, and `scaled` takes its shape at the sensor's scale.
+- Depth Pro's own scale is far out, and its checkpoint's with it, so the export passes. On four reference pairs its distances are 1.6 to 9 times the measured ones, and its focal length 0.9 to 3.8 times the lens's: least wrong on Nutrition5k's photos, most on MetaFood3D's renders, which show nothing but the food. The stamp is 2, so the method `own`, which uses the model's own scale, is never chosen; `scaled` takes the model's shape at the sensor's scale.
 - Most of Depth Pro's eight minutes is the checkpoint on the Mac's CPU, 18 s an image.
-- The built app holds the compiled packages at the same sizes: 1.8 GB, 100 MB and the segmenter's 42 MB.
-- The two packages in `Medata/Resources/` are not in git: GitHub takes no file over 100 MB. `bundle.py` puts them there from `$MEDATA_DATA/<weights id>/export/`.
+- An app built with them grows by their size: compiling a package does not make it smaller.
+- `Tools/bundle.py` copies a package into `Medata/Resources/`, which is in git.
 
 ## Bits
 
@@ -67,7 +71,7 @@ The publisher cuts the image into patches with `unfold`. coremltools converts th
 
 ## Loading and running
 
-Measured on an M5 Pro with macOS 26.7.1, from a compiled copy at a new path. The app loads a shape model at each estimate, inside the 30 seconds it allows the model, so the first load and the first prediction are what an estimate pays.
+Measured on an M5 Pro with macOS 26.7.1, from a compiled copy at a new path. The app loads a shape model it carries at each estimate, inside the 30 seconds it allows the model, so the first load and the first prediction are what an estimate pays.
 
 | Package | Units | First load | Later load | First prediction | Later ones | Memory |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -81,4 +85,4 @@ Measured on an M5 Pro with macOS 26.7.1, from a compiled copy at a new path. The
 - A 16-bit completion package took 59 s at its first load with the Neural Engine allowed, and 0.1 s afterwards. Core ML keeps that work by the model's path and configuration ([WWDC 2023, 10049](https://developer.apple.com/videos/play/wwdc2023/10049/)), so a copy elsewhere, a new build, a system update or a full disk pays it again.
 - `MLModel.compileModel` makes the `.mlmodelc` that Xcode already puts in the build; the work for a device is left to the load.
 - Depth Pro's time and memory on the phone are not known from these. The reference device has less memory than the 4.3 GB the Mac's CPU takes. `--input-size` in steps of 512 is what the task gives against that, and estimation's device checks 9 and 15 decide. At 1024 × 768 the published weights still show a food's shape, and at 512 × 384 they do not ([training-shape-trainer.md](training-shape-trainer.md)).
-- `medata parity --corpus <an empty corpus>` loads the three bundled packages through the app's wrappers and their load checks: 15 s on the Mac.
+- `medata parity --corpus <an empty corpus>` loads the packages in `Medata/Resources/` through the app's wrappers and their load checks. With the segmenter and both shape models there it takes 15 s on the Mac.

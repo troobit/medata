@@ -1,6 +1,12 @@
 # Training: notes and what developer mode collects
 
-How notes are taken and stored (`specs/training/tasks.md` tasks 13 and 15), and what is not obvious from the code. Package sources: `Packages/MedataKit/Sources/Training/Notes/`, `CollectedKind.swift` and the conformances at the end of `BundleStore`, `EstimationLogStore` and `WeighedStore`. App: `Medata/Pages/Note/`, `Medata/Pages/Capture/CaptureNote.swift`, `Medata/App/TrainingServices.swift`, `Medata/Pages/Settings/Developer/TrainingRows.swift`. Tests: `Tests/TrainingTests/NoteStoreTests.swift` and `CollectedKindTests.swift`, `MedataTests/NoteTests`, `MedataUITests/NoteTests`, `SettingsTests` and `EstimationLogTests`.
+With developer mode on, a small button floats over every page and opens a sheet for a *note*: typed or dictated text, with a screenshot and a link to the capture it is about. This note covers the button's window, the sheet and dictation, how notes are stored, and the four stores of what developer mode collects (notes, log entries, bundles, weighed records), which the Developer page counts and deletes. The rules are [training 9](../../specs/training/requirements.md#9-developer-settings) and [10](../../specs/training/requirements.md#10-notes), and the design's [App target](../../specs/training/design.md#app-target).
+
+- Package sources: `Packages/MedataKit/Sources/Training/Notes/`, `CollectedKind.swift` and the conformances at the end of `BundleStore`, `EstimationLogStore` and `WeighedStore`.
+- App: `Medata/Pages/Note/`, `Medata/Pages/Capture/CaptureNote.swift`, `Medata/App/TrainingServices.swift`, `Medata/Pages/Settings/Developer/TrainingRows.swift`.
+- Tests: `NoteStoreTests` and `CollectedKindTests` in the package, `MedataTests/NoteTests`, and `NoteTests`, `SettingsTests` and `EstimationLogTests` in `MedataUITests`.
+
+`Q` numbers are rows of the training [decision log](../../specs/training/decision_log.md).
 
 ## Notes
 
@@ -10,7 +16,7 @@ How notes are taken and stored (`specs/training/tasks.md` tasks 13 and 15), and 
 - `save` writes with `.atomic`, which is a rename. A throw removes the screenshot, so the same note can be saved again.
 - `cleanUp` runs in `AppData.init`, on the main thread, before a save can put a screenshot in place without its JSON. It removes every file that is no note's, and each note whose attempt has neither an event nor a log row (Q63).
 
-## The affordance's window
+## The button's window
 
 - `NoteAffordance`, a modifier on `RootTabs`, makes `NoteWindow` and shows its window while `DeveloperMode.isOn`. It has to come before the `.environment` lines in `MedataApp`, since it reads the router, developer mode and `TrainingServices`.
 - The window's root controller is plain UIKit. `hitTest` returns nothing for the window and that controller's view, so touches reach the app; a SwiftUI root would answer for its whole area.

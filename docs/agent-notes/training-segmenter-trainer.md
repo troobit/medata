@@ -1,21 +1,15 @@
 # Training: the segmenter's trainer and evaluation
 
-`Tools/segmenter/train.py` and `evaluate.py`, with `prepared.py` (reading a prepared set), `archs.py`, `loss_config.py`, `mask_quality.py` (the figures of the food areas), `loading.py` and `lineage.py`. The rules are in `specs/training/design.md` (Training, Evaluation, Data Models).
+`Tools/segmenter/train.py` trains the segmenter, the network that gives each pixel of a photo a food, and scores it once on held-out photos; `evaluate.py` scores a finished run, alone or beside another. They use `prepared.py` (reading a prepared set), `archs.py` (the networks), `loss_config.py`, `mask_quality.py` (the figures of the food areas), `loading.py` and `lineage.py`. The rules are [training 3](../../specs/training/requirements.md#3-segmenter-training) and [5](../../specs/training/requirements.md#5-segmenter-evaluation), and the design's [Segmenter tooling](../../specs/training/design.md#segmenter-tooling).
 
 ## Running it
 
-- The recipe of the first model (decision Q47):
-
-      MEDATA_DATA=… caffeinate -is uv run --project Tools Tools/segmenter/train.py \
-          --data $MEDATA_DATA/prepared/foodseg103_foodrec2022 --evaluation-set foodseg103_foodrec2022_heldout \
-          --run $MEDATA_DATA/runs/<name> --arch deeplab_mnv3 --target-size 641 --epochs 12 --batch-size 16 --lr 1e-3 \
-          --loss combined --class-weighting none --photometric-augment --seed 1 --weights deeplabv3_mobilenet_v3_large
-
+- The command is in [MODEL_TRAINING.md](../MODEL_TRAINING.md#the-food-model-segmenter); put `caffeinate -is` before it. Why the recipe is the earlier app's R16 is in training [Q47](../../specs/training/decision_log.md).
 - After a stop, the same line with `--resume`. If neither `resume.pt` nor `checkpoint.pt` is there yet, the same line without it.
 - **Run from a checkout that nobody edits**, such as a detached worktree with its own `uv sync`. The processes that read images for the validation and the evaluation start late and import the code as it then is on disk.
 - The Mac must not sleep: mains power and, with the lid closed, `SleepDisabled 1` in `pmset -g`. `caffeinate` alone does not hold a closed lid.
 - What the end of the run needs (the evaluation set, the lineage, whether there is a leak) is read before the first step, so a mistake shows in the first minute.
-- At these settings the M5 Pro does 18 images a second: 0.87 s a step, 41 minutes an epoch. The GPU is the limit, and 4 workers are as good as 8. `channels_last` is 2.6 times slower. A second job on the GPU costs about a third of the speed. The process holds 19 GB.
+- At these settings the M5 Pro does 18 images a second: 0.87 s a step, 41 minutes an epoch. The bundled model's run took ten hours, validation and evaluation included. The GPU is the limit, and 4 workers are as good as 8. `channels_last` is 2.6 times slower. A second job on the GPU costs about a third of the speed. The process holds 19 GB.
 
 ## What is not obvious
 
@@ -25,12 +19,12 @@
 - `resume.pt` is saved before the validation, so a fault in the validation costs no epoch.
 - `load_state_dict(strict=True)` accepts `aux_classifier.*` keys that the network does not have, because torchvision keeps the member as `None`. `archs.load_checkpoint` compares the key sets itself.
 - Pillow averages when it makes a photo smaller, in training and evaluation alike. The app does not (`export.letterbox` copies it), so a large photo is sharper and noisier on the phone than any the network has seen.
-- The validation overlap in the log shows progress only: `val` shares 23 images with `train`.
+- The validation overlap in the log shows progress only: 16 of the 711 `val` images are near copies of one in `train`.
 
 ## Evaluation
 
 - `mean_iou` is over the foods labelled in the set, `unknown_food` among them. A food that is predicted and never labelled is in `absent`, and lowers only the food it was taken for.
-- `background` and `unsupported_liquid` are not food in `food_iou`. `research` counts `unsupported_liquid` as food, so its food figure is of something slightly different.
+- `background` and `unsupported_liquid` are not food in `food_iou`. The trainer on `research`, the branch that holds the earlier app, counts `unsupported_liquid` as food, so its food figure is of something slightly different.
 - `food_iou` and the figures of regions and boundaries are taken at 513 pixels on the longer side whatever the network's input, without the padding, because the boundary figure depends on the size. `mean_iou` and `class_iou` are at the network's own side with the padding, which is labelled background.
 - Two models trained on different prepared sets can be compared on one evaluation set: each is checked for leaks against its own training images.
 
