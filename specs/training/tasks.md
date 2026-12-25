@@ -536,12 +536,12 @@ references:
     - Stream: 2
     - Requirements: [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4)
 
-- [ ] 25. Shape model training and evaluation <!-- id:t8oa4lw -->
+- [x] 25. Shape model training and evaluation <!-- id:t8oa4lw -->
   - Design risk: the published datasets' depth may not teach shape that carries to a phone over a real plate. `shape/evaluate.py` reports corpus pairs held out from training beside the dataset figures; if they are worse, corpus pairs are weighted up in training as they accumulate.
   - Blocked-by: t8oa4kh (Export and bundle the published shape models), t8oa4lq (Derive, dataset samples and the notes report), t8oa4lt (Segmenter training and evaluation)
   - Stream: 2
   - Requirements: [16.1](requirements.md#16.1), [16.4](requirements.md#16.4), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
-  - [ ] 25.1. Write tests for `shape/train.py` and `shape/evaluate.py` <!-- id:t8oa4lx -->
+  - [x] 25.1. Write tests for `shape/train.py` and `shape/evaluate.py` <!-- id:t8oa4lx -->
     - The loss is the absolute error of height above the target's plane over food pixels with a reading; `reconstruction` adds the absolute error of log distance over all pixels with a reading, and `completion` does not; pixels with no reading add nothing.
     - A `reconstruction` model has a reliability head whose target is the scale term's own error, giving `e^(−predicted |ln(scale error)|)`; a `completion` model has none and no own scale (16.13).
     - Lineage, version, resume refusals and seeds behave as the segmenter's (3.1 to 3.6), through the same code.
@@ -550,7 +550,7 @@ references:
     - Blocked-by: t8oa4kh (Export and bundle the published shape models), t8oa4lq (Derive, dataset samples and the notes report), t8oa4lt (Segmenter training and evaluation)
     - Stream: 2
     - Requirements: [16.1](requirements.md#16.1), [16.4](requirements.md#16.4), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
-  - [ ] 25.2. Implement `shape/train.py` and `shape/evaluate.py` <!-- id:t8oa4ly -->
+  - [x] 25.2. Implement `shape/train.py` and `shape/evaluate.py` <!-- id:t8oa4ly -->
     - `shape/train.py --kind reconstruction|completion --data <dir> --run <dir> --start <weights id> …` fine-tunes the named starting weights, using the segmenter's lineage, version and resume code.
     - `shape/evaluate.py --candidate <run> [--incumbent <run>] --set <id>` writes each model's depth images for the held-out set and calls `medata shape-volumes`.
     - `shape/export.py --run` exports a trained model through the checks of task 8.

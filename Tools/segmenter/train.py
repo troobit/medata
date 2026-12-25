@@ -49,12 +49,7 @@ def train(options: argparse.Namespace, log: Callable[[str], None]) -> int:
 
     run = options.run
     interrupted, checkpoint = run / "resume.pt", run / "checkpoint.pt"
-    if not options.resume and (interrupted.exists() or checkpoint.exists()):
-        found = "an interrupted" if interrupted.exists() else "a finished"
-        raise Refused(f"{run} holds {found} run: pass --resume to go on with it, or name another directory")
-    if options.resume and not interrupted.exists():
-        if not checkpoint.exists():
-            raise Refused(f"{run} holds no completed epoch to resume from")
+    if only_evaluation_is_left(run, options.resume):
         return finish(options, log)
 
     # All that the end of the run needs is read now, so that what is wrong with it stops the run here.
@@ -79,13 +74,7 @@ def train(options: argparse.Namespace, log: Callable[[str], None]) -> int:
     state = read_state(interrupted, identity) if options.resume else None
 
     device = pick_device(options.device)
-    order = torch.Generator()
-    if options.seed is None:
-        order.seed()
-    else:
-        order.manual_seed(options.seed)
-        torch.manual_seed(options.seed)
-        random.seed(options.seed)
+    order = seeded(options.seed)
 
     images = LabelledImages(
         prepared,
@@ -181,24 +170,57 @@ def train(options: argparse.Namespace, log: Callable[[str], None]) -> int:
     return finish(options, log)
 
 
-def finish(options: argparse.Namespace, log: Callable[[str], None]) -> int:
+def only_evaluation_is_left(run: Path, resume: bool) -> bool:
+    """Whether a resumed run has its checkpoint already. A run that may not be started, or has nothing to go
+    on with, is `Refused`."""
+    interrupted, checkpoint = run / "resume.pt", run / "checkpoint.pt"
+    if not resume and (interrupted.exists() or checkpoint.exists()):
+        found = "an interrupted" if interrupted.exists() else "a finished"
+        raise Refused(f"{run} holds {found} run: pass --resume to go on with it, or name another directory")
+    if resume and not interrupted.exists():
+        if not checkpoint.exists():
+            raise Refused(f"{run} holds no completed epoch to resume from")
+        return True
+    return False
+
+
+def seeded(seed: int | None):
+    """The generator that orders the images, and with a seed every other random number of the run."""
+    import torch
+
+    order = torch.Generator()
+    if seed is None:
+        order.seed()
+    else:
+        order.manual_seed(seed)
+        torch.manual_seed(seed)
+        random.seed(seed)
+    return order
+
+
+def finish(options: argparse.Namespace, log: Callable[[str], None], evaluation=None, summary=None) -> int:
     """Scores the saved checkpoint and writes the figures, or the leak, into its lineage. The checkpoint is
-    only read, so nothing that goes wrong here can cost it."""
+    only read, so nothing that goes wrong here can cost it. `evaluation` and `summary`, which gives the log's
+    line from the figures, are the segmenter's unless a shape model's are given."""
     lineage = read_lineage(options.run)
     if lineage["evaluation"] is not None:
         raise Refused(f"{options.run} is complete: version {lineage['model_version']}, evaluated")
     id = options.evaluation_set
     try:
-        lineage["evaluation"] = evaluate(
+        lineage["evaluation"] = (evaluation or evaluate)(
             options.run, id, device=options.device, workers=options.workers, log=log
         )
     except Leak as leak:
         write_lineage(options.run, lineage | {"evaluation": {"set": id, "leaks": leak.leaks}})
         raise
     write_lineage(options.run, lineage)
-    food, mean = (lineage["evaluation"][name] for name in ("food_iou", "mean_iou"))
-    log(f"evaluated on {id}: food {food['value']:.4f}, classes {mean['value']:.4f}, {food['images']} images")
+    log(f"evaluated on {id}: {(summary or overlaps)(lineage['evaluation'])}")
     return 0
+
+
+def overlaps(figures: dict) -> str:
+    food, mean = (figures[name] for name in ("food_iou", "mean_iou"))
+    return f"food {food['value']:.4f}, classes {mean['value']:.4f}, {food['images']} images"
 
 
 # What a run starts from
@@ -437,7 +459,11 @@ def parse(arguments: Sequence[str] | None) -> argparse.Namespace:
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
-    options = parse(arguments)
+    return logged(parse(arguments), train)
+
+
+def logged(options: argparse.Namespace, train: Callable) -> int:
+    """Runs `train` with a log that writes each line to the run's `train.log` and to the terminal."""
     options.run.mkdir(parents=True, exist_ok=True)
     with (options.run / "train.log").open("a") as file:
 

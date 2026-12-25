@@ -1,0 +1,9 @@
+{
+  "id": "nutrition5k_metafood3d_reconstruction_heldout",
+  "role": "heldout",
+  "prepared": "nutrition5k_metafood3d_reconstruction_foods101",
+  "split": "heldout",
+  "images": 400,
+  "images_sha256": "97e69397d78376866453c673c01b400ba467aec93e60b679a85398bd9c90b9ae",
+  "tolerance": {}
+}
