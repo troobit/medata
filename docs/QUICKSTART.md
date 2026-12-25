@@ -1,149 +1,108 @@
 # Quickstart
 
-This guide starts from a clean macOS checkout and a simulator. It assumes no existing corpus or training
-data.
+From a clean Mac to the app running in a simulator, then on a phone. No dataset or training data is needed: the food model and the food database are in the repository. What the code is made of is in [CODEBASE.md](CODEBASE.md).
 
 ## Prerequisites
 
-- macOS with Xcode 27.3 and the iOS 27.3 simulator runtime (`xcodebuild -downloadPlatform iOS`).
-- Swift 6.4.
-- Python 3.13.
-- [`uv`](https://docs.astral.sh/uv/) for the Python tool environment.
-- `swiftlint` and `gitleaks` for `make lint`.
-
-Check the toolchain:
+- Xcode 27.3, which brings Swift 6.4, and the iOS 27.3 simulator runtime: `xcodebuild -downloadPlatform iOS`.
+- SwiftLint, which every build of the app runs: `brew install swiftlint`.
+- For `make lint` and the Python tools: `brew install gitleaks uv`. `uv` manages the Python tools' environment (Python 3.13).
 
 ```sh
 xcodebuild -version
 swift --version
-uv --version
 ```
 
-Install the lint tools:
+## Run it
+
+The code is on the `integration` branch; `main` does not carry it.
 
 ```sh
-brew install swiftlint gitleaks
-```
-
-## Clone and open
-
-```sh
-git clone https://github.com/troobit/medata.git
+git clone -b integration https://github.com/troobit/medata.git
 cd medata
-make debug-stub
 open Medata.xcodeproj
 ```
 
-`make debug-stub` builds the Debug configuration with stub models in place of the bundled ones.
+Choose the `Medata` scheme and an iPhone simulator, such as `iPhone 18 Pro`, and press Command-R. The app opens on Home, empty. No account is needed.
 
-In Xcode:
+### Try a capture without a phone
 
-1. Select the `Medata` scheme.
-2. Choose `iPhone 18 Pro` or another iPhone simulator.
-3. Press `Command-R`.
+The simulator has no camera, so a Debug build shows one drawn picture instead: a disc on a table. The picture is made for *stub models*, stand-ins that give a fixed answer, so build with those and install the result on the simulator that is running:
 
-The simulator app starts in Home. Developer mode is off until enabled in Settings.
+```sh
+make debug-stub
+xcrun simctl install booted .build/DerivedData/Build/Products/Debug-iphonesimulator/Medata.app
+xcrun simctl launch booted rtob.MeData
+```
 
-## Build modes
+The next Command-R in Xcode puts the bundled model back.
+
+## Run it on a phone
+
+- From Xcode, choose the phone and press Command-R.
+- From a tag, `make dev TAG=<tag> DEVICE=<name>` builds the tag in its own worktree under `.build/dev/` and installs it without launching it. `xcrun devicectl list devices` gives the name; the default is `you`.
+
+Signing uses the project's own Apple team. To sign with another, change the team and bundle identifier in `Config/Debug.xcconfig` and `Config/Release.xcconfig`, and the App Group and Keychain group in both `Config/*.entitlements` files, `WidgetShared/GlucoseSnapshot.swift` and `Platform/Credentials.swift` (both under `Packages/MedataKit/Sources/`).
+
+## Builds
 
 | Command | Result |
 | --- | --- |
-| `make debug` | Debug simulator build using the bundled models |
-| `make debug-stub` | Debug simulator build using capture stubs |
-| `make release` | iOS-device Release build; requires bundled resources and provisioning |
-| `make dev TAG=<tag> [DEVICE=<name>]` | Signed Debug build of a tag, in its own worktree, installed on the phone and not launched |
+| `make debug` | Debug build for the simulator, with the bundled models |
+| `make debug-stub` | The same with stub models |
+| `make release` | Release build for a phone. Fails if `Config/bundled.json` is absent or lists a model that is not in `Medata/Resources/` |
+| `make dev TAG=<tag> [DEVICE=<name>]` | Signed Debug build of a tag, installed on the phone |
 
-A Release build fails if `Config/bundled.json` is absent or lists a model that is missing from
-`Medata/Resources/`.
+## Run the tests
 
-## Run tests
-
-The complete suite is:
+While working, run the part you touched:
 
 ```sh
-make test
+swift test --package-path Packages/MedataKit    # the package: no simulator
+swift test --package-path Tools/medata          # the Mac tool
+uv run --project Tools pytest Tools             # the Python tools
+make lint                                       # SwiftLint, ruff, and a scan for secrets
 ```
 
-It runs the build-script tests, the tests of both Swift packages, the Python tests, and the app's unit and
-UI tests on the simulator with stub models. All of it takes about 90 minutes. `make test SIMULATOR='<name>'`
-names the simulator; the default is `iPhone 18 Pro`.
+Command-U in Xcode runs the app's unit and UI tests. The capture UI tests need the stub models and are skipped there; `make test` builds with them.
 
-Run focused checks during iteration:
+`make test` runs everything but the lint: the build scripts' tests, the three above, and the app's tests on the simulator. It takes about 90 minutes. `make test SIMULATOR='<name>'` picks another simulator.
 
-```sh
-swift test --package-path Packages/MedataKit
-swift test --package-path Tools/medata
-uv run --project Tools pytest Tools
-make lint
-```
+## Set the app up
 
-For a Xcode-only test run, press `Command-U` after selecting the simulator. Command-U runs app and UI
-tests; package and build-script tests remain in the Makefile workflow.
+All of it is in **Settings**, and all of it is optional.
 
-## First app configuration
+| Row | What to set |
+| --- | --- |
+| **Glucose** | Where readings come from: Apple Health, LibreLinkUp or the sensor |
+| **Insulin** | Products, carbohydrate ratios and correction, which a suggested dose needs; scheduled doses and reminders |
+| **Capture** | One photo or two, and the order of the estimation methods |
+| **Remote estimation** | Off until switched on; needs a key for the chosen provider |
+| **Developer** | Developer mode, off by default; see below |
 
-The app does not require an account.
+## Collect captures for the Mac
 
-1. Open **Settings**.
-2. Configure glucose sources under **Glucose**.
-3. Set insulin products and dosing parameters under **Insulin**.
-4. Choose the capture path under **Capture**.
-5. **Remote estimation** is off until switched on, and needs a key for the chosen provider.
-6. **About** shows the build stamp and the licences of what is bundled.
+Developer mode keeps what each estimate was made from, so the Mac can replay it and score it.
 
-## Developer mode
+1. On the phone, turn on **Settings > Developer > Developer mode**. **Capture bundles**, on by default, keeps each capture whole. The same page shows the size of what is kept, and deletes it. Turning developer mode off deletes nothing.
+2. On the Mac, create the *corpus*, the folder that collects captures, and copy from the phone:
 
-Developer mode is for collecting and testing captures. It is off by default.
+   ```sh
+   export DEVICE="<name>"                            # default: you
+   export MEDATA_CORPUS="$HOME/repos/medata-corpus"  # this is the default; keep it outside the repository
 
-1. Open **Settings > Developer**.
-2. Enable **Developer mode**.
-3. Optionally enable capture-bundle collection.
-4. **Oblique tilt unlocked**, **Depth sensor off** and **Model host** change how a capture is made.
-5. The page shows the size of what has been collected, and deletes it.
+   swift run --package-path Tools/medata medata corpus init    # once
+   swift run --package-path Tools/medata medata pull --bundles
+   ```
 
-Turning Developer mode off hides developer tools but does not delete collected data.
-
-## Pull a corpus
-
-Set the phone and corpus if defaults are not suitable:
-
-```sh
-xcrun devicectl list devices
-export DEVICE="<device>"
-export MEDATA_CORPUS="$HOME/repos/medata-corpus"
-
-swift run --package-path Tools/medata medata corpus init
-swift run --package-path Tools/medata medata pull --bundles --device "$DEVICE"
-```
-
-`corpus init` creates the corpus, outside the repository. With developer mode off on the phone the pull
-copies nothing and says so. `DEVICE` is `you` and `MEDATA_CORPUS` is `~/repos/medata-corpus` unless set.
-What happens to a capture after the pull is in [MODEL_TRAINING.md](MODEL_TRAINING.md).
+With developer mode off on the phone, the pull copies nothing and says so. What to do with the captures is in [MODEL_TRAINING.md](MODEL_TRAINING.md#judging-a-model-on-real-meals).
 
 ## Troubleshooting
 
-### The Release build says a model is missing
-
-Check `Config/bundled.json` and `Medata/Resources/`. Bundle a passing export or use a Debug build.
-
-### Two builds side by side
-
-Every build has the same bundle identifier, so on one simulator a later build replaces the earlier one and
-inherits its data. Give each its own simulator:
-
-```sh
-xcrun simctl create "Medata platform-opus" "iPhone 18 Pro"
-```
-
-### Python refuses a dataset
-
-A tool refuses a dataset that is not verified. `MEDATA_DATA` is `<repository>/data` unless set:
-
-```sh
-uv run --project Tools Tools/datasets/datasets.py status
-uv run --project Tools Tools/datasets/datasets.py verify <id>
-```
-
-### Device access fails
-
-Unlock the iPhone, trust the Mac and confirm the device name shown by `xcrun devicectl list devices`.
+| Problem | What to do |
+| --- | --- |
+| A build fails with `SwiftLint not installed` | `brew install swiftlint` |
+| A Release build says a bundled model is missing | Restore the file in `Medata/Resources/` that `Config/bundled.json` lists, or use a Debug build |
+| The phone is not found | Unlock it, trust the Mac, and check its name with `xcrun devicectl list devices` |
+| A build replaced another on the simulator | Give each its own simulator: [running-in-xcode.md](running-in-xcode.md#run) |
+| A Python tool refuses a dataset | It is not verified. `uv run --project Tools Tools/datasets/datasets.py status` lists the datasets, and `… datasets.py verify <id>` checks one. They are looked for in `data/`, or where `MEDATA_DATA` says |
