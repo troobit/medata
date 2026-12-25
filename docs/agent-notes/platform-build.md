@@ -13,7 +13,7 @@ Numbers such as 9.5 below are criteria of that spec, and `Q` numbers rows of its
 - A package built for macOS 27 still runs `swift test` on a macOS 26 host; the test binary records `minos 27.0` and loads anyway.
 - The iOS 27.3 simulator runtime does not come with Xcode: `xcodebuild -downloadPlatform iOS` installs it (about 9 GB). `make test` uses `iPhone 18 Pro` with `OS=latest`; override with `make test SIMULATOR='<name>'`.
 - Release device builds sign automatically with team `6G974YC4Z2`; `make release` passes `-allowProvisioningUpdates`.
-- A full `make test` takes about 90 minutes, nearly all of it the UI tests, which run one after another on one simulator.
+- The app's tests, the last stage of `make test`, take about 95 minutes on one simulator: on 24 December 2026, 253 unit tests in 48 seconds and 181 UI tests in 94 minutes, about 31 seconds each. A model was being trained on the same Mac; no run on an idle one is recorded.
 - Do not run the package tests while simulators start. `SizeTests` and `GlucoseSourcesTests` have time limits of their own and fail on a machine that busy.
 - `make test` gives each app test 180 seconds and runs a failed test once more; why, and what that costs, is under Test limits below.
 
