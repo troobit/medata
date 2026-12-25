@@ -1,6 +1,10 @@
 # Records: deletion
 
-How `specs/records/tasks.md` tasks 8–9 are built, and what is not obvious from the code. Package sources: `Sources/Records/Deletion.swift`, `Sources/MedataKit/RecordDeletion.swift` (with `FileSweep`) and `SchemaCatalogue.swift`. App: `Medata/Pages/Records/` (`RecordsModel`, `RecordsPage`, `TimelineList`, `DeleteByDate/`).
+Deleting a record removes its row, everything that belongs to it in other tables, and its files, and keeps no copy. The user deletes one record by a swipe, several by selecting them, a span of dates, or everything. Package sources: `Sources/Records/Deletion.swift`, `Sources/MedataKit/RecordDeletion.swift` (with `FileSweep`) and `SchemaCatalogue.swift`; app: `Medata/Pages/Records/` (`RecordsModel`, `RecordsPage`, `TimelineList`, `DeleteByDate/`). The rules are [records, Deletion](../../specs/records/requirements.md#10-deletion).
+
+A `seq` is a row's number in its table, never issued twice. A *stream* is one kind of record the Records filter can switch off, and a *run* is a group of consecutive `cgm` readings shown as one row.
+
+Numbers such as 10.9 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/records/decision_log.md).
 
 ## Scopes and the event log
 
@@ -21,7 +25,7 @@ How `specs/records/tasks.md` tasks 8–9 are built, and what is not obvious from
 
 - A failing deletion is made with `CREATE TEMP TRIGGER … BEFORE DELETE … RAISE(ABORT)` on the writer's connection. A temporary trigger is in no file and lasts as long as the connection.
 - A test class isolated to the main actor that calls `storage.database.read { … }` gets GRDB's asynchronous overload and a compile error without `await`. The suites wrap the synchronous one in a helper (`read`, `EntryFixture.refuseDeletes`).
-- `#expect(try …)` inside a closure passed to such a helper did not compile (`errors thrown from here are not handled`); the value is read first and expected outside.
+- `#expect(try …)` inside a closure passed to such a helper does not compile (`errors thrown from here are not handled`); the value is read first and expected outside.
 - The file-removal failure is made by taking write permission from `meals/`.
 
 ## The page
