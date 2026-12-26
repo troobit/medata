@@ -1,5 +1,7 @@
 # Build commands (specs/platform/design.md, Build).
 #
+#   make models      put the models Config/bundled.json records in Medata/Resources/, from $MEDATA_DATA or data/;
+#                    make debug, make release and make dev do it themselves
 #   make debug       Debug build for the simulator
 #   make debug-stub  Debug build for the simulator with stub models (MODEL_STUB)
 #   make release     Release build for a device; fails without Config/bundled.json, which training writes
@@ -28,16 +30,19 @@ XCODEBUILD := xcodebuild -quiet -project $(PROJECT) -scheme $(SCHEME) -derivedDa
 TEST_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 180 \
 	-retry-tests-on-failure -test-iterations 2
 
-.PHONY: debug debug-stub release test lint dev
+.PHONY: models debug debug-stub release test lint dev
 
-debug:
+models:
+	Config/scripts/models.sh
+
+debug: models
 	$(XCODEBUILD) -configuration Debug -destination 'generic/platform=iOS Simulator' build
 
 debug-stub:
 	$(XCODEBUILD) -configuration Debug -destination 'generic/platform=iOS Simulator' build \
 		'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$$(inherited) MODEL_STUB'
 
-release:
+release: models
 	$(XCODEBUILD) -configuration Release -destination 'generic/platform=iOS' -allowProvisioningUpdates build
 
 test:

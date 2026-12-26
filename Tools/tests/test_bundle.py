@@ -50,6 +50,12 @@ def package(tmp_path_factory) -> Path:
     return file
 
 
+@pytest.fixture(autouse=True)
+def data(tmp_path, monkeypatch) -> Path:
+    monkeypatch.setenv("MEDATA_DATA", str(tmp_path))
+    return tmp_path
+
+
 @pytest.fixture
 def repository(tmp_path) -> Path:
     (tmp_path / "repository/Medata/Resources").mkdir(parents=True)
@@ -103,6 +109,7 @@ def test_a_model_with_a_passing_report_is_copied_and_recorded(repository, export
             "version": "3f9c2a71d0be",
             "weights_sha256": sha256(copy / bundle.WEIGHTS),
             "strictest": ["CC BY 4.0"],
+            "run": "run",
         }
     }
     assert "licence not recorded" not in capsys.readouterr().out
@@ -124,6 +131,64 @@ def test_a_model_bundled_again_replaces_the_one_there(repository, exported):
     earlier.write_text("")
     bundle.bundle("segmenter", exported(), repository)
     assert not earlier.exists()
+
+
+def test_a_run_outside_the_data_folder_is_refused(repository, exported, tmp_path, monkeypatch):
+    run = exported()
+    monkeypatch.setenv("MEDATA_DATA", str(tmp_path / "data"))
+    assert "not in the data folder" in refused(repository, run)
+
+
+def test_the_recorded_models_are_put_in_a_checkout_that_has_none(repository, exported, capsys):
+    bundle.bundle("segmenter", exported(), repository)
+    copy = repository / "Medata/Resources/Segmenter.mlpackage"
+    files = {file.relative_to(copy): sha256(file) for file in copy.rglob("*") if file.is_file()}
+    entries = bundled(repository)
+    shutil.rmtree(copy)
+    capsys.readouterr()
+
+    bundle.place(repository)
+    assert {file.relative_to(copy): sha256(file) for file in copy.rglob("*") if file.is_file()} == files
+    assert bundled(repository) == entries
+    assert "placed segmenter 3f9c2a71d0be" in capsys.readouterr().out
+
+    bundle.place(repository)
+    assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("change", ["weights", "missing"])
+def test_a_model_that_is_not_the_recorded_one_is_replaced(repository, exported, change):
+    run = exported()
+    bundle.bundle("segmenter", run, repository)
+    copy = repository / "Medata/Resources/Segmenter.mlpackage"
+    if change == "weights":
+        (copy / bundle.WEIGHTS).write_bytes(b"other")
+    else:
+        (copy / "Manifest.json").unlink()
+    bundle.place(repository)
+    assert bundle._same(run / "export/Segmenter.mlpackage", copy)
+
+
+def test_a_model_that_is_not_recorded_is_removed(repository):
+    stale = repository / "Medata/Resources/Reconstruction.mlpackage/Manifest.json"
+    stale.parent.mkdir()
+    stale.write_text("{}")
+    kept = repository / "Medata/Resources/FoodDatabase.json"
+    kept.write_text("{}")
+    bundle.place(repository)
+    assert not stale.parent.exists()
+    assert kept.exists()
+
+
+def test_an_export_of_other_weights_than_recorded_is_not_placed(repository, exported):
+    bundle.bundle("segmenter", exported(), repository)
+    file = repository / "Config/bundled.json"
+    entries = bundled(repository)
+    entries["segmenter"]["weights_sha256"] = "0" * 64
+    file.write_text(json.dumps(entries))
+    with pytest.raises(SystemExit) as refusal:
+        bundle.place(repository)
+    assert "not the segmenter 3f9c2a71d0be Config/bundled.json records" in str(refusal.value)
 
 
 def refused(repository: Path, run: Path) -> str:

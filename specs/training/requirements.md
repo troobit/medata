@@ -88,6 +88,7 @@ An **attempt** is one run of the estimator on one capture, whether it ends in an
 5. <a name="4.5"></a>The export SHALL write a report of the figures of 4.2 to 4.4, whether it passed or failed.  
 6. <a name="4.6"></a>One bundling command SHALL place a named exported model in the build; it SHALL refuse a model with no passing export report.  
 7. <a name="4.7"></a>A build SHALL print the version of the model it bundles.  
+8. <a name="4.8"></a>No model file SHALL be kept in the repository. For each bundled model the repository SHALL record its version, its weights' checksum and its run directory in the data folder, and `make debug`, `make release` and `make dev` SHALL put the recorded models in the build from there; they SHALL fail where the export found there is not the recorded one.  
 
 ### 5. Segmenter evaluation
 

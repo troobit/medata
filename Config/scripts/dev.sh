@@ -28,6 +28,8 @@ else
     git -C "$root" worktree add --quiet --detach "$src" "$commit"
 fi
 
+"$root/Config/scripts/models.sh" "$src"
+
 xcodebuild -quiet -project "$src/Medata.xcodeproj" -scheme Medata -configuration Debug \
     -destination "platform=iOS,name=$device" -derivedDataPath "$derived" \
     -allowProvisioningUpdates build

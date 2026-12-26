@@ -690,3 +690,19 @@ references:
     - Blocked-by: t8oa4mf (Write tests for blends, bounds and `bundle.py order`)
     - Stream: 3
     - Requirements: [16.11](requirements.md#16.11), [16.14](requirements.md#16.14), [16.15](requirements.md#16.15)
+
+## Models from the data folder
+
+- [x] 32. Models stay in the data folder, out of git
+  - [x] 32.1. Write tests for `bundle.py models`, `run` in `bundled.json`, and `make dev` <!-- id:t8oa4mh -->
+    - A recorded model absent from a checkout is put there byte for byte and bundled.json is unchanged; a second call copies nothing.
+    - A changed or incomplete package is replaced; a package that is not recorded is removed; the food database stays.
+    - An export of other weights than recorded and a run outside the data folder are refused.
+    - dev_test.sh: the tag's models are put in place before its build.
+    - Stream: 2
+    - Requirements: [4.8](requirements.md#4.8)
+  - [x] 32.2. Implement `bundle.py models`, `Config/scripts/models.sh` and `make models` <!-- id:t8oa4mi -->
+    - The first build's food model leaves git; its export is in runs/r16_size641_foods101_seed1.
+    - make debug and make release depend on models; make dev runs it on the tag's worktree.
+    - Stream: 2
+    - Requirements: [4.8](requirements.md#4.8)

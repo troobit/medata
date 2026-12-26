@@ -2,8 +2,9 @@
 tmp/
 temp/
 
-# The data folder at the root alone: a Core ML package holds its weights in a folder named Data
+# Datasets, training runs and models. A build takes its models from here (make models)
 /data
+Medata/Resources/*.mlpackage
 
 # IDE
 .idea/
