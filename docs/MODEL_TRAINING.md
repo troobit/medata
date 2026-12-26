@@ -62,7 +62,7 @@ Steps 1 and 3 are done for every dataset used here, and their files are in git. 
 - **The lineage** holds the run's settings, its datasets and their licences, the commit and the held-out scores. A run can be repeated from its `settings` block.
 - **The held-out and reference sets** are described in `Tools/datasets/evaluation/<id>.json`. Each names a prepared set and a checksum of its photos, so a prepared set that was split differently is refused.
 - **Nothing is bundled by hand.** `Tools/bundle.py` alone writes the models, the food database and `Config/bundled.json`.
-- **Models stay in `data/`, never in git.** `Config/bundled.json`, which is in git, records each model's version, checksum and run. `make models` puts the recorded ones in `Medata/Resources/`, which git ignores for models. `make debug`, `make release` and `make dev` do it themselves; before a build in Xcode, run `make models`. Keep `data/`: it holds the only copy of what was trained.
+- **Models stay in `data/`, never in git.** `Config/bundled.json`, which is in git, records each model's version, checksum and run. `make models` puts the recorded ones in `Medata/Resources/`, which git ignores for models. `make debug`, `make release` and `make dev` do it themselves; before a build in Xcode, run `make models`. `data/` holds the only copy of what was trained. The datasets can be downloaded again and prepared again; a run cannot be made again exactly. So back up each run's `checkpoint.pt`, `lineage.json` and `export/`, and the [corpus](#judging-a-model-on-real-meals).
 
 ## What it takes
 
@@ -276,7 +276,15 @@ The first two lines come within seconds. The first must say that no held-out ima
 02:03:46 epoch 1 step 59/2844, loss 1.3369, 15.5 images/s, finish 2026-12-24 11:59
 ```
 
-Then there is a line a minute, and one at the end of each pass. From this run, with the dates left out:
+If the first line does not say `0 of them`, stop: the run would train to the end and then refuse to give a score.
+
+Then there is a line a minute, and one at the end of each pass:
+
+```text
+02:59:19 epoch 1/12 complete, loss 0.8752, validation food-class overlap 0.0916, learning rate 1.00e-03
+```
+
+From this run:
 
 | Pass | Loss | Validation overlap |
 | --- | --- | --- |
@@ -308,7 +316,7 @@ The last two lines are the model's version and its score:
 
 ### Stop and resume
 
-Control-C stops a run, or `kill` for one in the background. The work since the last complete pass is lost. To go on, give the same command with `--resume`. If it was stopped in the first pass there is nothing to resume, and the command is given again without it.
+Control-C stops a run. One in the background is stopped with `kill $!` in the terminal that started it, or from another with `pkill -f segmenter/train.py`; `tail -1 $R/train.log` then no longer changes. The work since the last complete pass is lost. To go on, give the same command with `--resume`. If it was stopped in the first pass there is nothing to resume, and the command is given again without it.
 
 Every setting but `--device` and `--workers` must be what it was; the tool names the one that differs. A run stopped while it was being scored also takes `--resume`, and only scores.
 
@@ -360,7 +368,8 @@ How to read it:
 2. **Change one setting a run.** Otherwise you cannot tell which one helped.
 3. **Compare on the same held-out set only.** Figures from another set, or from the training log, are not comparable.
 4. **Look at the foods that carry carbohydrate:** rice, pasta, bread, potato. A better average can hide a worse staple. A food with few photos moves a lot by chance.
-5. **The last word is [real meals](#judging-a-model-on-real-meals).** No score stops a model from being bundled.
+5. **Choosing is left to you.** No rule in the tools or the spec weighs one figure against another. A reasonable reading: a candidate is better when `mean_iou` is up by more than the tolerance and `food_iou` is not down. Where the average rises and a staple falls, these scores cannot settle it.
+6. **The last word is [real meals](#judging-a-model-on-real-meals).** No score stops a model from being bundled.
 
 ### Export
 
@@ -389,13 +398,16 @@ uv run --project Tools Tools/bundle.py segmenter $R      # prints: bundled segme
 git diff Config/bundled.json
 ```
 
-The files go into the checkout the command is run from. From here, [RELEASE.md](RELEASE.md#promote-a-model) has the commit, the install, the check on the phone and the way back.
+The files go into the checkout the command is run from. Bundling the model that is already recorded changes nothing, so the `git diff` is empty.
+
+**Every model `Config/bundled.json` lists must be in the data folder**, or `make models` stops with `no export report`, and with it `make debug`, `make release` and `make dev`. Starting from an empty data folder, that means the two shape models as well: [export them](#put-a-published-model-in-the-app), or delete the `reconstruction` and `depth-completion` entries.
+ From here, [RELEASE.md](RELEASE.md#promote-a-model) has the commit, the install, the check on the phone and the way back.
 
 What is not obvious in each step: [datasets](agent-notes/training-datasets.md), [preparing](agent-notes/training-segmenter-data.md), [training](agent-notes/training-segmenter-trainer.md), [export and bundling](agent-notes/training-segmenter-export.md).
 
 ## When a step refuses
 
-A refusal is one line and exit status 1. A Python traceback is a fault, or one of the two cases marked here.
+A refusal is one line and exit status 1. A Python traceback is a fault, except after Control-C and in the two cases marked here.
 
 | Message | What to do |
 | --- | --- |
@@ -512,6 +524,8 @@ The measured shapes have faults of their own, such as plate rims labelled as foo
 ### Let the reconstruction's own size count
 
 An estimate from one photo with no depth reading has only the reconstruction model to size the food by. The app takes that size (the method `own`) only when the model's *reliability* for the photo, 0 to 1, reaches the **scale threshold** written in its package. An export given no threshold carries 2, which nothing reaches, and so does the package in the app. **So one photo with no depth gives no figure.**
+
+On the phone, a depth reading gives the scale instead. So can two photos (2-VIEW), with a bank card in view or enough movement between them.
 
 The threshold is found from captures that have a depth reading, by comparing the two sizes. It takes at least 22 in the [corpus](#judging-a-model-on-real-meals), more if any is over 20 % out. Then export again with it, and bundle:
 
