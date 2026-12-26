@@ -20,12 +20,12 @@ Numbers such as 2.9 are criteria of the [training requirements](../../specs/trai
 
 ## The prepared set
 
-- `$MEDATA_DATA/prepared/foodseg103_foodrec2022/`: 45,515 train, 711 val, 1,828 held out, 276 MB, about 40 seconds to make. Its images are links relative to the set's folder, so the set and the datasets must stay where they are to each other.
+- `$MEDATA_DATA/prepared/foodseg103_foodrec2022/`: 45,515 train, 711 val, 1,828 held out, 277 MB, about 30 seconds to make. Its images are links relative to the set's folder, so the set and the datasets must stay where they are to each other.
 - An absent source is reported and the others are prepared (2.8), so read the output before training on a set. `prepare.py` reads the two datasets that have pixel labels, and the corpus; it refuses another by name.
-- `--out` must not exist, and its name is the set's `id`. The same sources and seed give the same `images.jsonl`, so a set can be deleted and made again.
+- `--out` must not exist (a `FileExistsError` traceback, not a refusal), and its name is the set's `id`. The same sources and seed give the same `images.jsonl`, so a set can be deleted and made again.
 - Masks are stored upright. A reader turns the photo with `ImageOps.exif_transpose` and leaves the mask alone. 17 of the photos named `.jpg` are PNG files.
 - Overlapping polygons of Food Recognition 2022 are painted largest first, by the area they enclose.
-- The leak rule is a difference hash within 5 bits, in `Tools/datasets/copies.py`, which every preparation and evaluation uses. It leaves out 25 held-out images; two of them are different photos. It does not see a photo that has been moved, turned or mirrored: `foodrec2022_139482`, held out, is a second shot of the training photo `foodrec2022_139485`, 8 bits away, and one user's water glass is in both splits many times.
+- The leak rule is a difference hash within 5 bits, in `Tools/datasets/copies.py`, which every preparation and evaluation uses. It leaves out 26 held-out images; two of them are different photos. It does not see a photo that has been moved, turned or mirrored: `foodrec2022_139482`, held out, is a second shot of the training photo `foodrec2022_139485`, 8 bits away, and one user's water glass is in both splits many times.
 - `val` is not checked for copies: 16 of its 711 images are near copies of one in `train`, so the overlap a training log prints for it reads high. It is FoodSeg103 only.
 
 ## What the labels hold
