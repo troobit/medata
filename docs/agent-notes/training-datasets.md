@@ -21,6 +21,10 @@ Numbers such as 2.8 are criteria of the [training requirements](../../specs/trai
 - `record(ids)` takes any identifier without a description to be weights with the licence `not recorded`. Datasets never reach it that way, because `require` refuses them first.
 - To describe a new dataset: write `dataset.json` with zeros for `sha256`, run `verify`, and copy the checksums and sizes it prints.
 
+- `verify` reads as fast as the disk: 2 to 7 seconds for each of the datasets of photos and scans.
+
+How each dataset the models use is downloaded and unpacked is in [MODEL_TRAINING.md](../MODEL_TRAINING.md#getting-the-data). Files unpacked that way match the described checksums.
+
 ## Where the files are
 
 Paths in a description are not always under the dataset's identifier: Nutrition5k is in `n5k/`, `metadata/` and `dish_ids/`. `verified.json` is always in `$MEDATA_DATA/<id>/`, for weights too.
@@ -44,3 +48,31 @@ Paths in a description are not always under the dataset's identifier: Nutrition5
 | `dehais_2017`, `research_branch`, `bda_portion_sizes`, `food_portion_sizes` | What the food database's densities and servings name as their source. No file is listed, so they read as `absent`. `research_branch` is the `research` branch's own weighings and estimates (`tools/food_db/generate.py`) |
 | `openfoodfacts` | Nothing cites a record yet, so nothing is downloaded |
 | `deeplabv3_mobilenet_v3_large` | What the segmenter's recipe, R16, starts from: `archs.py` builds with torchvision's `DeepLabV3_MobileNet_V3_Large_Weights.DEFAULT` and replaces the head. The timm MobileNetV3 weights are for `--init-checkpoint`, which R16 does not pass |
+
+## MetaFood3D's table
+
+`metafood3d/metadata.csv` is described with the meshes, so `verify` needs it, though no tool reads it. This makes it from the workbook, byte for byte. It reads the workbook's XML itself, because a spreadsheet library rounds one weight (`0.54549999999999998`) and the checksum then differs.
+
+```sh
+uv run --project Tools python - <<'EOF'
+import csv, os, zipfile
+from pathlib import Path
+from xml.etree import ElementTree
+
+NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+data = Path(os.environ["MEDATA_DATA"])
+book = zipfile.ZipFile(data / "_MetaFood3D_new_complete_dataset_nutrition_v2.xlsx")
+strings = ElementTree.fromstring(book.read("xl/sharedStrings.xml")).findall(f"{NS}si")
+sheet = ElementTree.fromstring(book.read("xl/worksheets/sheet1.xml"))
+
+
+def text(cell):
+    value = cell.findtext(f"{NS}v") or ""
+    return "".join(strings[int(value)].itertext()).strip() if cell.get("t") == "s" else value
+
+
+rows = [[text(cell) for cell in row] for row in sheet.iter(f"{NS}row")][1:]
+with open(data / "metafood3d/metadata.csv", "w", newline="") as file:
+    csv.writer(file).writerows([["object_id", "category", "weight_g"], *([r[1], r[0], r[3]] for r in rows)])
+EOF
+```

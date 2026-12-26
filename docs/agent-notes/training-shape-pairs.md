@@ -4,7 +4,7 @@ The shape models learn from pairs: a photo of food and its measured shape. `Tool
 
 ## The sets
 
-- `$MEDATA_DATA/prepared/nutrition5k_metafood3d_reconstruction_foods101/` (6.8 GB) and `…_completion_foods101/` (7.5 GB) list the same 3,928 images: 3,157 train, 371 val, 400 held out. The folders without `_foods101` are of an earlier food list, which every tool refuses. Each takes 3 to 6 minutes with six processes. A process holds 1 to 3 GB while it renders the large meshes, so six need more memory than is free beside a training run.
+- `$MEDATA_DATA/prepared/nutrition5k_metafood3d_reconstruction_foods101/` (6.8 GB) and `…_completion_foods101/` (7.5 GB) list the same 3,928 images: 3,157 train, 371 val, 400 held out. The folders without `_foods101` are of an earlier food list, which every tool refuses. Each takes 2 to 6 minutes with six processes. A process holds 1 to 3 GB while it renders the large meshes, so six need more memory than is free beside a training run.
 
       MEDATA_DATA=… PYTHON_CPU_COUNT=6 uv run --project Tools Tools/shape/prepare.py --kind reconstruction \
           --sources nutrition5k metafood3d --split-seed 20260715 \
