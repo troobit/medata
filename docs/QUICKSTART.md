@@ -29,16 +29,19 @@ open Medata.xcodeproj
 
 `make models` puts the trained models in the app from `data/`, or from the folder `MEDATA_DATA` names ([MODEL_TRAINING.md](MODEL_TRAINING.md#the-seven-steps)).
 
-Choose the `Medata` scheme and an iPhone simulator, such as `iPhone 18 Pro`, and press Command-R. The app opens on Home, empty. No account is needed.
+Choose the `Medata` scheme and an iPhone simulator, such as `iPhone 18 Pro`, and press Command-R. The app opens on Home, empty. No account is needed. To do it from a terminal instead, without opening Xcode, follow [Look at it](SWIFT_PRIMER.md#8-look-at-it).
 
 ### Try a capture without a phone
 
-The simulator has no camera, so a Debug build shows one drawn picture instead: a disc on a table. The picture is made for the stub models, so build with those and install the result on the simulator that is running:
+The simulator has no camera, so a Debug build shows one drawn picture instead: a disc on a table. The picture is made for the stub models, so build with those and install the result:
 
 ```sh
+SIM="iPhone 18 Pro"           # a name from: xcrun simctl list devices available
 make debug-stub
-xcrun simctl install booted .build/DerivedData/Build/Products/Debug-iphonesimulator/Medata.app
-xcrun simctl launch booted rtob.MeData
+xcrun simctl boot "$SIM"      # an error that it is already Booted is fine
+open -a DeviceHub             # the window that shows it
+xcrun simctl install "$SIM" .build/DerivedData/Build/Products/Debug-iphonesimulator/Medata.app
+xcrun simctl launch "$SIM" rtob.MeData
 ```
 
 Tap Capture, then the shutter: the review opens with a carbohydrate figure. Stay in 1-VIEW, as the drawn camera cannot tilt for the second photo. The next Command-R in Xcode puts the bundled model back.
@@ -64,7 +67,7 @@ Signing uses the project's own Apple team. To sign with another, change the team
 | `make release` | Release build for a phone, signed and not installed ([RELEASE.md](RELEASE.md#debug-or-release-on-the-phone)). Fails if `Config/bundled.json` is absent or lists a model that is not in `Medata/Resources/` |
 | `make dev [DEVICE=<name>]` | Signed Debug build, installed on the phone |
 
-A `make` build prints almost nothing when it succeeds: `echo $?` gives 0. The first takes a few minutes, later ones less.
+A `make` build says little when it succeeds: `echo $?` gives 0. Script notes, and in a stub build warnings that a model `is not the … Config/bundled.json describes`, are normal. The first takes a few minutes, later ones less.
 
 ## Run the tests
 

@@ -362,13 +362,15 @@ Build, start the simulator, install and launch:
 ```sh
 make debug-stub
 xcrun simctl boot "$SIM"    # an error that it is already Booted is fine
-open -a Simulator
+open -a DeviceHub              # the window that shows it
 xcrun simctl install "$SIM" .build/DerivedData/Build/Products/Debug-iphonesimulator/Medata.app
 SIMCTL_CHILD_MEDATA_SEED=timeline SIMCTL_CHILD_MEDATA_DIRECTORY=/tmp/medata-try \
   xcrun simctl launch --terminate-running-process "$SIM" rtob.MeData
 ```
 
 `simctl` passes on each variable that starts with `SIMCTL_CHILD_`, without that prefix. `MEDATA_SEED=timeline` fills an empty database with one record of each kind, and `MEDATA_DIRECTORY` keeps this trial out of the app's usual data. Both work only in a Debug build.
+
+Device Hub came with Xcode 27, in place of an app named Simulator. Choose the simulator in its list; a click on its screen is a tap.
 
 In the simulator, on Home tap **Activity**, tap **Duration**, type 90. The button reads `Save Walk 1 h 30 min`. Tap it, then the **Records** tab: the new row is at the top, and the seeded `Walk 45 min` further down. `xcrun simctl io "$SIM" screenshot walk.png` takes a picture.
 
@@ -394,7 +396,7 @@ git add -A
 git commit -m "[<initials>]: activities of an hour or more show in hours" -m "Records 9.1, task 15."
 ```
 
-The commit form is in [AGENTS.md](../AGENTS.md). How a change gets from this branch to the phone is in [RELEASE.md](RELEASE.md).
+The commit form is in [AGENTS.md](../AGENTS.md). A change meant to stay also has a row in the run book and a tag before it starts, and is merged when done: [Working by hand](RUNBOOK.md#working-by-hand). How it gets from there to the phone is in [RELEASE.md](RELEASE.md).
 
 To drop the exercise instead:
 
@@ -412,6 +414,21 @@ rm -r /tmp/medata-try
 | A rule or a calculation | The package; test it with `swift test`, as above |
 | A screen | `Medata/Pages/<Page>/`; its model in `MedataTests`, its taps in `MedataUITests` |
 | What is stored | Read [Where data lives](CODEBASE.md#where-data-lives) first: a changed table erases the records on every device that gets the build |
+| A new screen | [Below](#a-new-screen) |
 | A new module or dependency | `Package.swift`, after the table in the [platform design](../specs/platform/design.md#package-modules) |
+
+### A new screen
+
+1. **Spec.** Add the page to the [page inventory](../specs/platform/design.md#page-inventory), and what it does to the spec that owns it.
+2. **Page.** Add a folder for it in `Medata/Pages/`, inside its parent's when it is reached from one page only. The view is a struct that conforms to `View`; its decisions go in a model beside it.
+3. **Way in.** This depends on the kind of page:
+
+   | Kind | Change |
+   | --- | --- |
+   | A page in Settings | In `Medata/Pages/Settings/SettingsPage.swift`, a case of `Row`, its `title` and its `page`. The compiler asks for the last two |
+   | A sheet or a pushed page | The page that opens it: a `.sheet` or a `NavigationLink`. A sheet opened from several places, a link or a launcher goes through `AppRouter` ([navigation](agent-notes/platform-navigation.md)) |
+   | A tab | `AppTab` in `Navigation/Destination.swift`, and a `Tab` in `Medata/App/RootTabs.swift` |
+
+4. **Tests.** The model's in `MedataTests`, the taps in `MedataUITests`. A row in Settings also goes in the list at the top of `SettingsTests.swift`, a tab in `ShellTests.swift`.
 
 Apple's own book, [The Swift Programming Language](https://docs.swift.org/swift-book/), is the reference for the rest.

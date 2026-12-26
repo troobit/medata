@@ -59,13 +59,14 @@ for c in $old $new; do git grep -lE 'CREATE (TABLE|INDEX|TRIGGER)' $c -- Package
 This does on a simulator what the install will do on the phone. Use a simulator with nothing on it you want to keep. Check out the commit that is on the phone, then:
 
 ```sh
+SIM="iPhone 18 Pro"                 # a name from: xcrun simctl list devices available
 APP=.build/DerivedData/Build/Products/Debug-iphonesimulator/Medata.app
-records() { sqlite3 "$(xcrun simctl get_app_container booted rtob.MeData data)/Library/Application Support/Medata/medata.sqlite" 'select count(*) from event'; }
+records() { sqlite3 "$(xcrun simctl get_app_container "$SIM" rtob.MeData data)/Library/Application Support/Medata/medata.sqlite" 'select count(*) from event'; }
 
-xcrun simctl boot "iPhone 18 Pro"
+xcrun simctl boot "$SIM"            # an error that it is already Booted is fine
 make debug-stub
-xcrun simctl install booted $APP
-SIMCTL_CHILD_MEDATA_SEED=timeline xcrun simctl launch booted rtob.MeData   # writes six sample records if there are none
+xcrun simctl install "$SIM" $APP
+SIMCTL_CHILD_MEDATA_SEED=timeline xcrun simctl launch "$SIM" rtob.MeData   # writes six sample records if there are none
 sleep 5; records                                                           # 6
 ```
 
@@ -73,12 +74,10 @@ Check out the commit to install, and in the same shell:
 
 ```sh
 make debug-stub
-xcrun simctl install booted $APP
-xcrun simctl launch booted rtob.MeData
+xcrun simctl install "$SIM" $APP
+xcrun simctl launch "$SIM" rtob.MeData
 sleep 5; records                                                           # 6: kept. 0: erased
 ```
-
-`booted` means the simulator that is running; with more than one, use its name.
 
 ### Keep a copy first
 

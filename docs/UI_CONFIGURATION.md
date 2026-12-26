@@ -53,6 +53,7 @@ In `Tokens.swift`, under `Text styles`, `Spacing` and `Motion`, mirroring the sa
 
 - Type: `Font.largeNumber`, `largeNumberUnit`, `row`, `bodyCopy`, `secondaryValue`, `metadata`, `tag`, `badgeDigit`. Each is one of the system's text styles. The one custom size is the widget's emoji, scaled to its button.
 - Spacing: `Spacing.xs` to `Spacing.xxl`, 4 / 8 / 16 / 24 / 32 / 48 pt.
+- One gap on one page is changed where it is used, by naming another token: `VStack(spacing: Spacing.s)`. `visual/pages/<page>.md` has to change only where its Layout table gives that size; the rest is the builder's choice.
 - Motion: `Motion.press`, `shutterPulse`, `presentEnter`, `presentExit`.
 
 ## Controls and symbols
