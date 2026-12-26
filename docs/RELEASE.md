@@ -35,7 +35,7 @@ There are no migrations. When a new build first starts, it compares the tables, 
 | --- | --- |
 | Every meal, intake, insulin dose, glucose reading and activity, with corrections and dose workings | Settings, quick-add presets, scheduled doses |
 | Each meal's photos, depth and mask | Keys and passwords, in the Keychain |
-| What developer mode collected: the estimation log, weighed meals, capture bundles and notes | What is already on the Mac, from `medata pull` or an export |
+| What developer mode collected: the estimation log, weighed meals, capture bundles and notes | What is already on the Mac, from a [copy](#keep-a-copy-first), `medata pull` or an export |
 
 Where Apple Health is a glucose source, its readings of the last 90 days are read in again.
 
@@ -81,14 +81,23 @@ sleep 5; records                                                           # 6: 
 
 ### Keep a copy first
 
-**Settings > Export** makes a zip of the records and hands it to the share sheet: `medata.sqlite`, which any SQLite tool opens, a folder of files for each meal, and a manifest. It leaves out what developer mode collected; `medata pull --bundles` copies that to the Mac ([QUICKSTART.md](QUICKSTART.md#collect-captures-for-the-mac)).
+**To be able to come back,** copy the app's whole data folder to the Mac before the install. With the app closed on the phone:
 
-**The app cannot read an export back in.** It is a copy to read, not a backup to restore. Once an install has erased the records, nothing in Medata returns them to the app.
+```sh
+PHONE="<name>" COPY=~/medata-copy-$(date +%Y%m%d)
+xcrun devicectl device copy from --device "$PHONE" --domain-type appDataContainer \
+  --domain-identifier rtob.MeData --source 'Library/Application Support/Medata' --destination "$COPY"
+sqlite3 "$COPY/medata.sqlite" 'select count(*) from event'    # the number of records copied
+```
+
+It holds the database with its `-wal` file, each meal's files and what developer mode collected. It is health data in plain files: keep it outside the repository. [Put a copy back](#put-a-copy-back) says how it returns. The same copy and return were tried on a simulator, where every record came back; they have not been tried on a phone.
+
+**To have a copy to read,** use **Settings > Export**. It hands a zip to the share sheet: `medata.sqlite`, which any SQLite tool opens, a folder of files for each meal, and a manifest. It cannot be put back: it leaves out some tables, so the app would find the tables different and erase it.
 
 ## Promote code
 
 1. **Merge** the branch into `integration` and run stage 2's commands there ([RUNBOOK.md](RUNBOOK.md#working-by-hand)). `git status` must be clean, or the build's stamp ends in `-dirty` and names no commit exactly.
-2. **Check the tables**, as above. If the records would go, export them, and have the word of the person whose records they are.
+2. **Check the tables**, as above. If the records would go, [copy them](#keep-a-copy-first), and have the word of the person whose records they are.
 3. **Build for Release:** `make release`. It installs nothing; it is here because it alone fails on a missing model.
 4. **Tag** the commit with the next number:
 
@@ -108,7 +117,7 @@ sleep 5; records                                                           # 6: 
 
    The app is installed, not opened. It replaces the one on the phone, since every build has the same identifier, `rtob.MeData`. From here on the records may be gone, if the tables differ.
 6. **Confirm** [what is on the phone](#what-is-on-the-phone), and that Records still lists the records.
-7. **Check it by use.** Each spec's `design.md` ends its Testing Strategy with what to check on a phone. Write the tag and the date in [State of the specs](RUNBOOK.md#state-of-the-specs).
+7. **Check it by use.** Each spec's `design.md` ends its Testing Strategy with what to check on a phone. Write the tag and the date in [State of the specs](RUNBOOK.md#state-of-the-specs). That record is how you know later which build last worked; a `phone-test` tag alone says only that a build was to be installed.
 
 ### Debug or Release on the phone
 
@@ -163,7 +172,9 @@ A commit can be built whole only while the runs its `bundled.json` names are in 
 jq -r '.[].run // empty | . + "/export"' Config/bundled.json | rsync -a -r --files-from=- data/ <destination>/
 ```
 
-There, `MEDATA_DATA=<destination> make models` finds them.
+There, `MEDATA_DATA=<destination> make models` finds them. Do it after each model is bundled: nothing does it for you.
+
+If this Mac is lost, so are the training runs and datasets in `data/`, the corpus of captures, and every commit and tag not pushed. The phone keeps its records.
 
 ## What is on the phone
 
@@ -198,23 +209,19 @@ make dev DEVICE=<name>
 git checkout integration
 ```
 
-Read that tag's own `Makefile` if this fails. Where `make dev` asks for a tag, `make dev TAG=phone-test-<n> DEVICE=<name>` is its form. A tag whose `Makefile` has no `models` target builds without its models.
+Read that tag's own `Makefile` if this fails. Where `make dev` asks for a tag, `make dev TAG=phone-test-<n> DEVICE=<name>` is its form. A tag whose `Makefile` has no `models` target, such as `phone-test-2`, builds without its models, and then a photo gives no estimate. Put them in from a newer checkout first: `uv run --project Tools Tools/bundle.py models --repository <the tag's worktree>`.
 
 ### Only a model
 
-Undo the commit that bundled it, on a branch or on `integration`:
+`git log --oneline -- Config/bundled.json` lists the commits that changed a pin. Take the pins of the commit or tag that had the model you want, see what the build will carry, and commit:
 
 ```sh
-git revert <commit>
+git checkout <commit or tag> -- Config/bundled.json Medata/Resources/FoodDatabase.json
 make models
 SRCROOT=$PWD Config/print-bundled.sh
 ```
 
-Or take the pins of an earlier tag, then commit them:
-
-```sh
-git checkout phone-test-<n> -- Config/bundled.json Medata/Resources/FoodDatabase.json
-```
+This takes all the pins of that commit. To change one alone, edit its entry in `Config/bundled.json`. There is one food model so far: every `phone-test` tag pins `5492381a83a0`.
 
 Then promote the result as in [Promote code](#promote-code). `make models` copies the earlier models back and removes one that is no longer listed. The food model works only with the food list it was trained for: if `git diff phone-test-<n> -- Tools/food_list.json` prints anything, roll back the whole build.
 
@@ -222,7 +229,22 @@ To drop a shape model without another in its place, delete its entry from `Confi
 
 ### When the tables differ
 
-There is no way back that keeps the records. Rather than install the older commit, make a new one that has the present tables and undoes only what is wrong: `git revert` the faulty commit, leave the table definitions as they are, check with the table check that nothing is printed, and promote that.
+Rolling back erases the records. There are two ways round it:
+
+- **Go forward instead.** `git revert` the faulty commit, leave the table definitions as they are, see that the table check prints nothing, and promote that. Nothing is erased.
+- **Roll back, then put back the copy** made before the faulty build was installed. Records made since then are lost.
+
+### Put a copy back
+
+The build on the phone must have the tables the copy was made with, or it erases the copy too. Install that build, close the app on the phone, and:
+
+```sh
+xcrun devicectl device copy to --device "$PHONE" --domain-type appDataContainer \
+  --domain-identifier rtob.MeData --source "$COPY" --destination 'Library/Application Support/Medata' \
+  --remove-existing-content true
+```
+
+`--remove-existing-content` clears the folder first, so that no `-wal` file of the empty database is left beside the old one. Open the app and look at Records. Not yet tried on a phone, as said above.
 
 ## When a step refuses
 

@@ -67,7 +67,7 @@ One change, from the idea to the phone. `<run>` is its name, such as `platform-s
    ```
 
    If a test fails, fix it on `integration` before the next step.
-8. **Close the run.** Add a line under `[Unreleased]` in `CHANGELOG.md`, fill in the row (`To`, and the state `Merged`) and commit. Then tag and tidy:
+8. **Close the run.** Add a line under `[Unreleased]` in `CHANGELOG.md`, fill in the row (`To`, and the state `Merged`), correct the spec's line in [State of the specs](#state-of-the-specs), and commit. Then tag and tidy:
 
    ```sh
    git tag <run>-merged
@@ -75,7 +75,7 @@ One change, from the idea to the phone. `<run>` is its name, such as `platform-s
    ```
 
 9. **Put it on the phone** when it is wanted there: [RELEASE.md](RELEASE.md#promote-code).
-10. **Push**, if you are the user: `git push origin integration <run>-pre <run>-merged`.
+10. **Push**, if you are the user: `git push origin integration <run>-pre <run>-merged`, and any `phone-test-<n>` you made.
 
 To abandon the work before the merge, `git switch integration` and `git branch -D <run>`; the row then says what was left open. After the merge, `git revert -m 1 <merge commit>` undoes it in a new commit. `git diff <run>-pre <run>-merged` shows everything a run did.
 

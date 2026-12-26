@@ -82,7 +82,7 @@ make lint                                       # SwiftLint, ruff, and a scan fo
 
 Command-U in Xcode runs the app's unit and UI tests. The UI tests that take a photo need the stub models, so their result there means nothing; `make test-ui` builds with them.
 
-`make test` runs the build scripts' tests, the three test commands above and the app's unit tests on a simulator, in about five minutes. `make test-ui` runs the app's UI tests on four copies of the simulator at once (`WORKERS=<n>` for another number), in about 20 minutes. `SIMULATOR='<name>'` picks another simulator for either.
+`make test` runs the build scripts' tests, the three test commands above and the app's unit tests on a simulator, in five to seven minutes. `make test-ui` runs the app's UI tests on four copies of the simulator at once (`WORKERS=<n>` for another number), in about 20 minutes. `SIMULATOR='<name>'` picks another simulator for either.
 
 ## Set the app up
 
