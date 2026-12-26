@@ -1,6 +1,6 @@
 # The interface's defaults: where they are and how to change them
 
-Find what you want to change in the table, and follow it to the file. Each thing on screen is decided in a spec, a document under `specs/` that says what the app must do, and built in a source file. Change the spec first, then the code, so the two agree.
+Find what you want to change in the table, and follow it to the file. Each thing on screen is decided in a spec, a document under `specs/` that says what the app must do, and built in a source file. Change the spec first, then the code, so the two agree. For someone new to Swift, [SWIFT_PRIMER.md](SWIFT_PRIMER.md#one-change-by-hand) takes one change of wording through every step.
 
 Colours, sizes and spacing are **tokens**: named values such as `Color.glucoseLow`, defined once and used by name, so one edit changes every screen ([platform 9.1](../specs/platform/requirements.md#9.1)).
 
@@ -17,7 +17,7 @@ Colours, sizes and spacing are **tokens**: named values such as `Color.glucoseLo
 | [App icon](#app-icon) | `specs/platform/visual/brand/icon.svg` | not in the app |
 | [Defaults of settings](#defaults-of-settings) | The owning spec's requirements | The file that holds each setting |
 
-After a change: `make lint` and the tests of what you touched ([QUICKSTART.md](QUICKSTART.md#run-the-tests)). To look at the result, run the app in a simulator ([QUICKSTART.md](QUICKSTART.md)).
+After a change: `make lint` and the tests of what you touched ([QUICKSTART.md](QUICKSTART.md#run-the-tests)). To look at the result, run the app in a simulator, with records in it if the screen needs some ([how](SWIFT_PRIMER.md#8-look-at-it)).
 
 ## Text
 
@@ -51,7 +51,7 @@ After a change: `make lint` and the tests of what you touched ([QUICKSTART.md](Q
 
 In `Tokens.swift`, under `Text styles`, `Spacing` and `Motion`, mirroring the same headings in `MASTER.md`.
 
-- Type: `Font.largeNumber`, `largeNumberUnit`, `row`, `bodyCopy`, `secondaryValue`, `metadata`, `tag`, `badgeDigit`. Each is one of the system's text styles; there are no custom sizes.
+- Type: `Font.largeNumber`, `largeNumberUnit`, `row`, `bodyCopy`, `secondaryValue`, `metadata`, `tag`, `badgeDigit`. Each is one of the system's text styles. The one custom size is the widget's emoji, scaled to its button.
 - Spacing: `Spacing.xs` to `Spacing.xxl`, 4 / 8 / 16 / 24 / 32 / 48 pt.
 - Motion: `Motion.press`, `shutterPulse`, `presentEnter`, `presentExit`.
 
@@ -128,7 +128,7 @@ To add one:
 
    In Xcode it is the App Icon field in the target's General tab.
 
-4. Build, run, and go to the Home Screen.
+4. Build, run, and go to the simulator's Home Screen (Shift-Command-H).
 
 To change the icon later, replace `AppIcon.png`.
 

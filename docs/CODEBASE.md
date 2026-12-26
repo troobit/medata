@@ -6,7 +6,7 @@ Medata is an iPhone app for people with type 1 diabetes, whose bodies make almos
 - **Estimates** a meal's carbohydrate from photos, on the phone, with no network.
 - **Works out** a suggested dose from those records, and shows the arithmetic.
 
-There is no server and no account. This page says what the parts are, follows two journeys through them, and lists where to start for a given change. What the app must do, and why, is in the [specs](../specs/README.md); unfamiliar words are in their [glossary](../specs/README.md#glossary).
+There is no server and no account. This page says what the parts are, follows two journeys through them, and lists where to start for a given change. What the app must do, and why, is in the [specs](../specs/README.md); unfamiliar words are in their [glossary](../specs/README.md#glossary). If you have not written Swift before, read [SWIFT_PRIMER.md](SWIFT_PRIMER.md) beside this page: it teaches the language from this code and makes one change by hand, start to finish.
 
 ## The shape of it
 
@@ -76,7 +76,15 @@ flowchart TD
 7. **Record.** [`MealRecorder.recordMeal`](../Packages/MedataKit/Sources/MedataKit/MealRecorder.swift) writes the photo and other files, then the event, estimate and corrections in one transaction through [`MealStore`](../Packages/MedataKit/Sources/Estimation/Meal/MealStore.swift) and [`EventLog`](../Packages/MedataKit/Sources/Records/EventLog.swift).
 8. **After.** Records and Graph follow `EventLog.changes()` and redraw. If the meal is recent and suggests a dose, [`EntryServices.offerBolus`](../Medata/Pages/Entry/EntryServices.swift) opens the insulin sheet.
 
-The volume step has several methods for getting a food's shape, and uses the first in its [order](../Packages/MedataKit/Sources/Estimation/Volume/EstimateOrder.swift) that the capture allows. The app bundles the segmenter but neither of the two *shape models*, which would work a shape out from the photo, so on the phone alone only the `depth` method can supply a figure, and it needs a phone with a depth sensor. [MODEL_TRAINING.md](MODEL_TRAINING.md#the-shape-models) says where the shape models stand.
+The volume step has several methods for getting a food's shape, and uses the first in its [order](../Packages/MedataKit/Sources/Estimation/Volume/EstimateOrder.swift) that the capture allows. Three models are in a build, as `Config/bundled.json` lists: the segmenter and two *shape models*. The *depth-completion* model refines the depth sensor's reading; the *reconstruction* model works a shape out from the photo alone. Neither shape model has yet been run on a phone.
+
+| What the phone gives | Methods that can supply the figure |
+| --- | --- |
+| Depth from its sensor | `depth`, `fused` (with depth completion), `scaled` (with reconstruction) |
+| Two photos | `card` (a bank card in the picture) and `stereo` (points matched between the photos), both with reconstruction |
+| One photo, no depth | None, so the capture is refused. `own`, the reconstruction at its own scale, is worked out and recorded, but the bundled model's scale is too far out for it to be chosen |
+
+[MODEL_TRAINING.md](MODEL_TRAINING.md#the-shape-models) covers how the shape models are made.
 
 ### A glucose reading reaches Home and the widget
 
@@ -158,12 +166,14 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | The shape models, and the Mac serving them to the phone | `Tools/shape/`, `Tools/host/serve.py` | [pairs](agent-notes/training-shape-pairs.md), [trainer](agent-notes/training-shape-trainer.md), [export](agent-notes/training-shape-export.md), [model host](agent-notes/training-host.md) |
 | Calibration of grams | `Tools/calibration/fit.py` | [calibration](agent-notes/training-calibration.md) |
 | **How the work is done** | | |
-| A spec, or a run of agent work | [specs/README.md](../specs/README.md), [RUNBOOK.md](RUNBOOK.md) | [spec structure](agent-notes/specs-structure.md), [Orbit runs](agent-notes/orbit-runs.md), [evidence from the earlier app](agent-notes/research-branch-evidence.md) |
+| Anything, for the first time | [SWIFT_PRIMER.md](SWIFT_PRIMER.md#one-change-by-hand) | |
+| What reaches the phone, and going back | [RELEASE.md](RELEASE.md) | [build](agent-notes/platform-build.md) |
+| A spec, or a run (one approved piece of work) | [specs/README.md](../specs/README.md), [RUNBOOK.md](RUNBOOK.md) | [spec structure](agent-notes/specs-structure.md), [Orbit runs](agent-notes/orbit-runs.md), [evidence from the earlier app](agent-notes/research-branch-evidence.md) |
 
 A path that starts with a module's name is under `Packages/MedataKit/Sources/`, and its tests are under `Packages/MedataKit/Tests/<module>Tests/`.
 
 ## Reading the source
 
 - A number in a comment, such as `(glucose 5.3)`, is a requirement in that spec's `requirements.md`; with no spec named it is the file's own area. `Q17` or `Decision 6` is an entry in that spec's `decision_log.md`.
-- `MEDATA_SEED`, `MEDATA_NOW` and other `MEDATA_` launch variables put a Debug build into a known state for the UI tests, and are as useful by hand. They are read in `Medata/App/`, mostly in the files named `Debug…`.
+- `MEDATA_SEED`, `MEDATA_NOW` and other `MEDATA_` launch variables put a Debug build into a known state for the UI tests, and are as useful by hand ([an example](SWIFT_PRIMER.md#8-look-at-it)). They are read in `Medata/App/`, mostly in the files named `Debug…`.
 - To build and run, go to [QUICKSTART.md](QUICKSTART.md).
