@@ -60,6 +60,7 @@ per-decision format see `rules/references/decision-log-format.md`.
 | [MD-26](#md-26-phased-delivery-behind-a-dev-stub-segmenter) | Process & Method | Phased delivery behind a dev-stub segmenter | accepted |
 | [MD-27](#md-27-evaluation-harness-gated-behind-a-compile-flag) | Process & Method | Evaluation harness gated behind a compile flag | accepted |
 | [MD-28](#md-28-measure-latency-in-release-before-treating-it-as-a-defect) | Process & Method | Measure latency in Release before treating it as a defect | accepted |
+| [MD-32](#md-32-accessibility-is-never-a-blocking-gate) | Process & Method | Accessibility is never a blocking gate | accepted |
 | [MD-29](#md-29-palette-v2--cereal-solid-class-on-a-cofid-porridge-basis) | Segmentation & Classes | Palette v2 — cereal solid class on a CoFID porridge basis | accepted |
 | [MD-30](#md-30-bridge-dataset-substituted--food-recognition-benchmark-2022-replaces-myfoodrepo-273-v04) | Segmentation & Classes | Bridge dataset substituted — Food Recognition Benchmark 2022 replaces MyFoodRepo-273 v0.4 | accepted |
 
