@@ -310,7 +310,6 @@
 - A scheduled dose dismissed early and then moved to an earlier time comes due that same day (dosing 11.3, Q58).
 - Grams typed in the editor count and are stored however the row is left. They were lost unless the number pad was closed first (estimation 10.8).
 - `Save as quick-add` cannot fail unseen: the name is cut to the length a quick-add may have (estimation 10.14).
-- A Core ML package bundled in `Medata/Resources` is committed whole. The rule that ignores the data folder also matched the package's `Data` folder and left its weights out.
 - A link to another mode of the entry sheet, arriving while the sheet held unsaved input, opens when the sheet closes (platform 6.10). It stayed unopened.
 - After LibreLinkUp refuses the stored session, no readings request is sent by the app or a widget until the app has signed in again, so one expired session counts as one forced sign-in and does not start slow mode. The app signs in at its next cycle when a widget received the refusal (glucose 5.5, 11.5).
 - Two starts of the Apple Health source at once run one observer query (glucose 4.2).

@@ -30,7 +30,8 @@ MODELS = {
     "reconstruction": "Reconstruction.mlpackage",
     "depth-completion": "DepthCompletion.mlpackage",
 }
-# Where coremltools puts a package's weights.
+# Where coremltools puts a package's network and its weights.
+NETWORK = "Data/com.apple.CoreML/model.mlmodel"
 WEIGHTS = "Data/com.apple.CoreML/weights/weight.bin"
 UNRECORDED = {"sources": [], "strictest": [], "note": "licence not recorded"}
 
@@ -86,7 +87,8 @@ def _model(kind: str, run: Path, resources: Path) -> dict:
 
     copy = resources / MODELS[kind]
     shutil.rmtree(copy, ignore_errors=True)
-    spec = ct.utils.load_spec(str(package))
+    # Given the package, coremltools writes its Manifest.json again, and the export is the only copy.
+    spec = ct.utils.load_spec(str(package / NETWORK))
     metadata = spec.description.metadata.userDefined
     version = metadata["medata.modelVersion"]
     record = json.loads(metadata.get("medata.licenceRecord", "null"))

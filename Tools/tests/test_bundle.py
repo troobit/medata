@@ -156,6 +156,19 @@ def test_the_recorded_models_are_put_in_a_checkout_that_has_none(repository, exp
     assert capsys.readouterr().out == ""
 
 
+def test_the_export_is_only_read(repository, exported):
+    run = exported()
+
+    def written():
+        return {file: file.stat().st_mtime_ns for file in run.rglob("*")}
+
+    before = written()
+    bundle.bundle("segmenter", run, repository)
+    shutil.rmtree(repository / "Medata/Resources/Segmenter.mlpackage")
+    bundle.place(repository)
+    assert written() == before
+
+
 @pytest.mark.parametrize("change", ["weights", "missing"])
 def test_a_model_that_is_not_the_recorded_one_is_replaced(repository, exported, change):
     run = exported()

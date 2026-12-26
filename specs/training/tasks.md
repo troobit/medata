@@ -159,7 +159,7 @@ references:
     - Requirements: [2.8](requirements.md#2.8), [16.1](requirements.md#16.1), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
 
 - [x] 8. Export and bundle the published shape models <!-- id:t8oa4kh -->
-  - The estimation design's risk applies here: Depth Pro has not been exported or timed. If it cannot run within 30 s or the app's memory on the reference device, the export's input size is reduced; if it still cannot, the build carries no reconstruction model and estimation's rules for that case apply.
+  - The estimation design's risk applies here: Depth Pro has not been timed on the phone. If it cannot run within 30 s or the app's memory on the reference device, the export's input size is reduced; if it still cannot, the build carries no reconstruction model and estimation's rules for that case apply.
   - Blocked-by: t8oa4jz (The `medata` package with `food-list` and `shape-volumes`), t8oa4kb (Bundling command and the build's printed versions), t8oa4ke (Shape pairs from Nutrition5k, MetaFood3D and the corpus)
   - Stream: 2
   - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3), [16.13](requirements.md#16.13)
