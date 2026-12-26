@@ -158,7 +158,7 @@ references:
     - Stream: 2
     - Requirements: [2.8](requirements.md#2.8), [16.1](requirements.md#16.1), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
 
-- [ ] 8. Export and bundle the published shape models <!-- id:t8oa4kh -->
+- [x] 8. Export and bundle the published shape models <!-- id:t8oa4kh -->
   - The estimation design's risk applies here: Depth Pro has not been exported or timed. If it cannot run within 30 s or the app's memory on the reference device, the export's input size is reduced; if it still cannot, the build carries no reconstruction model and estimation's rules for that case apply.
   - Blocked-by: t8oa4jz (The `medata` package with `food-list` and `shape-volumes`), t8oa4kb (Bundling command and the build's printed versions), t8oa4ke (Shape pairs from Nutrition5k, MetaFood3D and the corpus)
   - Stream: 2
@@ -172,7 +172,7 @@ references:
     - Blocked-by: t8oa4jz (The `medata` package with `food-list` and `shape-volumes`), t8oa4kb (Bundling command and the build's printed versions), t8oa4ke (Shape pairs from Nutrition5k, MetaFood3D and the corpus)
     - Stream: 2
     - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3), [16.13](requirements.md#16.13)
-  - [ ] 8.2. Implement `shape/export.py`, then export and bundle Depth Pro and Prompt Depth Anything Small <!-- id:t8oa4kj -->
+  - [x] 8.2. Implement `shape/export.py`, then export and bundle Depth Pro and Prompt Depth Anything Small <!-- id:t8oa4kj -->
     - `shape/export.py --kind reconstruction|completion` with `--run <dir> --reference-set <id>` or `--published <weights id>`, writing `Reconstruction.mlpackage` or `DepthCompletion.mlpackage` and an export report in the segmenter's form with volume agreement in place of pixel agreement. Normalisation is inside the model file.
     - The scale threshold stamped is the one `medata scale-threshold` reported (task 26); with none it is 2, which no capture reaches (16.6), and that is what the first build carries.
     - Export Depth Pro with `--kind reconstruction --published` and Prompt Depth Anything Small with `--kind completion --published`, without further training, and bundle both with `bundle.py reconstruction` and `bundle.py depth-completion` (a passing report is required; the build prints each version).

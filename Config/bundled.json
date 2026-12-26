@@ -17,6 +17,14 @@
       "\u00a9 FAO 2012, all rights reserved"
     ]
   },
+  "reconstruction": {
+    "run": "depth_pro",
+    "strictest": [
+      "Apple Machine Learning Research Model License (apple-amlr)"
+    ],
+    "version": "9c6811e31654",
+    "weights_sha256": "038e18e859d5a0dd5d40c46102dac42ecad16a493bc98485b436c25aa148dfc7"
+  },
   "segmenter": {
     "run": "runs/r16_size641_foods101_seed1",
     "strictest": [
