@@ -1,6 +1,6 @@
 # Specs: how they are kept, and the owner's standing decisions
 
-What the app must do is written in six specs, and [specs/README.md](../../specs/README.md) is the map of them, with the rules of the set and a glossary. This note holds what an agent needs beside that: how to edit the specs without breaking them, what the owner has decided about how Medata is built, where the rules that are most often looked for are, and findings that no spec holds. A number such as 8.3 is a criterion of the spec named, and a `Q` or `D` number an entry of its `decision_log.md`.
+What the app must do is written in six specs, and [specs/README.md](../../specs/README.md) is the map of them, with the rules of the set and a glossary. This note holds what is needed beside that: how to edit the specs without breaking them, what the owner has decided about how Medata is built, where the rules that are most often looked for are, and findings that no spec holds. A number such as 8.3 is a criterion of the spec named, and a `Q` or `D` number an entry of its `decision_log.md`.
 
 ## Editing a spec
 
@@ -15,7 +15,7 @@ What the app must do is written in six specs, and [specs/README.md](../../specs/
 
 ## Task lists
 
-Each spec's `tasks.md` is kept with `rune`. Which tasks are open is in [RUNBOOK.md](../RUNBOOK.md#state-of-the-specs) and `rune list specs/<spec>/tasks.md --filter pending`; how runs are started, tagged and closed is in the run book, and Orbit's own behaviour in [orbit-runs.md](orbit-runs.md).
+Each spec's `tasks.md` is kept with `rune`. `rune list specs/<spec>/tasks.md --filter pending` gives the open tasks; when a spec is closed is in [specs/README.md](../../specs/README.md#closing-a-spec).
 
 - `rune batch` takes the JSON file as its positional argument, with the target ledger in the JSON `file` field. It can reject an absolute path there ("path traversal attempt detected", seen on a file with phases): run it from the repository root with a relative path. `add` operations accept `details` directly.
 - rune does not treat a subtask as blocked because its parent is. Set `blocked_by` on the subtasks themselves, or `rune streams` and `rune next` report them ready. In `specs/platform/tasks.md` each first subtask carries its parent's blockers and each later one is blocked by the one before it.

@@ -8,7 +8,7 @@ From a clean Mac to the app running in a simulator, then on a phone. It needs a 
 - The iOS 27.3 *simulator*, an iPhone that runs in a window on the Mac: `xcodebuild -downloadPlatform iOS`, about 9 GB.
 - SwiftLint, which every build of the app runs: `brew install swiftlint`.
 - For `make models`, `make lint` and the Python tools: `brew install gitleaks uv`. `uv` fetches Python 3.13 and the packages by itself, on first use.
-- [Homebrew](https://brew.sh) for the `brew` commands. Nothing else: no AI agent or its tools are needed for anything here.
+- [Homebrew](https://brew.sh) for the `brew` commands.
 
 ```sh
 xcodebuild -version                          # Xcode 27.3

@@ -11,11 +11,11 @@ An iPhone app for people with type 1 diabetes. It records meals, insulin, glucos
 | Find your way around the code, and the notes on each part of it | [docs/CODEBASE.md](docs/CODEBASE.md) |
 | Build and run it | [docs/QUICKSTART.md](docs/QUICKSTART.md) |
 | Know what the app must do, and why | [specs/README.md](specs/README.md): the six specs, the source of truth |
-| Know the rules for changing it, as a person or an agent | [AGENTS.md](AGENTS.md) |
+| Know the rules for changing it, and the steps of a change | [AGENTS.md](AGENTS.md) |
 | Change text, colours, the Graph, the app's name or its icon | [docs/UI_CONFIGURATION.md](docs/UI_CONFIGURATION.md) |
 | Read the Swift, coming from another language | [docs/SWIFT_PRIMER.md](docs/SWIFT_PRIMER.md) |
 | Train a model | [docs/MODEL_TRAINING.md](docs/MODEL_TRAINING.md) |
 | Put code or a model on the phone someone relies on, or go back | [docs/RELEASE.md](docs/RELEASE.md) |
 | Open a tagged build in Xcode | [docs/running-in-xcode.md](docs/running-in-xcode.md) |
-| Plan, tag, merge and close a piece of work, by hand or with agents | [docs/RUNBOOK.md](docs/RUNBOOK.md) |
+| See which models have been trained, how each did and which is in the app | [docs/RUNBOOK.md](docs/RUNBOOK.md) |
 | See what changed | [CHANGELOG.md](CHANGELOG.md) |

@@ -168,7 +168,8 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | **How the work is done** | | |
 | Anything, for the first time | [SWIFT_PRIMER.md](SWIFT_PRIMER.md#one-change-by-hand) | |
 | What reaches the phone, and going back | [RELEASE.md](RELEASE.md) | [build](agent-notes/platform-build.md) |
-| A spec, or a run (one approved piece of work) | [specs/README.md](../specs/README.md), [RUNBOOK.md](RUNBOOK.md) | [spec structure](agent-notes/specs-structure.md), [Orbit runs](agent-notes/orbit-runs.md), [evidence from the earlier app](agent-notes/research-branch-evidence.md) |
+| A spec | [specs/README.md](../specs/README.md) | [spec structure](agent-notes/specs-structure.md), [evidence from the earlier app](agent-notes/research-branch-evidence.md) |
+| A training run | [RUNBOOK.md](RUNBOOK.md) | [trainer](agent-notes/training-segmenter-trainer.md) |
 
 A path that starts with a module's name is under `Packages/MedataKit/Sources/`, and its tests are under `Packages/MedataKit/Tests/<module>Tests/`.
 

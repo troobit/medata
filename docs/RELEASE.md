@@ -96,7 +96,7 @@ It holds the database with its `-wal` file, each meal's files and what developer
 
 ## Promote code
 
-1. **Merge** the branch into `integration` and run stage 2's commands there ([RUNBOOK.md](RUNBOOK.md#working-by-hand)). `git status` must be clean, or the build's stamp ends in `-dirty` and names no commit exactly.
+1. **Merge** the branch into `integration` and run stage 2's commands there ([AGENTS.md](../AGENTS.md#making-a-change)). `git status` must be clean, or the build's stamp ends in `-dirty` and names no commit exactly.
 2. **Check the tables**, as above. If the records would go, [copy them](#keep-a-copy-first), and have the word of the person whose records they are.
 3. **Build for Release:** `make release`. It installs nothing; it is here because it alone fails on a missing model.
 4. **Tag** the commit with the next number:
@@ -117,7 +117,7 @@ It holds the database with its `-wal` file, each meal's files and what developer
 
    The app is installed, not opened. It replaces the one on the phone, since every build has the same identifier, `rtob.MeData`. From here on the records may be gone, if the tables differ.
 6. **Confirm** [what is on the phone](#what-is-on-the-phone), and that Records still lists the records.
-7. **Check it by use.** Each spec's `design.md` ends its Testing Strategy with what to check on a phone. Write the tag and the date in [State of the specs](RUNBOOK.md#state-of-the-specs). That record is how you know later which build last worked; a `phone-test` tag alone says only that a build was to be installed.
+7. **Check it by use.** Each spec's `design.md` ends its Testing Strategy with what to check on a phone. Write the tag and the date in [Closing a spec](../specs/README.md#closing-a-spec). That record is how you know later which build last worked; a `phone-test` tag alone says only that a build was to be installed.
 
 ### Debug or Release on the phone
 

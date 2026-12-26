@@ -396,7 +396,7 @@ git add -A
 git commit -m "[<initials>]: activities of an hour or more show in hours" -m "Records 9.1, task 15."
 ```
 
-The commit form is in [AGENTS.md](../AGENTS.md). A change meant to stay also has a row in the run book and a tag before it starts, and is merged when done: [Working by hand](RUNBOOK.md#working-by-hand). How it gets from there to the phone is in [RELEASE.md](RELEASE.md).
+The commit form, and the steps of a change meant to stay, are in [AGENTS.md](../AGENTS.md#making-a-change). How it gets from there to the phone is in [RELEASE.md](RELEASE.md).
 
 To drop the exercise instead:
 

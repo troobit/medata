@@ -86,7 +86,7 @@ You also need `uv` (`brew install uv`), which builds the Python environment at t
   ```
 
 - Converting a model prints `Torch version 2.16.0 has not been tested with coremltools`, and so does bundling one. It means nothing here: the export's own check is what tells.
-- A training run is work like any other: it has a name and a row in [RUNBOOK.md](RUNBOOK.md) before it starts.
+- [RUNBOOK.md](RUNBOOK.md) lists every run. A new one gets its row there before it starts.
 
 To see that the tools work before downloading anything, run their tests. They train tiny networks on made-up photos:
 

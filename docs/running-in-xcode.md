@@ -4,7 +4,16 @@ A tag marks a build worth opening again: one model's version of a feature, the v
 
 ## Find a tag
 
-`git tag -l '<spec>-*'` lists the tags of a spec. What each kind of tag holds is in [RUNBOOK.md](RUNBOOK.md#tags).
+`git tag -l '<spec>-*'` lists the tags of a spec, and `git tag --sort=-creatordate` all tags, newest first. A tag is never moved.
+
+| Tag | Holds |
+| --- | --- |
+| `phone-test-<n>` | A build made for the phone ([RELEASE.md](RELEASE.md#promote-code)) |
+| `<spec>-merged` | The accepted build of a spec. Platform's is `platform-merge` |
+| `<spec>-fable`, `<spec>-opus` | Two separate builds of one spec, of which one was accepted |
+| `<spec>-ios27` | The build with a spec's iOS 27 tasks complete |
+| `<name>-pre`, `<name>-post` | Either side of one change |
+| `archive/research` | The earlier app |
 
 ## Open it
 

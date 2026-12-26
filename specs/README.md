@@ -61,6 +61,19 @@ A task is a list item with a number, a status box and indented details:
 
 `grep -nE '^ *- \[[ -]\]' specs/*/tasks.md` lists all open work, and prints nothing when there is none. [`rune`](https://github.com/arjenschwarz/rune) edits the same files from the command line (`rune list <file> --filter pending`, `rune complete <file> <number>`); it is a convenience, not a requirement.
 
+## Closing a spec
+
+A spec is closed when it has no open task, its build is merged into `integration`, and the phone checks listed in its `design.md`, under Testing Strategy, have been made from a `phone-test-<n>` tag. Whoever makes them writes the tag and the date here. What the phone shows after that goes back into the spec as new tasks.
+
+| Spec | Open tasks | Phone checks made |
+| --- | --- | --- |
+| platform | none | not recorded |
+| records | none | not recorded |
+| glucose | none | not recorded |
+| dosing | none | not recorded |
+| estimation | none | not recorded |
+| training | none | not recorded |
+
 ## Scope
 
 **In scope:** photo-based carbohydrate estimation on device, optionally assisted by a remote model on the user's own account; review and correction; manual intake and quick-add presets; insulin, glucose and activity records; glucose from Apple Health, LibreLinkUp, the Libre sensor read directly, meters and hand entry; dose calculation and scheduled-dose reminders; Home, Graph, Records, Settings and widgets; an export archive of the user's records; the developer field loop and training tooling.

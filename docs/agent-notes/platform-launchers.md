@@ -46,4 +46,4 @@ Numbers such as 6.12 below are criteria of that spec, and `Q` numbers rows of it
 - Its Info.plist is preprocessed with the stamp header, as the app's is; `MedataBuildStamp` is in `Config/MedataWidgets-Info.plist`. Lint runs the same whole-tree SwiftLint as the app's phase.
 - Default actor isolation is `MainActor`, as in the app. `Config/MedataWidgets.entitlements` holds the App Group and the Keychain access group; check with `plutil -p` on `MedataWidgets.appex-Simulated.xcent` in DerivedData.
 - The app embeds it with a copy-files phase to `PlugIns` (`dstSubfolderSpec = 13`).
-- The controls have been seen working on the simulator only. The phone checks are in the platform design's [Testing Strategy](../../specs/platform/design.md#testing-strategy); [RUNBOOK.md](../RUNBOOK.md#state-of-the-specs) says whether they have been made.
+- The controls have been seen working on the simulator only. The phone checks are in the platform design's [Testing Strategy](../../specs/platform/design.md#testing-strategy); [specs/README.md](../../specs/README.md#closing-a-spec) says whether they have been made.
