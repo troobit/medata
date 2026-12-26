@@ -1,4 +1,12 @@
 {
+  "depth-completion": {
+    "run": "prompt_depth_anything_small",
+    "strictest": [
+      "Apache 2.0"
+    ],
+    "version": "b8dcec4ab96b",
+    "weights_sha256": "a35a6bb0f9765c2cdd19118e216b51289cba7db28de30467392baf0f8ac130a6"
+  },
   "food-database": {
     "edition": "8bb8b2e8132e",
     "sha256": "ee7500543fd2f4db2971f5b58d379ef0712254ddc680b61638275d38a95f174e",
