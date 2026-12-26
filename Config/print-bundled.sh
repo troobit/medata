@@ -28,7 +28,9 @@ while IFS=$'\t' read -r kind version checksum; do
     esac
     path="$SRCROOT/Medata/Resources/$file"
     if [[ ! -f "$path" || "$(shasum -a 256 "$path" | cut -d' ' -f1)" != "$checksum" ]]; then
-        echo "warning: ${file%%/*} in Medata/Resources is not the $kind Config/bundled.json describes"
+        warning="${file%%/*} in Medata/Resources is not the $kind Config/bundled.json describes"
+        [[ "$file" == *.mlpackage/* ]] && warning+="; run make models"
+        echo "warning: $warning"
     fi
     if [[ "$kind" == order && -f "$path" ]]; then
         jq -r '.paths | to_entries[] | . as $path | "bundled order \(.key): " + ([.value.entries[]

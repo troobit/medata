@@ -1,4 +1,12 @@
 {
+  "depth-completion": {
+    "run": "prompt_depth_anything_small",
+    "strictest": [
+      "Apache 2.0"
+    ],
+    "version": "b8dcec4ab96b",
+    "weights_sha256": "a35a6bb0f9765c2cdd19118e216b51289cba7db28de30467392baf0f8ac130a6"
+  },
   "food-database": {
     "edition": "8bb8b2e8132e",
     "sha256": "ee7500543fd2f4db2971f5b58d379ef0712254ddc680b61638275d38a95f174e",
@@ -8,6 +16,14 @@
       "\u00a9 BDA April 2021",
       "\u00a9 FAO 2012, all rights reserved"
     ]
+  },
+  "reconstruction": {
+    "run": "depth_pro",
+    "strictest": [
+      "Apple Machine Learning Research Model License (apple-amlr)"
+    ],
+    "version": "9c6811e31654",
+    "weights_sha256": "038e18e859d5a0dd5d40c46102dac42ecad16a493bc98485b436c25aa148dfc7"
   },
   "segmenter": {
     "run": "runs/r16_size641_foods101_seed1",

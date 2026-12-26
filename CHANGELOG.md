@@ -6,7 +6,8 @@
 
 - `Tools/host/serve.py`, the model host: the Mac runs shape models and a segmenter on a capture's photo and depth and answers the phone over the local network, keeping nothing (training 17.1 to 17.4).
 - `Tools/shape/train.py` and `Tools/shape/evaluate.py` train and judge the reconstruction and depth-completion models from published weights (training 16.1, 16.4, 16.5, 16.13, Q83).
-- Depth Pro and Prompt Depth Anything Small export to Core ML and pass their check on 16 of 16 reference images. Neither is in the app: their weights are 1,814 MiB and 99.3 MiB, and how to store them is open (training 8.2). The depth-completion model runs in 32 bits on the CPU alone (Q82).
+- Depth Pro and Prompt Depth Anything Small export to Core ML and pass their check on 16 of 16 reference images. Both are in the app; neither has been run on the phone (training 8). The depth-completion model runs in 32 bits on the CPU alone (Q82).
+- Models are kept in `data/` and out of git. `Config/bundled.json` records each one's run, version and checksum, and `make models` puts it in the build; `make debug`, `make release` and `make dev` run it (training 4.8, Q84).
 - `medata order build` ranks the estimating methods, their blends and the remote models from weighed meals, with a measured bound for each, and `bundle.py order` puts the result in the app. With under 30 shared meals it gives the default order (training 16.10, 16.11, 16.14, 16.15, Q80, Q81).
 - `medata remote-score` scores a remote model on the weighed captures and keeps its answers, and `medata outside-check` counts the weighed foods of a public dataset the food model names: 290 of 766 over 200 photos (training 2.8, 8.6 to 8.10, Q78, Q79).
 - `docs/CODEBASE.md`, the way into the code; `docs/RUNBOOK.md`, how agent work is approved, tagged, merged and closed; `docs/MODEL_TRAINING.md`, a model's path from datasets to the phone; `docs/UI_CONFIGURATION.md`, where text, colours, the Graph and the app icon are decided and changed; and a quickstart.
@@ -309,7 +310,6 @@
 - A scheduled dose dismissed early and then moved to an earlier time comes due that same day (dosing 11.3, Q58).
 - Grams typed in the editor count and are stored however the row is left. They were lost unless the number pad was closed first (estimation 10.8).
 - `Save as quick-add` cannot fail unseen: the name is cut to the length a quick-add may have (estimation 10.14).
-- A Core ML package bundled in `Medata/Resources` is committed whole. The rule that ignores the data folder also matched the package's `Data` folder and left its weights out.
 - A link to another mode of the entry sheet, arriving while the sheet held unsaved input, opens when the sheet closes (platform 6.10). It stayed unopened.
 - After LibreLinkUp refuses the stored session, no readings request is sent by the app or a widget until the app has signed in again, so one expired session counts as one forced sign-in and does not start slow mode. The app signs in at its next cycle when a widget received the refusal (glucose 5.5, 11.5).
 - Two starts of the Apple Health source at once run one observer query (glucose 4.2).

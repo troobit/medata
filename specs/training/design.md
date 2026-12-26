@@ -162,6 +162,7 @@ All run with `uv run --project Tools`. A run directory is `$MEDATA_DATA/runs/<na
 | `segmenter/evaluate.py` | `--candidate <run dir> [--incumbent <run dir>] --set <id> [--out <file>]` | A table and `evaluation.json` | 5.1–5.4 |
 | `segmenter/export.py` | `--run <dir> --reference-set <id>` | `<run>/export/Segmenter.mlpackage` and `<run>/export/export.json` | 4.1–4.5 |
 | `bundle.py` | `segmenter <run dir>`, `reconstruction <run dir>`, `depth-completion <run dir>`, `food-database <file>` or `order <file>` | Files in `Medata/Resources/`, `Config/bundled.json` | 2.7, 4.6 |
+| `bundle.py models` | `[--repository <checkout>]` | The recorded models in the checkout's `Medata/Resources/` | 4.8 |
 
 **Training (section 3).**
 
@@ -191,13 +192,15 @@ All run with `uv run --project Tools`. A run directory is `$MEDATA_DATA/runs/<na
 
 The reference set is `Tools/datasets/evaluation/<id>.json` with `"role": "reference"`: 16 held-out images named by checksum.
 
-**Bundling (2.7, 4.6, 4.7).**
+**Bundling (2.7, 4.6 to 4.8).**
 
 - `bundle.py segmenter <run>` refuses unless `export.json` says `passed` and its weight checksum equals the model's. It copies the model to `Medata/Resources/Segmenter.mlpackage`; the shape models go to `Reconstruction.mlpackage` and `DepthCompletion.mlpackage` the same way.
 - `bundle.py food-database <file>` copies it to `Medata/Resources/FoodDatabase.json`.
 - Where the model's metadata or the database has no licence record, it prints `<kind> <version>: licence not recorded`, writes the record `{"sources": [], "strictest": [], "note": "licence not recorded"}` into the copy, and bundles it.
-- It writes the kind, version or edition, weight checksum and strictest licence to `Config/bundled.json`.
-- `Config/print-bundled.sh` runs as a build phase of the app target and prints one line per entry (`bundled segmenter 3f9c2a71d0be`). It prints a warning when a file in `Resources/` does not match the checksum in `bundled.json`.
+- It writes the kind, version or edition, weight checksum and strictest licence to `Config/bundled.json`, and for a model `run`, its run directory relative to `$MEDATA_DATA`. A run directory outside `$MEDATA_DATA` is refused.
+- Model packages are git-ignored (`Medata/Resources/*.mlpackage`); the food database and the order are in git ([Q84](decision_log.md)). `bundle.py models` puts each model `bundled.json` records in `Medata/Resources/` from `<run>/export/`, leaves one that is already the same, and removes a package that is not recorded. It refuses an export whose report names other weights than the record.
+- `make models` runs it through `Config/scripts/models.sh`, which takes `$MEDATA_DATA`, or else the `data/` of the main checkout, so a worktree finds it too. `make debug` and `make release` run it first; `make dev` runs it on the worktree of the tag it builds. The stub builds (`make debug-stub`, `make test`) need no model and do not. A build started in Xcode runs none of this and warns, by `print-bundled.sh`, when `Resources/` is not as recorded.
+- `Config/print-bundled.sh` runs as a build phase of the app target and prints one line per entry (`bundled segmenter 3f9c2a71d0be`). It prints a warning when a file in `Resources/` does not match the checksum in `bundled.json`, and names `make models` for a model.
 
 ### `Training` module on the phone
 
@@ -476,7 +479,7 @@ The split is a function of the attempt identity alone (`CalibrationSplit.side`, 
 | `shape/evaluate.py --candidate <run> [--incumbent <run>] --set <id>` | Writes each model's depth images for the held-out set and calls `medata shape-volumes`. Reports mean absolute and mean signed percentage error of food volume against `target_volume_cm3`, overall, for each source of the set, the corpus among them, and per class with 20 or more samples, at the model's own scale (`volume_cm3`) and at the true scale (`true_scale_volume_cm3`); for `completion` at the true scale alone. An image's volume is that of all its foods, and a food with no measured volume is left out. The leak check and the two-model table are the segmenter's. | 16.4, 16.5 |
 | `shape/export.py (--run <dir> \| --published <weights id>) --reference-set <id> [--scale-threshold <report>] [--input-size WxH]` | Writes the Core ML package to the estimation design's contract: inputs `image` and, where the network takes it, `focal`; output `depth` in metres and, for `reconstruction`, `reliability`. Stamps the version, the licence record and, for `reconstruction`, `medata.scaleThreshold`. Reports the weights' size. Fails unless `medata shape-volumes --checkpoint` gives every reference image a row in `agreement` that says `yes`. Reports beside it each image's `target_volume_cm3` and the mean absolute and mean signed percentage error of the package's volumes against it, which fail nothing: agreement alone does not show a checkpoint that is as wrong as its package. `--published` exports starting weights as they are, with the same reference check against those weights run on the Mac; `$MEDATA_DATA/<weights id>/` is their run directory. `--scale-threshold` takes the report `medata scale-threshold` wrote; without it the stamp is 2, which no capture reaches. `--input-size` sets the package's fixed input, for a model too slow or too large at its own: 1008x756 for Prompt Depth Anything and 1536x1152 for Depth Pro (Q62); a run's model is exported at the size it was trained at. A `completion` package has 32-bit weights and arithmetic and a 32-bit `prompt` and `depth`, and its check runs on the CPU alone, as the app runs it ([Q82](decision_log.md)); a `reconstruction` package is in 16 bits and is checked on every compute unit. | 16.2, 16.3, 16.13 |
 | `medata scale-threshold --model <run or host name>` | Below. Its result is what `export.py` stamps. | 16.6 |
-| `bundle.py reconstruction <run>`, `bundle.py depth-completion <run>` | As for the segmenter: a passing report is required, and the build prints the version. | 4.6, 4.7 |
+| `bundle.py reconstruction <run>`, `bundle.py depth-completion <run>` | As for the segmenter: a passing report is required, the build prints the version, and the package stays out of git. | 4.6 to 4.8 |
 
 **Gaps in the prompt (Q61).** The completion network takes every pixel of its prompt as a reading. Its form in `shape/networks.py`, which training, evaluation, the export and its checkpoint all run, first gives each pixel with no positive, finite distance the mean of the readings in the smallest area that has any: of 2 × 2 pixels, 4 × 4 and so on up to the whole map, drawn bilinearly between the areas' centres. Readings are unchanged. With no reading at all the depth is infinite at every pixel, which the app takes for none.
 
@@ -726,7 +729,7 @@ A capture row exists for every attempt that a log entry, a weighed record, a bun
 
 **Export report (4.5).** `{ "model_version", "food_list_version", "weights_sha256", "weights_bytes", "channels", "channels_expected", "reference_set", "pixel_agreement", "max_score_difference", "failures": ["…"], "passed" }`.
 
-**`Config/bundled.json`.** `{ "segmenter": { "version", "weights_sha256", "strictest" }, "reconstruction": { … }, "depth-completion": { … }, "food-database": { "edition", "sha256", "strictest" }, "order": { "version", "sha256" } }`, each present when bundled.
+**`Config/bundled.json`.** `{ "segmenter": { "version", "weights_sha256", "strictest", "run" }, "reconstruction": { … }, "depth-completion": { … }, "food-database": { "edition", "sha256", "strictest" }, "order": { "version", "sha256" } }`, each present when bundled.
 
 **Calibration file.** Written by `Tools/calibration/fit.py`.
 

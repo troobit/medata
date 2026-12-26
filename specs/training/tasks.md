@@ -158,8 +158,8 @@ references:
     - Stream: 2
     - Requirements: [2.8](requirements.md#2.8), [16.1](requirements.md#16.1), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
 
-- [ ] 8. Export and bundle the published shape models <!-- id:t8oa4kh -->
-  - The estimation design's risk applies here: Depth Pro has not been exported or timed. If it cannot run within 30 s or the app's memory on the reference device, the export's input size is reduced; if it still cannot, the build carries no reconstruction model and estimation's rules for that case apply.
+- [x] 8. Export and bundle the published shape models <!-- id:t8oa4kh -->
+  - The estimation design's risk applies here: Depth Pro has not been timed on the phone. If it cannot run within 30 s or the app's memory on the reference device, the export's input size is reduced; if it still cannot, the build carries no reconstruction model and estimation's rules for that case apply.
   - Blocked-by: t8oa4jz (The `medata` package with `food-list` and `shape-volumes`), t8oa4kb (Bundling command and the build's printed versions), t8oa4ke (Shape pairs from Nutrition5k, MetaFood3D and the corpus)
   - Stream: 2
   - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3), [16.13](requirements.md#16.13)
@@ -172,7 +172,7 @@ references:
     - Blocked-by: t8oa4jz (The `medata` package with `food-list` and `shape-volumes`), t8oa4kb (Bundling command and the build's printed versions), t8oa4ke (Shape pairs from Nutrition5k, MetaFood3D and the corpus)
     - Stream: 2
     - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3), [16.13](requirements.md#16.13)
-  - [ ] 8.2. Implement `shape/export.py`, then export and bundle Depth Pro and Prompt Depth Anything Small <!-- id:t8oa4kj -->
+  - [x] 8.2. Implement `shape/export.py`, then export and bundle Depth Pro and Prompt Depth Anything Small <!-- id:t8oa4kj -->
     - `shape/export.py --kind reconstruction|completion` with `--run <dir> --reference-set <id>` or `--published <weights id>`, writing `Reconstruction.mlpackage` or `DepthCompletion.mlpackage` and an export report in the segmenter's form with volume agreement in place of pixel agreement. Normalisation is inside the model file.
     - The scale threshold stamped is the one `medata scale-threshold` reported (task 26); with none it is 2, which no capture reaches (16.6), and that is what the first build carries.
     - Export Depth Pro with `--kind reconstruction --published` and Prompt Depth Anything Small with `--kind completion --published`, without further training, and bundle both with `bundle.py reconstruction` and `bundle.py depth-completion` (a passing report is required; the build prints each version).
@@ -690,3 +690,19 @@ references:
     - Blocked-by: t8oa4mf (Write tests for blends, bounds and `bundle.py order`)
     - Stream: 3
     - Requirements: [16.11](requirements.md#16.11), [16.14](requirements.md#16.14), [16.15](requirements.md#16.15)
+
+## Models from the data folder
+
+- [x] 32. Models stay in the data folder, out of git
+  - [x] 32.1. Write tests for `bundle.py models`, `run` in `bundled.json`, and `make dev` <!-- id:t8oa4mh -->
+    - A recorded model absent from a checkout is put there byte for byte and bundled.json is unchanged; a second call copies nothing.
+    - A changed or incomplete package is replaced; a package that is not recorded is removed; the food database stays.
+    - An export of other weights than recorded and a run outside the data folder are refused.
+    - dev_test.sh: the tag's models are put in place before its build.
+    - Stream: 2
+    - Requirements: [4.8](requirements.md#4.8)
+  - [x] 32.2. Implement `bundle.py models`, `Config/scripts/models.sh` and `make models` <!-- id:t8oa4mi -->
+    - The first build's food model leaves git; its export is in runs/r16_size641_foods101_seed1.
+    - make debug and make release depend on models; make dev runs it on the tag's worktree.
+    - Stream: 2
+    - Requirements: [4.8](requirements.md#4.8)

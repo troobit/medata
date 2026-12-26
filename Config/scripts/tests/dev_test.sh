@@ -25,6 +25,9 @@ git -C "$REPO" tag second
 mkdir -p "$REPO/Config/scripts"
 cp "$SCRIPTS/dev.sh" "$REPO/Config/scripts/"
 
+printf '#!/bin/bash\necho "models $*" >> "%s/calls"\n' "$WORK" > "$REPO/Config/scripts/models.sh"
+chmod +x "$REPO/Config/scripts/models.sh"
+
 mkdir "$WORK/bin"
 for tool in xcodebuild xcrun; do
     printf '#!/bin/bash\necho "%s $*" >> "%s/calls"\n' "$tool" "$WORK" > "$WORK/bin/$tool"
@@ -43,6 +46,8 @@ grep -q "^xcodebuild .*-destination platform=iOS,name=my phone .*build$" "$WORK/
     || fail "build did not name the device"
 grep -q "^xcrun devicectl device install app --device my phone .*/Debug-iphoneos/Medata.app$" "$WORK/calls" \
     || fail "install did not name the device and the app"
+
+[[ "$(head -1 "$WORK/calls")" == "models "*/.build/dev/src ]] || fail "the tag's models were not put in place before the build"
 
 # A second tag reuses the worktree, and the checkout the script runs from stays where it was.
 dev second "my phone" > /dev/null

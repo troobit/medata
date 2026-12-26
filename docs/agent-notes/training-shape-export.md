@@ -2,7 +2,7 @@
 
 `Tools/shape/export.py` converts a shape model to a Core ML package, the form the iPhone runs, and checks that both give the same food volumes; `Tools/shape/networks.py` holds the networks in the form the app needs. The *reconstruction* model, Depth Pro, works out a food's shape from the photo alone. The *depth-completion* model, Prompt Depth Anything Small, refines the phone's depth reading with the photo.
 
-**Neither package is in the app or in git.** Both published models are exported and pass their check, and are in `$MEDATA_DATA/<weights id>/export/`. GitHub takes no file over 100 MiB. Depth Pro's weight file is 1,814 MiB; the completion model's is 99.3 MiB (104,120,768 bytes), just under. How to store them is not decided: training [task 8.2](../../specs/training/tasks.md) is open. Until they are bundled, the app has a shape model only from a model host ([training-host.md](training-host.md)).
+**Both packages are in the app and neither is in git.** They are the published models, exported as they are to `$MEDATA_DATA/<weights id>/export/`, and `make models` puts them in a build ([training-segmenter-export.md](training-segmenter-export.md)). Neither has been run on the phone. A build without one takes that model from a model host, where one is set ([training-host.md](training-host.md)).
 
 The rules are the design's [Shape models](../../specs/training/design.md#shape-models); what the app reads of the packages is in the [estimation design](../../specs/estimation/design.md#shape-models) and `CoreMLShapeModels.swift`. What is shared with the segmenter's export is in [training-segmenter-export.md](training-segmenter-export.md).
 
@@ -45,7 +45,6 @@ uv run --project Tools Tools/shape/export.py --kind reconstruction \
 - Depth Pro's own scale is far out, and its checkpoint's with it, so the export passes. On four reference pairs its distances are 1.6 to 9 times the measured ones, and its focal length 0.9 to 3.8 times the lens's: least wrong on Nutrition5k's photos, most on MetaFood3D's renders, which show nothing but the food. The stamp is 2, so the method `own`, which uses the model's own scale, is never chosen; `scaled` takes the model's shape at the sensor's scale.
 - Most of Depth Pro's eight minutes is the checkpoint on the Mac's CPU, 18 s an image.
 - An app built with them grows by their size: compiling a package does not make it smaller.
-- `Tools/bundle.py` copies a package into `Medata/Resources/`, which is in git.
 
 ## Bits
 
