@@ -34,12 +34,12 @@ A run is bracketed by git tags so that the user can compare what it did, install
 | `<spec>-merged` | The accepted build of a spec | Orbit: after `orbit finalize`, before the merge into `integration`. Sub-agent streams: after the last merge |
 | `<run>-merged` | The last merge of a run that leaves its spec with open tasks, or has no spec | After the merge |
 | `<spec>-<round>` | The `integration` merge at which a spec's follow-up tasks of that round were all complete (`estimation-ios27`) | After the merge |
-| `phone-test-<n>` | A commit built for the phone, installed with `make dev TAG=phone-test-<n>` | Before the install |
+| `phone-test-<n>` | A commit built for the phone, checked out and installed with `make dev` | Before the install |
 | `<name>-pre`, `<name>-post` | Either side of one change worth comparing on the phone | By hand |
 
 `platform-merge` is the one accepted build tagged without the final `d`.
 
-A tag is never moved. `git tag -l '<spec>-*'` lists a spec's tags; `git tag --sort=-creatordate` lists the newest first. Opening a tag in Xcode is in [running-in-xcode.md](running-in-xcode.md); installing one on the phone is `make dev TAG=<tag>`.
+A tag is never moved. `git tag -l '<spec>-*'` lists a spec's tags; `git tag --sort=-creatordate` lists the newest first. Opening a tag in Xcode is in [running-in-xcode.md](running-in-xcode.md); to install one on the phone, check it out and run `make dev`.
 
 ## Sub-agent streams
 
@@ -49,7 +49,7 @@ A tag is never moved. `git tag -l '<spec>-*'` lists a spec's tags; `git tag --so
 4. Start one agent for each worktree with its stream, its worktree, the tasks file and the brief. Each writes its tasks' tests first, marks tasks complete with `rune complete`, updates `docs/agent-notes/`, and commits on its branch. No agent touches `CHANGELOG.md`, the tables below or tags.
 5. When an agent reports, read what it left undone. Tag its branch tip `<run>-<stream>`.
 6. Merge each branch into `integration` with `--no-ff`. Both sides check off tasks in `tasks.md`; keep both.
-7. On the merged code: `make lint` and `make test`, which runs the package, Python and app tests in about 90 minutes. For documentation alone: `npx --yes markdownlint-cli2 <files>`, and that links resolve.
+7. On the merged code: `make lint`, `make test` and `make test-ui` ([QUICKSTART.md](QUICKSTART.md#run-the-tests)). For documentation alone: `npx --yes markdownlint-cli2 <files>`, and that links resolve.
 8. Write the changelog entry. Tag `<spec>-merged` when `rune list specs/<spec>/tasks.md --filter pending` finds nothing, otherwise `<run>-merged`.
 9. Remove the worktrees and branches, and fill in the row.
 
@@ -70,13 +70,13 @@ Newest first. `Approved` is who said to start it and when; `not recorded` means 
 
 | Run | Kind | Built | From | To | Approved | State |
 | --- | --- | --- | --- | --- | --- | --- |
-| `platform-make` | By hand | platform 25: the app's UI tests on four simulators at once under `make test-ui`, a quick `make test`, and `make dev` building the checkout it is run in | `platform-make-pre` | `platform-make-merged` | User, 26 Dec 2026 | Started |
+| `platform-make` | By hand | platform 25: the app's UI tests on four simulators at once under `make test-ui`, a quick `make test`, and `make dev` building the checkout it is run in | `platform-make-pre` | `platform-make-merged`, once task 25 is complete; for the phone, `phone-test-5` with all three models | User, 26 Dec 2026 | Merged; task 25 is open until `Config/scripts/dev.sh` and its test are deleted |
 | `models-out` | By hand | training 32, 8.2: models kept in `data/` and out of git, and both shape models in the app. The food model's package was taken out of the unpushed commits, and the 11 tags on them moved to the rewritten ones | `training-close-merged` | `training-merged`; for the phone, `phone-test-3` without Depth Pro and `phone-test-4` with it | User, 26 Dec 2026 | Merged |
 | `docs-entry` | Sub-agent streams | No spec task: the documentation checked and cleaned up as a way into the codebase (streams `entry`, `guides`, `notes`, `training`) | `docs-entry-pre` | `docs-entry-merged` | User, 25 Dec 2026 | Merged |
 | `training-close` | Sub-agent streams | training 8, 25, 28 (stream `shape`); 22, 30, 31 (stream `order`) | `training-close-pre` | `training-close-merged` | User, 25 Dec 2026 | Merged; task 8.2 closed by `models-out` |
 | 24 December build | Sub-agent streams, 33 merges, and a training run | training 1 to 7, 9 to 21, 23, 24, 26, 27, 29, and 8's code; platform 22 to 24; glucose 20; dosing 21, 22; estimation 31 to 44; the food model `5492381a83a0` (`data/runs/r16_size641_foods101_seed1`) | `ios27-pre` | `training-close-pre`; installed as `phone-test-2` | not recorded | Merged. The four Orbit single runs planned for the app's follow-up tasks were not run; these agents built them, and `platform-ios27`, `glucose-ios27`, `dosing-ios27` and `estimation-ios27` mark where each spec's tasks were complete |
 | `estimation` | Orbit variants | estimation 1 to 30 | `dev-merged` | `estimation-merged` (variant 1, `estimation-fable`; variant 2 is `estimation-opus`) | not recorded | Merged |
-| `dev` | By hand | `make dev`, the phone install of a tag | `dosing-merged` | `dev-merged` | User, whose commit it is (`93f45bce`) | Merged |
+| `dev` | By hand | `make dev`, the install on the phone | `dosing-merged` | `dev-merged` | User, whose commit it is (`93f45bce`) | Merged |
 | `dosing` | Orbit variants | dosing 1 to 20 | `glucose-graph-post` | `dosing-merged` (`dosing-opus`; the other is `dosing-fable`) | not recorded | Merged |
 | `glucose` | Orbit variants | glucose 1 to 19 | `50a73d92`, after `records-merged` | `glucose-merged` (`glucose-fable`; the other is `glucose-opus`); `glucose-graph-pre` and `glucose-graph-post` are either side of a Graph change | not recorded | Merged |
 | `records` | Orbit variants | records 1 to 14 | `platform-merge` | `records-merged` (`records-fable`; the other is `records-opus`) | not recorded | Merged |
@@ -86,7 +86,7 @@ Newest first. `Approved` is who said to start it and when; `not recorded` means 
 
 | Spec | Open tasks | Last tag | Phone checks made | Closed |
 | --- | --- | --- | --- | --- |
-| platform | none | `platform-ios27` | not recorded | no: phone checks |
+| platform | 25 | `platform-ios27` | not recorded | no: task 25, phone checks |
 | records | none | `records-merged` | not recorded | no: phone checks |
 | glucose | none | `glucose-ios27` | not recorded | no: phone checks |
 | dosing | none | `dosing-ios27` | not recorded | no: phone checks |

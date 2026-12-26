@@ -166,9 +166,9 @@ uv run --project Tools Tools/calibration/fit.py --samples <dir>/calibration-samp
 ## Build, install and confirm
 
 1. **Check the bundle.** `SRCROOT=$PWD Config/print-bundled.sh` prints a line such as `bundled segmenter 5492381a83a0` for each entry of `Config/bundled.json`, and warns when a file's checksum is not the recorded one. Every build runs it, but `make` builds are quiet and show its lines only with a warning. A Release build fails when `Config/bundled.json` is absent or names a model that is not in `Medata/Resources/`. `make models` puts a missing model back.
-2. **Test.** `make lint` and `make test`. The app's tests run with stub models, so they say nothing of the new one. The export's check, step 6 of the seven, does.
+2. **Test.** `make lint`, `make test` and `make test-ui`. The app's tests run with stub models, so they say nothing of the new one. The export's check, step 6 of the seven, does.
 3. **Commit** `Config/bundled.json`, and tag the commit `phone-test-<n>`. The package is not committed.
-4. **Install.** `make dev TAG=phone-test-<n> DEVICE=<name>` builds that tag in its own worktree, signed for the phone, and installs it. The name is the one `xcrun devicectl list devices` shows.
+4. **Install.** `git checkout phone-test-<n>`, then `make dev DEVICE=<name>`, which builds what is checked out, signed for the phone, and installs it. The name is the one `xcrun devicectl list devices` shows.
 5. **Confirm.** Open Console on the Mac, select the phone, turn on Action > Include Info Messages, start streaming with the filter `subsystem:rtob.MeData`, and open the app on the phone. It logs `event=launch … segmenter=5492381a83a0`, which should be the version in `Config/bundled.json`. About shows the build stamp and each model's licence and attribution.
 
 ## Judging a model on real meals

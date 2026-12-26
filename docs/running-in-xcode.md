@@ -12,11 +12,11 @@ Open a tag in its own worktree, a second checkout of the same repository. Your b
 
 ```sh
 git worktree add .worktrees/platform-opus platform-opus
-Config/scripts/models.sh .worktrees/platform-opus
+make -C .worktrees/platform-opus models
 open .worktrees/platform-opus/Medata.xcodeproj
 ```
 
-The second line puts in the models the tag records. They are not in git.
+The second line puts in the models the tag records, which are not in git. Leave it out for a tag whose `Makefile` has no `models`.
 
 Every worktree's Xcode window is titled `Medata`. To tell them apart, Command-click the window title for its path.
 
@@ -34,7 +34,7 @@ xcrun simctl create "Medata platform-opus" "iPhone 18 Pro"
 
 Then choose that simulator as the run destination in the tag's window.
 
-To put a tag on the phone, use `make dev TAG=<tag>` from any checkout; it needs no worktree of yours.
+To put the tag on the phone, run `make dev` in its worktree ([QUICKSTART.md](QUICKSTART.md#run-it-on-a-phone)).
 
 ## Test
 

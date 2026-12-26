@@ -57,4 +57,4 @@ Numbers such as 1.3 below are criteria of that spec, and `Q` numbers rows of its
 - The simulator has no file protection. `StartupTests` puts a file where the data directory goes, and takes it away for the unlock. Whether iOS starts the app before the first unlock at all has not been seen on the phone; what Apple says of it is in Q17.
 - In a Debug build `MEDATA_RESET_DEFAULTS` in the launch environment removes the app's `UserDefaults` persistent domain before `DeveloperMode` is made, as on a first launch.
 - In a Debug build `MEDATA_DIRECTORY` in the launch environment replaces the data directory; `StartupTests` sets it to `/dev/null/Medata`, under which nothing can be created.
-- Model source is `stub` when the app is compiled with `MODEL_STUB` (`make debug-stub`, and the app `make test` builds).
+- Model source is `stub` when the app is compiled with `MODEL_STUB` (`make debug-stub`, and the app the tests build).

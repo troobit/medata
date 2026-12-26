@@ -439,3 +439,12 @@ references:
   - Ends with `make debug`, `make debug-stub`, `make test` and `make lint` passing from a clean `.build`, as an incremental build hides warnings in files it does not compile.
   - Stream: 1
   - Requirements: [4.1](requirements.md#4.1)
+
+## Make targets
+
+- [ ] 25. Make targets for the checked-out code, and faster app tests
+  - Decisions Q18 and Q19 and the design's Commands row.
+  - make dev builds the checkout and installs it; no target takes a tag.
+  - make test leaves out the UI tests and make test-ui runs them on four copies of the simulator.
+  - Config/scripts/dev.sh and its test are deleted.
+  - Ends with make test and make test-ui and make lint passing.
