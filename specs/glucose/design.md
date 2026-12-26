@@ -242,7 +242,7 @@ public struct SourceStatus: Sendable, Equatable {
 | `GET {host}/llu/connections` | Count the people followed; take the one patient identifier | 0: `followsNoOne`. More than 1: `followsSeveral`. |
 | `GET {host}/llu/connections/{patient}/graph` | Readings: the latest measurement and the history | Every entry becomes a `cgm` point: time from `FactoryTimestamp` parsed as UTC with `en_US_POSIX`, value from `ValueInMgPerDl` through `mmol(fromMgPerDl:)`. Any entry that does not parse fails the whole response as `unrecognised`. |
 
-Every request carries the fixed headers `product`, `version` and, when signed in, `Authorization` and `account-id` (the SHA-256 of the user identifier). The header values and the first host are constants in `LibreLinkUpClient.swift`. Nothing else is sent ([platform 2.4](../platform/requirements.md#2.4)). The API contract is the one recorded on the `research` branch ([docs/agent-notes/research-branch-evidence.md](../../docs/agent-notes/research-branch-evidence.md)).
+Every request carries the fixed headers `product`, `version` and, when signed in, `Authorization` and `account-id` (the SHA-256 of the user identifier). The header values and the first host are constants in `LibreLinkUpClient.swift`. Nothing else is sent ([platform 2.4](../platform/requirements.md#2.4)). The API contract is the one recorded on the `archive/research` tag ([docs/agent-notes/research-branch-evidence.md](../../docs/agent-notes/research-branch-evidence.md)).
 
 | Response | Result |
 | --- | --- |
@@ -513,7 +513,7 @@ In `SchemaCatalogue`, `glucose_reading` is `records`, and `glucose_state` and `g
 - Risk: holding a `flock` in the shared container at the instant the app is suspended gets the app terminated | Verify: device check below | If wrong: `claim` runs inside a background-task assertion in the app; the widget extension is unaffected.
 - Risk: the self-updating relative date text does not give the age format the visual page asks for | Verify: device check below | If wrong: `TimelinePlan` emits an entry every minute for 60 minutes and every 5 minutes after, and the age is formatted by `GlucoseDisplay`.
 - Risk: the system grants the widget too few reloads for its own LibreLinkUp fetch to matter | Verify: count widget fetches over a day on the phone | If wrong: nothing changes in the design; the app's background fetch and the refresh control carry it.
-- Assumption: the sensor announces a recognisable name and accepts a pending connection from a second app, as the Libre 3 evidence on the `research` branch shows. The Libre 3+ is confirmed by the capture.
+- Assumption: the sensor announces a recognisable name and accepts a pending connection from a second app, as the Libre 3 evidence on the `archive/research` tag shows. The Libre 3+ is confirmed by the capture.
 - Assumption: HealthKit's own conversion to mmol/L is used for Apple Health samples; 1.3's divisor applies where the source states mg/dL, which is LibreLinkUp.
 
 ## Testing Strategy
@@ -527,7 +527,7 @@ Package tests use Swift Testing and run on macOS with `swift test`.
 | `GlucoseRules.trend` | Each threshold of 8.6 on both sides and both signs; fewer than two points; span under 10 minutes; `cgm` insufficient with `bgl` sufficient; provenances never mixed. Property: a constant offset added to every value leaves the trend unchanged. |
 | `GlucoseIngestor` | Against a temporary database with Records' schema: first reading for a minute stored; second refused with the first unchanged; difference of 0.3 not disputed and 0.4 disputed; `bgl` never matched against `cgm`; Apple Health `bgl` once per sample; readings at or before the delivered-through time dropped and not compared; exempt delivery stores older readings and clears the flag; a throw rolls back readings, anchor and delivered-through together; deleting a reading removes its row and lowers the disputed count. |
 | Ingest properties | Seeded random deliveries from the three sources, interleaved with deletions: at most one `cgm` row per minute; no stored reading's value, time, provenance or source ever changes; ingesting the same delivery twice equals ingesting it once; after a deletion, no non-exempt LibreLinkUp or sensor delivery restores a reading at or before the delivered-through time. |
-| `GlucoseSnapshot.merged` | Fetched points after the delivered-through time added; at or before it ignored; a minute already held keeps the snapshot's point. Property: for any snapshot and fetched set, `merged` equals what the ingestor stores from the same inputs. The `research` branch's `GlucoseSnapshotMergeTests` is the evidence for the cases. |
+| `GlucoseSnapshot.merged` | Fetched points after the delivered-through time added; at or before it ignored; a minute already held keeps the snapshot's point. Property: for any snapshot and fetched set, `merged` equals what the ingestor stores from the same inputs. The `archive/research` tag's `GlucoseSnapshotMergeTests` is the evidence for the cases. |
 | `TimelinePlan` | An entry at the hold window's end switching `bgl` to the later `cgm`; an entry where the trend becomes absent; no entries after 31 minutes except the chart's; the display at each entry equals `GlucoseRules` evaluated at that date. |
 | `GlucoseDisplay` | No reading gives `—` alone; an old reading keeps value, provenance and status. |
 | `LibreLinkUpClient` | Recorded responses through a stub transport: sign-in, redirect, each status, `connections` with 0, 1 and 2 people, `graph` mapping of time and value, one malformed entry failing the whole response, each row of the response table. |
@@ -566,7 +566,7 @@ Checked on the phone once the app is built:
 
 ## Not yet designed
 
-- 6.2, 6.3: the sensor's services, characteristics, session exchange, decryption and frame layout, which are the `SensorDecoder` conformer; waits on the developer's traffic capture of a Libre 3+ and on the written instruction and process for decrypting it. The work starts from what is on the `research` branch, not from nothing: `specs/data/cgm-direct/`, `docs/agent-notes/libre3-direct-ble.md` and `docs/research/libre-rea.md`. Where those say on-device decryption is blocked, it is not.
+- 6.2, 6.3: the sensor's services, characteristics, session exchange, decryption and frame layout, which are the `SensorDecoder` conformer; waits on the developer's traffic capture of a Libre 3+ and on the written instruction and process for decrypting it. The work starts from what is on the `archive/research` tag, not from nothing: `specs/data/cgm-direct/`, `docs/agent-notes/libre3-direct-ble.md` and `docs/research/libre-rea.md`. Where those say on-device decryption is blocked, it is not.
 - 6.1: whether pairing needs a step beyond the Bluetooth search (activation or a scan of the sensor), and what `sensorPairing` holds; waits on the capture.
 - 6.1: the announced name the search matches for a Libre 3+; waits on the capture.
 - 1.1 for the sensor: how the sensor's own clock maps to the time a reading was taken; waits on the capture.

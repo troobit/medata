@@ -64,9 +64,9 @@ Each spec's `tasks.md` is kept with `rune`. Which tasks are open is in [RUNBOOK.
 - **A widget button does nothing on a locked phone** until it is unlocked (Apple's documentation).
 - **SF Symbols has no robot or shrug glyph** (CoreGlyphs `name_availability.plist`), which is why the capture `error` hint is `figure.arms.open`.
 - **Published shape models** were compared on 17 depth captures (estimation Q42). MoGe-2 was not run: its Hugging Face repositories held no weights on 2026-12-17, and its package needs `--no-deps` on macOS (a Linux-only dependency).
-- **`~/repos/medata-corpus` is in the `research` format** (protobuf fixtures named by timestamp) and cannot replay through this estimator; move it aside before the first pull. The fixtures parse with `protoc` from `research:MedataCore/Sources/PortableContracts/Schemas/`: PNG photo 1920 × 1440, depth 256 × 192 `Float32` mm, confidence bytes 0, 127, 255, class map with food at 0 to 24 and 34.
+- **`~/repos/medata-corpus` is in the `research` format** (protobuf fixtures named by timestamp) and cannot replay through this estimator; move it aside before the first pull. The fixtures parse with `protoc` from `archive/research:MedataCore/Sources/PortableContracts/Schemas/`: PNG photo 1920 × 1440, depth 256 × 192 `Float32` mm, confidence bytes 0, 127, 255, class map with food at 0 to 24 and 34.
 - **Calibration factors are not keyed by capture path**, on purpose; the training design lists it as a risk.
-- What was measured on the `research` branch is indexed in [research-branch-evidence.md](research-branch-evidence.md).
+- What was measured on the `archive/research` tag is indexed in [research-branch-evidence.md](research-branch-evidence.md).
 
 ## Reviewing through SpaDRe
 

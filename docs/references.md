@@ -5,7 +5,7 @@ Sources the specs rest on, each tied to the requirement it supports. Every entry
 - **Read**: the source itself was read and the requirement checked against it on the date given.
 - **Abstract only**: the abstract was read; the full text was not. Nothing in the specs may be attributed to the body of such a paper until someone reads it.
 
-Other references for estimation, datasets, libraries and prior art are in `docs/references.md` on the `research` branch (`git show research:docs/references.md`). They are carried into this file when the rewrite closes; until then this file holds dosing and the estimation and training entries below. What is to be fitted from the user's own data, and which entry here bears on each item, is in [dosing-fit-targets.md](dosing-fit-targets.md).
+Other references for estimation, datasets, libraries and prior art are in `docs/references.md` on the `archive/research` tag (`git show archive/research:docs/references.md`). They are carried into this file when the rewrite closes; until then this file holds dosing and the estimation and training entries below. What is to be fitted from the user's own data, and which entry here bears on each item, is in [dosing-fit-targets.md](dosing-fit-targets.md).
 
 ## Dosing
 

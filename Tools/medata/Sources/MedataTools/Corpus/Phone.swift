@@ -9,7 +9,7 @@ protocol PhoneContainer {
     func copy(_ file: URL, to path: String) throws
 }
 
-/// A phone reached with `devicectl`, by the calls of `research:tools/field_loop/field_pull.py`.
+/// A phone reached with `devicectl`, by the calls of `archive/research:tools/field_loop/field_pull.py`.
 struct Devicectl: PhoneContainer {
     static let app = "rtob.MeData"
 

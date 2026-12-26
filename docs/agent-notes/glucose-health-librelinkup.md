@@ -8,7 +8,7 @@ Numbers such as 5.4 below are criteria of that spec, and `Q` numbers rows of its
 
 ## LibreLinkUp client
 
-- The API is the one on the `research` branch (`git show research:docs/agent-notes/librelinkup-api.md`). Every test uses a stub transport with responses in that note's form; no check against the real service is recorded.
+- The API is the one on the `archive/research` tag (`git show archive/research:docs/agent-notes/librelinkup-api.md`). Every test uses a stub transport with responses in that note's form; no check against the real service is recorded.
 - `LibreLinkUpTransport` is the seam; `URLSession` conforms. `LibreLinkUpClient()` uses an ephemeral session with a 15 second request and resource timeout, and each request also carries a 15 second timeout.
 - Headers set: `product` (`llu.ios`), `version` (`4.16.0`), and when signed in `Authorization` and `account-id`. The sign-in also sets `Content-Type`, which describes the JSON body it posts. No `User-Agent` is set, so the system's goes out, where the `research` client sent a browser's. Whether the service accepts requests without it is not known.
 - Sign-in: status 0 with `redirect` repeats once at `api-<region>.libreview.io`; the region must be ASCII letters and digits only, since it becomes part of the host the email and password are sent to. Status 2, or HTTP 401, is `signInRejected`; status 4 is `accountStepPending`; any other status is `unrecognised`.

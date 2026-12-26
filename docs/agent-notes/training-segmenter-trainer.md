@@ -25,14 +25,14 @@
 ## Evaluation
 
 - `mean_iou` is over the foods labelled in the set. `background`, `unknown_food` and `unsupported_liquid` are not in it; the last two have a figure of their own in `class_iou`. A food that is predicted and never labelled is in `absent`, and lowers only the food it was taken for.
-- `background` and `unsupported_liquid` are not food in `food_iou`. The trainer on `research`, the branch that holds the earlier app, counts `unsupported_liquid` as food, so its food figure is of something slightly different.
+- `background` and `unsupported_liquid` are not food in `food_iou`. The trainer on `archive/research`, the tag that holds the earlier app, counts `unsupported_liquid` as food, so its food figure is of something slightly different.
 - `food_iou` and the figures of regions and boundaries are taken at 513 pixels on the longer side whatever the network's input, without the padding, because the boundary figure depends on the size. `mean_iou` and `class_iou` are at the network's own side with the padding, which is labelled background.
 - `evaluate.py` takes about 8 minutes a model and holds 9 GB. Its progress lines come late when the output goes to a file, because Python buffers them.
 - Two models trained on different prepared sets can be compared on one evaluation set: each is checked for leaks against its own training images.
 
 ## Beside the `research` trainer
 
-One epoch on the CPU at 193 pixels with the same 48 images, seed and settings gives the same checkpoint as `research:tools/segmenter/train.py`: all 352 tensors bit for bit. `mask_quality.py` gives `research`'s figures on random label maps. Label 255 is the one addition to the loss: it is left out of every term, dice included.
+One epoch on the CPU at 193 pixels with the same 48 images, seed and settings gives the same checkpoint as `archive/research:tools/segmenter/train.py`: all 352 tensors bit for bit. `mask_quality.py` gives `research`'s figures on random label maps. Label 255 is the one addition to the loss: it is left out of every term, dice included.
 
 ## Tests
 

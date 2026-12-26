@@ -221,7 +221,7 @@ public protocol SegmenterModel: Sendable {
 }
 ```
 
-The first build's model is the one trained on the `research` branch ([training Q34](../training/decision_log.md)). Its contract, which `CoreMLSegmenter` implements:
+The first build's model is the one trained on the `archive/research` tag ([training Q34](../training/decision_log.md)). Its contract, which `CoreMLSegmenter` implements:
 
 | Item | Contract |
 | --- | --- |

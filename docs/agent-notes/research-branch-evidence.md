@@ -1,6 +1,6 @@
-# Evidence on the `research` branch
+# Evidence on the `archive/research` tag
 
-The `research` branch holds an earlier app, its Mac tooling and its notes. This file lists what was measured there and where to read it, so that it is not measured or researched again. It copies no content: read a source with `git show research:<path>`.
+The `archive/research` tag holds an earlier app, its Mac tooling and its notes. This file lists what was measured there and where to read it, so that it is not measured or researched again. It copies no content: read a source with `git show archive/research:<path>`.
 
 The earlier code is evidence, not a base to build on: it carries behaviour the specs do not have (grown food regions, per-class height caps, a card used beside depth), and its volume came from depth or an outline carve, not from a learned reconstruction.
 

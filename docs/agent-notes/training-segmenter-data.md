@@ -2,7 +2,7 @@
 
 The segmenter gives each pixel of a photo a food, and learns from public datasets whose labels are other people's food names. A *mapping* says which of the app's foods each of those names is; *preparing* merges the datasets by their mappings into one set and splits it into train, val and held out. Sources: `Tools/datasets/mapping.py` and `mapping.json` in each dataset's folder; `Tools/segmenter/prepare.py`. The rules are [training 2 and 3](../../specs/training/requirements.md#3-segmenter-training); the files' forms are in the design's [Mac: tooling files](../../specs/training/design.md#mac-tooling-files). The command is in [MODEL_TRAINING.md](../MODEL_TRAINING.md#the-food-model-segmenter).
 
-`research` is the branch that holds the earlier app.
+`archive/research` is the tag that holds the earlier app.
 
 Numbers such as 2.9 are criteria of the [training requirements](../../specs/training/requirements.md), and `Q` numbers rows of the [decision log](../../specs/training/decision_log.md).
 
@@ -39,7 +39,7 @@ Numbers such as 2.9 are criteria of the [training requirements](../../specs/trai
 `$MEDATA_DATA/merged_foodseg_foodrec2022` is what R16, the earlier app's model, was trained on. FoodSeg103's splits differ, and so do the labels:
 
 - There the food list has 33 foods; 68 more have a class of their own here.
-- 1,336 FoodSeg103 masks there hold `sauce` and `other ingredients` as `wine`: `research:tools/segmenter/prepare_dataset.py` writes a dropped class as channel 32, which is `wine` in a list of 36 channels. A `wine` figure of a run on that corpus is mostly a figure for sauce.
+- 1,336 FoodSeg103 masks there hold `sauce` and `other ingredients` as `wine`: `archive/research:tools/segmenter/prepare_dataset.py` writes a dropped class as channel 32, which is `wine` in a list of 36 channels. A `wine` figure of a run on that corpus is mostly a figure for sauce.
 - The masks of 31 turned Food Recognition photos do not fit the upright photo there.
 
 R16 was scored on `heldout_leakfree_v3`, 2,506 images: the FoodSeg103 held-out and `val` images and the Food Recognition validation photos. The held-out set here leaves out the `val` images, and its rule for a copy differs, so the two sets of figures are near each other and not comparable to the last digit.

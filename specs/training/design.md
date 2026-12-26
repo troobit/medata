@@ -80,7 +80,7 @@ The entry detail of the Estimation log is pushed from the list and sits inside `
 
 ### Carried from `research`
 
-The first build's segmenter is trained with the tooling carried from `research`, by the recipe of `research:tools/segmenter/queue/90-r16_size641_seed1.sh` with the defaults of `queue/lib.sh` (combined loss, no class weighting, photometric augmentation, input side 641, seed 1, 12 epochs); it has an output channel for each class of the food list, 104 (decisions Q34, Q47). No checkpoint is carried. On the Mac the run takes about ten hours. `git show research:<path>` is the source of the tooling; the destination is under `Tools/`.
+The first build's segmenter is trained with the tooling carried from `research`, by the recipe of `archive/research:tools/segmenter/queue/90-r16_size641_seed1.sh` with the defaults of `queue/lib.sh` (combined loss, no class weighting, photometric augmentation, input side 641, seed 1, 12 epochs); it has an output channel for each class of the food list, 104 (decisions Q34, Q47). No checkpoint is carried. On the Mac the run takes about ten hours. `git show archive/research:<path>` is the source of the tooling; the destination is under `Tools/`.
 
 | Source on `research` | Destination | Differences from the source |
 | --- | --- | --- |
@@ -394,8 +394,8 @@ A run replaces what an earlier one wrote to the folder. A capture with a relabel
 
 | Identifier | What is read | Reader | Mapping |
 | --- | --- | --- | --- |
-| `nutrition5k` | Overhead colour and depth of each dish, and its ingredient masses | `Tools/datasets/nutrition5k.py`, from `research:tools/nutrition5k/` | Ingredient to food-list name |
-| `metafood3d` | Scanned meshes, with the colour images of `metafood3d_textures` | `Tools/datasets/metafood3d.py` and its renderer, from `research:tools/metafood3d/` | Category to food-list name |
+| `nutrition5k` | Overhead colour and depth of each dish, and its ingredient masses | `Tools/datasets/nutrition5k.py`, from `archive/research:tools/nutrition5k/` | Ingredient to food-list name |
+| `metafood3d` | Scanned meshes, with the colour images of `metafood3d_textures` | `Tools/datasets/metafood3d.py` and its renderer, from `archive/research:tools/metafood3d/` | Category to food-list name |
 | `vlm_food_benchmark` | Photos and each food's weighed grams | `medata outside-check` | Food to food-list name |
 | `cofid`, `afcd`, `usda_fdc`, `openfoodfacts`, `usda_hg72`, `fao_infoods_density` | Records the food database's source tables cite | `medata food-db build` checks each cited record exists | None |
 

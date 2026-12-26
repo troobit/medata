@@ -89,7 +89,7 @@ references:
   - Stream: 1
   - Requirements: [7.5](requirements.md#7.5), [8.3](requirements.md#8.3), [11.5](requirements.md#11.5)
   - [x] 5.1. Write tests for `GlucoseSnapshot` <!-- id:51ldd6o -->
-    - Fetched points after `cgmDeliveredThrough` are added; at or before it they are ignored; a minute that already holds a `cgm` point keeps the snapshot's point. The cases are those of `GlucoseSnapshotMergeTests` on the `research` branch.
+    - Fetched points after `cgmDeliveredThrough` are added; at or before it they are ignored; a minute that already holds a `cgm` point keeps the snapshot's point. The cases are those of `GlucoseSnapshotMergeTests` on the `archive/research` tag.
     - Property, in `GlucoseTests` with seeded inputs: for any snapshot and fetched set, `merged` equals what `GlucoseIngestor` stores from the same inputs as a non-exempt `libreLinkUp` delivery.
     - A snapshot whose `version` is not the build's decodes as no reading. A write is an atomic replace.
     - Blocked-by: 51ldd6k (Glucose schema and the ingestor)
@@ -176,7 +176,7 @@ references:
   - [x] 9.2. Implement `SensorSource.swift`, `SensorLink.swift` and `SensorDecoder.swift` <!-- id:51ldd7e -->
     - `SensorLink`, `SensorDecoder`, `FoundSensor`, `LinkEvent`, `SensorEvent` and `SensorReadFailure` as in the design. `LinkEvent`, `BluetoothState`, `SensorChannel` and `SensorPairing` are as the design defines them, for the FreeStyle Libre 3+ only: the link's channel writes and gives notifications by characteristic UUID string, and `SensorPairing` is one `content` value stored under the `sensorPairing` credential. `CredentialKey` gains `sensorPairing`.
     - The `SensorLink` conformer is the only file importing CoreBluetooth, compiled for iOS only: a central created with a restore identifier; `search()` scans with no service filter and publishes each peripheral whose announced name matches; `willRestoreState` yields the peripheral so the session starts again.
-    - The name match is one predicate in `SensorLink.swift`. Until the capture gives the Libre 3+ name, it uses the Libre 3 name the `research` branch records.
+    - The name match is one predicate in `SensorLink.swift`. Until the capture gives the Libre 3+ name, it uses the Libre 3 name the `archive/research` tag records.
     - Until the decoder is designed, the app is built with a `SensorDecoder` whose session throws `SensorReadFailure.unrecognised`, so a paired sensor shows `Cannot read sensor` and stores nothing.
     - Nothing in the source calls or needs the vendor's app, and `Glucose` imports no networking API.
     - Blocked-by: 51ldd7d (Write tests for `SensorSource` against a fake link and a fake decoder)
@@ -215,7 +215,7 @@ references:
   - Stream: 1
   - Requirements: [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [3.3](requirements.md#3.3), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.6](requirements.md#5.6), [5.7](requirements.md#5.7)
   - [x] 11.1. Write tests for `LibreLinkUpClient` and `LibreLinkUpSession` through a stub transport <!-- id:51ldd6y -->
-    - `Tests/LibreLinkUpTests/`, with recorded responses in the form the `research` branch records (`docs/agent-notes/research-branch-evidence.md`).
+    - `Tests/LibreLinkUpTests/`, with recorded responses in the form the `archive/research` tag records (`docs/agent-notes/research-branch-evidence.md`).
     - Sign-in: success gives token, expiry and user identifier; a redirect to a regional host repeats once there and keeps the host; status 4 gives `accountStepPending`; a rejection gives `signInRejected`.
     - `connections` with 0, 1 and 2 people gives `followsNoOne`, the patient identifier and `followsSeveral`.
     - `graph`: the latest measurement and every history entry become `cgm` points, time from `FactoryTimestamp` parsed as UTC with `en_US_POSIX`, value from `ValueInMgPerDl` through `mmol(fromMgPerDl:)`; one malformed entry fails the whole response as `unrecognised`.

@@ -66,7 +66,7 @@ references:
     - Requirements: [2.6](requirements.md#2.6), [7.8](requirements.md#7.8), [7.9](requirements.md#7.9), [7.10](requirements.md#7.10), [7.11](requirements.md#7.11)
   - [x] 3.2. Implement `medata food-db build` and the source tables <!-- id:t8oa4k4 -->
     - `--sources Tools/food_db/sources [--calibration <file>] --out <file>`. Output encoded by `Estimation`'s `FoodDatabase`, with `edition`, `food_list_version`, `sources`, `calibration` and `licence`; sorted keys, foods in food-list order, other lists sorted by identifier, shortest round-trip numbers, UTF-8, line feeds, a final newline, and no time, path, host name or tool version.
-    - `Tools/food_db/sources/composition.csv` is `specs/estimation/composition.csv`, moved with `git mv`, its records as they are; the links to it in the estimation and training designs follow it. `densities.csv` and `servings.csv` are filled for the 25 solids and 8 liquids of the food list from the bundled `FoodDatabase.json`, each row naming its food, value, source dataset and source record. `research:tools/food_db/generate.py` is not carried.
+    - `Tools/food_db/sources/composition.csv` is `specs/estimation/composition.csv`, moved with `git mv`, its records as they are; the links to it in the estimation and training designs follow it. `densities.csv` and `servings.csv` are filled for the 25 solids and 8 liquids of the food list from the bundled `FoodDatabase.json`, each row naming its food, value, source dataset and source record. `archive/research:tools/food_db/generate.py` is not carried.
     - The licence record comes from the descriptions the rows name, read from `Tools/datasets/`.
     - Build the first database without a calibration; task 6 bundles it.
     - Blocked-by: t8oa4k3 (Write tests for `medata food-db build`)
@@ -78,7 +78,7 @@ references:
   - Stream: 2
   - Requirements: [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [5.2](requirements.md#5.2), [15.10](requirements.md#15.10)
   - [x] 4.1. Write tests for the mappings and `segmenter/prepare.py` <!-- id:t8oa4k6 -->
-    - Carried from `research:tools/segmenter/tests/`: `test_prepare_dataset.py`, `test_rasterise_myfoodrepo.py`, `test_class_mapping.py`, `test_class_mapping_foodrec2022.py`, changed to the one command and the description checks.
+    - Carried from `archive/research:tools/segmenter/tests/`: `test_prepare_dataset.py`, `test_rasterise_myfoodrepo.py`, `test_class_mapping.py`, `test_class_mapping_foodrec2022.py`, changed to the one command and the description checks.
     - A source class absent from the map becomes `unknown food` (2.3); a mapping whose source-class checksum differs from the dataset's, or whose food-list version differs from `Tools/food_list.json`, is refused; a source with no description or another class list is refused (2.1, 2.2).
     - `images.jsonl` holds one line per image with split, file, source, SHA-256 and a 64-bit difference hash; `prepared.json` holds every member the design lists.
     - Corpus labels: a `label.json` marked `training` reaches `train/` only and one marked `evaluation` reaches `heldout/` only; `--exclude-label-source` sets that source's regions to 255 and records the source in `prepared.json` (15.10).
@@ -87,8 +87,8 @@ references:
     - Stream: 2
     - Requirements: [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [5.2](requirements.md#5.2), [15.10](requirements.md#15.10)
   - [x] 4.2. Carry the mappings and implement `segmenter/prepare.py` <!-- id:t8oa4k7 -->
-    - Mappings from `research:tools/segmenter/class_mapping_foodseg103.json`, `class_mapping_foodrec2022.json`, `build_class_mapping.py`, `build_class_mapping_foodrec2022.py`, `research:tools/metafood3d/mapping_metafood3d_to_palette.json` and `build_mapping.py`, `research:tools/nutrition5k/mapping_n5k_to_palette.json`, `mapping.py` and `build_mapping.py`, to `Tools/datasets/<id>/mapping.json`. Each gains `version`, `source_classes_sha256` and `food_list_version`. `vlm_food_benchmark` gets a mapping in the same form. Coated fish and green beans are mapped as 2.9 says.
-    - `prepare.py` from `research:tools/segmenter/prepare_dataset.py`, `merge_corpus_foodrec2022.py` and `rasterise_myfoodrepo.py`: one command, `--sources <id>… [--corpus-labels <dir>] [--exclude-label-source <source>…] --split-seed N --out <prepared dir>`, calling `require` for each source and writing remapped masks to `train/`, `val/` and `heldout/`.
+    - Mappings from `archive/research:tools/segmenter/class_mapping_foodseg103.json`, `class_mapping_foodrec2022.json`, `build_class_mapping.py`, `build_class_mapping_foodrec2022.py`, `archive/research:tools/metafood3d/mapping_metafood3d_to_palette.json` and `build_mapping.py`, `archive/research:tools/nutrition5k/mapping_n5k_to_palette.json`, `mapping.py` and `build_mapping.py`, to `Tools/datasets/<id>/mapping.json`. Each gains `version`, `source_classes_sha256` and `food_list_version`. `vlm_food_benchmark` gets a mapping in the same form. Coated fish and green beans are mapped as 2.9 says.
+    - `prepare.py` from `archive/research:tools/segmenter/prepare_dataset.py`, `merge_corpus_foodrec2022.py` and `rasterise_myfoodrepo.py`: one command, `--sources <id>… [--corpus-labels <dir>] [--exclude-label-source <source>…] --split-seed N --out <prepared dir>`, calling `require` for each source and writing remapped masks to `train/`, `val/` and `heldout/`.
     - `--corpus-labels` reads the form `medata derive` writes (task 23).
     - Blocked-by: t8oa4k6 (Write tests for the mappings and `segmenter/prepare.py`)
     - Stream: 2
@@ -99,15 +99,15 @@ references:
   - Stream: 2
   - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5)
   - [x] 5.1. Write tests for `lineage.py` and `segmenter/export.py` <!-- id:t8oa4k9 -->
-    - Carried from `research:tools/segmenter/tests/`: `test_lineage.py` and `test_export_gates.py`; tests of the TFLite export and of options that skip a check are left out. Tests that need PyTorch skip without it.
+    - Carried from `archive/research:tools/segmenter/tests/`: `test_lineage.py` and `test_export_gates.py`; tests of the TFLite export and of options that skip a check are left out. Tests that need PyTorch skip without it.
     - The lineage holds every member of 3.1 in the design's form; `model_version` is the first 12 hexadecimal digits of the checkpoint file's SHA-256 (3.2).
     - Export: the size of the weight file is reported and no size fails (4.2); a channel count that differs from `Tools/food_list.json` fails (4.3); agreement passes above 99 % of pixels with a largest score difference below 0.5 and fails at each boundary (4.4); a failing export still writes `export.json` with `passed` false and its failures (4.5); the package's metadata carries `medata.modelVersion`, `medata.foodListVersion` and `medata.licenceRecord` (4.1).
     - Blocked-by: t8oa4k5 (Mappings and segmenter preparation)
     - Stream: 2
     - Requirements: [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5)
   - [x] 5.2. Carry `lineage.py` and `export.py` <!-- id:t8oa4ka -->
-    - `Tools/segmenter/lineage.py` from `research:tools/segmenter/lineage.py`: one `lineage.json` per run directory, every dataset and the starting weights with licence and attribution, and the licence record from `licence.py`.
-    - `Tools/segmenter/export.py` from `research:tools/segmenter/export.py`: Core ML only, 32-bit weights and arithmetic, 16-bit input and output (Q77), converted through `torch.export` at the lineage's input side; no option skips a check; `--run <dir> --reference-set <id>` writes `<run>/export/Segmenter.mlpackage` and `<run>/export/export.json`, the report last in every case with the weight file's checksum.
+    - `Tools/segmenter/lineage.py` from `archive/research:tools/segmenter/lineage.py`: one `lineage.json` per run directory, every dataset and the starting weights with licence and attribution, and the licence record from `licence.py`.
+    - `Tools/segmenter/export.py` from `archive/research:tools/segmenter/export.py`: Core ML only, 32-bit weights and arithmetic, 16-bit input and output (Q77), converted through `torch.export` at the lineage's input side; no option skips a check; `--run <dir> --reference-set <id>` writes `<run>/export/Segmenter.mlpackage` and `<run>/export/export.json`, the report last in every case with the weight file's checksum.
     - `Tools/datasets/evaluation/<id>.json` with `"role": "reference"`: 16 held-out images of the prepared set, named by checksum.
     - Blocked-by: t8oa4k9 (Write tests for `lineage.py` and `segmenter/export.py`)
     - Stream: 2
@@ -139,7 +139,7 @@ references:
   - Stream: 2
   - Requirements: [2.8](requirements.md#2.8), [16.1](requirements.md#16.1), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
   - [x] 7.1. Write tests for the two dataset readers and `shape/prepare.py` <!-- id:t8oa4kf -->
-    - Carried from `research:tools/nutrition5k/tests/` and `research:tools/metafood3d/tests/` for the depth-band check, the unit check and the ray-caster; tests of fixture files and height priors are left out.
+    - Carried from `archive/research:tools/nutrition5k/tests/` and `archive/research:tools/metafood3d/tests/` for the depth-band check, the unit check and the ray-caster; tests of fixture files and height priors are left out.
     - A Nutrition5k dish whose median depth is outside 250 to 500 mm is skipped as `depth out of band`; values above 400 mm become no reading. A mesh whose largest extent is outside 10 to 400 mm is skipped as `unit check`. Both are tallied.
     - A pair's target plane is the one its depth gives; a `completion` pair holds the coarse depth and a `reconstruction` pair does not (16.13).
     - All images of one dish, one scanned object or one corpus capture fall in one split (16.5); `images.jsonl` holds the hashes the leak check reads.
@@ -148,8 +148,8 @@ references:
     - Stream: 2
     - Requirements: [2.8](requirements.md#2.8), [16.1](requirements.md#16.1), [16.5](requirements.md#16.5), [16.13](requirements.md#16.13)
   - [x] 7.2. Carry the readers and implement `shape/prepare.py` <!-- id:t8oa4kg -->
-    - `Tools/datasets/nutrition5k.py` from `research:tools/nutrition5k/ingest.py`: reads each dish's overhead colour, depth (units of 10⁻⁴ m) and ingredient masses; writes no fixture file.
-    - `Tools/datasets/metafood3d.py` from `research:tools/metafood3d/render.py`, `ingest.py` and `derive_metadata.py`: meshes in metres, depth rendered from above at 350 mm onto a flat plane with the mesh's volume as truth; the height priors and the videos are left out.
+    - `Tools/datasets/nutrition5k.py` from `archive/research:tools/nutrition5k/ingest.py`: reads each dish's overhead colour, depth (units of 10⁻⁴ m) and ingredient masses; writes no fixture file.
+    - `Tools/datasets/metafood3d.py` from `archive/research:tools/metafood3d/render.py`, `ingest.py` and `derive_metadata.py`: meshes in metres, depth rendered from above at 350 mm onto a flat plane with the mesh's volume as truth; the height priors and the videos are left out.
     - `shape/prepare.py --kind reconstruction|completion --sources <id>… [--corpus-pairs <dir>] --split-seed N --out <dir>`: each pair is the top-down photo, for `completion` the coarse depth, and the target (measured depth image, its mask of readings, the food mask, the resting plane), targets in the tensor-file format.
     - `--corpus-pairs` reads `shape/<attempt>/` as `medata derive` writes it (task 23), honouring each capture's use.
     - A reference set description under `Tools/datasets/evaluation/` for the shape exports of task 8.
@@ -412,7 +412,7 @@ references:
     - Requirements: [5.3](requirements.md#5.3), [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.3](requirements.md#15.3), [15.4](requirements.md#15.4), [15.5](requirements.md#15.5), [15.6](requirements.md#15.6), [15.7](requirements.md#15.7), [15.8](requirements.md#15.8), [15.9](requirements.md#15.9), [17.5](requirements.md#17.5)
   - [x] 19.2. Implement `corpus init`, `corpus remove`, `corpus use` and `pull` <!-- id:t8oa4lg -->
     - The corpus layout and `index.sqlite` tables of the design's Data Models, at `$MEDATA_CORPUS`.
-    - The `devicectl` transport from `research:tools/field_loop/field_pull.py`, in Swift: the same `xcrun devicectl device copy from` and `copy to` calls, one file at a time, each landing under a `.partial` name and renamed when complete. Nothing else of `tools/field_loop/` is carried.
+    - The `devicectl` transport from `archive/research:tools/field_loop/field_pull.py`, in Swift: the same `xcrun devicectl device copy from` and `copy to` calls, one file at a time, each landing under a `.partial` name and renamed when complete. Nothing else of `tools/field_loop/` is carried.
     - `pull [--bundles] [--remove-pulled] [--device <id>]` follows the design's eight steps, with ingest in one index transaction and joins by attempt identity only.
     - A `devicectl` call that fails or times out fails that file; the pull exits 1 after the remaining files and a second run resumes.
     - Blocked-by: t8oa4lf (Write tests for `corpus` and `pull` against a fake device)
@@ -516,7 +516,7 @@ references:
   - Stream: 2
   - Requirements: [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4)
   - [x] 24.1. Write tests for `segmenter/train.py` and `segmenter/evaluate.py` <!-- id:t8oa4lu -->
-    - Carried from `research:tools/segmenter/tests/`: `test_train_resume.py`, `test_train_seed.py`, `test_train_boundary.py`, `test_train_repeat_factor.py`, `test_class_weighting.py`, `test_archs.py`, `test_loss_config.py`, `test_validation.py`, `test_validation_target_size.py`, `test_mask_quality.py`, `test_mask_quality_scoring_space.py`. Tests of the co-occurrence loss, the staple gate, the release override, anchors and spikes are left out.
+    - Carried from `archive/research:tools/segmenter/tests/`: `test_train_resume.py`, `test_train_seed.py`, `test_train_boundary.py`, `test_train_repeat_factor.py`, `test_class_weighting.py`, `test_archs.py`, `test_loss_config.py`, `test_validation.py`, `test_validation_target_size.py`, `test_mask_quality.py`, `test_mask_quality_scoring_space.py`. Tests of the co-occurrence loss, the staple gate, the release override, anchors and spikes are left out.
     - Resume continues from the last completed epoch and the lineage records `resumed_from_epoch` (3.3); a different class name, mapping version, input size, learning rate or batch size exits naming it and trains nothing (3.4); `resume.pt` present without `--resume` refuses (3.5); `resume.pt` is gone after the final save.
     - The lineage holds the evaluation figures written at the end of training; a leak failure is recorded, the command exits non-zero and the checkpoint is kept (3.1). Label 255 adds no loss.
     - Evaluation: food-versus-background overlap, mean overlap over classes present, and a row for a class with 20 held-out images and none for one with 19; a class with no held-out image is listed as absent; each figure carries its image count (5.1).
@@ -527,11 +527,11 @@ references:
     - Stream: 2
     - Requirements: [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4)
   - [x] 24.2. Carry `train.py` and the evaluation, and train, export and bundle the first segmenter <!-- id:t8oa4lv -->
-    - `train.py`, `archs.py` and `loss_config.py` from `research:tools/segmenter/`: reads a prepared set through its description, writes `checkpoint.pt`, `lineage.json`, `train.log` and `resume.pt` into `--run`, checks the class list by name and the mapping versions on resume, ignores label 255, and runs the evaluation on `--evaluation-set` at the end. The co-occurrence loss and its statistics are left out.
-    - `evaluate.py` from `research:tools/segmenter/run_validation.py`, `validation.py` and `mask_quality.py`: `--candidate <run dir> [--incumbent <run dir>] --set <id> [--out <file>]`, with the leak check against the training images of the prepared set the lineage names. No staple gate, no release override.
+    - `train.py`, `archs.py` and `loss_config.py` from `archive/research:tools/segmenter/`: reads a prepared set through its description, writes `checkpoint.pt`, `lineage.json`, `train.log` and `resume.pt` into `--run`, checks the class list by name and the mapping versions on resume, ignores label 255, and runs the evaluation on `--evaluation-set` at the end. The co-occurrence loss and its statistics are left out.
+    - `evaluate.py` from `archive/research:tools/segmenter/run_validation.py`, `validation.py` and `mask_quality.py`: `--candidate <run dir> [--incumbent <run dir>] --set <id> [--out <file>]`, with the leak check against the training images of the prepared set the lineage names. No staple gate, no release override.
     - The held-out set description, `"role": "heldout"` with `tolerance.mean_iou` 0.025.
     - `--seed` and `--split-seed` are lineage inputs; two runs with equal inputs are compared with `evaluate.py --candidate A --incumbent B` (3.6).
-    - Train the first build's segmenter into `$MEDATA_DATA/runs/` by the recipe of `research:tools/segmenter/queue/90-r16_size641_seed1.sh` with the defaults of `queue/lib.sh` (combined loss, no class weighting, photometric augmentation, input side 641, seed 1, 12 epochs), about ten hours on the Mac; then `export.py` and `bundle.py segmenter` (decisions Q34, Q47).
+    - Train the first build's segmenter into `$MEDATA_DATA/runs/` by the recipe of `archive/research:tools/segmenter/queue/90-r16_size641_seed1.sh` with the defaults of `queue/lib.sh` (combined loss, no class weighting, photometric augmentation, input side 641, seed 1, 12 epochs), about ten hours on the Mac; then `export.py` and `bundle.py segmenter` (decisions Q34, Q47).
     - Blocked-by: t8oa4lu (Write tests for `segmenter/train.py` and `segmenter/evaluate.py`)
     - Stream: 2
     - Requirements: [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [3.4](requirements.md#3.4), [3.5](requirements.md#3.5), [3.6](requirements.md#3.6), [5.1](requirements.md#5.1), [5.2](requirements.md#5.2), [5.3](requirements.md#5.3), [5.4](requirements.md#5.4)
