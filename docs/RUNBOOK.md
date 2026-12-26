@@ -70,7 +70,7 @@ Newest first. `Approved` is who said to start it and when; `not recorded` means 
 
 | Run | Kind | Built | From | To | Approved | State |
 | --- | --- | --- | --- | --- | --- | --- |
-| `platform-make` | By hand | platform 25: the app's UI tests on four simulators at once under `make test-ui`, a quick `make test`, and `make dev` building the checkout it is run in | `platform-make-pre` | `platform-make-merged`, once task 25 is complete; for the phone, `phone-test-5` with all three models | User, 26 Dec 2026 | Merged; task 25 is open until `Config/scripts/dev.sh` and its test are deleted |
+| `platform-make` | By hand | platform 25: the app's UI tests on four simulators at once under `make test-ui`, a quick `make test`, and `make dev` building the checkout it is run in | `platform-make-pre` | `platform-make-merged`; for the phone, `phone-test-5` with all three models | User, 26 Dec 2026 | Merged |
 | `models-out` | By hand | training 32, 8.2: models kept in `data/` and out of git, and both shape models in the app. The food model's package was taken out of the unpushed commits, and the 11 tags on them moved to the rewritten ones | `training-close-merged` | `training-merged`; for the phone, `phone-test-3` without Depth Pro and `phone-test-4` with it | User, 26 Dec 2026 | Merged |
 | `docs-entry` | Sub-agent streams | No spec task: the documentation checked and cleaned up as a way into the codebase (streams `entry`, `guides`, `notes`, `training`) | `docs-entry-pre` | `docs-entry-merged` | User, 25 Dec 2026 | Merged |
 | `training-close` | Sub-agent streams | training 8, 25, 28 (stream `shape`); 22, 30, 31 (stream `order`) | `training-close-pre` | `training-close-merged` | User, 25 Dec 2026 | Merged; task 8.2 closed by `models-out` |
@@ -86,7 +86,7 @@ Newest first. `Approved` is who said to start it and when; `not recorded` means 
 
 | Spec | Open tasks | Last tag | Phone checks made | Closed |
 | --- | --- | --- | --- | --- |
-| platform | 25 | `platform-ios27` | not recorded | no: task 25, phone checks |
+| platform | none | `platform-make-merged` | not recorded | no: phone checks |
 | records | none | `records-merged` | not recorded | no: phone checks |
 | glucose | none | `glucose-ios27` | not recorded | no: phone checks |
 | dosing | none | `dosing-ios27` | not recorded | no: phone checks |

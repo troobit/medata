@@ -442,7 +442,7 @@ references:
 
 ## Make targets
 
-- [ ] 25. Make targets for the checked-out code, and faster app tests
+- [x] 25. Make targets for the checked-out code, and faster app tests
   - Decisions Q18 and Q19 and the design's Commands row.
   - make dev builds the checkout and installs it; no target takes a tag.
   - make test leaves out the UI tests and make test-ui runs them on four copies of the simulator.
