@@ -391,10 +391,10 @@ Tick the task (`- [x] 15.`). If the notes describe what you changed, change them
 ```sh
 git diff
 git add -A
-git commit -m "[feat]: activities of an hour or more show in hours" -m "Records 9.1, task 15."
+git commit -m "[<initials>]: activities of an hour or more show in hours" -m "Records 9.1, task 15."
 ```
 
-`[ml][claude]` in the project's commit form ([AGENTS.md](../AGENTS.md)) marks an agent's work. How a change gets from this branch to the phone is in [RELEASE.md](RELEASE.md).
+The commit form is in [AGENTS.md](../AGENTS.md). How a change gets from this branch to the phone is in [RELEASE.md](RELEASE.md).
 
 To drop the exercise instead:
 

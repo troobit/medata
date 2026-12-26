@@ -509,6 +509,21 @@ uv run --project Tools Tools/bundle.py depth-completion $R
 
 The measured shapes have faults of their own, such as plate rims labelled as food: read [how good the pairs are](agent-notes/training-shape-pairs.md#what-the-targets-are-worth) before trusting a small gain. Notes: [pairs](agent-notes/training-shape-pairs.md), [training and evaluation](agent-notes/training-shape-trainer.md), [export](agent-notes/training-shape-export.md).
 
+### Let the reconstruction's own size count
+
+An estimate from one photo with no depth reading has only the reconstruction model to size the food by. The app takes that size (the method `own`) only when the model's *reliability* for the photo, 0 to 1, reaches the **scale threshold** written in its package. An export given no threshold carries 2, which nothing reaches, and so does the package in the app. **So one photo with no depth gives no figure.**
+
+The threshold is found from captures that have a depth reading, by comparing the two sizes. It takes at least 22 in the [corpus](#judging-a-model-on-real-meals), more if any is over 20 % out. Then export again with it, and bundle:
+
+```sh
+swift run --package-path Tools/medata medata scale-threshold --model depth_pro --out <report.json>
+uv run --project Tools Tools/shape/export.py --kind reconstruction --published depth_pro \
+  --reference-set nutrition5k_metafood3d_reconstruction_reference --scale-threshold <report.json>
+uv run --project Tools Tools/bundle.py reconstruction $MEDATA_DATA/depth_pro
+```
+
+Notes: [scale threshold](agent-notes/training-scale-threshold.md).
+
 ### Trying a model without bundling it
 
 The **model host** runs models on the Mac and answers the phone over the local network. The phone sends a capture's photo and depth, and uses the answer in place of its own models'. It is the quickest way to try a run on real food.

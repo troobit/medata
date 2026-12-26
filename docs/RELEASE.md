@@ -180,7 +180,7 @@ The app's version number is always 1.0 and says nothing.
 **The models.** `git show 4290c856:Config/bundled.json` says what the build should carry. What it does carry is in the line the app logs when it starts. Open Console on the Mac, select the phone, turn on Action > Include Info Messages, filter by `subsystem:rtob.MeData`, start streaming, and open the app after closing it fully:
 
 ```text
-event=launch stamp=4290c856-… configuration=Debug model_source=bundled … segmenter=5492381a83a0 reconstruction=9c6811e31654 depth_completion=b8dcec4ab96b
+event=launch stamp=4290c856-… configuration=Debug model_source=model … segmenter=5492381a83a0 reconstruction=9c6811e31654 depth_completion=b8dcec4ab96b
 ```
 
 `model_source=stub` is a build made with `make debug-stub`, whose estimates mean nothing.
