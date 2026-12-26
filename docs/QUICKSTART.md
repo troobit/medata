@@ -1,22 +1,24 @@
 # Quickstart
 
-From a clean Mac to the app running in a simulator, then on a phone. The food database is in the repository. The models are not: they are in the `data/` folder of the Mac they were trained on. Without it a photo can be estimated only with *stub models*, stand-ins that give a fixed answer. What the code is made of is in [CODEBASE.md](CODEBASE.md).
+From a clean Mac to the app running in a simulator, then on a phone. It needs a Mac: Apple's tools run on nothing else. No Swift is needed to follow it; to read the code, start with [SWIFT_PRIMER.md](SWIFT_PRIMER.md). The food database is in the repository. The models are not: they are in the `data/` folder of the Mac they were trained on. Without it a photo can be estimated only with *stub models*, stand-ins that give a fixed answer. What the code is made of is in [CODEBASE.md](CODEBASE.md).
 
 ## Prerequisites
 
-- Xcode 27.3, which brings Swift 6.4, and the iOS 27.3 simulator runtime: `xcodebuild -downloadPlatform iOS`.
+- Xcode 27.3, which brings Swift 6.4. Open it once after installing, so that it adds its own parts and asks for its licence.
+- The iOS 27.3 *simulator*, an iPhone that runs in a window on the Mac: `xcodebuild -downloadPlatform iOS`, about 9 GB.
 - SwiftLint, which every build of the app runs: `brew install swiftlint`.
-- For `make lint` and the Python tools: `brew install gitleaks uv`. `uv` manages the Python tools' environment (Python 3.13).
-- To work on a spec's tasks: [`rune`](https://github.com/arjenschwarz/rune), the command-line tool that reads and checks off `tasks.md`.
+- For `make models`, `make lint` and the Python tools: `brew install gitleaks uv`. `uv` fetches Python 3.13 and the packages by itself, on first use.
+- [Homebrew](https://brew.sh) for the `brew` commands. Nothing else: no AI agent or its tools are needed for anything here.
 
 ```sh
-xcodebuild -version
-swift --version
+xcodebuild -version                          # Xcode 27.3
+swift --version                              # 6.4 or later
+xcrun simctl list devices available          # lists iPhone 18 Pro
 ```
 
 ## Run it
 
-The code is on the `integration` branch; `main` does not carry it.
+The work is on the `integration` branch; `main` does not have it. GitHub has what the user last pushed. On the Mac where the work is done, `git clone -b integration <path of that checkout>` gives the newest.
 
 ```sh
 git clone -b integration https://github.com/troobit/medata.git
@@ -43,6 +45,10 @@ Tap Capture, then the shutter: the review opens with a carbohydrate figure. Stay
 
 ## Run it on a phone
 
+The phone needs the iOS release the app is built for, 27.3 or later, and **Settings > Privacy & Security > Developer Mode** on. In Xcode, sign in with an Apple account that is in the project's team. A new phone is plugged in once and trusted.
+
+**An install can erase the app's records**: a build whose database tables differ from those on the phone starts empty. Check before installing on a phone someone uses ([RELEASE.md](RELEASE.md#will-it-erase-the-records)).
+
 - From Xcode, choose the phone and press Command-R.
 - From the command line, `make dev DEVICE=<name>` builds the code that is checked out and installs it without launching it. `xcrun devicectl list devices` gives the name; the default is `you`. For a tag, check it out first: `git checkout <tag>`, then `make dev`.
 
@@ -55,8 +61,10 @@ Signing uses the project's own Apple team. To sign with another, change the team
 | `make models` | The models `Config/bundled.json` records, copied from `data/` to `Medata/Resources/`. They are not in git. `make debug`, `make release` and `make dev` do it themselves; run it once before a build in Xcode |
 | `make debug` | Debug build for the simulator, with the bundled models |
 | `make debug-stub` | The same with stub models |
-| `make release` | Release build for a phone. Fails if `Config/bundled.json` is absent or lists a model that is not in `Medata/Resources/` |
+| `make release` | Release build for a phone, signed and not installed ([RELEASE.md](RELEASE.md#debug-or-release-on-the-phone)). Fails if `Config/bundled.json` is absent or lists a model that is not in `Medata/Resources/` |
 | `make dev [DEVICE=<name>]` | Signed Debug build, installed on the phone |
+
+A `make` build prints almost nothing when it succeeds: `echo $?` gives 0. The first takes a few minutes, later ones less.
 
 ## Run the tests
 

@@ -12,7 +12,7 @@ Numbers such as 9.5 below are criteria of that spec, and `Q` numbers rows of its
 - `#expect(try …)` around a call that cannot throw is a warning in the macro's expansion, and so an error. A concrete type whose method does not throw needs no `try`, though the protocol's method throws.
 - A package built for macOS 27 still runs `swift test` on a macOS 26 host; the test binary records `minos 27.0` and loads anyway.
 - The iOS 27.3 simulator runtime does not come with Xcode: `xcodebuild -downloadPlatform iOS` installs it (about 9 GB). `make test` and `make test-ui` use `iPhone 18 Pro` with `OS=latest`; override with `SIMULATOR='<name>'`.
-- Release device builds sign automatically with team `6G974YC4Z2`; `make release` passes `-allowProvisioningUpdates`.
+- Release device builds sign automatically with team `6G974YC4Z2`; `make release` passes `-allowProvisioningUpdates`. They get the team's development profile, `get-task-allow` included, so `devicectl` can install one on a registered phone. With the three models in, the app is 1.9 GB and takes under two minutes to build.
 - `make test-ui` took 21 minutes for 181 UI tests on four copies of the simulator, build included (26 December 2026, an 18-core Mac); on one simulator they take about 77 minutes. xcodebuild gives each copy one test class at a time, so a long class started last lengthens the run.
 - Do not run the package tests while simulators start. `SizeTests` and `GlucoseSourcesTests` have time limits of their own and fail on a machine that busy.
 - `make test-ui` gives each test 180 seconds and runs a failed test once more; why, and what that costs, is under Test limits below.
@@ -88,7 +88,7 @@ Numbers such as 9.5 below are criteria of that spec, and `Q` numbers rows of its
 ## Installing on the phone
 
 - `make dev` puts the models in place, makes a Debug build of the checkout for the phone and installs it with `xcrun devicectl device install app`. `DEVICE` (default `you`) is the phone's name in `xcrun devicectl list devices`. To install a tag, check it out first (platform Q18).
-- It is a Debug build, with `Estimation` optimised; a Release build needs the models that `Config/bundled.json` lists.
+- It is a Debug build, with `Estimation` optimised. No target installs the Release build; the command, the stages before an install and going back are in [RELEASE.md](../RELEASE.md).
 - The app is installed and not launched; launching fails on a locked phone.
-- Every tag is the same app (`rtob.MeData`), so an install replaces the one on the phone and keeps its data, except that a build whose schema differs from the stored one erases the database at first launch (`eraseDatabaseOnSchemaChange`, see platform design, Storage).
-- The phone must be reachable by the Mac (`State` `connected` in the device list): by cable, or on the same network once paired.
+- Every tag is the same app (`rtob.MeData`), so an install replaces the one on the phone and keeps its data, except that a build whose schema differs from the stored one erases the database at first launch, a background one included (`eraseDatabaseOnSchemaChange`, see platform design, Storage). GRDB compares the `type`, `name`, `tbl_name` and `sql` of every row of `sqlite_master`, and SQLite keeps `sql` as it was written, so a space or comment inside a `CREATE` statement is a difference. How to see it before installing is in [RELEASE.md](../RELEASE.md#will-it-erase-the-records).
+- The phone must be reachable by the Mac (`State` `connected`, or `available (paired)`, in the device list): by cable, or on the same network once paired.
