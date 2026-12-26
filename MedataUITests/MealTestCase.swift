@@ -40,7 +40,7 @@ class MealTestCase: XCTestCase {
         app.tabBars.buttons["Capture"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["CapturePage"].waitForExistence(timeout: 5))
         if app.descendants(matching: .any)["RefusalHint"].waitForExistence(timeout: 1) {
-            throw XCTSkip("this build has no stub models; run the app's tests with make test")
+            throw XCTSkip("this build has no stub models; run the UI tests with make test-ui")
         }
     }
 

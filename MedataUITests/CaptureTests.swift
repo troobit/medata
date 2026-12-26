@@ -279,7 +279,7 @@ final class CaptureTests: XCTestCase {
     // MARK: Support
 
     /// Launches with the capture page open. A build without the stub models cannot take a photo,
-    /// so a test that needs them is skipped there: `make test` builds with `MODEL_STUB`.
+    /// so a test that needs them is skipped there: `make test-ui` builds with `MODEL_STUB`.
     @MainActor
     private func launch(
         _ options: String = "1", arguments: [String] = [], resettingDefaults: Bool = true, needsModels: Bool = true
@@ -294,7 +294,7 @@ final class CaptureTests: XCTestCase {
         app.tabBars.buttons["Capture"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["CapturePage"].waitForExistence(timeout: 5))
         if needsModels, app.descendants(matching: .any)["RefusalHint"].waitForExistence(timeout: 1) {
-            throw XCTSkip("this build has no stub models; run the app's tests with make test")
+            throw XCTSkip("this build has no stub models; run the UI tests with make test-ui")
         }
         return app
     }

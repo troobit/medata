@@ -48,5 +48,5 @@ Numbers such as 6.10 below are criteria of that spec, and `Q` numbers rows of it
 
 ## Simulators shared between worktrees
 
-- Every worktree builds the same bundle identifier, so two test runs on one simulator break each other ([platform-build.md](platform-build.md), One test run per simulator). Give each worktree its own: `xcrun simctl create "<name>" "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-3`, then `make test SIMULATOR='<name>'`.
+- Every worktree builds the same bundle identifier, so two test runs on one simulator break each other ([platform-build.md](platform-build.md), One test run per simulator). Give each worktree its own: `xcrun simctl create "<name>" "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-3`, then `make test-ui SIMULATOR='<name>'`.
 - Look for the worktree's simulator before creating one (`xcrun simctl list devices`). Two devices with the same name make `name=<name>` match nothing, and xcodebuild reports it cannot find a device.

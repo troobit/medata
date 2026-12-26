@@ -11,20 +11,15 @@ Numbers such as 9.5 below are criteria of that spec, and `Q` numbers rows of its
 - `make debug` exits 0 on some warnings all the same: `actor-isolated instance method can not be referenced from the main actor`, from passing an actor's method as a closure, is printed as a warning under `error: the following command failed with exit code 0 but produced no further output`. Read the log for `warning:`, and pass `{ await actor.method() }`.
 - `#expect(try …)` around a call that cannot throw is a warning in the macro's expansion, and so an error. A concrete type whose method does not throw needs no `try`, though the protocol's method throws.
 - A package built for macOS 27 still runs `swift test` on a macOS 26 host; the test binary records `minos 27.0` and loads anyway.
-- The iOS 27.3 simulator runtime does not come with Xcode: `xcodebuild -downloadPlatform iOS` installs it (about 9 GB). `make test` uses `iPhone 18 Pro` with `OS=latest`; override with `make test SIMULATOR='<name>'`.
+- The iOS 27.3 simulator runtime does not come with Xcode: `xcodebuild -downloadPlatform iOS` installs it (about 9 GB). `make test` and `make test-ui` use `iPhone 18 Pro` with `OS=latest`; override with `SIMULATOR='<name>'`.
 - Release device builds sign automatically with team `6G974YC4Z2`; `make release` passes `-allowProvisioningUpdates`.
-- The app's tests, the last stage of `make test`, take about 95 minutes on one simulator: on 24 December 2026, 253 unit tests in 48 seconds and 181 UI tests in 94 minutes, about 31 seconds each. A model was being trained on the same Mac; no run on an idle one is recorded.
+- `make test-ui` took 21 minutes for 181 UI tests on four copies of the simulator, build included (26 December 2026, an 18-core Mac); on one simulator they take about 77 minutes. xcodebuild gives each copy one test class at a time, so a long class started last lengthens the run.
 - Do not run the package tests while simulators start. `SizeTests` and `GlucoseSourcesTests` have time limits of their own and fail on a machine that busy.
-- `make test` gives each app test 180 seconds and runs a failed test once more; why, and what that costs, is under Test limits below.
-
-## Running the app tests in parts
-
-- The app's tests can be built once and split over several simulators; on three, 251 tests took 13 minutes. Run `xcodebuild … build-for-testing`, then at the same time one `xcodebuild … test-without-building -only-testing:<target>/<class> …` for each simulator, with the Makefile's `TEST_LIMITS`. Each UI test has a data directory of its own, so the parts do not meet.
-- Give each part its own `-resultBundlePath`, and do not build while a part runs: they share the products in `.build/DerivedData`. To build meanwhile, run the parts from a copy (`cp -cR .build/DerivedData/Build/Products <copy>`) with `-xctestrun <copy>/….xctestrun`.
+- `make test-ui` gives each test 180 seconds and runs a failed test once more; why, and what that costs, is under Test limits below.
 
 ## Test limits
 
-`make test` passes `-test-timeouts-enabled YES -default-test-execution-time-allowance 180 -retry-tests-on-failure -test-iterations 2` to the simulator stage (`TEST_LIMITS` in the Makefile). The script and package stages have no limit.
+`make test-ui` passes `-test-timeouts-enabled YES -default-test-execution-time-allowance 180 -retry-tests-on-failure -test-iterations 2` (`UI_LIMITS` in the Makefile). `make test` has no limit and no retry.
 
 ### The failure they are there for
 
@@ -36,12 +31,12 @@ Numbers such as 9.5 below are criteria of that spec, and `Q` numbers rows of its
 
 ### Where this departs from good practice
 
-- **A retry hides an intermittent failure.** A test that fails once and passes the second time leaves `make test` at exit 0, whatever the cause: a race in the app passes as easily as the lost callback. The first failure is only in the result bundle. After a green run, `xcrun xcresulttool get test-results tests --path <latest .build/DerivedData/Logs/Test/*.xcresult>` shows any test with more than one repetition; treat a retried test other than an idle-wait stop as a failure to look into.
-- **The retry is not limited to the known failure.** It applies to every test, unit tests included, because xcodebuild has no per-test retry flag. The narrow form is a test plan with retry set on the UI target only; the project has no test plan.
-- **The allowance is one size for every test.** 180 seconds is set by the three slowest UI tests. A unit test that should take milliseconds can hang for three minutes before it is reported, and a test that slows from 5 seconds to 100 passes unnoticed.
+- **A retry hides an intermittent failure.** A test that fails once and passes the second time leaves `make test-ui` at exit 0, whatever the cause: a race in the app passes as easily as the lost callback. The first failure is only in the result bundle. After a green run, `xcrun xcresulttool get test-results tests --path <latest .build/DerivedData/Logs/Test/*.xcresult>` shows any test with more than one repetition; treat a retried test other than an idle-wait stop as a failure to look into.
+- **The retry is not limited to the known failure.** It applies to every UI test, because xcodebuild has no per-test retry flag.
+- **The allowance is one size for every test.** 180 seconds is set by the three slowest UI tests. A test that slows from 5 seconds to 100 passes unnoticed.
 - **A real failure costs twice.** A test that fails for a real reason runs twice before the run fails; a real hang costs six minutes.
 - **The cause is not removed.** The limits contain an OS fault, they do not avoid it. Nothing in the app or the tests is changed to stop the list being removed mid-animation.
-- **Retries repeat in the same runner process** (`-test-repetition-relaunch-enabled` is left off). Each UI test launches the app itself, so the app is fresh; state held in the unit-test process is not.
+- **Retries repeat in the same runner process** (`-test-repetition-relaunch-enabled` is left off). Each UI test launches the app itself, so the app is fresh.
 
 ### Finding and confirming a stop
 
@@ -58,7 +53,7 @@ Numbers such as 9.5 below are criteria of that spec, and `Q` numbers rows of its
 - Info.plists are complete files in `Config/` (`GENERATE_INFOPLIST_FILE = NO`). Entitlements (App Group, Keychain group) are in `Config/Medata.entitlements` and `Config/MedataWidgets.entitlements`; the app's also has HealthKit and time-sensitive notifications. Simulator builds carry them in the binary's simulated entitlements, not the signature.
 - `MedataTests` imports `Platform` without a package dependency of its own: the module resolves because the app links the `MedataKit` product. The package declares one library product per module so a target can link a module explicitly when it needs to.
 - `#if DEBUG` in package code follows the Xcode configuration, so `BuildInfo.configuration` is right in both.
-- Shared scheme `Medata` tests `MedataTests` and `MedataUITests`, not parallelised. `xcodebuild -quiet` hides test results: read them with `xcrun xcresulttool get test-results summary --path <latest .build/DerivedData/Logs/Test/*.xcresult>`.
+- Shared scheme `Medata` tests `MedataTests` and `MedataUITests`, not parallelised; `make test-ui` turns that on from the command line. `xcodebuild -quiet` hides test results: read them with `xcrun xcresulttool get test-results summary --path <latest .build/DerivedData/Logs/Test/*.xcresult>`.
 
 ## Build phases (app target, in order)
 
@@ -67,7 +62,7 @@ Numbers such as 9.5 below are criteria of that spec, and `Q` numbers rows of its
 - **Stamp.** `stamp.sh` writes `#define MEDATA_BUILD_STAMP <sha>[-dirty]-<YYYYMMDD-HHMMSS>` (local time) to `$(DERIVED_FILE_DIR)/Stamp.h`; `INFOPLIST_PREPROCESS` with that prefix header fills `MedataBuildStamp`. Dirty is `git diff --quiet HEAD`: tracked files only. The Info.plist is reprocessed on every build.
 - **Info.plist preprocessing runs the C preprocessor.** A `//` in a plist value (a URL) starts a comment, the plist becomes unreadable and the build fails. Any token equal to a macro name is also replaced.
 - **Check stub / Check models.** Both do nothing unless `CONFIGURATION` is `Release`. The model check maps `bundled.json` kinds to files: `segmenter` → `Segmenter.mlpackage`, `reconstruction` → `Reconstruction.mlpackage`, `depth-completion` → `DepthCompletion.mlpackage` (training design, Bundling); other kinds are not models. It reads JSON with `/usr/bin/jq`, which macOS ships. `Config/bundled.json` is tracked and written by training's `bundle.py`; `make release` fails without it.
-- **MODEL_STUB.** `make debug-stub` sets `SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) MODEL_STUB` on the xcodebuild command line, which reaches package targets as well as the app. `make test` sets it the same way for the simulator stage, because the capture UI tests need the stub models ([estimation-capture-surface.md](estimation-capture-surface.md)).
+- **MODEL_STUB.** `make debug-stub` sets `SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) MODEL_STUB` on the xcodebuild command line, which reaches package targets as well as the app. `make test` and `make test-ui` set it the same way for the app, because the capture UI tests need the stub models ([estimation-capture-surface.md](estimation-capture-surface.md)).
 
 ## Lint
 
@@ -87,17 +82,13 @@ Numbers such as 9.5 below are criteria of that spec, and `Q` numbers rows of its
 - Two `xcodebuild test` runs on the same simulator kill each other's UI test runner. Installing the runner terminates the one already running, and each relaunch terminates the other run's runner again. The tests fail with `Test crashed with signal kill`, twice each because of the retry, and no crash report is written.
 - Seen when a second `make test` was started on `iPhone 18 Pro` while one was running there: 22 UI tests failed, and the same classes passed when run alone.
 - To confirm: `xcrun simctl spawn <udid> log show --predicate 'process == "runningboardd" AND eventMessage CONTAINS "xctrunner" AND eventMessage CONTAINS "Received termination request"'` shows `installcoordinationd` (the other run's install) or `Termination requested by simulator host` (the other run's launch).
-- Before `make test`, check `ps -Ao pid,command | grep xcodebuild` for a run on the same simulator. A parallel run needs its own simulator: `make test SIMULATOR='<name>'`.
+- Before `make test` or `make test-ui`, check `ps -Ao pid,command | grep xcodebuild` for a run on the same simulator. A second run needs its own simulator: `SIMULATOR='<name>'`. The copies `make test-ui` makes of its simulator are Xcode's own and do not meet.
 - `IDELaunchParametersSnapshot: debugger version lookup failed` and `no debugger version` are printed on every launch in a passing run. They are not errors; `-quiet` shows them because they go to standard error.
 
-## Installing a tag on the phone
+## Installing on the phone
 
-- `make dev TAG=<tag>` runs `Config/scripts/dev.sh`: it checks the tag out detached in a worktree at `.build/dev/src`, makes a Debug build for the phone into `.build/dev/DerivedData`, and installs it with `xcrun devicectl device install app`. `DEVICE` (default `you`) is the phone's name in `xcrun devicectl list devices`. Both may come from the environment.
-- `TAG` takes anything git resolves to a commit (a tag, a branch, `HEAD`, a sha).
-- The build is of the commit, not the working tree: uncommitted changes are not in it, and the stamp in About is the commit's sha without `-dirty`.
+- `make dev` puts the models in place, makes a Debug build of the checkout for the phone and installs it with `xcrun devicectl device install app`. `DEVICE` (default `you`) is the phone's name in `xcrun devicectl list devices`. To install a tag, check it out first (platform Q18).
 - It is a Debug build, with `Estimation` optimised; a Release build needs the models that `Config/bundled.json` lists.
 - The app is installed and not launched; launching fails on a locked phone.
 - Every tag is the same app (`rtob.MeData`), so an install replaces the one on the phone and keeps its data, except that a build whose schema differs from the stored one erases the database at first launch (`eraseDatabaseOnSchemaChange`, see platform design, Storage).
-- The worktree and derived data are reused between runs, so a second tag is an incremental build. Deleting `.build/` is safe; the script prunes the stale worktree entry.
 - The phone must be reachable by the Mac (`State` `connected` in the device list): by cable, or on the same network once paired.
-- `Config/scripts/tests/dev_test.sh` runs the script with stand-ins for `xcodebuild` and `xcrun`; it covers the worktree and the arguments, not the build or the install.

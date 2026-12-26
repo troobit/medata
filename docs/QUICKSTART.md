@@ -44,7 +44,7 @@ Tap Capture, then the shutter: the review opens with a carbohydrate figure. Stay
 ## Run it on a phone
 
 - From Xcode, choose the phone and press Command-R.
-- From a tag, `make dev TAG=<tag> DEVICE=<name>` builds the tag in its own worktree under `.build/dev/` and installs it without launching it. `xcrun devicectl list devices` gives the name; the default is `you`.
+- From the command line, `make dev DEVICE=<name>` builds the code that is checked out and installs it without launching it. `xcrun devicectl list devices` gives the name; the default is `you`. For a tag, check it out first: `git checkout <tag>`, then `make dev`.
 
 Signing uses the project's own Apple team. To sign with another, change the team and bundle identifier in `Config/Debug.xcconfig` and `Config/Release.xcconfig`, and the App Group and Keychain group in both `Config/*.entitlements` files, `WidgetShared/GlucoseSnapshot.swift` and `Platform/Credentials.swift` (both under `Packages/MedataKit/Sources/`).
 
@@ -56,7 +56,7 @@ Signing uses the project's own Apple team. To sign with another, change the team
 | `make debug` | Debug build for the simulator, with the bundled models |
 | `make debug-stub` | The same with stub models |
 | `make release` | Release build for a phone. Fails if `Config/bundled.json` is absent or lists a model that is not in `Medata/Resources/` |
-| `make dev TAG=<tag> [DEVICE=<name>]` | Signed Debug build of a tag, installed on the phone |
+| `make dev [DEVICE=<name>]` | Signed Debug build, installed on the phone |
 
 ## Run the tests
 
@@ -69,9 +69,9 @@ uv run --project Tools pytest Tools             # the Python tools
 make lint                                       # SwiftLint, ruff, and a scan for secrets
 ```
 
-Command-U in Xcode runs the app's unit and UI tests. The UI tests that take a photo need the stub models, so their result there means nothing; `make test` builds with them.
+Command-U in Xcode runs the app's unit and UI tests. The UI tests that take a photo need the stub models, so their result there means nothing; `make test-ui` builds with them.
 
-`make test` runs everything but the lint: the build scripts' tests, the three above, and the app's tests on the simulator. It takes about 90 minutes. `make test SIMULATOR='<name>'` picks another simulator.
+`make test` runs the build scripts' tests, the three test commands above and the app's unit tests on a simulator, in about four minutes. `make test-ui` runs the app's UI tests on four copies of the simulator at once (`WORKERS=<n>` for another number), in about 20 minutes. `SIMULATOR='<name>'` picks another simulator for either.
 
 ## Set the app up
 

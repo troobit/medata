@@ -1,6 +1,6 @@
 #!/bin/bash
 # Fails a Release build in which MODEL_STUB is defined (specs/platform/requirements.md 4.2).
-# Only `make debug-stub` defines it. Inputs, as Xcode sets them: CONFIGURATION,
+# `make debug-stub` and the app's tests define it. Inputs, as Xcode sets them: CONFIGURATION,
 # SWIFT_ACTIVE_COMPILATION_CONDITIONS.
 set -euo pipefail
 
