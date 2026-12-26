@@ -123,7 +123,7 @@ One setting surprises people. In the app and the widgets, everything belongs to 
 
 While an actor waits at an `await`, another call may run on it. State read before the `await` can have changed after it.
 
-## SwiftUI beside Svelte
+## SwiftUI, the screens
 
 *SwiftUI* draws the screens. As in Svelte, you describe the screen for a given state, and changing the state redraws it. There is no HTML and no CSS: a view is a struct whose `body` returns other views, and *modifiers* such as `.padding(Spacing.m)` wrap what is before them, so their order matters.
 
@@ -146,7 +146,7 @@ struct SaveButton: View {
 }
 ```
 
-| SwiftUI | Svelte 5 | Note |
+| SwiftUI | Nearest thing in Svelte 5 | Note |
 | --- | --- | --- |
 | `let label: String` | `$props()` | Set by the parent |
 | `@State private var x` | `$state` | Owned by this view. It outlives the struct, which is made again at each redraw |
