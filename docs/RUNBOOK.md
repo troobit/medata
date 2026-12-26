@@ -70,6 +70,7 @@ Newest first. `Approved` is who said to start it and when; `not recorded` means 
 
 | Run | Kind | Built | From | To | Approved | State |
 | --- | --- | --- | --- | --- | --- | --- |
+| `docs-manuals` | Sub-agent streams | No spec task: the manuals for a developer who does not know Swift and works without an AI agent: the app's code (stream `app`), training (`training`), building, releasing and working by hand (`hand`); then checked by readers from a clean clone | `docs-manuals-pre` | `docs-manuals-merged` | User, 26 Dec 2026 | Started |
 | `platform-make` | By hand | platform 25: the app's UI tests on four simulators at once under `make test-ui`, a quick `make test`, and `make dev` building the checkout it is run in | `platform-make-pre` | `platform-make-merged`; for the phone, `phone-test-5` with all three models | User, 26 Dec 2026 | Merged |
 | `models-out` | By hand | training 32, 8.2: models kept in `data/` and out of git, and both shape models in the app. The food model's package was taken out of the unpushed commits, and the 11 tags on them moved to the rewritten ones | `training-close-merged` | `training-merged`; for the phone, `phone-test-3` without Depth Pro and `phone-test-4` with it | User, 26 Dec 2026 | Merged |
 | `docs-entry` | Sub-agent streams | No spec task: the documentation checked and cleaned up as a way into the codebase (streams `entry`, `guides`, `notes`, `training`) | `docs-entry-pre` | `docs-entry-merged` | User, 25 Dec 2026 | Merged |
