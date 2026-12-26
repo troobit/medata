@@ -25,7 +25,7 @@ Every spec folder holds the same files:
 | --- | --- |
 | `requirements.md` | What the app must do, as numbered, testable statements. |
 | `design.md` | How it is built: architecture, interfaces, data models, test strategy. |
-| `tasks.md` | The build ledger (`rune`). |
+| `tasks.md` | What is built and what is left, as a checklist ([Changing a spec](#changing-a-spec)). |
 | `decision_log.md` | Why, for the choices that could have gone another way. |
 
 ## Rules of this set
@@ -38,6 +38,28 @@ Every spec folder holds the same files:
 - **Numbering.** Requirements are numbered `n.m` within their spec. A removed requirement's number is not reused.
 - **Open work is a task.** Anything unfinished or unmeasured is an entry in the owning spec's `tasks.md`, with what closes it.
 - **Visual values live in `platform/visual/`.** Exact copy, spacing and colours are referenced from there, not restated in requirements.
+
+## Changing a spec
+
+The files are plain Markdown and are edited in any editor. A change to what the app does goes through them in this order, before the code:
+
+1. `requirements.md`: add or edit the numbered statement. Give a new one the next free number in its section, with an anchor as its neighbours have: `4. <a name="2.4"></a>The system SHALL …`. Search for the number of any you change or remove (`grep -rn '2\.4' specs docs`), as other files refer to it.
+2. `design.md`: say how it is built, and under Testing Strategy how it is tested.
+3. `decision_log.md`: where there was a real choice, add an entry, or a row to its table, with what was rejected and why.
+4. `tasks.md`: add the work.
+
+A task is a list item with a number, a status box and indented details:
+
+```markdown
+- [ ] 26. Show the build stamp on the Developer page
+  - The value About shows, as a row at the end of the list.
+  - Ends with make test and make lint passing.
+  - Requirements: [5.1](requirements.md#5.1)
+```
+
+`[ ]` is open, `[-]` in progress, `[x]` done. A subtask is `- [ ] 26.1. …`, indented by two spaces. `Blocked-by` names a task to finish first and `Stream` the group of tasks one worker takes; both are optional, and so is the `<!-- id:… -->` comment that `Blocked-by` refers to. A task is checked off in the commit that finishes it.
+
+`grep -nE '^ *- \[[ -]\]' specs/*/tasks.md` lists all open work, and prints nothing when there is none. [`rune`](https://github.com/arjenschwarz/rune) edits the same files from the command line (`rune list <file> --filter pending`, `rune complete <file> <number>`); it is a convenience, not a requirement.
 
 ## Scope
 
