@@ -17,7 +17,7 @@ The rule to know first: **screens are in the app, everything else is in a Swift 
 | [`Medata/App/`](../Medata/App) | Start-up and wiring. `MedataApp.swift` is the entry point; `AppData.swift` makes every long-lived object, so read it to see what exists and what it is given |
 | [`Medata/Pages/`](../Medata/Pages) | One folder for each page, named as the user sees it |
 | [`Medata/Shared/`](../Medata/Shared) | Views and formatters used by more than one page |
-| [`Medata/Resources/`](../Medata/Resources) | The bundled model, the food database and the list of remote models |
+| [`Medata/Resources/`](../Medata/Resources) | The food database, the list of remote models and, put there by `make models`, the models |
 | [`MedataWidgets/`](../MedataWidgets) | The glucose widgets and the Control Centre buttons; a separate process from the app |
 | [`Packages/MedataKit/`](../Packages/MedataKit) | The package: thirteen library modules, each with its tests |
 | [`MedataTests/`](../MedataTests), [`MedataUITests/`](../MedataUITests) | The app's own tests, which need a simulator |

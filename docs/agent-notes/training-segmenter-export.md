@@ -29,5 +29,9 @@ To run a package through the app's own code on the Mac, `BundledModels(segmenter
 ## The build's printed lines
 
 - `bundle.py order <file>` and what the build prints of an order are in [training-order.md](training-order.md#bundling).
+- Model packages are git-ignored. `bundle.py models` puts those `Config/bundled.json` records in a checkout from `$MEDATA_DATA/<run>/export/`, and removes others: a worktree that moves between tags, as `.build/dev/src` does, would otherwise carry the last tag's.
+- It compares a package's files with the export's by size and time, which the copy keeps, and by content where those differ. The large weights are hashed only when copied.
+- Exporting to the same run again replaces the only copy an older tag's build can use. With other weights that tag's build is refused; with the same weights and another stamp it takes the new stamp. Export a new model to a new run.
+- `Config/scripts/models.sh` finds the main checkout's `data/` from any worktree. The other Python tools look in their own checkout's `data/`, so in a worktree they need `MEDATA_DATA`.
 - `Config/print-bundled.sh` is the `Print bundled` build phase, after `Check models`. With no `Config/bundled.json`, or an empty one, it prints nothing.
 - Every `make` build passes `-quiet`, which hides a phase's output unless the phase printed a warning. So the `bundled …` lines show in the terminal only when a file does not match; otherwise they are in Xcode's build log and in the output of `xcodebuild` without `-quiet`. A `note:` prefix does not change that.

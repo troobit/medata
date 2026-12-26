@@ -12,8 +12,11 @@ Open a tag in its own worktree, a second checkout of the same repository. Your b
 
 ```sh
 git worktree add .worktrees/platform-opus platform-opus
+Config/scripts/models.sh .worktrees/platform-opus
 open .worktrees/platform-opus/Medata.xcodeproj
 ```
+
+The second line puts in the models the tag records. They are not in git.
 
 Every worktree's Xcode window is titled `Medata`. To tell them apart, Command-click the window title for its path.
 

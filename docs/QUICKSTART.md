@@ -1,6 +1,6 @@
 # Quickstart
 
-From a clean Mac to the app running in a simulator, then on a phone. No dataset or training data is needed: the food model and the food database are in the repository. What the code is made of is in [CODEBASE.md](CODEBASE.md).
+From a clean Mac to the app running in a simulator, then on a phone. The food database is in the repository. The models are not: they are in the `data/` folder of the Mac they were trained on. Without it a photo can be estimated only with *stub models*, stand-ins that give a fixed answer. What the code is made of is in [CODEBASE.md](CODEBASE.md).
 
 ## Prerequisites
 
@@ -21,14 +21,17 @@ The code is on the `integration` branch; `main` does not carry it.
 ```sh
 git clone -b integration https://github.com/troobit/medata.git
 cd medata
+make models          # needs data/; without it, skip this
 open Medata.xcodeproj
 ```
+
+`make models` puts the trained models in the app from `data/`, or from the folder `MEDATA_DATA` names ([MODEL_TRAINING.md](MODEL_TRAINING.md#the-seven-steps)).
 
 Choose the `Medata` scheme and an iPhone simulator, such as `iPhone 18 Pro`, and press Command-R. The app opens on Home, empty. No account is needed.
 
 ### Try a capture without a phone
 
-The simulator has no camera, so a Debug build shows one drawn picture instead: a disc on a table. The picture is made for *stub models*, stand-ins that give a fixed answer, so build with those and install the result on the simulator that is running:
+The simulator has no camera, so a Debug build shows one drawn picture instead: a disc on a table. The picture is made for the stub models, so build with those and install the result on the simulator that is running:
 
 ```sh
 make debug-stub
@@ -49,6 +52,7 @@ Signing uses the project's own Apple team. To sign with another, change the team
 
 | Command | Result |
 | --- | --- |
+| `make models` | The models `Config/bundled.json` records, copied from `data/` to `Medata/Resources/`. They are not in git. `make debug`, `make release` and `make dev` do it themselves; run it once before a build in Xcode |
 | `make debug` | Debug build for the simulator, with the bundled models |
 | `make debug-stub` | The same with stub models |
 | `make release` | Release build for a phone. Fails if `Config/bundled.json` is absent or lists a model that is not in `Medata/Resources/` |
@@ -103,7 +107,8 @@ With developer mode off on the phone, the pull copies nothing and says so. What 
 | Problem | What to do |
 | --- | --- |
 | A build fails with `SwiftLint not installed` | `brew install swiftlint` |
-| A Release build says a bundled model is missing | Restore the file in `Medata/Resources/` that `Config/bundled.json` lists, or use a Debug build |
+| A Release build says a bundled model is missing | Run `make models` |
+| `make models` finds no export | The model's run is not in `data/`, or where `MEDATA_DATA` says. Copy it there, or use `make debug-stub`, which needs no models |
 | The phone is not found | Unlock it, trust the Mac, and check its name with `xcrun devicectl list devices` |
 | A build replaced another on the simulator | Give each its own simulator: [running-in-xcode.md](running-in-xcode.md#run) |
 | A Python tool refuses a dataset | It is not verified. `uv run --project Tools Tools/datasets/datasets.py status` lists the datasets, and `… datasets.py verify <id>` checks one. They are looked for in `data/`, or where `MEDATA_DATA` says |

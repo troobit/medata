@@ -46,12 +46,13 @@ Then the app is [built, installed and checked](#build-install-and-confirm), and 
 - **The version** of a model is the first 12 digits of its checkpoint's SHA-256. The food model in the app is `5492381a83a0`. The same version is in `lineage.json`, in the package, in `Config/bundled.json` and in the phone's launch line, so a model on a phone can be traced to its run.
 - **The lineage** holds the run's settings, its datasets and their licences, and the held-out scores. A run can be repeated from its `settings` block.
 - **The held-out and reference sets** are described in `Tools/datasets/evaluation/<id>.json`, written by hand. Each names a prepared set and a checksum of its photos, so a prepared set that was split differently is refused.
-- **Nothing is bundled by hand.** `Tools/bundle.py` alone writes the models, the food database and `Config/bundled.json`. All are committed.
+- **Nothing is bundled by hand.** `Tools/bundle.py` alone writes the models, the food database and `Config/bundled.json`.
+- **Models stay in `data/`, never in git.** `Config/bundled.json`, which is in git, records each model's version, checksum and run. `make models` puts the recorded ones in `Medata/Resources/`, which git ignores for models. `make debug`, `make release` and `make dev` do it themselves; before a build in Xcode, run `make models`. Keep `data/`: it holds the only copy of what was trained.
 
 ## Before the commands
 
 - Run them from the repository root. Python tools run as `uv run --project Tools <script>`, the Swift tool as `swift run --package-path Tools/medata medata <command>`. `--help` lists the options of either.
-- `$MEDATA_DATA` holds the datasets, prepared sets and runs. It is `data/` in the checkout unless set. It is not in git and is the only copy. In a second worktree, set it to the first one's `data/` and write that path in place of `data/` below.
+- `$MEDATA_DATA` holds the datasets, prepared sets and runs. It is `data/` in the checkout unless set. It is not in git and is the only copy. In a second worktree, set it to the first one's `data/` and write that path in place of `data/` below; `make models` alone finds it by itself.
 - A training run has a row in [RUNBOOK.md](RUNBOOK.md) before it starts.
 
 ## The food model (segmenter)
@@ -96,11 +97,11 @@ What is not obvious in each step: [datasets](agent-notes/training-datasets.md), 
 
 The reconstruction and depth-completion models take the same steps with `Tools/shape/`. A published model needs no training: its weights are described and verified, then exported as they are. The photos its export is checked on still come from a prepared set.
 
-**Neither is in the app.** Both published models have been exported and pass their check, but GitHub takes no file over 100 MiB, and how to store them is not decided (training task 8.2). Their packages are in `$MEDATA_DATA/<weights id>/export/`.
+**Both published models are in the app**, exported as they are, with their packages in `$MEDATA_DATA/<weights id>/export/`. Neither has been run on the phone. To take one out of a build, remove its entry from `Config/bundled.json`; the next `make` removes the package.
 
 | Model | Published weights | Size | Not yet known |
 | --- | --- | --- | --- |
-| Depth completion | `prompt_depth_anything_small` | 99.3 MiB, just under the limit | Its time on the phone |
+| Depth completion | `prompt_depth_anything_small` | 99.3 MiB | Its time on the phone |
 | Reconstruction | `depth_pro` | 1,814 MiB | Whether the phone has the memory and time to run it. On the Mac it takes 4.3 GB or more |
 
 ```sh
@@ -164,9 +165,9 @@ uv run --project Tools Tools/calibration/fit.py --samples <dir>/calibration-samp
 
 ## Build, install and confirm
 
-1. **Check the bundle.** `SRCROOT=$PWD Config/print-bundled.sh` prints a line such as `bundled segmenter 5492381a83a0` for each entry of `Config/bundled.json`, and warns when a file's checksum is not the recorded one. Every build runs it, but `make` builds are quiet and show its lines only with a warning. A Release build fails when `Config/bundled.json` is absent or names a model that is not in `Medata/Resources/`.
+1. **Check the bundle.** `SRCROOT=$PWD Config/print-bundled.sh` prints a line such as `bundled segmenter 5492381a83a0` for each entry of `Config/bundled.json`, and warns when a file's checksum is not the recorded one. Every build runs it, but `make` builds are quiet and show its lines only with a warning. A Release build fails when `Config/bundled.json` is absent or names a model that is not in `Medata/Resources/`. `make models` puts a missing model back.
 2. **Test.** `make lint` and `make test`. The app's tests run with stub models, so they say nothing of the new one. The export's check, step 6 of the seven, does.
-3. **Commit** the package and `Config/bundled.json`, and tag the commit `phone-test-<n>`.
+3. **Commit** `Config/bundled.json`, and tag the commit `phone-test-<n>`. The package is not committed.
 4. **Install.** `make dev TAG=phone-test-<n> DEVICE=<name>` builds that tag in its own worktree, signed for the phone, and installs it. The name is the one `xcrun devicectl list devices` shows.
 5. **Confirm.** Open Console on the Mac, select the phone, turn on Action > Include Info Messages, start streaming with the filter `subsystem:rtob.MeData`, and open the app on the phone. It logs `event=launch … segmenter=5492381a83a0`, which should be the version in `Config/bundled.json`. About shows the build stamp and each model's licence and attribution.
 
