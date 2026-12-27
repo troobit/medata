@@ -271,18 +271,18 @@ references:
 
 ## Graph: the mark and insulin on board
 
-- [ ] 15. The marked reading stays where it is dropped
+- [x] 15. The marked reading stays where it is dropped
   - Letting go keeps the mark on the reading nearest the finger; a new reading does not move it; a change of period returns it to the latest.
   - A UI test drags the mark, lets go and finds the bubble with the dragged reading's text.
   - Requirements: [11.2](requirements.md#11.2)
 
-- [ ] 16. Each dose shades its insulin on board
-  - [ ] 16.1. Write tests for the areas in `GraphSeries` and the basal curve
+- [x] 16. Each dose shades its insulin on board
+  - [x] 16.1. Write tests for the areas in `GraphSeries` and the basal curve
     - A bolus starts at its units and reaches 0 at 360 minutes; a basal dose is at half after 12 hours and 0 at 24.
     - A dose from before the period gives an area cut at the period's start and no marker; one with no value gives neither area nor units label.
     - Two overlapping doses give two areas, each with its own heights. The scale's rule of the design holds.
     - A dose stored in the 24 hours before the period reloads the Graph.
     - Requirements: [11.5](requirements.md#11.5)
-  - [ ] 16.2. Draw the areas with Swift Charts
+  - [x] 16.2. Draw the areas with Swift Charts
     - The month of the size test still builds within its limit (11.14).
     - Requirements: [11.5](requirements.md#11.5), [11.14](requirements.md#11.14)

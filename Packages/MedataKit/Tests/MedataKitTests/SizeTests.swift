@@ -122,12 +122,18 @@ final class SizeTests {
         let time = try clock.measure {
             series = try read { db in
                 let data = try self.log.graphData(for: seeded.month, withDayList: false, in: db)
-                return GraphSeries.build(data, period: seeded.month, axis: .automatic, target: 4.0...8.0)
+                return GraphSeries.build(data, period: seeded.month, axis: .automatic, target: 4.0...8.0) { kind in
+                    switch kind {
+                    case .bolus: InsulinFall(minutes: InsulinCurve.duration, step: 60, remaining: InsulinCurve.fractionRemaining)
+                    case .basal: InsulinFall(minutes: BasalFall.duration, step: BasalFall.duration, remaining: BasalFall.fractionRemaining)
+                    }
+                }
             }
         }
 
         #expect(series.cgm.reduce(0) { $0 + $1.count } == EventSeeder.monthReadings)
         #expect(!series.bars.isEmpty)
+        #expect(!series.insulinAreas.isEmpty)
         #expect(time < .milliseconds(150), "\(time)")
     }
 

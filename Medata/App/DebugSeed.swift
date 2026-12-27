@@ -54,6 +54,20 @@ enum DebugSeed {
             readings = (0..<20).map { ReadingDraft(time: today + Double($0) * 60, value: 5.0 + Double($0) / 10, kind: "cgm", mark: "sensor") } + [
                 ReadingDraft(time: today + 180, value: 6.2, kind: "bgl", mark: "manual"),
             ]
+        case "graphday":
+            // A whole day for the Graph: a reading every five minutes, a basal dose and two boluses that overlap.
+            let today = calendar.startOfDay(for: .now)
+            events = [
+                EventDraft(type: .insulin, time: today + 7 * 3600, value: 20, kind: "basal", mark: "manual"),
+                EventDraft(type: .insulin, time: today + 8 * 3600, value: 12, kind: "bolus", mark: "manual"),
+                EventDraft(type: .intake, time: today + 8.25 * 3600, value: 60, mark: "manual"),
+                EventDraft(type: .insulin, time: today + 11 * 3600, value: 8, kind: "bolus", mark: "manual"),
+                EventDraft(type: .intake, time: today + 11.25 * 3600, value: 40, mark: "manual"),
+            ]
+            readings = (0..<288).map { index in
+                let value = 7 + 2.5 * sin(Double(index) / 24)
+                return ReadingDraft(time: today + Double(index) * 300, value: (value * 10).rounded() / 10, kind: "cgm", mark: "sensor")
+            }
         case "home":
             // A rising `cgm` run that ends at 4.0 five seconds ago, and three older single
             // readings: one below, one above and one within the range the settings start with. The

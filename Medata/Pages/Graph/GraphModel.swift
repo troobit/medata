@@ -1,3 +1,4 @@
+import Dosing
 import Foundation
 import GRDB
 import Observation
@@ -81,12 +82,14 @@ final class GraphModel {
         }
     }
 
-    /// Reloads when the change's span meets the period extended by the longest activity, since an
-    /// activity is stored at its end; a nil span is everything.
+    /// Reloads when the change's span meets the period extended after it by the longest activity,
+    /// since an activity is stored at its end, and before it by the longest a dose is on board; a
+    /// nil span is everything.
     func apply(_ change: EventChange) async {
         if let span = change.span {
             let reach = period.interval.end + EventLog.longestActivity * 60
-            guard span.upperBound >= period.interval.start, span.lowerBound < reach else { return }
+            let from = period.interval.start - EventLog.longestInsulin * 60
+            guard span.upperBound >= from, span.lowerBound < reach else { return }
         }
         await reload()
     }
@@ -101,7 +104,7 @@ final class GraphModel {
         do {
             let built = try await database.read { db in
                 let data = try eventLog.graphData(for: period, withDayList: period.range == .day, in: db)
-                let series = GraphSeries.build(data, period: period, axis: axis, target: target)
+                let series = GraphSeries.build(data, period: period, axis: axis, target: target) { Self.fall(of: $0, in: period.range) }
                 return (series: series, path: Self.path(series.cgm, from: period.interval.start), dayList: data.dayList)
             }
             guard asked == generation else { return }
@@ -187,6 +190,22 @@ final class GraphModel {
 
     private func reloadSoon() {
         pending = Task { await reload() }
+    }
+
+    /// How a dose is used up, by dosing's curves (11.5). A bolus has points as far apart as still
+    /// looks smooth at the range's width; a basal dose falls in a straight line, so its ends do.
+    private nonisolated static func fall(of kind: InsulinKind, in range: Period.Range) -> InsulinFall {
+        switch kind {
+        case .bolus:
+            let step = switch range {
+            case .day: 10.0
+            case .week: 30.0
+            case .month: 60.0
+            }
+            return InsulinFall(minutes: InsulinCurve.duration, step: step, remaining: InsulinCurve.fractionRemaining)
+        case .basal:
+            return InsulinFall(minutes: BasalFall.duration, step: BasalFall.duration, remaining: BasalFall.fractionRemaining)
+        }
     }
 
     /// One move for each segment and one line for each reading after its first. A segment of one

@@ -128,13 +128,13 @@ struct GraphModelTests {
     }
 
     /// An activity is stored at its end and lasts 999 minutes at most, so one stored that long
-    /// after the period can still reach into it.
-    @Test func aChangeWhoseSpanMissesThePeriodExtendedBy999MinutesReloadsNothing() async throws {
+    /// after the period can still reach into it; so can a dose of the 24 hours before it.
+    @Test func aChangeWhoseSpanMissesTheExtendedPeriodReloadsNothing() async throws {
         let model = model()
         await model.reload()
         let end = midnight + day
 
-        await model.apply(try await change { try insert(.intake, at: midnight - 1, value: 1) })
+        await model.apply(try await change { try insert(.intake, at: midnight - day - 1, value: 1) })
         await model.apply(try await change { try insert(.activity, at: end + 999 * 60, value: 999) })
         await model.apply(try await change { try insert(readings: [end + 2 * day]) })
         #expect(model.builds == 1)
@@ -145,6 +145,32 @@ struct GraphModelTests {
 
         await model.apply(try await change { try insert(.intake, at: midnight, value: 1) })
         #expect(model.builds == 3)
+    }
+
+    @Test func aDoseStoredInThe24HoursBeforeThePeriodReloads() async throws {
+        let model = model()
+        await model.reload()
+
+        await model.apply(try await change { try insert(.insulin, at: midnight - 12 * 3600, value: 20, kind: "basal") })
+
+        #expect(model.builds == 2)
+        #expect(model.series.insulin.isEmpty)
+        #expect(model.series.insulinAreas.map { $0.points.map(\.units) } == [[10, 0]], "half is left after 12 hours")
+    }
+
+    /// Dosing's own curve, from the dose's units to nothing 360 minutes later (11.5).
+    @Test func aBolusShadesFromItsUnitsToNothing() async throws {
+        try insert(.insulin, at: start, value: 12, kind: "bolus")
+        let model = model()
+        await model.reload()
+
+        let points = try #require(model.series.insulinAreas.first?.points)
+        #expect(points.first?.time == start)
+        #expect(points.first?.units == 12)
+        #expect(points.last?.time == start + 360 * 60)
+        #expect(points.last?.units == 0)
+        let later = try #require(points.first { $0.time == start + 120 * 60 })
+        #expect(abs(later.units - 12 * 0.450) < 0.02, "dosing 5.1's check value at two hours")
     }
 
     @Test func aChangeThatSpansThePeriodReloads() async throws {
@@ -333,8 +359,8 @@ struct GraphModelTests {
         )
     }
 
-    private func insert(_ type: EventType, at time: Date, value: Double) throws {
-        try fixture.insert(EventDraft(type: type, time: time, value: value))
+    private func insert(_ type: EventType, at time: Date, value: Double, kind: String? = nil) throws {
+        try fixture.insert(EventDraft(type: type, time: time, value: value, kind: kind))
     }
 
     private func insert(readings times: [Date], value: Double = 6.2) throws {
