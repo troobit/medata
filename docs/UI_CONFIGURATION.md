@@ -88,17 +88,40 @@ The reasons behind the chart's layout are in [agent-notes/records-graph.md](agen
 
 ## Brand mark
 
-- `specs/platform/visual/brand/icon.svg` is the mark: three strokes (bowl, stem, dot) in the accent on no background, in a 128-unit square.
-- `favicon-colour.svg`, `favicon-contrast.svg`, `favicon-default.svg` and `favicon.ico` are the mark for the web and the README; the root `README.md` shows `favicon-colour.svg`.
-- In the app the mark is drawn in code, not loaded from the file: `Medata/Shared/Components/EstimatingMark.swift` holds the same three paths and animates them while an estimate is made. A change to the mark's shape is made in both.
+The mark is three strokes, a bowl, a stem and a dot, in the accent colour on no background. Its master is `specs/platform/visual/brand/icon.svg`.
+
+| Logo on the phone | Path | Status | What to change |
+| --- | --- | --- | --- |
+| Home Screen icon | `Medata/Resources/Assets.xcassets/AppIcon.appiconset/` | to make | The icon. See [App icon](#app-icon) |
+| Estimating animation, shown while a meal is estimated | `Medata/Shared/Components/EstimatingMark.swift` | exists | The three paths, copied from `icon.svg`. The colour is `Color.medataAccent`, set in `Packages/MedataKit/Sources/Tokens/Tokens.swift` |
+| The master of the mark | `specs/platform/visual/brand/icon.svg` | exists | The shape. Change it here first, then the icon and the animation above. Changing this file alone changes nothing on the phone |
+
+No other screen shows the logo:
+
+- About has no image.
+- The launch screen is blank. `UILaunchScreen` in `Config/Medata-Info.plist` is an empty dictionary.
+- The widgets use text and SF Symbols, in `MedataWidgets/GlucoseWidgetViews.swift`.
+- Control Centre controls use SF Symbols, in `MedataWidgets/LauncherControls.swift`. The Home Screen quick actions name theirs in `UIApplicationShortcutItemIconSymbolName` in `Config/Medata-Info.plist`.
+- Reminders attach no image, in `Packages/MedataKit/Sources/Dosing/Reminders.swift`.
+
+These brand files do not change the phone. They are for the web and the README: `specs/platform/visual/brand/favicon-colour.svg`, `favicon-contrast.svg`, `favicon-default.svg` and `favicon.ico`. The root `README.md` shows `favicon-colour.svg`.
 
 ## App icon
 
-The app has no icon, so the Home Screen shows the system's blank one. `Medata/Resources/Assets.xcassets`, the asset catalogue Xcode builds images and colours from, holds `AccentColor` alone, and the project names no icon. No spec asks for one.
+The Home Screen icon is the `AppIcon` image set in the asset catalogue `Medata/Resources/Assets.xcassets`. No icon is set yet, so the Home Screen shows the system's blank one. Four paths change:
 
-To add one:
+| Path | Status | What to change |
+| --- | --- | --- |
+| `Medata/Resources/Assets.xcassets/AppIcon.appiconset/` | to make | The folder for the icon |
+| `Medata/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png` | to make | The icon: a 1024 × 1024 PNG with no transparency (step 1) |
+| `Medata/Resources/Assets.xcassets/AppIcon.appiconset/Contents.json` | to make | Names the PNG (step 2) |
+| `Medata.xcodeproj/project.pbxproj` | exists | Names the icon in the build settings (step 3) |
 
-1. Make a 1024 × 1024 PNG with no transparency. This draws the brand mark on black, centred and filling 81 % of the width:
+The asset catalogue's own `Contents.json` and `AccentColor` stay as they are. The project takes in everything under `Medata/`, so the new folder needs no entry in it.
+
+To add the icon:
+
+1. Make a 1024 × 1024 PNG from the master. This draws the brand mark on black, centred and filling 81 % of the width:
 
    ```sh
    inkscape specs/platform/visual/brand/icon.svg --export-type=png --export-width=1024 \
@@ -106,9 +129,16 @@ To add one:
      --export-png-color-mode=RGB_8 -o AppIcon.png
    ```
 
-   For a wider margin add `--export-area=-64:-64:576:576`, with which the mark fills 65 %. `sips -g pixelWidth -g pixelHeight -g hasAlpha AppIcon.png` should print 1024, 1024 and `no`.
+   Inkscape is not part of macOS. If `which inkscape` prints nothing, install it with `brew install --cask inkscape`. For a wider margin add `--export-area=-64:-64:576:576`, which fills 65 %. `sips -g pixelWidth -g pixelHeight -g hasAlpha AppIcon.png` should print 1024, 1024 and `no`.
 
-2. Make the folder `Medata/Resources/Assets.xcassets/AppIcon.appiconset/`. Move `AppIcon.png` into it and put this beside it as `Contents.json`:
+2. Make the folder, move the PNG into it, and write `Contents.json` beside it:
+
+   ```sh
+   mkdir -p Medata/Resources/Assets.xcassets/AppIcon.appiconset
+   mv AppIcon.png Medata/Resources/Assets.xcassets/AppIcon.appiconset/
+   ```
+
+   The file `Medata/Resources/Assets.xcassets/AppIcon.appiconset/Contents.json` is:
 
    ```json
    {
@@ -119,19 +149,22 @@ To add one:
    }
    ```
 
-   Xcode makes the other sizes, and the phone rounds the corners. The files need no entry in the project, which takes in everything under `Medata/`.
+   Xcode makes the other sizes from the 1024 image, and the phone rounds the corners.
 
-3. Name the icon in `Medata.xcodeproj/project.pbxproj`. The app target has two build configurations, Debug and Release, and each has a line `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;`. Add this above both:
+3. In `Medata.xcodeproj/project.pbxproj`, the app target has a Debug and a Release configuration. Each has the line `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;`. Add this line above it, in both:
 
    ```text
    ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
    ```
 
-   In Xcode it is the App Icon field in the target's General tab.
+4. Build it and look at it:
 
-4. Build, run, and go to the simulator's Home Screen (Shift-Command-H).
+   - On the simulator, run `make debug-stub`, then `open -a DeviceHub` and start a simulator there, then `xcrun simctl install "<its name>" .build/DerivedData/Build/Products/Debug-iphonesimulator/Medata.app`. Go to its Home Screen; the icon may be on a later page.
+   - On the phone, run `make dev`. It also runs `make models`, which needs the models in `data/` or in `MEDATA_DATA`. Find Medata on the Home Screen.
 
-To change the icon later, replace `AppIcon.png`.
+An icon does not touch the database, so on its own it erases no records.
+
+To change the icon later, replace `AppIcon.png` and run `make dev` again.
 
 A layered icon with the system's glass, dark and tinted appearances is made in Icon Composer (`/Applications/Xcode.app/Contents/Applications/Icon Composer.app`), which saves an `AppIcon.icon` file. It goes in `Medata/Resources/` and is named by the same build setting. This has not been tried in this project.
 
