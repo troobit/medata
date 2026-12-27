@@ -26,6 +26,7 @@
 | Q20 | 2026-12-07 | Alcohol is an optional field on a carbohydrate entry and on a preset, in standard drinks (10 g of alcohol each) to one decimal; carbohydrate may be 0 g when alcohol is entered. It is not its own record type. The seeded `A pint` holds 2.2 | A pint has both, and one tap on a preset records both at one time. Alcohol changes how glucose and a long-acting dose behave overnight, so it is recorded from the start; a separate type would need two entries per drink and more screens. Standard drinks are what the label on the drink gives |
 | Q21 | 2026-12-18 | The Records timeline is a `UICollectionView` list in a representable, not a SwiftUI `List` | In the scroll-position test a record inserted above a scrolled `List` moved the top row down by one row height; the collection view sets its content offset back in the same update |
 | Q22 | 2026-12-20 | The type for the filter classes of 9.2 is `RecordStream` | `Stream` is also Foundation's type, so every module that imports both would have to write `Records.Stream`; glucose, dosing and estimation will all name it |
+| Q23 | 2026-12-27 | On the Graph each dose shades its own insulin on board, overlapping and not added up. A basal dose falls evenly over 24 hours | User decision for the shading. Dosing has a curve for a bolus only, as basal is outside its arithmetic; an even fall is the simplest shape for insulin glargine, which is released steadily for about a day |
 
 ## Decision 1: `cgm` readings collapse into runs in the Records timeline
 

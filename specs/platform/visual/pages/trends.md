@@ -26,5 +26,6 @@
 | `bgl` markers and their dashed line | `seriesGlucoseBgl` |
 | Carbohydrate bars | `seriesCarbs` |
 | Insulin markers | `seriesInsulinBolus`, `seriesInsulinBasal` |
+| Insulin on board | `areaInsulinBolus`, `areaInsulinBasal`: the markers' colours at low opacity |
 | Activity span and marker | `bandActivity`, `seriesActivity` |
 | Target range | `bandTarget` |

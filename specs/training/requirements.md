@@ -170,7 +170,7 @@ An **attempt** is one run of the estimator on one capture, whether it ends in an
 
 **Acceptance Criteria:**
 
-1. <a name="10.1"></a>WHILE developer mode is on, a note affordance SHALL be reachable on every screen, including the capture surface and every sheet, and SHALL open the note sheet over that screen without closing or changing it.  
+1. <a name="10.1"></a>WHILE developer mode is on, a note affordance SHALL be reachable on every screen, including the capture surface and every sheet, and SHALL open the note sheet over that screen without closing or changing it. It SHALL be draggable to anywhere on the screen clear of the system's bars and SHALL stay where it is dropped, over every screen, until the app closes.  
 2. <a name="10.2"></a>WHEN the affordance is used, the system SHALL take a screenshot of the screen as it then stood, including the camera image, with the note sheet absent from it.  
 3. <a name="10.3"></a>The note sheet SHALL accept typed text and dictated text in one field; dictated text SHALL be editable before saving.  
 4. <a name="10.4"></a>Dictation SHALL be transcribed on the phone only, and its audio SHALL NOT be stored.  

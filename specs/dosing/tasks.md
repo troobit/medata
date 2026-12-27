@@ -519,3 +519,12 @@ references:
     - Blocked-by: dszapbr (Write tests for `HomeDosing.card` and update the Home UI tests)
     - Stream: 1
     - Requirements: [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.8](requirements.md#11.8), [11.12](requirements.md#11.12)
+
+## One low line
+
+- [ ] 23. Home shows one low line at most
+  - [ ] 23.1. Write tests for the latest low alone, and update the Home UI test
+    - With two unanswered lows only the later is given; answering or dismissing it gives none; a later low under 30 minutes old leaves the earlier one showing.
+    - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.4](requirements.md#15.4)
+  - [ ] 23.2. `Lows` and `HomeDosing` give one low or none, and Home shows it
+    - Requirements: [15.2](requirements.md#15.2)
