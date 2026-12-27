@@ -23,4 +23,10 @@ struct InsulinCurveTests {
         #expect(zip(fractions, fractions.dropFirst()).allSatisfy { $0 >= $1 })
         #expect(fractions.allSatisfy { 0...1 ~= $0 })
     }
+
+    /// The even fall the Graph shades for a basal dose (records 11.5).
+    @Test(arguments: [(-1, 1), (0, 1), (360, 0.75), (720, 0.5), (1440, 0), (1441, 0)] as [(Double, Double)])
+    func aBasalDoseFallsEvenlyOver24Hours(minutes: Double, fraction: Double) {
+        #expect(BasalFall.fractionRemaining(minutes: minutes) == fraction)
+    }
 }

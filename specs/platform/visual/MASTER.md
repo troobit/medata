@@ -67,6 +67,8 @@ extension Color {
     static let bandTarget         = Color(uiColor: .systemGreen).opacity(0.10) // 3.9–10.0 mmol/L target band
     static let seriesInsulinBolus = Color(uiColor: .systemTeal)   // distinct from glucose, carbs and basal
     static let seriesInsulinBasal = Color(uiColor: .systemPurple)
+    static let areaInsulinBolus   = seriesInsulinBolus.opacity(0.25) // insulin on board: deeper where doses overlap
+    static let areaInsulinBasal   = seriesInsulinBasal.opacity(0.25)
     static let seriesActivity     = Color(uiColor: .systemPink)
     static let bandActivity       = seriesActivity.opacity(0.13)  // shaded active period: a ground, not a mark
 }

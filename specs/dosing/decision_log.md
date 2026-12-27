@@ -62,6 +62,7 @@
 | Q56 | 2026-12-23 | No control on the scheduled-dose card is larger than a Home quick-entry button | User decision. Full-width controls made one card taller than the four quick-entry buttons together |
 | Q57 | 2026-12-24 | For one second from a press of `Log` or `Dismiss` on the scheduled-dose card, the card takes no press. The next dose's card still shows at once | The next card has the same buttons in the same place, so the second tap of a double tap would log or dismiss a dose the user has not looked at. Considered: showing the next card a second later, which leaves Home without a dose it should show (11.8) |
 | Q58 | 2026-12-24 | A new time clears the schedule's `loggedThrough`. A dose dismissed early and then moved comes due at its new time the same day; one logged early does not, as its link row still counts. A time changed and changed back is a new time as well | 11.3: a dose is first due at the next such time after its time was changed. A dismissal is of the time the dose had, and a logged dose is in the records. Considered: a second field for the dismissal, which the link row makes unnecessary |
+| Q59 | 2026-12-27 | Home shows one low line at most, for the latest low, and an earlier low does not come back once a later one has replaced it | User decision that the lines do not stack; the same rule as the scheduled-dose card (11.8) |
 
 ## Decision 1: A snapshot belongs to its bolus and goes with any record it names
 

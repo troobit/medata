@@ -7,11 +7,10 @@ import Tokens
 /// rectangle, activity, the carbohydrate bars, the `bgl` markers and the insulin strip; the `cgm`
 /// line is the model's one path, drawn over the plot through one affine transform. Everything
 /// drawn is read from what the model stored. The latest `cgm` reading is marked with its value and
-/// time; dragging the mark along the line reads any other, and letting go returns it to the latest.
+/// time; dragging the mark along the line reads any other, and it stays where it is let go.
 struct GraphChart: View {
     let model: GraphModel
-    /// The time the mark has been dragged to; nil while it sits on the latest reading.
-    @State private var scrubbed: Date?
+    @State private var mark = GraphMark()
 
     /// The y domain runs this far past the top of the glucose axis, which leaves a strip above
     /// the plot for the insulin markers, clear of the glucose line (11.5).
@@ -36,6 +35,19 @@ struct GraphChart: View {
             if options.targetBand, let target = series.target {
                 RectangleMark(yStart: .value("Target from", target.lowerBound), yEnd: .value("Target to", min(target.upperBound, top)))
                     .foregroundStyle(Color.bandTarget)
+            }
+            if options.insulin {
+                // Each dose's insulin on board, behind the bars and the readings. One series each, so
+                // the areas lie over one another; the greatest dose reaches half the axis (11.5).
+                ForEach(Array(series.insulinAreas.enumerated()), id: \.offset) { index, area in
+                    ForEach(area.points, id: \.time) { point in
+                        AreaMark(
+                            x: .value("Time", point.time), yStart: .value("Zero", 0.0),
+                            yEnd: .value("On board", point.units / series.unitsMaximum * top / 2), series: .value("Dose", index)
+                        )
+                    }
+                    .foregroundStyle(area.kind == InsulinKind.basal.rawValue ? Color.areaInsulinBasal : Color.areaInsulinBolus)
+                }
             }
             if options.carbs {
                 // Scaled to the glucose axis, whose labels carry the grams in the bars' colour (11.4).
@@ -62,13 +74,14 @@ struct GraphChart: View {
                 }
             }
             if options.insulin {
-                ForEach(Array(series.insulin.enumerated()), id: \.offset) { _, dose in
+                ForEach(Array(series.insulin.enumerated()), id: \.offset) { index, dose in
                     PointMark(x: .value("Time", dose.time), y: .value("Insulin", top * Self.stripCentre))
                         .symbol(.triangle)
                         .symbolSize(50)
                         .foregroundStyle(dose.kind == InsulinKind.basal.rawValue ? Color.seriesInsulinBasal : Color.seriesInsulinBolus)
-                        .annotation(position: .trailing, spacing: 2) {
-                            // In the Day range each marker carries its units (11.5).
+                        .annotation(position: index.isMultiple(of: 2) ? .top : .bottom, spacing: 2) {
+                            // In the Day range each marker carries its units (11.5), above and below in
+                            // turn, so those of doses close together stay apart.
                             if model.period.range == .day, let units = dose.units {
                                 Text(EventText.units(units))
                                     .font(.tag)
@@ -110,14 +123,12 @@ struct GraphChart: View {
                 if options.glucose, let anchor = proxy.plotFrame {
                     let plot = geometry[anchor]
                     cgmLine(proxy, plot: plot, top: top)
-                    if let reading = marked, let x = proxy.position(forX: reading.time), let y = proxy.position(forY: reading.value) {
-                        mark(reading, at: CGPoint(x: plot.minX + x, y: plot.minY + y), plot: plot, proxy: proxy)
-                    }
+                    MarkedReading(model: model, mark: mark, plot: plot, proxy: proxy)
                 }
             }
-            .coordinateSpace(.named(Self.space))
+            .coordinateSpace(.named(MarkedReading.space))
         }
-        .onChange(of: model.period) { scrubbed = nil }
+        .onChange(of: model.period) { mark.time = nil }
         .overlay {
             if model.isLoaded && !series.hasGlucose {
                 Text("no glucose data")
@@ -143,19 +154,65 @@ struct GraphChart: View {
             .stroke(Color.seriesGlucose, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
     }
 
-    // MARK: The marked reading
+    @AxisContentBuilder
+    private var timeAxis: some AxisContent {
+        let style = Date.FormatStyle(locale: Locale(identifier: "en_IE"))
+        switch model.period.range {
+        case .day:
+            AxisMarks(values: .stride(by: .hour, count: 6)) {
+                AxisGridLine()
+                AxisValueLabel(format: style.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+            }
+        case .week:
+            AxisMarks(values: .stride(by: .day)) {
+                AxisGridLine()
+                AxisValueLabel(format: style.weekday(.abbreviated))
+            }
+        case .month:
+            AxisMarks(values: .stride(by: .day, count: 7)) {
+                AxisGridLine()
+                AxisValueLabel(format: style.day().month(.abbreviated))
+            }
+        }
+    }
+}
 
-    private static let space = "GraphChart"
+/// Where the mark has been dragged to. It outlives the mark's view, which goes while glucose is off.
+@Observable
+private final class GraphMark {
+    /// The time of the reading under the mark; nil while it sits on the latest.
+    var time: Date?
+}
 
-    /// The `cgm` reading nearest the time dragged to, or the latest one.
+/// The marked `cgm` reading (11.2). A view of its own, since a drag then redraws the mark alone: a
+/// month's chart takes several frames to build.
+private struct MarkedReading: View {
+    let model: GraphModel
+    let mark: GraphMark
+    let plot: CGRect
+    let proxy: ChartProxy
+
+    static let space = "GraphChart"
+
+    var body: some View {
+        if let reading = marked, let x = proxy.position(forX: reading.time), let y = proxy.position(forY: reading.value) {
+            drawn(reading, at: CGPoint(x: plot.minX + x, y: plot.minY + y))
+        }
+    }
+
+    /// The `cgm` reading the mark was dragged to, or the latest one.
     private var marked: GraphData.Point? {
-        guard let scrubbed else { return model.series.cgm.last?.last }
-        return model.series.cgm.joined().min { abs($0.time.timeIntervalSince(scrubbed)) < abs($1.time.timeIntervalSince(scrubbed)) }
+        guard let time = mark.time else { return model.series.cgm.last?.last }
+        return nearest(to: time)
+    }
+
+    private func nearest(to time: Date) -> GraphData.Point? {
+        model.series.cgm.joined().min { abs($0.time.timeIntervalSince(time)) < abs($1.time.timeIntervalSince(time)) }
     }
 
     /// A dot on the reading and a bubble above it with its value and time, kept inside the plot.
     /// A drag that starts on either moves the mark; elsewhere the page scrolls as before.
-    private func mark(_ reading: GraphData.Point, at point: CGPoint, plot: CGRect, proxy: ChartProxy) -> some View {
+    private func drawn(_ reading: GraphData.Point, at point: CGPoint) -> some View {
         // Wide enough for the label, which carries the date outside the Day range.
         let bubble = CGSize(width: model.period.range == .day ? 96 : 150, height: 24)
         let centre = CGPoint(
@@ -181,8 +238,11 @@ struct GraphChart: View {
         }
         .gesture(
             DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
-                .onChanged { scrubbed = proxy.value(atX: $0.location.x - plot.minX, as: Date.self) }
-                .onEnded { _ in scrubbed = nil }
+                .onChanged { drag in
+                    // The reading's own time, not the finger's, so a later reading cannot take the mark.
+                    guard let time = proxy.value(atX: drag.location.x - plot.minX, as: Date.self) else { return }
+                    mark.time = nearest(to: time)?.time
+                }
         )
     }
 
@@ -194,27 +254,5 @@ struct GraphChart: View {
         let clipped = model.options.axis != .automatic && reading.value >= model.series.glucoseMaximum
         let value = (clipped ? "≥ " : "") + reading.value.formatted(.number.precision(.fractionLength(1)))
         return "\(value) · \(reading.time.formatted(model.period.range == .day ? time : time.day().month(.abbreviated)))"
-    }
-
-    @AxisContentBuilder
-    private var timeAxis: some AxisContent {
-        let style = Date.FormatStyle(locale: Locale(identifier: "en_IE"))
-        switch model.period.range {
-        case .day:
-            AxisMarks(values: .stride(by: .hour, count: 6)) {
-                AxisGridLine()
-                AxisValueLabel(format: style.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
-            }
-        case .week:
-            AxisMarks(values: .stride(by: .day)) {
-                AxisGridLine()
-                AxisValueLabel(format: style.weekday(.abbreviated))
-            }
-        case .month:
-            AxisMarks(values: .stride(by: .day, count: 7)) {
-                AxisGridLine()
-                AxisValueLabel(format: style.day().month(.abbreviated))
-            }
-        }
     }
 }

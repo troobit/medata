@@ -26,12 +26,12 @@ struct HomePage: View {
     ]
 
     var body: some View {
-        // Several lows can be unanswered, which is more than a screen holds.
+        // A card, a line and the grid can be more than a screen holds.
         ScrollView {
             VStack(spacing: Spacing.l) {
                 header
                 scheduledDose
-                lows
+                lowLine
                 grid
                 if developerMode.isOn {
                     developer
@@ -95,9 +95,10 @@ struct HomePage: View {
         }
     }
 
-    /// A line for each low with no carbohydrate recorded (10.5, dosing 15.2).
-    private var lows: some View {
-        ForEach(dosing.lows, id: \.firstReading) { low in
+    /// A line for the latest low, if it has no carbohydrate recorded (10.5, dosing 15.2).
+    @ViewBuilder
+    private var lowLine: some View {
+        if let low = dosing.low {
             LowLine(low: low) {
                 prefill.openCarbohydrate(at: low.entryTime, through: router)
             } dismiss: {

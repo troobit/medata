@@ -54,6 +54,20 @@ enum DebugSeed {
             readings = (0..<20).map { ReadingDraft(time: today + Double($0) * 60, value: 5.0 + Double($0) / 10, kind: "cgm", mark: "sensor") } + [
                 ReadingDraft(time: today + 180, value: 6.2, kind: "bgl", mark: "manual"),
             ]
+        case "graphday":
+            // A whole day for the Graph: a reading every five minutes, a basal dose and two boluses that overlap.
+            let today = calendar.startOfDay(for: .now)
+            events = [
+                EventDraft(type: .insulin, time: today + 7 * 3600, value: 20, kind: "basal", mark: "manual"),
+                EventDraft(type: .insulin, time: today + 8 * 3600, value: 12, kind: "bolus", mark: "manual"),
+                EventDraft(type: .intake, time: today + 8.25 * 3600, value: 60, mark: "manual"),
+                EventDraft(type: .insulin, time: today + 11 * 3600, value: 8, kind: "bolus", mark: "manual"),
+                EventDraft(type: .intake, time: today + 11.25 * 3600, value: 40, mark: "manual"),
+            ]
+            readings = (0..<288).map { index in
+                let value = 7 + 2.5 * sin(Double(index) / 24)
+                return ReadingDraft(time: today + Double(index) * 300, value: (value * 10).rounded() / 10, kind: "cgm", mark: "sensor")
+            }
         case "home":
             // A rising `cgm` run that ends at 4.0 five seconds ago, and three older single
             // readings: one below, one above and one within the range the settings start with. The
@@ -76,9 +90,11 @@ enum DebugSeed {
             }
             readings = [ReadingDraft(time: now - 300, value: 12.4, kind: "bgl", mark: "manual")]
         case "low":
-            // A low from 04:10 to 04:20 with nothing eaten for it, and the last basal dose.
+            // Lows at 02:00 and from 04:10 to 04:20 with nothing eaten for either, and the last basal dose.
             events = [EventDraft(type: .insulin, time: now - 16.5 * 3600, value: 20, kind: "basal", mark: "manual")]
-            readings = [(10, 3.4), (15, 3.1), (20, 3.6)].map { ReadingDraft(time: at(4, $0.0), value: $0.1, kind: "cgm", mark: "sensor") }
+            readings = [(2, 0, 3.3), (4, 10, 3.4), (4, 15, 3.1), (4, 20, 3.6)].map {
+                ReadingDraft(time: at($0.0, $0.1), value: $0.2, kind: "cgm", mark: "sensor")
+            }
         case "disputed":
             // Three `cgm` readings, the first two marked disputed (glucose 2.3).
             readings = (0..<3).map { ReadingDraft(time: .now - Double($0 + 1) * 600, value: 6.0, kind: "cgm", mark: "sensor") }

@@ -16,3 +16,14 @@ public enum InsulinCurve {
         return 1 - s * (1 - a) * ((t * t / (tau * duration * (1 - a)) - t / tau - 1) * exp(-t / tau) + 1)
     }
 }
+
+/// The fraction of a basal dose still to act: it falls evenly over 24 hours (records Q23). For the
+/// Graph's shading alone; no basal dose enters the calculation (dosing 5.3).
+public enum BasalFall {
+    /// Minutes.
+    public static let duration = 1440.0
+
+    public static func fractionRemaining(minutes t: Double) -> Double {
+        min(max(1 - t / duration, 0), 1)
+    }
+}

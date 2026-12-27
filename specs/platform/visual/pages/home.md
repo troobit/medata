@@ -27,7 +27,7 @@
 | A reading is stored | Value, arrow when a trend exists, provenance, age; however old the reading is |
 | No reading is stored | `—` and the four buttons |
 | A scheduled dose is due, or comes due within 2 hours | One card, between the glucose and the buttons ([dosing 11.8](../../../dosing/requirements.md#11.8)) |
-| Lows have no carbohydrate recorded | A line each, latest first, below the cards |
+| The latest low has no carbohydrate recorded | One line, below the card |
 
 ## Tokens
 

@@ -34,6 +34,7 @@ public struct GraphData: Equatable, Sendable {
     public var cgm: [Point] = []
     public var bgl: [Point] = []
     public var carbohydrates: [Carbohydrate] = []
+    /// Includes the doses of the 24 hours before the period, which can still be on board in it.
     public var insulin: [Dose] = []
     /// Includes an activity that began in the period and ended after it.
     public var activities: [Activity] = []
@@ -53,6 +54,9 @@ extension EventLog {
     /// The longest an activity can last, in minutes (7.1).
     public static let longestActivity = Double(HandEntry.minutes.upperBound)
 
+    /// The longest an insulin dose stays on board, in minutes: a basal one (11.5).
+    public static let longestInsulin = 1440.0
+
     /// Answered from `reading_kind_time` alone, with no table lookup (records 11.14).
     static let graphReadingsSQL = "SELECT time, value FROM reading WHERE kind = ? AND time >= ? AND time < ? ORDER BY time, seq"
     static let graphEventsSQL = "SELECT id, time, value, kind FROM event WHERE type = ? AND time >= ? AND time < ? ORDER BY time, seq"
@@ -66,7 +70,7 @@ extension EventLog {
             try Row.fetchAll(db, sql: Self.graphReadingsSQL, arguments: [stream.rawValue, start.milliseconds, end.milliseconds])
                 .map { GraphData.Point(time: Date(milliseconds: $0["time"]), value: $0["value"]) }
         }
-        func events(_ type: EventType, to end: Date = end) throws -> [Row] {
+        func events(_ type: EventType, from start: Date = start, to end: Date = end) throws -> [Row] {
             try Row.fetchAll(db, sql: Self.graphEventsSQL, arguments: [type.rawValue, start.milliseconds, end.milliseconds])
         }
 
@@ -77,7 +81,7 @@ extension EventLog {
             cgm: try readings(.cgm),
             bgl: try readings(.bgl),
             carbohydrates: carbohydrates.sorted { $0.time < $1.time },
-            insulin: try events(.insulin).map {
+            insulin: try events(.insulin, from: start - Self.longestInsulin * 60).map {
                 GraphData.Dose(time: Date(milliseconds: $0["time"]), units: $0["value"], kind: $0["kind"])
             },
             // An activity's time is its end, so one that reaches into the period may end after it.
@@ -86,6 +90,20 @@ extension EventLog {
             },
             dayList: withDayList ? try self.events(in: [.meal, .intake, .insulin], from: start, to: end, in: db).reversed() : []
         )
+    }
+}
+
+/// How a dose of one kind is used up. The curves are dosing's, handed in by the app (records 11.5).
+public struct InsulinFall: Sendable {
+    /// How long the dose lasts, and how far apart its area's points are, in minutes.
+    let minutes: Double, step: Double
+    /// The fraction still on board this many minutes after the dose.
+    let remaining: @Sendable (Double) -> Double
+
+    public init(minutes: Double, step: Double, remaining: @escaping @Sendable (Double) -> Double) {
+        self.minutes = minutes
+        self.step = step
+        self.remaining = remaining
     }
 }
 
@@ -101,6 +119,18 @@ public enum GraphSeries {
         public let grams: Double
     }
 
+    /// The insulin of one dose still on board, from its time until it is used up, cut at the
+    /// period's edges (11.5).
+    public struct InsulinArea: Equatable, Sendable {
+        public struct Point: Equatable, Sendable {
+            public let time: Date
+            public let units: Double
+        }
+
+        public let kind: String?
+        public let points: [Point]
+    }
+
     public struct Output: Equatable, Sendable {
         /// The `cgm` line's segments, each oldest first. A segment of one reading is a point (11.2).
         public var cgm: [[GraphData.Point]] = []
@@ -112,7 +142,12 @@ public enum GraphSeries {
         public var bars: [Bar] = []
         /// The top of the grams axis.
         public var gramsMaximum = 50.0
+        /// The markers: the doses inside the period.
         public var insulin: [GraphData.Dose] = []
+        /// One area for each dose with a value that is on board in the period, never added up.
+        public var insulinAreas: [InsulinArea] = []
+        /// The units that reach half the glucose axis: the greatest dose with an area, 10 at least.
+        public var unitsMaximum = 10.0
         /// Each activity with a duration, cut at the period's edges (11.6).
         public var activitySpans: [DateInterval] = []
         /// The time of each activity with no duration.
@@ -127,9 +162,11 @@ public enum GraphSeries {
         public init() {}
     }
 
-    /// `target` is glucose's target range, nil while the app has none to give.
+    /// `target` is glucose's target range, nil while the app has none to give; `fall` is how a dose
+    /// of a kind is used up.
     public static func build(
-        _ data: GraphData, period: Period, axis: GlucoseAxis, target: ClosedRange<Double>?
+        _ data: GraphData, period: Period, axis: GlucoseAxis, target: ClosedRange<Double>?,
+        fall: (InsulinKind) -> InsulinFall
     ) -> Output {
         var output = Output()
         output.target = target
@@ -163,9 +200,23 @@ public enum GraphSeries {
             item.value.map { Bar(id: item.id, time: item.time, grams: $0) }
         }
         output.gramsMaximum = max(50, ((output.bars.map(\.grams).max() ?? 0) / 10).rounded(.up) * 10)
-        output.insulin = data.insulin
 
         let (start, end) = (period.interval.start, period.interval.end)
+        output.insulin = data.insulin.filter { $0.time >= start }
+        for dose in data.insulin {
+            guard let units = dose.units else { continue }
+            let fall = fall(dose.kind == InsulinKind.basal.rawValue ? .basal : .bolus)
+            // In minutes after the dose.
+            let from = max(start.timeIntervalSince(dose.time) / 60, 0)
+            let to = min(end.timeIntervalSince(dose.time) / 60, fall.minutes)
+            guard from < to else { continue }
+            let points = (Array(stride(from: from, to: to, by: fall.step)) + [to]).map {
+                InsulinArea.Point(time: dose.time + $0 * 60, units: units * fall.remaining($0))
+            }
+            output.insulinAreas.append(InsulinArea(kind: dose.kind, points: points))
+            output.unitsMaximum = max(output.unitsMaximum, units)
+        }
+
         for activity in data.activities {
             if let minutes = activity.minutes {
                 let from = max(activity.time - minutes * 60, start)
