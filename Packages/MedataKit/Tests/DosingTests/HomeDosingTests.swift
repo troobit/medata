@@ -195,36 +195,60 @@ final class HomeDosingTests {
         }
     }
 
-    // MARK: The lines for a low (15.2, 15.6)
+    // MARK: The line for a low (15.2, 15.6)
 
     @Test func aLowHasALineUntilFoodIsRecordedForIt() async throws {
         let first = try database.insertReading(at: at(4, 10).instant, value: 3.8)
         try database.insertReading(at: at(4, 20).instant, value: 3.9)
         let last = try database.insertReading(at: at(4, 30).instant, value: 3.1)
         try await whileObserving {
-            try await eventually { !home.lows.isEmpty }
-            #expect(home.lows == [UnansweredLow(firstReading: first.seq, time: first.time, lastReading: last.time)])
+            try await eventually { home.low != nil }
+            #expect(home.low == UnansweredLow(firstReading: first.seq, time: first.time, lastReading: last.time))
 
             try database.insert(.intake, at: at(4, 15).instant, value: 15)
-            try await eventually { home.lows.isEmpty }
+            try await eventually { home.low == nil }
+        }
+    }
+
+    /// A second low takes the line, and nothing brings the first back (Q59).
+    @Test func onlyTheLatestLowHasALine() async throws {
+        let first = try database.insertReading(at: at(2, 0).instant, value: 3.2)
+        let second = try database.insertReading(at: at(3, 30).instant, value: 3.2)
+        try await whileObserving {
+            try await eventually { home.low?.firstReading == second.seq }
+            await home.dismiss(home.low!)
+            try await eventually { home.low == nil }
+            try await settle()
+            #expect(home.low == nil, "not \(first.seq)")
+        }
+    }
+
+    /// The second began under half an hour ago, so the first still shows.
+    @Test func aLowUnderHalfAnHourOldLeavesTheEarlierLine() async throws {
+        let first = try database.insertReading(at: at(2, 0).instant, value: 3.2)
+        let second = try database.insertReading(at: at(7, 45).instant, value: 3.2)
+        try await whileObserving {
+            try await eventually { home.low?.firstReading == first.seq }
+            clock.pass(to: at(8, 16).instant)
+            try await eventually { home.low?.firstReading == second.seq }
         }
     }
 
     @Test func aLineGoesWhenItsReadingsAreDeleted() async throws {
         let reading = try database.insertReading(at: at(4, 10).instant, value: 3.2)
         try await whileObserving {
-            try await eventually { home.lows.count == 1 }
+            try await eventually { home.low != nil }
             try await database.delete(.rows(events: [], readings: [reading.seq]))
-            try await eventually { home.lows.isEmpty }
+            try await eventually { home.low == nil }
         }
     }
 
     @Test func aLineGoesWhenItIsDismissed() async throws {
         try database.insertReading(at: at(4, 10).instant, value: 3.2)
         try await whileObserving {
-            try await eventually { home.lows.count == 1 }
-            await home.dismiss(home.lows[0])
-            try await eventually { home.lows.isEmpty }
+            try await eventually { home.low != nil }
+            await home.dismiss(home.low!)
+            try await eventually { home.low == nil }
             #expect(try dismissed() == 1)
         }
     }
@@ -235,10 +259,10 @@ final class HomeDosingTests {
             try $0.execute(sql: "CREATE TRIGGER refuse BEFORE INSERT ON low_dismissal BEGIN SELECT RAISE(ABORT, 'refused'); END")
         }
         try await whileObserving {
-            try await eventually { home.lows.count == 1 }
-            await home.dismiss(home.lows[0])
+            try await eventually { home.low != nil }
+            await home.dismiss(home.low!)
             try await settle()
-            #expect(home.lows.count == 1)
+            #expect(home.low != nil)
             #expect(try dismissed() == 0)
         }
         #expect(lines.all.count == 1)
@@ -251,9 +275,9 @@ final class HomeDosingTests {
         try await whileObserving {
             try await eventually { clock.sleeps.count == 1 }
             try await settle()
-            #expect(home.lows.isEmpty)
+            #expect(home.low == nil)
             clock.pass(to: at(8, 1).instant)
-            try await eventually { home.lows.count == 1 }
+            try await eventually { home.low != nil }
         }
     }
 
@@ -265,8 +289,8 @@ final class HomeDosingTests {
         }
         let shown = try database.insertReading(at: clock.now - 20 * 3600, value: 3.2)
         try await whileObserving {
-            try await eventually { !home.lows.isEmpty }
-            #expect(home.lows.map(\.firstReading) == [shown.seq])
+            try await eventually { home.low != nil }
+            #expect(home.low?.firstReading == shown.seq)
         }
     }
 
@@ -274,11 +298,11 @@ final class HomeDosingTests {
         let first = try database.insertReading(at: at(4, 10).instant, value: 4.2)
         let second = try database.insertReading(at: at(4, 40).instant, value: 3.6)
         try await whileObserving {
-            try await eventually { home.lows.map(\.firstReading) == [second.seq] }
+            try await eventually { home.low?.firstReading == second.seq }
             home.lowerBound = 4.5
-            #expect(home.lows == [UnansweredLow(firstReading: first.seq, time: first.time, lastReading: second.time)])
+            #expect(home.low == UnansweredLow(firstReading: first.seq, time: first.time, lastReading: second.time))
             home.lowerBound = 3.6
-            #expect(home.lows.isEmpty, "the bound itself is in the range")
+            #expect(home.low == nil, "the bound itself is in the range")
         }
     }
 }

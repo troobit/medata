@@ -43,11 +43,12 @@ public enum Lows {
     /// How long after it began a low is asked about.
     private static let day: Int64 = 24 * 60 * 60_000
 
-    /// The lows not answered and not dismissed that are due to be shown at `now`, latest first.
+    /// The low to show at `now`: the latest of those that began from 30 minutes to 24 hours before, if it
+    /// is not answered and not dismissed, and otherwise nil. An earlier low does not take its place (15.2).
     /// `readings` are those below the target range's lower bound, and `dismissals` the times of the
     /// `noeat` choices. The readings of the 25 hours before `now` are enough: a low that began before
     /// them has a reading in the first of those hours, which is already too long ago.
-    public static func find(readings: [LowReading], carbohydrate: [CarbohydrateEvent], dismissals: [Date], now: Date) -> [UnansweredLow] {
+    public static func find(readings: [LowReading], carbohydrate: [CarbohydrateEvent], dismissals: [Date], now: Date) -> UnansweredLow? {
         var lows: [UnansweredLow] = []
         for reading in readings.sorted(by: { ($0.time, $0.seq) < ($1.time, $1.seq) }) {
             if let last = lows.last, reading.time.milliseconds - last.lastReading.milliseconds < gap {
@@ -59,12 +60,9 @@ public enum Lows {
         // An intake of 0 g is alcohol alone, and no treatment.
         let eaten = carbohydrate.filter { $0.kind == .meal || $0.grams ?? 0 > 0 }.map(\.time.instant.milliseconds)
         let dismissed = dismissals.map(\.milliseconds)
-        return lows.reversed().filter { low in
-            let (first, last) = (low.time.milliseconds, low.lastReading.milliseconds)
-            return halfHour...day ~= now.milliseconds - first
-                && !eaten.contains { first...last + halfHour ~= $0 }
-                && !dismissed.contains { first...last ~= $0 }
-        }
+        guard let low = lows.last(where: { halfHour...day ~= now.milliseconds - $0.time.milliseconds }) else { return nil }
+        let (first, last) = (low.time.milliseconds, low.lastReading.milliseconds)
+        return eaten.contains { first...last + halfHour ~= $0 } || dismissed.contains { first...last ~= $0 } ? nil : low
     }
 }
 

@@ -1,6 +1,6 @@
 # Dosing: what Home shows
 
-What Home shows for dosing beneath the glucose header: a card for a scheduled dose that is due or coming, and a line for each low with no carbohydrate recorded, asking what was eaten. Package: `Lows.swift`, `HomeDosing.swift` and `EachMinute.swift` in `Packages/MedataKit/Sources/Dosing/`, `HomeDosingTarget.swift` in `MedataKit`; tests: `LowsTests`, `HomeDosingTests`, `DoseSourcesTests`. App: `Medata/Pages/Home/ScheduledDoseCard.swift` and `LowLine.swift`; tests: `MedataUITests/HomeDosingTests`. The rules are [dosing 11](../../specs/dosing/requirements.md#11-scheduled-doses) and [15](../../specs/dosing/requirements.md#15-low-with-no-carbohydrate-recorded).
+What Home shows for dosing beneath the glucose header: a card for a scheduled dose that is due or coming, and one line for the latest low, if it has no carbohydrate recorded, asking what was eaten. Package: `Lows.swift`, `HomeDosing.swift` and `EachMinute.swift` in `Packages/MedataKit/Sources/Dosing/`, `HomeDosingTarget.swift` in `MedataKit`; tests: `LowsTests`, `HomeDosingTests`, `DoseSourcesTests`. App: `Medata/Pages/Home/ScheduledDoseCard.swift` and `LowLine.swift`; tests: `MedataUITests/HomeDosingTests`. The rules are [dosing 11](../../specs/dosing/requirements.md#11-scheduled-doses) and [15](../../specs/dosing/requirements.md#15-low-with-no-carbohydrate-recorded).
 
 `noeat` is the user's answer that nothing was eaten for a low. An *occurrence* is one due time of a scheduled dose; which one the card shows is in [dosing-schedules.md](dosing-schedules.md).
 
@@ -20,12 +20,13 @@ Numbers such as 15.5 below are criteria of that spec, and `Q` numbers rows of it
 ## Lows
 
 - A low is a run of readings below the bound with less than 60 minutes between neighbours, whatever their kind. A `bgl` of 3.2 alone is one.
+- `Lows.find` and `HomeDosing.low` give one low or nil, as `card` does. Among the lows that began 30 minutes to 24 hours ago only the latest is looked at; if it is answered or dismissed the result is nil, and an earlier low does not take its place (Q59). A later low under 30 minutes old is not in the window, so the earlier one shows until then.
 - Times are compared as whole milliseconds, as stored.
 - A `noeat` row holds the time of the low's first reading as it was then, and answers any low that spans it. So it still holds when the target range moves and the run then starts earlier or ends later.
 
 ## The page
 
-- Home is a `ScrollView` that bounces only when it overflows: a card and several lines can be taller than the screen.
+- Home is a `ScrollView` that bounces only when it overflows: a card, a line and the grid can be taller than the screen.
 - The low's time goes to the preset list in `carried`, and `Enter amount` puts the time the list then shows back there (`RootTabs.setEntryTime`), since the amount form is a new page made from `carried`. A time the user changed on the list is so the amount form's too.
 - The card's `Log` is a `SaveButton`, so it gives the success haptic when the dose is written (Q52). Nothing sounds or taps when the card or the low line appears, and `noeat` is a plain button (15.5).
 - The card has `.id(card.occurrence)`. A `SaveButton` stays disabled after a write that returns, and without the identity the next occurrence's card would keep it.
