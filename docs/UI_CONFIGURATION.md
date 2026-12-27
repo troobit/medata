@@ -94,7 +94,7 @@ The mark is three strokes, a bowl, a stem and a dot, in the accent colour on no 
 | --- | --- | --- | --- |
 | Home Screen icon | `Medata/Resources/Assets.xcassets/AppIcon.appiconset/` | to make | The icon. See [App icon](#app-icon) |
 | Estimating animation, shown while a meal is estimated | `Medata/Shared/Components/EstimatingMark.swift` | exists | The three paths, copied from `icon.svg`. The colour is `Color.medataAccent`, set in `Packages/MedataKit/Sources/Tokens/Tokens.swift` |
-| The master of the mark | `specs/platform/visual/brand/icon.svg` | exists | The shape. Change it here, then the two files above |
+| The master of the mark | `specs/platform/visual/brand/icon.svg` | exists | The shape. Change it here first, then the icon and the animation above. Changing this file alone changes nothing on the phone |
 
 No other screen shows the logo:
 
@@ -159,10 +159,10 @@ To add the icon:
 
 4. Build it and look at it:
 
-   - On the simulator, run `make debug-stub`, then `xcrun simctl install booted .build/DerivedData/Build/Products/Debug-iphonesimulator/Medata.app`. Press Shift-Command-H in the Simulator window to reach the Home Screen.
+   - On the simulator, run `make debug-stub`, then `open -a DeviceHub` and start a simulator there, then `xcrun simctl install "<its name>" .build/DerivedData/Build/Products/Debug-iphonesimulator/Medata.app`. Go to its Home Screen; the icon may be on a later page.
    - On the phone, run `make dev`. It also runs `make models`, which needs the models in `data/` or in `MEDATA_DATA`. Find Medata on the Home Screen.
 
-The install keeps the records: the icon does not change the database.
+An icon does not touch the database, so on its own it erases no records.
 
 To change the icon later, replace `AppIcon.png` and run `make dev` again.
 
