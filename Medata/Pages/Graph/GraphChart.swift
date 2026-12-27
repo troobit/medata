@@ -74,13 +74,14 @@ struct GraphChart: View {
                 }
             }
             if options.insulin {
-                ForEach(Array(series.insulin.enumerated()), id: \.offset) { _, dose in
+                ForEach(Array(series.insulin.enumerated()), id: \.offset) { index, dose in
                     PointMark(x: .value("Time", dose.time), y: .value("Insulin", top * Self.stripCentre))
                         .symbol(.triangle)
                         .symbolSize(50)
                         .foregroundStyle(dose.kind == InsulinKind.basal.rawValue ? Color.seriesInsulinBasal : Color.seriesInsulinBolus)
-                        .annotation(position: .trailing, spacing: 2) {
-                            // In the Day range each marker carries its units (11.5).
+                        .annotation(position: index.isMultiple(of: 2) ? .top : .bottom, spacing: 2) {
+                            // In the Day range each marker carries its units (11.5), above and below in
+                            // turn, so those of doses close together stay apart.
                             if model.period.range == .day, let units = dose.units {
                                 Text(EventText.units(units))
                                     .font(.tag)
