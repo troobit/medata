@@ -4,6 +4,11 @@
 
 ### Added
 
+- The Graph shades each dose's insulin on board: an area as high as its units that falls as it is used up, teal for a bolus over 6 hours and purple for a basal dose over 24, deeper where doses overlap (records 11.5, Q23).
+- The Graph's marked reading stays where it is dropped until it is dragged again or the period changes (records 11.2).
+- The developer note button can be dragged anywhere on the screen and stays there until the app closes (training 10.1).
+- Home shows one line at most for a low with no carbohydrate recorded, for the latest low (dosing 15.2, Q59).
+- `docs/UI_CONFIGURATION.md` lists every logo the app shows on the phone and the files that change each.
 - `Tools/host/serve.py`, the model host: the Mac runs shape models and a segmenter on a capture's photo and depth and answers the phone over the local network, keeping nothing (training 17.1 to 17.4).
 - `Tools/shape/train.py` and `Tools/shape/evaluate.py` train and judge the reconstruction and depth-completion models from published weights (training 16.1, 16.4, 16.5, 16.13, Q83).
 - Depth Pro and Prompt Depth Anything Small export to Core ML and pass their check on 16 of 16 reference images. Both are in the app; neither has been run on the phone (training 8). The depth-completion model runs in 32 bits on the CPU alone (Q82).

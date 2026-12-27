@@ -40,7 +40,7 @@ After a change: `make lint` and the tests of what you touched ([QUICKSTART.md](Q
 | Tokens | Colour |
 | --- | --- |
 | `glucoseLow`, `glucoseInRange`, `glucoseHigh` | A glucose value below, within and above the target range |
-| `seriesCarbs`, `seriesGlucose`, `seriesGlucoseBgl`, `seriesInsulinBolus`, `seriesInsulinBasal`, `seriesActivity`, `bandTarget`, `bandActivity` | The Graph, and the `series…` ones the symbols in Records. `seriesGlucose` is the sensor's line, its bubble and the Glucose button; `seriesGlucoseBgl`, for meter and typed readings, is a lighter tint written separately, so change both. Glucose is red by decision (platform Q8) |
+| `seriesCarbs`, `seriesGlucose`, `seriesGlucoseBgl`, `seriesInsulinBolus`, `seriesInsulinBasal`, `areaInsulinBolus`, `areaInsulinBasal`, `seriesActivity`, `bandTarget`, `bandActivity` | The Graph, and the `series…` ones the symbols in Records. `seriesGlucose` is the sensor's line, its bubble and the Glucose button; `seriesGlucoseBgl`, for meter and typed readings, is a lighter tint written separately, so change both. Glucose is red by decision (platform Q8) |
 | `confidenceHigh`, `confidenceModerate`, `confidenceLow`, `confidenceVeryLow` | The confidence pill |
 | `captureBackground`, `captureChromeText`, `captureScrim` | The capture screen and photos |
 | `surfacePrimary`, `surfaceElevated`, `textPrimary`, `textSecondary`, `separatorSubtle` | Lists and cards |

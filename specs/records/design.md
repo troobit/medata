@@ -333,7 +333,7 @@ extension EventLog {
     public func graphData(for period: Period, withDayList: Bool, in db: Database) throws -> GraphData
 }
 public enum GraphSeries {
-    public static func build(_ data: GraphData, period: Period, axis: GlucoseAxis, target: ClosedRange<Double>?) -> GraphSeries.Output
+    public static func build(_ data: GraphData, period: Period, axis: GlucoseAxis, target: ClosedRange<Double>?, fall: (InsulinKind) -> InsulinFall) -> GraphSeries.Output
 }
 ```
 
@@ -357,7 +357,7 @@ public enum GraphSeries {
 | Marked reading | A dot on the latest `cgm` reading of the period and a bubble above it with its value and time (and the date outside the Day range), in the chart's overlay and kept inside the plot. A drag that starts on either sets a time from `ChartProxy`, and the mark shows the reading nearest it; ending the drag leaves it there; a change of period returns it to the latest. Under a fixed axis a reading drawn at the maximum reads `≥` that value. | 11.2, 11.9 |
 | No glucose | The label `no glucose data` over the plot while both glucose arrays are empty; the other series draw as usual. | 11.11 |
 | Day list | In the Day range a `Records` button beside the series buttons, off at every launch, shows `RecordRow`s for the day's meals, intakes and doses, newest first, below the chart; a meal row pushes `MealDetail/`; no row has a swipe or another action. With none it shows nothing. | 11.12, 11.13 |
-| Changes | `GraphModel` reloads on an `EventChange` whose span meets the period's interval extended by 999 minutes, or whose span is nil. | 1.4, 11.14 |
+| Changes | `GraphModel` reloads on an `EventChange` whose span meets the period's interval extended by 24 hours before it, for insulin on board, and by 999 minutes after it, or whose span is nil. | 1.4, 11.14 |
 | Landscape | The chart takes the full width in landscape with every control present ([platform 6.13](../platform/requirements.md#6.13)). | — |
 
 ### Export
