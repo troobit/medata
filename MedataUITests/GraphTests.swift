@@ -2,7 +2,8 @@ import XCTest
 
 /// The Graph page (records 11.8, 11.10–11.13). Each test has a data directory of its own. A Debug
 /// build given `MEDATA_SEED=graph` writes today's records at launch: a meal, a dose and an intake
-/// (in that order, newest first), an activity, twenty `cgm` readings and one `bgl` reading.
+/// (in that order, newest first), an activity, twenty `cgm` readings and one `bgl` reading;
+/// `graphday` writes a `cgm` reading every five minutes of today, a basal dose and two boluses.
 final class GraphTests: XCTestCase {
     private let directory = "/tmp/medata-ui-\(UUID().uuidString)"
 
@@ -132,6 +133,32 @@ final class GraphTests: XCTestCase {
         // Only the Day range has the list, and so the button.
         app.segmentedControls["GraphRange"].buttons["Week"].tap()
         XCTAssertTrue(app.buttons["GraphSeries.Records"].waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testTheMarkStaysWhereItIsDroppedUntilThePeriodChanges() {
+        let app = launch(seed: "graphday")
+        let chart = app.otherElements["GraphChart"]
+        let mark = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", #"\d+\.\d · \d\d:\d\d"#)).firstMatch
+        XCTAssertTrue(mark.waitForExistence(timeout: 5))
+        let latest = mark.label
+        XCTAssertTrue(latest.hasSuffix("23:55"), latest)
+
+        // The second drag starts from where the first one left the mark.
+        var labels = [latest]
+        for across in [0.6, 0.35] {
+            let drop = chart.coordinate(withNormalizedOffset: CGVector(dx: across, dy: 0.5))
+            mark.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.1, thenDragTo: drop, withVelocity: .slow, thenHoldForDuration: 0.2)
+            XCTAssertEqual(mark.frame.midX, drop.screenPoint.x, accuracy: 3, "the bubble is over the reading at the finger")
+            XCTAssertFalse(labels.contains(mark.label), mark.label)
+            labels.append(mark.label)
+        }
+
+        app.buttons["GraphPrevious"].tap()
+        XCTAssertTrue(app.staticTexts["no glucose data"].waitForExistence(timeout: 5))
+        app.buttons["GraphToday"].tap()
+        XCTAssertTrue(app.staticTexts[latest].waitForExistence(timeout: 5), "a change of period returns it to the latest")
     }
 
     @MainActor

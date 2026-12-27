@@ -51,11 +51,15 @@ struct GraphTests {
     @Test func dosesAreReadWithTheirUnitsAndKind() throws {
         try records.insert(draft(.insulin, at: base + 60, value: 20, kind: "basal", mark: "manual"))
         try records.insert(draft(.insulin, at: base, value: 12, kind: "bolus", mark: "manual"))
-        try records.insert(draft(.insulin, at: start - 1, value: 3, kind: "bolus", mark: "manual"))
+        // The 24 hours before the period are read too: a basal dose lasts that long.
+        try records.insert(draft(.insulin, at: start - 24 * 3600, value: 18, kind: "basal", mark: "manual"))
+        try records.insert(draft(.insulin, at: start - 24 * 3600 - 1, value: 3, kind: "basal", mark: "manual"))
+        try records.insert(draft(.insulin, at: end, value: 3, kind: "bolus", mark: "manual"))
         // Another module may store a dose with no value; it is not read as 0 units.
         try records.insert(draft(.insulin, at: base + 120, kind: "bolus"))
 
         #expect(try data().insulin == [
+            GraphData.Dose(time: start - 24 * 3600, units: 18, kind: "basal"),
             GraphData.Dose(time: base, units: 12, kind: "bolus"),
             GraphData.Dose(time: base + 60, units: 20, kind: "basal"),
             GraphData.Dose(time: base + 120, units: nil, kind: "bolus"),
@@ -176,6 +180,49 @@ struct GraphTests {
         #expect(build(GraphData(insulin: doses)).insulin == doses)
     }
 
+    @Test func eachDoseShadesItsOwnInsulinOnBoard() {
+        // Two boluses that overlap and a basal dose the period's end cuts at 16 of its 24 hours.
+        let output = build(GraphData(insulin: [
+            GraphData.Dose(time: base, units: 12, kind: "bolus"),
+            GraphData.Dose(time: base, units: 24, kind: "basal"),
+            GraphData.Dose(time: base + 180 * minute, units: 4, kind: "bolus"),
+        ]))
+        #expect(output.insulinAreas == [
+            area("bolus", [(base, 12), (base + 180 * minute, 6), (base + 360 * minute, 0)]),
+            area("basal", [(base, 24), (end, 8)]),
+            area("bolus", [(base + 180 * minute, 4), (base + 360 * minute, 2), (base + 540 * minute, 0)]),
+        ])
+    }
+
+    @Test func aDoseFromBeforeThePeriodIsAnAreaCutAtItsStartAndNoMarker() {
+        let output = build(GraphData(insulin: [
+            GraphData.Dose(time: start - 24 * 3600, units: 40, kind: "basal"),
+            GraphData.Dose(time: start - 12 * 3600, units: 20, kind: "basal"),
+            GraphData.Dose(time: start - 360 * minute, units: 30, kind: "bolus"),
+            GraphData.Dose(time: start - 270 * minute, units: 8, kind: "bolus"),
+        ]))
+        #expect(output.insulin.isEmpty)
+        #expect(output.insulinAreas == [
+            area("basal", [(start, 10), (start + 12 * 3600, 0)]),
+            area("bolus", [(start, 2), (start + 90 * minute, 0)]),
+        ])
+        #expect(output.unitsMaximum == 20, "a dose used up before the period sets no scale")
+    }
+
+    @Test func aDoseWithNoValueIsAMarkerAndNoArea() {
+        let dose = GraphData.Dose(time: base, units: nil, kind: "bolus")
+        let output = build(GraphData(insulin: [dose]))
+        #expect(output.insulin == [dose])
+        #expect(output.insulinAreas.isEmpty)
+    }
+
+    @Test(arguments: [([], 10), ([4], 10), ([10], 10), ([12, 22, 6], 22)] as [([Double], Double)])
+    func theUnitsScaleReachesTheGreatestDoseAndTenAtLeast(units: [Double], maximum: Double) {
+        let output = build(GraphData(insulin: units.map { GraphData.Dose(time: base, units: $0, kind: "bolus") }))
+        #expect(output.unitsMaximum == maximum)
+        #expect(output.glucoseMaximum == 10, "the glucose axis does not follow the doses")
+    }
+
     // MARK: Activity (11.6)
 
     @Test func anActivityIsASpanEndingAtItsTimeAndAsLongAsItsDuration() {
@@ -271,7 +318,15 @@ struct GraphTests {
     private func build(
         _ data: GraphData, axis: GlucoseAxis = .automatic, target: ClosedRange<Double>? = 3.9...10
     ) -> GraphSeries.Output {
-        GraphSeries.build(data, period: period, axis: axis, target: target)
+        GraphSeries.build(data, period: period, axis: axis, target: target) { kind in
+            // Straight falls, which are simple to check; the app hands in dosing's own.
+            let minutes = kind == .basal ? 1440.0 : 360
+            return InsulinFall(minutes: minutes, step: kind == .basal ? minutes : 180) { 1 - $0 / minutes }
+        }
+    }
+
+    private func area(_ kind: String, _ points: [(Date, Double)]) -> GraphSeries.InsulinArea {
+        GraphSeries.InsulinArea(kind: kind, points: points.map { GraphSeries.InsulinArea.Point(time: $0.0, units: $0.1) })
     }
 
     private func points(_ times: Date...) -> [GraphData.Point] {
