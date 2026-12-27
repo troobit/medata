@@ -1,6 +1,7 @@
 import Navigation
 import Platform
 import SwiftUI
+import Tokens
 import Training
 import UIKit
 
@@ -111,9 +112,9 @@ private final class AffordanceController: UIViewController {
         )
     }
 
-    /// The room the button's top left corner has: the safe area less the button's own size.
+    /// The room the button's top left corner has: the safe area with a small gap at each side, less the button's own size.
     private func room(for size: CGSize) -> CGRect {
-        let area = view.safeAreaLayoutGuide.layoutFrame
+        let area = view.safeAreaLayoutGuide.layoutFrame.insetBy(dx: Spacing.xs, dy: 0)
         return CGRect(x: area.minX, y: area.minY, width: max(area.width - size.width, 0), height: max(area.height - size.height, 0))
     }
 

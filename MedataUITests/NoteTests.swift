@@ -107,6 +107,15 @@ final class NoteTests: MealTestCase {
         try open("medata://entry/insulin", in: app)
         XCTAssertTrue(app.buttons["EntrySave"].waitForExistence(timeout: 5))
         XCTAssertEqual(affordance.frame, dropped, "over a sheet")
+        app.buttons["EntryClose"].tap()
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let turned = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            let screen = app.windows.firstMatch.frame
+            return screen.width > screen.height && screen.contains(affordance.frame)
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [turned], timeout: 5), .completed, "on the screen when the phone is turned")
         raise(over: app)
     }
 
