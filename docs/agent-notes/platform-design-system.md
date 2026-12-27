@@ -31,6 +31,13 @@ Numbers such as 9.8 below are criteria of that spec, and `Q` numbers rows of its
 - No photo-library string: [estimation Decision 2](../../specs/estimation/decision_log.md) says Medata saves nothing to the photo library and asks for no photo-library permission.
 - Info.plist preprocessing runs the C preprocessor: an apostrophe in a value survives but gives `warning: missing terminating ' character`, and `//` cuts the value. Write usage lines without either.
 
+## App icon
+
+None is set. The developer makes it by eye; the steps are in [UI_CONFIGURATION.md](../UI_CONFIGURATION.md#app-icon).
+
+- An `.icon` file is a folder: `icon.json`, and the SVGs in `Assets/`. Xcode makes the PNG sizes from it. An asset catalogue's `AppIcon.appiconset` takes no SVG.
+- An SVG with no `width` and `height` is drawn at its `viewBox` size, 128 points of 1024 for the brand mark.
+
 ## EstimatingMark
 
 - The three subpaths of `specs/platform/visual/brand/icon.svg` (bowl, stem, dot) in its 128-unit square, scaled to fit and stroked at 24 units with round caps. `PhaseAnimator` draws bowl, then stem, then dot with `Motion.presentEnter` and clears them with `Motion.presentExit`, repeating.

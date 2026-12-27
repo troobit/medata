@@ -249,6 +249,7 @@ Every sheet and cover in the app is in `surfaces`: `RootTabs` binds one `fullScr
 | Tokens (9.1, 9.2) | The `Tokens` module mirrors [visual/MASTER.md](visual/MASTER.md) and is imported by the app and the widgets. The lint rule in the Build table fails on a colour written anywhere else. |
 | Shared elements (9.7) | [visual/components.md](visual/components.md) lists the shared elements; each is one file in `Shared/Components` and no page defines its own version. |
 | Estimating mark (9.6) | `Shared/Components/EstimatingMark`. |
+| App icon | None is set. Its place is `Resources/AppIcon.icon`, an Icon Composer file made from an SVG in [visual/brand/](visual/brand/); the steps are in [UI_CONFIGURATION.md](../../docs/UI_CONFIGURATION.md#app-icon). |
 | Touch area (9.8) | Shared button styles put padding, background and `contentShape` inside the label. |
 
 ## Data Models

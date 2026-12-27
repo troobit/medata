@@ -125,6 +125,7 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | --- | --- | --- |
 | **The app's frame** | | |
 | Text, colours, the Graph's look, a default | [UI_CONFIGURATION.md](UI_CONFIGURATION.md) | [design system](agent-notes/platform-design-system.md) |
+| The app icon | [UI_CONFIGURATION.md](UI_CONFIGURATION.md#app-icon) | [design system](agent-notes/platform-design-system.md#app-icon) |
 | Tabs, sheets, links | `Navigation/AppRouter.swift`, `Medata/App/RootTabs.swift` | [navigation](agent-notes/platform-navigation.md) |
 | Siri, Control Centre, quick actions | `Launchers/`, `MedataWidgets/LauncherControls.swift` | [launchers](agent-notes/platform-launchers.md) |
 | The Settings list, Developer, About | `Medata/Pages/Settings/SettingsPage.swift` | [settings](agent-notes/platform-settings.md) |

@@ -14,7 +14,7 @@ Colours, sizes and spacing are **tokens**: named values such as `Color.glucoseLo
 | [Widgets](#widgets) | `specs/glucose/requirements.md` section 11, `specs/platform/visual/pages/glucose-widget.md` | `MedataWidgets/` |
 | [App name](#app-name) | | `Config/Medata-Info.plist`, `Config/MedataWidgets-Info.plist` |
 | [Brand mark](#brand-mark) | `specs/platform/visual/brand/` | `Medata/Shared/Components/EstimatingMark.swift` |
-| [App icon](#app-icon) | `specs/platform/visual/brand/icon.svg` | not in the app |
+| [App icon](#app-icon) | `specs/platform/visual/brand/` | `Medata/Resources/AppIcon.icon/`, to be made |
 | [Defaults of settings](#defaults-of-settings) | The owning spec's requirements | The file that holds each setting |
 
 After a change: `make lint` and the tests of what you touched ([QUICKSTART.md](QUICKSTART.md#run-the-tests)). To look at the result, run the app in a simulator, with records in it if the screen needs some ([how](SWIFT_PRIMER.md#8-look-at-it)).
@@ -92,7 +92,7 @@ The mark is three strokes, a bowl, a stem and a dot, in the accent colour on no 
 
 | Logo on the phone | Path | Status | What to change |
 | --- | --- | --- | --- |
-| Home Screen icon | `Medata/Resources/Assets.xcassets/AppIcon.appiconset/` | to make | The icon. See [App icon](#app-icon) |
+| Home Screen icon | `Medata/Resources/AppIcon.icon/` | to make | The SVG in its `Assets/` folder. See [App icon](#app-icon) |
 | Estimating animation, shown while a meal is estimated | `Medata/Shared/Components/EstimatingMark.swift` | exists | The three paths, copied from `icon.svg`. The colour is `Color.medataAccent`, set in `Packages/MedataKit/Sources/Tokens/Tokens.swift` |
 | The master of the mark | `specs/platform/visual/brand/icon.svg` | exists | The shape. Change it here first, then the icon and the animation above. Changing this file alone changes nothing on the phone |
 
@@ -108,67 +108,37 @@ These brand files do not change the phone. They are for the web and the README: 
 
 ## App icon
 
-The Home Screen icon is the `AppIcon` image set in the asset catalogue `Medata/Resources/Assets.xcassets`. No icon is set yet, so the Home Screen shows the system's blank one. Four paths change:
+No icon is set, so the Home Screen shows the system's blank one. The icon is made by eye in Icon Composer, which comes with Xcode and takes an SVG as it is. It belongs here:
 
-| Path | Status | What to change |
-| --- | --- | --- |
-| `Medata/Resources/Assets.xcassets/AppIcon.appiconset/` | to make | The folder for the icon |
-| `Medata/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png` | to make | The icon: a 1024 × 1024 PNG with no transparency (step 1) |
-| `Medata/Resources/Assets.xcassets/AppIcon.appiconset/Contents.json` | to make | Names the PNG (step 2) |
-| `Medata.xcodeproj/project.pbxproj` | exists | Names the icon in the build settings (step 3) |
+| Path | What it is |
+| --- | --- |
+| `Medata/Resources/AppIcon.icon/Assets/` | The SVG files the icon is drawn from |
+| `Medata/Resources/AppIcon.icon/icon.json` | The background, and each SVG's size and position. Icon Composer writes it |
+| `Medata.xcodeproj/project.pbxproj` | The build setting that names the icon |
 
-The asset catalogue's own `Contents.json` and `AccentColor` stay as they are. The project takes in everything under `Medata/`, so the new folder needs no entry in it.
+The brand's SVG files are in `specs/platform/visual/brand/`: `icon.svg`, the mark in green, and `favicon-colour.svg`, `favicon-contrast.svg` and `favicon-default.svg`.
 
-To add the icon:
+### Set the icon
 
-1. Make a 1024 × 1024 PNG from the master. This draws the brand mark on black, centred and filling 81 % of the width:
+1. In Xcode, choose Xcode > Open Developer Tool > Icon Composer, and make a new icon.
+2. Drag an SVG into it. Set the background, size and position until it looks right. It needs no rounded corners, as the phone rounds them.
+3. Save it as `AppIcon.icon` in `Medata/Resources/`. The project takes in everything under `Medata/`, so it needs adding nowhere else.
+4. In Xcode, select the project, then the target Medata, then Build Settings. Search for `ASSETCATALOG_COMPILER_APPICON_NAME` and set it to `AppIcon`, the file's name without `.icon`, for both Debug and Release.
+5. Run `make dev`, and find Medata on the Home Screen.
 
-   ```sh
-   inkscape specs/platform/visual/brand/icon.svg --export-type=png --export-width=1024 \
-     --export-background='#000000' --export-background-opacity=1 \
-     --export-png-color-mode=RGB_8 -o AppIcon.png
-   ```
+### Change it later
 
-   Inkscape is not part of macOS. If `which inkscape` prints nothing, install it with `brew install --cask inkscape`. For a wider margin add `--export-area=-64:-64:576:576`, which fills 65 %. `sips -g pixelWidth -g pixelHeight -g hasAlpha AppIcon.png` should print 1024, 1024 and `no`.
+Open `Medata/Resources/AppIcon.icon` in Icon Composer, change it, save, and run `make dev`. To replace only the drawing, put the new SVG over the one in `Medata/Resources/AppIcon.icon/Assets/`, with the same file name.
 
-2. Make the folder, move the PNG into it, and write `Contents.json` beside it:
+### If it looks wrong
 
-   ```sh
-   mkdir -p Medata/Resources/Assets.xcassets/AppIcon.appiconset
-   mv AppIcon.png Medata/Resources/Assets.xcassets/AppIcon.appiconset/
-   ```
+| What is seen | Why |
+| --- | --- |
+| The drawing is a speck | The icon is a square of 1024 points, and an SVG is drawn at the `width` and `height` in its first tag. `icon.svg` says 512; the `favicon-*.svg` files say 32. Raise the size in Icon Composer, or those two numbers in the SVG |
+| The build fails: an image `does not exist` | `icon.json` names an SVG that is not in `Assets/` |
+| The build fails: no `app icon set, or icon stack named "AppIcon"` | The build setting and the file's name differ, or the file is not under `Medata/` |
 
-   The file `Medata/Resources/Assets.xcassets/AppIcon.appiconset/Contents.json` is:
-
-   ```json
-   {
-     "images" : [
-       { "filename" : "AppIcon.png", "idiom" : "universal", "platform" : "ios", "size" : "1024x1024" }
-     ],
-     "info" : { "author" : "xcode", "version" : 1 }
-   }
-   ```
-
-   Xcode makes the other sizes from the 1024 image, and the phone rounds the corners.
-
-3. In `Medata.xcodeproj/project.pbxproj`, the app target has a Debug and a Release configuration. Each has the line `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;`. Add this line above it, in both:
-
-   ```text
-   ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-   ```
-
-4. Build it and look at it:
-
-   - On the simulator, run `make debug-stub`, then `open -a DeviceHub` and start a simulator there, then `xcrun simctl install "<its name>" .build/DerivedData/Build/Products/Debug-iphonesimulator/Medata.app`. Go to its Home Screen; the icon may be on a later page.
-   - On the phone, run `make dev`. It also runs `make models`, which needs the models in `data/` or in `MEDATA_DATA`. Find Medata on the Home Screen.
-
-An icon does not touch the database, so on its own it erases no records.
-
-To change the icon later, replace `AppIcon.png` and run `make dev` again.
-
-A layered icon with the system's glass, dark and tinted appearances is made in Icon Composer (`/Applications/Xcode.app/Contents/Applications/Icon Composer.app`), which saves an `AppIcon.icon` file. It goes in `Medata/Resources/` and is named by the same build setting. This has not been tried in this project.
-
-The icon carries no badge ([platform non-goals](../specs/platform/requirements.md#non-goals)).
+The [estimating animation](#brand-mark) draws the logo in code and does not read the SVG. An icon does not touch the database, so on its own it erases no records. The icon carries no badge ([platform non-goals](../specs/platform/requirements.md#non-goals)).
 
 ## Defaults of settings
 

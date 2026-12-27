@@ -12,7 +12,8 @@ An iPhone app for people with type 1 diabetes. It records meals, insulin, glucos
 | Build and run it | [docs/QUICKSTART.md](docs/QUICKSTART.md) |
 | Know what the app must do, and why | [specs/README.md](specs/README.md): the six specs, the source of truth |
 | Know the rules for changing it, and the steps of a change | [AGENTS.md](AGENTS.md) |
-| Change text, colours, the Graph, the app's name or its icon | [docs/UI_CONFIGURATION.md](docs/UI_CONFIGURATION.md) |
+| Set or change the app icon from an SVG | [docs/UI_CONFIGURATION.md, App icon](docs/UI_CONFIGURATION.md#app-icon) |
+| Change text, colours, the Graph or the app's name | [docs/UI_CONFIGURATION.md](docs/UI_CONFIGURATION.md) |
 | Read the Swift, coming from another language | [docs/SWIFT_PRIMER.md](docs/SWIFT_PRIMER.md) |
 | Train a model | [docs/MODEL_TRAINING.md](docs/MODEL_TRAINING.md) |
 | Put code or a model on the phone someone relies on, or go back | [docs/RELEASE.md](docs/RELEASE.md) |
