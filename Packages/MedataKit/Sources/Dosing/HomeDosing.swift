@@ -4,8 +4,8 @@ import Observation
 import Platform
 import Records
 
-/// What Home shows for dosing: a card for the scheduled dose that is due or next and a line for each
-/// low with no carbohydrate recorded, kept as the records, the schedules and the clock have them
+/// What Home shows for dosing: a card for the scheduled dose that is due or next and a line for the
+/// latest low if it has no carbohydrate recorded, kept as the records, the schedules and the clock have them
 /// (dosing 11.8, 15.2, 15.6). Home runs `observe` while it shows.
 @MainActor
 @Observable
@@ -22,8 +22,8 @@ public final class HomeDosing {
 
     /// Nil where no scheduled dose is to be shown.
     public private(set) var card: Card?
-    /// Latest first.
-    public private(set) var lows: [UnansweredLow] = []
+    /// Nil where no low is to be asked about.
+    public private(set) var low: UnansweredLow?
     /// The target range's lower bound in mmol/L, which glucose owns (glucose 9.1). `MedataKit` sets it.
     public var lowerBound: Double {
         didSet { evaluate() }
@@ -138,7 +138,7 @@ public final class HomeDosing {
                 )
             }
         }
-        lows = Lows.find(
+        low = Lows.find(
             readings: stored.readings.filter { $0.value < lowerBound }.map { LowReading(seq: $0.seq, time: $0.time) },
             carbohydrate: stored.carbohydrate, dismissals: stored.dismissals, now: now
         )

@@ -4,7 +4,7 @@ import XCTest
 /// with no carbohydrate recorded (dosing 11.5, 11.6, 11.8, 11.12, 15.2–15.6). Each test has a data
 /// directory of its own. Unless a test says otherwise, the clock starts at 06:00 on 25 August 2026,
 /// with 15 U basal due at 05:30. `MEDATA_SEED=low` writes
-/// `cgm` readings below 3.9 from 04:10 to 04:20 and a basal dose of 20 U sixteen and a half hours before.
+/// `cgm` readings below 3.9 at 02:00 and from 04:10 to 04:20 and a basal dose of 20 U sixteen and a half hours before.
 final class HomeDosingTests: XCTestCase {
     private let directory = "/tmp/medata-ui-\(UUID().uuidString)"
 
@@ -224,7 +224,7 @@ final class HomeDosingTests: XCTestCase {
         XCTAssertTrue(app.buttons["LowNoeat"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons["LowNoeat"].label, "noeat")
         app.buttons["LowNoeat"].tap()
-        XCTAssertTrue(app.buttons["LowLine"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["LowLine"].waitForNonExistence(timeout: 5), "the low at 02:00 does not take its place")
         let database = try AppDatabase(directory: directory)
         XCTAssertEqual(try database.rows(in: "low_dismissal"), 1)
         XCTAssertEqual(try database.rows(in: "event"), 1, "it is no record")
