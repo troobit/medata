@@ -88,6 +88,29 @@ final class NoteTests: MealTestCase {
     }
 
     @MainActor
+    func testTheAffordanceIsDraggedAndStaysWhereItIsDropped() throws {
+        let app = try home()
+        let affordance = app.buttons["NoteAffordance"]
+        XCTAssertTrue(affordance.waitForExistence(timeout: 5))
+        let start = affordance.frame
+        let screen = app.windows.firstMatch.frame
+        let target = app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.6))
+        affordance.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: target)
+        let dropped = affordance.frame
+        XCTAssertGreaterThan(dropped.minX, start.minX + 50, "it moved")
+        XCTAssertGreaterThan(dropped.minY, start.minY + 50, "it moved")
+        XCTAssertTrue(screen.contains(dropped), "on the screen")
+        XCTAssertFalse(app.collectionViews["NotePage"].exists, "a drag opens nothing")
+
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertEqual(affordance.frame, dropped, "over another tab")
+        try open("medata://entry/insulin", in: app)
+        XCTAssertTrue(app.buttons["EntrySave"].waitForExistence(timeout: 5))
+        XCTAssertEqual(affordance.frame, dropped, "over a sheet")
+        raise(over: app)
+    }
+
+    @MainActor
     func testALinkWaitsForTheNoteAndClosingUnsavedKeepsNone() throws {
         let app = try home()
         raise(over: app)

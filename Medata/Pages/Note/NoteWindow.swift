@@ -1,7 +1,6 @@
 import Navigation
 import Platform
 import SwiftUI
-import Tokens
 import Training
 import UIKit
 
@@ -76,10 +75,19 @@ private final class AffordanceWindow: UIWindow {
 
 private final class AffordanceController: UIViewController {
     private let tapped: () -> Void
+    private let button: UIButton
+    /// Where the button is, as a fraction of the room it has to move in, so it holds when the phone turns.
+    /// It starts at the left edge, a third of the way down: clear of the toolbar, the keyboard and the shutter.
+    private var place = CGPoint(x: 0, y: 1 / 3)
+    private var gripped = CGPoint.zero
 
     init(tapped: @escaping () -> Void) {
         self.tapped = tapped
+        var configuration = UIButton.Configuration.glass()
+        configuration.image = UIImage(systemName: "square.and.pencil")
+        button = UIButton(configuration: configuration)
         super.init(nibName: nil, bundle: nil)
+        button.addAction(UIAction { [weak self] _ in self?.tapped() }, for: .primaryActionTriggered)
     }
 
     @available(*, unavailable)
@@ -87,20 +95,37 @@ private final class AffordanceController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        var configuration = UIButton.Configuration.glass()
-        configuration.image = UIImage(systemName: "square.and.pencil")
-        let button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self] _ in self?.tapped() })
         button.accessibilityLabel = "Note"
         button.accessibilityIdentifier = "NoteAffordance"
-        button.translatesAutoresizingMaskIntoConstraints = false
+        button.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(dragged)))
         view.addSubview(button)
-        NSLayoutConstraint.activate([
-            button.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: Spacing.xs),
-            // A third of the way down: clear of the toolbar, the keyboard and the shutter.
-            NSLayoutConstraint(item: button, attribute: .centerY, relatedBy: .equal, toItem: view, attribute: .centerY, multiplier: 2 / 3, constant: 0),
-            button.widthAnchor.constraint(greaterThanOrEqualToConstant: 44),
-            button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
-        ])
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let fitted = button.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+        let size = CGSize(width: max(fitted.width, 44), height: max(fitted.height, 44))
+        let room = room(for: size)
+        button.frame = CGRect(
+            origin: CGPoint(x: room.minX + place.x * room.width, y: room.minY + place.y * room.height), size: size
+        )
+    }
+
+    /// The room the button's top left corner has: the safe area less the button's own size.
+    private func room(for size: CGSize) -> CGRect {
+        let area = view.safeAreaLayoutGuide.layoutFrame
+        return CGRect(x: area.minX, y: area.minY, width: max(area.width - size.width, 0), height: max(area.height - size.height, 0))
+    }
+
+    /// The button follows the finger from where it was gripped and stays where it is let go.
+    @objc private func dragged(_ pan: UIPanGestureRecognizer) {
+        if pan.state == .began { gripped = button.frame.origin }
+        let room = room(for: button.bounds.size)
+        let translation = pan.translation(in: view)
+        let x = min(max(gripped.x + translation.x, room.minX), room.maxX)
+        let y = min(max(gripped.y + translation.y, room.minY), room.maxY)
+        place = CGPoint(x: room.width > 0 ? (x - room.minX) / room.width : 0, y: room.height > 0 ? (y - room.minY) / room.height : 0)
+        button.frame.origin = CGPoint(x: x, y: y)
     }
 }
 

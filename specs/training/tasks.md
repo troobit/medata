@@ -708,7 +708,7 @@ references:
 
 ## Note affordance
 
-- [ ] 33. The note affordance can be dragged
+- [x] 33. The note affordance can be dragged
   - A drag moves it and opens nothing; it stays where it is dropped, over another tab and a sheet, inside the safe area; a tap opens the note sheet.
   - A UI test drags it, checks its frame, changes tab, checks it again and taps it.
   - Requirements: [10.1](requirements.md#10.1)
