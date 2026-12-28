@@ -177,7 +177,7 @@ public enum ShutterCondition: String, Sendable { case tracking, busy, tooClose, 
 | `denied` | 1.7 |
 | `live(awaiting, heldTop?)` | The camera; in 2-view the awaited photo's name and, once the top-down is held, its thumbnail (2.4) |
 | `taking(awaiting, heldTop?)` | `Capturing` |
-| `estimating(input, phase)` | The frozen photos blurred and dimmed, `EstimatingMark`, `Estimating` and the step in progress beneath it. The phase is `device(step)` or `remote(tag)`. The step follows the pipeline's `stage.start` events: `Finding food` for the two `segment` stages and `foods`, `Measuring` for `volume.prepare` and `volume.measure`, `Working out` for `nutrients` and `confidence`; in `remote` it is the tag (2.5, 12.7). `Estimator.runModels` reports each stage's start to the flow as a `stageStarted` event, which changes only the phase |
+| `estimating(input, phase)` | The frozen photos blurred and dimmed, `EstimatingMark`, `Estimating` and the step in progress beneath it. The phase is `device(step)` or `remote(tag)`. The step follows the pipeline's `stage.start` events: `Finding food` for the two `segment` stages and `foods`, `Measuring` for `volume.prepare` and `volume.measure`, `Working out` for `nutrients` and `confidence`; in `remote` it is the tag (2.5, 12.7). `Estimator.runModels` reports each stage's start to the flow as a `stageStarted` event, which changes only the phase. While the flow is in this state the page sets `UIApplication.isIdleTimerDisabled`, and clears it on leaving it, however it is left (2.9) |
 | `refused(refusal, heldTop?)` | `RefusalOverlay` on the frozen photo (7.2) |
 | `review(draft)` | `MealReviewPage`, pushed with no interaction (2.6) |
 
@@ -208,7 +208,7 @@ Capture-stage refusals are decided by the flow when the oblique photo arrives, b
 
 `CapturePage` calls `router.setHoldsWork(true, for: .capture)` in `estimating` and `review`, and false otherwise ([platform 6.10](../platform/requirements.md#6.10), 9.6).
 
-**Log trail (2.8).** `Log(category: "Capture")`, all at `info`: `shutter.fired` with `.id(attempt)` and `.code(role)`; `shutter.blocked` with `.code(condition)`; `stage.start` with `.id(attempt)` and `.code(stage)`; `stage.end` with the same and `.ms(duration)`; `estimate.refused` with `.code(reason)`; `estimate.failed` with `.code(kind)` (7.2). Telemetry and live segmentation log nothing above `debug` ([platform 5.3](../platform/requirements.md#5.3)), but for a live run that throws: `capture.unavailable` with `.code(segmenter)`, at `error`, once for each time the pair comes up. Inside `volume.prepare`, each shape model logs `model.start` and `model.end` with `.code(role)` and `.ms(duration)` (14.6). After the stages, `estimate.model` logs each model the attempt ran with `.id(attempt)`, `.code(role)` and its `source` (15.1). After each estimate, `estimate.memory` logs with `.id(attempt)` the least memory left to the app during it, in `bytes`, read from `os_proc_available_memory` when the estimate starts and ends and every 50 ms between (14.4).
+**Log trail (2.8).** `Log(category: "Capture")`, all at `info`: `shutter.fired` with `.id(attempt)` and `.code(role)`; `shutter.blocked` with `.code(condition)`; `stage.start` with `.id(attempt)` and `.code(stage)`; `stage.end` with the same and `.ms(duration)`; `estimate.refused` with `.code(reason)`; `estimate.failed` with `.code(kind)` (7.2). Telemetry and live segmentation log nothing above `debug` ([platform 5.3](../platform/requirements.md#5.3)), but for a live run that throws: `capture.unavailable` with `.code(segmenter)`, at `error`, once for each time the pair comes up. Inside `volume.prepare`, each shape model logs `model.start` and `model.end` with `.code(role)` and `.ms(duration)`, and the end line its `result` (14.6, 7.7); one that is `busy` logs the end line alone. After the stages, `estimate.model` logs each model the attempt ran with `.id(attempt)`, `.code(role)` and its `source` (15.1). After each estimate, `estimate.memory` logs with `.id(attempt)` the least memory left to the app during it, in `bytes`, read from `os_proc_available_memory` when the estimate starts and ends and every 50 ms between (14.4).
 
 ### Segmenter
 
@@ -278,6 +278,7 @@ public struct VolumeRequest: Sendable, Codable {
 public struct VolumeModelOutput: Sendable, Codable {
     public var models: [RecordedModel]         // role, source and version of each model run
     public var blobs: [String: Data]           // named, opaque to the pipeline
+    public var runs: [ModelRun]?               // each shape model that was due: its role, result and milliseconds (14.7)
 }
 
 public struct MethodName: RawRepresentable, Hashable, Sendable, Codable { public var rawValue: String }
@@ -367,7 +368,20 @@ Each wrapper keeps the part of the output that the photo covers, converts metres
 
 A build may carry either shape model, both or neither. One it does not carry takes its methods away and nothing else (Q63): with neither, a capture with usable depth is measured by `depth`, and one without is refused `noSurface`.
 
-Each shape model's run, the loading of its weights included, is raced against a limit of 30 seconds with `Deadline`. A Core ML prediction cannot be stopped part-way, so one that passes the limit is no longer waited for: the estimate ends at the limit, and the model's memory is freed when its prediction returns (14.6).
+**Waiting for a model (7.7, 14.7, 14.8).** Each run of a model, the loading of its weights included, is raced against a limit with `Deadline`. `ModelWait` in `Pipeline/` holds the two limits, 30 seconds and 10 minutes, and gives the one in force: it is made with a closure that reads developer mode, and is asked as each run starts, so the switch applies from the next run. The app makes one `ModelWait` and gives it to every `Estimator` and `StandardVolume`, those over a model host's answer included.
+
+A Core ML load or prediction cannot be stopped part-way, so a model past its limit is no longer waited for and holds its memory until it returns. `ModelWait` therefore also holds which shape model is still running, whether it passed its limit or its capture was closed. While one is, no shape model starts: not the next of the same capture, and not one of a later capture.
+
+| A shape model | `prepare` | `ModelRun.result` |
+| --- | --- | --- |
+| Answers in time | Adds its blob and its `RecordedModel` | `answered` |
+| Throws, in loading or running | Goes on with neither | `failed` |
+| Passes the limit | Goes on with neither | `timeout` |
+| Is due while another still runs | Goes on with neither | `busy` |
+
+`measure` finds no blob and works out the methods that are left, exactly as for a build without the model (Q63). With usable depth, `depth` is always left. `VolumeModelOutput.runs` holds one `ModelRun(role, result, milliseconds)` for each shape model the build carries that was due; training's log entry shows it ([training 12.2](../training/requirements.md#12.2)) and `Estimate` does not. The field is optional where it is read, so a bundle without it still opens.
+
+The segmenter's run in `segment.top` and `segment.oblique` is raced the same way and throws `segmenter.timeout` at the limit, because nothing can be measured without a mask. The live view's runs are not raced.
 
 #### Depth use (4.11, 13.11)
 
@@ -603,7 +617,7 @@ Values are stored as `Double`, unrounded. Rounding happens only in `Shared/Forma
 public enum EstimateOutcome: Sendable, Codable {
     case estimate(Estimate)
     case refused(RefusalReason, partial: Estimate?)     // partial holds what was worked out before the refusal
-    case failed(kind: String?)                           // a thrown error; shown with the `error` pair (7.2)
+    case failed(kind: String?, partial: Estimate?)      // a thrown error; shown with the `error` pair (7.2); partial holds what is known of the capture
 }
 ```
 
@@ -752,13 +766,13 @@ public struct RemoteReply: Sendable {
 
 | Criterion | Mechanism |
 | --- | --- |
-| 12.1 | `RemoteRunner.due(settings:outcome:)` is true when the switch is on, a key is stored for the selected entry's provider, and the outcome is an estimate or a refusal with `allowsRemoteWithoutVolumes`. The runner is called once per attempt and has no retry. |
+| 12.1 | `RemoteRunner.due(settings:outcome:)` is true when the switch is on, a key is stored for the selected entry's provider, and the outcome is an estimate, a refusal with `allowsRemoteWithoutVolumes`, or a failure. The runner is called once per attempt and has no retry. |
 | 12.2 | `RequestImage.render` decodes the top-down photo, draws it upright with the outlines and badges from the same `Outlines` paths the review draws, for each food with a measured volume, scales it to at most 1,568 px on its longest side and encodes a JPEG with no metadata. `scaleAtSurface` is per pixel of that image. The request has no field for a food name, mass or carbohydrate. |
 | 12.3 | The answer is JSON: `foods`, each with `number`, `name`, `closest` (a food-list key or null), `grams`, `carbohydrate`; and optional `added`, each with the same but no number and an `outline` of at least three points, each an `x` and a `y` in the unit square of the image sent, which `RemoteRunner` turns back to the photo as it is kept. `RemoteAnswer.validate` rejects anything that does not parse, a number that was not sent or is missing or repeated, an empty name, a `closest` outside the food list, and grams or carbohydrate that are not finite, are negative, exceed 9,999 or have carbohydrate above grams; and an answer that names no food. |
 | 12.4 | `MealDraft.apply(answer:, way:, by:)` appends one `remote` correction. `RemoteApplication.decide` says whether it is called before the review appears, and in which way. |
 | 12.6 | The answer becomes a correction; no code path from it reaches the masks, the `VolumeResult`, the confidence or the degraded mark. |
 | 12.7, 13.10 | The runner races the send against the timeout read at the shutter tap. At the timeout it cancels the send and returns `timeout`; a cancelled send's result is dropped. The flow shows `estimating(remote(tag))` meanwhile and then the on-device result. |
-| 12.8 | After a refusal the request has no volumes and no scale. A valid answer, whose foods are all in `added`, builds an `Estimate` with rows of origin `remote`, no volumes, no confidence, no tier and the degraded mark `measurements`, and the one `remote` correction, `whole` and applied by `order`, that holds their tag and outlines; its rows have no `estimated` values to return to, so `Keep` is not offered. Any other result leaves the refusal. |
+| 12.8 | After a refusal or a failure the request has no volumes and no scale. A failure's `partial` is the estimate before anything is measured: the path, the tilts, the build's versions, the models that answered, and a mask that is background everywhere, at the segmenter's mask size, so that the meal is stored as any other. A photo that cannot be read cannot be drawn for the request, so none is sent and the error stands. A valid answer, whose foods are all in `added`, builds an `Estimate` with rows of origin `remote`, no volumes, no confidence, no tier and the degraded mark `measurements`, and the one `remote` correction, `whole` and applied by `order`, that holds their tag and outlines; its rows have no `estimated` values to return to, so `Keep` is not offered. Any other result leaves the refusal or the error. |
 | 12.9 | `RemoteRecord`, in the `meal_remote` table below. Time taken is measured by the runner. |
 | 12.10 | Only `RemoteRunner` holds a `RemoteEstimating`, and only `CaptureFlow`'s `startRemote` effect calls it. |
 | 12.11 | The tag is copied from the selected entry into the record and the correction when the answer is made. |
@@ -829,7 +843,7 @@ A page asks `ArtefactStore.url(meal:name:)`: with no photo `OutlinedPhoto` shows
 | Condition | Behaviour |
 | --- | --- |
 | A refusal of section 7 | `refused` state with its chip and hint; logged as `estimate.refused` |
-| Any other throw in `runModels` or `estimate` | `refused(.error(kind))` with the `error` pair; logged as `estimate.failed` with the kind (7.2) |
+| Any other throw in `runModels` or `estimate` | The remote request where one is due (12.1); otherwise, or with no valid answer, `refused(.error(kind))` with the `error` pair; logged as `estimate.failed` with the kind (7.2) |
 | `OtherFoods` throws | Empty list; the estimate proceeds (3.8) |
 | An artefact write fails | Logged; the meal is recorded without it (8.4) |
 | The `Record` transaction fails | Artefacts removed; the review stays open with `Couldn't save` |
@@ -838,7 +852,8 @@ A page asks `ArtefactStore.url(meal:name:)`: with no photo `OutlinedPhoto` shows
 | An observer throws | Logged and dropped |
 | The segmenter, the food database, or a shape model that is present fails its load checks, or the build has no segmenter or no food database | The capture surface shows the `error` pair on opening and the shutter is disabled. A build with no reconstruction model, no depth-completion model or neither is not a failure |
 | The segmenter throws on the live view, as one whose weights are damaged does at its first prediction | The `error` pair over the camera and the shutter disabled, until a run succeeds; logged as `capture.unavailable` (Q67) |
-| In an estimate, a model's weights fail to load, a model throws, or a shape model exceeds 30 seconds | `refused(.error(kind))`, as any throw in `runModels`; at 30 seconds the refusal shows whether or not the model has returned, and the stage's duration is in the log (14.6) |
+| In an estimate, a shape model fails to load, throws or passes its limit | The estimate goes on without it (7.7); `model.end` is logged with the result and the time |
+| In an estimate, the segmenter fails to load, throws or passes its limit | `estimate.failed` is logged with `segmenter.failed` or `segmenter.timeout`; the remote request is sent where one is due (12.1), and otherwise, or with no valid answer, `refused(.error(kind))` |
 | The model host is refused, fails or is late | The bundled model runs; logged; nothing shown (15.6) |
 | `estimate-order.json` is absent or does not decode | The default order for every path; logged once at launch |
 
@@ -887,6 +902,9 @@ Package tests use Swift Testing and run on macOS with `swift test`. Fixtures are
 | Card blanking | The encoded top-down and oblique photos have one flat value over the card's area; with no card found the photo is unchanged. |
 | `RemoteAnswer.validate` | One case per rejection rule, and the smallest valid answer. |
 | `RemoteRunner` | Not due with the switch off, with no key, and after a refusal that does not allow it; a reply after the timeout is dropped and recorded as `timeout`; one send per attempt; a reply from the entry's identifier or a dated version of it is taken and one from any other model is `invalid`; the request after a refusal has no volumes and no scale; the encoded request contains no food name, mass or carbohydrate. |
+| `ModelWait` | 30 seconds with developer mode off and 10 minutes with it on, read as each run starts; while a shape model that ran out of time still runs, the next is `busy`, in the same capture and in the next, and starts again once it has returned. |
+| A model that does not answer | For each shape model, failed, late and busy: with usable depth a 1-view and a 2-view capture each give an estimate by `depth`, equal to that of a build without the model, and the run's result is recorded; with no usable depth and no reconstruction the refusal is `noSurface`. A late segmenter ends the estimate with `segmenter.timeout`. |
+| Remote after a failure | Due after `segmenter.failed` and `segmenter.timeout`; a valid answer gives a degraded meal that is recorded and read back; no answer leaves the error; nothing is sent for a photo that cannot be read. |
 | `ProviderClient` | Against a stubbed URL protocol: each provider error maps to its outcome; a redirect is not followed and nothing reaches the address it names; the key never appears in a log line. |
 
 App tests run on the simulator with a Debug stub build.
@@ -915,7 +933,7 @@ Checked on the phone once the app is built:
 12. Locking the phone during the review, then `Record`, records the meal (9.9).
 13. A bundle pulled from the phone replays on the Mac to the recorded total ([training 8.2](../training/requirements.md#8.2)).
 14. With a real key: an answer inside the timeout, a timeout at 5 seconds, and a rejected key showing its reason in Settings (12.7, 13.7).
-15. Each shape model takes no more than 30 seconds, from its own start and end lines inside `volume.prepare` over 20 captures, and the estimating state names each step as it runs (14.6, 2.5).
+15. Each shape model takes no more than 30 seconds, from its own start and end lines inside `volume.prepare` over 20 captures, and the estimating state names each step as it runs (14.6, 2.5). With developer mode on, one that takes longer is waited for, and the Estimation log shows its time or that it ran out of time (14.7).
 16. Ten 2-view captures with a card on different tables: the card is found, both stored photos show it blanked, and `card` is worked out (4.15, 4.16).
 17. With `Depth sensor off`, a capture stores no depth and works out no depth method; in 2-view the shutter asks for the card (13.11, 2.1).
 18. With `Model host` on and the Mac serving, the estimate records `host`; with the Mac off it records `bundled` within 10 seconds and shows nothing (15.6).
