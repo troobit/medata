@@ -1057,18 +1057,18 @@ references:
     - Stream: 1
     - Requirements: [4.9](requirements.md#4.9), [7.2](requirements.md#7.2), [7.7](requirements.md#7.7), [14.7](requirements.md#14.7), [14.8](requirements.md#14.8)
 
-- [ ] 46. `Model wait` on the Developer screen, and a screen that stays on while estimating <!-- id:b4jmfiu -->
+- [x] 46. `Model wait` on the Developer screen, and a screen that stays on while estimating <!-- id:b4jmfiu -->
   - Sources: Q68; the 13.13 row of the design's settings table, its `estimating` state, and the `ModelWait` and Settings rows of its Testing Strategy.
   - Blocked-by: b4jmfir (An estimate goes on without a shape model that fails or is late)
   - Stream: 1
   - Requirements: [2.9](requirements.md#2.9), [13.13](requirements.md#13.13), [14.7](requirements.md#14.7)
-  - [ ] 46.1. Write tests for the setting and for the screen staying on <!-- id:b4jmfiv -->
+  - [x] 46.1. Write tests for the setting and for the screen staying on <!-- id:b4jmfiv -->
     - `MedataTests/CaptureModelTests.swift`: the limit is 30 seconds with developer mode off, whatever is stored; the stored value with it on, and 30 seconds where none is stored. The idle timer is off only in `estimating`, and on again after a result, a refusal, an error and `Close`.
     - `MedataUITests/SettingsTests.swift`: `Model wait` shows only with developer mode on, starts at 30 seconds, and keeps the value chosen over a relaunch.
     - Blocked-by: b4jmfir (An estimate goes on without a shape model that fails or is late)
     - Stream: 1
     - Requirements: [2.9](requirements.md#2.9), [13.13](requirements.md#13.13), [14.7](requirements.md#14.7)
-  - [ ] 46.2. Add the setting, share one `ModelWait`, and hold the screen on <!-- id:b4jmfiw -->
+  - [x] 46.2. Add the setting, share one `ModelWait`, and hold the screen on <!-- id:b4jmfiw -->
     - `CaptureDefaults.modelWait`, in seconds; one `Picker` in `Medata/Pages/Settings/Developer/DeveloperPage.swift` over 30 seconds and 1, 2, 5 and 10 minutes.
     - `Medata/Pages/Capture/CaptureServices.swift` makes the one `ModelWait` and gives it to every `Estimator` and `StandardVolume`, those over a model host's answer included.
     - The capture page sets `UIApplication.isIdleTimerDisabled` from the flow's state.

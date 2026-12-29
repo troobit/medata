@@ -55,10 +55,9 @@ struct CaptureLogTests {
         let lines = lines
         var services = CaptureServices(
             models: StubModels(), foodDatabase: AppModels.foodDatabase, order: .default, developerMode: DeveloperMode(defaults: defaults),
-            remote: store, log: Log(category: "Capture") { level, line in if level != .debug { lines.add(line) } }, makeSource: { FixedFrameSource() }
+            remote: store, defaults: defaults, log: Log(category: "Capture") { level, line in if level != .debug { lines.add(line) } }, makeSource: { FixedFrameSource() }
         )
         services.camera = .fixed(true)
-        services.defaults = defaults
         services.observers = AttemptObservers([records])
         services.remoteClient = { _, _ in Provider() }
         let model = CaptureModel(services: services)

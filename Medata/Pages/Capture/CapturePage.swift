@@ -37,6 +37,8 @@ struct CapturePage: View {
             if scenePhase == .background { model.leftForeground() }
         }
         .onChange(of: model.holdsWork, initial: true) { router.setHoldsWork(model.holdsWork, for: .capture) }
+        .onChange(of: model.keepsScreenOn, initial: true) { UIApplication.shared.isIdleTimerDisabled = model.keepsScreenOn }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 
     // MARK: the camera

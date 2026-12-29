@@ -104,6 +104,34 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(bundles.value as? String, "0", "kept between launches")
     }
 
+    /// Estimation 13.13.
+    @MainActor
+    func testModelWaitShowsOnlyWithDeveloperModeOnStartsAt30SecondsAndIsKeptBetweenLaunches() {
+        let app = launchFresh()
+        openDeveloper(in: app)
+        let wait = app.buttons["ModelWait"]
+        XCTAssertFalse(wait.exists)
+        setDeveloperMode(true, in: app)
+        XCTAssertTrue(wait.waitForExistence(timeout: 5))
+        XCTAssertEqual(wait.label, "Model wait, 30 seconds")
+        wait.tap()
+        for value in ["30 seconds", "1 minute", "2 minutes", "5 minutes", "10 minutes"] {
+            XCTAssertTrue(app.buttons[value].waitForExistence(timeout: 5), value)
+        }
+        app.buttons["5 minutes"].tap()
+        XCTAssertTrue(app.buttons["10 minutes"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(wait.label, "Model wait, 5 minutes")
+
+        app.terminate()
+        app.launchEnvironment["MEDATA_RESET_DEFAULTS"] = nil
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        openDeveloper(in: app)
+        XCTAssertEqual(wait.label, "Model wait, 5 minutes", "kept between launches")
+        setDeveloperMode(false, in: app)
+        XCTAssertTrue(wait.waitForNonExistence(timeout: 5))
+    }
+
     /// The stub models supply no licence record, and remote estimation is off.
     @MainActor
     func testAboutShowsTheFoodDatabasesSourcesAsRecordedTheLegalLinesTheMethodAndTheStamp() throws {
