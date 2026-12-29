@@ -65,6 +65,17 @@ public struct AttemptRecord: Sendable {
     public var shapeModels: [ModelRun]?
 }
 
+extension AttemptRecord {
+    /// An attempt the app's end cut short, of which the input alone is left (training 11.10).
+    /// `stage` is the one that had started last, where it is known.
+    public init(interrupted input: CaptureInput, stage: String? = nil, context: AttemptContext) {
+        self.init(
+            input: input, outcome: .failed(kind: (["interrupted"] + [stage].compactMap(\.self)).joined(separator: "."), partial: nil),
+            durations: [], context: context
+        )
+    }
+}
+
 /// The build's data an estimate was made with.
 public struct AttemptContext: Sendable, Equatable {
     /// The food database in its file form, and its edition.
@@ -74,6 +85,14 @@ public struct AttemptContext: Sendable, Equatable {
     public var order: EstimateOrder
     public var foodListVersion: String
     public var buildStamp: String
+
+    public init(foodDatabase: Data, foodDatabaseEdition: String, order: EstimateOrder, foodListVersion: String, buildStamp: String) {
+        self.foodDatabase = foodDatabase
+        self.foodDatabaseEdition = foodDatabaseEdition
+        self.order = order
+        self.foodListVersion = foodListVersion
+        self.buildStamp = buildStamp
+    }
 }
 
 /// The on-device pipeline (estimation design, Pipeline stages). `runModels` runs the stages that
