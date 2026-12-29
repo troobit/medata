@@ -819,7 +819,7 @@ references:
 
 ## Phone runner
 
-- [ ] 40. `PhoneRun`: one model on one capture <!-- id:t8oa4my -->
+- [x] 40. `PhoneRun`: one model on one capture <!-- id:t8oa4my -->
   - Sources: Phone runner in the design. Everything the runner does but its screen, tested on the Mac.
   - Blocked-by: t8oa4mp (What the app and the phone runner share)
   - Stream: 3
@@ -829,14 +829,14 @@ references:
     - A copy that fails changes the design's Send step, before 40.2.
     - Stream: 3
     - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4)
-  - [ ] 40.2. Write tests for `PhoneRun` <!-- id:t8oa4n0 -->
+  - [x] 40.2. Write tests for `PhoneRun` <!-- id:t8oa4n0 -->
     - `Packages/MedataKit/Tests/PhoneRunTests/`: the row `PhoneRun` of the design's Testing Strategy.
     - `TestModelFile` moves from `TestCapture.swift` in `Tools/medata/Tests` to its own file, `Packages/MedataKit/Tests/PhoneRunTests/Support/TestModelFile.swift`, linked from `Tools/medata` as `TestAttempt.swift` is, and gets a maker of a depth-completion model.
     - `EstimationTests/CoreMLModelTests.swift`: `load()` loads once, and a prediction after it loads nothing.
     - Blocked-by: t8oa4mr (Move `LeastMemory` to `Platform` and write a bundle from an input), t8oa4mz (Check by hand on the phone that `devicectl` copies a folder into an app's container)
     - Stream: 3
     - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4), [18.5](requirements.md#18.5), [18.6](requirements.md#18.6), [18.7](requirements.md#18.7)
-  - [ ] 40.3. Implement the `PhoneRun` target <!-- id:t8oa4n1 -->
+  - [x] 40.3. Implement the `PhoneRun` target <!-- id:t8oa4n1 -->
     - `Packages/MedataKit/Package.swift`: the target and its product, which the umbrella `MedataKit` does not link; `RunRequest`, `RunLine` and `PhoneRun` as in the design; `CoreMLModel.load()` in `Estimation`.
     - The compute units' names move here from `UnitsOption` in `Tools/medata`.
     - A new note `docs/agent-notes/training-phone-runner.md`, listed in `docs/CODEBASE.md`.

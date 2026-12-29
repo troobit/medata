@@ -21,6 +21,8 @@ let package = Package(
         .library(name: "RemoteEstimation", targets: ["RemoteEstimation"]),
         .library(name: "Training", targets: ["Training"]),
         .library(name: "MedataKit", targets: ["MedataKit"]),
+        // For the phone runner and the Mac's tool. The umbrella above leaves it out, so no build of Medata has it.
+        .library(name: "PhoneRun", targets: ["PhoneRun"]),
     ],
     dependencies: [
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1"),
@@ -57,6 +59,7 @@ let package = Package(
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
+        .target(name: "PhoneRun", dependencies: ["Platform", "Estimation", "Training"]),
         .testTarget(name: "PlatformTests", dependencies: ["Platform"]),
         .testTarget(name: "RecordsTests", dependencies: ["Records", "Platform"]),
         .testTarget(name: "TokensTests", dependencies: ["Tokens"]),
@@ -77,6 +80,7 @@ let package = Package(
             dependencies: ["Training", "Estimation", "MedataKit", "Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")]
         ),
         .testTarget(name: "MedataKitTests", dependencies: ["MedataKit"]),
+        .testTarget(name: "PhoneRunTests", dependencies: ["PhoneRun", "Platform", "Estimation", "Training"]),
     ],
     swiftLanguageModes: [.v6]
 )

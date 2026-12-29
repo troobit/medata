@@ -9,7 +9,14 @@ import Synchronization
 /// the build's model files (`FileModel`); a test gives models it made.
 public protocol CoreMLModel: Sendable {
     var declared: DeclaredModel { get }
+    /// Loads the weights ahead of the first prediction, which loads them otherwise.
+    func load() async throws
     func prediction(from input: any MLFeatureProvider) async throws -> any MLFeatureProvider
+}
+
+extension CoreMLModel {
+    /// A model with no weights to load.
+    public func load() async throws {}
 }
 
 /// What a Core ML model declares, read without its weights: its metadata, and the form of each
@@ -102,19 +109,19 @@ extension DeclaredModel {
 }
 
 /// A compiled model file in the build. What it declares is read when this is made, with no weights;
-/// the weights are loaded at the first prediction and kept for as long as this lives.
+/// the weights are loaded by `load()` or at the first prediction, and kept for as long as this lives.
 final class FileModel: CoreMLModel {
     /// Runs the loaded model once, and holds it.
     typealias Predict = @Sendable (any MLFeatureProvider) async throws -> any MLFeatureProvider
 
     let declared: DeclaredModel
-    private let load: @Sendable () async throws -> Predict
-    /// The one load, under way or done; nothing before the first prediction and after a load that failed.
+    private let read: @Sendable () async throws -> Predict
+    /// The one load, under way or done; nothing before it is first asked for and after a load that failed.
     private let loading = Mutex<Task<Predict, any Error>?>(nil)
 
-    init(declared: DeclaredModel, load: @escaping @Sendable () async throws -> Predict) {
+    init(declared: DeclaredModel, read: @escaping @Sendable () async throws -> Predict) {
         self.declared = declared
-        self.load = load
+        self.read = read
     }
 
     convenience init(contentsOf url: URL, configuration: MLModelConfiguration) throws {
@@ -127,20 +134,26 @@ final class FileModel: CoreMLModel {
         }
     }
 
+    func load() async throws {
+        _ = try await loaded()
+    }
+
     func prediction(from input: any MLFeatureProvider) async throws -> any MLFeatureProvider {
+        try await loaded()(input)
+    }
+
+    private func loaded() async throws -> Predict {
         let task = loading.withLock { loading in
-            let task = loading ?? Task { [load] in try await load() }
+            let task = loading ?? Task { [read] in try await read() }
             loading = task
             return task
         }
-        let predict: Predict
         do {
-            predict = try await task.value
+            return try await task.value
         } catch {
             loading.withLock { if $0 == task { $0 = nil } }
             throw error
         }
-        return try await predict(input)
     }
 
     /// Core ML gives the description through a callback, on a queue of its own, so waiting for it
