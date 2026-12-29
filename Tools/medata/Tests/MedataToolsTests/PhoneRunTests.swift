@@ -29,7 +29,7 @@ struct PhoneRunTests {
         let (run, checksum) = try (#require(row["run"] as? String), #require(row["checksum"] as? String))
         #expect(checksum == String(try SentModel.checksum(model).prefix(16)))
         #expect(try phone.calls() == [
-            "info lockState", "info files", "copy to \(checksum).mlmodelc", "copy to \(checksum).ready", "copy to \(run)", "info files",
+            "info lockState", "info files", "copy to \(checksum).mlmodelc", "copy to \(checksum).ready", "info files", "copy to \(run)",
             "process launch --run \(run)", "copy from lines.jsonl", "copy from output.tensors", "process launch --remove \(run)",
         ])
         #expect(try phone.documents() == ["\(checksum).mlmodelc", "\(checksum).ready"])
@@ -37,7 +37,7 @@ struct PhoneRunTests {
         let second = try await self.run(model, on: attempt)
         let other = try #require(try rows(second.report, "run").first?["run"] as? String)
         #expect(other != run)
-        #expect(try phone.calls().prefix(3) == ["info lockState", "info files", "copy to \(other)"])
+        #expect(try phone.calls().prefix(4) == ["info lockState", "info files", "info files", "copy to \(other)"])
     }
 
     @Test func aModelWhoseCopyWasCutShortIsSentAgain() async throws {
@@ -65,12 +65,45 @@ struct PhoneRunTests {
 
     @Test func whatCannotBeRunIsRefusedBeforeACopy() async throws {
         let (attempt, flat, model) = try await (capture(), capture(hasDepth: false), segmenter())
-        let completion = try TestModelFile.depthCompletion(version: "pda-1", depth: TestCapture.depthSize, in: folder.url)
+        let completion = try completion(TestCapture.depthSize)
         await #expect(throws: Refusal.self) { try await run(model, on: UUID()) }
         await #expect(throws: Refusal.self) { try await run(completion, as: .depthCompletion, on: flat) }
         await #expect(throws: Refusal.self) { try await run(model, as: .reconstruction, on: attempt) }
         await #expect(throws: Refusal.self) { try await run(folder.url.appending(path: "none.mlpackage"), on: attempt) }
         #expect(Set(try phone.calls()) == ["info lockState"])
+    }
+
+    /// A model that is one file, and a folder that is no model.
+    @Test func onlyAPackageOrACompiledModelIsTaken() async throws {
+        let attempt = try await capture()
+        let file = try TestModelFile.segmenter(version: "seg-1", in: folder.url)
+        let named = folder.url.appending(path: "seg-2.mlpackage")
+        try FileManager.default.copyItem(at: file, to: named)
+        let other = folder.url.appending(path: "seg-3")
+        try TestModelFile.package(file, as: other)
+        for model in [file, named, other] {
+            await #expect(throws: Refusal("\(model.lastPathComponent) is not the folder of an .mlpackage or an .mlmodelc")) { try await run(model, on: attempt) }
+        }
+        #expect(Set(try phone.calls()) == ["info lockState"])
+    }
+
+    @Test func whereTheCrashLogsCannotBeListedNoCaptureIsSent() async throws {
+        let (attempt, model) = try await (capture(), segmenter())
+        try phone.failCrashLogs(saying: "ERROR: the cable")
+        await #expect(throws: Refusal("ERROR: the cable")) { try await run(model, on: attempt) }
+        #expect(try phone.documents().count == 2)
+    }
+
+    @Test func clearRemovesEverythingAndALaunchThatFailsIsAnError() throws {
+        try phone.phone.copy(folder.url, to: "Documents/a")
+        for said in ["ERROR: the cable", ""] {
+            try phone.fail("process launch --clear", saying: said)
+            #expect(throws: (any Error).self) { try PhoneRunner.clear(phone.phone) }
+            #expect(try phone.documents() == ["a"])
+        }
+        try phone.fail("process launch --clear", saying: nil)
+        try PhoneRunner.clear(phone.phone)
+        #expect(try phone.documents() == [])
     }
 
     @Test func theOptionsAreRead() throws {
@@ -109,6 +142,7 @@ struct PhoneRunTests {
         let kept = try rows(late.report, "runs")
         #expect(late.report.tables.last?.title == "runs")
         #expect(kept.map { $0["ended"] as? String } == ["done", "limit of 60 s"])
+        #expect(kept.map { $0["last_stage"] as? String } == ["done", "loading"])
         #expect(kept.map { $0["prediction_ms"] as? Double } == [80, nil] && kept[0]["first_load"] as? String == "yes")
 
         let runs = test.corpus[Corpus.phoneRuns(attempt)]
@@ -161,6 +195,30 @@ struct PhoneRunTests {
         #expect(try Corpus.files(in: kept).map(\.lastPathComponent) == ["report.json"])
     }
 
+    /// The phone may still be writing its report when it is first listed.
+    @Test(arguments: ["", String(jetsam(reason: "per-process-limit").prefix(150))])
+    func aReportThatIsNotWholeYetIsReadAgain(unfinished: String) async throws {
+        let (attempt, model) = try await (capture(), segmenter())
+        try phone.make([Self.line(.started), Self.line(.loading)])
+        try phone.report("JetsamEvent-2.ips", Self.jetsam(reason: "per-process-limit"), unfinished: unfinished)
+        let outcome = try await run(model, on: attempt, reportWait: .seconds(2))
+        #expect(outcome.failure?.contains("per-process-limit") == true)
+    }
+
+    /// The memory left is given as it was, and not as the cause.
+    @Test func whereTheReasonIsUnknownTheMemoryLeftIsSaid() async throws {
+        let (attempt, model) = try await (capture(), segmenter())
+        var lines = [Self.line(.started), Self.line(.predicting(1))]
+        (lines[0].available, lines[0].leastAvailable) = (3_530_000_000, 3_530_000_000)
+        (lines[1].available, lines[1].leastAvailable) = (90_000_000, 84_000_000)
+        try phone.make(lines)
+        let outcome = try await run(model, on: attempt)
+        let reason = "ended by the system, reason unknown, 84 MB of 3,530 MB left at the last reading"
+        #expect(outcome.failure == "not done, at the stage `predicting 1`: \(reason)")
+        let row = try #require(try rows(outcome.report, "runs").first)
+        #expect(row["ended"] as? String == reason && row["last_stage"] as? String == "predicting 1")
+    }
+
     @Test func aLaunchThatFailsAndAPhoneOutOfReachAfterwardsAreReported() async throws {
         let (attempt, model) = try await (capture(), segmenter())
         try phone.fail("process launch", saying: "ERROR: the device was locked")
@@ -194,10 +252,24 @@ struct PhoneRunTests {
         #expect(try #require(means.last ?? nil) > 0)
     }
 
+    @Test func aComparisonThatThrowsLeavesThePhonesFiguresKeptAndSaysSo() async throws {
+        let (attempt, model) = try await (capture(), segmenter())
+        try phone.make(Self.done, encoded: Data("no tensors".utf8))
+        let runs = test.corpus[Corpus.phoneRuns(attempt)]
+        var keptBefore: Bool?
+        let outcome = try await run(model, on: attempt) { line in
+            guard line.contains("not compared with the Mac") else { return }
+            keptBefore = (try? Corpus.files(in: runs).first?.appending(path: "report.json").isThere) == true
+        }
+        #expect(keptBefore == true && outcome.failure == nil)
+        #expect(try rows(outcome.report, "figures").first?["load_ms"] as? Double == 400 && rows(outcome.report, "runs").count == 1)
+        #expect(try rows(outcome.report, "difference").isEmpty)
+    }
+
     @Test func aModelThatFailsOnTheMacLeavesThePhonesFigures() async throws {
         let attempt = try await capture()
         // It takes depth of another size than the capture has, which Core ML finds at the prediction.
-        let model = try TestModelFile.depthCompletion(version: "pda-1", depth: PixelSize(width: 40, height: 30), in: folder.url)
+        let model = try completion(PixelSize(width: 40, height: 30))
         try phone.make(Self.done, .depth(await dome()))
         let outcome = try await run(model, as: .depthCompletion, on: attempt)
         #expect(outcome.failure == nil)
@@ -208,7 +280,7 @@ struct PhoneRunTests {
 
     @Test func aShapeModelsVolumesAreThoseOfEachOutput() async throws {
         let attempt = try await capture()
-        let model = try TestModelFile.depthCompletion(version: "pda-1", depth: TestCapture.depthSize, in: folder.url)
+        let model = try completion(TestCapture.depthSize)
         try phone.make(Self.done, .depth(await dome(scale: 1.1)))
         let volume = try #require(try rows(try await run(model, as: .depthCompletion, on: attempt).report, "volumes").first)
         let (phone, mac) = try (#require(volume["phone_cm3"] as? Double), #require(volume["mac_cm3"] as? Double))
@@ -221,7 +293,7 @@ struct PhoneRunTests {
     }
 
     @Test func aCaptureWithoutFoodsOrDepthHasNoVolumesAndSaysWhy() async throws {
-        let model = try await TestModelFile.reconstruction(version: "rec-1", scale: 0.8, reliability: 0.4, in: folder.url)
+        let model = try await package(TestModelFile.reconstruction(version: "rec-1", scale: 0.8, reliability: 0.4, in: folder.url))
         try phone.make(Self.done, .depth(await dome()))
         for (attempt, reason) in try await [(capture(hasDepth: false), "no usable depth"), (capture(hasFoods: false), "no recorded foods")] {
             let report = try await run(model, as: .reconstruction, on: attempt).report
@@ -233,14 +305,25 @@ struct PhoneRunTests {
     // MARK: What a run is given
 
     private func run(
-        _ model: URL, as role: ModelRole = .segmenter, on attempt: UUID, macUnits: Units = .cpu, predictions: Int = 1
+        _ model: URL, as role: ModelRole = .segmenter, on attempt: UUID, macUnits: Units = .cpu, predictions: Int = 1, reportWait: Duration = .zero,
+        say: @escaping (String) -> Void = { _ in }
     ) async throws -> PhoneRunner.Outcome {
-        try await PhoneRunner(corpus: test.corpus, phone: phone.phone, reportWait: .zero, say: { _ in })
+        try await PhoneRunner(corpus: test.corpus, phone: phone.phone, reportWait: reportWait, say: say)
             .run(model, as: role, on: attempt, units: .app, macUnits: macUnits, predictions: predictions, limit: 60)
     }
 
     private func segmenter() throws -> URL {
-        try TestModelFile.segmenter(version: "seg-1", in: folder.url)
+        try package(TestModelFile.segmenter(version: "seg-1", in: folder.url))
+    }
+
+    private func completion(_ depth: PixelSize) throws -> URL {
+        try package(TestModelFile.depthCompletion(version: "pda-1", depth: depth, in: folder.url))
+    }
+
+    private func package(_ model: URL) throws -> URL {
+        let package = model.deletingPathExtension().appendingPathExtension("mlpackage")
+        try TestModelFile.package(model, as: package)
+        return package
     }
 
     private func capture(hasDepth: Bool = true, hasFoods: Bool = true) async throws -> UUID {

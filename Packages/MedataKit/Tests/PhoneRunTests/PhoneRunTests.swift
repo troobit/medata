@@ -107,6 +107,19 @@ final class PhoneRunTests: Sendable {
         #expect(try names() == [])
     }
 
+    /// Else a model left half deleted would be taken as whole, and not sent again.
+    @Test func clearDeletesTheReadyFilesFirst() throws {
+        let model = folder.appending(path: "4.mlmodelc")
+        try FileManager.default.createDirectory(at: model, withIntermediateDirectories: true)
+        try Data().write(to: model.appending(path: "weights"))
+        for number in 0..<10 { try Data().write(to: folder.appending(path: "\(number).ready")) }
+        // What the folder holds cannot be deleted.
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: model.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: model.path) }
+        #expect(throws: (any Error).self) { try PhoneRun(folder: folder).clear() }
+        #expect(try names() == ["4.mlmodelc"])
+    }
+
     @Test func aLoadIsTheFirstOnceForEachModelAndUnits() async throws {
         var request = try await request(.segmenter)
         await run(request)

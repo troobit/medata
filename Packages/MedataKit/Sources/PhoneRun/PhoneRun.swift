@@ -89,9 +89,11 @@ public struct PhoneRun: Sendable {
         try remove { $0 == run }
     }
 
-    /// Deletes everything, the models too.
+    /// Deletes everything, the models too. The `.ready` files go first, so that a model left half deleted is sent again.
     public func clear() throws {
-        for file in try files() { try FileManager.default.removeItem(at: file) }
+        let files = try files()
+        func isReady(_ file: URL) -> Bool { file.pathExtension == "ready" }
+        for file in files.filter(isReady) + files.filter({ !isReady($0) }) { try FileManager.default.removeItem(at: file) }
     }
 
     private func remove(where isRemoved: (UUID) -> Bool) throws {

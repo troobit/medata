@@ -167,13 +167,36 @@ struct PullTests {
         let refusal = #expect(throws: Refusal.self) { try test.pull(container, removePulled: true) }
         #expect(refusal?.description.contains(naming) == true)
         #expect(refusal?.description.hasSuffix("nothing added") == true)
-        #expect(container.copied == [PullFolder.manifest, PullFolder.snapshot] && container.sent.isEmpty)
+        // A checksum that differs is tried once more, from the manifest on.
+        let copies = [PullFolder.manifest, PullFolder.snapshot]
+        #expect(container.copied == (fault == "corrupted" ? copies + copies : copies) && container.sent.isEmpty)
         #expect(try test.state() == before)
         #expect(try test.strings("SELECT count(*) FROM pulls") == ["1"])
 
         // The phone publishes again, and the pull goes through.
         await phone.publish()
         try test.pull(phone.container)
+        #expect(try test.state() == direct(phone.container))
+    }
+
+    /// The phone publishes after each bundle, which can fall between the copy of the manifest and that of the snapshot.
+    @Test func aSnapshotReplacedDuringThePullIsPulledFromItsOwnManifest() async throws {
+        let first = try await phone.attempt()
+        await phone.publish()
+        let before = try phone.frozen()
+        let second = try await phone.attempt()
+        await phone.publish()
+
+        // The first manifest read is the earlier one.
+        let container = phone.container
+        let manifest = phone.folder.appending(path: PullFolder.manifest)
+        let later = try Data(contentsOf: manifest)
+        try Data(contentsOf: before.folder.appending(path: PullFolder.manifest)).write(to: manifest)
+        container.willCopy = { name in if name == PullFolder.snapshot { try? later.write(to: manifest) } }
+        let outcome = try test.pull(container)
+        #expect(outcome.notCopied == 0 && outcome.bundlesAdded == 2)
+        #expect(Array(container.copied.prefix(4)) == [PullFolder.manifest, PullFolder.snapshot, PullFolder.manifest, PullFolder.snapshot])
+        #expect(try test.capture(first)?.hasBundle == true && test.capture(second)?.hasBundle == true)
         #expect(try test.state() == direct(phone.container))
     }
 

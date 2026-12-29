@@ -51,8 +51,7 @@ struct PhoneRunCommand: AsyncParsableCommand {
     func run() async throws {
         let phone = Devicectl(device: device, app: PhoneRunner.app)
         guard !clear, let model, let role, let capture else {
-            try phone.checkUnlocked()
-            return try phone.launch(["--clear"], timeout: 60)
+            return try PhoneRunner.clear(phone)
         }
         let runner = try PhoneRunner(corpus: Corpus(shared.corpus), phone: phone)
         let outcome = try await runner.run(

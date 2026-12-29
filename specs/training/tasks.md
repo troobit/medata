@@ -899,3 +899,7 @@ references:
     - Blocked-by: t8oa4n9 (Write tests for the comparison and the volumes)
     - Stream: 3
     - Requirements: [18.8](requirements.md#18.8), [18.10](requirements.md#18.10)
+
+- [x] 44. What a failure leaves: phone runs, pulls and recovered bundles <!-- id:t8oa4nb -->
+  - Stream: 3
+  - Requirements: [15.4](requirements.md#15.4), [15.5](requirements.md#15.5), [15.12](requirements.md#15.12), [18.5](requirements.md#18.5), [18.9](requirements.md#18.9), [18.10](requirements.md#18.10)

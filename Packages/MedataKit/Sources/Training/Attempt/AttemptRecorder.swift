@@ -31,7 +31,7 @@ public struct AttemptRecorder: AttemptObserver {
     private let log: Log
 
     /// `freeBytes` is the phone's free storage, read for each attempt. `publish` is `Outbox.publish`,
-    /// called after each bundle written, so that a pull has it at once (15.12).
+    /// called after the bundle of each attempt told of, so that a pull has it at once (15.12).
     public init(
         storage: Storage, bundles: BundleStore, developerMode: DeveloperMode, defaults: UserDefaults = .standard,
         freeBytes: (@Sendable () -> Int64)? = nil, inBackground: @escaping Background,
@@ -54,7 +54,9 @@ public struct AttemptRecorder: AttemptObserver {
     public func record(_ attempt: AttemptRecord, remote: RemoteSummary?) -> Task<Void, Never> {
         let told = ContinuousClock.now
         return Task.detached(priority: .utility) {
-            await inBackground { await write(attempt, remote: remote, told: told) }
+            await inBackground {
+                if await write(attempt, remote: remote, told: told) { await publish() }
+            }
         }
     }
 
@@ -88,6 +90,7 @@ public struct AttemptRecorder: AttemptObserver {
     public func mealRecorded(attempt: UUID) {}
 
     /// Makes what it can of the kept inputs found at launch, each once. `BundleStore.cleanUp` has run.
+    /// Nothing is published here: the caller does so once, after this.
     public func recover(_ kept: [UUID]) async {
         for attempt in kept {
             await inBackground { await recover(attempt) }
@@ -117,7 +120,6 @@ public struct AttemptRecorder: AttemptObserver {
     }
 
     /// Whether a bundle was written.
-    @discardableResult
     private func write(_ attempt: AttemptRecord, remote: RemoteSummary?, told: ContinuousClock.Instant) async -> Bool {
         let id = attempt.input.attempt
         guard await developerMode.isOn else {
@@ -146,7 +148,6 @@ public struct AttemptRecorder: AttemptObserver {
         do {
             let isWritten = try await bundles.write(attempt)
             inputs.remove(id)
-            if isWritten { await publish() }
             return isWritten
         } catch {
             log.error("bundle.failed", .id(id), .code(error))

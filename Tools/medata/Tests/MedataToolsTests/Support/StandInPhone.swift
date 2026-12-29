@@ -11,7 +11,7 @@ final class StandInPhone {
 
     init() throws {
         folder = try TemporaryFolder()
-        for name in ["Documents", "logs", "made", "ending", "failing"] {
+        for name in ["Documents", "logs", "made", "ending", "failing", "unfinished"] {
             try FileManager.default.createDirectory(at: folder.url.appending(path: name), withIntermediateDirectories: true)
         }
         let script = folder.url.appending(path: "xcrun")
@@ -31,6 +31,7 @@ final class StandInPhone {
               esac
               shift
             done
+            [ "$command" = "info files" ] && [ "$root" = logs ] && [ -f noLogs ] && { cat noLogs >&2; exit 1; }
             say="$command${source:+ $(basename "$source")}${1:+ $*}"
             echo "$say" >> calls
             for failing in failing/*; do
@@ -43,7 +44,8 @@ final class StandInPhone {
                 list="$(cd "$root/$subdirectory" && find . -mindepth 1 | sed 's|^\./\(.*\)|{"relativePath":"\1"}|' | paste -sd, -)"
                 echo "{\"result\":{\"files\":[$list]}}" ;;
               "copy to") mkdir -p "$(dirname "$destination")" && cp -R "$source" "$destination" ;;
-              "copy from") cp -R "$root/$source" "$destination" ;;
+              "copy from")
+                if [ -f "unfinished/$source" ]; then mv "unfinished/$source" "$destination"; [ -s "$destination" ]; else cp -R "$root/$source" "$destination"; fi ;;
               "process launch")
                 case "$1" in
                   --run) cp made/* "Documents/$2/" 2>/dev/null; cp ending/* logs/ 2>/dev/null; [ ! -f killed ] ;;
@@ -57,14 +59,20 @@ final class StandInPhone {
 
     /// What the next run leaves.
     func make(_ lines: [RunLine], _ output: RunOutput? = nil) throws {
+        try make(lines, encoded: output?.encoded())
+    }
+
+    func make(_ lines: [RunLine], encoded output: Data?) throws {
         let made = folder.url.appending(path: "made")
         for file in try FileManager.default.contentsOfDirectory(at: made, includingPropertiesForKeys: nil) { try FileManager.default.removeItem(at: file) }
         try lines.reduce(Data()) { try $0 + JSONEncoder().encode($1) + Data("\n".utf8) }.write(to: made.appending(path: RunFile.lines))
-        try output?.encoded().write(to: made.appending(path: RunFile.output))
+        try output?.write(to: made.appending(path: RunFile.output))
     }
 
-    /// A report that is there before the run, or one the next run leaves.
-    func report(_ name: String, _ content: String, isOld: Bool = false) throws {
+    /// A report that is there before the run, or one the next run leaves. The first copy of an
+    /// `unfinished` one has that much of it, and with nothing of it fails.
+    func report(_ name: String, _ content: String, isOld: Bool = false, unfinished: String? = nil) throws {
+        try unfinished.map { try Data($0.utf8).write(to: folder.url.appending(path: "unfinished").appending(path: name)) }
         try Data(content.utf8).write(to: folder.url.appending(path: isOld ? "logs" : "ending").appending(path: name))
     }
 
@@ -72,6 +80,11 @@ final class StandInPhone {
     func fail(_ call: String, saying error: String?) throws {
         let file = folder.url.appending(path: "failing").appending(path: call)
         if let error { try Data(error.utf8).write(to: file) } else { try file.removeIfThere() }
+    }
+
+    /// Has the list of the phone's reports fail, and that of the runner's files not.
+    func failCrashLogs(saying error: String) throws {
+        try Data(error.utf8).write(to: folder.url.appending(path: "noLogs"))
     }
 
     /// Has `devicectl` give 1 and say nothing after a run, as it does for an app ended with signal 9.

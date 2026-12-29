@@ -4,13 +4,13 @@ A Mac can copy files from the app over the cable but can run nothing in it. So t
 
 ## Outbox
 
-- `developer/outbox/` holds `manifest.json` and, with developer mode on, `medata.sqlite`. Both are written in `developer/tmp/` and put in place by `rename(2)`, the snapshot first. Between the two renames the manifest names the earlier snapshot's checksum, which a pull reads as the phone publishing.
+- `developer/outbox/` holds `manifest.json` and, with developer mode on, `medata.sqlite`. Both are written in `developer/tmp/` and put in place by `rename(2)`, the snapshot first. Between the two renames the manifest names the earlier snapshot's checksum, and a pull that began before a publish has the earlier manifest: in both cases the checksum differs, and the pull reads both files once more.
 - `Outbox` is an actor and `publishAll` has no suspension in it, so a withdrawal asked for by a deletion waits for a publish under way and then removes it.
 - GRDB's backup gives the copy its source's write-ahead mode. `PRAGMA journal_mode = DELETE` on the copy makes it one file that opens read-only; without it a reader needs `-wal` and `-shm` files beside it.
 - The bundles listed are the rows of the copy, not of the live database, so the manifest and the snapshot agree. Their checksums, and a note's screenshot's, are the stored ones; no large file is read for a publish.
 - A publish ends early where its task is cancelled: between steps of 1,000 pages, and between the megabytes it hashes. `BackgroundWork` cancels it when the system's time runs out, and it then leaves neither file.
 - `Task.immediate` starts the background publish, so `beginBackgroundTask` is called before the scene's change of phase has been handled.
-- `AttemptRecorder` calls `publish` after each bundle written, a recovered one included, inside the same background work, through the closure `AppData` gives it. So a pull finds a new bundle with the app still open. At a launch each recovered bundle is published, and then the launch's own publish runs.
+- `AttemptRecorder` calls `publish` after the bundle of each attempt it is told of, inside the same background work, through the closure `AppData` gives it. So a pull finds a new bundle with the app still open. `recover` publishes nothing: the launch's own publish runs after it, once for every recovered bundle.
 - A failure is logged as `outbox.failed` in the category `training`, a cancellation with `code=Swift.CancellationError.1`.
 
 ## Inbox

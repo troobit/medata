@@ -4,6 +4,7 @@
 
 ### Added
 
+- `medata phone-run` keeps the phone's figures before the Mac's own run, says the least memory left where the reason of an end is unknown, and has the stage each kept run ended at. `medata pull` starts once more where the phone publishes during it (training 15.12, 18.9, 18.10).
 - An entry of the Estimation log holds the least memory the app had left while the estimate ran (training 12.8).
 - A capture bundle can be pulled as soon as it is written, with the app still open (training 15.12, Q87).
 - With developer mode and `Capture bundles` on, a capture's photos and depth are on disk before any model starts. Where iOS ends the app during the estimate, the next launch makes the attempt's bundle from them and adds a log entry with the error `interrupted` and the stage. A bundle whose write failed or was cut short is written then too (training 11.8 to 11.12, Q85, Q86).

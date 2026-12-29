@@ -173,12 +173,12 @@ struct KeptRun: Decodable {
     private struct Compared: Decodable { var mean_difference: Double? }
 
     private struct Figures: Decodable {
-        var ended: String
+        var last_stage, ended: String
         var load_ms, most_held_mb, left: Double?
         var first_load: String?
 
         enum CodingKeys: String, CodingKey {
-            case ended, load_ms, most_held_mb, first_load
+            case last_stage, ended, load_ms, most_held_mb, first_load
             case left = "least_mb_left (camera off)"
         }
     }
@@ -194,7 +194,7 @@ struct KeptRun: Decodable {
         return Table(
             title: "runs",
             columns: [
-                "time", "role", "model", "units", "ended", "load_ms", "first_load", "prediction_ms", "most_held_mb", "least_mb_left (camera off)", "mac_units",
+                "time", "role", "model", "units", "last_stage", "ended", "load_ms", "first_load", "prediction_ms", "most_held_mb", "least_mb_left (camera off)", "mac_units",
                 "mean_difference",
             ],
             rows: kept.flatMap(\.rows).sorted { $0.time < $1.time }.map(\.cells)
@@ -204,10 +204,10 @@ struct KeptRun: Decodable {
     private var rows: [(time: String, cells: [Cell])] {
         zip(run, figures).map { run, figures in
             // A model's error can be pages long.
-            let ended = figures.ended.count > 80 ? figures.ended.prefix(80) + "…" : figures.ended
+            let ended = figures.ended.count > 120 ? figures.ended.prefix(120) + "…" : figures.ended
             return (run.time, [
-                .text(run.time), .text(run.role), .text(run.model), .text(run.units), .text(ended.replacing("\n", with: " ")), .optional(figures.load_ms),
-                .optional(figures.first_load), .optional(Self.median(predictions.map(\.milliseconds))), .optional(figures.most_held_mb),
+                .text(run.time), .text(run.role), .text(run.model), .text(run.units), .text(figures.last_stage),
+                .text(ended.replacing("\n", with: " ")), .optional(figures.load_ms), .optional(figures.first_load), .optional(Self.median(predictions.map(\.milliseconds))), .optional(figures.most_held_mb),
                 .optional(figures.left), .text(run.mac_units), .optional(difference.first?.mean_difference),
             ])
         }

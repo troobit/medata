@@ -45,12 +45,27 @@ struct PhoneRunner {
                 time: started, attempt: attempt, request: request, model: model, macUnits: macUnits == .app ? Units(role.units) : macUnits,
                 end: runOnPhone(request, model, place: place, results: results)
             )
-            if record.isDone { try await record.compare(with: results.appending(path: RunFile.output), bundle, in: folder, say: say) }
-            return try Outcome(report: keep(record, results), failure: record.failure)
+            // Kept before the Mac's own run, which can fail or end this process.
+            var report = try keep(record, results)
+            if record.isDone {
+                do {
+                    try await record.compare(with: results.appending(path: RunFile.output), bundle, in: folder, say: say)
+                } catch {
+                    say("The run is kept, but not compared with the Mac: \(error)")
+                }
+                report = try keep(record, results)
+            }
+            return Outcome(report: report, failure: record.failure)
         }
     }
 
     // MARK: The phone
+
+    /// Removes every model and every run from the runner.
+    static func clear(_ phone: Devicectl) throws {
+        try phone.checkUnlocked()
+        try phone.launch(["--clear"], timeout: 60)
+    }
 
     /// How a run on the phone ended, and what it recorded.
     struct End {
@@ -75,12 +90,15 @@ struct PhoneRunner {
             defer { try? ready.removeIfThere() }
             try phone.copy(ready, to: "Documents/\(model.ready)")
         }
-        try phone.copy(place, to: "Documents/\(request.run)")
+        // Listed first, so that where it fails no capture is on the phone.
         let before = Set(try phone.crashLogs())
+        try phone.copy(place, to: "Documents/\(request.run)")
 
         var failure: String?
         do {
             try phone.launch(["--run", request.run.uuidString], timeout: request.limitSeconds + 60)
+        } catch is Devicectl.AppEnded {
+            // The lines and the phone's report say more.
         } catch {
             failure = "\(error)"
         }
@@ -104,7 +122,15 @@ struct PhoneRunner {
         // A run that has an end says itself how it went. Of one that never started, `devicectl` has said why.
         guard lines.last?.stage.isEnd != true else { return End(lines: lines, reason: lines.last?.stage == .done ? failure : nil) }
         if lines.isEmpty, let failure { return End(lines: lines, reason: failure) }
-        return End(lines: lines, reason: try await systemReport(since: before, in: results) ?? failure ?? "ended by the system, reason unknown")
+        return End(lines: lines, reason: try await systemReport(since: before, in: results) ?? failure ?? Self.unknown(lines))
+    }
+
+    /// The memory left is said as it was: it may not be the cause.
+    private static func unknown(_ lines: [RunLine]) -> String {
+        let reason = "ended by the system, reason unknown"
+        guard let least = lines.last?.leastAvailable, let start = lines.first?.available else { return reason }
+        func megabytes(_ bytes: Int) -> String { (bytes / 1_000_000).formatted(.number.locale(Locale(identifier: "en_IE"))) }
+        return "\(reason), \(megabytes(least)) MB of \(megabytes(start)) MB left at the last reading"
     }
 
     /// What the phone's own new report says of the runner's end, once there is one. The report is kept in `folder`.
@@ -114,11 +140,16 @@ struct PhoneRunner {
         var seen = before
         while true {
             // A phone out of reach by now has none to give.
-            for name in ((try? phone.crashLogs()) ?? []).sorted() where seen.insert(name).inserted {
+            for name in ((try? phone.crashLogs()) ?? []).sorted() where !seen.contains(name) {
                 guard name.hasSuffix(".ips"), name.hasPrefix("JetsamEvent-") || name.hasPrefix("PhoneRunner-") else { continue }
                 let file = folder.appending(path: name)
-                do { try phone.copy(crashLog: name, to: file) } catch { continue }
-                if let reason = SystemReport.reason(try Data(contentsOf: file)) { return reason }
+                do {
+                    try phone.copy(crashLog: name, to: file)
+                    if let reason = try SystemReport.reason(Data(contentsOf: file)) { return reason }
+                    seen.insert(name)
+                } catch {
+                    // The phone may still be writing it, so it is read again.
+                }
                 try file.removeIfThere()
             }
             if ContinuousClock.now >= deadline { return nil }
@@ -134,7 +165,7 @@ struct PhoneRunner {
         let folder = runs.appending(path: record.request.run.uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var report = record.report
-        try report.json().write(to: folder.appending(path: "report.json"))
+        try report.json().write(to: folder.appending(path: "report.json"), options: .atomic)
         for file in try Corpus.files(in: results) where file.pathExtension == "ips" {
             try FileManager.default.moveItem(at: file, to: folder.appending(path: file.lastPathComponent))
         }
@@ -158,6 +189,10 @@ struct SentModel {
     /// Compiles the model into `folder`, or copies a compiled one, and has it pass the load checks of its role.
     init(_ model: URL, as role: ModelRole, in folder: URL) throws {
         guard model.isThere else { throw Refusal("\(model.path(percentEncoded: false)): not there") }
+        let isFolder = try model.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true
+        guard isFolder, ["mlpackage", "mlmodelc"].contains(model.pathExtension) else {
+            throw Refusal("\(model.lastPathComponent) is not the folder of an .mlpackage or an .mlmodelc")
+        }
         checksum = String(try Self.checksum(model).prefix(16))
         file = folder.appending(path: "\(checksum).mlmodelc")
         if model.pathExtension == "mlmodelc" {
@@ -202,7 +237,7 @@ struct SentModel {
         return hash.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
-    /// The files of a folder by their paths in it, in order; or the one file.
+    /// The files of a folder by their paths in it, in order.
     private static func files(_ model: URL) throws -> [(path: String, file: URL)] {
         let root = model.path(percentEncoded: false)
         return try (FileManager.default.subpathsOfDirectory(atPath: root)).sorted().compactMap { path in
@@ -235,9 +270,9 @@ enum SystemReport {
         var termination: Termination
     }
 
-    /// Why the runner was ended; nothing where the report is not of that.
-    static func reason(_ report: Data) -> String? {
-        guard let end = report.firstIndex(of: UInt8(ascii: "\n")) else { return nil }
+    /// Why the runner was ended; nothing where the report is not of that. Throws where it cannot be read, as before it is all written.
+    static func reason(_ report: Data) throws -> String? {
+        guard let end = report.firstIndex(of: UInt8(ascii: "\n")) else { throw Refusal("the report is not whole") }
         let body = Data(report[report.index(after: end)...])
         if let jetsam = try? JSONDecoder().decode(Jetsam.self, from: body) {
             guard let runner = jetsam.processes.first(where: { $0.name == "PhoneRunner" && $0.reason != nil }), let reason = runner.reason else { return nil }
@@ -245,7 +280,8 @@ enum SystemReport {
             let most = runner.lifetimeMax.map { ", \(megabytes($0)) MB at most" } ?? ""
             return "ended by the system: \(reason), holding \(megabytes(runner.rpages)) MB\(most)"
         }
-        guard let crash = try? JSONDecoder().decode(Crash.self, from: body), crash.procName == "PhoneRunner" else { return nil }
+        let crash = try JSONDecoder().decode(Crash.self, from: body)
+        guard crash.procName == "PhoneRunner" else { return nil }
         return "crashed: " + [crash.termination.namespace, crash.termination.indicator].compactMap(\.self).joined(separator: ", ")
     }
 }

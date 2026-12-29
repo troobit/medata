@@ -279,12 +279,13 @@ final class AttemptRecorderTests {
         #expect(try database.entries.entry(id)?.bundle == state && published.all == ["end"])
     }
 
+    /// It publishes once, after every recovery.
     @Test(arguments: [false, true])
-    func aRecoveredBundleIsPublishedToo(hasRow: Bool) async throws {
+    func aRecoveredBundleIsLeftToTheLaunchsPublish(hasRow: Bool) async throws {
         await start(recorder())
         if hasRow { try setUp(.failed) }
         await launch()
-        #expect(published.all == ["publish written", "end"])
+        #expect(try database.entries.entry(id)?.bundle == .written && published.all == ["end"])
     }
 
     // MARK: launch

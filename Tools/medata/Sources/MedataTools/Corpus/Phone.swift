@@ -16,6 +16,11 @@ struct Devicectl: PhoneContainer {
         case container, crashLogs
     }
 
+    /// The app was ended, of which `devicectl` says nothing.
+    struct AppEnded: Error, CustomStringConvertible {
+        let description = "the runner was ended before it was done"
+    }
+
     /// As `xcrun devicectl list devices` shows it: its name or an identifier.
     var device: String
     var app = "rtob.MeData"
@@ -59,14 +64,16 @@ struct Devicectl: PhoneContainer {
     }
 
     /// Starts the app in the foreground, ending one that runs, and returns when it exits. What it
-    /// prints goes to standard error. An app that crashed or was ended is no failure here: `devicectl` then
-    /// succeeds, or fails with nothing said.
+    /// prints goes to standard error. `devicectl` succeeds for an app that crashed, and for one that was
+    /// ended fails with nothing said, which throws `AppEnded`.
     func launch(_ arguments: [String], timeout: Int) throws {
         do {
             try run(
                 ["process", "launch"], ["--console", "--terminate-existing", "--timeout", "\(timeout)", "--quiet", app, "--"] + arguments, isShown: true
             )
-        } catch let error as Refusal where error.description.isEmpty {}
+        } catch let error as Refusal where error.description.isEmpty {
+            throw AppEnded()
+        }
     }
 
     /// Gives up after two minutes and a second for each megabyte, as with a phone that is locked or was unplugged.

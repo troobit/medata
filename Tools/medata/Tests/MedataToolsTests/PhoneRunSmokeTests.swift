@@ -12,7 +12,8 @@ struct PhoneRunSmokeTests {
         let (folder, test) = try (TemporaryFolder(), TestCorpus())
         let input = try await TestCapture.input()
         try await test.add(TestCapture.record(input))
-        let model = try await TestModelFile.reconstruction(version: "rec-1", scale: 0.8, reliability: 0.4, in: folder.url)
+        let model = folder.url.appending(path: "rec-1.mlpackage")
+        try await TestModelFile.package(TestModelFile.reconstruction(version: "rec-1", scale: 0.8, reliability: 0.4, in: folder.url), as: model)
 
         let named = ProcessInfo.processInfo.environment["MEDATA_PHONE"]
         let standIn = try StandInPhone()
