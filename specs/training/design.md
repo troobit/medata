@@ -344,7 +344,7 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 | Status (8.3) | When |
 | --- | --- |
 | `replayed` | The estimator ran and gave an estimate |
-| `no estimate` | The estimator ran and gave a refusal or an error |
+| `no estimate` | The estimator ran and gave a refusal or an error, or a shape model run on the Mac gave no answer ([estimation 7.7](../estimation/requirements.md#7.7)): the phone goes on without it, but figures made without it say nothing of the model being judged. `dataset-samples` counts such a dish the same way |
 | `missing bundle` | The index has the attempt and the corpus has no bundle for it |
 | `not replayable` | The bundle's format is newer than the tool's, an entry is missing or fails its checksum, or a model file given cannot be loaded, which leaves no capture replayable; or the bundle has no segmentation or no food database for the tool's food list, as after an error on the phone, and none is given |
 
