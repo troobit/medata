@@ -20,6 +20,8 @@ ENABLE_USER_SCRIPT_SANDBOXING = NO
 DEVELOPMENT_TEAM = 6G974YC4Z2
 CODE_SIGN_STYLE = Automatic
 MEDATA_BUNDLE_ID = rtob.MeData
+// The name on the Home Screen; the link scheme is the name in lower case
+MEDATA_NAME = Medata
 
 // Release only
 SWIFT_COMPILATION_MODE = wholemodule

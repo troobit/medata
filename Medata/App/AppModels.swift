@@ -47,14 +47,27 @@ enum AppModels {
     /// stored frame and asks for no camera access.
     static func capture(developerMode: DeveloperMode) -> CaptureServices {
         #if DEBUG
-        if let debug = DebugCapture() { return debug.services(developerMode: developerMode) }
+        let debug = DebugCapture()
+        let stored = debug?.stored
+        if let debug, stored == nil { return debug.services(developerMode: developerMode) }
         #endif
         var services = CaptureServices(models: provider, foodDatabase: foodDatabase, order: estimateOrder, developerMode: developerMode, remote: remote) {
-            CaptureSession { developerMode.isOn && UserDefaults.standard.bool(forKey: CaptureDefaults.depthSensorOff) }
+            let session = CaptureSession { developerMode.isOn && UserDefaults.standard.bool(forKey: CaptureDefaults.depthSensorOff) }
+            #if DEBUG
+            if let stored { session.replaceFrames(with: stored) }
+            #endif
+            return session
         }
-        #if DEBUG && targetEnvironment(simulator)
+        #if DEBUG
+        if let stored, debug?.hasNoCamera == true, let image = stored.image() {
+            services.camera = .fixed(true)
+            services.makeSource = { FixedFrameSource(stored: stored.frame, image: image) }
+            return services
+        }
+        #if targetEnvironment(simulator)
         services.camera = .fixed(true)
         services.makeSource = { FixedFrameSource() }
+        #endif
         #endif
         return services
     }

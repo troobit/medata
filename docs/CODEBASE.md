@@ -165,6 +165,7 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | **Training, on the Mac** | | |
 | A `medata` command | `Tools/medata/Sources/MedataTools/` | [the tool](agent-notes/training-medata-tool.md), [corpus and pull](agent-notes/training-corpus.md), [replay](agent-notes/training-replay.md), [benchmark](agent-notes/training-mac-benchmark.md), [derive](agent-notes/training-derive.md), [scale threshold](agent-notes/training-scale-threshold.md), [remote scoring](agent-notes/training-remote-score.md), [estimate order](agent-notes/training-order.md) |
 | Trying a model on the phone | `PhoneRun/`, `Tools/PhoneRunner/`, `Tools/medata/Sources/MedataTools/PhoneRun/` | [phone runner](agent-notes/training-phone-runner.md) |
+| Testing the whole app on the phone | `Config/scripts/test-phone.sh`, `Medata/App/DebugCapture.swift` | [trial copy](agent-notes/training-trial-copy.md) |
 | Datasets | `Tools/datasets/` | [datasets](agent-notes/training-datasets.md) |
 | The segmenter | `Tools/segmenter/`; the steps are in [MODEL_TRAINING.md](MODEL_TRAINING.md) | [data](agent-notes/training-segmenter-data.md), [trainer](agent-notes/training-segmenter-trainer.md), [export and bundling](agent-notes/training-segmenter-export.md) |
 | The shape models, and the Mac serving them to the phone | `Tools/shape/`, `Tools/host/serve.py` | [pairs](agent-notes/training-shape-pairs.md), [trainer](agent-notes/training-shape-trainer.md), [export](agent-notes/training-shape-export.md), [model host](agent-notes/training-host.md) |

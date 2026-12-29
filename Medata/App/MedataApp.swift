@@ -62,7 +62,10 @@ struct MedataApp: App {
             }
         }
         #if DEBUG
-        if let data { DebugSources.adjustIfAsked(data.schedules, now: AppData.now(), prefill: prefill, router: router) }
+        if let data {
+            DebugSources.adjustIfAsked(data.schedules, now: AppData.now(), prefill: prefill, router: router)
+            DebugCapture()?.shootIfAsked(data.capture, data.training.entries, router)
+        }
         #endif
     }
 

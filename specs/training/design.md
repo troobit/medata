@@ -337,7 +337,7 @@ A kept input is not counted on the Developer screen, as none outlasts the next l
 
 | Command | Arguments | Behaviour | Criteria |
 | --- | --- | --- | --- |
-| `pull` | `[--bundles] [--remove-pulled] [--device <id>]` | Below | 15.1–15.9 |
+| `pull` | `[--bundles] [--remove-pulled] [--device <id>] [--app <bundle identifier>]`, by default Medata | Below | 15.1–15.9 |
 | `corpus init` | | Creates an empty corpus with `corpus.json` and the index | 15.3 |
 | `corpus remove` | `<attempt>…` | Removes the capture, its notes, its phone runs and every index row joined to it | 15.8, 18.10 |
 | `corpus use` | `<attempt>… training\|evaluation\|none` | Sets the capture's use | 5.3, 15.3 |
@@ -606,6 +606,18 @@ public struct PhoneRun: Sendable {
 **A run that is not done (18.9).** With a last line `failed` or `limit` the command prints the error or the limit. Otherwise the runner was ended. The names in `systemCrashLogs` are listed with `devicectl device info files` before the capture is sent, and again for up to 30 seconds after it, and each new `JetsamEvent-*.ips` and `PhoneRunner-*.ips` is copied. A Jetsam report is of this run where the process `PhoneRunner` in it has a `reason`, which is printed with its `rpages` and `lifetimeMax`, the pages it held and the most it held, times the report's `pageSize`. Of a crash report the `termination` is printed, its namespace and its indicator. The file is kept beside the run's report. One that cannot be read yet is read again. With neither the command prints `ended by the system, reason unknown, 84 MB of 3,530 MB left at the last reading`, with the least memory left and that at the start, and never supposes that it was memory. The exit status is 1.
 
 **Report (18.7, 18.10).** The tables are `run` (time, the run's identity, capture, role, model version, checksum, units on the phone and on the Mac, predictions, limit), `runner` (its stamp, whether it was built with the larger memory limit, the phone's model and iOS version, the thermal state at the start and at the end), `figures` (last stage, load time, whether it was the first load, most held, memory left at the start and least left, and `done` or why it ended), `predictions`, `difference`, `volumes` and, printed last, `runs`: a row for each report in the capture's folder, by time, with `role`, `model`, `units`, `last_stage`, `ended`, `load_ms`, `first_load`, `prediction_ms` (the median), `most_held_mb`, the least left, `mac_units` and `mean_difference`. The columns of memory left end in `(camera off)`. The report, without `runs`, is written to a folder of the run's own in the corpus's `phone-runs/` whether or not the run was done, before the Mac's own run and again with the difference, and all of it to `--out` where that is given. A value the run did not get to is absent.
+
+### Trial copy
+
+`make test-phone CAPTURE=<bundle>` runs `Config/scripts/test-phone.sh` (18.11, 18.12). The trial copy is Medata's own Debug build with two build settings given on the command line: `MEDATA_BUNDLE_ID=rtob.MeData.Trial`, on which every target's identifier, the App Group and the Keychain group depend, and `MEDATA_NAME=Medata Trial`, the name on the Home Screen, from which the link scheme `medata-trial` follows. The code asks for Medata's own App Group and Keychain group by name, which iOS refuses the trial copy, so its glucose snapshot stays in its own container and it has no stored key. It is built in `.build/DerivedData/Trial`, apart from what `make dev` installs.
+
+| Step | Behaviour |
+| --- | --- |
+| 1. Install | The trial copy is built and installed over the one on the phone, which so keeps its access to the camera, and the capture is copied to its `Documents/capture.medatabundle`. |
+| 2. Run | `devicectl device process launch --console` starts it with `MEDATA_CAPTURE=stored,shoot=<n>`, developer mode on and stand-ins for the glucose sources. The page, the AR session, its preview and the live segmenter are the app's; each frame the session gives has the stored photo, lens, pose and depth in place of its own and counts as tracked. The photo taken is so the stored one, encoded again. `DebugCapture` opens the page through the router, calls what the shutter button calls once it is enabled, discards the review once the bundle is written, and ends the app after `n` estimates. It prints each step, the memory left before each estimate and its result. `CAMERA=off` adds `no-camera`: the stored frame ten times a second, with no AR session and no request for the camera. |
+| 3. End | A launch with `shoot=1` is ended with `SIGKILL`, by the process id it printed, once it prints `Measuring`. The next launch makes the `interrupted` entry. |
+| 4. Collect | `medata pull --bundles --remove-pulled --app rtob.MeData.Trial` into a corpus made for the run, `tmp/test-phone/<time>/`. |
+| 5. Check | The entries made since the run began are read from the pulled database, printed as a table and checked, and `medata replay` replays every bundle that has a recorded total. |
 
 ## Data Models
 
@@ -944,6 +956,8 @@ App tests run on the simulator with a Debug stub build.
 | Note (UI test) | The affordance is present on a tab, a pushed page, the entry sheet and the capture cover; saving from the entry sheet leaves its typed value in place (10.1, 10.10); the grams field shows only with a context (10.8) |
 | Weighed mass (UI test) | Save disabled with no mass; reopening shows the saved record; `Discard` on the review leaves no weighed row (13.3–13.5) |
 | Estimation log, Benchmark (UI test) | Both empty states by title; a row opens its detail; saving a weighed record changes the Benchmark with no further action (12.5, 14.7, 14.8) |
+
+The whole app is tested on the phone by `make test-phone CAPTURE=<bundle>` ([Trial copy](#trial-copy)); no capture is in git. `test_phone_test.sh` checks, with nothing built, that its commands name the trial copy alone, and that its check of the entries passes whole ones and fails each kind that 18.12 names.
 
 Checked on the phone once the app is built:
 
