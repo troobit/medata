@@ -21,7 +21,7 @@ MedataWidgets/                   widgets and Control Centre controls
 Packages/MedataKit/              local Swift package; builds for iOS and macOS, so Tools/ can link it
   Sources/<module>/
   Tests/<module>Tests/
-Tools/                           Mac-side training and harness (training spec)
+Tools/                           Mac-side training and harness, and the phone runner's own project (training spec)
 Config/                          Debug.xcconfig, Release.xcconfig, Info.plist files, build scripts
 Makefile
 ```
@@ -32,7 +32,7 @@ Interface code is in the app target (10.2). Everything else is in `MedataKit`, w
 
 | Module | Holds | May depend on |
 | --- | --- | --- |
-| `Platform` | Storage, artefact store, credentials, developer mode, build info, logging | GRDB |
+| `Platform` | Storage, artefact store, credentials, developer mode, build info, logging, the memory left to the app | GRDB |
 | `Tokens` | Colour, spacing, motion and text-style tokens | — |
 | `Navigation` | `AppRouter`, `Destination` (no SwiftUI) | — |
 | `Launchers` | The two launcher App Intents | `Navigation` |
@@ -45,6 +45,7 @@ Interface code is in the app target (10.2). Everything else is in `MedataKit`, w
 | `RemoteEstimation` | Provider clients and the developer model host client | `Platform`, `Estimation` |
 | `Training` | Developer collectors, estimation log, benchmark | `Platform`, `Records`, `Estimation` |
 | `MedataKit` | The list of every module's schema, and operations that span modules, such as deleting a meal with everything derived from it | all of the above |
+| `PhoneRun` | One model run on one capture, for the [phone runner](../training/design.md#phone-runner) and the Mac's tool; no part of Medata | `Platform`, `Estimation`, `Training` |
 
 Rules the table encodes:
 
@@ -180,8 +181,8 @@ public indirect enum LogField { case id(UUID), count(Int), ms(Int), flag(Bool), 
 | Signing and identifiers | Team `6G974YC4Z2`, automatic signing. Bundle identifiers `rtob.MeData` (app) and `rtob.MeData.MeDataWidgets` (widgets). App Group `group.rtob.MeData`. Keychain access group `$(AppIdentifierPrefix)rtob.MeData.shared`. All are set in `Config/` and each target's entitlements file; the app and the widgets carry the same App Group and Keychain access group. Each capability spec adds the entitlements it needs. |
 | Info.plist | One per target, in `Config/`, outside the synchronised folders so it is processed once and not also copied as a resource. |
 | Stamp (5.1) | A build phase in both targets writes `Stamp.h` to the derived-files directory as a declared output. Info.plist preprocessing is on with that header as its prefix, so `MedataBuildStamp` is filled in without any tracked file changing. |
-| Lint (2.3, 2.4, 3.1, 9.2) | SwiftLint runs as a build phase over `Medata/`, `MedataWidgets/`, `Packages/MedataKit/Sources/` and `Tools/medata/Sources/`; errors fail the build. Custom rules: no colour literal or system colour outside `Tokens`; no `URLSession`, `Network`, `Data(contentsOf:)` with a remote URL, `AsyncImage` or WebKit outside `LibreLinkUp` and `RemoteEstimation`; no `identifierForVendor`, advertising identifier or `CoreLocation` anywhere; no SceneKit, which is deprecated without a compiler warning on iOS. `make lint` also runs a secret scan over tracked files. |
-| Commands | `make debug`, `make debug-stub`, `make release`, `make dev`, `make test`, `make test-ui`, `make lint`. Each works on the code that is checked out; none of them changes what that is (Q18). `make test` runs the build scripts' tests, `swift test` on `Packages/MedataKit` and `Tools/medata`, the Python tools' tests, and the app's unit tests on a simulator. `make test-ui` runs the app's UI tests on several copies of the simulator at once, four by default (Q19). `make dev` makes a Debug build signed for the phone named by `DEVICE` (default `you`) and installs it; `make debug`, `make release` and `make dev` first put the bundled models in place ([training design](../training/design.md)); the `Estimation` module is optimised in Debug as well, or the live view would not keep up. |
+| Lint (2.3, 2.4, 3.1, 9.2) | SwiftLint runs as a build phase over `Medata/`, `MedataWidgets/`, `Packages/MedataKit/Sources/`, `Tools/medata/Sources/` and `Tools/PhoneRunner/`; errors fail the build. Custom rules: no colour literal or system colour outside `Tokens`; no `URLSession`, `Network`, `Data(contentsOf:)` with a remote URL, `AsyncImage` or WebKit outside `LibreLinkUp` and `RemoteEstimation`; no `identifierForVendor`, advertising identifier or `CoreLocation` anywhere; no SceneKit, which is deprecated without a compiler warning on iOS. `make lint` also runs a secret scan over tracked files. |
+| Commands | `make debug`, `make debug-stub`, `make release`, `make dev`, `make test`, `make test-ui`, `make lint`, `make phone-runner`. Each works on the code that is checked out; none of them changes what that is (Q18). `make test` runs the build scripts' tests, `swift test` on `Packages/MedataKit` and `Tools/medata`, the Python tools' tests, and the app's unit tests on a simulator. `make test-ui` runs the app's UI tests on several copies of the simulator at once, four by default (Q19). `make dev` makes a Debug build signed for the phone named by `DEVICE` (default `you`) and installs it; `make phone-runner` makes and installs a Release build of the [phone runner](../training/design.md#phone-runner), an app and a project of its own, with no model in it; `make debug`, `make release` and `make dev` first put the bundled models in place ([training design](../training/design.md)); the `Estimation` module is optimised in Debug as well, or the live view would not keep up. |
 
 ### Navigation module
 

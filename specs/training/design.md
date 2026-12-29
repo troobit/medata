@@ -2,7 +2,7 @@
 
 ## Overview
 
-Training has two halves that share one set of types. On the phone, the `Training` module records what developer mode collects (notes, capture bundles, estimation-log entries, weighed records), shows the Estimation log and the Benchmark, and publishes what a wired pull may copy. On the Mac, two tool sets under `Tools/` do the rest: Python for everything that needs the training framework or numerical fitting (datasets, training, evaluation and export of the segmenter and the shape models, calibration, the model host, bundling), and one Swift command-line tool, `medata`, for everything that touches a capture (pull, corpus, replay, benchmark, comparison, remote scoring, parity, derive, dataset samples, the scale threshold, the estimate order, the notes report, the food-database build). `medata` links `MedataKit`, so the estimator, the bundle format, the log entry and the benchmark arithmetic exist once and run on both sides.
+Training has two halves that share one set of types. On the phone, the `Training` module records what developer mode collects (notes, capture bundles, estimation-log entries, weighed records), shows the Estimation log and the Benchmark, and publishes what a wired pull may copy. On the Mac, two tool sets under `Tools/` do the rest: Python for everything that needs the training framework or numerical fitting (datasets, training, evaluation and export of the segmenter and the shape models, calibration, the model host, bundling), and one Swift command-line tool, `medata`, for everything that touches a capture (pull, corpus, replay, benchmark, comparison, remote scoring, parity, runs on the phone, derive, dataset samples, the scale threshold, the estimate order, the notes report, the food-database build). `medata` links `MedataKit`, so the estimator, the bundle format, the log entry and the benchmark arithmetic exist once and run on both sides.
 
 Requirement numbers refer to [requirements.md](requirements.md). This design fits inside the [platform design](../platform/design.md): its module table, developer mode, storage locations, page inventory and conventions are used as given.
 
@@ -12,7 +12,7 @@ Requirement numbers refer to [requirements.md](requirements.md). This design fit
 
 ```text
 Packages/MedataKit/Sources/Training/     phone and Mac; no UIKit, no network
-  Attempt/        AttemptRecorder, the collectors' entry point
+  Attempt/        AttemptRecorder, the collectors' entry point; KeptInputs
   Notes/          Note, NoteStore
   Bundles/        CaptureBundle (reader and writer), BundleStore
   Log/            EstimationLogEntry, EstimationLogStore
@@ -21,6 +21,7 @@ Packages/MedataKit/Sources/Training/     phone and Mac; no UIKit, no network
   Outbox/         PullManifest, Outbox, Inbox
   CollectedKind.swift   the four kinds and what their stores share
   Schema.swift    the module's tables
+Packages/MedataKit/Sources/PhoneRun/     one model run on one capture; the runner and the Mac's tool link it
 Medata/Pages/
   Note/                     note sheet, dictation, screenshot, the overlay window
   WeighedMass/              weighed-mass sheet
@@ -38,6 +39,7 @@ Tools/
   bundle.py                 the bundling command
   food_list.json            the estimator's food list, written by `medata food-list`
   medata/                   Swift package: library MedataTools, executable `medata`
+  PhoneRunner/              the phone runner: PhoneRunner.xcodeproj and a shell over `PhoneRun`
 Config/
   bundled.json              what the build bundles; written by bundle.py
   print-bundled.sh          build phase that prints it (4.7)
@@ -48,10 +50,11 @@ Datasets, prepared sets and training runs are outside version control under `$ME
 ### Flow
 
 ```text
+capture flow ──CaptureInput──▶ kept input (removed once the bundle is written; one still there at a launch becomes the bundle)
 capture flow ──AttemptRecord──▶ AttemptRecorder ──▶ estimation_log row, bundle file
 review / detail ──▶ weighed_record row        note window ──▶ note files
                          │
-        Outbox.publish (launch, background, switch) ──▶ outbox/manifest.json + database snapshot
+        Outbox.publish (launch, bundle written, background, switch) ──▶ outbox/manifest.json + database snapshot
                          │  cable, devicectl
                     medata pull ──▶ corpus (captures/, notes/, index.sqlite)
                          │
@@ -117,6 +120,7 @@ Not carried: `spike_*.py`, `spike_masks/`, `queue/`, `run_queue.sh`, `adapter_pr
 | Read access to a meal's corrections (which food was changed to which, and the author) and its kept remote answer | 15.10 |
 | `Estimate.total(by:)`, the carbohydrate total one method's recorded volumes give; for each method worked out, whether it could be chosen; the classes the food finder merged away, from a replay; `HeightGrid` callable on a depth image, a plane and a mask; `RestingSurface.find`, its `plane(through:)` and `StandardVolume.scaledFactor` callable on depth images; `MealDraft.apply(answer:way:by:)`; `AttemptObserver`, to which `AttemptRecorder` conforms; a `ProviderClient` made with its key | 14.1, 14.3, 8.12, 16.3, 16.4, 8.6 |
 | From the capture flow, after the result is on screen: one call `AttemptRecorder.record(_:remote:)`, where `remote` gives the model tag and identifier, outcome, latency, cost where reported, and whether the answer supplied the estimate | 11.5, 12.3 |
+| From the capture flow, through `AttemptObserver` ([estimation design](../estimation/design.md)): the attempt's input and context before anything runs, each stage as it starts, and a cancellation; and in the `AttemptRecord` the least memory the app had left | 11.8–11.12, 12.8 |
 | Meal review, meal detail and, on a refusal, the capture page apply `.noteScreen(_:context:)` with the attempt identity or refusal reason and the estimate as displayed, and their menus present `WeighedMass/` | 10.8, 13.1 |
 | The request builder and provider clients of `RemoteEstimation` take the key as an argument and build the request from an attempt record | 8.6, 8.9 |
 
@@ -207,6 +211,15 @@ The reference set is `Tools/datasets/evaluation/<id>.json` with `"role": "refere
 ```swift
 public struct AttemptRecorder: Sendable {
     public func record(_ attempt: AttemptRecord, remote: RemoteSummary?)   // returns at once
+    public func recover(_ kept: [UUID]) async                              // at launch (11.10, 11.12)
+}
+
+public struct KeptInputs: Sendable {
+    public func keep(_ input: CaptureInput, context: AttemptContext) throws
+    public func mark(_ name: String, attempt: UUID) throws      // the stage that starts, or `ended`
+    public func remove(_ attempt: UUID)
+    public func attempts() -> [UUID]
+    public func take(_ attempt: UUID) throws -> AttemptRecord   // moves it out of `inputs/`, so it is tried once
 }
 
 public protocol CollectedKindStore: DeveloperCollector {
@@ -236,9 +249,32 @@ The four stores are registered with `DeveloperMode` at launch, so the platform's
 1. Reads `DeveloperMode.isOn`; when off it ends ([platform 4.6](../platform/requirements.md#4.6)).
 2. Decides the bundle state: `off` when `Capture bundles` is off (9.2); `skipped` when `volumeAvailableCapacityForImportantUsage` is below 1,000,000,000 bytes (11.6); otherwise `pending`.
 3. Inserts the estimation-log row with that state, or updates it where `recordMeal` has already made it; where an event with the attempt's identity exists, `meal` is set in the same write.
-4. For `pending`, asks `BundleStore` to write the bundle, which sets the row to `written` in the database write that puts the file in place. A throw sets it to `failed`.
+4. Marks the kept input `ended`, now that the row is there. Where the state is `off` or `skipped`, removes it.
+5. For `pending`, asks `BundleStore` to write the bundle, which sets the row to `written` in the database write that puts the file in place. A throw sets it to `failed` and leaves the kept input. Otherwise the kept input is removed.
+6. Where a bundle was written, calls `Outbox.publish()` (15.12), in the same background task.
 
 Every failure is caught, logged with `Log(category: "training")` and goes no further (9.6, product rule 14). A row still `pending` at launch is set to `failed`.
+
+**Kept input (11.8–11.12).** Until the bundle is written, an attempt's photos and depth would be in memory alone, and iOS can end the app for the memory a model takes. The input is therefore on disk first.
+
+| Rule | Mechanism |
+| --- | --- |
+| Stored before any model (11.8) | The capture flow awaits `AttemptObservers.attemptStarted` before it asks a model host or calls `Estimator.run`. With developer mode and `Capture bundles` on and 1 GB free, `KeptInputs.keep` writes `developer/inputs/<attempt id>.medatabundle`: the bundle the attempt would have if it ended there, made by `CaptureBundle.write` with no `outputs/` entry and a result of the error `interrupted`. The estimate starts when the file is there. |
+| Never seen partly written (11.11) | Written to `developer/tmp/` and renamed into `inputs/`. `tmp/` is emptied at launch, and `CaptureBundle` refuses a file that is not what its manifest lists; one refused is removed and logged. |
+| How far it had got (11.10) | `developer/inputs/<attempt id>.stage` holds one name, replaced in one step: each stage's as it starts, before it runs, as in the log trail of the [estimation design](../estimation/design.md), `remote` for the remote request included; then `ended`, once the attempt has its log row. It is written only where the input was kept. |
+| Removed (11.9) | By steps 4 and 5 above, or on `attemptCancelled`, which the capture flow sends from the cancelled task, after `keep` has returned. `BundleStore.delete(meal:)` removes it with a meal's bundle (9.5), and `deleteAll` empties `inputs/` (9.4). |
+| Found at launch (11.10, 11.12) | `AppData.init` lists `inputs/` after `BundleStore.cleanUp`, which makes each `pending` row `failed`, and before a capture can add to it. `recover` then goes through the list off the main actor, by the table below, and the launch's publish comes after. |
+| Tried once | `take` first moves the input to `developer/tmp/`, which the next launch empties, so a recovery that ends the app is not begun again. |
+| Never in the way (11.11) | A throw from any of these is logged as `input.failed` and dropped. `KeptInputs` is not part of the `BundleStore` actor, so an estimate never waits for an earlier bundle to be written. |
+
+| Log row | Mark | At launch |
+| --- | --- | --- |
+| none | a stage, or no mark | The attempt was interrupted. The input is read as an `AttemptRecord` with the outcome `failed(kind:)`, whose kind is `interrupted.` and the stage, or `interrupted` alone with no mark, and steps 2 to 6 record it as any other attempt, 11.6 included. The build stamp, food database and order are those it was kept with |
+| none | `ended` | Its row was deleted, with its meal or by `Delete collected data`: the input is removed |
+| `failed` | any | `BundleStore` writes the bundle, which sets the row to `written`; under 1 GB free it is `skipped`. Nothing else in the row changes. The bundle has no model output, and its own result is the error `interrupted`, as the phone's masks are gone: the row has the real one |
+| any other state | any | The input is removed |
+
+A kept input is not counted on the Developer screen, as none outlasts the next launch. The log has `input.kept` with the attempt's id, `bytes` and `ms`, `attempt.interrupted` with its id and the kind, and `bundle.recovered` with its id. An attempt whose input was not kept, for storage or a failure, leaves nothing when the app is ended.
 
 **Bundles (section 11).**
 
@@ -250,7 +286,7 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 | After display, never fatal (11.5) | Started from `record`. `BundleStore` is an actor, so one bundle is written at a time; entries are streamed to the archive one by one from buffers the record already holds. A write still running when the app enters the background continues under a background task; on expiry the temporary file is abandoned and the state is `failed`. |
 | Nothing private (11.7) | `AttemptRecord` has no credential, glucose or insulin field, and photos arrive as estimation stores them, with the card blanked ([estimation 4.16](../estimation/requirements.md#4.16)). |
 
-**Estimation log (section 12).** `EstimationLogEntry(attempt:remote:bundle:)` is the one constructor, used by the phone and by replay, so replay reports the same quantities (8.1). The type has no `Data` member (12.4). Method names and per-method volumes are stored as the estimate gives them, keyed by string.
+**Estimation log (section 12).** `EstimationLogEntry(attempt:remote:bundle:)` is the one constructor, used by the phone and by replay, so replay reports the same quantities (8.1). The type has no `Data` member (12.4). `leastMemoryBytes` is what `CaptureModel` measured round `Estimator.run` with `LeastMemory` and set on the record; it is absent after an interrupted attempt, in a replay on the Mac and where the system gives no figure (12.8). Method names and per-method volumes are stored as the estimate gives them, keyed by string.
 
 **Recording a meal.** The review passes `MealExtras.writing(attempt:entry:weighed:)` to `MealRecorder.recordMeal` as its `extras`. Inside the one transaction it calls `WeighedStore.save` with the review's `WeighedRecord`, where there is one (13.4), then sets `meal` on the attempt's `estimation_log` row, or inserts `entry` where there is no row, so the row exists and is tied to its meal whichever of this write and the recorder's task runs first. `entry` is made when the attempt finishes and is nothing while developer mode is off; a row already there is tied to its meal in either case, so the cascade reaches it. A weighed record that cannot be saved fails the whole write, and the review keeps it. The log row is written in a savepoint: a failure there is logged and the meal is recorded (9.6). From meal detail the sheet saves through `WeighedStore.save` in its own write.
 
@@ -271,7 +307,7 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 
 **Outbox and inbox (15.1, 15.2, 15.9).** `devicectl` copies files and runs nothing on the phone, so the phone publishes what a pull needs.
 
-- `Outbox.publish()` runs at launch, when the app enters the background, when the Developer mode switch changes and after `Delete collected data` (Q64). After a deletion's commit, `RecordDeletion` has the outbox remove its snapshot and manifest, so no copy a pull may take holds a deleted record; the next publish writes them again. A publish that fails leaves no snapshot.
+- `Outbox.publish()` runs at launch, after each bundle is written, when the app enters the background, when the Developer mode switch changes and after `Delete collected data` (Q64). After a deletion's commit, `RecordDeletion` has the outbox remove its snapshot and manifest, so no copy a pull may take holds a deleted record; the next publish writes them again. A publish that fails leaves no snapshot.
 - With developer mode on it writes a snapshot of the database to `developer/tmp/` through GRDB's backup, hashes it, writes the manifest, then renames the snapshot and then the manifest into `developer/outbox/`.
 - With developer mode off it writes a manifest saying so and removes the snapshot.
 - `Inbox.process()` runs at launch and on entering the foreground. For each `developer/inbox/pulled-<id>.json` that has a `pulled-<id>.ready` beside it, it deletes every listed bundle whose stored checksum equals the listed one, with its row, then deletes both files. It deletes nothing else.
@@ -301,7 +337,7 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 | --- | --- | --- | --- |
 | `pull` | `[--bundles] [--remove-pulled] [--device <id>]` | Below | 15.1–15.9 |
 | `corpus init` | | Creates an empty corpus with `corpus.json` and the index | 15.3 |
-| `corpus remove` | `<attempt>…` | Removes the capture, its notes and every index row joined to it | 15.8 |
+| `corpus remove` | `<attempt>…` | Removes the capture, its notes, its phone runs and every index row joined to it | 15.8, 18.10 |
 | `corpus use` | `<attempt>… training\|evaluation\|none` | Sets the capture's use | 5.3, 15.3 |
 | `replay` | `[<attempt>…] [--segmenter <mlpackage>] [--reconstruction <mlpackage>] [--depth-completion <mlpackage>] [--bundled] [--units app\|cpu\|neural-engine\|gpu\|all] [--wait <seconds>] [--food-database <file>] [--calibration <file>] [--order <file>]` | Replays the named captures, or all | 8.1–8.3, 8.13 |
 | `benchmark` | The options of `replay`, without attempts | Replays every weighed capture and scores it | 8.4, 8.5, 8.13 |
@@ -312,6 +348,7 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 | `food-db build` | `--sources Tools/food_db/sources [--calibration <file>] --out <file>` | Below | 7.9–7.11 |
 | `food-list` | `--out <file>` | Writes the estimator's food list in its [own form](#food-list-file) | 4.3 |
 | `parity` | `[<attempt>…]` | [Benchmark by method](#benchmark-by-method) | 8.11 |
+| `phone-run` | `--model <mlpackage or mlmodelc> --as segmenter\|reconstruction\|depth-completion --capture <attempt> [--units app\|cpu\|neural-engine\|gpu\|all] [--mac-units <the same>, default cpu] [--repeat <n>] [--limit <seconds>] [--device <id>]`, or `--clear [--device <id>]` | [Phone runner](#phone-runner) | 18.1, 18.4–18.10 |
 | `dataset-samples` | `<dataset id> --out <dir>` | [Further datasets](#further-datasets) | 7.2, 16.1 |
 | `outside-check` | `[--model <entry>]` | [Further datasets](#further-datasets) | 2.8 |
 | `shape-volumes` | `--predictions <dir> --targets <dir> [--checkpoint <dir>]` | Food volume of each depth image by the estimator's code, with the food mask of the [target](#shape-target) of the same name and from the plane the image itself shows ([how](#shape-volume)). The table `volumes` has a row for each food of each image: `image`, `food`, `volume_cm3` at the image's own scale, `true_scale_volume_cm3`, and `target_volume_cm3` for the target's depth. `--checkpoint` names the checkpoint's depth images of the same names and adds the table `agreement`, a row for each image: `image`, `volume_cm3` and `checkpoint_volume_cm3`, each the sum over its foods, and `agrees`, `yes` or `no` | 16.3, 16.4 |
@@ -347,7 +384,7 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 | `replayed` | The estimator ran and gave an estimate |
 | `no estimate` | The estimator ran and gave a refusal or an error, or a shape model run on the Mac gave no answer ([estimation 7.7](../estimation/requirements.md#7.7)): the phone goes on without it, but figures made without it say nothing of the model being judged. `dataset-samples` counts such a dish the same way |
 | `missing bundle` | The index has the attempt and the corpus has no bundle for it |
-| `not replayable` | The bundle's format is newer than the tool's, an entry is missing or fails its checksum, or a model file given cannot be loaded, which leaves no capture replayable; or the bundle has no segmentation or no food database for the tool's food list, as after an error on the phone, and none is given |
+| `not replayable` | The bundle's format is newer than the tool's, an entry is missing or fails its checksum, or a model file given cannot be loaded, which leaves no capture replayable; or the bundle has no segmentation or no food database for the tool's food list, as after an error on the phone or an interrupted attempt, and none is given. With a segmenter given, or `--bundled`, such a capture is replayed |
 
 **Benchmark and comparison.**
 
@@ -526,6 +563,46 @@ Built after the first working build (Q42). `medata order build --previous <estim
 | Keeps nothing | Request bodies are held in memory for the request and never written; the photos are decoded in memory (`pillow-heif`). The access log holds the time, the sizes and the duration only. | 17.4 |
 | In the corpus | The index's source columns hold `host` for such an attempt. The phone's Benchmark and its completion rate take attempts with every model `bundled`; `medata benchmark` reports `host` attempts as their own group; replay runs them with any model given. | 17.5 |
 
+### Phone runner
+
+A model file goes from the Mac to a small app on the phone, runs there through the app's own model wrappers, and its figures come back. `PhoneRun` does the run and is tested on the Mac; the app is a shell over it.
+
+`make phone-runner` builds `Tools/PhoneRunner/PhoneRunner.xcodeproj` and installs it on the phone `DEVICE` names, as `make dev` does for Medata. It is a Release build with the bundle identifier `rtob.MeData.PhoneRunner`, no App Group, no Keychain group and no entitlement that changes its memory, as Medata has none (18.2, 18.3). `make phone-runner INCREASED_MEMORY=1` signs it with the entitlement `com.apple.developer.kernel.increased-memory-limit` as well. Its Info.plist says which it is and has the build stamp ([platform 5.1](../platform/requirements.md#5.1)).
+
+```swift
+public struct RunRequest: Codable, Sendable {
+    var run: UUID; var role: ModelRole; var model: String   // the model's name on the phone
+    var units: Units; var predictions: Int; var limitSeconds: Int
+}
+public struct RunLine: Codable, Sendable {                  // one line of the results file
+    var stage: Stage                                        // started, loaded, predicted(n), done, failed, limit
+    var milliseconds: Int                                   // the load's, or the prediction's
+    var available, leastAvailable, peakFootprint: Int?      // bytes
+    var error: String?
+}
+public struct PhoneRun: Sendable {
+    public init(folder: URL)
+    public func run(_ request: RunRequest, line: (RunLine) -> Void) async
+    public func remove(_ run: UUID) throws
+    public func clear() throws
+}
+```
+
+| Step | Behaviour | Criteria |
+| --- | --- | --- |
+| 1. Check | `devicectl device info lockState` first: with the phone locked or out of reach the command says so and ends. The model is compiled with `xcrun coremlcompiler compile`, or taken as it is where it is compiled, and passes the wrapper's load checks. The capture's bundle is opened. | 18.1 |
+| 2. Send | Files go to the runner's `Documents/` with `devicectl device copy to`, with no folder of ours in it, so nothing has to be made on the phone first. The model is `<checksum>.mlmodelc`, the first 16 digits of the SHA-256 over the paths and bytes of the file given, with an empty `<checksum>.ready` sent after it. Where `devicectl device info files` shows the `.ready`, neither is sent, and the runner loads the model from the same path, so iOS can use again what it prepared for it. Then `<run>.json`, the request, and `<run>.medatabundle`, the capture's input in the form of a [kept input](#training-module-on-the-phone). | 18.1, 18.4 |
+| 3. Run | `devicectl device process launch --console --terminate-existing … -- --run <run>` starts the runner in the foreground and returns when it exits. The runner sets `isIdleTimerDisabled`, makes the wrapper over `BundledModels.loadFile` with the units asked for, loads the model with `CoreMLModel.load()`, which `FileModel` has so that a load is timed apart from a prediction, and predicts. It exits when the run ends. At the limit it writes `limit` and exits, as a model cannot be stopped. `devicectl` is given a minute more than the limit. | 18.1, 18.6 |
+| 4. Record | Each line is JSON, appended to `<run>.jsonl` and flushed before the next stage begins, and printed, so it shows on the Mac as it happens. The last line therefore names the stage under way: after `started` the load, after `loaded` or `predicted n` the next prediction, or the output after the last. The output of the last prediction is `<run>.tensors`, in the bundle's tensor format, written before `done`. | 18.6 |
+| 5. Memory | Memory left is `os_proc_available_memory`, and the least of it is read every 50 ms by `LeastMemory`, which is in `Platform` for Medata and the runner both. Each time it has fallen by 50 MB since the last line, the runner writes and flushes a line that repeats the last stage with the new figures, so a run ended while loading still has them. The most held is the process's `ledger_phys_footprint_peak`, which covers the whole run, as each run is a process of its own. The memory left at the start shows the limit the runner has. | 18.7 |
+| 6. Collect | `<run>.jsonl` and `<run>.tensors` are copied back. The runner is then launched with `--remove <run>`, which deletes the run's files and exits. A launch with `--run` first deletes the files of every other run, so what a phone out of reach kept goes then. `--clear` empties `Documents/` (Q90). | 18.5 |
+| 7. Compare | `PhoneRun` runs the same compiled file on the same input on the Mac, once, on `--mac-units`. `parity`'s `Difference` compares the two outputs: the segmenter's scores, or a shape model's distances in millimetres. For the segmenter, `same_class` is the share of pixels whose highest score is of the same class in both. | 18.8 |
+| 8. Volumes | For a shape model, by `ShapeTarget`, which measures a depth image for `shape-volumes`, made here from the bundle's depth and its recorded food mask: each food's volume at the image's own scale and at depth's. A bundle with no recorded foods or no usable depth is tallied under that reason. | 18.8 |
+
+**A run that is not done (18.9).** With a last line `failed` or `limit` the command prints the error or the limit. Otherwise the runner was ended. The names in `systemCrashLogs` are listed with `devicectl device info files` before the launch, and again for up to 30 seconds after it, and each new `JetsamEvent-*.ips` and `PhoneRunner-*.ips` is copied. A Jetsam report is of this run where the process `PhoneRunner` in it has a `reason`, which is printed with its `rpages` and `lifetimeMax`, the pages it held and the most it held, times the report's `pageSize`. Of a crash report the `termination` is printed, its namespace and its indicator. The file is kept beside the run's report. With neither the command prints `the phone has no report of it`. The exit status is 1.
+
+**Report (18.7, 18.10).** The tables are `run` (role, model version, checksum, capture, units on the phone and on the Mac, predictions, the runner's stamp and whether it was built with the larger memory limit, load time, most held, memory left at the start and least left, last stage, and why it ended), `predictions`, `difference`, `volumes` and, printed last, `runs`: a row for each report in the capture's folder, by time, with `model`, `units`, `ended` (`done` or why), `load_ms`, `prediction_ms` (the median), `most_held`, the least left and `mean_difference`. The two columns of memory left are labelled `memory left (camera off)`. The report is written to the corpus's `phone-runs/` whether or not the run was done, and to `--out` where that is given. A value the run did not get to is absent.
+
 ## Data Models
 
 ### Phone: tables
@@ -550,6 +627,7 @@ Application Support/Medata/developer/
   notes/<note id>.json, <note id>.png
   bundles/<attempt id>.medatabundle
   tmp/
+  inputs/<attempt id>.medatabundle, <attempt id>.stage     until the attempt's bundle is written
   outbox/manifest.json, medata.sqlite
   inbox/pulled-<id>.json, pulled-<id>.ready
 ```
@@ -574,7 +652,7 @@ Application Support/Medata/developer/
 | `input.json` | The estimator's input as `Estimation` encodes it, naming its blobs |
 | `blobs/<name>` | Each binary input, bytes verbatim |
 | `outputs/<role>-<photo>.tensors` | In the tensor format below: the segmenter's scores for each photo (`segmenter-top`, `segmenter-oblique`; tensor `scores`, `float16`, classes × height × width) and the food finder's mask for each (`foods-top`, `foods-oblique`; tensor `classes`, `uint8`, height × width), with the volume step's `reconstruction`, `completion` and `stereo` blobs as `outputs/volume/<name>`, bytes verbatim ([estimation design](../estimation/design.md#inside-the-volume-step)) |
-| `outputs.json` | Each model run's scalar values, naming the entries of its tensors and blobs; absent, with every `outputs/` entry, where a model stage failed |
+| `outputs.json` | Each model run's scalar values, naming the entries of its tensors and blobs; absent, with every `outputs/` entry, where a model stage failed or the attempt was interrupted |
 | `food-database.json` | The food database the estimator used |
 | `estimate-order.json` | The estimate order the estimator used |
 | `result.json` | The attempt's result as the phone produced it |
@@ -583,7 +661,7 @@ The entries are in the manifest's order, and a reader refuses an archive with an
 
 **Tensor file.** `TensorFile` in `Estimation`, which the model host's client and the Mac's tool read with too. The bytes `MDT1`; a 32-bit little-endian header length; a JSON header listing each tensor's name, shape, scalar type (`float16`, `float32`, `uint8`) and byte range; then the tensors' bytes, little-endian, at the precision the model gave.
 
-**Estimation-log entry (12.2, 12.3).** One `Codable` value: time; attempt; recorded; result with the refusal's reason or the error's description; whether a remote model supplied the estimate; capture path; chosen method; build stamp; each model's source and version; food-list version; food-database edition; stage durations; each shape model's role, result and time waited, absent in an entry that has none; per food its class, mass, carbohydrate and, under each method key, volume before and after calibration and the factor; the geometry and confidence values of [estimation 8.2](../estimation/requirements.md#8.2); bundle state; and, where remote estimation ran, model tag, outcome, latency and cost.
+**Estimation-log entry (12.2, 12.3).** One `Codable` value: time; attempt; recorded; result with the refusal's reason or the error's description; whether a remote model supplied the estimate; capture path; chosen method; build stamp; each model's source and version; food-list version; food-database edition; stage durations; each shape model's role, result and time waited, absent in an entry that has none; per food its class, mass, carbohydrate and, under each method key, volume before and after calibration and the factor; the geometry and confidence values of [estimation 8.2](../estimation/requirements.md#8.2); the least memory left to the app, in bytes; bundle state; and, where remote estimation ran, model tag, outcome, latency and cost.
 
 **Pull manifest.**
 
@@ -613,6 +691,7 @@ $MEDATA_CORPUS/
   notes/<note id>.json, <note id>.png
   snapshot/medata.sqlite              the latest database snapshot
   remote/<attempt>/<model identifier>/<request checksum>.json
+  phone-runs/<attempt>/<time>-<role>-<version>.json, and the phone's report of its end beside it as .ips
   staging/<manifest id>/              a pull in progress
 ```
 
@@ -762,8 +841,10 @@ A line of which only the mass of several foods together is known has `foods`, a 
 | Any collector write fails on the phone | Logged under category `training` with a code; the capture surface, review and estimate are untouched (9.6) |
 | A note cannot be saved | `SaveButton` keeps the sheet open with its text and shows its failure line (10.9) |
 | Free storage below 1 GB | No bundle; the log entry's bundle state is `skipped` (11.6) |
-| Bundle write fails or the background task expires | Temporary file abandoned; state `failed`; logged |
-| App terminated during a bundle write | `tmp/` emptied at launch; the `pending` entry becomes `failed` |
+| Bundle write fails or the background task expires | Temporary file abandoned; state `failed`; logged; the kept input is tried once at the next launch (11.12) |
+| App ended while an estimate runs | The next launch makes a bundle and a log entry of the kept input (11.10) |
+| An input cannot be kept, or there is less than 1 GB free | Logged where it failed; the estimate runs as without it (11.11) |
+| App ended during a bundle write | At launch `tmp/` is emptied, the `pending` entry becomes `failed`, and the bundle is written from the kept input, without the model outputs; the entry is then `written` (11.12) |
 | Screenshot cannot be taken | The note is saved without one; logged |
 | Speech access denied, asset unavailable or locale unsupported | The sheet states which; typing works (10.6) |
 | Outbox publish fails | Logged; no snapshot or manifest is left in place |
@@ -778,6 +859,9 @@ A line of which only the mass of several foods together is known has `foods`, a 
 | Export check fails | The report is written with `passed` false and the failures; exit non-zero (4.2–4.5) |
 | Bundling a model with no passing report | Refused (4.6) |
 | Replay of one capture fails | That capture gets its status; the command continues (1.4, 8.3) |
+| Phone run: no phone, phone locked, or no runner on it | What `devicectl` says is printed, with `make phone-runner` where there is no runner; exits 1. Out of reach after the run, its files go at the next run (18.5) |
+| Phone run: the model is refused by its load checks, the capture has no bundle, or depth completion is asked for on a capture with no depth | Exits 1 before anything is copied |
+| Phone run: the model fails on the Mac | Its error is printed; the phone's figures are reported and the difference is absent |
 | Remote scoring with no key in the environment | Exits non-zero before any call; kept answers are still reported with `--offline` |
 
 ## Risks and Assumptions
@@ -791,6 +875,10 @@ A line of which only the mass of several foods together is known has `foods`, a 
 - Risk: one factor for a method covers both capture paths, though 2-view volumes are cut by the oblique outline and 1-view volumes are not | Verify: the benchmark's figures by path, once both paths have weighed captures | If wrong: the calibration lines' capture path becomes part of the factor's key.
 - Risk: the penalised fit's fixed widths shrink a well-sampled class too much or a thin one too little | Verify: the offset report's scoring-side mass error with each width halved and doubled | If wrong: the widths are changed and recorded in the calibration's lineage.
 - Risk: the host's reliability value for a model without a trained head predicts nothing about scale | Verify: `scale-threshold` reports the share of captures that reach the threshold | If wrong: the threshold is 2 and `own` is never chosen with that model, which is the safe outcome.
+- Risk: storing the kept input delays the estimate noticeably | Verify: `ms` of `input.kept` on the phone | If wrong: the input is written without compression.
+- Risk: `devicectl` cannot copy a folder into an app's `Documents/` | Verify: by hand on the phone, the first step of the phone runner's tasks | If wrong: the compiled model is sent as one archive that the runner unpacks.
+- Risk: automatic signing does not register the runner's identifier, or does not give it the increased memory limit | Verify: the first `make phone-runner`, with and without `INCREASED_MEMORY=1` | If wrong: the identifier and the capability are added once by hand in the developer account.
+- Risk: iOS prepares a model again although it is at the same path | Verify: the load time of a second run of one model | If wrong: every run pays for the preparation, which its load time shows.
 - Assumption: a model re-run on the Mac does not give the output the phone's neural engine gave. This is why a bundle holds each model's output, and why `compare` runs both sides on the Mac.
 
 ## Testing Strategy
@@ -801,12 +889,14 @@ A line of which only the mass of several foods together is known has `foods`, a 
 | --- | --- |
 | `benchmark()` | A table of hand-worked cases for every figure of 14.2; zero-truth meals are out of the percentage and in the rest (14.5); one meal gives a count and no error figures (14.4); completion counts refusals as not completed (14.3); a key with a method part groups separately from one without |
 | `Verdict`, `SkipTally` | Below two samples is `not measured` (1.3); every reason prints, zero included (1.4) |
+| `KeptInputs`, recovery | An input kept and read back is the one given, with its context; the switch or developer mode off, or under 1 GB free, keeps none; one goes once the bundle is written, `off` or `skipped`, and on a cancellation, and stays after a bundle write that throws or is cancelled (11.9); each row of the design's launch table gives what it says, the result of a `failed` row unchanged and its state `written` (11.10, 11.12); each kept input is tried once, a try that is cut short included; a deleted meal's goes with it, and one left with the mark `ended` and no row gives no entry (9.5); a cut-short file is removed and gives no entry (11.11); a folder that cannot be written throws nothing to the capture |
 | `CaptureBundle` | Write then read gives equal entries; a truncated archive and a changed entry are rejected; a second write for the same attempt throws and leaves the first file's bytes unchanged (11.4); the written file appears in `bundles/` only complete; a fixture record with every field set contains no credential, glucose or insulin key (11.7) |
-| `AttemptRecorder` | Developer mode off writes nothing; `Capture bundles` off writes a log entry with `off` and no bundle (9.2); low free space gives `skipped` (11.6); a throwing bundle store gives `failed` and does not throw to the caller (9.6); `record` returns before the bundle is written (11.5) |
-| `EstimationLogEntry` | Every member of 12.2 and 12.3 survives encode and decode; the type has no data member (12.4) |
+| `AttemptRecorder` | Developer mode off writes nothing; `Capture bundles` off writes a log entry with `off` and no bundle (9.2); low free space gives `skipped` (11.6); a throwing bundle store gives `failed` and does not throw to the caller (9.6); `record` returns before the bundle is written (11.5); a bundle written is followed by one publish, and one not written by none (15.12) |
+| `EstimationLogEntry` | Every member of 12.2, 12.3 and 12.8 survives encode and decode; the type has no data member (12.4) |
 | `NoteStore` | A saved note decodes with every member of 10.7 and 10.8; a failed write throws; a screenshot without JSON is removed at launch |
 | `WeighedStore` | Save replaces (13.5); complete and partial are derived from the foods (13.2); a correction to a meal's grams changes no weighed row (13.6) |
 | Collectors | Delete-all empties the four kinds and leaves events, artefacts, presets and settings (9.4); deleting a meal's event removes its log entry, weighed record and bundle row by cascade, and the collectors remove its bundle file and linked notes, leaving others (9.5); `summary()` counts and sizes (9.3) |
+| `PhoneRun` | With a tiny model for each role made by the test, on the CPU: the lines of a run in order, each on disk when it is given; a fall of the memory left gives a line of the same stage; the output read back equal; a model that throws ends in `failed` and one past the limit in `limit`; a run deletes the files of every other; `remove` leaves the model and `clear` nothing |
 | `Outbox`, `Inbox` | The manifest lists exactly the complete notes and bundles; developer mode off gives a manifest saying so and no snapshot (15.2); a `pulled` file without `.ready` deletes nothing; a listed bundle with another checksum is kept (15.9) |
 
 `Tools/medata` tests run with `swift test --package-path Tools/medata`, against a fake device (a directory standing in for the phone's container) and temporary corpora.
@@ -824,6 +914,7 @@ A line of which only the mass of several foods together is known has `foods`, a 
 | Dataset samples | A fixture dish gives an input the estimator accepts and one sample line per mapped food; a dish with depth out of band and a mesh failing the unit check are tallied and skipped |
 | Benchmark by method | A meal with three methods gives three scored rows with the chosen one marked (14.1); a fit-side meal is not scored (7.6); completion per method (14.3); figures by tier (14.10); foods missed in each of the four kinds, ordered by carbohydrate (8.12); every report ends with the statement of 1.6 |
 | Remote scoring in two ways | One kept answer gives a `whole` and a `named` figure and verdict; a change of chosen method marks it `rescore` and `order build` leaves it out (8.10) |
+| Phone run | Against a script standing in for `xcrun`: the calls made, in order; a locked phone ends it before a copy; a model that is there is not copied again (18.4); each file of the run is removed after a run that ends in any way (18.5); no `done` line gives exit 1 with the stage under way and the figures it got to (18.7); a new Jetsam report in which the runner has a reason gives that reason and size, and a new crash report its termination; an older report, or a Jetsam report in which the runner has no reason, is not taken; none says so (18.9); the last table has a row for each run of the capture, done or not, and the reports go with it (18.10); the units of both sides and the share of the same class (18.8). One test does a whole run with a tiny model and a made capture, on a real phone where `MEDATA_PHONE` names one |
 | Parity | Identical outputs report zero; a perturbed output reports its largest difference and the change in total (8.11) |
 | Scale threshold | 22 captures with none out give the lowest reliability present; 21 give 2; one out of 38 passes and one out of 37 does not (16.6) |
 | Order | With fewer than 30 shared captures every pair is `unresolved` and the starting order is returned; a clearly better lower entry moves up and a noisy one does not; the same corpus gives byte-equal files; a blend's reported error uses weights fitted without each capture (16.14); the bound is the stated rank, and absent below nine (16.15) |
@@ -859,6 +950,12 @@ Checked on the phone once the app is built:
 - Dictation: first use asks for microphone and speech access and installs the language asset; with the phone in aeroplane mode and the asset installed it still transcribes; no audio file exists afterwards; the log has a line for each access answer, the locale chosen and the asset's state before and after its download (10.4, 10.5).
 - A bundle is written after the review appears, which the log's `result.shown` and `bundle.started` lines for the attempt show, and the review's appearance is not delayed with `Capture bundles` on (11.5).
 - A pull with the phone on a cable and Wi-Fi off; an interrupted pull resumed; `--remove-pulled` frees the space after the next launch (15.4, 15.9).
+- The app ended from the Mac during an estimate (`devicectl device process signal --signal SIGKILL`): at the next launch the Estimation log has the attempt with `interrupted` and the stage, its bundle can be pulled with no trip to the background, and `medata replay --bundled` gives an estimate from it (11.8–11.10, 15.12).
+- `input.kept` gives the time an input took to store; no input is left once a bundle is written and after a closed capture (11.9).
+- An entry shows the least memory left (12.8).
+- The phone smoke test: `make phone-runner`, then `MEDATA_PHONE=<name> swift test --package-path Tools/medata --filter PhoneRunSmoke` (18.1–18.8).
+- The bundled depth-completion model run twice with `medata phone-run`: the second run copies no model and loads sooner (18.4).
+- A model too large for the runner: the command names the stage and gives the reason and the size from the phone's Jetsam report (18.9). The same with `make phone-runner INCREASED_MEMORY=1`, which starts with more memory left (18.3).
 - A meal deleted on the phone is removed from the corpus by the next pull (15.8).
 - The first segmenter, trained, exported and bundled by these commands, reports its version in the launch line and in a bundle's manifest (4.1, 4.7).
 - A run of `train.py` interrupted and resumed on the Mac, and two runs with equal lineage inputs compared against the tolerance (3.3, 3.6).
