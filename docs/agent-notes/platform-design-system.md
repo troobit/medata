@@ -33,9 +33,10 @@ Numbers such as 9.8 below are criteria of that spec, and `Q` numbers rows of its
 
 ## App icon
 
-None is set. The developer makes it by eye; the steps are in [UI_CONFIGURATION.md](../UI_CONFIGURATION.md#app-icon).
+The developer makes it by eye; the steps are in [UI_CONFIGURATION.md](../UI_CONFIGURATION.md#app-icon).
 
-- An `.icon` file is a folder: `icon.json`, and the SVGs in `Assets/`. Xcode makes the PNG sizes from it. An asset catalogue's `AppIcon.appiconset` takes no SVG.
+- The build uses the file only where `ASSETCATALOG_COMPILER_APPICON_NAME` names it. Without the setting it succeeds with no icon and no warning; with the setting and no file it fails.
+- An `.icon` file is a folder: `icon.json`, and the SVGs or PNGs in `Assets/`. Xcode makes the PNG sizes from it. An asset catalogue's `AppIcon.appiconset` takes no SVG.
 - An SVG with no `width` and `height` is drawn at its `viewBox` size, 128 points of 1024 for the brand mark.
 
 ## EstimatingMark

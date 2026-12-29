@@ -108,12 +108,12 @@ These brand files do not change the phone. They are for the web and the README: 
 
 ## App icon
 
-No icon is set, so the Home Screen shows the system's blank one. The icon is made by eye in Icon Composer, which comes with Xcode and takes an SVG as it is. It belongs here:
+The Home Screen shows the system's blank icon until two things are there: the icon's file, and the build setting that names it. With the file alone the build succeeds, says nothing, and the icon stays blank. The icon is made by eye in Icon Composer, which comes with Xcode and takes an SVG or a PNG as it is. It belongs here:
 
 | Path | What it is |
 | --- | --- |
-| `Medata/Resources/AppIcon.icon/Assets/` | The SVG files the icon is drawn from |
-| `Medata/Resources/AppIcon.icon/icon.json` | The background, and each SVG's size and position. Icon Composer writes it |
+| `Medata/Resources/AppIcon.icon/Assets/` | The images the icon is drawn from |
+| `Medata/Resources/AppIcon.icon/icon.json` | The background, and each image's size and position. Icon Composer writes it |
 | `Medata.xcodeproj/project.pbxproj` | The build setting that names the icon |
 
 The brand's SVG files are in `specs/platform/visual/brand/`: `icon.svg`, the mark in green, and `favicon-colour.svg`, `favicon-contrast.svg` and `favicon-default.svg`.
@@ -121,21 +121,35 @@ The brand's SVG files are in `specs/platform/visual/brand/`: `icon.svg`, the mar
 ### Set the icon
 
 1. In Xcode, choose Xcode > Open Developer Tool > Icon Composer, and make a new icon.
-2. Drag an SVG into it. Set the background, size and position until it looks right. It needs no rounded corners, as the phone rounds them.
+2. Drag an SVG into it, or a PNG of 1024 × 1024. Set the background, size and position until it looks right. It needs no rounded corners, as the phone rounds them.
 3. Save it as `AppIcon.icon` in `Medata/Resources/`. The project takes in everything under `Medata/`, so it needs adding nowhere else.
-4. In Xcode, select the project, then the target Medata, then Build Settings. Search for `ASSETCATALOG_COMPILER_APPICON_NAME` and set it to `AppIcon`, the file's name without `.icon`, for both Debug and Release.
-5. Run `make dev`, and find Medata on the Home Screen.
+4. Name the icon in the project. Quit Xcode, then run this in Terminal, from the repository's folder. It adds the setting `ASSETCATALOG_COMPILER_APPICON_NAME`, for Debug and Release, and running it again changes nothing:
+
+   ```sh
+   sed -i '' 's/^[[:space:]]*ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;/ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; &/' Medata.xcodeproj/project.pbxproj
+   grep -c 'APPICON_NAME = AppIcon' Medata.xcodeproj/project.pbxproj    # prints 2
+   ```
+
+5. Run `make dev`, then check that the build has the icon:
+
+   ```sh
+   plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName raw .build/DerivedData/Build/Products/Debug-iphoneos/Medata.app/Info.plist    # prints AppIcon
+   ```
+
+6. Find Medata on the Home Screen.
+7. Commit `Medata/Resources/AppIcon.icon/` and `Medata.xcodeproj/project.pbxproj` together: the setting without the file fails the build.
 
 ### Change it later
 
-Open `Medata/Resources/AppIcon.icon` in Icon Composer, change it, save, and run `make dev`. To replace only the drawing, put the new SVG over the one in `Medata/Resources/AppIcon.icon/Assets/`, with the same file name.
+Open `Medata/Resources/AppIcon.icon` in Icon Composer, change it, save, and run `make dev`. To replace only the drawing, put the new image over the one in `Medata/Resources/AppIcon.icon/Assets/`, with the same file name.
 
 ### If it looks wrong
 
 | What is seen | Why |
 | --- | --- |
+| The icon is blank, and the build succeeded | The build setting is missing: do step 4, then `make dev` |
 | The drawing is a speck | The icon is a square of 1024 points, and an SVG is drawn at the `width` and `height` in its first tag. `icon.svg` says 512; the `favicon-*.svg` files say 32. Raise the size in Icon Composer, or those two numbers in the SVG |
-| The build fails: an image `does not exist` | `icon.json` names an SVG that is not in `Assets/` |
+| The build fails: an image `does not exist` | `icon.json` names an image that is not in `Assets/` |
 | The build fails: no `app icon set, or icon stack named "AppIcon"` | The build setting and the file's name differ, or the file is not under `Medata/` |
 
 The [estimating animation](#brand-mark) draws the logo in code and does not read the SVG. An icon does not touch the database, so on its own it erases no records. The icon carries no badge ([platform non-goals](../specs/platform/requirements.md#non-goals)).
