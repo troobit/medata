@@ -46,9 +46,9 @@ struct OutsideCheckTests {
         for name in ["001.jpg", "002.jpg"] { try TestCapture.photo().write(to: photos.appending(path: name)) }
     }
 
-    private func check(_ client: TestRemote? = nil) -> OutsideCheck {
+    private func check(_ client: TestRemote? = nil, segmenterFails: Bool = false) -> OutsideCheck {
         OutsideCheck(
-            datasets: datasets, models: GivenModels(segmenter: TestSegmenter()), foodDatabase: TestCapture.database(),
+            datasets: datasets, models: GivenModels(segmenter: TestSegmenter(fails: segmenterFails)), foodDatabase: TestCapture.database(),
             remote: client.map { (TestRemote.model, $0) }
         )
     }
@@ -82,6 +82,15 @@ struct OutsideCheckTests {
         #expect(row["model"] as? String == "claude-sonnet-5-6" && row["answers"] as? Int == 2 && row["invalid"] as? Int == 1)
         #expect(row["foods"] as? Int == 2 && row["named"] as? Int == 2 && row["share"] as? Double == 1)
         #expect(row["weighed"] as? Int == 2 && row["mean_absolute_error_grams"] as? Double == 14)
+    }
+
+    /// A failure here is this Mac's own, and each request is paid for.
+    @Test func aPhotoTheSegmenterFailsOnIsNotSent() async throws {
+        try describe()
+        let remote = TestRemote()
+        let report = try await check(remote, segmenterFails: true).report()
+        #expect(remote.sent.isEmpty)
+        #expect(report.skips == ["nothing to send": 2])
     }
 
     /// 2.8: nothing else stops, and the report says so.

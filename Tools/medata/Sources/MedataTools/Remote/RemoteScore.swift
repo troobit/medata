@@ -171,7 +171,7 @@ struct RemoteScore {
                     continue
                 }
                 let made = try await replay.run(bundle)
-                guard made.outcome.allowsRemote else {
+                guard made.outcome.isSent else {
                     leaveOut(.nothingToSend, made.outcome.failure)
                     continue
                 }
@@ -354,6 +354,12 @@ struct RemoteScore {
 }
 
 extension EstimateOutcome {
+    /// Whether a command sends a remote model the request of this outcome: as the phone does, but
+    /// for an error, which here is the Mac's own and not one the phone had.
+    var isSent: Bool {
+        if case .failed = self { false } else { allowsRemote }
+    }
+
     /// The method whose volumes the estimate shows; nothing after a refusal or an error.
     var chosenMethod: String? {
         if case .estimate(let estimate) = self { estimate.chosenMethod?.rawValue } else { nil }

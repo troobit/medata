@@ -45,6 +45,7 @@ Numbers such as 6.2 below are criteria of that spec, and `Q` numbers rows of its
 - With `noFood`, `volume.prepare` does not run and `ModelOutputs.volume` is empty.
 - The segmenter is asked of the provider before `segment.top` starts, so that stage times the photo alone (14.3).
 - Each run of the segmenter in `segment.top` and `segment.oblique` is raced against the limit of the estimator's `ModelWait` (14.7). Decoding and letterboxing the photo are outside the race. A late segmenter runs on and holds back no shape model; the live view's runs are not raced.
+- A throw gives `failed` with a `partial`: the estimate before anything is measured, which a remote answer can complete (12.8). Its masks are background everywhere, at `Letterbox.content` of each photo for the segmenter's input side, so a failed segmenter's are the size its own would be. `models` is the segmenter where a later step threw, and empty where the segmenter did. There is no `partial` where a photo cannot be read, or where the provider has no segmenter to take the side from.
 - A capture closed while the segmenter runs ends at once with `CancellationError`.
 - `Estimator(models:foodDatabase:order:wait:)` gives its `ModelWait` to the `StandardVolume` it makes. A caller that gives a `volume` gives the same `ModelWait` to both.
 - A stage that throws still logs its `stage.end` and keeps its duration. After a refusal the later stages do not run and have no duration.

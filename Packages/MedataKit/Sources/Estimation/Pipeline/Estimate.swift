@@ -164,16 +164,17 @@ public enum EstimateOutcome: Sendable, Codable, Equatable {
     case estimate(Estimate)
     /// `partial` holds what was worked out before the refusal.
     case refused(RefusalReason, partial: Estimate?)
-    /// A thrown error, shown with the `error` pair (7.2).
-    case failed(kind: String?)
+    /// A thrown error, shown with the `error` pair (7.2). `partial` holds what is known of the
+    /// capture; nothing where a photo cannot be read or no estimate ran.
+    case failed(kind: String?, partial: Estimate?)
 
-    /// Whether a remote request may follow: after an estimate, and after a refusal that section
-    /// 7's table marks `yes` (12.1).
+    /// Whether a remote request may follow: after an estimate, after a refusal that section 7's
+    /// table marks `yes`, and after a failure with a `partial` for its answer to complete (12.1).
     public var allowsRemote: Bool {
         switch self {
         case .estimate: true
         case .refused(let reason, _): reason.allowsRemoteWithoutVolumes
-        case .failed: false
+        case .failed(_, let partial): partial != nil
         }
     }
 }

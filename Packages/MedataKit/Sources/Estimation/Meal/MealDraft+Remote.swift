@@ -37,10 +37,10 @@ extension MealDraft {
         )
     }
 
-    /// The meal a valid answer makes of a refusal (12.8, 7.4): each of its foods is a row the model
+    /// The meal a valid answer makes of a refusal or a failure (12.8, 7.4): each of its foods is a row the model
     /// made, with no volume, and there is no confidence and no tier. The model's correction holds
-    /// the outlines and the tag. `partial` is what was worked out before the refusal.
-    init(refused partial: Estimate, input: CaptureInput, answer: RemoteAnswer, remote: RemoteRecord, database: FoodDatabase, at date: Date = Date()) {
+    /// the outlines and the tag. `partial` is what was worked out before either.
+    init(partial: Estimate, input: CaptureInput, answer: RemoteAnswer, remote: RemoteRecord, database: FoodDatabase, at date: Date = Date()) {
         var estimate = partial
         estimate.foods = answer.added.enumerated().map { EstimatedFood(number: $0.offset + 1, answer: $0.element, database: database) }
         estimate.chosenMethod = nil

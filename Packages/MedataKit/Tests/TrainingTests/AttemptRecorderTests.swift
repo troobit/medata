@@ -59,7 +59,7 @@ final class AttemptRecorderTests {
             switch result {
             case .estimate: .estimate(estimate)
             case .refusal: .refused(.noScale, partial: estimate)
-            case .error: .failed(kind: "segmenter.failed")
+            case .error: .failed(kind: "segmenter.failed", partial: nil)
             }
         }
         if result == .error { record.modelOutputs = nil }

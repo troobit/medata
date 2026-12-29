@@ -134,8 +134,9 @@ public struct Estimator: Sendable {
             outcome = estimate(input, made, timer: &timer, scaleAtSurface: &scale, choosable: &choosable)
         } catch {
             let failure = error as? VolumeFailure
+            let cause = failure?.cause ?? error
             shapeModels = failure?.runs
-            outcome = .failed(kind: ((failure?.cause ?? error) as? any EstimateError)?.kind)
+            outcome = .failed(kind: (cause as? any EstimateError)?.kind, partial: partial(input, after: cause))
         }
         // Where each model's output came from (15.1).
         for model in outputs.map({ [RecordedModel(role: .segmenter, identity: $0.segmenter)] + ($0.volume?.models ?? []) }) ?? [] {
@@ -144,7 +145,7 @@ public struct Estimator: Sendable {
         switch outcome {
         case .estimate: break
         case .refused(let reason, _): log.info("estimate.refused", .id(input.attempt), .code(reason.rawValue))
-        case .failed(let kind): log.error("estimate.failed", .id(input.attempt), .code(kind ?? "none"))
+        case .failed(let kind, _): log.error("estimate.failed", .id(input.attempt), .code(kind ?? "none"))
         }
         return AttemptRecord(
             input: input, modelOutputs: outputs, outcome: outcome, scaleAtSurface: scale, durations: timer.durations, context: context,
@@ -222,7 +223,8 @@ public struct Estimator: Sendable {
     ) -> EstimateOutcome {
         let found = outputs.foods
         let capture = CaptureFacts(input)
-        var estimate = blank(input, outputs, capture)
+        let models = [RecordedModel(role: .segmenter, identity: outputs.segmenter)] + (outputs.volume?.models ?? [])
+        var estimate = blank(input, models: models, inputSide: outputs.segmenterInputSide, found, capture)
         if let reason = found.refusal {
             return .refused(reason, partial: estimate)
         }
@@ -274,17 +276,37 @@ public struct Estimator: Sendable {
     }
 
     /// The estimate before anything is measured: what is known of the capture and its models.
-    private func blank(_ input: CaptureInput, _ outputs: ModelOutputs, _ capture: CaptureFacts) -> Estimate {
-        let models = [RecordedModel(role: .segmenter, identity: outputs.segmenter)] + (outputs.volume?.models ?? [])
-        return Estimate(
+    private func blank(
+        _ input: CaptureInput, models: [RecordedModel], inputSide: Int, _ found: FoundFoods, _ capture: CaptureFacts
+    ) -> Estimate {
+        Estimate(
             path: input.path, foods: [], chosenMethod: nil,
             order: order.path(input.path, userOrder: input.settings.estimateOrder), totals: Totals(), confidence: nil, tier: nil,
             tierBound: nil, segmentationFactor: nil, geometryFactor: nil, factors: [], tiltDeviationTop: capture.tiltDeviationTop,
             tiltDeviationOblique: capture.tiltDeviationOblique, surface: nil, depthCoverage: nil, depthScaleFactor: nil, ownScale: nil,
-            ownScaleReliability: nil, stereoPoints: nil, degraded: nil, unsupportedLiquid: outputs.foods.unsupportedLiquidSeen,
+            ownScaleReliability: nil, stereoPoints: nil, degraded: nil, unsupportedLiquid: found.unsupportedLiquidSeen,
             stub: models.contains { $0.identity.source == .stub }, models: models, foodListVersion: context.foodListVersion,
             foodDatabaseEdition: context.foodDatabaseEdition, buildStamp: context.buildStamp,
-            segmenterInputSide: outputs.segmenterInputSide, photoSize: input.top.size, top: outputs.foods.top, oblique: outputs.foods.oblique
+            segmenterInputSide: inputSide, photoSize: input.top.size, top: found.top, oblique: found.oblique
+        )
+    }
+
+    /// What is known of a capture whose estimate threw, for a remote answer to complete (12.8): no
+    /// food is found, in masks of the segmenter's size. Nothing where a photo cannot be read.
+    private func partial(_ input: CaptureInput, after error: any Error) -> Estimate? {
+        guard !(error is PhotoDecoder.Failure), let segmenter = try? models.segmenter() else { return nil }
+        func background(_ frame: CapturedFrame) -> FoodMask {
+            let size = Letterbox.content(of: frame.size, side: segmenter.inputSide)
+            return FoodMask(size: size, photo: frame.size, classes: [UInt8](repeating: UInt8(FoodList.background), count: size.count))
+        }
+        let found = FoundFoods(
+            top: background(input.top), oblique: input.oblique.map(background), foods: [], unsupportedLiquidSeen: false, refusal: nil,
+            mergedAwayTop: [], mergedAwayOblique: []
+        )
+        let segmenterFailed = (error as? ShapeModelError)?.role == .segmenter
+        return blank(
+            input, models: segmenterFailed ? [] : [RecordedModel(role: .segmenter, identity: segmenter.identity)],
+            inputSide: segmenter.inputSide, found, CaptureFacts(input)
         )
     }
 

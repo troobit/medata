@@ -374,7 +374,7 @@ import UIKit
 
     private func estimate(_ input: CaptureInput) {
         guard let estimator = services.estimator else {
-            send(.estimateFinished(.failed(kind: services.unavailable)))
+            send(.estimateFinished(.failed(kind: services.unavailable, partial: nil)))
             return
         }
         let (host, hostEstimator, log) = (hostAtTap, services.hostEstimator, services.log)
