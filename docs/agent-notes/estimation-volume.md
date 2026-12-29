@@ -21,6 +21,14 @@ Numbers such as 4.11 are criteria of the [estimation requirements](../../specs/e
 - In depth, a ring pixel needs its nearest depth-map pixel to be a reading. In the reconstruction it needs a distance.
 - Sectors are eighths of a turn from the image's −x direction, about the food area's centroid in mask pixels.
 - `plane(through:scale:)` is what each method calls for its own plane at the surface pixels (Decision 7). It gives nothing when the image has fewer than three of them.
+- The ring's plane sits above the level food rests at on a dish, because a dish rises round the food, so a volume on a plate reads low. A cell counted whole reads high and hides part of it. Two changes were measured with `medata shape-volumes` and neither is built: **level**, the plane moved along its normal until 20 % of the ring's points lie below it, and **grid**, a cell counted for the share of it the food covers. Median error of the volume in sensor depth, with the median signed error in brackets:
+
+  | | Present | Grid | Level | Both |
+  | --- | --- | --- | --- | --- |
+  | 514 Nutrition5k plates | 16.3 % (−14.9) | 18.3 % (−18.0) | 13.2 % (+8.8) | 11.6 % (+5.3) |
+  | 178 simulated scenes on a flat plate or bare table | 9.5 % (+9.5) | 9.5 % (+9.5) | 14.2 % (+14.2) | 14.2 % (+14.2) |
+
+  Both together are better on plates, by a paired 8.0 points (6.6 to 9.9), and 4.7 points worse on a flat surface, where 2 was the most allowed. The grid alone is worse on plates by 1.9 points (1.7 to 2.1). The 20 % was chosen on 577 other plates and 179 other flat scenes; there every share from 5 to 30 % read 12.1 to 17.7 % on a flat surface, against 9.4 % for the present plane. The plates are of 7 models, all of them among both the 577 and the 514, so the figures do not say how a new plate model reads. The plates' true volume is the food's height over the shape of the empty plate, put together from the parts seen on other dishes; it is not a weighed volume. The change was not tried on a reconstruction at 20 %.
 
 ## Height grid
 
