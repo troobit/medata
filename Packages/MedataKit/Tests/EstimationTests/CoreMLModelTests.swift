@@ -581,6 +581,19 @@ extension CoreMLModelTests {
         #expect(loads.all.count == 1)
     }
 
+    @Test func aModelLoadedAheadLoadsOnceAndItsPredictionsLoadNothing() async throws {
+        let loads = Recorder<Int>()
+        let model = FileModel(declared: FakeModel.segmenter(side: 9).declared) {
+            loads.add(1)
+            return { $0 }
+        }
+        try await model.load()
+        #expect(loads.all.count == 1)
+        try await model.load()
+        try await Self.predict(model)
+        #expect(loads.all.count == 1)
+    }
+
     @Test func aLoadThatThrowsIsNotKeptAndTheNextPredictionLoadsAgain() async throws {
         struct NotRead: Error {}
         let loads = Recorder<Int>()

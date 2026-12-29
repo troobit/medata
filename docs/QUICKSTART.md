@@ -66,6 +66,7 @@ Signing uses the project's own Apple team. To sign with another, change the team
 | `make debug-stub` | The same with stub models |
 | `make release` | Release build for a phone, signed and not installed ([RELEASE.md](RELEASE.md#debug-or-release-on-the-phone)). Fails if `Config/bundled.json` is absent or lists a model that is not in `Medata/Resources/` |
 | `make dev [DEVICE=<name>]` | Signed Debug build, installed on the phone |
+| `make phone-runner [DEVICE=<name>]` | The phone runner, an app beside Medata that tries one model at a time ([MODEL_TRAINING.md](MODEL_TRAINING.md#try-a-model-on-the-phone)) |
 
 A `make` build says little when it succeeds: `echo $?` gives 0. Script notes, and in a stub build warnings that a model `is not the … Config/bundled.json describes`, are normal. The first takes a few minutes, later ones less.
 

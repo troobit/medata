@@ -5,6 +5,8 @@
 #   make debug-stub  the same with stub models (MODEL_STUB)
 #   make release     Release build for a phone; fails without Config/bundled.json, which training writes
 #   make dev         Debug build, installed on the phone DEVICE names (see `xcrun devicectl list devices`)
+#   make phone-runner  the app that runs one model for `medata phone-run`, installed on the phone DEVICE names;
+#                    INCREASED_MEMORY=1 gives it the larger memory limit iOS offers
 #   make test        everything but the UI tests: build scripts, packages, Python tools, the app's unit tests
 #   make test-ui     the app's UI tests, on WORKERS copies of the simulator at once
 #   make lint        SwiftLint (.swiftlint.yml), ruff over Tools/, a secret scan of the tracked files
@@ -27,7 +29,7 @@ TEST_APP   := $(DEBUG) $(STUB) -destination 'platform=iOS Simulator,name=$(SIMUL
 UI_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 180 \
 	-retry-tests-on-failure -test-iterations 2
 
-.PHONY: models debug debug-stub release dev test test-ui lint
+.PHONY: models debug debug-stub release dev phone-runner test test-ui lint
 
 models:
 	Config/scripts/models.sh
@@ -44,6 +46,12 @@ release: models
 dev: models
 	$(DEBUG) -destination 'platform=iOS,name=$(DEVICE)' -allowProvisioningUpdates build
 	xcrun devicectl device install app --device '$(DEVICE)' $(DERIVED)/Build/Products/Debug-iphoneos/Medata.app
+
+phone-runner:
+	xcodebuild -quiet -project Tools/PhoneRunner/PhoneRunner.xcodeproj -scheme PhoneRunner -derivedDataPath $(DERIVED)/PhoneRunner \
+		-configuration Release -destination 'platform=iOS,name=$(DEVICE)' -allowProvisioningUpdates \
+		PHONE_RUNNER_ENTITLEMENTS=PhoneRunner$(if $(filter 1,$(INCREASED_MEMORY)),-IncreasedMemory) build
+	xcrun devicectl device install app --device '$(DEVICE)' $(DERIVED)/PhoneRunner/Build/Products/Release-iphoneos/PhoneRunner.app
 
 test:
 	@for t in Config/scripts/tests/*_test.sh; do "$$t" || exit 1; done

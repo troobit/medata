@@ -13,6 +13,7 @@ The other commands have their own notes:
 | `derive`, `dataset-samples`, `notes report` | [derive](training-derive.md) |
 | `scale-threshold` | [scale threshold](training-scale-threshold.md) |
 | `order build` | [estimate order](training-order.md) |
+| `phone-run` | [phone runner](training-phone-runner.md) |
 
 Numbers such as 1.6 are criteria of the [training requirements](../../specs/training/requirements.md), and `Q` numbers rows of the [decision log](../../specs/training/decision_log.md).
 
@@ -34,6 +35,7 @@ Numbers such as 1.6 are criteria of the [training requirements](../../specs/trai
 - A cell can be a value of several members (`.json`), on one line in the text and nested in the JSON, or `.absent`, which is `-` and `null`. `json(_:)` in `Report.swift` is the one-line form.
 - A `URL` can be an option's type directly. Read it with `path(percentEncoded: false)`: `path()` alone escapes a space.
 - Another program is started with `Process.start()` (`Process+Start.swift`), which gives the wait for its end. `waitUntilExit` once went on waiting in a test, on a task's thread, for a program that had ended; 56,000 tries in a small program did not repeat it, so the cause is not known.
+- `Devicectl` is one app on one phone: Medata unless another `app` is given. It copies files and folders, lists a folder and the crash logs, asks for the lock and launches an app.
 - `JSONEncoder.file` is the form of every file written: sorted keys, indented, slashes as they are.
 
 ## `food-list`

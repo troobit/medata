@@ -819,24 +819,24 @@ references:
 
 ## Phone runner
 
-- [ ] 40. `PhoneRun`: one model on one capture <!-- id:t8oa4my -->
+- [x] 40. `PhoneRun`: one model on one capture <!-- id:t8oa4my -->
   - Sources: Phone runner in the design. Everything the runner does but its screen, tested on the Mac.
   - Blocked-by: t8oa4mp (What the app and the phone runner share)
   - Stream: 3
   - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4), [18.5](requirements.md#18.5), [18.6](requirements.md#18.6), [18.7](requirements.md#18.7)
-  - [ ] 40.1. Check by hand on the phone that `devicectl` copies a folder into an app's container <!-- id:t8oa4mz -->
+  - [x] 40.1. Check by hand on the phone that `devicectl` copies a folder into an app's container <!-- id:t8oa4mz -->
     - A small folder goes with `devicectl device copy to` into `Documents/` of an installed development app and comes back whole; then the folder of a compiled model, timed. Listing and copying crash reports from `systemCrashLogs` works, without `sudo`, and needs no check.
-    - A copy that fails changes the design's Send step as its risk says, before 40.2.
+    - A copy that fails changes the design's Send step, before 40.2.
     - Stream: 3
     - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4)
-  - [ ] 40.2. Write tests for `PhoneRun` <!-- id:t8oa4n0 -->
+  - [x] 40.2. Write tests for `PhoneRun` <!-- id:t8oa4n0 -->
     - `Packages/MedataKit/Tests/PhoneRunTests/`: the row `PhoneRun` of the design's Testing Strategy.
     - `TestModelFile` moves from `TestCapture.swift` in `Tools/medata/Tests` to its own file, `Packages/MedataKit/Tests/PhoneRunTests/Support/TestModelFile.swift`, linked from `Tools/medata` as `TestAttempt.swift` is, and gets a maker of a depth-completion model.
     - `EstimationTests/CoreMLModelTests.swift`: `load()` loads once, and a prediction after it loads nothing.
     - Blocked-by: t8oa4mr (Move `LeastMemory` to `Platform` and write a bundle from an input), t8oa4mz (Check by hand on the phone that `devicectl` copies a folder into an app's container)
     - Stream: 3
     - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4), [18.5](requirements.md#18.5), [18.6](requirements.md#18.6), [18.7](requirements.md#18.7)
-  - [ ] 40.3. Implement the `PhoneRun` target <!-- id:t8oa4n1 -->
+  - [x] 40.3. Implement the `PhoneRun` target <!-- id:t8oa4n1 -->
     - `Packages/MedataKit/Package.swift`: the target and its product, which the umbrella `MedataKit` does not link; `RunRequest`, `RunLine` and `PhoneRun` as in the design; `CoreMLModel.load()` in `Estimation`.
     - The compute units' names move here from `UnitsOption` in `Tools/medata`.
     - A new note `docs/agent-notes/training-phone-runner.md`, listed in `docs/CODEBASE.md`.
@@ -844,17 +844,17 @@ references:
     - Stream: 3
     - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4), [18.5](requirements.md#18.5), [18.6](requirements.md#18.6), [18.7](requirements.md#18.7)
 
-- [ ] 41. The runner app and `make phone-runner` <!-- id:t8oa4n2 -->
+- [x] 41. The runner app and `make phone-runner` <!-- id:t8oa4n2 -->
   - Sources: Phone runner in the design, decision Q88, and the Commands, Lint and module rows of the platform design.
   - Blocked-by: t8oa4my (`PhoneRun`: one model on one capture)
   - Stream: 3
   - Requirements: [18.2](requirements.md#18.2), [18.3](requirements.md#18.3), [18.6](requirements.md#18.6)
-  - [ ] 41.1. Write tests for the runner's target and entitlements <!-- id:t8oa4n3 -->
+  - [x] 41.1. Write tests for the runner's target and entitlements <!-- id:t8oa4n3 -->
     - `Config/scripts/tests/phone_runner_test.sh`: `make -n phone-runner` makes a Release build of `PhoneRunner.xcodeproj` for `DEVICE` and installs it, and names nothing of `Medata.xcodeproj`; the default entitlements have the memory key where `Config/Medata.entitlements` has it and not otherwise; `INCREASED_MEMORY=1` picks the ones that have it; no App Group and no Keychain group in either.
     - Blocked-by: t8oa4n1 (Implement the `PhoneRun` target)
     - Stream: 3
     - Requirements: [18.2](requirements.md#18.2), [18.3](requirements.md#18.3), [18.6](requirements.md#18.6)
-  - [ ] 41.2. Make the runner app <!-- id:t8oa4n4 -->
+  - [x] 41.2. Make the runner app <!-- id:t8oa4n4 -->
     - `Tools/PhoneRunner/PhoneRunner.xcodeproj` on `Config/Release.xcconfig`, with the stamp phase, and one Swift file that reads `--run`, `--remove` or `--clear`, keeps the screen on, shows and prints each line, and exits. Opened by hand it shows `Started by medata phone-run`.
     - `Makefile`; `.swiftlint.yml` covers `Tools/PhoneRunner/`; `.gitignore` for its workspace.
     - Ends with the runner built for the simulator and running a tiny model there, and Medata's build unchanged.
@@ -863,12 +863,12 @@ references:
     - Stream: 3
     - Requirements: [18.2](requirements.md#18.2), [18.3](requirements.md#18.3), [18.6](requirements.md#18.6)
 
-- [ ] 42. `medata phone-run`: send, run, collect and report <!-- id:t8oa4n5 -->
+- [x] 42. `medata phone-run`: send, run, collect and report <!-- id:t8oa4n5 -->
   - Sources: Phone runner in the design, and decision Q90. It is tested without the runner app; the phone smoke test needs both.
   - Blocked-by: t8oa4my (`PhoneRun`: one model on one capture)
   - Stream: 3
   - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4), [18.5](requirements.md#18.5), [18.7](requirements.md#18.7), [18.9](requirements.md#18.9), [18.10](requirements.md#18.10)
-  - [ ] 42.1. Write tests for a run on the phone and its report <!-- id:t8oa4n6 -->
+  - [x] 42.1. Write tests for a run on the phone and its report <!-- id:t8oa4n6 -->
     - `Tools/medata/Tests/MedataToolsTests/`: the row Phone run of the design's Testing Strategy, but for the Mac's side. `DevicectlTests` gets the calls `launch`, `lockState`, `info files` and the copies of a folder and from `systemCrashLogs`, for either app.
     - Two short Jetsam reports made for the test, one in which `PhoneRunner` has a `reason` and one in which it has none, and a short crash report.
     - `PhoneRunSmokeTests.swift`: a whole run with the tiny reconstruction model and a made capture, against the stand-in, or on the phone `MEDATA_PHONE` names.
@@ -876,24 +876,24 @@ references:
     - Blocked-by: t8oa4n1 (Implement the `PhoneRun` target)
     - Stream: 3
     - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4), [18.5](requirements.md#18.5), [18.7](requirements.md#18.7), [18.9](requirements.md#18.9), [18.10](requirements.md#18.10)
-  - [ ] 42.2. Implement the run and its report <!-- id:t8oa4n7 -->
+  - [x] 42.2. Implement the run and its report <!-- id:t8oa4n7 -->
     - `Tools/medata/Sources/MedataTools/PhoneRun/`; `Devicectl` takes the app's identifier. The difference is absent until task 43.
     - Update `docs/agent-notes/training-medata-tool.md`, `training-phone-runner.md` and `docs/MODEL_TRAINING.md`, where a model is tried before it is bundled.
     - Blocked-by: t8oa4n6 (Write tests for a run on the phone and its report)
     - Stream: 3
     - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4), [18.5](requirements.md#18.5), [18.7](requirements.md#18.7), [18.9](requirements.md#18.9), [18.10](requirements.md#18.10)
 
-- [ ] 43. `medata phone-run`: the Mac's output and the volumes <!-- id:t8oa4n8 -->
+- [x] 43. `medata phone-run`: the Mac's output and the volumes <!-- id:t8oa4n8 -->
   - Sources: the Compare and Volumes steps of Phone runner in the design, and decision Q89.
   - Blocked-by: t8oa4n5 (`medata phone-run`: send, run, collect and report)
   - Stream: 3
   - Requirements: [18.8](requirements.md#18.8), [18.10](requirements.md#18.10)
-  - [ ] 43.1. Write tests for the comparison and the volumes <!-- id:t8oa4n9 -->
+  - [x] 43.1. Write tests for the comparison and the volumes <!-- id:t8oa4n9 -->
     - `Tools/medata/Tests/MedataToolsTests/`: outputs that are the same differ by zero, and a changed one by its change; the share of pixels of the same class; the units of both sides, `cpu` by default on the Mac's; a model that fails on the Mac leaves the phone's figures; volumes for a capture with foods and depth, and the reason tallied without either; the row of each run has its difference.
     - Blocked-by: t8oa4n7 (Implement the run and its report)
     - Stream: 3
     - Requirements: [18.8](requirements.md#18.8), [18.10](requirements.md#18.10)
-  - [ ] 43.2. Implement the comparison and the volumes <!-- id:t8oa4na -->
+  - [x] 43.2. Implement the comparison and the volumes <!-- id:t8oa4na -->
     - `Difference` takes two outputs; `ShapeTarget` is made from a depth map and a mask as well as from a file; `--mac-units`.
     - Update `docs/agent-notes/training-phone-runner.md`.
     - Blocked-by: t8oa4n9 (Write tests for the comparison and the volumes)

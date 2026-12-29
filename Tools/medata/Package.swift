@@ -22,6 +22,7 @@ let package = Package(
             name: "MedataTools",
             dependencies: [
                 .product(name: "Estimation", package: "MedataKit"),
+                .product(name: "PhoneRun", package: "MedataKit"),
                 .product(name: "Platform", package: "MedataKit"),
                 .product(name: "Records", package: "MedataKit"),
                 .product(name: "RemoteEstimation", package: "MedataKit"),
@@ -37,6 +38,7 @@ let package = Package(
                 "MedataTools",
                 .product(name: "Estimation", package: "MedataKit"),
                 .product(name: "MedataKit", package: "MedataKit"),
+                .product(name: "PhoneRun", package: "MedataKit"),
                 .product(name: "Platform", package: "MedataKit"),
                 .product(name: "Records", package: "MedataKit"),
                 .product(name: "RemoteEstimation", package: "MedataKit"),
