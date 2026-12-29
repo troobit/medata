@@ -26,7 +26,7 @@ What training keeps in the database: a row for each attempt (one capture and wha
 ## The Estimation log pages
 
 - `EstimationLogPage` follows `EstimationLogStore.observe()`. Its rows are nothing until the first read, so `No estimates` does not flash up.
-- `EstimationLogEntryPage` lists `EstimationLogEntry.rows()`, which walks the decoded entry with `Mirror`: a member added to the entry has its row with no change there, labelled with its name in words. An absent member and an empty list read `none`.
+- `EstimationLogEntryPage` lists `EstimationLogEntry.rows()`, which walks the decoded entry with `Mirror`: a member added to the entry has its row with no change there, labelled with its name in words. An absent member and an empty list read `none`. The page alone puts the three values of each of `shapeModels` in one row, as `Reconstruction`, `Ran out of time, 30000 ms`.
 - Numbers show to six significant digits, and the time with its seconds.
 - `EntryRowTests` takes the expected rows from the stored JSON, not from the type, so a member that is stored and not shown fails it.
 - The entry is pushed with a `NavigationLink` that holds its destination. `SettingsPage`'s path is an array of its own rows, so a pushed value of another type would not fit it; the entry is not in that path.

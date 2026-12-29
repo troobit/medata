@@ -44,9 +44,11 @@ struct DatasetSamples {
 
     private let estimator: Estimator
 
-    init(models: GivenModels, foodDatabase: FoodDatabase) throws(Refusal) {
+    init(models: GivenModels, foodDatabase: FoodDatabase, wait: ModelWait = ModelWait()) throws(Refusal) {
         guard models.segmenter != nil else { throw Refusal("the build has no segmenter to find the food with") }
-        estimator = Estimator(models: BuildModels(given: models), foodDatabase: foodDatabase, order: .default)
+        let models = BuildModels(given: models)
+        let volume = MacVolume(standard: StandardVolume(models: models, order: .default, wait: wait))
+        estimator = Estimator(models: models, foodDatabase: foodDatabase, order: .default, volume: volume, wait: wait)
     }
 
     func run(_ dataset: String, dishes: DishReader, out: URL) async throws -> Report {

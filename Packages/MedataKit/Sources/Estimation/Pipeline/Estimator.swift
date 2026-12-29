@@ -60,6 +60,9 @@ public struct AttemptRecord: Sendable {
     public var context: AttemptContext
     /// The methods, and the blends of the order, that could have been chosen (4.17), for training 14.3.
     public var choosable: [MethodName] = []
+    /// What became of each shape model that was due, whatever the outcome. Nothing where the
+    /// attempt ended before one was, or the volume step's output does not say.
+    public var shapeModels: [ModelRun]?
 }
 
 /// The build's data an estimate was made with.
@@ -122,13 +125,17 @@ public struct Estimator: Sendable {
         var outputs: ModelOutputs?
         var scale: Double?
         var choosable: [MethodName] = []
+        let shapeModels: [ModelRun]?
         let outcome: EstimateOutcome
         do {
             let made = try await runModels(input, timer: &timer)
             outputs = made
+            shapeModels = made.volume?.runs
             outcome = estimate(input, made, timer: &timer, scaleAtSurface: &scale, choosable: &choosable)
         } catch {
-            outcome = .failed(kind: (error as? any EstimateError)?.kind)
+            let failure = error as? VolumeFailure
+            shapeModels = failure?.runs
+            outcome = .failed(kind: ((failure?.cause ?? error) as? any EstimateError)?.kind)
         }
         // Where each model's output came from (15.1).
         for model in outputs.map({ [RecordedModel(role: .segmenter, identity: $0.segmenter)] + ($0.volume?.models ?? []) }) ?? [] {
@@ -141,7 +148,7 @@ public struct Estimator: Sendable {
         }
         return AttemptRecord(
             input: input, modelOutputs: outputs, outcome: outcome, scaleAtSurface: scale, durations: timer.durations, context: context,
-            choosable: choosable
+            choosable: choosable, shapeModels: shapeModels
         )
     }
 

@@ -105,7 +105,8 @@ extension TestAttempt {
             otherFoods: estimate.foods.map(\.others),
             volume: VolumeModelOutput(
                 models: Array(estimate.models.dropFirst()),
-                blobs: ["reconstruction": Data(#"{"reliability":0.42}"#.utf8), "completion": Data((0..<97).map { UInt8($0) }), "stereo": Data("[]".utf8)]
+                blobs: ["reconstruction": Data(#"{"reliability":0.42}"#.utf8), "completion": Data((0..<97).map { UInt8($0) }), "stereo": Data("[]".utf8)],
+                runs: shapeModels
             )
         )
     }
@@ -116,6 +117,10 @@ extension TestAttempt {
     )
 
     static let durations = Stage.allCases.enumerated().map { StageDuration(stage: $1, milliseconds: 100 + $0) }
+
+    static let shapeModels = [
+        ModelRun(role: .reconstruction, result: .answered, milliseconds: 2150), ModelRun(role: .depthCompletion, result: .answered, milliseconds: 640),
+    ]
 
     /// The attempt with every field set. `outcome` gives what it came to; without one it is the estimate.
     static func record(
@@ -132,7 +137,7 @@ extension TestAttempt {
                 foodDatabase: try! TestFoods.database.encoded(), foodDatabaseEdition: TestFoods.database.edition,
                 order: EstimateOrder(version: "order-4", paths: [.twoView: order]), foodListVersion: FoodList.version, buildStamp: estimate.buildStamp
             ),
-            choosable: [.depth, .fused, "depth+fused"]
+            choosable: [.depth, .fused, "depth+fused"], shapeModels: shapeModels
         )
     }
 
