@@ -272,7 +272,7 @@ struct CaptureFlowTests {
         #expect(refused.state == .refused(.reason(.noScale), heldTop: nil))
 
         var failed = estimating()
-        _ = failed.handle(.estimateFinished(.failed(kind: "out of memory")))
+        _ = failed.handle(.estimateFinished(.failed(kind: "out of memory", partial: nil)))
         #expect(failed.state == .refused(.error(kind: "out of memory"), heldTop: nil))
     }
 
@@ -315,12 +315,18 @@ struct CaptureFlowTests {
         var notAllowed = estimating(remoteTag: "sonnet5.5")
         #expect(notAllowed.handle(.estimateFinished(.refused(.noFood, partial: nil))).isEmpty)
         #expect(notAllowed.state == .refused(.reason(.noFood), heldTop: nil))
+
+        // So is a failure, unless its photo cannot be read.
         var failed = estimating(remoteTag: "sonnet5.5")
-        #expect(failed.handle(.estimateFinished(.failed(kind: nil))).isEmpty)
-        #expect(failed.state == .refused(.error(kind: nil), heldTop: nil))
+        let failure = EstimateOutcome.failed(kind: "segmenter.failed", partial: estimate)
+        #expect(failed.handle(.estimateFinished(failure)) == [.startRemote(input, failure)])
+        #expect(failed.state == .estimating(input: input, phase: .remote(tag: "sonnet5.5")))
+        var unreadable = estimating(remoteTag: "sonnet5.5")
+        #expect(unreadable.handle(.estimateFinished(.failed(kind: "photo.unreadable", partial: nil))).isEmpty)
+        #expect(unreadable.state == .refused(.error(kind: "photo.unreadable"), heldTop: nil))
     }
 
-    @Test func theRemoteResultOpensTheReviewOrLeavesTheRefusal() throws {
+    @Test func theRemoteResultOpensTheReviewOrLeavesTheRefusalOrTheError() throws {
         var answered = estimating(remoteTag: "sonnet5.5")
         let input = try input(answered)
         _ = answered.handle(.estimateFinished(.estimate(estimate)))
@@ -334,11 +340,19 @@ struct CaptureFlowTests {
         _ = stands.handle(.remoteFinished(nil))
         #expect(stands.state == .refused(.reason(.noVolume), heldTop: nil))
 
-        // An answer to a refusal becomes the meal.
-        var made = estimating(remoteTag: "sonnet5.5")
-        _ = made.handle(.estimateFinished(.refused(.noVolume, partial: nil)))
-        _ = made.handle(.remoteFinished(draft))
-        #expect(made.state == .review(draft))
+        // An error keeps its own kind.
+        var error = estimating(remoteTag: "sonnet5.5")
+        _ = error.handle(.estimateFinished(.failed(kind: "segmenter.timeout", partial: estimate)))
+        _ = error.handle(.remoteFinished(nil))
+        #expect(error.state == .refused(.error(kind: "segmenter.timeout"), heldTop: nil))
+
+        // An answer to a refusal or a failure becomes the meal.
+        for outcome in [EstimateOutcome.refused(.noVolume, partial: nil), .failed(kind: "segmenter.failed", partial: estimate)] {
+            var made = estimating(remoteTag: "sonnet5.5")
+            _ = made.handle(.estimateFinished(outcome))
+            _ = made.handle(.remoteFinished(draft))
+            #expect(made.state == .review(draft))
+        }
 
         // A result that arrives in another state is dropped.
         var live = CaptureFlow(path: .oneView)
@@ -445,7 +459,7 @@ struct CaptureFlowTests {
         #expect(estimated.state == live)
 
         var failed = estimating()
-        _ = failed.handle(.estimateFinished(.failed(kind: nil)))
+        _ = failed.handle(.estimateFinished(.failed(kind: nil, partial: nil)))
         _ = failed.handle(.retry(sessionGeneration: 1))
         #expect(failed.state == live)
     }
@@ -609,7 +623,7 @@ struct CaptureFlowTests {
         case 9: return .trackingLost
         case 10: return .stageStarted(Stage.allCases[Int.random(in: 0..<Stage.allCases.count, using: &random)])
         case 11...12:
-            let outcomes: [EstimateOutcome] = [.estimate(estimate), .refused(.noScale, partial: nil), .refused(.noFood, partial: nil), .failed(kind: nil)]
+            let outcomes: [EstimateOutcome] = [.estimate(estimate), .refused(.noScale, partial: nil), .refused(.noFood, partial: nil), .failed(kind: nil, partial: nil), .failed(kind: nil, partial: estimate)]
             return .estimateFinished(outcomes[Int.random(in: 0..<outcomes.count, using: &random)])
         case 13: return .remoteFinished(nil)
         case 14: return .closed

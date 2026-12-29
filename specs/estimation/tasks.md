@@ -1077,19 +1077,19 @@ references:
     - Stream: 1
     - Requirements: [2.9](requirements.md#2.9), [13.13](requirements.md#13.13), [14.7](requirements.md#14.7)
 
-- [ ] 47. A failed estimate asks the remote model <!-- id:b4jmfix -->
+- [x] 47. A failed estimate asks the remote model <!-- id:b4jmfix -->
   - Sources: Q70; the 12.1 and 12.8 rows of the design's remote estimation table, its Error Handling, and the `Remote after a failure` row of its Testing Strategy.
   - Blocked-by: b4jmfir (An estimate goes on without a shape model that fails or is late)
   - Stream: 1
   - Requirements: [12.1](requirements.md#12.1), [12.8](requirements.md#12.8)
-  - [ ] 47.1. Write tests for a request after a failure <!-- id:b4jmfiy -->
+  - [x] 47.1. Write tests for a request after a failure <!-- id:b4jmfiy -->
     - `Packages/MedataKit/Tests/EstimationTests/RemoteRunnerTests.swift`: due after `segmenter.failed` and `segmenter.timeout` with the switch on and a key stored, and not without either; the request has no volumes and no scale. Nothing is sent for a photo that cannot be read, nor after `no food`.
     - `Packages/MedataKit/Tests/EstimationTests/CaptureFlowTests.swift`: a failure goes to `estimating(remote(tag))`; a valid answer reaches the review, and any other result shows the error with its own kind.
     - `MedataTests/RemoteCaptureTests.swift`: a capture whose segmenter fails, answered by a stub provider, gives a degraded meal that is recorded and read back, with no `Keep` offered. No test calls a provider.
     - Blocked-by: b4jmfir (An estimate goes on without a shape model that fails or is late)
     - Stream: 1
     - Requirements: [7.2](requirements.md#7.2), [12.1](requirements.md#12.1), [12.8](requirements.md#12.8)
-  - [ ] 47.2. Send the request after a failure and build the meal from its answer <!-- id:b4jmfiz -->
+  - [x] 47.2. Send the request after a failure and build the meal from its answer <!-- id:b4jmfiz -->
     - `Packages/MedataKit/Sources/Estimation/Pipeline/Estimate.swift`: `EstimateOutcome.failed(kind:partial:)`; `allowsRemote` is true where there is a `partial`. `Estimator` fills it with the path, tilts, versions, the models that answered and a mask that is background everywhere, and leaves it out for a photo that cannot be read.
     - `Packages/MedataKit/Sources/Estimation/Remote/RemoteRunner.swift` and `MealDraft+Remote.swift` take a failure as they take a refusal; `CaptureFlow` keeps the error to return to.
     - Every other match on `.failed` follows: `EstimationLogEntry`, `WeighedCaptures`, `ReplayCommand` and `RemoteScore`.

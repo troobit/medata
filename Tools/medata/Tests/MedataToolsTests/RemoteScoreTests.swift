@@ -280,6 +280,17 @@ struct RemoteScoreTests {
         #expect(try report.status(of: training.input.attempt) == "used for training")
     }
 
+    /// A failure of the replay is not one the phone had, and each request is paid for.
+    @Test func aCaptureWhoseReplayFailsIsNotSent() async throws {
+        var record = try await TestCapture.richRecord(UUID(), path: .twoView)
+        record.modelOutputs?.oblique = nil
+        try test.add(record, weighed: nil)
+        let client = TestRemote()
+        let report = try await score(client)
+        #expect(client.sent.isEmpty)
+        #expect(report.skips == ["nothing to send": 1])
+    }
+
     @Test func aRemovedCaptureTakesItsAnswersWithIt() async throws {
         let record = try await add()
         _ = try await score(TestRemote())

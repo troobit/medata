@@ -101,8 +101,8 @@ public struct CaptureFlow: Sendable, Equatable {
         case stageStarted(Stage)
         case estimateFinished(EstimateOutcome)
         /// The remote request ended. The draft is the meal to review: the on-device estimate with
-        /// the answer applied or held, or the meal a valid answer made of a refusal. Nothing where
-        /// a refusal stands.
+        /// the answer applied or held, or the meal a valid answer made of a refusal or a failure.
+        /// Nothing where either stands.
         case remoteFinished(MealDraft?)
         /// The camera stopped: the page closed, or the scene is no longer active (1.8).
         case cameraStopped
@@ -395,7 +395,7 @@ public struct CaptureFlow: Sendable, Equatable {
         switch outcome {
         case .estimate(let estimate): state = .review(MealDraft(estimate: estimate, input: input))
         case .refused(let reason, _): state = .refused(.reason(reason), heldTop: nil)
-        case .failed(let kind): state = .refused(.error(kind: kind), heldTop: nil)
+        case .failed(let kind, _): state = .refused(.error(kind: kind), heldTop: nil)
         }
     }
 }

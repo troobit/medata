@@ -310,7 +310,7 @@ struct PullTests {
     @Test func aRefusalKeepsItsReasonAndThatARemoteModelSuppliedTheEstimate() async throws {
         let refused = try await phone.attempt(isRecorded: false, remote: TestAttempt.remote) { .refused(.noScale, partial: $0) }
         let alone = try await phone.attempt(isRecorded: false) { _ in .refused(.noFood, partial: nil) }
-        let failed = try await phone.attempt(isRecorded: false) { _ in .failed(kind: "out of memory") }
+        let failed = try await phone.attempt(isRecorded: false) { _ in .failed(kind: "out of memory", partial: nil) }
         await phone.publish()
         try test.pull(phone.container)
         let rows: [CaptureRow] = try [refused, alone, failed].map { try #require(try test.capture($0)) }

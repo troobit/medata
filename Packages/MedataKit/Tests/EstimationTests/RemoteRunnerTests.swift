@@ -70,12 +70,20 @@ struct RemoteRunnerTests {
         for reason in RefusalReason.allCases {
             #expect(RemoteRunner.due(settings: settings(), outcome: .refused(reason, partial: nil)) == reason.allowsRemoteWithoutVolumes)
         }
-        #expect(!RemoteRunner.due(settings: settings(), outcome: .failed(kind: nil)))
+        for kind in ["segmenter.failed", "segmenter.timeout"] {
+            let failed = try attempt { .failed(kind: kind, partial: $0) }.outcome
+            #expect(RemoteRunner.due(settings: settings(), outcome: failed))
+            #expect(!RemoteRunner.due(settings: settings(isOn: false), outcome: failed))
+            #expect(!RemoteRunner.due(settings: settings(hasKey: false), outcome: failed))
+        }
+        #expect(!RemoteRunner.due(settings: settings(), outcome: .failed(kind: "photo.unreadable", partial: nil)))
     }
 
     @Test func nothingIsSentWhenNoneIsDue() async throws {
         let client = Double(reply: answered())
         #expect(await run(client, try attempt(), settings: settings(isOn: false)) == nil)
+        #expect(await run(client, try attempt { .refused(.noFood, partial: $0) }) == nil)
+        #expect(await run(client, try attempt { _ in .failed(kind: "photo.unreadable", partial: nil) }) == nil)
         #expect(client.sent.all.isEmpty)
     }
 
@@ -180,7 +188,7 @@ struct RemoteRunnerTests {
         #expect(applied.remote?.way == .named)
     }
 
-    @Test func aFailedRequestLeavesTheEstimateWithItsRecordAndLeavesARefusal() async throws {
+    @Test func aFailedRequestLeavesTheEstimateWithItsRecordAndLeavesARefusalOrAnError() async throws {
         let attempt = try attempt()
         let result = try #require(await run(Double(reply: RemoteReply(outcome: .networkError)), attempt))
         let draft = try #require(result.draft(for: attempt.input, attempt.outcome, database: database))
@@ -188,10 +196,13 @@ struct RemoteRunnerTests {
         #expect(draft.corrections.isEmpty && draft.heldAnswer == nil)
         let refused = try self.attempt { .refused(.noScale, partial: $0) }
         #expect(result.draft(for: refused.input, refused.outcome, database: database) == nil)
+        let failed = try self.attempt { .failed(kind: "segmenter.failed", partial: $0) }
+        #expect(result.draft(for: failed.input, failed.outcome, database: database) == nil)
     }
 
-    @Test func afterARefusalTheAddedFoodsBecomeTheMealWithTheirOutlinesOnThePhotoAsItIsKept() async throws {
-        let refused = try attempt { .refused(.noScale, partial: $0) }
+    @Test(arguments: [nil, "segmenter.failed", "segmenter.timeout"])
+    func afterARefusalOrAFailureTheAddedFoodsBecomeTheMealWithTheirOutlinesOnThePhotoAsItIsKept(failure: String?) async throws {
+        let refused = try attempt { partial in failure.map { .failed(kind: $0, partial: partial) } ?? .refused(.noScale, partial: partial) }
         let client = Double(reply: answered("""
         {"foods":[],"added":[{"name":"Dal","closest":"lentils","grams":80,"carbohydrate":14,"outline":[{"x":0.25,"y":0},{"x":1,"y":0},{"x":1,"y":1}]}]}
         """))

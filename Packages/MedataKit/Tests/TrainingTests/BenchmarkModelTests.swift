@@ -201,7 +201,7 @@ struct BenchmarkModelTests {
     @Test func theAttemptsAreReadAsTheirEntriesGiveThem() throws {
         let entries = [
             TestAttempt.record(), TestAttempt.record(sources: [.bundled, .host, .bundled]), TestAttempt.record { .refused(.noScale, partial: $0) },
-            TestAttempt.record { _ in .failed(kind: "volume") },
+            TestAttempt.record { _ in .failed(kind: "volume", partial: nil) },
         ].map { EstimationLogEntry(attempt: $0, remote: nil, bundle: .off) }
         for entry in entries { try database.write { try database.entries.insert(entry, in: $0) } }
 

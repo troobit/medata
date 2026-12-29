@@ -84,6 +84,26 @@ final class RemoteEstimationTests: MealTestCase {
         XCTAssertFalse(app.collectionViews["MealReviewPage"].exists)
     }
 
+    @MainActor
+    func testAValidAnswerAfterAnErrorIsAMealAndAnyOtherResultLeavesTheError() throws {
+        var app = try launch("remote-on,fail-memory")
+        capture(in: app)
+        XCTAssertTrue(app.staticTexts["Made without measurements"].waitForExistence(timeout: 5))
+        expect(record(in: app), toMatch: "Record 25 g")
+        recordAndOpenDetail(in: app)
+        XCTAssertTrue(app.staticTexts["Made without measurements"].waitForExistence(timeout: 5))
+        expect(app.buttons["FoodRow.1"], toMatch: "(?s).*Naan.*\(tag).*")
+        expect(app.descendants(matching: .any)["OutlinedPhoto"], value: "outlined 1, selected none")
+        app.terminate()
+
+        app = try launch("remote-on,fail-memory,remote-fail")
+        enabledShutter(in: app).tap()
+        let hint = app.descendants(matching: .any)["RefusalHint"]
+        XCTAssertTrue(hint.waitForExistence(timeout: 30))
+        XCTAssertTrue(hint.label.contains("out of memory"), hint.label)
+        XCTAssertFalse(app.collectionViews["MealReviewPage"].exists)
+    }
+
     // MARK: the settings screen
 
     @MainActor

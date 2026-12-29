@@ -56,7 +56,7 @@ public struct RemoteResult: Sendable, Equatable {
     public var answer: RemoteAnswer?
 
     /// The meal to review: the estimate with the answer applied or held (12.4), or the meal a
-    /// valid answer makes of a refusal. Nothing where the refusal stands (12.8).
+    /// valid answer makes of a refusal or a failure. Nothing where either stands (12.8).
     public func draft(for input: CaptureInput, _ outcome: EstimateOutcome, database: FoodDatabase) -> MealDraft? {
         switch outcome {
         case .estimate(let estimate):
@@ -65,11 +65,9 @@ public struct RemoteResult: Sendable, Equatable {
                 draft.apply(answer, way: way, by: .order, database: database)
             }
             return draft
-        case .refused(_, let partial):
+        case .refused(_, let partial), .failed(_, let partial):
             guard let answer, let partial else { return nil }
-            return MealDraft(refused: partial, input: input, answer: answer, remote: record, database: database)
-        case .failed:
-            return nil
+            return MealDraft(partial: partial, input: input, answer: answer, remote: record, database: database)
         }
     }
 }

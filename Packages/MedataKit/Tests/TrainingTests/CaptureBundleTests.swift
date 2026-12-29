@@ -97,7 +97,7 @@ final class CaptureBundleTests {
         #expect(first.manifest.result == .refusal && first.outcome == refused.outcome && first.modelOutputs == refused.modelOutputs)
 
         // A 1-view attempt with no depth whose model stage failed: the photo is its one binary input.
-        var failed = TestAttempt.record { _ in .failed(kind: "segmenter.failed") }
+        var failed = TestAttempt.record { _ in .failed(kind: "segmenter.failed", partial: nil) }
         failed.modelOutputs = nil
         failed.input.path = .oneView
         failed.input.oblique = nil

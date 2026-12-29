@@ -109,13 +109,23 @@ struct EstimationLogTests {
     }
 
     @Test func anErrorKeepsItsDescriptionAndWhatIsKnownOfTheCapture() {
-        var failed = TestAttempt.record { _ in .failed(kind: "segmenter.failed") }
+        var failed = TestAttempt.record { _ in .failed(kind: "segmenter.failed", partial: nil) }
         failed.modelOutputs = nil
         let entry = entry(failed)
         #expect(entry.result == .error && entry.error == "segmenter.failed" && entry.refusal == nil)
         #expect(entry.path == .twoView && entry.models.isEmpty && entry.foods.isEmpty)
         #expect(entry.foodListVersion == FoodList.version && entry.foodDatabaseEdition == "edition-7" && !entry.buildStamp.isEmpty)
         #expect(entry.tiltDeviationTop > 0 && entry.tiltDeviationOblique != nil)
+    }
+
+    @Test func anErrorARemoteModelAnsweredIsStillAnErrorAndSaysThatItSuppliedTheEstimate() {
+        let failed = TestAttempt.record { .failed(kind: "segmenter.failed", partial: $0) }
+        let entry = entry(failed)
+        #expect(entry.result == .error && entry.error == "segmenter.failed" && entry.carbohydrate == nil && entry.foods.isEmpty)
+        #expect(entry.remote?.suppliedEstimate == true)
+        var late = failed
+        late.remote?.outcome = .timeout
+        #expect(RemoteSummary(late)?.suppliedEstimate == false)
     }
 
     @Test(arguments: [
