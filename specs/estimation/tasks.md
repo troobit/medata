@@ -1034,12 +1034,12 @@ references:
 
 ## Slow and failed models
 
-- [ ] 45. An estimate goes on without a shape model that fails or is late <!-- id:b4jmfir -->
+- [x] 45. An estimate goes on without a shape model that fails or is late <!-- id:b4jmfir -->
   - Sources: Q55, Q68, Q69; Waiting for a model under the design's Shape models, and the `ModelWait` and `A model that does not answer` rows of its Testing Strategy.
   - Blocked-by: b4jmfiq (`depth` takes the sensor's own distance where there is no reading and no reconstruction)
   - Stream: 1
   - Requirements: [7.7](requirements.md#7.7), [14.7](requirements.md#14.7), [14.8](requirements.md#14.8)
-  - [ ] 45.1. Write tests for a model that fails, is late or is still running <!-- id:b4jmfis -->
+  - [x] 45.1. Write tests for a model that fails, is late or is still running <!-- id:b4jmfis -->
     - `Packages/MedataKit/Tests/EstimationTests/EstimatorTests.swift` and `StandardVolumeTests.swift`, with models that throw, or that wait until the test lets them return, and limits of milliseconds.
     - For each shape model, `failed`, `timeout` and `busy`: with usable depth a 1-view and a 2-view capture each give an estimate by `depth` equal to that of a build without the model; the model is not among those recorded, and `VolumeModelOutput.runs` holds its role, result and time. With no usable depth and no reconstruction the refusal is `noSurface`.
     - While a late model still runs, no other shape model starts, in the same capture or the next, nor after the capture was closed; once it has returned, the next one starts.
@@ -1048,7 +1048,7 @@ references:
     - Blocked-by: b4jmfiq (`depth` takes the sensor's own distance where there is no reading and no reconstruction)
     - Stream: 1
     - Requirements: [4.9](requirements.md#4.9), [7.2](requirements.md#7.2), [7.7](requirements.md#7.7), [14.7](requirements.md#14.7), [14.8](requirements.md#14.8), [15.1](requirements.md#15.1)
-  - [ ] 45.2. Limit every model run with `ModelWait` and go on without a shape model that gives no answer <!-- id:b4jmfit -->
+  - [x] 45.2. Limit every model run with `ModelWait` and go on without a shape model that gives no answer <!-- id:b4jmfit -->
     - `Packages/MedataKit/Sources/Estimation/Pipeline/ModelWait.swift`: the limit from a closure, `ModelWait.standard` of 30 seconds, and which shape model still runs. It takes the place of `StandardVolume.modelLimit` and of the state `StandardVolume` keeps for a late model.
     - `Packages/MedataKit/Sources/Estimation/Volume/StandardVolume.swift`: `prepare` records a `ModelRun` and goes on where it threw `ShapeModelError`; a cancelled capture still ends. `Packages/MedataKit/Sources/Estimation/Pipeline/Estimator.swift`: `segment` is raced with `Deadline`.
     - `Tools/medata` builds and its tests pass with the changed initialisers.

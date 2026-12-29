@@ -82,26 +82,31 @@ public struct Estimator: Sendable {
     private let database: FoodDatabase
     private let order: EstimateOrder
     private let volume: any VolumeMeasuring
+    private let wait: ModelWait
     private let confidence: any ConfidenceScoring
     private let context: AttemptContext
     private let now: @Sendable () -> ContinuousClock.Instant
     private let log: Log
 
-    public init(models: any ModelProvider, foodDatabase: FoodDatabase, order: EstimateOrder) {
-        self.init(models: models, foodDatabase: foodDatabase, order: order, volume: StandardVolume(models: models, order: order))
+    /// With the standard volume step. Both wait for their models by `wait`.
+    public init(models: any ModelProvider, foodDatabase: FoodDatabase, order: EstimateOrder, wait: ModelWait = ModelWait()) {
+        self.init(
+            models: models, foodDatabase: foodDatabase, order: order, volume: StandardVolume(models: models, order: order, wait: wait), wait: wait
+        )
     }
 
-    /// `now` is the clock the stages are timed by.
+    /// `wait` holds the limit of the segmenter's runs, and `now` is the clock the stages are timed by.
     public init(
         models: any ModelProvider, foodDatabase: FoodDatabase, order: EstimateOrder, volume: any VolumeMeasuring,
         confidence: any ConfidenceScoring = StandardConfidence(), buildStamp: String = BuildInfo.stamp,
-        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, log: Log = Log(category: "Capture")
+        wait: ModelWait = ModelWait(), now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, log: Log = Log(category: "Capture")
     ) {
         self.models = models
         database = foodDatabase
         self.order = order
         self.volume = volume
         self.confidence = confidence
+        self.wait = wait
         self.now = now
         self.log = log
         context = AttemptContext(
@@ -188,11 +193,8 @@ public struct Estimator: Sendable {
         let start = timer.begin(stage)
         defer { timer.end(stage, since: start) }
         let photo = try PhotoDecoder.decode(frame.photo)
-        do {
-            return try await segmenter.scores(for: Letterbox.make(photo, side: segmenter.inputSide))
-        } catch {
-            throw ShapeModelError(role: .segmenter, cause: .failed)
-        }
+        let input = Letterbox.make(photo, side: segmenter.inputSide)
+        return try await wait.output(of: .segmenter) { try await segmenter.scores(for: input) }
     }
 
     private static func request(_ input: CaptureInput, _ found: FoundFoods) -> VolumeRequest {

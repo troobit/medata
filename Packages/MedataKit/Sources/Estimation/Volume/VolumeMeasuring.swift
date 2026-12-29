@@ -90,15 +90,37 @@ public struct VolumeFood: Sendable, Codable, Equatable {
     }
 }
 
+/// What became of a shape model that was due in an estimate, and how long it was waited for (7.7, 14.7).
+public struct ModelRun: Sendable, Codable, Equatable {
+    public enum Result: String, Sendable, Codable {
+        case answered, failed, timeout
+        /// Not started, because another still ran (14.8).
+        case busy
+    }
+
+    public var role: ModelRole
+    public var result: Result
+    public var milliseconds: Int
+
+    public init(role: ModelRole, result: Result, milliseconds: Int) {
+        self.role = role
+        self.result = result
+        self.milliseconds = milliseconds
+    }
+}
+
 public struct VolumeModelOutput: Sendable, Codable, Equatable {
-    /// Each model run, with its source and version.
+    /// Each model that answered, with its source and version.
     public var models: [RecordedModel]
     /// Named, and opaque to the pipeline.
     public var blobs: [String: Data]
+    /// Each shape model the build carries that was due, in the order they were. Nothing in an output that does not say.
+    public var runs: [ModelRun]?
 
-    public init(models: [RecordedModel] = [], blobs: [String: Data] = [:]) {
+    public init(models: [RecordedModel] = [], blobs: [String: Data] = [:], runs: [ModelRun]? = nil) {
         self.models = models
         self.blobs = blobs
+        self.runs = runs
     }
 }
 

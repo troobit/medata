@@ -30,8 +30,10 @@ struct EstimatorTests {
         let inputSide = 64
         var classAt: @Sendable (_ x: Int, _ y: Int, _ size: PixelSize) -> Int
         var fails = false
+        var onRun: @Sendable () async -> Void = {}
 
         func scores(for input: LetterboxedImage) async throws -> ClassScores {
+            await onRun()
             if fails { throw Unnamed() }
             let size = input.content
             var scores = [Float16](repeating: 0, count: FoodList.classCount * size.count)
@@ -53,6 +55,10 @@ struct EstimatorTests {
     }
 
     private struct Unnamed: Error {}
+
+    private struct OutOfMemory: EstimateError {
+        let kind = "out of memory"
+    }
 
     private struct ThrowingObserver: AttemptObserver {
         func attemptFinished(_ record: AttemptRecord) throws { throw Unnamed() }
@@ -410,13 +416,13 @@ struct EstimatorTests {
         let log = Log(category: "Capture") { _, line in lines.add(line) }
 
         var volumes = FixedVolumes(result: measured())
-        volumes.failure = ShapeModelError(role: .reconstruction, cause: .timeout)
-        let shape = await estimator(volumes, log: log).run(try input())
-        #expect(shape.outcome == .failed(kind: "reconstruction.timeout"))
-        #expect(shape.modelOutputs == nil)
+        volumes.failure = OutOfMemory()
+        let named = await estimator(volumes, log: log).run(try input())
+        #expect(named.outcome == .failed(kind: "out of memory"))
+        #expect(named.modelOutputs == nil)
         // The stage that threw still has its end line and its duration.
-        #expect(shape.durations.map(\.stage) == [.segmentTop, .foods, .volumePrepare])
-        #expect(lines.all.last == "event=estimate.failed id=\(attempt.uuidString) code=reconstruction.timeout")
+        #expect(named.durations.map(\.stage) == [.segmentTop, .foods, .volumePrepare])
+        #expect(lines.all.last == "event=estimate.failed id=\(attempt.uuidString) code=out of memory")
 
         volumes.failure = Unnamed()
         #expect(await estimator(volumes, log: log).run(try input()).outcome == .failed(kind: nil))
@@ -427,6 +433,51 @@ struct EstimatorTests {
         var unreadable = try input()
         unreadable.top.photo = Data([1, 2, 3])
         #expect(await estimator(FixedVolumes(result: measured())).run(unreadable).outcome == .failed(kind: "photo.unreadable"))
+    }
+
+    /// The estimator with a segmenter that does `onRun` at each photo, and stub shape models.
+    private func estimator(wait: ModelWait, onSegmenter onRun: @escaping @Sendable () async -> Void) -> Estimator {
+        let rule = RuleSegmenter(classAt: Self.halves(right: 2), onRun: onRun)
+        return Estimator(models: RuleModels(rule: rule), foodDatabase: database, order: .default, wait: wait)
+    }
+
+    @Test(.timeLimit(.minutes(1)), arguments: [CapturePath.oneView, .twoView])
+    func aLateSegmenterEndsTheEstimateOnEitherPhotoAndHoldsBackNoShapeModel(path: CapturePath) async throws {
+        let (runs, asked, gate) = (Recorder<Int>(), Recorder<Int>(), Gate())
+        defer { gate.open() }
+        // The segmenter is held at the last photo of the path, whose run alone has a short limit.
+        let last = path == .oneView ? 1 : 2
+        let wait = ModelWait {
+            asked.add(1)
+            return asked.all.count == last ? .milliseconds(20) : .seconds(600)
+        }
+        let estimator = estimator(wait: wait) {
+            runs.add(1)
+            if runs.all.count == last { await gate.pass() }
+        }
+        let late = await estimator.run(try input(path: path))
+        #expect(late.outcome == .failed(kind: "segmenter.timeout"))
+        #expect(late.modelOutputs == nil)
+        #expect(late.durations.map(\.stage) == (path == .oneView ? [.segmentTop] : [.segmentTop, .segmentOblique]))
+        #expect(asked.all.count == last)
+
+        // It is still held here.
+        let next = await estimator.run(try input())
+        #expect(next.modelOutputs?.volume?.runs?.map(\.result) == [.answered])
+    }
+
+    @Test(.timeLimit(.minutes(1))) func aCaptureClosedWhileTheSegmenterRunsIsCancelledAndNotAFailedModel() async throws {
+        let (runs, gate) = (Recorder<Int>(), Gate())
+        defer { gate.open() }
+        let estimator = estimator(wait: ModelWait()) {
+            runs.add(1)
+            await gate.pass()
+        }
+        let input = try input()
+        let running = Task { try await estimator.runModels(input) }
+        while runs.all.isEmpty { try await Task.sleep(for: .milliseconds(1)) }
+        running.cancel()
+        await #expect(throws: CancellationError.self) { try await running.value }
     }
 
     // MARK: stages
@@ -529,23 +580,35 @@ struct EstimatorTests {
             }
         }
 
+        struct Failing: ReconstructionModel, DepthCompletionModel {
+            let identity = ModelIdentity(source: .bundled, version: "shape-1")
+            let licence: LicenceRecord? = nil
+            let scaleThreshold = 0.5
+
+            func reconstruct(photo: Data, lens: LensParameters) throws -> Reconstruction { throw Unnamed() }
+            func complete(photo: Data, lens: LensParameters, depth: DepthMap) throws -> DepthImage { throw Unnamed() }
+        }
+
         let scenes: [SceneRenderer]
+        /// The build has both shape models, and each throws.
+        var hasFailingShapeModels = false
 
         func segmenter() throws -> any SegmenterModel { Segmenter(scenes: scenes) }
-        func depthCompletion() throws -> (any DepthCompletionModel)? { nil }
-        func reconstruction() throws -> (any ReconstructionModel)? { nil }
+        func depthCompletion() throws -> (any DepthCompletionModel)? { hasFailingShapeModels ? Failing() : nil }
+        func reconstruction() throws -> (any ReconstructionModel)? { hasFailingShapeModels ? Failing() : nil }
     }
 
     private static let rice = Solid(shape: .hemisphere(radius: 40), food: 0)
 
     /// The hemisphere of rice from above and, in 2-view, from 25° to the side.
-    private func estimated(_ path: CapturePath, depth options: DepthOptions?) async throws -> AttemptRecord {
+    private func estimated(_ path: CapturePath, depth options: DepthOptions?, shapeModelsFail: Bool = false) async throws -> AttemptRecord {
         var scenes = [SceneRenderer(solids: [Self.rice], camera: .looking(from: 350))]
         if path == .twoView { scenes.append(SceneRenderer(solids: [Self.rice], camera: .looking(from: 350, tilt: 25))) }
         let depth = options.map { scenes[0].depthMap(size: PixelSize(width: 240, height: 180), $0) }
         var input = try input(path: path, size: stubSize, depth: depth)
         input.oblique?.pose = scenes[scenes.count - 1].camera.pose
-        return await Estimator(models: SegmenterAlone(scenes: scenes), foodDatabase: try Fixtures.foodDatabase(), order: .default).run(input)
+        let models = SegmenterAlone(scenes: scenes, hasFailingShapeModels: shapeModelsFail)
+        return await Estimator(models: models, foodDatabase: try Fixtures.foodDatabase(), order: .default).run(input)
     }
 
     @Test(arguments: [CapturePath.oneView, .twoView])
@@ -573,6 +636,16 @@ struct EstimatorTests {
             }
             #expect(partial.models == [RecordedModel(.segmenter, .bundled, "seg-1")])
             #expect(partial.chosenMethod == nil)
+        }
+    }
+
+    @Test(arguments: [CapturePath.oneView, .twoView])
+    func withShapeModelsThatFailTheOutcomeIsThatOfABuildWithoutThem(path: CapturePath) async throws {
+        for (depth, due) in [(DepthOptions(), [ModelRole.reconstruction, .depthCompletion]), (nil, [.reconstruction])] {
+            let failed = try await estimated(path, depth: depth, shapeModelsFail: true)
+            #expect(failed.outcome == (try await estimated(path, depth: depth).outcome))
+            let runs = try #require(failed.modelOutputs?.volume?.runs)
+            #expect(runs.map(\.role) == due && runs.allSatisfy { $0.result == .failed })
         }
     }
 
