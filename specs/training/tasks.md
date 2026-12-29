@@ -903,3 +903,16 @@ references:
 - [x] 44. What a failure leaves: phone runs, pulls and recovered bundles <!-- id:t8oa4nb -->
   - Stream: 3
   - Requirements: [15.4](requirements.md#15.4), [15.5](requirements.md#15.5), [15.12](requirements.md#15.12), [18.5](requirements.md#18.5), [18.9](requirements.md#18.9), [18.10](requirements.md#18.10)
+
+- [-] 45. The whole app on the phone: the trial copy and `make test-phone` <!-- id:t8oa4nc -->
+  - Stream: 3
+  - Requirements: [18.11](requirements.md#18.11), [18.12](requirements.md#18.12)
+  - [x] 45.1. Write tests for the trial copy, its run and its check <!-- id:t8oa4nd -->
+    - `Config/scripts/tests/test_phone_test.sh` and `MedataUITests/PhoneTests.swift`.
+    - Stream: 3
+    - Requirements: [18.11](requirements.md#18.11), [18.12](requirements.md#18.12)
+  - [-] 45.2. Implement the trial copy, the stored capture and the check <!-- id:t8oa4ne -->
+    - Open until `make test-phone` passes on the phone; Enable UI Automation has to be on there first.
+    - Blocked-by: t8oa4nd (Write tests for the trial copy, its run and its check)
+    - Stream: 3
+    - Requirements: [18.11](requirements.md#18.11), [18.12](requirements.md#18.12)

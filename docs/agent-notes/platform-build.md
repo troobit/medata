@@ -92,6 +92,13 @@ Numbers such as 9.5 below are criteria of that spec, and `Q` numbers rows of its
 - `phone_runner_test.sh` fails when `Config/Medata.entitlements` and the runner's default differ in the memory key.
 - It builds into `.build/DerivedData/PhoneRunner`, apart from Medata's build.
 
+## The trial copy
+
+- `make test-phone` builds Medata with `MEDATA_BUNDLE_ID=rtob.MeData.Trial` and `MEDATA_NAME=Medata Trial` into `.build/DerivedData/Trial`. The entitlements and Info.plists are written with these two settings, so every identifier follows them. What it runs and checks is in [training-trial-copy.md](training-trial-copy.md).
+- The link scheme is `$(MEDATA_NAME:lower:rfc1034identifier)`: `medata`, or `medata-trial`. With the same scheme iOS could open a `medata://` link in either app.
+- Automatic signing registers the trial copy's identifiers and gives it every capability Medata has, HealthKit and the App Group included, with nothing done by hand.
+- `Credentials.accessGroup` and `SharedContainer.group` name Medata's own groups in code. The trial copy is not entitled to them, which is what keeps it out of Medata's Keychain items and shared container.
+
 ## Installing on the phone
 
 - `make dev` puts the models in place, makes a Debug build of the checkout for the phone and installs it with `xcrun devicectl device install app`. `DEVICE` (default `you`) is the phone's name in `xcrun devicectl list devices`. To install a tag, check it out first (platform Q18).

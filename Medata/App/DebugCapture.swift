@@ -2,6 +2,7 @@
 import Estimation
 import Foundation
 import Platform
+import Training
 
 /// What a Debug build's capture page works through when `MEDATA_CAPTURE` is set, so the UI tests
 /// can meet each state of the page on the fixed frame. The models are still the build's own, which
@@ -17,6 +18,8 @@ import Platform
 /// estimate order places that model's whole answer above every method) and what the provider does,
 /// which is to answer unless it is `remote-refuse`, `remote-invalid`, `remote-fail` or `remote-late`.
 /// Keys are kept in memory, and nothing is sent to a provider.
+/// `stored`, on a phone, leaves everything as the app has it, the camera included, but for the frames:
+/// each has the top-down photo, depth, lens and pose of `Documents/capture.medatabundle` (training design, Trial copy).
 /// Anything else, as `1`, asks for the fixed frame as it is.
 nonisolated struct DebugCapture {
     private let options: Set<String>
@@ -43,6 +46,15 @@ nonisolated struct DebugCapture {
         guard options.contains("remote-first"), let model = AppModels.remote.models.selected(nil) else { return AppModels.estimateOrder }
         let entries = [OrderEntry.remote(model.modelIdentifier, way: .whole)] + PathOrder.default.entries
         return EstimateOrder(version: "remote-first", paths: Dictionary(uniqueKeysWithValues: CapturePath.allCases.map { ($0, PathOrder(entries: entries)) }))
+    }
+
+    /// The frame of the capture copied to the app; nothing where `stored` is not asked for or the capture cannot be read.
+    var stored: CameraFrame? {
+        guard options.contains("stored"),
+              let frame = try? CaptureBundle(contentsOf: .documentsDirectory.appending(path: "capture.medatabundle")).input.top,
+              let image = try? PhotoDecoder.decode(frame.photo).image()
+        else { return nil }
+        return CameraFrame(frame: frame, pixels: .image(image), tracking: true)
     }
 
     @MainActor
