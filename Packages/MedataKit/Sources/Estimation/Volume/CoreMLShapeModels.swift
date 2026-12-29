@@ -15,10 +15,11 @@ public struct CoreMLReconstruction: ReconstructionModel {
     /// The form of the `focal` input, where the model has one.
     private let focal: DeclaredModel.Feature?
 
-    /// The one place the reconstruction model's compute units are set.
+    /// The one place the reconstruction model's compute units are set: the CPU alone. On every unit
+    /// Depth Pro takes more memory than iOS gives the app, which is then ended (estimation Q71).
     public static var configuration: MLModelConfiguration {
         let configuration = MLModelConfiguration()
-        configuration.computeUnits = .working
+        configuration.computeUnits = .cpuOnly
         return configuration
     }
 

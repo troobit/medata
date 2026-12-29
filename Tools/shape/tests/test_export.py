@@ -599,7 +599,7 @@ class Scaling(torch.nn.Module):
         return SimpleNamespace(predicted_depth=(depth + 0 * pixel_values[:, :1, :1, :1])[:, 0])
 
 
-@pytest.mark.parametrize(("kind", "units"), [("completion", "CPU_ONLY"), ("reconstruction", "ALL")])
+@pytest.mark.parametrize(("kind", "units"), [("completion", "CPU_ONLY"), ("reconstruction", "CPU_ONLY")])
 def test_the_package_is_checked_on_the_units_the_app_runs_it_on(pairs, tool, monkeypatch, kind, units):
     run_on, depth = set(), export.package_depth
 

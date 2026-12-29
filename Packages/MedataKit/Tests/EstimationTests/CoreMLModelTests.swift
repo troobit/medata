@@ -290,6 +290,11 @@ struct CoreMLModelTests {
         #expect(loads.all[3].1 == CoreMLDepthCompletion.configuration.computeUnits)
     }
 
+    /// On every unit Depth Pro takes more memory than iOS gives the app (estimation Q71).
+    @Test func theReconstructionModelRunsOnTheCPUAlone() {
+        #expect(CoreMLReconstruction.configuration.computeUnits == .cpuOnly)
+    }
+
     /// Its package is in 32 bits, and loaded at each estimate it is quickest there (training Q82).
     @Test func theDepthCompletionModelRunsOnTheCPUAlone() {
         #expect(CoreMLDepthCompletion.configuration.computeUnits == .cpuOnly)
