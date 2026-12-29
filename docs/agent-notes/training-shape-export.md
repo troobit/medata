@@ -1,8 +1,8 @@
 # Training: exporting the shape models
 
-`Tools/shape/export.py` converts a shape model to a Core ML package, the form the iPhone runs, and checks that both give the same food volumes; `Tools/shape/networks.py` holds the networks in the form the app needs. The *reconstruction* model, Depth Pro, works out a food's shape from the photo alone. The *depth-completion* model, Prompt Depth Anything Small, refines the phone's depth reading with the photo. Depth Pro 2 L is a second reconstruction model, exported and not in the app (Q91).
+`Tools/shape/export.py` converts a shape model to a Core ML package, the form the iPhone runs, and checks that both give the same food volumes; `Tools/shape/networks.py` holds the networks in the form the app needs. The *reconstruction* model, Depth Pro 2 L, works out a food's shape from the photo alone. The *depth-completion* model, Prompt Depth Anything Small, refines the phone's depth reading with the photo. Depth Pro is a second reconstruction model, the one that can be trained, and not in the app (estimation Q72).
 
-**The packages of Depth Pro and Prompt Depth Anything are in the app and neither is in git.** They are the published models, exported as they are to `$MEDATA_DATA/<weights id>/export/`, and `make models` puts them in a build ([training-segmenter-export.md](training-segmenter-export.md)). Both have been run in the app on the phone, with the camera off; with it on, neither has been measured. A build without one takes that model from a model host, where one is set ([training-host.md](training-host.md)).
+**The packages of Depth Pro 2 L and Prompt Depth Anything are in the app and neither is in git.** They are the published models, exported as they are to `$MEDATA_DATA/<weights id>/export/`, and `make models` puts them in a build ([training-segmenter-export.md](training-segmenter-export.md)). On the phone both have run in the [phone runner](training-phone-runner.md), and depth completion in the app, with the camera off; with it on, neither has been measured. A build without one takes that model from a model host, where one is set ([training-host.md](training-host.md)).
 
 The rules are the design's [Shape models](../../specs/training/design.md#shape-models); what the app reads of the packages is in the [estimation design](../../specs/estimation/design.md#shape-models) and `CoreMLShapeModels.swift`. What is shared with the segmenter's export is in [training-segmenter-export.md](training-segmenter-export.md).
 
@@ -14,7 +14,7 @@ Numbers such as 16.2 are criteria of the [training requirements](../../specs/tra
 uv run --project Tools Tools/shape/export.py --kind completion \
   --published prompt_depth_anything_small --reference-set nutrition5k_metafood3d_completion_reference
 uv run --project Tools Tools/shape/export.py --kind reconstruction \
-  --published depth_pro --reference-set nutrition5k_metafood3d_reconstruction_reference
+  --published depth_pro_2_l --reference-set nutrition5k_metafood3d_reconstruction_reference
 ```
 
 - The reference sets are 16 held-out pairs of `prepared/nutrition5k_metafood3d_<kind>_foods101`, the sets of the current food list.
@@ -22,7 +22,7 @@ uv run --project Tools Tools/shape/export.py --kind reconstruction \
 - The package and `export.json` are made in `<run>/export-unpassed/`, which is emptied first and takes the place of `<run>/export/` only when the check passes. A failed export leaves its package and report there, and the last good package where it was: `make models` needs it for every build. A published model's run folder is `$MEDATA_DATA/<weights id>/`.
 - `medata shape-volumes` measures the food in the depth images, so a reference set of another food list version is refused.
 - `--input-size` for Depth Pro takes a width in steps of 512, and for Depth Pro 2 sides in steps of 32.
-- For Depth Pro 2 the command is the second with `--published depth_pro_2_l`. Its package is `$MEDATA_DATA/depth_pro_2_l/export/Reconstruction.mlpackage`.
+- With `--published depth_pro` the second command fails its check and leaves the package in `depth_pro/export/` (below).
 
 ## The networks
 
@@ -35,7 +35,7 @@ uv run --project Tools Tools/shape/export.py --kind reconstruction \
 
 ## What was exported
 
-| | Prompt Depth Anything Small | Depth Pro | Depth Pro 2 L, not in the app |
+| | Prompt Depth Anything Small | Depth Pro, not in the app | Depth Pro 2 L |
 | --- | --- | --- | --- |
 | Version | `b8dcec4ab96b` | `9c6811e31654` | `d799d8a91f2e` |
 | Input | 1008 × 756 | 1536 × 1152 | 1024 × 768 |
@@ -45,7 +45,7 @@ uv run --project Tools Tools/shape/export.py --kind reconstruction \
 | Volume against the target's, mean absolute and signed | 6.2 %, −2.9 % | 4,631 %, +4,631 % | 1,530 %, +1,524 % |
 | The export, on an M5 Pro | 31 s, 5 GB | 8 minutes, 27 GB | 4 to 5 minutes, 10 GB |
 
-- Depth Pro's own scale is far out, and its checkpoint's with it, which the check does not fail. On four reference pairs its distances are 1.6 to 9 times the measured ones, and its focal length 0.9 to 3.8 times the lens's: least wrong on Nutrition5k's photos, most on MetaFood3D's renders, which show nothing but the food. The stamp is 2, so the method `own`, which uses the model's own scale, is never chosen; `scaled` takes the model's shape at the sensor's scale.
+- Depth Pro's own scale is far out, and its checkpoint's with it, which the check does not fail. On four reference pairs its distances are 1.6 to 9 times the measured ones, and its focal length 0.9 to 3.8 times the lens's: least wrong on Nutrition5k's photos, most on MetaFood3D's renders, which show nothing but the food. Depth Pro 2 L's volumes at its own scale are far out too (the table). Both are stamped 2, so the method `own`, which uses the model's own scale, is never chosen; `scaled` takes the model's shape at the sensor's scale.
 - Most of Depth Pro's eight minutes is the checkpoint on the Mac's CPU, 18 s an image.
 - An app built with them grows by their size: compiling a package does not make it smaller.
 
@@ -54,10 +54,9 @@ uv run --project Tools Tools/shape/export.py --kind reconstruction \
 - **The completion package is in 32 bits throughout (Q82).** In 16 bits `depth` is in steps of 0.24 mm at 350 mm, and a flat surface there is 0.1 mm farther at every pixel. A render's surface is flat to the last digit, so a thin food on it came out 3 % larger than the checkpoint's. Arithmetic in 32 bits with a 16-bit output does the same.
 - coremltools gives a 16-bit output unless the output's type is named, whatever the precision of the arithmetic.
 - In 16 bits on the CPU, Core ML (macOS 26.7.1) also gets the least or the greatest value of the prompt wrong inside the whole network, and the depth is then NaN at every pixel, or up to 11 % short. `convert` keeps `reduce_min` and `reduce_max` in 32 bits whatever the rest is in.
-- **The Depth Pro package in the app does not pass 16.3 on the CPU.** It is in 16 bits, and was exported with its check on every unit; its `export.json` says `passed` for those. On the CPU of an M5 Pro its distances are 1 to 25 % from the checkpoint's in the median pixel of an image, and the volumes, at the model's own scale, as in the table above. An export of it now fails and leaves that package in place. The app keeps it on the CPU, as on every unit iOS ends the app (estimation Q71).
+- **The Depth Pro package does not pass 16.3 on the CPU.** It is in 16 bits, and was exported with its check on every unit; its `export.json` says `passed` for those. On the CPU of an M5 Pro its distances are 1 to 25 % from the checkpoint's in the median pixel of an image, and the volumes, at the model's own scale, as in the table above. An export of it now fails and leaves that package in place.
 - Most of that comes from the 72 `gelu` operations: with them alone in 32 bits, on five of the images, 25 % became 1.9 % and the package grew by nothing. A `gelu` by itself is right in 16 bits on the CPU, so it is wrong only inside the network. No set of operations that passes has been found.
 - **Depth Pro 2 is in 32 bits throughout (Q91).** In 16 its residual stream and attention pass 65,504, and the depth is wrong everywhere. Its publisher's exporter divides the stream by 16 against that. With that, `gelu` and the last division in 32 bits, no reference image passes; with all but the convolutions and the linear layers in 32, 7 of 16; a 16-bit conversion made by someone else, 0 of 16.
-
 - **A trained Depth Pro is in 32 bits (Q93)**, twice the size, about 3.8 GB. The tests export only a tiny one: at full size neither its check nor its memory on the phone is proven.
 
 ## Depth Pro's patches
@@ -98,11 +97,12 @@ On the reference device, iOS 27.3.1, in the phone runner with the camera off, wh
 | Depth Pro 2 L, 32 bits | graphics processor | 5.6 s | Crashed in the first | 1.83 GB |
 | Depth Pro 2 L, someone else's 16-bit conversion | CPU | 1.4 to 1.9 s | 2.1 to 2.6 s | 0.64 GB |
 
-The 32-bit package of Depth Pro 2 L did 26 of 26 photos on the CPU, over five captures; a later load takes 3 to 5 ms. It has not been run in the app. On the M5 Pro's CPU, with other work running, it takes 6 s a photo and 1.4 GB where that conversion takes 3 s and 0.9 GB. That conversion is also what the 17.3 % of Q91 was measured with.
+The 32-bit package of Depth Pro 2 L did 26 of 26 photos on the CPU, over five captures; a later load takes 3 to 5 ms. It has not been timed in the app. On the M5 Pro's CPU, with other work running, it takes 6 s a photo and 1.4 GB where that conversion takes 3 s and 0.9 GB. That conversion is also what the 17.3 % of Q91 was measured with.
 
 - Both models run on the CPU alone in the app (each wrapper's `configuration`), in `medata` (`ModelRole.units`) and in the export's check (`export.UNITS`). `medata parity` names each model's units.
 - A 16-bit completion package took 59 s at its first load with the Neural Engine allowed, and 0.1 s afterwards. Core ML keeps that work by the model's path and configuration ([WWDC 2023, 10049](https://developer.apple.com/videos/play/wwdc2023/10049/)), so a copy elsewhere, a new build, a system update or a full disk pays it again.
 - `MLModel.compileModel` makes the `.mlmodelc` that Xcode already puts in the build; the work for a device is left to the load.
 - **In the app itself**, on the CPU with the camera off, Depth Pro took 11.3 to 18.6 s and depth completion 1.6 to 2.0 s, and at least 1.54 GB was left of what iOS lets the app hold.
+- At the true scale, on 140 dishes of Nutrition5k on the Mac's CPU, the median volume error is 17.4 % for Depth Pro 2 L in 32 bits, 20.4 % for its 16-bit conversion and 30.7 % for Depth Pro (estimation Q72).
 - What the models leave the app with the camera on is not measured: estimation's device checks 9 and 15 decide. `--input-size` in steps of 512 makes Depth Pro smaller. At 1024 × 768 the published weights still show a food's shape, and at 512 × 384 they do not ([training-shape-trainer.md](training-shape-trainer.md)).
 - `medata parity --corpus <an empty corpus>` loads the packages in `Medata/Resources/` through the app's wrappers and their load checks. With the segmenter and both shape models there it takes 15 s on the Mac.

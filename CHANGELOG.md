@@ -5,7 +5,7 @@
 ### Added
 
 - `make test-phone` tests the whole app on the phone in **Medata Trial**, a second copy that shares nothing with Medata: estimates of a stored capture with the bundled models, one the app's end cuts short, and a check of the log entries and bundles on the Mac. `CAMERA=off` leaves the camera out. `medata pull` takes `--app` (training 18.11, 18.12, Q92).
-- Depth Pro 2 L, a second reconstruction model, exports to Core ML from its publisher's weights: `export.py --published depth_pro_2_l`. The package is 1.34 GB and gives all 16 reference volumes within 0.01 % of its checkpoint on the CPU. In the phone runner it takes 8 to 11 s a photo and 1.18 GB. It is not in the app (training 16.2, 16.3, Q91).
+- Depth Pro 2 L, a second reconstruction model, exports to Core ML from its publisher's weights: `export.py --published depth_pro_2_l`. The package is 1.34 GB and gives all 16 reference volumes within 0.01 % of its checkpoint on the CPU. In the phone runner it takes 8 to 11 s a photo and 1.18 GB (training 16.2, 16.3, Q91).
 - `medata phone-run` keeps the phone's figures before the Mac's own run, says the least memory left where the reason of an end is unknown, and has the stage each kept run ended at. `medata pull` starts once more where the phone publishes during it (training 15.12, 18.9, 18.10).
 - An entry of the Estimation log holds the least memory the app had left while the estimate ran (training 12.8).
 - A capture bundle can be pulled as soon as it is written, with the app still open (training 15.12, Q87).
@@ -24,7 +24,7 @@
 - `docs/UI_CONFIGURATION.md` lists every logo the app shows on the phone and the files that change each.
 - `Tools/host/serve.py`, the model host: the Mac runs shape models and a segmenter on a capture's photo and depth and answers the phone over the local network, keeping nothing (training 17.1 to 17.4).
 - `Tools/shape/train.py` and `Tools/shape/evaluate.py` train and judge the reconstruction and depth-completion models from published weights (training 16.1, 16.4, 16.5, 16.13, Q83).
-- Depth Pro and Prompt Depth Anything Small export to Core ML and are in the app. Both run on the CPU alone: on every unit iOS ends the app for the memory Depth Pro takes. In the app with the camera off, Depth Pro takes 11.3 to 18.6 s a photo and the depth-completion model 1.6 to 2.0 s, with at least 1.54 GB of memory left. On the CPU the Depth Pro package gives 2 of the 16 reference volumes within 2 % of its checkpoint, a known limit; depth completion, in 32 bits, gives 16 (training 16.3, Q82, estimation 14.4, 14.6, Q71).
+- Prompt Depth Anything Small and Depth Pro export to Core ML. The depth-completion model is in the app and takes 1.6 to 2.0 s a photo there. The shape models run on the CPU alone: on every unit iOS ends the app for the memory a large one takes (training 16.3, Q82, estimation 14.4, 14.6, Q71).
 - Models are kept in `data/` and out of git. `Config/bundled.json` records each one's run, version and checksum, and `make models` puts it in the build; `make debug`, `make release` and `make dev` run it (training 4.8, Q84).
 - `medata order build` ranks the estimating methods, their blends and the remote models from weighed meals, with a measured bound for each, and `bundle.py order` puts the result in the app. With under 30 shared meals it gives the default order (training 16.10, 16.11, 16.14, 16.15, Q80, Q81).
 - `medata remote-score` scores a remote model on the weighed captures and keeps its answers, and `medata outside-check` counts the weighed foods of a public dataset the food model names: 290 of 766 over 200 photos (training 2.8, 8.6 to 8.10, Q78, Q79).
@@ -313,7 +313,7 @@
 - Estimation and training requirements are approved.
 - Fixes from the review of the six designs as a set: one `EventLog` that also announces deletions, child tables keyed by their owner, identities bound as text, a checkpoint after each deletion, runs of `cgm` readings only, the food finder run before the volume step, a build that works with no reconstruction model, and one attempt record shared by estimation and training.
 - Dosing's insulin settings and scheduled doses live in `UserDefaults`; its tables hold only what belongs to records.
-- Depth Pro as published is the first bundled reconstruction model (estimation Q42).
+- The bundled reconstruction model is Depth Pro 2 L, `d799d8a91f2e`, in place of Depth Pro. On 140 dishes of Nutrition5k at the true scale its median volume error is 17.4 % against 30.7 %; on four captures from the phone the two are not told apart (estimation Q72).
 - In 2-view a part of a food counts where it falls on any food or outside the oblique frame, and `scaled` is sized by distance (estimation 4.5, Q48).
 - The six designs are approved as a set.
 - The six task lists are approved.

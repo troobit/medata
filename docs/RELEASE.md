@@ -123,7 +123,7 @@ It holds the database with its `-wal` file, each meal's files and what developer
 
 `make dev` installs a **Debug** build: the same app and models, with most code not optimised, and with test hooks that act only when the app is started from a Mac with `MEDATA_…` variables. The estimation code is optimised in both. Debug does not check for missing models: it builds without them, and `Config/print-bundled.sh` only warns.
 
-`make release` leaves its app in `.build/DerivedData/Build/Products/Release-iphoneos/Medata.app`, about 1.9 GB, nearly all of it the reconstruction model. It is signed for development, like the Debug build, so it runs only on phones registered with the Apple team. The command that installs it is the one `make dev` uses:
+`make release` leaves its app in `.build/DerivedData/Build/Products/Release-iphoneos/Medata.app`, about 1.4 GB, nearly all of it the reconstruction model. It is signed for development, like the Debug build, so it runs only on phones registered with the Apple team. The command that installs it is the one `make dev` uses:
 
 ```sh
 xcrun devicectl device install app --device <name> .build/DerivedData/Build/Products/Release-iphoneos/Medata.app
@@ -190,7 +190,7 @@ The app's version number is always 1.0 and says nothing.
 **The models.** `git show 4290c856:Config/bundled.json` says what the build should carry. What it does carry is in the line the app logs when it starts. Open Console on the Mac, select the phone, turn on Action > Include Info Messages, filter by `subsystem:rtob.MeData`, start streaming, and open the app after closing it fully:
 
 ```text
-event=launch stamp=4290c856-… configuration=Debug model_source=model … segmenter=5492381a83a0 reconstruction=9c6811e31654 depth_completion=b8dcec4ab96b
+event=launch stamp=4290c856-… configuration=Debug model_source=model … segmenter=5492381a83a0 reconstruction=d799d8a91f2e depth_completion=b8dcec4ab96b
 ```
 
 `model_source=stub` is a build made with `make debug-stub`, whose estimates mean nothing.

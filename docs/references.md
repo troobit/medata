@@ -403,7 +403,7 @@ Peiyun Hu and others (Apple), "Depth Pro 2: Sharp and Temporally Consistent Metr
 
 | Requirement | What the source gives |
 | --- | --- |
-| [training 16.2](../specs/training/requirements.md#16.2), training Q91 | The network gives the inverse distance normalised by the focal length: distance = focal length ÷ (width × output). A photo is normalised with ImageNet's mean and deviation, at any size in steps of 32. The focal length is estimated by a separate network with weights of its own. The exporter divides the residual stream by a power of two so that it fits 16 bits. |
+| [training 16.2](../specs/training/requirements.md#16.2), training Q91, [estimation Q72](../specs/estimation/decision_log.md) | The network gives the inverse distance normalised by the focal length: distance = focal length ÷ (width × output). A photo is normalised with ImageNet's mean and deviation, at any size in steps of 32. The focal length is estimated by a separate network with weights of its own. The exporter divides the residual stream by a power of two so that it fits 16 bits. |
 
 ### Estimation and training rules with no published source
 

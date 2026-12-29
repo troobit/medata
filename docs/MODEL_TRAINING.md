@@ -113,8 +113,8 @@ uv run --project Tools Tools/datasets/datasets.py verify <id>     # check one
 | `nutrition5k` | 3,490 canteen plates from above, with a depth camera | 3.2 GB | 3.2 GB | Shape models |
 | `metafood3d` and `metafood3d_textures` | 3D scans of 637 foods, and their colours | 11.8 GB | 40.2 GB | Shape models |
 | `prompt_depth_anything_small` | Weights of the depth-completion model | 100 MB | 100 MB | Shape models |
-| `depth_pro` | Weights of the reconstruction model | 1.9 GB | 1.9 GB | Shape models |
-| `depth_pro_2_l` | Weights of Depth Pro 2 L, a second reconstruction model, not in the app | 1.3 GB | 1.3 GB | Shape models |
+| `depth_pro` | Weights of Depth Pro, a second reconstruction model, not in the app. `train.py` trains it | 1.9 GB | 1.9 GB | Shape models |
+| `depth_pro_2_l` | Weights of the reconstruction model, Depth Pro 2 L | 1.3 GB | 1.3 GB | Shape models |
 
 The food database's sources, and what is odd in each dataset, are in the [dataset notes](agent-notes/training-datasets.md).
 
@@ -403,7 +403,7 @@ git diff Config/bundled.json
 
 The files go into the checkout the command is run from. Bundling the model that is already recorded changes nothing, so the `git diff` is empty.
 
-**Every model `Config/bundled.json` lists must be in the data folder**, or `make models` stops with `no export report`, and with it `make debug`, `make release` and `make dev`. Starting from an empty data folder, that means the two shape models as well: [export them](#put-a-published-model-in-the-app), or delete the `reconstruction` and `depth-completion` entries. `depth_pro` does not pass on the CPU, so it cannot be exported afresh: without its package, delete the `reconstruction` entry.
+**Every model `Config/bundled.json` lists must be in the data folder**, or `make models` stops with `no export report`, and with it `make debug`, `make release` and `make dev`. Starting from an empty data folder, that means the two shape models as well: [export them](#put-a-published-model-in-the-app), or delete the `reconstruction` and `depth-completion` entries.
  From here, [RELEASE.md](RELEASE.md#promote-a-model) has the commit, the install, the check on the phone and the way back.
 
 What is not obvious in each step: [datasets](agent-notes/training-datasets.md), [preparing](agent-notes/training-segmenter-data.md), [training](agent-notes/training-segmenter-trainer.md), [export and bundling](agent-notes/training-segmenter-export.md).
@@ -460,16 +460,19 @@ then look through each `mapping.json` and set its `food_list_version`, move the 
 
 The reconstruction and depth-completion models take the same steps with `Tools/shape/`. A published model needs no training: its weights are verified, then exported as they are. The photos its export is checked on still come from a prepared set.
 
-**Both published models are in the app**, exported as they are, with their packages in `$MEDATA_DATA/<weights id>/export/`. Both run on the CPU alone. The table's phone figures are from the [phone runner](#try-a-model-on-the-phone). In the app itself Depth Pro took 11.3 to 18.6 s and depth completion 1.6 to 2.0 s, and at least 1.54 GB of the memory iOS lets the app hold was left. All are with the camera off; nothing has been measured with it on. To take one out of a build, remove its entry from `Config/bundled.json`; the next `make` removes the package.
+**Two published models are in the app**, exported as they are, with their packages in `$MEDATA_DATA/<weights id>/export/`. Both are in 32 bits and run on the CPU alone. To take one out of a build, remove its entry from `Config/bundled.json`; the next `make` removes the package.
 
 | Model | Published weights | Package | On the phone: load, a photo, memory | Within 2 % of its checkpoint on the CPU |
 | --- | --- | --- | --- | --- |
-| Depth completion | `prompt_depth_anything_small` | 104 MB | 0.15 s, 1.1 to 1.2 s, 0.53 GB | 16 of 16 images |
-| Reconstruction | `depth_pro` | 1.9 GB | 5 to 7 s, 11 to 16 s, 1.65 GB | 2 of 16 images |
+| Depth completion, in the app | `prompt_depth_anything_small` | 104 MB | 0.15 s, 1.1 to 1.2 s, 0.53 GB | 16 of 16 images |
+| Reconstruction, in the app | `depth_pro_2_l` (Depth Pro 2 L) | 1.34 GB | 2.5 s, 8 to 11 s, 1.18 GB | 16 of 16 images |
+| Reconstruction, not in the app | `depth_pro` (Depth Pro) | 1.9 GB | 5 to 7 s, 11 to 16 s, 1.65 GB | 2 of 16 images |
 
-The reconstruction package was exported with its check on every compute unit, where all 16 agree. On every unit the phone ends the app for its memory. **`depth_pro` does not pass on the CPU**, which is where an export is now checked: exporting it again fails and leaves the package in `export/` as it is ([why](agent-notes/training-shape-export.md#bits)).
+The phone figures are from the [phone runner](#try-a-model-on-the-phone). In the app itself depth completion took 1.6 to 2.0 s; Depth Pro 2 L has not been timed there. All are with the camera off; nothing has been measured with it on.
 
-**Depth Pro 2 L** (`depth_pro_2_l`) is exported beside them and is not in the app. Its package is 1.34 GB, in 32 bits, and agrees with its checkpoint on 16 of 16 images on the CPU. In the phone runner on the CPU it loads in 2.5 s the first time, takes 8 to 11 s a photo and holds at most 1.18 GB: 26 of 26 photos over five captures. It has not been run in the app. A 16-bit conversion made by someone else takes 2.1 to 2.6 s and 0.64 GB, and agrees on none. To try it, give its package to [`medata phone-run`](#try-a-model-on-the-phone) as `reconstruction` ([figures](agent-notes/training-shape-export.md#what-was-exported)).
+**Why Depth Pro 2 L:** on 140 dishes of Nutrition5k, sized by the measured distance, its volumes are a median 17.4 % out and Depth Pro's 30.7 %. On four photos from the phone it was the further out, 31 % against 19 %, which is too few to settle it ([estimation Q72](../specs/estimation/decision_log.md)).
+
+**`depth_pro` does not pass on the CPU**, which is where an export is checked: exporting it again fails and leaves the package in `export/` as it is ([why](agent-notes/training-shape-export.md#bits)).
 
 ### Put a published model in the app
 
@@ -487,12 +490,12 @@ uv run --project Tools Tools/shape/export.py --kind completion \
 uv run --project Tools Tools/bundle.py depth-completion $MEDATA_DATA/prompt_depth_anything_small
 ```
 
-For the reconstruction model put `reconstruction` in place of `completion` throughout, and `depth_pro` for the weights; the last command is `bundle.py reconstruction $MEDATA_DATA/depth_pro`. The export of `depth_pro` fails, as it does not pass on the CPU, and the last command then takes the package already in `export/`, or stops where there is none.
+For the reconstruction model put `reconstruction` in place of `completion` throughout, and `depth_pro_2_l` for the weights; the last command is `bundle.py reconstruction $MEDATA_DATA/depth_pro_2_l`.
 
 | | Depth completion | Reconstruction |
 | --- | --- | --- |
 | Preparing, with six processes of 1 to 3 GB each | 2 to 6 minutes, 8.0 GB on disk | 2 to 6 minutes, 7.3 GB on disk |
-| Exporting | 40 seconds, 5 GB of memory | 8 minutes, 27 GB of memory |
+| Exporting | 40 seconds, 5 GB of memory | 4 to 5 minutes, 10 GB of memory |
 
 Preparing ends with `nutrition5k_metafood3d_completion_foods101: 3157 train, 371 val, 400 heldout`, for either kind. `PYTHON_CPU_COUNT` limits the processes.
 
@@ -504,11 +507,11 @@ mean_absolute_percentage_error 6.2
 passed                True
 ```
 
-For `depth_pro` that error is 4,631 %: the published model is that wrong about size. That is not why its export fails; the check compares the package with the checkpoint alone. It gives the food's shape but not its scale, so the app takes its shape and sets the scale by another reading.
+For `depth_pro_2_l` that error is 1,530 %, and its export passes: the published model is that wrong about size, and its package is faithfully as wrong. It gives the food's shape but not its scale, so the app takes its shape and sets the scale by another reading.
 
 ### Train one further
 
-Neither model has been trained beyond trials of one pass, and no trained one is in the app. A trained Depth Pro is exported in 32 bits, about 3.8 GB, because the published one does not pass on the CPU in 16. **Not proven:** that its export passes at full size, and that the package fits in the phone's memory and in an estimate's 30 seconds.
+Neither model has been trained beyond trials of one pass, and no trained one is in the app. Depth Pro 2 L is not trained here: for a reconstruction model the start is `depth_pro`. A trained Depth Pro is exported in 32 bits, about 3.8 GB, because the published one does not pass on the CPU in 16. **Not proven:** that its export passes at full size, and that the package fits in the phone's memory and in an estimate's 30 seconds.
 
 ```sh
 R=$MEDATA_DATA/runs/<run>
