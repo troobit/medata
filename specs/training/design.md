@@ -303,8 +303,8 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 | `corpus init` | | Creates an empty corpus with `corpus.json` and the index | 15.3 |
 | `corpus remove` | `<attempt>…` | Removes the capture, its notes and every index row joined to it | 15.8 |
 | `corpus use` | `<attempt>… training\|evaluation\|none` | Sets the capture's use | 5.3, 15.3 |
-| `replay` | `[<attempt>…] [--segmenter <mlpackage>] [--reconstruction <mlpackage>] [--depth-completion <mlpackage>] [--food-database <file>] [--calibration <file>] [--order <file>]` | Replays the named captures, or all | 8.1–8.3 |
-| `benchmark` | The model and database options of `replay` | Replays every weighed capture and scores it | 8.4, 8.5 |
+| `replay` | `[<attempt>…] [--segmenter <mlpackage>] [--reconstruction <mlpackage>] [--depth-completion <mlpackage>] [--bundled] [--units app\|cpu\|neural-engine\|gpu\|all] [--wait <seconds>] [--food-database <file>] [--calibration <file>] [--order <file>]` | Replays the named captures, or all | 8.1–8.3, 8.13 |
+| `benchmark` | The options of `replay`, without attempts | Replays every weighed capture and scores it | 8.4, 8.5, 8.13 |
 | `compare` | `[--candidate-segmenter <mlpackage>] [--candidate-reconstruction <mlpackage>] [--candidate-depth-completion <mlpackage>] [--candidate-food-database <file>] [--candidate-calibration <file>]`, and the same with `--incumbent-` | Below | 6.1–6.3, 16.8 |
 | `remote-score` | `--model <entry of the bundled list> [--offline] [<attempt>…]` | Below; `--offline` reports from kept answers and makes no call | 8.6–8.9 |
 | `derive` | `--out <dir>` | Below | 15.10 |
@@ -336,6 +336,7 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 - A bundle is opened and each entry checked against the bundle manifest.
 - For each model, the bundle's recorded output is used when the requested model is the one the bundle names, by source and version. Otherwise the model file is compiled and run on the Mac through `Estimation`'s `ModelProvider`. A shape model that is neither recorded nor given is none, as in a build without it.
 - With every food where it was and no shape model run, the volume step is given its recorded output whole, the points placed from two photos included.
+- `--bundled` gives each model in `Medata/Resources` that no option names. `--units` applies to every model given, and `app` leaves each on the units the app runs it on. `--wait` is the limit of each run (8.13). The error of a shape model that fails is printed to standard error.
 - The food database is the bundle's own unless one is given. A calibration given replaces every factor of the database in use, and the database then has the edition its content gives.
 - An order given is used whatever order the user had set (Q70).
 - `Estimator.run` gives an attempt record. An `EstimationLogEntry` is built from it and reported (8.1), in the table `log_entries` with the whole entry in one cell. It has no remote summary, as a replay sends no request. The table `captures` has each capture's status with the reason, the chosen method, the total, the recorded total and the difference. The table `carbohydrate`, printed last, has the largest and the mean absolute difference and the number of captures with one, as `parity` has them.

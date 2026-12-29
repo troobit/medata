@@ -596,6 +596,12 @@ medata compare --candidate-segmenter <run>/export/Segmenter.mlpackage --out <fil
 
 Here `medata` is short for `swift run --package-path Tools/medata medata`, and an attempt is the identifier of one capture. If `corpus init` says `not empty`, the folder holds something else: set `MEDATA_CORPUS` to a new one. How to set the phone up is in [QUICKSTART.md](QUICKSTART.md#collect-captures-for-the-mac).
 
+`replay` and `benchmark` also run models on the captures. `--bundled` gives every model the app carries, each run where the capture was made with another version or without it, and `--segmenter`, `--reconstruction` and `--depth-completion` name others. Depth Pro fails on the Mac's GPU on macOS 27.3, so run it on the CPU:
+
+```sh
+medata replay <attempt> --bundled --units cpu --wait 120
+```
+
 `compare` takes `--candidate-…` and `--incumbent-…` for `segmenter`, `reconstruction`, `depth-completion`, `food-database` and `calibration`. It says `worse`, `not worse` or, with fewer than two scored meals, `not measured`. Its verdict stops nothing from being bundled, and rests on as few meals as it has: read the count beside it. No meals have been weighed with this app, so the bundled models have not been judged this way.
 
 Two more commands judge the remote models. With a model named, each makes calls that are paid for, using the key in `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`:

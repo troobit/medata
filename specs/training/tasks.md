@@ -746,3 +746,10 @@ references:
     - Blocked-by: t8oa4mn (Write tests for a replay and a dataset dish whose shape model fails or is late)
     - Stream: 2
     - Requirements: [6.1](requirements.md#6.1), [8.3](requirements.md#8.3)
+
+- [x] 36. The Mac's replay takes the units, the wait and the bundled models
+  - `Tools/medata/Tests/MedataToolsTests/ReplayTests.swift`: the options and their defaults, a model named used before the bundled one, and a model file run on the units given.
+  - `Tools/medata/Sources/MedataTools/Replay/`: `ReplayOptions` takes `--units`, `--wait` and `--bundled`; the error of a shape model that fails is printed to standard error.
+  - Update `docs/agent-notes/training-replay.md` and `docs/MODEL_TRAINING.md`.
+  - Stream: 2
+  - Requirements: [8.13](requirements.md#8.13)

@@ -419,6 +419,33 @@ struct ReplayTests {
         }
     }
 
+    /// 8.13: a model named is used before the bundled one, and units or a wait alone replace nothing.
+    @Test func theOptionsChooseTheModelsTheirUnitsAndTheWait() async throws {
+        let bundled = folder.url.appending(path: "Segmenter.mlpackage")
+        try Data().write(to: bundled)
+        func options(_ arguments: String...) throws -> ReplayOptions { try ReplayOptions.parse(arguments) }
+        #expect(try options().file(of: .segmenter, in: folder.url) == nil)
+        #expect(try options("--bundled").file(of: .segmenter, in: folder.url) == bundled)
+        #expect(try options("--bundled").file(of: .reconstruction, in: folder.url) == nil)
+        #expect(try options("--bundled", "--segmenter", "/s").file(of: .segmenter, in: folder.url)?.path() == "/s")
+
+        #expect(try options("--units", "cpu", "--wait", "600").isEmpty && !options("--bundled").isEmpty)
+        let units = try ["app", "cpu", "neural-engine", "gpu", "all"].map { try options("--units", $0).units.coreML }
+        #expect(units == [nil, .cpuOnly, .cpuAndNeuralEngine, .cpuAndGPU, .all])
+        #expect(throws: (any Error).self) { try options("--units", "fast") }
+
+        #expect(try await options().withReplay { $0.limit() } == ModelWait.standard)
+        #expect(try await options("--wait", "600").withReplay { $0.limit() } == .seconds(600))
+    }
+
+    @Test func theCommandRunsAModelOnTheUnitsGiven() async throws {
+        try test.add(await TestCapture.record(try await TestCapture.input(), models: TestModels(segmenterModel: TestSegmenter(food: 1))))
+        let file = try TestModelFile.segmenter(version: "file-1", in: folder.url)
+        let options = try ReplayOptions.parse(["--segmenter", file.path(), "--units", "cpu"])
+        let report = try await options.withReplay { try await $0.report([], in: test.corpus, asRecorded: options.isEmpty) }
+        #expect(try rows("captures", report).first?["status"] as? String == "replayed")
+    }
+
     /// The options that take a file, read as the command reads them. None is a model, which would run on every unit.
     @Test func theCommandReadsTheFilesGiven() async throws {
         let record = await TestCapture.record(try await TestCapture.input())

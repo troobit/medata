@@ -150,6 +150,7 @@ An **attempt** is one run of the estimator on one capture, whether it ends in an
 10. <a name="8.10"></a>A kept answer SHALL record the method whose volumes its request carried; WHEN the incumbent order chooses another method for its capture, the answer SHALL be marked for rescoring, and the order command (16.10) SHALL NOT use it until it has been rescored.  
 11. <a name="8.11"></a>The parity command SHALL run each bundle's inputs through the bundled models on the Mac and report, for each capture and overall, the difference between the model outputs on the Mac and those the phone recorded, and between the carbohydrate totals they give.  
 12. <a name="8.12"></a>The benchmark command SHALL report, by food, what the estimates missed: foods left as `Unknown food`, under the name the user gave them where there is one, foods the user changed to one the food list does not hold ([estimation 5.3](../estimation/requirements.md#5.3)), and foods merged into another ([estimation 3.4](../estimation/requirements.md#3.4), [3.5](../estimation/requirements.md#3.5)) or not detected, each with the number of captures and, where a weighed record gives them, the weighed mass and carbohydrate, the foods with the most carbohydrate missed first.  
+13. <a name="8.13"></a>The replay and benchmark commands SHALL take the compute units every given model runs on, by default those the app uses, how long each run of a model is waited for, by default 30 seconds, and a choice that gives every bundled model not named.  
 
 ### 9. Developer settings
 
