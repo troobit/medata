@@ -4,6 +4,7 @@
 
 ### Added
 
+- `medata replay` and `medata benchmark` take `--bundled`, which gives every model the app carries, `--units`, the compute units they run on, and `--wait`, the seconds each run is waited for. The error of a shape model that fails is printed (training 8.13).
 - An entry of the Estimation log shows how each shape model ended (`Answered`, `Failed`, `Ran out of time` or `Not started`) and how long it was waited for (training 12.2).
 - A shape model run on the Mac that fails or is late gives `no estimate` in `medata replay` and `medata dataset-samples`, with the reason in the replay's report (training 8.3).
 - With remote estimation on, an estimate that fails asks the remote model, as a refused one does, and a valid answer becomes the meal, marked `Made without measurements`. With no valid answer the error shows (estimation 12.1, 12.8, Q70).

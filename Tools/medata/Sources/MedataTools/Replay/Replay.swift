@@ -89,13 +89,40 @@ private struct ReplayModels: ModelProvider {
     func segmenter() -> any SegmenterModel { segmenterInUse }
 
     func reconstruction() throws -> (any ReconstructionModel)? {
-        if let reconstructionGiven { return reconstructionGiven }
+        if let reconstructionGiven { return PrintingReconstruction(model: reconstructionGiven) }
         return try recorded.flatMap(RecordedReconstruction.init)
     }
 
     func depthCompletion() throws -> (any DepthCompletionModel)? {
-        if let depthCompletionGiven { return depthCompletionGiven }
+        if let depthCompletionGiven { return PrintingCompletion(model: depthCompletionGiven) }
         return try recorded.flatMap(RecordedCompletion.init)
+    }
+}
+
+/// Prints the error of a shape model given to standard error: the estimator keeps only that it failed.
+private func printingError<Output>(of role: ModelRole, _ run: () async throws -> Output) async throws -> Output {
+    do { return try await run() } catch {
+        try? FileHandle.standardError.write(contentsOf: Data("\(role.rawValue): \(error)\n".utf8))
+        throw error
+    }
+}
+
+private struct PrintingReconstruction: ReconstructionModel {
+    let model: any ReconstructionModel
+    var identity: ModelIdentity { model.identity }
+    var scaleThreshold: Double { model.scaleThreshold }
+
+    func reconstruct(photo: Data, lens: LensParameters) async throws -> Reconstruction {
+        try await printingError(of: .reconstruction) { try await model.reconstruct(photo: photo, lens: lens) }
+    }
+}
+
+private struct PrintingCompletion: DepthCompletionModel {
+    let model: any DepthCompletionModel
+    var identity: ModelIdentity { model.identity }
+
+    func complete(photo: Data, lens: LensParameters, depth: DepthMap) async throws -> DepthImage {
+        try await printingError(of: .depthCompletion) { try await model.complete(photo: photo, lens: lens, depth: depth) }
     }
 }
 
