@@ -569,7 +569,7 @@ struct CaptureModelTests {
         func depthCompletion() -> (any DepthCompletionModel)? { StubDepthCompletion() }
         func reconstruction() -> (any ReconstructionModel)? { self }
 
-        func reconstruct(photo: Data, lens: LensParameters) async throws -> Reconstruction {
+        func reconstruct(photo: Data, lens: LensParameters) async throws -> Estimation.Reconstruction {
             await Task { [held] in for await _ in held {} }.value
             return try await StubReconstruction().reconstruct(photo: photo, lens: lens)
         }

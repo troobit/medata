@@ -88,7 +88,7 @@ struct EstimationLogTests {
                 switch result {
                 case .estimate: .estimate(estimate)
                 case .refusal: .refused(.noScale, partial: estimate)
-                case .error: .failed(kind: nil)
+                case .error: .failed(kind: nil, partial: nil)
                 }
             }
             if result == .error { record.modelOutputs = nil }
