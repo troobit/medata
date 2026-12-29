@@ -123,6 +123,33 @@ struct DatasetSamplesTests {
         #expect(try samples().isEmpty)
     }
 
+    /// The phone would go on by `depth`, as a build without the model does. One estimator is kept for
+    /// every dish, so a model that is late is `busy` for the next.
+    @Test(.timeLimit(.minutes(1)), arguments: [ModelRun.Result.failed, .timeout])
+    func aDishWhoseShapeModelGivesNoAnswerIsNoEstimate(result: ModelRun.Result) async throws {
+        let dishes = try await [dish("dish_1", ["white_rice": 1]), dish("dish_2", ["white_rice": 1])]
+        let gate = Gate()
+        defer { gate.open() }
+        let held = HeldReconstruction {
+            if result == .failed { throw Refusal("a model that fails") }
+            await gate.pass()
+        }
+        func run(_ reconstruction: (any ReconstructionModel)?, _ wait: ModelWait) async throws -> Report {
+            let models = GivenModels(
+                segmenter: SplitSegmenter(inputSide: Self.lens.size.width, foods: [Self.rice]), reconstruction: reconstruction, depthCompletion: nil
+            )
+            return try await DatasetSamples(models: models, foodDatabase: TestCapture.database(), wait: wait)
+                .run("nutrition5k", dishes: reader(dishes), out: out)
+        }
+        // The first dish's segmenter is the first run, and its reconstruction the second.
+        let report = try await run(held, ModelWait(limit: limits(short: result == .failed ? nil : 2)))
+        #expect(report.skipped.filter { $0.count > 0 }.map(\.reason) == ["no estimate"] && report.skipped.map(\.count).reduce(0, +) == 2)
+        #expect(try samples().isEmpty)
+
+        _ = try await run(nil, ModelWait())
+        #expect(try samples().map { Set($0.volumes.keys) } == [["depth"], ["depth"]])
+    }
+
     @Test func aReaderThatFailsLeavesNoSamples() async throws {
         let whole = try await dish("dish_1", ["white_rice": 1])
         await #expect(throws: Refusal.self) { try await run([whole, whole.dropLast(8)]) }

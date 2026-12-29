@@ -134,6 +134,37 @@ struct TestCompletion: DepthCompletionModel {
     }
 }
 
+/// Shape models that do what a test asks before they answer: throw, or wait.
+struct HeldReconstruction: ReconstructionModel {
+    var identity = ModelIdentity(source: .bundled, version: "2")
+    let scaleThreshold = 0.5
+    var hold: @Sendable () async throws -> Void
+
+    func reconstruct(photo: Data, lens: LensParameters) async throws -> Reconstruction {
+        try await hold()
+        return try await TestReconstruction().reconstruct(photo: photo, lens: lens)
+    }
+}
+
+struct HeldCompletion: DepthCompletionModel {
+    var identity = ModelIdentity(source: .bundled, version: "2")
+    var hold: @Sendable () async throws -> Void
+
+    func complete(photo: Data, lens: LensParameters, depth: DepthMap) async throws -> DepthImage {
+        try await hold()
+        return try await TestCompletion().complete(photo: photo, lens: lens, depth: depth)
+    }
+}
+
+/// The limits of an estimate's model runs, in the order they start: short for one of them alone, or for none.
+func limits(short place: Int?) -> @Sendable () -> Duration {
+    let asked = Recorder<Void>()
+    return {
+        asked.add(())
+        return asked.all.count == place ? .milliseconds(20) : .seconds(600)
+    }
+}
+
 extension TestCorpus {
     /// Adds a capture with the bundle of what the phone recorded of it; with none, `write` may put another file in its place.
     func add(_ record: AttemptRecord, write: ((URL) throws -> Void)? = nil) throws {
