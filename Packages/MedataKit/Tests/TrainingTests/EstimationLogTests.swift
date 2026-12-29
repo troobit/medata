@@ -36,7 +36,7 @@ struct EstimationLogTests {
         ])
         #expect(entry.foodListVersion == FoodList.version && entry.foodDatabaseEdition == "edition-7")
         #expect(entry.durations == TestAttempt.durations)
-        #expect(entry.shapeModels == TestAttempt.shapeModels)
+        #expect(entry.shapeModels == TestAttempt.shapeModels && entry.leastMemoryBytes == 912_000_000)
         #expect(entry.surface == SurfaceFacts(kind: .resting, source: "depth", residual: 1.75))
         #expect(entry.depthCoverage == 0.94 && entry.depthScaleFactor == 1.31 && entry.ownScale == 0.77 && entry.ownScaleReliability == 0.42)
         #expect(entry.stereoPoints == 57)
@@ -109,6 +109,16 @@ struct EstimationLogTests {
             #expect(try #require(try JSONSerialization.jsonObject(with: stored) as? [String: Any])["shapeModels"] == nil)
             #expect(try JSONDecoder().decode(EstimationLogEntry.self, from: stored) == entry)
         }
+    }
+
+    /// 12.8: as after an interrupted attempt and in a replay on the Mac.
+    @Test func anEntryWithNoLeastMemoryHasNoSuchFieldAndIsRead() throws {
+        var record = TestAttempt.record()
+        record.leastMemory = nil
+        let entry = entry(record)
+        let stored = try JSONEncoder().encode(entry)
+        #expect(try #require(try JSONSerialization.jsonObject(with: stored) as? [String: Any])["leastMemoryBytes"] == nil)
+        #expect(try JSONDecoder().decode(EstimationLogEntry.self, from: stored) == entry)
     }
 
     /// 12.4: an entry holds no image. Nothing in the filled entry, at any depth, is bytes.

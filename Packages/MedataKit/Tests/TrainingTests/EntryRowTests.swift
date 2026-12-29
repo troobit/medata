@@ -59,6 +59,7 @@ struct EntryRowTests {
         #expect(row("ownScaleReliability") == ["Own scale reliability", "0.42"])
         #expect(row("choosableMethods", "2") == ["3", "depth+fused"])
         #expect(row("surface", "residual") == ["Residual", "1.75"])
+        #expect(row("leastMemoryBytes") == ["Least memory bytes", "912000000"])
         #expect(row("foods") == ["Foods", nil])
         #expect(row("foods", "0", "methods", "depth", "calibrated") == ["Calibrated", "150"])
         #expect(row("models", "0", "identity", "source") == ["Source", "bundled"])
@@ -70,8 +71,9 @@ struct EntryRowTests {
     @Test func aMemberThatHoldsNothingSaysSo() {
         var record = TestAttempt.record { _ in .failed(kind: nil, partial: nil) }
         record.modelOutputs = nil
+        record.leastMemory = nil
         let rows = rows(EstimationLogEntry(attempt: record, remote: nil, bundle: .off))
-        for name in ["error", "carbohydrate", "surface", "remote", "foods", "models"] {
+        for name in ["error", "leastMemoryBytes", "carbohydrate", "surface", "remote", "foods", "models"] {
             #expect(rows[[name]]?.value == "none", "\(name)")
         }
     }

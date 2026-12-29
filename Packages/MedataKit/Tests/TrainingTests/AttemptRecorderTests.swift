@@ -16,6 +16,8 @@ final class AttemptRecorderTests {
     private let defaults: UserDefaults
     private let developerMode: DeveloperMode
     private let record = TestAttempt.record()
+    /// `publish` at each publish, and the ends of the background work it was in.
+    private let published = Lines()
 
     private var id: UUID { record.input.attempt }
 
@@ -35,7 +37,12 @@ final class AttemptRecorderTests {
     ) -> AttemptRecorder {
         AttemptRecorder(
             storage: database.storage, bundles: BundleStore(storage: database.storage, log: database.training), developerMode: developerMode,
-            defaults: defaults, freeBytes: freeBytes, inBackground: inBackground, log: database.training
+            defaults: defaults, freeBytes: freeBytes,
+            inBackground: { [published] work in
+                await inBackground(work)
+                published.add("end")
+            },
+            publish: { [published, database, id] in published.add("publish \((try? database.entries.entry(id)?.bundle)?.rawValue ?? "none")") }, log: database.training
         )
     }
 
@@ -257,6 +264,29 @@ final class AttemptRecorderTests {
         #expect(try database.entries.entry(id)?.bundle == .written)
     }
 
+    // MARK: the publish (15.12)
+
+    @Test func aBundleWrittenIsFollowedByOnePublishInTheSameBackgroundWork() async throws {
+        await recorder().record(record, remote: nil).value
+        #expect(published.all == ["publish written", "end"])
+    }
+
+    @Test(arguments: [BundleState.off, .skipped, .failed])
+    func whereNoBundleIsWrittenNothingIsPublished(state: BundleState) async throws {
+        if state == .off { defaults.set(false, forKey: AttemptRecorder.captureBundlesKey) }
+        if state == .failed { try database.refuseInserts(into: "bundle") }
+        await recorder(freeBytes: { state == .skipped ? 0 : .max }).record(record, remote: nil).value
+        #expect(try database.entries.entry(id)?.bundle == state && published.all == ["end"])
+    }
+
+    @Test(arguments: [false, true])
+    func aRecoveredBundleIsPublishedToo(hasRow: Bool) async throws {
+        await start(recorder())
+        if hasRow { try setUp(.failed) }
+        await launch()
+        #expect(published.all == ["publish written", "end"])
+    }
+
     // MARK: launch
 
     /// 11.10: the app ended while the volume step ran.
@@ -264,7 +294,7 @@ final class AttemptRecorderTests {
         await start(recorder())
         await launch()
         let entry = try #require(try database.entries.entry(id))
-        #expect(entry.result == .error && entry.error == "interrupted.volume.prepare" && entry.bundle == .written)
+        #expect(entry.result == .error && entry.error == "interrupted.volume.prepare" && entry.bundle == .written && entry.leastMemoryBytes == nil)
         #expect(entry.buildStamp == record.context.buildStamp && entry.foodDatabaseEdition == record.context.foodDatabaseEdition)
         let bundle = try bundle()
         #expect(bundle.input == record.input && bundle.context == record.context && bundle.modelOutputs == nil)

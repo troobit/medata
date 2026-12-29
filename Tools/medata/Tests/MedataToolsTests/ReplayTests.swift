@@ -376,7 +376,7 @@ struct ReplayTests {
             let storage = try Storage(directory: folder.url.appending(path: "phone"), schema: Schema.all)
             return (storage, AttemptRecorder(
                 storage: storage, bundles: BundleStore(storage: storage), developerMode: developerMode,
-                defaults: try #require(UserDefaults(suiteName: suite)), freeBytes: { .max }, inBackground: { await $0() }
+                defaults: try #require(UserDefaults(suiteName: suite)), freeBytes: { .max }, inBackground: { await $0() }, publish: {}
             ))
         }
         let whole = await TestCapture.record(try await TestCapture.input())

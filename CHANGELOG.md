@@ -4,6 +4,8 @@
 
 ### Added
 
+- An entry of the Estimation log holds the least memory the app had left while the estimate ran (training 12.8).
+- A capture bundle can be pulled as soon as it is written, with the app still open (training 15.12, Q87).
 - With developer mode and `Capture bundles` on, a capture's photos and depth are on disk before any model starts. Where iOS ends the app during the estimate, the next launch makes the attempt's bundle from them and adds a log entry with the error `interrupted` and the stage. A bundle whose write failed or was cut short is written then too (training 11.8 to 11.12, Q85, Q86).
 - `medata replay` and `medata benchmark` take `--bundled`, which gives every model the app carries, `--units`, the compute units they run on, and `--wait`, the seconds each run is waited for. The error of a shape model that fails is printed (training 8.13).
 - An entry of the Estimation log shows how each shape model ended (`Answered`, `Failed`, `Ran out of time` or `Not started`) and how long it was waited for (training 12.2).

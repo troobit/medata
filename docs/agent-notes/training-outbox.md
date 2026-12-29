@@ -10,6 +10,7 @@ A Mac can copy files from the app over the cable but can run nothing in it. So t
 - The bundles listed are the rows of the copy, not of the live database, so the manifest and the snapshot agree. Their checksums, and a note's screenshot's, are the stored ones; no large file is read for a publish.
 - A publish ends early where its task is cancelled: between steps of 1,000 pages, and between the megabytes it hashes. `BackgroundWork` cancels it when the system's time runs out, and it then leaves neither file.
 - `Task.immediate` starts the background publish, so `beginBackgroundTask` is called before the scene's change of phase has been handled.
+- `AttemptRecorder` calls `publish` after each bundle written, a recovered one included, inside the same background work, through the closure `AppData` gives it. So a pull finds a new bundle with the app still open. At a launch each recovered bundle is published, and then the launch's own publish runs.
 - A failure is logged as `outbox.failed` in the category `training`, a cancellation with `code=Swift.CancellationError.1`.
 
 ## Inbox

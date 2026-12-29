@@ -63,6 +63,9 @@ public struct AttemptRecord: Sendable {
     /// What became of each shape model that was due, whatever the outcome. Nothing where the
     /// attempt ended before one was, or the volume step's output does not say.
     public var shapeModels: [ModelRun]?
+    /// The least memory the app had left while the estimate ran, in bytes, set by who measured it.
+    /// Nothing where the system gives no figure (training 12.8).
+    public var leastMemory: Int?
 }
 
 extension AttemptRecord {

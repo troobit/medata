@@ -798,18 +798,18 @@ references:
     - Stream: 1
     - Requirements: [8.1](requirements.md#8.1), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.8](requirements.md#11.8), [11.9](requirements.md#11.9), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11), [11.12](requirements.md#11.12), [12.1](requirements.md#12.1)
 
-- [ ] 39. The least memory in the entry, and a publish after each bundle <!-- id:t8oa4mv -->
+- [x] 39. The least memory in the entry, and a publish after each bundle <!-- id:t8oa4mv -->
   - Sources: Recording an attempt and Outbox and inbox in the design, and decision Q87.
   - Blocked-by: t8oa4ms (A capture survives the app being ended)
   - Stream: 1
   - Requirements: [12.8](requirements.md#12.8), [15.12](requirements.md#15.12)
-  - [ ] 39.1. Write tests for the entry's least memory and the publish <!-- id:t8oa4mw -->
+  - [x] 39.1. Write tests for the entry's least memory and the publish <!-- id:t8oa4mw -->
     - `TrainingTests/EstimationLogTests.swift` and `EntryRowTests.swift`: an entry holds `leastMemoryBytes` and has a row for it; one without it decodes.
     - `TrainingTests/AttemptRecorderTests.swift`: one publish after a bundle is written, a recovered one included, inside the background work; none after `off`, `skipped` or `failed`.
     - Blocked-by: t8oa4mu (Implement the observer's calls, `KeptInputs` and the recovery)
     - Stream: 1
     - Requirements: [12.8](requirements.md#12.8), [15.12](requirements.md#15.12)
-  - [ ] 39.2. Keep the least memory and publish after each bundle <!-- id:t8oa4mx -->
+  - [x] 39.2. Keep the least memory and publish after each bundle <!-- id:t8oa4mx -->
     - `AttemptRecord.leastMemory`, set by `CaptureModel`; `EstimationLogEntry.leastMemoryBytes`, optional.
     - `AttemptRecorder` is given the publish by `AppData`, as a closure.
     - Update `docs/agent-notes/training-outbox.md` and `training-attempts.md`.

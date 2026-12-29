@@ -27,12 +27,15 @@ public struct AttemptRecorder: AttemptObserver {
     private nonisolated(unsafe) let defaults: UserDefaults
     private let freeBytes: @Sendable () -> Int64
     private let inBackground: Background
+    private let publish: @Sendable () async -> Void
     private let log: Log
 
-    /// `freeBytes` is the phone's free storage, read for each attempt.
+    /// `freeBytes` is the phone's free storage, read for each attempt. `publish` is `Outbox.publish`,
+    /// called after each bundle written, so that a pull has it at once (15.12).
     public init(
         storage: Storage, bundles: BundleStore, developerMode: DeveloperMode, defaults: UserDefaults = .standard,
-        freeBytes: (@Sendable () -> Int64)? = nil, inBackground: @escaping Background, log: Log = Log(category: "training")
+        freeBytes: (@Sendable () -> Int64)? = nil, inBackground: @escaping Background,
+        publish: @escaping @Sendable () async -> Void, log: Log = Log(category: "training")
     ) {
         self.storage = storage
         entries = EstimationLogStore(storage: storage)
@@ -42,6 +45,7 @@ public struct AttemptRecorder: AttemptObserver {
         self.defaults = defaults
         self.freeBytes = freeBytes ?? { [folder = storage.developer] in Self.freeBytes(at: folder) }
         self.inBackground = inBackground
+        self.publish = publish
         self.log = log
     }
 
@@ -142,6 +146,7 @@ public struct AttemptRecorder: AttemptObserver {
         do {
             let isWritten = try await bundles.write(attempt)
             inputs.remove(id)
+            if isWritten { await publish() }
             return isWritten
         } catch {
             log.error("bundle.failed", .id(id), .code(error))

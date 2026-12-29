@@ -123,6 +123,8 @@ struct CaptureLogTests {
         let memory = all.filter { $0.hasPrefix("event=estimate.memory ") }
         #expect(memory.count == 1)
         #expect(memory.first?.contains(id) == true)
+        // The record has the same figure, or none where the system gives none.
+        #expect(values("bytes", of: "estimate.memory") == ["\(record.leastMemory ?? 0)"] && record.leastMemory != 0)
         #expect(values("bytes", of: "estimate.memory").allSatisfy { Int($0) != nil })
 
         // Each model's source (check 18).

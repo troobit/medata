@@ -120,7 +120,10 @@ struct AppData {
         training.notes.cleanUp()
         // The inputs of attempts the app's end left without a bundle. Listed here, before a capture can add one (training 11.10, 11.12).
         let keptInputs = KeptInputs(storage: storage).attempts()
-        let recorder = AttemptRecorder(storage: storage, bundles: training.bundles, developerMode: developerMode, inBackground: BackgroundWork.run)
+        let recorder = AttemptRecorder(
+            storage: storage, bundles: training.bundles, developerMode: developerMode, inBackground: BackgroundWork.run,
+            publish: { await outbox.publish() }
+        )
         // What a pull has finished with goes, then what the next may copy is published (training 15.1, 15.9).
         let inbox = training.inbox
         Task.detached(priority: .utility) {

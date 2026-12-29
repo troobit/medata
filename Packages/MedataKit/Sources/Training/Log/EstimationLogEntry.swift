@@ -106,6 +106,9 @@ public struct EstimationLogEntry: Sendable, Codable, Equatable {
     public var durations: [StageDuration]
     /// How each shape model that was due ended, and how long it was waited for; nothing where none was.
     public var shapeModels: [ModelRun]?
+    /// The least memory left to the app while the estimate ran; nothing after an interrupted attempt,
+    /// in a replay on the Mac and where the system gives no figure (12.8).
+    public var leastMemoryBytes: Int?
     public var models: [RecordedModel]
     public var foodListVersion: String
     public var foodDatabaseEdition: String
@@ -157,6 +160,7 @@ public struct EstimationLogEntry: Sendable, Codable, Equatable {
         stereoPoints = estimate?.stereoPoints
         durations = record.durations
         shapeModels = record.shapeModels.flatMap { $0.isEmpty ? nil : $0 }
+        leastMemoryBytes = record.leastMemory
         models = record.models
         foodListVersion = record.context.foodListVersion
         foodDatabaseEdition = record.context.foodDatabaseEdition

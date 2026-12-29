@@ -447,13 +447,14 @@ import UIKit
     }
 
     /// The estimate, off the main actor, and the least memory left to the app while it ran,
-    /// logged once at its end (14.4).
+    /// logged once at its end (14.4) and kept in the record.
     @concurrent nonisolated private static func run(
         _ estimator: Estimator, _ input: CaptureInput, log: Log, onStage: @escaping @Sendable (Stage) -> Void
     ) async -> AttemptRecord {
         let memory = LeastMemory()
-        let record = await memory.during { await estimator.run(input, onStage: onStage) }
+        var record = await memory.during { await estimator.run(input, onStage: onStage) }
         log.info("estimate.memory", .id(input.attempt), .named("bytes", .count(memory.bytes ?? 0)))
+        record.leastMemory = memory.bytes
         return record
     }
 }
