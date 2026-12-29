@@ -20,7 +20,7 @@ The calibration factor corrects a method that measures a food too large or too s
 | --- | --- | --- | --- |
 | Segmenter, the food model | For each pixel, a score for each of 104 classes: 101 foods, background, unknown food and unsupported liquid. The highest score wins | Training | Yes |
 | Reconstruction model | The shape of the food from the top-down photo alone | Published weights, or training | Yes, as published. Not yet run on a phone |
-| Depth-completion model | The surface of the food from the photo and the phone's depth reading together | Published weights, or training | Yes, as published. Not yet run on a phone |
+| Depth-completion model | The surface of the food from the photo and the phone's depth reading together | Published weights, or training | Yes, as published. Run on a phone in the [phone runner](#try-a-model-on-the-phone) |
 | Food database | Each food's density, composition and servings, and its calibration factors | Built from source tables | Yes |
 
 The last two models are called the *shape models*. How the app uses all this is in the [estimation design](../specs/estimation/design.md#data-flow-of-one-capture).
@@ -537,6 +537,35 @@ uv run --project Tools Tools/bundle.py reconstruction $MEDATA_DATA/depth_pro
 ```
 
 Notes: [scale threshold](agent-notes/training-scale-threshold.md).
+
+### Try a model on the phone
+
+Before a model is bundled, `medata phone-run` runs it on the phone and says whether it fits in memory, how long it takes and whether it answers as on the Mac. Nothing of the app is built or touched: the model runs in an app of its own, the **phone runner**. Connect and unlock the phone, then install the runner once:
+
+```sh
+make phone-runner                        # the memory limit Medata has
+```
+
+Then run any model file on a capture of the [corpus](#judging-a-model-on-real-meals), here the three the app has:
+
+```sh
+export MEDATA_CORPUS=<corpus>            # the folder with corpus.json
+sqlite3 $MEDATA_CORPUS/index.sqlite 'SELECT attempt, time, result FROM captures WHERE has_bundle'
+
+run() { swift run -c release --package-path Tools/medata medata phone-run --capture <attempt> "$@"; }
+run --as segmenter         --model Medata/Resources/Segmenter.mlpackage --repeat 3
+run --as depth-completion  --model Medata/Resources/DepthCompletion.mlpackage --units cpu --repeat 3
+run --as reconstruction    --model Medata/Resources/Reconstruction.mlpackage
+```
+
+- `--units` is `app` (what the app gives the model), `cpu`, `neural-engine`, `gpu` or `all`. `--limit` is the seconds the run may take, 600 by default.
+- Each stage shows as it happens. The report's last table, `runs`, has a row for each run of that capture, done or not. A run that is not done exits with 1 and names its stage and the reason the phone gives.
+- The difference is between the phone and the Mac, which runs the model on the CPU unless `--mac-units` names others. It is not an error of the phone.
+- Memory is measured with the camera off, so a model that only just fits here may not fit in Medata.
+- The first load of a model on some units takes longer, as iOS prepares it. The model stays on the phone; the capture goes when the run ends. `medata phone-run --clear` removes the models too.
+- `make phone-runner INCREASED_MEMORY=1` installs the runner with the larger memory limit iOS offers, which Medata has not.
+
+Notes: [phone runner](agent-notes/training-phone-runner.md).
 
 ### Trying a model without bundling it
 

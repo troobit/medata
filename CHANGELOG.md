@@ -4,6 +4,7 @@
 
 ### Added
 
+- `medata phone-run` runs one model file on the phone, on one capture of the corpus, without a build of Medata: whether it fits, how long it takes, how much memory it holds, how its output differs from the Mac's and, where the run was ended, the phone's own reason. `make phone-runner` installs the app it runs in, which touches nothing of Medata's (training 18, Q88 to Q90).
 - `medata replay` and `medata benchmark` take `--bundled`, which gives every model the app carries, `--units`, the compute units they run on, and `--wait`, the seconds each run is waited for. The error of a shape model that fails is printed (training 8.13).
 - An entry of the Estimation log shows how each shape model ended (`Answered`, `Failed`, `Ran out of time` or `Not started`) and how long it was waited for (training 12.2).
 - A shape model run on the Mac that fails or is late gives `no estimate` in `medata replay` and `medata dataset-samples`, with the reason in the replay's report (training 8.3).

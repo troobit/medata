@@ -2,6 +2,7 @@ import ArgumentParser
 import CoreML
 import Estimation
 import Foundation
+import PhoneRun
 import Training
 
 /// `medata replay`: runs captures of the corpus through the estimator again and reports what it
@@ -22,23 +23,7 @@ struct ReplayCommand: AsyncParsableCommand {
     }
 }
 
-/// The compute units models run on, as `--units` names them.
-enum UnitsOption: String, CaseIterable, ExpressibleByArgument {
-    case app, cpu
-    case neuralEngine = "neural-engine"
-    case gpu, all
-
-    /// Nothing for `app`: each model then has the units the app runs it on.
-    var coreML: MLComputeUnits? {
-        switch self {
-        case .app: nil
-        case .cpu: .cpuOnly
-        case .neuralEngine: .cpuAndNeuralEngine
-        case .gpu: .cpuAndGPU
-        case .all: .all
-        }
-    }
-}
+extension Units: @retroactive ExpressibleByArgument {}
 
 /// What a command that replays may be given in place of what each bundle names (8.1).
 struct ReplayOptions: ParsableArguments {
@@ -55,7 +40,7 @@ struct ReplayOptions: ParsableArguments {
     var bundled = false
 
     @Option(help: "The compute units for every model given; neural-engine and gpu include the CPU.")
-    var units = UnitsOption.app
+    var units = Units.app
 
     @Option(help: "The seconds each run of a model is waited for.")
     var wait = Int(ModelWait.standard.components.seconds)
