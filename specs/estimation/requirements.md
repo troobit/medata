@@ -311,6 +311,7 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 10. <a name="13.10"></a>WHILE the switch is on, the Remote estimation screen SHALL offer the timeout, the longest a request is waited for: 15 seconds by default, settable from 5 to 60 seconds in steps of 5, and the same for every model. A change SHALL apply from the next capture.  
 11. <a name="13.11"></a>WHILE developer mode is on, the Developer screen SHALL offer `Depth sensor off`, off by default; WHILE it is on, every capture SHALL be made and estimated as on a phone with no depth sensor, with no depth captured. It SHALL have no effect while developer mode is off.  
 12. <a name="13.12"></a>The Capture screen SHALL offer `Estimate order`: the methods the build carries, listed in the order in effect, which the user can rearrange, and `Reset`, which returns to the order of 4.18. An order the user has set SHALL hold methods only, with no blend and no remote entry, and SHALL apply from the next capture.  
+13. <a name="13.13"></a>WHILE developer mode is on, the Developer screen SHALL offer `Model wait`, the longest a run of a model is waited for (14.7): 30 seconds, or 1, 2, 5 or 10 minutes; 30 seconds by default, kept between launches, and one value for every model. A change SHALL apply from the next capture. It SHALL have no effect while developer mode is off.  
 
 ### 14. Performance
 
@@ -324,7 +325,7 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 4. <a name="14.4"></a>With developer mode off, an estimate on the reference device SHALL complete on every capture path, with every bundled model the capture uses, without the system ending the app for the memory it uses.  
 5. <a name="14.5"></a>An on-device estimate SHALL complete with the device in aeroplane mode ([platform 2.3](../platform/requirements.md#2.3)).  
 6. <a name="14.6"></a>On the reference device the reconstruction model and the depth-completion model SHALL each process one capture within 30 seconds.  
-7. <a name="14.7"></a>An estimate SHALL wait for each run of a model, the loading of the model included, up to 30 seconds or, WHILE developer mode is on, up to 10 minutes. A segmenter that gives no answer in that time SHALL be a failure (7.2).  
+7. <a name="14.7"></a>An estimate SHALL wait for each run of a model, the loading of the model included, up to 30 seconds or, WHILE developer mode is on, up to the `Model wait` set (13.13). A segmenter that gives no answer in that time SHALL be a failure (7.2).  
 8. <a name="14.8"></a>WHILE a reconstruction or depth-completion model that was no longer waited for is still running, no other SHALL be started; an estimate that would start one SHALL go on without it (7.7).  
 
 ### 15. Model sources

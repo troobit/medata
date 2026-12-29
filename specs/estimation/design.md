@@ -368,7 +368,7 @@ Each wrapper keeps the part of the output that the photo covers, converts metres
 
 A build may carry either shape model, both or neither. One it does not carry takes its methods away and nothing else (Q63): with neither, a capture with usable depth is measured by `depth`, and one without is refused `noSurface`.
 
-**Waiting for a model (7.7, 14.7, 14.8).** Each run of a model, the loading of its weights included, is raced against a limit with `Deadline`. `ModelWait` in `Pipeline/` holds the two limits, 30 seconds and 10 minutes, and gives the one in force: it is made with a closure that reads developer mode, and is asked as each run starts, so the switch applies from the next run. The app makes one `ModelWait` and gives it to every `Estimator` and `StandardVolume`, those over a model host's answer included.
+**Waiting for a model (7.7, 13.13, 14.7, 14.8).** Each run of a model, the loading of its weights included, is raced against a limit with `Deadline`. `ModelWait` in `Pipeline/` gives the limit in force, from a closure the app makes it with, asked as each run starts: the stored `modelWait` while `DeveloperMode.isOn`, and otherwise 30 seconds, `ModelWait.standard`. The app makes one `ModelWait` and gives it to every `Estimator` and `StandardVolume`, those over a model host's answer included.
 
 A Core ML load or prediction cannot be stopped part-way, so a model past its limit is no longer waited for and holds its memory until it returns. `ModelWait` therefore also holds which shape model is still running, whether it passed its limit or its capture was closed. While one is, no shape model starts: not the next of the same capture, and not one of a later capture.
 
@@ -794,6 +794,7 @@ Each `ProviderClient` is given its key when it is made: the app reads it with `C
 | 13.9 | `obliqueTiltUnlocked`, default false, shown in the Developer screen's slot. `CapturePage` passes `DeveloperMode.isOn && obliqueTiltUnlocked` to the gate. |
 | 13.10 | `remoteEstimation.timeout`, default 15, a `Stepper` from 5 to 60 in steps of 5. |
 | 13.11 | `depthSensorOff`, default false, in the Developer screen's slot; read by `CaptureSession` when it starts. |
+| 13.13 | `modelWait`, in seconds, default 30, in the Developer screen's slot: one `Picker` labelled `Model wait`, in the list's own style, over the five values. |
 | 15.2 | `modelHost.on`, default false, and `modelHost.address`, in the Developer screen's slot; read at the shutter tap. |
 
 ## Data Models
@@ -834,7 +835,7 @@ A page asks `ArtefactStore.url(meal:name:)`: with no photo `OutlinedPhoto` shows
 
 | Store | Keys or file |
 | --- | --- |
-| `UserDefaults.standard` | `capturePath`, `remoteEstimation.on`, `remoteEstimation.model`, `remoteEstimation.timeout`, `remoteEstimation.lastRefusal`, `obliqueTiltUnlocked`, `estimateOrder`, `depthSensorOff`, `modelHost.on`, `modelHost.address` |
+| `UserDefaults.standard` | `capturePath`, `remoteEstimation.on`, `remoteEstimation.model`, `remoteEstimation.timeout`, `remoteEstimation.lastRefusal`, `obliqueTiltUnlocked`, `estimateOrder`, `depthSensorOff`, `modelWait`, `modelHost.on`, `modelHost.address` |
 | Keychain | `CredentialKey.remoteAnthropic`, `.remoteOpenAI` |
 | `Resources/` | `Segmenter.mlpackage`, `Reconstruction.mlpackage`, `DepthCompletion.mlpackage`, `FoodDatabase.json`, `estimate-order.json`, `remote-models.json` |
 
@@ -902,7 +903,7 @@ Package tests use Swift Testing and run on macOS with `swift test`. Fixtures are
 | Card blanking | The encoded top-down and oblique photos have one flat value over the card's area; with no card found the photo is unchanged. |
 | `RemoteAnswer.validate` | One case per rejection rule, and the smallest valid answer. |
 | `RemoteRunner` | Not due with the switch off, with no key, and after a refusal that does not allow it; a reply after the timeout is dropped and recorded as `timeout`; one send per attempt; a reply from the entry's identifier or a dated version of it is taken and one from any other model is `invalid`; the request after a refusal has no volumes and no scale; the encoded request contains no food name, mass or carbohydrate. |
-| `ModelWait` | 30 seconds with developer mode off and 10 minutes with it on, read as each run starts; while a shape model that ran out of time still runs, the next is `busy`, in the same capture and in the next, and starts again once it has returned. |
+| `ModelWait` | 30 seconds with developer mode off, whatever is stored; the stored value with it on, and 30 seconds where none is stored; a change reaches the next run; while a shape model that ran out of time still runs, the next is `busy`, in the same capture and in the next, and starts again once it has returned. |
 | A model that does not answer | For each shape model, failed, late and busy: with usable depth a 1-view and a 2-view capture each give an estimate by `depth`, equal to that of a build without the model, and the run's result is recorded; with no usable depth and no reconstruction the refusal is `noSurface`. A late segmenter ends the estimate with `segmenter.timeout`. |
 | Remote after a failure | Due after `segmenter.failed` and `segmenter.timeout`; a valid answer gives a degraded meal that is recorded and read back; no answer leaves the error; nothing is sent for a photo that cannot be read. |
 | `ProviderClient` | Against a stubbed URL protocol: each provider error maps to its outcome; a redirect is not followed and nothing reaches the address it names; the key never appears in a log line. |
@@ -914,7 +915,7 @@ App tests run on the simulator with a Debug stub build.
 | Review (UI test) | The four jobs of 9.8 within their interaction counts; `Record` closes the cover and the meal is in Records; `Retake` and `Discard` leave no row and no file; a throwing write keeps the review open; grams typed with no `Done` are what `Record` shows and writes, and stay when another row's editor opens; `Save as quick-add` cannot be saved with an empty name or one of 41 characters. |
 | Meal detail (UI test) | Each correction changes the Records row without a reload; remove then restore returns the total; grams typed with no `Done` are written on leaving the page and on leaving the app; a food that cannot be added shows `Couldn't save` beneath `Add a food`; `Delete` removes the meal's directory. |
 | Layout | At the reference device's size, the review with four foods and every signal shows the photo, total, pill, mass line and `Record` without scrolling (9.7). |
-| Settings (UI test) | The path set in Settings shows on the capture surface and survives a relaunch; a method dragged to the top of `Estimate order` is the chosen method of the next stub capture, and `Reset` restores the default; the timeout steps from 5 to 60; the key notice shows and clears. |
+| Settings (UI test) | The path set in Settings shows on the capture surface and survives a relaunch; a method dragged to the top of `Estimate order` is the chosen method of the next stub capture, and `Reset` restores the default; the timeout steps from 5 to 60; the key notice shows and clears; `Model wait` shows only with developer mode on, starts at 30 seconds, and keeps the value chosen over a relaunch. |
 | Stub meal | A stub capture is recorded with the stub flag and shows `Placeholder estimate` in meal detail only. |
 
 Checked on the phone once the app is built:
@@ -933,7 +934,7 @@ Checked on the phone once the app is built:
 12. Locking the phone during the review, then `Record`, records the meal (9.9).
 13. A bundle pulled from the phone replays on the Mac to the recorded total ([training 8.2](../training/requirements.md#8.2)).
 14. With a real key: an answer inside the timeout, a timeout at 5 seconds, and a rejected key showing its reason in Settings (12.7, 13.7).
-15. Each shape model takes no more than 30 seconds, from its own start and end lines inside `volume.prepare` over 20 captures, and the estimating state names each step as it runs (14.6, 2.5). With developer mode on, one that takes longer is waited for, and the Estimation log shows its time or that it ran out of time (14.7).
+15. Each shape model takes no more than 30 seconds, from its own start and end lines inside `volume.prepare` over 20 captures, and the estimating state names each step as it runs (14.6, 2.5). With developer mode on and `Model wait` raised, one that takes longer is waited for up to that time, and the Estimation log shows its time or that it ran out of time (14.7).
 16. Ten 2-view captures with a card on different tables: the card is found, both stored photos show it blanked, and `card` is worked out (4.15, 4.16).
 17. With `Depth sensor off`, a capture stores no depth and works out no depth method; in 2-view the shutter asks for the card (13.11, 2.1).
 18. With `Model host` on and the Mac serving, the estimate records `host`; with the Mac off it records `bundled` within 10 seconds and shows nothing (15.6).
