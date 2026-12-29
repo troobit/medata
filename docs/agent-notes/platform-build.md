@@ -85,6 +85,13 @@ Numbers such as 9.5 below are criteria of that spec, and `Q` numbers rows of its
 - Before `make test` or `make test-ui`, check `ps -Ao pid,command | grep xcodebuild` for a run on the same simulator. A second run needs its own simulator: `SIMULATOR='<name>'`. The copies `make test-ui` makes of its simulator are Xcode's own and do not meet.
 - `IDELaunchParametersSnapshot: debugger version lookup failed` and `no debugger version` are printed on every launch in a passing run. They are not errors; `-quiet` shows them because they go to standard error.
 
+## The phone runner
+
+- `Tools/PhoneRunner/PhoneRunner.xcodeproj` is written by hand as Medata's is, with IDs that start with `B`. It has one configuration, Release, on `Config/Release.xcconfig`, one target with the `Stamp` phase, and the package product `PhoneRun`. `make lint` covers its folder; it has no lint phase.
+- `PHONE_RUNNER_ENTITLEMENTS` names its entitlements file in `Config/`: `PhoneRunner`, or `PhoneRunner-IncreasedMemory` with `INCREASED_MEMORY=1`. The Info.plist repeats the name as `MedataEntitlements`, by which the runner says which it is. Automatic signing registers the identifier and gives the larger limit with nothing done by hand.
+- `phone_runner_test.sh` fails when `Config/Medata.entitlements` and the runner's default differ in the memory key.
+- It builds into `.build/DerivedData/PhoneRunner`, apart from Medata's build.
+
 ## Installing on the phone
 
 - `make dev` puts the models in place, makes a Debug build of the checkout for the phone and installs it with `xcrun devicectl device install app`. `DEVICE` (default `you`) is the phone's name in `xcrun devicectl list devices`. To install a tag, check it out first (platform Q18).

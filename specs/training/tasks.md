@@ -844,17 +844,17 @@ references:
     - Stream: 3
     - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4), [18.5](requirements.md#18.5), [18.6](requirements.md#18.6), [18.7](requirements.md#18.7)
 
-- [ ] 41. The runner app and `make phone-runner` <!-- id:t8oa4n2 -->
+- [x] 41. The runner app and `make phone-runner` <!-- id:t8oa4n2 -->
   - Sources: Phone runner in the design, decision Q88, and the Commands, Lint and module rows of the platform design.
   - Blocked-by: t8oa4my (`PhoneRun`: one model on one capture)
   - Stream: 3
   - Requirements: [18.2](requirements.md#18.2), [18.3](requirements.md#18.3), [18.6](requirements.md#18.6)
-  - [ ] 41.1. Write tests for the runner's target and entitlements <!-- id:t8oa4n3 -->
+  - [x] 41.1. Write tests for the runner's target and entitlements <!-- id:t8oa4n3 -->
     - `Config/scripts/tests/phone_runner_test.sh`: `make -n phone-runner` makes a Release build of `PhoneRunner.xcodeproj` for `DEVICE` and installs it, and names nothing of `Medata.xcodeproj`; the default entitlements have the memory key where `Config/Medata.entitlements` has it and not otherwise; `INCREASED_MEMORY=1` picks the ones that have it; no App Group and no Keychain group in either.
     - Blocked-by: t8oa4n1 (Implement the `PhoneRun` target)
     - Stream: 3
     - Requirements: [18.2](requirements.md#18.2), [18.3](requirements.md#18.3), [18.6](requirements.md#18.6)
-  - [ ] 41.2. Make the runner app <!-- id:t8oa4n4 -->
+  - [x] 41.2. Make the runner app <!-- id:t8oa4n4 -->
     - `Tools/PhoneRunner/PhoneRunner.xcodeproj` on `Config/Release.xcconfig`, with the stamp phase, and one Swift file that reads `--run`, `--remove` or `--clear`, keeps the screen on, shows and prints each line, and exits. Opened by hand it shows `Started by medata phone-run`.
     - `Makefile`; `.swiftlint.yml` covers `Tools/PhoneRunner/`; `.gitignore` for its workspace.
     - Ends with the runner built for the simulator and running a tiny model there, and Medata's build unchanged.
