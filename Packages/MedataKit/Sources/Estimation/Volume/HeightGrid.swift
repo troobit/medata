@@ -10,6 +10,8 @@ public struct HeightGrid: Sendable, Equatable {
         public var food: Int
         /// In mm above the plane; never negative.
         public var height: Double
+        /// The part of the cell that food of any kind covers, 0 to 1.
+        public var share: Double
     }
 
     /// Where the cells lie, in the top-down camera's frame: a cell's corner is
@@ -58,6 +60,8 @@ public struct HeightGrid: Sendable, Equatable {
     public static let stepSize = 2.0
     /// Adjacent cells of different foods farther apart in height than this are a height step (6.2).
     public static let stepHeight = 10.0
+    /// A cell's share is judged at this many places along each side.
+    static let placesAcross = 4
 
     /// Steps 1 to 3. `depth` is a depth image of the top-down view and `mask` the top-down mask;
     /// every distance is multiplied by `scale`, and `plane` is the method's plane at that scale.
@@ -119,8 +123,22 @@ public struct HeightGrid: Sendable, Equatable {
             if let held = best[place], held.points > sum.points || (held.points == sum.points && held.food < key.food) { continue }
             best[place] = (key.food, sum.points, sum.height)
         }
+        // A place in a cell is covered when the lens shows it, at the cell's height, on a food pixel.
+        func share(of place: Place, at level: Double) -> Double {
+            var covered = 0
+            for i in 0..<placesAcross * placesAcross {
+                let along = (Double(place.column) + (Double(i % placesAcross) + 0.5) / Double(placesAcross)) * cellSize
+                let down = (Double(place.row) + (Double(i / placesAcross) + 0.5) / Double(placesAcross)) * cellSize
+                let point = origin + first * along + second * down + plane.normal * level
+                let (x, y) = ((lens.fx * point.x / point.z + lens.cx).rounded(.down), (lens.fy * point.y / point.z + lens.cy).rounded(.down))
+                guard point.z > 0, x >= 0, y >= 0, x < Double(width), y < Double(height) else { continue }
+                if FoodList.isFoodArea(Int(classes[Int(y) * width + Int(x)])) { covered += 1 }
+            }
+            return Double(covered) / Double(placesAcross * placesAcross)
+        }
         let cells = best.map { place, held in
-            Cell(column: place.column, row: place.row, food: held.food, height: max(0, held.height / Double(held.points)))
+            let mean = held.height / Double(held.points)
+            return Cell(column: place.column, row: place.row, food: held.food, height: max(0, mean), share: share(of: place, at: mean))
         }
         return HeightGrid(
             cellSize: cellSize, cells: cells.sorted { ($0.row, $0.column) < ($1.row, $1.column) },
@@ -128,8 +146,8 @@ public struct HeightGrid: Sendable, Equatable {
         )
     }
 
-    /// Steps 4 to 6: for each food, by its class, the sum of height × the cell's area over its
-    /// cells, in cm³. A food whose volume is zero is absent. With `carve`, each column of a food
+    /// Steps 4 to 6: for each food, by its class, the sum of height × the area the food covers
+    /// over its cells, in cm³. A food whose volume is zero is absent. With `carve`, each column of a food
     /// the oblique mask shows is cut into 2 mm steps from the plane up, the last one partial, and
     /// a step counts by its centre; a food the oblique mask does not show is summed whole.
     public func volumes(carvedBy carve: Carve? = nil) -> [Int: Double] {
@@ -149,7 +167,7 @@ public struct HeightGrid: Sendable, Equatable {
                     low += Self.stepSize
                 }
             }
-            cubicMillimetres[cell.food, default: 0] += height * cellSize * cellSize
+            cubicMillimetres[cell.food, default: 0] += height * cell.share * cellSize * cellSize
         }
         return cubicMillimetres.filter { $0.value > 0 }.mapValues { $0 / 1000 }
     }

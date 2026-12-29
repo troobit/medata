@@ -184,7 +184,9 @@ struct RestingSurfaceTests {
         #expect(onCard(with.inner) == 0)
         #expect(onCard(with.outer) == 0)
         #expect(with.inner.count == without.inner.count - onCard(without.inner))
-        #expect(find(scene, depth: depth, card: scene.cardCorners)?.pixels == with.inner)
+        let surface = try #require(find(scene, depth: depth, card: scene.cardCorners))
+        #expect(surface.pixels == with.inner)
+        #expect(abs(surface.plane.offset - 350) < 0.1)
     }
 
     @Test func theRingsAreEightToTwentyFiveAndTwentyFiveToSixtyMillimetresFromTheFood() {
@@ -218,6 +220,90 @@ struct RestingSurfaceTests {
         #expect(abs(scaled.offset - 525) < 0.1)
         let empty = DepthImage(size: half, lens: scene.camera.lens.scaled(to: half), millimetres: [Float](repeating: .nan, count: half.count))
         #expect(surface.plane(through: empty) == nil)
+    }
+
+    // MARK: Dishes that rise round the food
+
+    /// The scene's depth with its plane raised by `height` mm at each of its points, off the food.
+    private func raised(_ scene: SceneRenderer, scale: Double = 1, by height: (_ point: Vector3) -> Double) -> [Float] {
+        let above = scene.camera.pose.worldFromCamera.translation.y
+        return scene.cast(half).map { Float($0.depth * scale * ($0.food == nil ? 1 - height($0.point) / above : 1)) }
+    }
+
+    private func raisedMap(_ scene: SceneRenderer, by height: (_ point: Vector3) -> Double) -> DepthMap {
+        DepthMap(
+            size: half, lens: scene.camera.lens.scaled(to: half), millimetres: raised(scene, by: height), confidence: [UInt8](repeating: 2, count: half.count)
+        )
+    }
+
+    /// A dish that is flat to 43 mm from its middle, where the ring starts, and rises 6 mm in 10 beyond.
+    private func dish(_ point: Vector3) -> Double {
+        max(0, (point.x * point.x + point.z * point.z).squareRoot() - 43) * 0.6
+    }
+
+    /// The rise in mm of the surface's plane over the scene's own, under the food's middle.
+    private func rise(_ surface: RestingSurface, _ scene: SceneRenderer) -> Double {
+        -surface.plane.height(of: scene.camera.pose.worldFromCamera.inverse().apply(Vector3(0, 0, 0)))
+    }
+
+    @Test(arguments: [0.0, 20]) func aDishThatRisesRoundTheFoodIsMeasuredFromTheLowPartOfItsRing(tilt: Double) throws {
+        let scene = hemisphere(tilt: tilt)
+        let surface = try #require(find(scene, depth: raisedMap(scene, by: dish)))
+        // The ring's points stand 5 mm over the well in the middle, and up to 10.
+        #expect(rise(surface, scene) > 0 && rise(surface, scene) < 4)
+        #expect(surface.facts.kind == .resting)
+    }
+
+    @Test func foodBesideTheRimIsMeasuredFromTheWell() throws {
+        // The dish rises on the right alone.
+        let scene = hemisphere()
+        let surface = try #require(find(scene, depth: raisedMap(scene) { max(0, $0.x - 40) * 0.6 }))
+        #expect(abs(rise(surface, scene)) < 2)
+    }
+
+    /// The ring's points in a depth map and the plane fitted through them.
+    private func fitted(_ surface: RestingSurface, _ scene: SceneRenderer, _ depth: DepthMap) throws -> (points: [Vector3], fit: PlaneFit.Fitted) {
+        let lens = scene.camera.lens
+        let sampler = DepthSampler(readings: depth, at: lens.size)
+        let points = surface.pixels.compactMap { pixel -> Vector3? in
+            let (x, y) = (pixel % lens.size.width, pixel / lens.size.width)
+            return sampler.value(x: x, y: y).map { lens.ray(x: Double(x) + 0.5, y: Double(y) + 0.5) * $0 }
+        }
+        return (points, try #require(PlaneFit.fit(points)))
+    }
+
+    @Test func aFlatSurfaceKeepsItsPlaneWhateverTheNoiseOfItsReadings() throws {
+        let scene = hemisphere()
+        var random = SeededRandom(seed: 5)
+        // The middle 60 % of this noise spans 3.6 mm.
+        let depth = raisedMap(scene) { _ in random.between(-3, 3) }
+        let surface = try #require(find(scene, depth: depth))
+        #expect(surface.plane == (try fitted(surface, scene, depth)).fit.plane)
+    }
+
+    @Test func aRisingRingsPlaneHasAFifthOfItsPointsBelowItAndTheFitsTiltAndResidual() throws {
+        let scene = hemisphere()
+        let depth = raisedMap(scene, by: dish)
+        let surface = try #require(find(scene, depth: depth))
+        let (points, fit) = try fitted(surface, scene, depth)
+        #expect(surface.facts.residual == fit.residual)
+        #expect(surface.plane.normal == fit.plane.normal)
+        let below = Double(points.filter { surface.plane.height(of: $0) < 0 }.count) / Double(points.count)
+        #expect(abs(below - 0.2) < 0.01)
+    }
+
+    @Test func aReconstructionsPlaneIsTheFitAloneWhereTheRingRises() throws {
+        let scene = hemisphere()
+        let depth = raisedMap(scene, by: dish)
+        let image = DepthImage(size: half, lens: scene.camera.lens.scaled(to: half), millimetres: raised(scene, by: dish))
+        let found = try #require(RestingSurface.find(mask: scene.mask(), lens: scene.camera.lens, in: .reconstruction(image)))
+        let inDepth = try #require(find(scene, depth: depth))
+        let fit = try fitted(inDepth, scene, depth).fit.plane
+        #expect(found.plane == found.plane(through: image))
+        for plane in [found.plane, try #require(inDepth.plane(through: image))] {
+            #expect(abs(plane.offset - fit.offset) < 0.1)
+            #expect(plane.offset < inDepth.plane.offset - 1)
+        }
     }
 
     @Test func thePlaneFitIsTheSameOnEveryRun() throws {

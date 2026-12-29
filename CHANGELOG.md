@@ -273,6 +273,7 @@
 
 ### Changed
 
+- Food on a plate is measured from the level it rests at: with the depth sensor, where the surface round the food rises, its plane is taken from the low part, and food at an edge counts for the area it covers. On 585 Nutrition5k plates the median volume error goes from 13.1 to 8.7 %; on a flat surface it stays at 8.0 % (estimation 4.2, 4.4, Q72).
 - Foods that touch stay separate foods; only a food under 5 % of the food area is merged. On 179 held-out plates of several foods this takes the carbohydrate error from 63 to 46 % with a part-trained segmenter (estimation 3.5, Q66).
 - Home shows one scheduled dose: the latest that is due and not logged, else the next one from two hours before its time. It has a dismiss control, and its buttons are the size of Home's other pills (dosing 11.5 to 11.8).
 - The small widget's buttons are 🍔, 💉 and 📷 on 44 pt capsules, and links instead of intents. Links, controls and Siri open their page from the app's scene (platform 7.2, glucose 11.1).

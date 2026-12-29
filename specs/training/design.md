@@ -782,7 +782,7 @@ A capture row exists for every attempt that a log entry, a weighed record, a bun
 | Step | Rule |
 | --- | --- |
 | Surface pixels | `RestingSurface.find` on the target's food mask and depth, its `readings` being the depth readings: the pixels round the food that show what it rests on |
-| Plane | Fitted through the image's own distances at those pixels (`RestingSurface.plane(through:)`), for a prediction, a checkpoint's image and the target's own depth alike. An error of scale k in a prediction therefore changes its volume by k³, as on the phone |
+| Plane | Fitted through the image's own distances at those pixels (`RestingSurface.plane(through:)`), for a prediction, a checkpoint's image and the target's own depth alike, so without the lower level the phone's `depth` takes on a dish ([estimation](../estimation/decision_log.md) Q72). An error of scale k in a prediction therefore changes its volume by k³, as on the phone |
 | `volume_cm3` | `HeightGrid` on the image and its plane: the phone's method `own`, or `fused` for depth completion |
 | `true_scale_volume_cm3` | The image and its plane multiplied by `StandardVolume.scaledFactor`, the median ratio of the target's readings to the image over the food: the phone's method `scaled` |
 | `agrees` | The two volumes differ by no more than 2 % of the checkpoint's, and the checkpoint's does not round to 0 cm³. An image that cannot be measured has no row, which is not agreement |

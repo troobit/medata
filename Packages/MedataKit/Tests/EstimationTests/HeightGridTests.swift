@@ -50,32 +50,77 @@ struct HeightGridTests {
         let places = Set(grid.cells.map { [$0.column, $0.row] })
         #expect(places.count == grid.cells.count)
         let volumes = grid.volumes()
-        // The taller box looks larger, so the cells do not line up with its far edge, and a cell
-        // it only partly covers counts whole: one column of cells, 2.4 cm³, at most.
-        #expect(relativeError(volumes[0], 48) < 0.06)
+        #expect(relativeError(volumes[0], 48) < 0.03)
         #expect(relativeError(volumes[1], 24) < 0.03)
-        #expect(relativeError((volumes[0] ?? 0) + (volumes[1] ?? 0), 72) < 0.04)
+        #expect(relativeError((volumes[0] ?? 0) + (volumes[1] ?? 0), 72) < 0.02)
     }
 
-    /// Eight pixels half a millimetre apart, 10 mm above the plane: four to a cell.
+    // MARK: Edges
+
+    /// A slab 10 mm high whose food is where `food` says, in mm from the middle of its top; 0.5 mm to a pixel.
+    /// `drawn` is its volume as the mask's pixels draw it, which at an angle is not quite the shape's own.
+    private func slab(_ food: (_ x: Double, _ y: Double) -> UInt8?) -> (volumes: [Int: Double], drawn: Double) {
+        let size = PixelSize(width: 240, height: 180)
+        let lens = LensParameters(fx: 700, fy: 700, cx: 120, cy: 90, size: size)
+        let classes = (0..<size.count).map { food((Double($0 % 240) - 119.5) / 2, (Double($0 / 240) - 89.5) / 2) ?? UInt8(FoodList.background) }
+        let grid = HeightGrid.build(
+            depth: DepthImage(size: size, lens: lens, millimetres: [Float](repeating: 350, count: size.count)),
+            plane: Plane(normal: Vector3(0, 0, -1), offset: 360), mask: FoodMask(size: size, photo: size, classes: classes)
+        )
+        return (grid.volumes(), Double(classes.count { $0 != UInt8(FoodList.background) }) * 0.25 * 10 / 1000)
+    }
+
+    /// Whether a point is in a rectangle about the middle, turned by `angle` degrees.
+    private func isIn(_ width: Double, _ depth: Double, turnedBy angle: Double, _ x: Double, _ y: Double) -> Bool {
+        let (sine, cosine) = (sin(angle * .pi / 180), cos(angle * .pi / 180))
+        return abs(x * cosine + y * sine) < width / 2 && abs(-x * sine + y * cosine) < depth / 2
+    }
+
+    @Test(arguments: [0.0, 17, 45]) func aCellCountsForTheShareTheFoodCovers(angle: Double) {
+        // One whose edges run through cells, and one thinner than two cells.
+        for (width, depth) in [(31.5, 25.0), (3, 50)] {
+            let slab = slab { isIn(width, depth, turnedBy: angle, $0, $1) ? 0 : nil }
+            #expect(relativeError(slab.volumes[0], slab.drawn) < 0.03)
+        }
+    }
+
+    @Test func foodsThatMeetInACellSumToNoMoreThanTheWhole() {
+        // A disc 50 mm across in three equal parts, which meet at the middle and along lines at an angle to the cells.
+        let slab = slab { x, y in
+            (x * x + y * y).squareRoot() < 25 ? UInt8(min(2, (atan2(y, x) + .pi) / (2 * .pi) * 3)) : nil
+        }
+        #expect(slab.volumes.count == 3)
+        for food in 0..<3 { #expect(relativeError(slab.volumes[food], slab.drawn / 3) < 0.03) }
+        #expect(relativeError(slab.volumes.values.reduce(0, +), slab.drawn) < 0.01)
+    }
+
+    @Test(arguments: [0.0, 20]) func aCylinderAndABoxSeenFromATiltedCameraGiveTheirVolumes(tilt: Double) {
+        for shape in [Solid.Shape.cylinder(radius: 30.5, height: 6), .box(width: 61, depth: 43, height: 6)] {
+            let solid = Solid(shape: shape, food: 0)
+            let volumes = grid(SceneRenderer(solids: [solid], camera: .looking(from: 350, tilt: tilt))).volumes()
+            #expect(relativeError(volumes[0], solid.volume) < 0.03)
+        }
+    }
+
+    /// Eight by eight pixels half a millimetre apart, 10 mm above the plane, every row the same: two by two cells.
     private func strip(_ classes: [UInt8]) -> HeightGrid {
-        let size = PixelSize(width: 8, height: 1)
-        let lens = LensParameters(fx: 200, fy: 200, cx: 4, cy: 0.5, size: size)
+        let size = PixelSize(width: 8, height: 8)
+        let lens = LensParameters(fx: 200, fy: 200, cx: 4, cy: 4, size: size)
         return HeightGrid.build(
-            depth: DepthImage(size: size, lens: lens, millimetres: [Float](repeating: 100, count: 8)),
-            plane: Plane(normal: Vector3(0, 0, -1), offset: 110), mask: FoodMask(size: size, photo: size, classes: classes)
+            depth: DepthImage(size: size, lens: lens, millimetres: [Float](repeating: 100, count: 64)),
+            plane: Plane(normal: Vector3(0, 0, -1), offset: 110), mask: FoodMask(size: size, photo: size, classes: (0..<8).flatMap { _ in classes })
         )
     }
 
     @Test func aCellGoesToTheFoodWithTheMostPointsAndATieToTheLowerNumber() {
         let tie = strip([1, 1, 0, 0, 0, 0, 0, 1])
-        #expect(tie.cells.map(\.food) == [0, 0])
-        #expect(tie.cells.map(\.column) == [-1, 0])
-        #expect(tie.volumes() == [0: 0.08])
+        #expect(tie.cells.map(\.food) == [0, 0, 0, 0])
+        #expect(tie.cells.map(\.column) == [-1, 0, -1, 0])
+        #expect(tie.volumes() == [0: 0.16])
 
         let most = strip([1, 1, 1, 0, 0, 0, 0, 1])
-        #expect(most.cells.map(\.food) == [1, 0])
-        #expect(most.volumes() == [0: 0.04, 1: 0.04])
+        #expect(most.cells.map(\.food) == [1, 0, 1, 0])
+        #expect(most.volumes() == [0: 0.08, 1: 0.08])
     }
 
     @Test func nothingBelowThePlaneCounts() {

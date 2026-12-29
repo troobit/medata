@@ -91,4 +91,14 @@ extension [Double] {
         let middle = count / 2
         return count.isMultiple(of: 2) ? (ordered[middle - 1] + ordered[middle]) / 2 : ordered[middle]
     }
+
+    /// The value that `share` of the list lies below, 0 to 1, between the two nearest values; nothing for an empty list.
+    func percentile(_ share: Double) -> Double? {
+        guard !isEmpty else { return nil }
+        let ordered = sorted()
+        let place = share * Double(count - 1)
+        let low = Int(place)
+        let high = Swift.min(low + 1, count - 1)
+        return ordered[low] + (ordered[high] - ordered[low]) * (place - Double(low))
+    }
 }

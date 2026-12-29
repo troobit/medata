@@ -85,12 +85,12 @@ struct ShapeVolumesTests {
 
     @Test func aBoxOnAPlaneGivesTheVolumeTheEstimatorGives() throws {
         try write([Self.depth(top: 0.4375)], "dish_1", in: predictions)
-        // The measured top is 31.25 mm high: 30 by 16 cells hold a point of it, which is 60 cm³.
+        // 32 by 16 pixels: 1.75 mm apart and 62.5 mm high, which is 98 cm³, and measured 1.875 mm apart and 31.25 mm high, 56.25 cm³.
         try write(Self.target(top: 0.46875), "dish_1", in: targets)
         let result = try result()
         let row = try #require(result.volumes.first)
         #expect(result.volumes.count == 1 && row.image == "dish_1" && row.food == "white_rice")
-        #expect(isClose(row.volume, 98) && isClose(row.target, 60))
+        #expect(isClose(row.volume, 98, within: 1) && isClose(row.target, 56.25, within: 0.6))
         #expect(result.agreement == nil)
         #expect(result.skipped == nothingSkipped)
 
@@ -106,7 +106,7 @@ struct ShapeVolumesTests {
         #expect(row.trueScale == HeightGrid.build(depth: predicted, scale: factor, plane: plane.scaled(by: factor), mask: mask).volumes()[0])
     }
 
-    /// A box 25 mm high on a plane 350 mm away, large enough that the cells at its edge are few.
+    /// A box 25 mm high on a plane 350 mm away, large enough that the places judged along its edge are few.
     @Test(arguments: [0.9, 0.99, 1.01, 1.1])
     func anErrorOfScaleChangesTheVolumeByItsCube(factor: Double) throws {
         let (width, height) = (200, 168)
@@ -125,20 +125,16 @@ struct ShapeVolumesTests {
             TensorFile.Tensor("lens", shape: [4], float32: [250, 250, 100, 84]),
         ], "dish_1", in: targets)
         let row = try #require(try result().volumes.first)
-        // A cell the box's edge crosses counts whole, so each side may be up to a cell longer at either end.
-        let sides = [154, 124].map { Double($0) * 325 / 250 * min(factor, 1) }
-        let tolerance = sides.reduce(1) { $0 * ($1 + 2 * HeightGrid.cellSize) / $1 } - 1
-        #expect(tolerance < 0.06)
-        #expect(isClose(row.volume / row.target, factor * factor * factor, within: tolerance * factor * factor * factor))
+        #expect(isClose(row.volume / row.target, factor * factor * factor, within: 0.02 * factor * factor * factor))
         #expect(isClose(row.trueScale / row.target, 1, within: 0.01))
     }
 
     @Test func aPredictionIsMeasuredFromThePlaneItShows() throws {
         // Everything 20 mm nearer than the target has it: the box is as high as it was, and its pixels, now 1.67 mm
-        // apart, reach 25.9 and 12.5 mm from its centre: 26 by 14 cells.
+        // apart, cover 53.4 by 26.7 mm. No pixel's centre lies in the cells beyond 26 mm, so 52 mm of the length counts, and 27 mm across.
         try write([Self.depth(top: 0.4175, plane: 0.48)], "dish_1", in: predictions)
         try write(Self.target(), "dish_1", in: targets)
-        #expect(isClose(try #require(try result().volumes.first).volume, 91, within: 1e-3))
+        #expect(isClose(try #require(try result().volumes.first).volume, 87.75, within: 1e-2))
     }
 
     @Test func aPredictionOfAnotherSizeIsOfTheSameView() throws {

@@ -24,13 +24,13 @@ The shape models learn from pairs: a photo of food and its measured shape. `Tool
 
 A *target* is the measured shape of a pair, with a mask of what is food in it.
 
-MetaFood3D, volume `medata` gives against the mesh's own (591 objects): median 44 % more, quartiles 25 % and 69 %. The meshes and the tool are right; what is left is the space under a food.
+MetaFood3D, volume `medata` gives against the mesh's own (485 objects with a volume in the workbook): median 39 % more, quartiles 22 % and 64 %. The meshes and the tool are right; what is left is the space under a food.
 
 | Compared | Median | Quartiles |
 | --- | --- | --- |
 | Mesh volume here against the `Volume` column of the dataset's workbook, 523 objects | 0 % | 0 %, 0 % |
-| Everything from the top surface straight down to the plane, against the mesh | 36 % more | 22 %, 64 % |
-| `medata`, against everything from the top surface straight down to the plane | 3 % more | 2 %, 5 % |
+| Everything from the top surface straight down to the plane, against the mesh, the same 485 | 35 % more | 16 %, 63 % |
+| `medata`, against everything from the top surface straight down to the plane, 591 objects | 3 % more | 1 %, 6 % |
 
 A ball on a table has 25 % more under its top surface than in it. Every volume measured from above has this in it, the phone's included, so a volume from above is not to be judged against a mesh's.
 

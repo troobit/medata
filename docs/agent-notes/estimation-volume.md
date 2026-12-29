@@ -21,20 +21,25 @@ Numbers such as 4.11 are criteria of the [estimation requirements](../../specs/e
 - In depth, a ring pixel needs its nearest depth-map pixel to be a reading. In the reconstruction it needs a distance.
 - Sectors are eighths of a turn from the image's −x direction, about the food area's centroid in mask pixels.
 - `plane(through:scale:)` is what each method calls for its own plane at the surface pixels (Decision 7). It gives nothing when the image has fewer than three of them.
-- The ring's plane sits above the level food rests at on a dish, because a dish rises round the food, so a volume on a plate reads low. A cell counted whole reads high and hides part of it. Two changes were measured with `medata shape-volumes` and neither is built: **level**, the plane moved along its normal until 20 % of the ring's points lie below it, and **grid**, a cell counted for the share of it the food covers. Median error of the volume in sensor depth, with the median signed error in brackets:
+- A dish rises round the food, so the plane fitted to the ring lies above the level the food rests at. In the sensor's depth `find` lowers it where the ring rises: where the 80th percentile of the points' heights less the 20th is over 4 mm (`riseAbove`), until 20 % of the points lie below it (`level`, Q72). Noise on a flat surface spans 2.5 mm, Nutrition5k's plates 7.5 mm in the middle; 82 % of them are lowered and 1 % of simulated flat scenes. The residual is the fit's, so `unevenSurface` does not depend on it.
+- `surface.plane` is the lowered plane, and `depth` measures from it. `plane(through:)` never lowers, so `fused`, `scaled`, `card`, `stereo` and `own` measure from the fitted plane, and on a dish read less than `depth`. The rule was not measured on a reconstruction or a completion. `scaledFactor` compares distances over the food and no heights, so the level does not enter it.
+- Median error with both rules (this and the cells' share below) and with neither, `medata shape-volumes` on sensor depth, on dishes and scenes that had no part in choosing 4 mm and 20 %:
 
-  | | Present | Grid | Level | Both |
-  | --- | --- | --- | --- | --- |
-  | 514 Nutrition5k plates | 16.3 % (−14.9) | 18.3 % (−18.0) | 13.2 % (+8.8) | 11.6 % (+5.3) |
-  | 178 simulated scenes on a flat plate or bare table | 9.5 % (+9.5) | 9.5 % (+9.5) | 14.2 % (+14.2) | 14.2 % (+14.2) |
+  | | Neither | Both |
+  | --- | --- | --- |
+  | 585 Nutrition5k plates | 13.1 % (reads 10.9 low) | 8.7 % (2.1 high) |
+  | 57 of them, on plates in no other measurement | 12.6 % | 8.2 % |
+  | 309 simulated scenes, flat plate or bare table | 8.0 % (8.0 high) | 8.0 % (8.0 high) |
 
-  Both together are better on plates, by a paired 8.0 points (6.6 to 9.9), and 4.7 points worse on a flat surface, where 2 was the most allowed. The grid alone is worse on plates by 1.9 points (1.7 to 2.1). The 20 % was chosen on 577 other plates and 179 other flat scenes; there every share from 5 to 30 % read 12.1 to 17.7 % on a flat surface, against 9.4 % for the present plane. The plates are of 7 models, all of them among both the 577 and the 514, so the figures do not say how a new plate model reads. The plates' true volume is the food's height over the shape of the empty plate, put together from the parts seen on other dishes; it is not a weighed volume. The change was not tried on a reconstruction at 20 %.
+  True volume on a plate is the food's height over the empty plate's shape, put together from the parts seen on other dishes; it is not a weighed volume. By plate shape, the large and the small square one, 534 of the dishes, gain 5 points; the small round and the middle-sized square one lose 4 to 5 on 20 dishes each. Simulated plates that rise only at the rim read 1 point worse.
+- Neither rule goes in alone: the share alone reads plates 1.9 points worse, because the two errors hide each other, and lowering every ring reads a flat surface 4.7 points worse.
+- Food in a bowl is not helped enough: the ring is on the wall or the table, and simulated bowls are out by half or more.
 
 ## Height grid
 
 - `HeightGrid.build` takes a depth image, a factor, a plane at that factor's scale and a mask. Cells are keyed by class, not by food number: a food's number rises with its class, so "ties to the lower number" is the lower class. `StandardVolume` maps class to number.
 - The origin is on a cell corner, not a cell centre.
-- A cell a food only partly covers counts whole. A box whose edges do not fall on cell edges reads up to one column of cells wide on each side; a box centred under the lens with even dimensions reads exactly. Measured on rendered scenes: a 60 × 40 × 30 mm box 10 cm off the axis reads 1.9 % high from 350 mm, so the design's fallback (a cell's height from the points nearest the plane's normal) is not built.
+- A cell counts for its `share`: of 4 × 4 places spread over it at its height, those the lens shows on a food pixel, of any food. So where foods meet in a cell the one it belongs to has the whole of what they cover, and no space is counted twice. The places are 0.5 mm apart, so with pixels wider than that an edge is out by part of a pixel. An edge cell that food covers but no pixel's centre falls in holds nothing: with pixels 1.67 mm apart a box 53 mm long loses 1.4 mm, and with a mask's usual 0.6 mm next to nothing.
 - Scaling the image (or the factor), the plane and the cell size by k gives the same cells and k³ the volume, exactly for a power of two.
 - `heightSteps` counts each pair once, to the right and below. Where the boundary between two foods runs through a column of cells, the cells along it can alternate between the foods and add pairs.
 

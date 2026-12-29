@@ -1111,3 +1111,17 @@ references:
     - Blocked-by: b4jmfj0 (Write tests for the units each model runs on)
     - Stream: 1
     - Requirements: [14.4](requirements.md#14.4), [14.6](requirements.md#14.6)
+
+- [x] 49. On a dish, food is measured from the level it rests at
+  - Sources: Q72; the design's resting surface step 5 and its From surface to volume steps 3 to 5.
+  - [x] 49.1. Write tests for the level and for a cell's share <!-- id:b4jmfj2 -->
+    - `Packages/MedataKit/Tests/EstimationTests/RestingSurfaceTests.swift`: a dish that rises round the food, level and tilted, and at one side alone; a flat surface with noise keeps its plane; a reconstruction's plane is the fit alone.
+    - `HeightGridTests.swift`: a box whose edges run through cells, at three angles; one 3 mm wide; three foods that meet in a cell; a cylinder and a box from a tilted camera. `StandardVolumeTests.swift`: on a dish `depth` alone measures from the lower plane.
+    - Stream: 1
+    - Requirements: [4.2](requirements.md#4.2), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5)
+  - [x] 49.2. Lower the sensor's plane where the ring rises, and count a cell for the share the food covers <!-- id:b4jmfj3 -->
+    - `RestingSurface.find` and `HeightGrid.build` in `Packages/MedataKit/Sources/Estimation/Volume/`; the `depth` method measures from the surface's own plane.
+    - Update `docs/agent-notes/estimation-volume.md`, `training-medata-tool.md` and `training-shape-pairs.md`.
+    - Blocked-by: b4jmfj2 (Write tests for the level and for a cell's share)
+    - Stream: 1
+    - Requirements: [4.2](requirements.md#4.2), [4.4](requirements.md#4.4), [4.5](requirements.md#4.5)

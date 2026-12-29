@@ -355,8 +355,8 @@ public struct StandardVolume: VolumeMeasuring {
     public static let table: [any VolumeMethod] = [
         TableMethod(name: .depth) { capture in
             guard capture.depthUsable, let sensor = capture.request.top.depth else { return nil }
-            let image = depthImage(sensor: sensor, capture: capture)
-            return capture.surface.plane(through: image).map { MethodSurface(depth: image, scale: 1, plane: $0, mayBeChosen: true) }
+            // With usable depth the surface was found in these readings, so its plane is the image's.
+            return MethodSurface(depth: depthImage(sensor: sensor, capture: capture), scale: 1, plane: capture.surface.plane, mayBeChosen: true)
         },
         TableMethod(name: .fused) { capture in
             guard capture.depthUsable, let image = capture.completion else { return nil }

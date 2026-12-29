@@ -525,6 +525,29 @@ struct StandardVolumeTests {
         #expect(near(fused, hemisphere.volume, within: 0.05))
     }
 
+    @Test func onADishDepthAloneIsMeasuredFromTheLowPartOfTheRing() async throws {
+        // Off the food, every image shows a dish that rises 0.6 mm for each mm beyond 48 from its middle.
+        let scene = scene()
+        func dish(_ size: PixelSize) -> [Float] {
+            scene.cast(size).map { hit in
+                let rise = max(0, (hit.point.x * hit.point.x + hit.point.z * hit.point.z).squareRoot() - 48) * 0.6
+                return Float(hit.depth * (hit.food == nil ? 1 - rise / 350 : 1))
+            }
+        }
+        let lens = scene.camera.lens
+        let image = DepthImage(size: half, lens: lens.scaled(to: half), millimetres: dish(half))
+        let depth = DepthMap(size: half, lens: image.lens, millimetres: dish(half), confidence: [UInt8](repeating: 2, count: half.count))
+        var models = models(scene)
+        (models.shape, models.filled) = (.success(Reconstruction(depth: image, reliability: 0.9)), .success(image))
+        let result = try await measured(scene.request(depth: depth), models)
+        // The factor is the ratio of distances over the food, so the plane's level does not enter it.
+        #expect(near(result.depthScaleFactor, 1, within: 1e-6))
+        let (byDepth, scaled) = (try #require(volume(result, .depth)), try #require(volume(result, .scaled)))
+        #expect(byDepth > scaled * 1.05)
+        #expect(near(volume(result, .fused), scaled, within: 1e-3))
+        #expect(abs(byDepth - hemisphere.volume) < abs(scaled - hemisphere.volume))
+    }
+
     // MARK: no reconstruction
 
     @Test func aBuildWithNoReconstructionWorksOutDepthAndFusedOnly() async throws {

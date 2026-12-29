@@ -20,7 +20,7 @@ public struct RestingSurface: Sendable, Equatable {
 
     /// The surface pixels: indices into the top-down mask, row-major.
     public var pixels: [Int]
-    /// The plane through the source's points at the surface pixels.
+    /// The plane the source shows at the surface pixels; in depth, where they rise, at the level of the low ones.
     public var plane: Plane
     public var facts: SurfaceFacts
     /// The top-down mask's size and the photo's lens at that size.
@@ -34,6 +34,10 @@ public struct RestingSurface: Sendable, Equatable {
     static let sectors = 8
     static let sectorsNeeded = 5
     static let pixelsNeeded = 20
+    /// A ring rises where the heights of the middle 60 % of its points span more than this, in mm (Q72).
+    static let riseAbove = 4.0
+    /// The share of a rising ring's points that lie below the plane: its low part is the level the food rests at.
+    static let level = 0.20
 
     /// `unevenSurface` where the surface was found in depth and its residual is above 20 mm.
     public var refusal: RefusalReason? {
@@ -50,9 +54,11 @@ public struct RestingSurface: Sendable, Equatable {
         let lens = lens.scaled(to: mask.size)
         let sampler = sampler(source, at: mask.size)
         for (ring, kind) in [(rings.inner, SurfaceKind.resting), (rings.outer, .surrounding)] where rings.isSufficient(ring) {
-            guard let fitted = fit(ring, lens: lens, sampler, scale: 1) else { continue }
+            let points = points(ring, lens: lens, sampler, scale: 1)
+            guard let fitted = PlaneFit.fit(points) else { continue }
             let facts = SurfaceFacts(kind: kind, source: source.name, residual: fitted.residual)
-            return RestingSurface(pixels: ring, plane: fitted.plane, facts: facts, lens: lens)
+            let plane = if case .depth = source { lowered(fitted.plane, points) } else { fitted.plane }
+            return RestingSurface(pixels: ring, plane: plane, facts: facts, lens: lens)
         }
         return nil
     }
@@ -60,17 +66,27 @@ public struct RestingSurface: Sendable, Equatable {
     /// The plane a depth image of the top-down view shows at the surface pixels, with every
     /// distance multiplied by `scale` (Decision 7). Nothing where the image has too few of them.
     public func plane(through image: DepthImage, scale: Double = 1) -> Plane? {
-        Self.fit(pixels, lens: lens, DepthSampler(image, at: lens.size), scale: scale)?.plane
+        PlaneFit.fit(Self.points(pixels, lens: lens, DepthSampler(image, at: lens.size), scale: scale))?.plane
     }
 
-    private static func fit(_ pixels: [Int], lens: LensParameters, _ sampler: DepthSampler, scale: Double) -> PlaneFit.Fitted? {
+    private static func points(_ pixels: [Int], lens: LensParameters, _ sampler: DepthSampler, scale: Double) -> [Vector3] {
         let width = lens.size.width
-        let points: [Vector3] = pixels.compactMap { pixel in
+        return pixels.compactMap { pixel in
             let (x, y) = (pixel % width, pixel / width)
             guard let depth = sampler.value(x: x, y: y) else { return nil }
             return lens.ray(x: Double(x) + 0.5, y: Double(y) + 0.5) * (depth * scale)
         }
-        return PlaneFit.fit(points)
+    }
+
+    /// Step 5: a dish rises round the food, so where the ring rises its plane is moved along its normal to the ring's low part.
+    private static func lowered(_ plane: Plane, _ points: [Vector3]) -> Plane {
+        let heights = points.map(plane.height)
+        guard let low = heights.percentile(0.2), let high = heights.percentile(0.8), high - low > riseAbove,
+              let height = heights.percentile(level)
+        else { return plane }
+        var plane = plane
+        plane.offset -= height
+        return plane
     }
 
     private static func sampler(_ source: Source, at size: PixelSize) -> DepthSampler {
