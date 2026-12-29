@@ -61,6 +61,9 @@ struct EstimatorTests {
     }
 
     private struct ThrowingObserver: AttemptObserver {
+        func attemptStarted(_ input: CaptureInput, context: AttemptContext) async throws { throw Unnamed() }
+        func started(_ stage: String, attempt: UUID) throws { throw Unnamed() }
+        func attemptCancelled(attempt: UUID) throws { throw Unnamed() }
         func attemptFinished(_ record: AttemptRecord) throws { throw Unnamed() }
         func mealRecorded(attempt: UUID) throws { throw Unnamed() }
     }
@@ -68,6 +71,9 @@ struct EstimatorTests {
     private struct CountingObserver: AttemptObserver {
         let seen = Recorder<UUID>()
 
+        func attemptStarted(_ input: CaptureInput, context: AttemptContext) async { seen.add(input.attempt) }
+        func started(_ stage: String, attempt: UUID) { seen.add(attempt) }
+        func attemptCancelled(attempt: UUID) { seen.add(attempt) }
         func attemptFinished(_ record: AttemptRecord) { seen.add(record.input.attempt) }
         func mealRecorded(attempt: UUID) { seen.add(attempt) }
     }
@@ -758,10 +764,13 @@ struct EstimatorTests {
             if level == .error { lines.add(line) }
         })
         let record = await estimator(FixedVolumes(result: measured())).run(try input())
+        await observers.attemptStarted(record.input, context: record.context)
+        observers.started("foods", attempt: attempt)
+        observers.attemptCancelled(attempt: attempt)
         observers.attemptFinished(record)
         observers.mealRecorded(attempt: attempt)
-        // The observer after the one that threw is still told, both times.
-        #expect(counting.seen.all == [attempt, attempt])
-        #expect(lines.all == [String](repeating: "event=observer.failed id=\(attempt.uuidString)", count: 2))
+        // The observer after the one that threw is still told, every time.
+        #expect(counting.seen.all == [UUID](repeating: attempt, count: 5))
+        #expect(lines.all == [String](repeating: "event=observer.failed id=\(attempt.uuidString)", count: 5))
     }
 }

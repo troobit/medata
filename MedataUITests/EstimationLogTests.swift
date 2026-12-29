@@ -62,6 +62,28 @@ final class EstimationLogTests: MealTestCase {
         XCTAssertFalse(mealFolders().isEmpty)
     }
 
+    /// Training 11.8 to 11.10: the app is ended while an estimate runs, and opened again.
+    @MainActor
+    func testAnEstimateTheAppsEndCutShortHasItsBundleAndItsEntryAtTheNextLaunch() throws {
+        var app = try launch("slow", arguments: Self.developerMode)
+        enabledShutter(in: app).tap()
+        let started = Date(timeIntervalSinceNow: 15)
+        func mark() -> String? {
+            files("inputs").first { $0.hasSuffix(".stage") }.flatMap { try? String(contentsOfFile: "\(directory)/developer/inputs/\($0)", encoding: .utf8) }
+        }
+        while mark() != "volume.prepare", Date() < started { usleep(50_000) }
+        XCTAssertEqual(mark(), "volume.prepare")
+        app.terminate()
+        let input = try XCTUnwrap(files("inputs").first { $0.hasSuffix(".medatabundle") })
+        XCTAssertEqual(try database().rows(in: "estimation_log"), 0)
+
+        app = try launch(arguments: Self.developerMode)
+        try expect("written", from: "SELECT bundle FROM estimation_log", in: database())
+        XCTAssertEqual(try database().text("SELECT json_extract(entry, '$.error') FROM estimation_log"), "interrupted.volume.prepare")
+        XCTAssertEqual(bundles(), [input])
+        XCTAssertEqual(files("inputs"), [])
+    }
+
     // MARK: the Estimation log
 
     @MainActor
@@ -141,8 +163,10 @@ final class EstimationLogTests: MealTestCase {
         }
     }
 
-    private func bundles() -> [String] {
-        (try? FileManager.default.contentsOfDirectory(atPath: "\(directory)/developer/bundles")) ?? []
+    private func bundles() -> [String] { files("bundles") }
+
+    private func files(_ folder: String) -> [String] {
+        (try? FileManager.default.contentsOfDirectory(atPath: "\(directory)/developer/\(folder)")) ?? []
     }
 
     /// Reads again until the query gives the text: the recorder writes after the review shows.

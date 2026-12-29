@@ -106,7 +106,8 @@ public struct Estimator: Sendable {
     private let volume: any VolumeMeasuring
     private let wait: ModelWait
     private let confidence: any ConfidenceScoring
-    private let context: AttemptContext
+    /// What the next attempt is made with.
+    public let context: AttemptContext
     private let now: @Sendable () -> ContinuousClock.Instant
     private let log: Log
 

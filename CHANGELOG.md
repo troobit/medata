@@ -4,6 +4,7 @@
 
 ### Added
 
+- With developer mode and `Capture bundles` on, a capture's photos and depth are on disk before any model starts. Where iOS ends the app during the estimate, the next launch makes the attempt's bundle from them and adds a log entry with the error `interrupted` and the stage. A bundle whose write failed or was cut short is written then too (training 11.8 to 11.12, Q85, Q86).
 - `medata replay` and `medata benchmark` take `--bundled`, which gives every model the app carries, `--units`, the compute units they run on, and `--wait`, the seconds each run is waited for. The error of a shape model that fails is printed (training 8.13).
 - An entry of the Estimation log shows how each shape model ended (`Answered`, `Failed`, `Ran out of time` or `Not started`) and how long it was waited for (training 12.2).
 - A shape model run on the Mac that fails or is late gives `no estimate` in `medata replay` and `medata dataset-samples`, with the reason in the replay's report (training 8.3).

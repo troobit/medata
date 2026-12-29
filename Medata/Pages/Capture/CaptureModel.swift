@@ -382,14 +382,20 @@ import UIKit
             send(.estimateFinished(.failed(kind: services.unavailable, partial: nil)))
             return
         }
-        let (host, hostEstimator, log) = (hostAtTap, services.hostEstimator, services.log)
+        let (host, hostEstimator, observers, log) = (hostAtTap, services.hostEstimator, services.observers, services.log)
         estimating = Task { [weak self] in
+            // Before a model host or a model is asked, so that the input is kept if one ends the app (training 11.8).
+            await observers.attemptStarted(input, context: estimator.context)
             var estimator = estimator
             if let host, let hostEstimator { estimator = await hostEstimator(input, host) }
             let record = await Self.run(estimator, input, log: log) { stage in
+                observers.started(stage.rawValue, attempt: input.attempt)
                 Task { @MainActor in self?.stageStarted(stage, of: input.attempt) }
             }
-            guard !Task.isCancelled, let self else { return }
+            guard !Task.isCancelled, let self else {
+                observers.attemptCancelled(attempt: input.attempt)
+                return
+            }
             awaitingRemote = record
             send(.estimateFinished(record.outcome))
             // Told once the result is on screen, which is after any remote answer.
@@ -406,9 +412,14 @@ import UIKit
             return
         }
         let runner = RemoteRunner(client: services.remoteClient(remote.settings.model.provider, remote.key), log: services.log)
+        let observers = services.observers
         estimating = Task { [weak self] in
+            observers.started("remote", attempt: input.attempt)
             let result = await runner.run(record, settings: remote.settings, database: foods)
-            guard !Task.isCancelled, let self else { return }
+            guard !Task.isCancelled, let self else {
+                observers.attemptCancelled(attempt: input.attempt)
+                return
+            }
             if let result { services.remote.finished(result.record) }
             send(.remoteFinished(result?.draft(for: input, outcome, database: foods)))
             var record = record

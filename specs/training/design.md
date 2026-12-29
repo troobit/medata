@@ -246,7 +246,7 @@ The four stores are registered with `DeveloperMode` at launch, so the platform's
 
 **Recording an attempt (11.1, 11.5, 12.1).** The capture flow calls `record` after the review or the refusal overlay is on screen. `record` starts a detached utility-priority task and returns. The task:
 
-1. Reads `DeveloperMode.isOn`; when off it ends ([platform 4.6](../platform/requirements.md#4.6)).
+1. Reads `DeveloperMode.isOn`; when off it removes the kept input and ends ([platform 4.6](../platform/requirements.md#4.6)).
 2. Decides the bundle state: `off` when `Capture bundles` is off (9.2); `skipped` when `volumeAvailableCapacityForImportantUsage` is below 1,000,000,000 bytes (11.6); otherwise `pending`.
 3. Inserts the estimation-log row with that state, or updates it where `recordMeal` has already made it; where an event with the attempt's identity exists, `meal` is set in the same write.
 4. Marks the kept input `ended`, now that the row is there. Where the state is `off` or `skipped`, removes it.
@@ -271,8 +271,10 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 | --- | --- | --- |
 | none | a stage, or no mark | The attempt was interrupted. The input is read as an `AttemptRecord` with the outcome `failed(kind:)`, whose kind is `interrupted.` and the stage, or `interrupted` alone with no mark, and steps 2 to 6 record it as any other attempt, 11.6 included. The build stamp, food database and order are those it was kept with |
 | none | `ended` | Its row was deleted, with its meal or by `Delete collected data`: the input is removed |
-| `failed` | any | `BundleStore` writes the bundle, which sets the row to `written`; under 1 GB free it is `skipped`. Nothing else in the row changes. The bundle has no model output, and its own result is the error `interrupted`, as the phone's masks are gone: the row has the real one |
+| `failed` | any | `BundleStore` writes the bundle, which sets the row to `written`; where step 2 gives `off` or `skipped` the row is set to that and the input removed. Nothing else in the row changes. The bundle has no model output, and its own result is the error `interrupted`, as the phone's masks are gone: the row has the real one |
 | any other state | any | The input is removed |
+
+With developer mode off every input found is removed and nothing is written.
 
 A kept input is not counted on the Developer screen, as none outlasts the next launch. The log has `input.kept` with the attempt's id, `bytes` and `ms`, `attempt.interrupted` with its id and the kind, and `bundle.recovered` with its id. An attempt whose input was not kept, for storage or a failure, leaves nothing when the app is ended.
 

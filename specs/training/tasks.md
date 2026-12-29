@@ -773,12 +773,12 @@ references:
     - Stream: 1
     - Requirements: [11.8](requirements.md#11.8), [12.8](requirements.md#12.8), [18.7](requirements.md#18.7)
 
-- [ ] 38. A capture survives the app being ended <!-- id:t8oa4ms -->
+- [x] 38. A capture survives the app being ended <!-- id:t8oa4ms -->
   - Sources: Kept input in the design, Observers in the estimation design, and decisions Q85 and Q86. No `CREATE` statement changes.
   - Blocked-by: t8oa4mp (What the app and the phone runner share)
   - Stream: 1
   - Requirements: [8.1](requirements.md#8.1), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.8](requirements.md#11.8), [11.9](requirements.md#11.9), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11), [11.12](requirements.md#11.12), [12.1](requirements.md#12.1)
-  - [ ] 38.1. Write tests for the observer's calls, the kept input and the recovery <!-- id:t8oa4mt -->
+  - [x] 38.1. Write tests for the observer's calls, the kept input and the recovery <!-- id:t8oa4mt -->
     - `MedataTests/CaptureModelTests.swift`: `attemptStarted` has returned before the first model or the model host is asked; each stage is told before it runs, and `remote` before the request; an attempt ends in one of `attemptFinished` and `attemptCancelled`, the second for a surface closed during the estimate and during the remote request; an observer that throws changes nothing.
     - `TrainingTests/KeptInputsTests.swift`, `AttemptRecorderTests.swift` and `BundleStoreTests.swift`: the row `KeptInputs`, recovery of the design's Testing Strategy.
     - An input stays after a bundle write that throws, and after one cut short; the next launch writes the bundle, sets the entry to `written` and leaves its result; it is gone after that one try, a failed one included.
@@ -788,7 +788,7 @@ references:
     - Blocked-by: t8oa4mr (Move `LeastMemory` to `Platform` and write a bundle from an input)
     - Stream: 1
     - Requirements: [8.1](requirements.md#8.1), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.8](requirements.md#11.8), [11.9](requirements.md#11.9), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11), [11.12](requirements.md#11.12), [12.1](requirements.md#12.1)
-  - [ ] 38.2. Implement the observer's calls, `KeptInputs` and the recovery <!-- id:t8oa4mu -->
+  - [x] 38.2. Implement the observer's calls, `KeptInputs` and the recovery <!-- id:t8oa4mu -->
     - `Estimation/Pipeline/AttemptObserver.swift`, `Estimator.context` made readable, and `Medata/Pages/Capture/CaptureModel.swift`. The cancellation is sent from the cancelled task.
     - `Training/Attempt/KeptInputs.swift` and `AttemptRecorder.swift`; `BundleStore.delete(meal:)` and `deleteAll` reach `inputs/`.
     - `Medata/App/AppData.swift`: `inputs/` is listed after `cleanUp` and before `CaptureModel` is made, and recovered in the launch's task before the publish.

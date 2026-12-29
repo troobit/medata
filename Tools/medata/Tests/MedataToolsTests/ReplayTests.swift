@@ -1,6 +1,8 @@
 import ArgumentParser
 import CoreML
 import Foundation
+import MedataKit
+import Platform
 import Testing
 @testable import Estimation
 @testable import MedataTools
@@ -360,6 +362,44 @@ struct ReplayTests {
         let segmenter = TestSegmenter(identity: ModelIdentity(source: .bundled, version: "2"), food: 1)
         let again = try await Replay(models: .success(GivenModels(segmenter: segmenter))).run(try bundle(record))
         #expect(try estimate(again).foods.map(\.food) == [FoodList.foods[1].key] && volume("depth", again) > 0)
+    }
+
+    /// The process ends while the models run: what it leaves is the kept input and its mark, and the
+    /// next process, over the same folder, makes the bundle of them (11.8 to 11.10).
+    @MainActor
+    @Test func theBundleOfAnInterruptedAttemptReplaysWithASegmenterAlone() async throws {
+        let suite = "ReplayTests-\(UUID())"
+        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let developerMode = DeveloperMode(defaults: try #require(UserDefaults(suiteName: suite)))
+        developerMode.isOn = true
+        func process() throws -> (storage: Storage, recorder: AttemptRecorder) {
+            let storage = try Storage(directory: folder.url.appending(path: "phone"), schema: Schema.all)
+            return (storage, AttemptRecorder(
+                storage: storage, bundles: BundleStore(storage: storage), developerMode: developerMode,
+                defaults: try #require(UserDefaults(suiteName: suite)), freeBytes: { .max }, inBackground: { await $0() }
+            ))
+        }
+        let whole = await TestCapture.record(try await TestCapture.input())
+        let id = whole.input.attempt
+        do {
+            let ended = try process()
+            await ended.recorder.attemptStarted(whole.input, context: whole.context)
+            ended.recorder.started("volume.prepare", attempt: id)
+            try ended.storage.database.close()
+        }
+        let next = try process()
+        BundleStore(storage: next.storage).cleanUp()
+        await next.recorder.recover(KeptInputs(storage: next.storage).attempts())
+        let entry = try #require(try EstimationLogStore(storage: next.storage).entry(id))
+        #expect(entry.error == "interrupted.volume.prepare" && entry.bundle == .written)
+
+        let file = next.storage.developer.appending(path: "bundles/\(id.uuidString).medatabundle")
+        try test.add(AttemptRecord(interrupted: whole.input, context: whole.context)) { try FileManager.default.copyItem(at: file, to: $0) }
+        let alone = try await Replay().report([], in: test.corpus, asRecorded: true)
+        #expect(try rows("captures", alone).map { $0["status"] as? String } == ["not replayable"])
+        let given = try await Replay(models: .success(GivenModels(segmenter: TestSegmenter()))).report([], in: test.corpus, asRecorded: false)
+        #expect(try rows("captures", given).map { $0["status"] as? String } == ["replayed"])
+        #expect(try estimate(await Replay(models: .success(GivenModels(segmenter: TestSegmenter()))).run(CaptureBundle(contentsOf: file))).chosenMethod == .depth)
     }
 
     /// An error on the phone leaves no output; with a segmenter there is something to run.

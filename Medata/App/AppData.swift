@@ -118,17 +118,18 @@ struct AppData {
         // What a write cut short left, and what was collected of deleted meals (training 11.4, records 10.9). Here, before one can be written.
         training.bundles.cleanUp()
         training.notes.cleanUp()
+        // The inputs of attempts the app's end left without a bundle. Listed here, before a capture can add one (training 11.10, 11.12).
+        let keptInputs = KeptInputs(storage: storage).attempts()
+        let recorder = AttemptRecorder(storage: storage, bundles: training.bundles, developerMode: developerMode, inBackground: BackgroundWork.run)
         // What a pull has finished with goes, then what the next may copy is published (training 15.1, 15.9).
         let inbox = training.inbox
         Task.detached(priority: .utility) {
             await inbox.process()
+            await recorder.recover(keptInputs)
             await outbox.publish()
         }
         var captureServices = AppModels.capture(developerMode: developerMode)
-        // Told of each attempt once its result is on screen (training 11.5).
-        captureServices.observers = AttemptObservers([
-            AttemptRecorder(storage: storage, bundles: training.bundles, developerMode: developerMode, inBackground: BackgroundWork.run),
-        ])
+        captureServices.observers = AttemptObservers([recorder])
         capture = CaptureModel(services: captureServices)
         // Made here, so the snapshot is published when a reading is stored with no scene (glucose 11.2).
         var container = SharedContainer.glucose ?? directory.appending(path: "glucose", directoryHint: .isDirectory)

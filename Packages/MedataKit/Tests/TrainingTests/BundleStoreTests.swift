@@ -124,6 +124,22 @@ struct BundleStoreTests {
         #expect(try database.count("bundle") == 0 && files("tmp") == [])
     }
 
+    // MARK: kept inputs
+
+    /// 9.4, 9.5: with the meal's bundle, whether that is written or not.
+    @Test func deletingAMealTakesItsKeptInputAndDeletingAllTakesEveryOne() throws {
+        let inputs = KeptInputs(storage: database.storage, log: database.training)
+        let others = [TestAttempt.record(), TestAttempt.record()]
+        for record in [record] + others {
+            try inputs.keep(record.input, context: record.context)
+            try inputs.mark("ended", attempt: record.input.attempt)
+        }
+        try store.delete(meal: id)
+        #expect(Set(inputs.attempts()) == Set(others.map(\.input.attempt)))
+        try store.deleteAll()
+        #expect(files("inputs") == [])
+    }
+
     // MARK: launch
 
     @Test func atLaunchTmpIsEmptiedAndAFileWithNoRowIsRemoved() async throws {
