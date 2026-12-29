@@ -89,10 +89,10 @@ struct RemoteCaptureTests {
         let step = DebugCapture.Volume(refusal: refusal)
         var services = CaptureServices(
             models: models, foodDatabase: AppModels.foodDatabase, order: order, developerMode: DeveloperMode(defaults: defaults),
-            remote: store, volume: { step.over(StandardVolume(models: $0, order: order)) }, makeSource: { FixedFrameSource() }
+            remote: store, volume: { step.over(StandardVolume(models: $0, order: order, wait: $1)) }, defaults: defaults,
+            makeSource: { FixedFrameSource() }
         )
         services.camera = .fixed(true)
-        services.defaults = defaults
         services.observers = AttemptObservers([records])
         services.remoteClient = { _, _ in provider }
         let model = CaptureModel(services: services)
@@ -170,6 +170,7 @@ struct RemoteCaptureTests {
         try await wait(for: "the tag") {
             if case .estimating(_, .remote(tag)) = model.flow.state { true } else { false }
         }
+        #expect(model.keepsScreenOn)
         #expect(records.all.isEmpty)
         try await wait(for: "the review") { if case .review = model.flow.state { true } else { false } }
         let draft = try draft(model.flow.state)

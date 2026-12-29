@@ -6,11 +6,11 @@ import Synchronization
 public final class ModelWait: Sendable {
     public static let standard: Duration = .seconds(30)
 
-    private let limit: @Sendable () -> Duration
+    private let limit: @Sendable () async -> Duration
     private let running = Mutex<ModelRole?>(nil)
 
     /// `limit` is asked as each run starts.
-    public init(limit: @escaping @Sendable () -> Duration = { ModelWait.standard }) {
+    public init(limit: @escaping @Sendable () async -> Duration = { ModelWait.standard }) {
         self.limit = limit
     }
 
@@ -19,7 +19,7 @@ public final class ModelWait: Sendable {
     /// model cannot be stopped: one no longer waited for runs on, and only `work` holds it, so its
     /// memory is freed when it returns.
     func output<Output: Sendable>(of role: ModelRole, _ work: @escaping @Sendable () async throws -> Output) async throws -> Output {
-        let result: Result<Output, any Error>? = await Deadline.value(by: .now + limit()) {
+        let result: Result<Output, any Error>? = await Deadline.value(by: .now + (await limit())) {
             do { return .success(try await work()) } catch { return .failure(error) }
         }
         try Task.checkCancellation()

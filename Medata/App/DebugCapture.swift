@@ -58,7 +58,7 @@ nonisolated struct DebugCapture {
         let order = order
         var services = CaptureServices(
             models: options.contains("no-models") ? nil : models, foodDatabase: AppModels.foodDatabase, order: order,
-            developerMode: developerMode, remote: AppModels.remote, volume: { step.over(StandardVolume(models: $0, order: order)) },
+            developerMode: developerMode, remote: AppModels.remote, volume: { step.over(StandardVolume(models: $0, order: order, wait: $1)) },
             makeSource: { [options] in
                 FixedFrameSource(distance: distance, tilt: tilt, card: options.contains("card"), hasDepthSensor: !options.contains("no-depth"))
             }

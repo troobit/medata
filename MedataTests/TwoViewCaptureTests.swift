@@ -37,10 +37,9 @@ struct TwoViewCaptureTests {
         let runs = runs
         var services = CaptureServices(
             models: StubModels(), foodDatabase: AppModels.foodDatabase, order: .default, developerMode: DeveloperMode(defaults: defaults),
-            log: Log(category: "Capture") { _, _ in }, makeSource: { source }
+            defaults: defaults, log: Log(category: "Capture") { _, _ in }, makeSource: { source }
         )
         services.camera = .fixed(true)
-        services.defaults = defaults
         services.findCard = { image in
             runs.add()
             return CardDetector.detect(in: image)

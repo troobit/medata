@@ -23,7 +23,7 @@ struct CaptureServices {
     var makeSource: () -> any FrameSource
     /// Finds the card in a frame: the system's rectangle detector.
     var findCard: LiveReader.CardFinder = CardDetector.detect
-    var defaults = UserDefaults.standard
+    let defaults: UserDefaults
     /// The remote settings and keys.
     var remote: RemoteEstimationStore
     /// What carries a request to a provider with the user's key.
@@ -35,16 +35,19 @@ struct CaptureServices {
     /// build carries is one its wrapper can use. They read each model file's description and no
     /// weights, which load at the model's first prediction. A build that lacks either shape model is
     /// not a failure.
-    /// `volume` replaces the standard volume step. With no remote models given, no request is sent.
+    /// Every estimator made here, those over a model host's answer included, shares one `ModelWait`,
+    /// and `volume`, which replaces the standard volume step, is given it to pass on (14.8).
+    /// With no remote models given, no request is sent.
     init(
         models: (any ModelProvider)?, foodDatabase: FoodDatabase?, order: EstimateOrder, developerMode: DeveloperMode,
-        remote: RemoteEstimationStore = RemoteEstimationStore(models: RemoteModelList(models: [])), volume: (@Sendable (any ModelProvider) -> any VolumeMeasuring)? = nil, log: Log = Log(category: "Capture"),
+        remote: RemoteEstimationStore = RemoteEstimationStore(models: RemoteModelList(models: [])), volume: (@Sendable (any ModelProvider, ModelWait) -> any VolumeMeasuring)? = nil, defaults: UserDefaults = .standard, log: Log = Log(category: "Capture"),
         makeSource: @escaping () -> any FrameSource
     ) {
         self.log = log
         self.remote = remote
         self.developerMode = developerMode
         self.makeSource = makeSource
+        self.defaults = defaults
         switch Self.load(models, foodDatabase) {
         case .failure(let failure):
             unavailable = failure.kind
@@ -53,15 +56,22 @@ struct CaptureServices {
             self.segmenter = segmenter
             self.foodDatabase = foodDatabase
             modelLicences = licences
+            let wait = ModelWait { @MainActor in Self.modelLimit(developerMode, defaults) }
             let estimator = { @Sendable (models: any ModelProvider) in
-                let volume = volume?(models) ?? StandardVolume(models: models, order: order, log: log)
-                return Estimator(models: models, foodDatabase: foodDatabase, order: order, volume: volume, log: log)
+                let volume = volume?(models, wait) ?? StandardVolume(models: models, order: order, wait: wait, log: log)
+                return Estimator(models: models, foodDatabase: foodDatabase, order: order, volume: volume, wait: wait, log: log)
             }
             self.estimator = estimator(models)
             hostEstimator = { input, address in
                 estimator(await HostModels.asked(for: input, at: address, bundled: models, log: log))
             }
         }
+    }
+
+    /// The longest a run of a model is waited for: the `Model wait` set, while developer mode is on (13.13, 14.7).
+    static func modelLimit(_ developerMode: DeveloperMode, _ defaults: UserDefaults) -> Duration {
+        let seconds = defaults.integer(forKey: CaptureDefaults.modelWait)
+        return developerMode.isOn && seconds > 0 ? .seconds(seconds) : ModelWait.standard
     }
 
     private struct Unavailable: Error {
@@ -98,6 +108,8 @@ nonisolated enum CaptureDefaults {
     static let obliqueTiltUnlocked = "obliqueTiltUnlocked"
     static let estimateOrder = "estimateOrder"
     static let depthSensorOff = "depthSensorOff"
+    /// In seconds.
+    static let modelWait = "modelWait"
     static let modelHostOn = "modelHost.on"
     static let modelHostAddress = "modelHost.address"
 }

@@ -154,10 +154,10 @@ struct NoteTests {
         let step = DebugCapture.Volume(refusal: refusal)
         var services = CaptureServices(
             models: StubModels(), foodDatabase: AppModels.foodDatabase, order: .default, developerMode: developerMode,
-            volume: { step.over(StandardVolume(models: $0, order: .default)) }, makeSource: { FixedFrameSource() }
+            volume: { step.over(StandardVolume(models: $0, order: .default, wait: $1)) }, defaults: defaults,
+            makeSource: { FixedFrameSource() }
         )
         services.camera = .fixed(true)
-        services.defaults = defaults
         let model = CaptureModel(services: services)
         model.sceneActive(true)
         return model

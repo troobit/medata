@@ -19,7 +19,7 @@ Numbers such as 8.3 below are criteria of that spec, and `Q` numbers rows of its
 - Identifiers: the `List` is `DeveloperPage`, the switch `DeveloperModeSwitch`, the size `CollectedData`, the delete button `DeleteCollectedData`. About's `List` is `AboutPage`.
 - `Collected data` shows `collectedBytes()` formatted with `.byteCount(style: .file)` (`Zero KB` with nothing collected). The value is read on appear and after a delete, not observed: collectors are not observable.
 - `Delete collected data` asks through a `.confirmationDialog`. A throw is logged as `event=delete_collected_failed code=<domain>.<code>`, and the size is read again, so what a failed collector kept stays visible.
-- `developerSettings` holds the `Capture bundles` switch, estimation's developer switches and the model host's rows. The model host's are the page's last and can be below the screen: a UI test scrolls to them.
+- `developerSettings` holds the `Capture bundles` switch, estimation's developer switches, the `Model wait` picker (`ModelWait`, a button whose label ends in the value chosen) and the model host's rows. The model host's are the page's last and can be below the screen: a UI test scrolls to them.
 - `TrainingRows` is beside `Collected data`, one row for each kind (`Collected.<kind>`, as `Notes, 3 · 1.2 MB`), with the switch on or off ([training-notes.md](training-notes.md)).
 
 ## About (`About/AboutPage.swift`)
