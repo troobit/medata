@@ -111,8 +111,8 @@ struct MacVolume: VolumeMeasuring {
 
     func prepare(_ request: VolumeRequest) async throws -> VolumeModelOutput {
         let output = try await standard.prepare(request)
-        if let runs = output.runs, let run = runs.first(where: { $0.result != .answered }) {
-            throw VolumeFailure(runs: runs, cause: NoAnswer(kind: "\(run.role.rawValue).\(run.result.rawValue)"))
+        if let run = output.runs?.first(where: { $0.result != .answered }) {
+            throw VolumeFailure(output: output, cause: NoAnswer(kind: "\(run.role.rawValue).\(run.result.rawValue)"))
         }
         return output
     }

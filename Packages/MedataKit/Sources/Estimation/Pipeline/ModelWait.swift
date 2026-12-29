@@ -14,12 +14,22 @@ public final class ModelWait: Sendable {
         self.limit = limit
     }
 
+    /// The limit of a run about to start. Throws where the caller is cancelled meanwhile, so that no
+    /// model starts for a closed capture.
+    func nextLimit() async throws -> Duration {
+        let limit = await limit()
+        try Task.checkCancellation()
+        return limit
+    }
+
     /// What `work` gives, which loads a model and runs it. Throws a `ShapeModelError` where it
     /// throws or is not done at the limit, and `CancellationError` where the caller is cancelled. A
     /// model cannot be stopped: one no longer waited for runs on, and only `work` holds it, so its
     /// memory is freed when it returns.
-    func output<Output: Sendable>(of role: ModelRole, _ work: @escaping @Sendable () async throws -> Output) async throws -> Output {
-        let result: Result<Output, any Error>? = await Deadline.value(by: .now + (await limit())) {
+    func output<Output: Sendable>(
+        of role: ModelRole, within limit: Duration, _ work: @escaping @Sendable () async throws -> Output
+    ) async throws -> Output {
+        let result: Result<Output, any Error>? = await Deadline.value(by: .now + limit) {
             do { return .success(try await work()) } catch { return .failure(error) }
         }
         try Task.checkCancellation()

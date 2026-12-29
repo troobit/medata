@@ -303,6 +303,26 @@ struct StandardVolumeTests {
         #expect(held.events.all.contains("release reconstruction"))
     }
 
+    @Test(.timeLimit(.minutes(1))) func noModelStartsForACaptureClosedWhileTheLimitIsAsked() async throws {
+        let scene = scene()
+        let closed = Recorder<Bool>()
+        // The first caller to ask is closed before it has its answer.
+        let wait = ModelWait {
+            if closed.all.isEmpty {
+                closed.add(true)
+                withUnsafeCurrentTask { $0?.cancel() }
+            }
+            return .seconds(30)
+        }
+        let models = models(scene)
+        let step = StandardVolume(models: models, order: .default, wait: wait)
+        let request = scene.request(depth: scene.depthMap(size: half))
+        await #expect(throws: CancellationError.self) { try await Task { try await step.prepare(request) }.value }
+        #expect(!models.events.all.contains { $0.hasPrefix("run") })
+        // It holds back nothing.
+        #expect(try await step.prepare(request).runs?.map(\.result) == [.answered, .answered])
+    }
+
     @Test func oneShapeModelAloneHasThePlaceHoweverManyAskAtOnce() async {
         let wait = ModelWait()
         let claimed = await withTaskGroup(of: Bool.self) { group in

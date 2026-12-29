@@ -124,13 +124,13 @@ public struct VolumeModelOutput: Sendable, Codable, Equatable {
     }
 }
 
-/// An error in the volume step, with what had become of the shape models by then.
+/// An error in the volume step, with what the shape models had given by then.
 public struct VolumeFailure: Error {
-    public var runs: [ModelRun]
+    public var output: VolumeModelOutput
     public var cause: any Error
 
-    public init(runs: [ModelRun], cause: any Error) {
-        self.runs = runs
+    public init(output: VolumeModelOutput, cause: any Error) {
+        self.output = output
         self.cause = cause
     }
 }

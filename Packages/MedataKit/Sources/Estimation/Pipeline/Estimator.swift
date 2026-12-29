@@ -135,8 +135,8 @@ public struct Estimator: Sendable {
         } catch {
             let failure = error as? VolumeFailure
             let cause = failure?.cause ?? error
-            shapeModels = failure?.runs
-            outcome = .failed(kind: (cause as? any EstimateError)?.kind, partial: partial(input, after: cause))
+            shapeModels = failure?.output.runs
+            outcome = .failed(kind: (cause as? any EstimateError)?.kind, partial: partial(input, after: cause, models: failure?.output.models ?? []))
         }
         // Where each model's output came from (15.1).
         for model in outputs.map({ [RecordedModel(role: .segmenter, identity: $0.segmenter)] + ($0.volume?.models ?? []) }) ?? [] {
@@ -202,7 +202,7 @@ public struct Estimator: Sendable {
         defer { timer.end(stage, since: start) }
         let photo = try PhotoDecoder.decode(frame.photo)
         let input = Letterbox.make(photo, side: segmenter.inputSide)
-        return try await wait.output(of: .segmenter) { try await segmenter.scores(for: input) }
+        return try await wait.output(of: .segmenter, within: wait.nextLimit()) { try await segmenter.scores(for: input) }
     }
 
     private static func request(_ input: CaptureInput, _ found: FoundFoods) -> VolumeRequest {
@@ -292,8 +292,8 @@ public struct Estimator: Sendable {
     }
 
     /// What is known of a capture whose estimate threw, for a remote answer to complete (12.8): no
-    /// food is found, in masks of the segmenter's size. Nothing where a photo cannot be read.
-    private func partial(_ input: CaptureInput, after error: any Error) -> Estimate? {
+    /// food is found, in masks of the segmenter's size. `shapeModels` are those that answered. Nothing where a photo cannot be read.
+    private func partial(_ input: CaptureInput, after error: any Error, models shapeModels: [RecordedModel]) -> Estimate? {
         guard !(error is PhotoDecoder.Failure), let segmenter = try? models.segmenter() else { return nil }
         func background(_ frame: CapturedFrame) -> FoodMask {
             let size = Letterbox.content(of: frame.size, side: segmenter.inputSide)
@@ -305,7 +305,7 @@ public struct Estimator: Sendable {
         )
         let segmenterFailed = (error as? ShapeModelError)?.role == .segmenter
         return blank(
-            input, models: segmenterFailed ? [] : [RecordedModel(role: .segmenter, identity: segmenter.identity)],
+            input, models: segmenterFailed ? [] : [RecordedModel(role: .segmenter, identity: segmenter.identity)] + shapeModels,
             inputSide: segmenter.inputSide, found, CaptureFacts(input)
         )
     }

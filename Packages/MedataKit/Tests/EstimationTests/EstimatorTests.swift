@@ -732,12 +732,13 @@ struct EstimatorTests {
         // An error in the volume step after the model has answered.
         let failed = await Estimator(models: UnwritableModels(rule: rule), foodDatabase: database, order: .default).run(try input())
         #expect(try failure(failed.outcome).kind == nil && failed.modelOutputs == nil)
+        #expect(try failure(failed.outcome).partial?.models.map(\.role) == [.segmenter, .reconstruction])
         #expect(failed.shapeModels?.map(\.role) == [.reconstruction] && failed.shapeModels?.map(\.result) == [.answered])
 
         // Its cause is what names the failure.
         let runs = [ModelRun(role: .reconstruction, result: .timeout, milliseconds: 30_000)]
         var volume = FixedVolumes(result: measured())
-        volume.failure = VolumeFailure(runs: runs, cause: OutOfMemory())
+        volume.failure = VolumeFailure(output: VolumeModelOutput(runs: runs), cause: OutOfMemory())
         let named = await self.estimator(volume).run(try input())
         #expect(try failure(named.outcome).kind == "out of memory" && named.shapeModels == runs)
 
