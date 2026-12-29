@@ -824,9 +824,9 @@ references:
   - Blocked-by: t8oa4mp (What the app and the phone runner share)
   - Stream: 3
   - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4), [18.5](requirements.md#18.5), [18.6](requirements.md#18.6), [18.7](requirements.md#18.7)
-  - [ ] 40.1. Check by hand on the phone that `devicectl` copies a folder into an app's container <!-- id:t8oa4mz -->
+  - [x] 40.1. Check by hand on the phone that `devicectl` copies a folder into an app's container <!-- id:t8oa4mz -->
     - A small folder goes with `devicectl device copy to` into `Documents/` of an installed development app and comes back whole; then the folder of a compiled model, timed. Listing and copying crash reports from `systemCrashLogs` works, without `sudo`, and needs no check.
-    - A copy that fails changes the design's Send step as its risk says, before 40.2.
+    - A copy that fails changes the design's Send step, before 40.2.
     - Stream: 3
     - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4)
   - [ ] 40.2. Write tests for `PhoneRun` <!-- id:t8oa4n0 -->
