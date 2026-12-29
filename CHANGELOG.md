@@ -4,6 +4,7 @@
 
 ### Added
 
+- Depth Pro 2 L, a second reconstruction model, exports to Core ML from its publisher's weights: `export.py --published depth_pro_2_l`. The package is 1.34 GB and gives all 16 reference volumes within 0.01 % of its checkpoint on the CPU. It is not in the app and has not been run on the phone (training 16.2, 16.3, Q91).
 - `medata phone-run` keeps the phone's figures before the Mac's own run, says the least memory left where the reason of an end is unknown, and has the stage each kept run ended at. `medata pull` starts once more where the phone publishes during it (training 15.12, 18.9, 18.10).
 - An entry of the Estimation log holds the least memory the app had left while the estimate ran (training 12.8).
 - A capture bundle can be pulled as soon as it is written, with the app still open (training 15.12, Q87).

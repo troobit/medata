@@ -12,6 +12,8 @@ import pytest
 import torch
 import transformers
 from coremltools.proto import MIL_pb2
+from depth_pro_2 import DepthPro2
+from depth_pro_2.model import to_normalized_tensor
 from PIL import Image
 
 from datasets import datasets
@@ -137,6 +139,31 @@ def published(store, saved, monkeypatch):
         store.describe_weights(f"tiny_{kind}", files, licence="Apache 2.0")
         assert datasets.verify(f"tiny_{kind}") == 0
     return store
+
+
+@pytest.fixture
+def depth_pro_2(published, monkeypatch) -> str:
+    """The smallest Depth Pro 2 as described weights, with a decoder smaller still."""
+    monkeypatch.setattr(networks, "SIZE_2", (64, 32))
+    torch.manual_seed(0)
+    network = DepthPro2("vit_small_patch16_dinov3", (2, 5, 8, 11), (5, 7, 9, 11), (8, 8, 8, 8), 8, fov=False)
+    # Untrained, it gives distances up to infinity. These are an inverse near 2.5.
+    with torch.no_grad():
+        network.head[4].weight.mul_(0.1)
+        network.head[4].bias.fill_(2.5)
+    folder = published.data / "second"
+    network.save_pretrained(folder)
+    files = [
+        {
+            "path": f"second/{name}",
+            "bytes": (folder / name).stat().st_size,
+            "sha256": lineage.file_sha256(folder / name),
+        }
+        for name in ("config.json", "model.safetensors")
+    ]
+    published.describe_weights("tiny_second", files, licence="Apache 2.0")
+    assert datasets.verify("tiny_second") == 0
+    return "tiny_second"
 
 
 def random_gaps(shape: tuple[int, int]) -> np.ndarray:
@@ -317,6 +344,34 @@ def test_the_reconstruction_model_as_published_is_what_the_app_reads(pairs, tool
     # No capture reaches 2.
     assert float(metadata["medata.scaleThreshold"]) == 2
     assert report_of(folder)["scale_threshold"] == 2
+
+
+def test_depth_pro_2_as_published_is_what_the_app_reads(pairs, tool, published, depth_pro_2):
+    assert run("reconstruction", "--published", depth_pro_2) == 0
+    folder = published.data / depth_pro_2
+    description = spec_of(folder, "reconstruction").description
+    assert form_of(description.input) == {"image": (64, 32), "focal": ([1], WHOLE)}
+    # 16 bits do not hold its largest values.
+    assert form_of(description.output) == {"depth": ([1, 32, 64], WHOLE), "reliability": ([1], WHOLE)}
+    assert float(dict(description.metadata.userDefined)["medata.scaleThreshold"]) == 2
+
+    package = export.open_package(folder / "export" / export.FILES["reconstruction"], "CPU_ONLY")
+    form = networks.load("reconstruction", depth_pro_2, (64, 32))
+    given = {"image": np.array(Image.fromarray(PHOTO).resize((64, 32))), "focal": np.array([50], np.float32)}
+    depth = export.package_depth(package, given)
+    np.testing.assert_allclose(depth, export.network_depth(form, given), rtol=1e-4)
+    # As its publisher has it: the focal length over the width and the inverse.
+    published_depth = form.network.infer(to_normalized_tensor(given["image"], torch.device("cpu")), f_px=50)
+    np.testing.assert_allclose(depth[0], published_depth["depth"], rtol=1e-4)
+    answer = package.predict(given | {"image": Image.fromarray(given["image"])})
+    assert float(answer["reliability"].reshape(-1)[0]) == 0
+
+
+def test_depth_pro_2_is_not_trained_and_takes_whole_patches(depth_pro_2):
+    with pytest.raises(Refused, match="not trained here"):
+        networks.load("reconstruction", depth_pro_2, (64, 32), to_train=True)
+    with pytest.raises(Refused, match="multiple of 32"):
+        networks.load("reconstruction", depth_pro_2, (64, 48))
 
 
 def test_the_report_holds_the_size_of_the_weights_and_every_volume(pairs, tool, published):

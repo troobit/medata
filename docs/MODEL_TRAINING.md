@@ -114,6 +114,7 @@ uv run --project Tools Tools/datasets/datasets.py verify <id>     # check one
 | `metafood3d` and `metafood3d_textures` | 3D scans of 637 foods, and their colours | 11.8 GB | 40.2 GB | Shape models |
 | `prompt_depth_anything_small` | Weights of the depth-completion model | 100 MB | 100 MB | Shape models |
 | `depth_pro` | Weights of the reconstruction model | 1.9 GB | 1.9 GB | Shape models |
+| `depth_pro_2_l` | Weights of Depth Pro 2 L, a second reconstruction model, not in the app | 1.3 GB | 1.3 GB | Shape models |
 
 The food database's sources, and what is odd in each dataset, are in the [dataset notes](agent-notes/training-datasets.md).
 
@@ -204,7 +205,9 @@ uv run --project Tools hf download depth-anything/prompt-depth-anything-vits-hf 
   config.json model.safetensors preprocessor_config.json --revision 6f3768a5383d95a904ec00d2a7ca3bd186f8797e
 uv run --project Tools hf download apple/DepthPro-hf \
   config.json model.safetensors preprocessor_config.json --revision de816c8ce7168afcb231f96d501d72b869d0beda
-for id in nutrition5k metafood3d metafood3d_textures prompt_depth_anything_small depth_pro; do
+uv run --project Tools hf download apple/DepthPro2-L config.json model.safetensors \
+  --revision 849dc5461267e0bc006ec63ab46920ea1ed98702 --local-dir ${MEDATA_DATA:-data}/depth_pro_2_l
+for id in nutrition5k metafood3d metafood3d_textures prompt_depth_anything_small depth_pro depth_pro_2_l; do
   uv run --project Tools Tools/datasets/datasets.py verify $id
 done
 ```
@@ -465,6 +468,8 @@ The reconstruction and depth-completion models take the same steps with `Tools/s
 | Reconstruction | `depth_pro` | 1.9 GB | 5 to 7 s, 11 to 16 s, 1.65 GB | 2 of 16 images |
 
 The reconstruction package was exported with its check on every compute unit, where all 16 agree. On every unit the phone ends the app for its memory. An export of it now is checked on the CPU and fails, so `bundle.py` refuses it ([why](agent-notes/training-shape-export.md#bits)).
+
+**Depth Pro 2 L** (`depth_pro_2_l`) is exported beside them and is not in the app. Its package is 1.34 GB, in 32 bits, and agrees with its checkpoint on 16 of 16 images on the CPU. It has not been run on the phone: the figures there, 2.1 to 2.6 s a photo and 0.64 GB, are of a 16-bit conversion made by someone else, which agrees on none. To try it, give its package to [`medata phone-run`](#try-a-model-on-the-phone) as `reconstruction` ([figures](agent-notes/training-shape-export.md#what-was-exported)).
 
 ### Put a published model in the app
 

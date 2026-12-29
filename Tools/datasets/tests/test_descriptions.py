@@ -28,7 +28,7 @@ DATASETS = {
     "usda_hg72",
     "vlm_food_benchmark",
 }
-WEIGHTS = {"deeplabv3_mobilenet_v3_large", "depth_pro", "prompt_depth_anything_small"}
+WEIGHTS = {"deeplabv3_mobilenet_v3_large", "depth_pro", "depth_pro_2_l", "prompt_depth_anything_small"}
 
 
 def test_every_dataset_and_set_of_weights_is_described():

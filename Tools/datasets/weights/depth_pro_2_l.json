@@ -1,0 +1,20 @@
+{
+  "id": "depth_pro_2_l",
+  "name": "Depth Pro 2 L",
+  "version": "849dc5461267e0bc006ec63ab46920ea1ed98702",
+  "source": "https://huggingface.co/apple/DepthPro2-L",
+  "files": [
+    {
+      "path": "depth_pro_2_l/config.json",
+      "bytes": 318,
+      "sha256": "ac48ef9365a70b7886d57a3fcd97f180b2e62891b44a18a6fc09e350c3431da8"
+    },
+    {
+      "path": "depth_pro_2_l/model.safetensors",
+      "bytes": 1335873268,
+      "sha256": "d799d8a91f2e8dc91715f9b33a405a1ff0727212041d206ebbb04e6c1424ff9f"
+    }
+  ],
+  "licence": "Apple Machine Learning Research Model License (apple-amlr)",
+  "attribution": "Depth Pro 2, Apple. Peiyun Hu and others, \"Depth Pro 2: Sharp and Temporally Consistent Metric Monocular Depth\", arXiv:2611.26603, 2026"
+}

@@ -58,7 +58,7 @@ def export(
         lineage = read_lineage(run)
         weights, checkpoint = lineage["starting_weights"]["id"], run / "checkpoint.pt"
         version, licence = lineage["model_version"], lineage["licence"]
-        size = size or tuple(lineage["settings"].get("input_size") or networks.SIZE[kind])
+        size = size or tuple(lineage["settings"].get("input_size") or networks.input_size(kind, weights))
     else:
         run, weights, checkpoint = data_dir() / published, published, None
         files = require(published)["files"]
@@ -67,7 +67,7 @@ def export(
     reference = read_evaluation_set(reference_set, "reference")
     photos = [reference.prepared.folder / image["file"] for image in reference.images]
     targets = reference.prepared.folder / reference.description["split"] / "targets"
-    size = size or networks.SIZE[kind]
+    size = size or networks.input_size(kind, weights)
 
     metadata = {
         "medata.modelVersion": version,
@@ -133,8 +133,8 @@ def errors_of(volumes: list[dict]) -> dict[str, float]:
 def write_package(
     file: Path, network: torch.nn.Module, kind: str, size: tuple[int, int], metadata: dict[str, str]
 ) -> None:
-    """The network as a Core ML package with the inputs and outputs the app reads by name. A completion model
-    is in 32 bits throughout, its prompt and depth too (Q82); a reconstruction model is in 16."""
+    """The network as a Core ML package with the inputs and outputs the app reads by name. Depth Pro is
+    in 16 bits. The others are in 32 throughout, what they take and give too (Q82, Q91)."""
     shape = (1, 3, size[1], size[0])
     image = ct.ImageType("image", shape, color_layout=ct.colorlayout.RGB)
     if kind == "completion":
@@ -144,8 +144,9 @@ def write_package(
     else:
         example = (torch.zeros(shape), torch.tensor([float(size[0])]))
         inputs = [image, ct.TensorType("focal", (1,), np.float32)]
-        outputs = [ct.TensorType("depth"), ct.TensorType("reliability")]
-    model = convert(network, example, inputs, outputs, in_16_bits=kind == "reconstruction")
+        given = np.float16 if network.in_16_bits else np.float32
+        outputs = [ct.TensorType(name, dtype=given) for name in ("depth", "reliability")]
+    model = convert(network, example, inputs, outputs, in_16_bits=network.in_16_bits)
     model.user_defined_metadata.update(metadata)
     model.save(str(file))
 

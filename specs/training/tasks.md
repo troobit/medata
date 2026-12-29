@@ -903,3 +903,18 @@ references:
 - [x] 44. What a failure leaves: phone runs, pulls and recovered bundles <!-- id:t8oa4nb -->
   - Stream: 3
   - Requirements: [15.4](requirements.md#15.4), [15.5](requirements.md#15.5), [15.12](requirements.md#15.12), [18.5](requirements.md#18.5), [18.9](requirements.md#18.9), [18.10](requirements.md#18.10)
+
+- [x] 45. Export Depth Pro 2 L beside Depth Pro <!-- id:t8oa4nc -->
+  - Sources: Q91 and the Shape models section of the design. It is not bundled.
+  - Not measured: the time and memory of this 32-bit package on the phone; and its volume error against weighed or measured food.
+  - Stream: 2
+  - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3)
+  - [x] 45.1. Write tests for its form and its package <!-- id:t8oa4nd -->
+    - `Tools/shape/tests/test_export.py` with the smallest network of the publisher's class: the contract's inputs and outputs; the depth equal to the publisher's own; reliability 0; training and an input that is not whole patches refused.
+    - Stream: 2
+    - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3)
+  - [x] 45.2. Describe the weights and export them <!-- id:t8oa4ne -->
+    - `Tools/datasets/weights/depth_pro_2_l.json`; `Reconstruction2` in `Tools/shape/networks.py`; the publisher's code as a dependency pinned by commit.
+    - Blocked-by: t8oa4nd (Write tests for its form and its package)
+    - Stream: 2
+    - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3)
