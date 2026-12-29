@@ -1111,3 +1111,10 @@ references:
     - Blocked-by: b4jmfj0 (Write tests for the units each model runs on)
     - Stream: 1
     - Requirements: [14.4](requirements.md#14.4), [14.6](requirements.md#14.6)
+
+- [x] 49. Bundle Depth Pro 2 L as the reconstruction model <!-- id:b4jmfj2 -->
+  - Sources: Q72 and the design's Shape models.
+  - `bundle.py reconstruction` with the weights `depth_pro_2_l`; `make models`; a replay of the stored captures with `--bundled`.
+  - Not measured: its time and memory in the app itself or with the camera on.
+  - Stream: 1
+  - Requirements: [4.14](requirements.md#4.14), [14.4](requirements.md#14.4), [14.6](requirements.md#14.6)

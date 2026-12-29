@@ -18,12 +18,12 @@
     ]
   },
   "reconstruction": {
-    "run": "depth_pro",
+    "run": "depth_pro_2_l",
     "strictest": [
       "Apple Machine Learning Research Model License (apple-amlr)"
     ],
-    "version": "9c6811e31654",
-    "weights_sha256": "038e18e859d5a0dd5d40c46102dac42ecad16a493bc98485b436c25aa148dfc7"
+    "version": "d799d8a91f2e",
+    "weights_sha256": "c723e047e0c34536f47c436496b97a5666c62f92dde201a8bb1c303594f58a2c"
   },
   "segmenter": {
     "run": "runs/r16_size641_foods101_seed1",

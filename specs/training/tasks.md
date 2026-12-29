@@ -905,7 +905,7 @@ references:
   - Requirements: [15.4](requirements.md#15.4), [15.5](requirements.md#15.5), [15.12](requirements.md#15.12), [18.5](requirements.md#18.5), [18.9](requirements.md#18.9), [18.10](requirements.md#18.10)
 
 - [x] 45. Export Depth Pro 2 L beside Depth Pro <!-- id:t8oa4nc -->
-  - Sources: Q91 and the Shape models section of the design. It is not bundled.
+  - Sources: Q91 and the Shape models section of the design. Bundling it is estimation's task 49.
   - Not measured: its time and memory in the app, and its volume error against weighed or measured food.
   - Stream: 2
   - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3)

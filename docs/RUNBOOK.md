@@ -10,7 +10,7 @@ A **run** is one training of a model: `train.py` started with one set of data an
 | --- | --- | --- |
 | Food model (segmenter) | Run `r16_size641_foods101_seed1` | `5492381a83a0` |
 | Depth completion | Published weights `prompt_depth_anything_small`, not trained here | `b8dcec4ab96b` |
-| Reconstruction | Published weights `depth_pro`, not trained here | `9c6811e31654` |
+| Reconstruction | Published weights `depth_pro_2_l`, not trained here | `d799d8a91f2e` |
 
 ## Food model runs
 
