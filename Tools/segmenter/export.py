@@ -2,9 +2,9 @@
 
     uv run --project Tools Tools/segmenter/export.py --run <run dir> --reference-set <id>
 
-Writes `<run>/export/Segmenter.mlpackage`, checks it against the checkpoint on the reference set, and
-last writes `<run>/export/export.json`, pass or fail. What the app reads of the package is in
-specs/estimation/design.md, Segmenter.
+Writes `Segmenter.mlpackage`, checks it against the checkpoint on the reference set, and last writes
+`export.json`, pass or fail. Both are in `<run>/export/` once they pass, and in `<run>/export-unpassed/`
+until then. What the app reads of the package is in specs/estimation/design.md, Segmenter.
 """
 
 import argparse
@@ -31,9 +31,7 @@ def export(run: Path, reference_set: str) -> dict:
     reference = read_evaluation_set(reference_set, "reference")
     side = lineage["settings"]["target_size"]
 
-    folder = run / "export"
-    shutil.rmtree(folder, ignore_errors=True)
-    folder.mkdir()
+    folder = new_export(run)
     file = folder / "Segmenter.mlpackage"
     network = load_network(run / "checkpoint.pt", lineage["settings"]["arch"])
     model = convert(network, _example(side), in_16_bits=False)
@@ -68,10 +66,21 @@ def weights_of(package) -> dict:
     return {"weights_sha256": file_sha256(weights), "weights_bytes": weights.stat().st_size}
 
 
+def new_export(run: Path) -> Path:
+    """An empty folder to make an export in, beside the run's last one that passed, which a build may need."""
+    folder = run / "export-unpassed"
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+    return folder
+
+
 def write_report(folder: Path, figures: dict, failures: list[str]) -> dict:
-    """Writes `export.json`, pass or fail, and gives it."""
+    """Writes `export.json`, pass or fail, and gives it. An export that passes becomes the run's `export/`."""
     report = figures | {"failures": failures, "passed": not failures}
     (folder / "export.json").write_text(json.dumps(report, indent=2) + "\n")
+    if report["passed"]:
+        shutil.rmtree(folder.with_name("export"), ignore_errors=True)
+        folder.rename(folder.with_name("export"))
     return report
 
 

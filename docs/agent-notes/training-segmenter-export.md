@@ -13,7 +13,7 @@
 - The input is named `image` and the output `upsample_bilinear2d_1`; the app takes the only one of each, whatever its name.
 - iOS 26 is the newest deployment target coremltools 9.0 has.
 - The class count comes from the checkpoint's `channels`, so a network of another count is exported and then fails its check with every figure reported.
-- `read_lineage` refuses a checkpoint that is not the one its lineage names, before `<run>/export` is touched. After that the folder is emptied first, so an export that breaks off leaves no earlier report beside a new package.
+- `read_lineage` refuses a checkpoint that is not the one its lineage names, before anything is written. The export is then made in `<run>/export-unpassed/` (`new_export`) and takes the place of `<run>/export/` only when it passes (`write_report`), so one that fails or breaks off leaves the last good package, which `make models` needs. The shape models' export uses the same two functions.
 - `letterbox` gives bit for bit what the app's `Letterbox` gives from the same pixels (checked on PNGs). From a JPEG the two differ by up to 0.18 after normalisation, because Pillow and Core Graphics decode it differently. `segmenter/prepared.py`'s loader is not the same thing: it averages when it makes a photo smaller.
 - **An untrained head cannot pass.** Its scores are nearly tied: 97.8 % of pixels agreed with a largest score difference of 0.004, and every pixel that differed had its two highest scores within 0.0035 of each other. After 120 steps on the head alone: 99.55 % and 0.18.
 - coremltools leaves `executorch_debug_handle_mapping.json` in the package. Xcode does not carry it into `Segmenter.mlmodelc`.

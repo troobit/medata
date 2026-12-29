@@ -4,15 +4,15 @@
     uv run --project Tools Tools/shape/export.py --kind completion --published <id> --reference-set <id>
     uv run --project Tools Tools/shape/export.py --kind reconstruction --run <run dir> --reference-set <id>
 
-Writes `<run>/export/DepthCompletion.mlpackage` or `Reconstruction.mlpackage`, has `medata shape-volumes`
-compare the food volumes it gives with the checkpoint's on the reference set, and last writes
-`<run>/export/export.json`, pass or fail. Published weights have `$MEDATA_DATA/<id>/` as their run directory.
+Writes `DepthCompletion.mlpackage` or `Reconstruction.mlpackage`, has `medata shape-volumes` compare the
+food volumes it gives with the checkpoint's on the reference set, and last writes `export.json`, pass or
+fail. Both are in `<run>/export/` once they pass, and in `<run>/export-unpassed/` until then. Published
+weights have `$MEDATA_DATA/<id>/` as their run directory.
 What the app reads of the package is in specs/estimation/design.md, Shape models.
 """
 
 import argparse
 import json
-import shutil
 import subprocess
 import sys
 from collections import Counter
@@ -29,7 +29,16 @@ from PIL import Image
 from bundle import MODELS
 from datasets.datasets import REPOSITORY, data_dir, require
 from datasets.licence import record
-from segmenter.export import convert, fitted, half_up, open_package, show, weights_of, write_report
+from segmenter.export import (
+    convert,
+    fitted,
+    half_up,
+    new_export,
+    open_package,
+    show,
+    weights_of,
+    write_report,
+)
 from segmenter.lineage import model_version, read_lineage
 from segmenter.prepared import read_evaluation_set
 from shape import networks
@@ -76,9 +85,7 @@ def export(
     if kind == "reconstruction":
         metadata["medata.scaleThreshold"] = str(scale_threshold)
 
-    folder = run / "export"
-    shutil.rmtree(folder, ignore_errors=True)
-    folder.mkdir(parents=True)
+    folder = new_export(run)
     with TemporaryDirectory() as temporary:
         of_checkpoint, of_package = Path(temporary) / "checkpoint", Path(temporary) / "package"
         # One model is let go before the next is loaded: Depth Pro is 2 GB in 16 bits.
@@ -133,8 +140,8 @@ def errors_of(volumes: list[dict]) -> dict[str, float]:
 def write_package(
     file: Path, network: torch.nn.Module, kind: str, size: tuple[int, int], metadata: dict[str, str]
 ) -> None:
-    """The network as a Core ML package with the inputs and outputs the app reads by name. Depth Pro is
-    in 16 bits. The others are in 32 throughout, what they take and give too (Q82, Q91)."""
+    """The network as a Core ML package with the inputs and outputs the app reads by name. Depth Pro as
+    published is in 16 bits. The others are in 32 throughout, what they take and give too (Q82, Q91, Q93)."""
     shape = (1, 3, size[1], size[0])
     image = ct.ImageType("image", shape, color_layout=ct.colorlayout.RGB)
     if kind == "completion":

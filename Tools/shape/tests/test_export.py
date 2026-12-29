@@ -254,8 +254,8 @@ def run_published(kind: str, *arguments: str) -> int:
     return run(kind, "--published", f"tiny_{kind}", *arguments)
 
 
-def report_of(folder: Path) -> dict:
-    return json.loads((folder / "export/export.json").read_text())
+def report_of(folder: Path, name="export") -> dict:
+    return json.loads((folder / name / "export.json").read_text())
 
 
 def spec_of(folder: Path, kind: str):
@@ -427,7 +427,7 @@ def test_a_reference_image_that_does_not_agree_fails_and_the_report_says_so(
 ):
     tool.change = change
     assert run_published("completion") == 1
-    report = report_of(published.data / "tiny_completion")
+    report = report_of(published.data / "tiny_completion", "export-unpassed")
     assert report["passed"] is False
     assert report["failures"][0].startswith(failure)
     assert len(report["failures"]) == 2 - report["images_that_agree"]
@@ -439,11 +439,26 @@ def test_a_model_that_gives_other_volumes_fails(pairs, tool, published, monkeypa
     given = export.package_depth
     monkeypatch.setattr(export, "package_depth", lambda *arguments: given(*arguments) * 1.05)
     assert run_published("completion") == 1
-    assert report_of(published.data / "tiny_completion")["images_that_agree"] == 0
+    assert report_of(published.data / "tiny_completion", "export-unpassed")["images_that_agree"] == 0
+    # A first export that fails leaves nothing to bundle.
+    assert not (published.data / "tiny_completion/export").exists()
 
 
-def test_an_export_that_breaks_off_leaves_no_report_of_an_earlier_one(pairs, tool, published, monkeypatch):
+def test_an_export_that_fails_leaves_the_last_one_that_passed_and_its_own_report(pairs, tool, published):
+    folder = published.data / "tiny_completion"
+    assert run_published("completion") == 0
+    passed = report_of(folder)
+    tool.change = lambda rows: rows[:1]
+    assert run_published("completion") == 1
+    assert report_of(folder) == passed
+    weights = folder / "export/DepthCompletion.mlpackage/Data/com.apple.CoreML/weights/weight.bin"
+    assert lineage.file_sha256(weights) == passed["weights_sha256"]
+    assert report_of(folder, "export-unpassed")["failures"] == ["002: no volume to compare"]
+
+
+def test_an_export_that_breaks_off_leaves_the_last_one_that_passed(pairs, tool, published, monkeypatch):
     run_published("completion")
+    passed = report_of(published.data / "tiny_completion")
 
     def broken(*_):
         raise RuntimeError("no such operator")
@@ -451,7 +466,7 @@ def test_an_export_that_breaks_off_leaves_no_report_of_an_earlier_one(pairs, too
     monkeypatch.setattr(export, "write_package", broken)
     with pytest.raises(RuntimeError):
         run_published("completion")
-    assert not (published.data / "tiny_completion/export/export.json").exists()
+    assert report_of(published.data / "tiny_completion") == passed
 
 
 def test_the_scale_threshold_is_the_one_medata_reported(pairs, tool, published, tmp_path):
@@ -543,6 +558,9 @@ def test_a_trained_reconstruction_model_is_exported_with_its_reliability_head(pa
     lineage.write_lineage(folder, written)
 
     assert run("reconstruction", "--run", str(folder)) == 0
+    # In 32 bits, where the published model's package is in 16.
+    output = form_of(spec_of(folder, "reconstruction").description.output)
+    assert {kind for _, kind in output.values()} == {WHOLE}
     # With the reliability its head gives.
     package = export.open_package(folder / "export" / export.FILES["reconstruction"], "CPU_ONLY")
     photo = np.random.default_rng(4).integers(0, 256, (48, 64, 3), dtype=np.uint8)

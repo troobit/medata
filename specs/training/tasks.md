@@ -906,7 +906,7 @@ references:
 
 - [x] 45. Export Depth Pro 2 L beside Depth Pro <!-- id:t8oa4nc -->
   - Sources: Q91 and the Shape models section of the design. It is not bundled.
-  - Not measured: the time and memory of this 32-bit package on the phone; and its volume error against weighed or measured food.
+  - Not measured: its time and memory in the app, and its volume error against weighed or measured food.
   - Stream: 2
   - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3)
   - [x] 45.1. Write tests for its form and its package <!-- id:t8oa4nd -->
@@ -931,3 +931,9 @@ references:
     - Blocked-by: t8oa4ng (Write tests for the trial copy, its run and its check)
     - Stream: 3
     - Requirements: [18.11](requirements.md#18.11), [18.12](requirements.md#18.12)
+
+- [x] 47. A failed export leaves the last good package, and a trained reconstruction is in 32 bits <!-- id:t8oa4ni -->
+  - `export-unpassed/` in both exports, tested with one that fails and one that breaks off after one that passed. A trained Depth Pro's package gives 32-bit outputs (Q93).
+  - Not measured: a trained Depth Pro at its full size, its check on the CPU and its memory and time on the phone.
+  - Stream: 2
+  - Requirements: [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [16.2](requirements.md#16.2), [16.3](requirements.md#16.3)

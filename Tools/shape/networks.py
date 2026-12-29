@@ -274,6 +274,8 @@ class TrainedReconstruction(Reconstruction):
     """Depth Pro as a run trains it: its reliability is e^(−the scale error its head expects), and the head
     learns from the depth without changing it (Q44)."""
 
+    in_16_bits = False
+
     def __init__(self, network, preparation: dict, size: tuple[int, int]):
         super().__init__(network, preparation, size)
         self.scale_error = ScaleError()
