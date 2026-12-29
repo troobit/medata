@@ -19,7 +19,7 @@ The calibration factor corrects a method that measures a food too large or too s
 | Part | Gives | Made by | In the app |
 | --- | --- | --- | --- |
 | Segmenter, the food model | For each pixel, a score for each of 104 classes: 101 foods, background, unknown food and unsupported liquid. The highest score wins | Training | Yes |
-| Reconstruction model | The shape of the food from the top-down photo alone | Published weights, or training | Yes, as published. Not yet run on a phone |
+| Reconstruction model | The shape of the food from the top-down photo alone | Published weights, or training | Yes, as published. On the phone it has run only in the phone runner |
 | Depth-completion model | The surface of the food from the photo and the phone's depth reading together | Published weights, or training | Yes, as published. Run on a phone in the [phone runner](#try-a-model-on-the-phone) |
 | Food database | Each food's density, composition and servings, and its calibration factors | Built from source tables | Yes |
 
@@ -457,12 +457,14 @@ then look through each `mapping.json` and set its `food_list_version`, move the 
 
 The reconstruction and depth-completion models take the same steps with `Tools/shape/`. A published model needs no training: its weights are verified, then exported as they are. The photos its export is checked on still come from a prepared set.
 
-**Both published models are in the app**, exported as they are, with their packages in `$MEDATA_DATA/<weights id>/export/`. Neither has been run on the phone, so neither is proven there. To take one out of a build, remove its entry from `Config/bundled.json`; the next `make` removes the package.
+**Both published models are in the app**, exported as they are, with their packages in `$MEDATA_DATA/<weights id>/export/`. Both run on the CPU alone. The phone figures were measured in the [phone runner](#try-a-model-on-the-phone) with the camera off; neither has been measured in the app. To take one out of a build, remove its entry from `Config/bundled.json`; the next `make` removes the package.
 
-| Model | Published weights | Package | Not yet known |
-| --- | --- | --- | --- |
-| Depth completion | `prompt_depth_anything_small` | 104 MB | Its time on the phone |
-| Reconstruction | `depth_pro` | 1.9 GB | Whether the phone has the memory and time to run it. On the Mac it takes 4.3 GB or more |
+| Model | Published weights | Package | On the phone: load, a photo, memory | Within 2 % of its checkpoint on the CPU |
+| --- | --- | --- | --- | --- |
+| Depth completion | `prompt_depth_anything_small` | 104 MB | 0.15 s, 1.1 to 1.2 s, 0.53 GB | 16 of 16 images |
+| Reconstruction | `depth_pro` | 1.9 GB | 5 to 7 s, 11 to 16 s, 1.65 GB | 2 of 16 images |
+
+The reconstruction package was exported with its check on every compute unit, where all 16 agree. On every unit the phone ends the app for its memory. An export of it now is checked on the CPU and fails, so `bundle.py` refuses it ([why](agent-notes/training-shape-export.md#bits)).
 
 ### Put a published model in the app
 
@@ -625,10 +627,10 @@ medata compare --candidate-segmenter <run>/export/Segmenter.mlpackage --out <fil
 
 Here `medata` is short for `swift run --package-path Tools/medata medata`, and an attempt is the identifier of one capture. If `corpus init` says `not empty`, the folder holds something else: set `MEDATA_CORPUS` to a new one. How to set the phone up is in [QUICKSTART.md](QUICKSTART.md#collect-captures-for-the-mac).
 
-`replay` and `benchmark` also run models on the captures. `--bundled` gives every model the app carries, each run where the capture was made with another version or without it, and `--segmenter`, `--reconstruction` and `--depth-completion` name others. Depth Pro fails on the Mac's GPU on macOS 27.3, so run it on the CPU:
+`replay` and `benchmark` also run models on the captures. `--bundled` gives every model the app carries, each run where the capture was made with another version or without it, and `--segmenter`, `--reconstruction` and `--depth-completion` name others:
 
 ```sh
-medata replay <attempt> --bundled --units cpu --wait 120
+medata replay <attempt> --bundled --wait 120
 ```
 
 `compare` takes `--candidate-…` and `--incumbent-…` for `segmenter`, `reconstruction`, `depth-completion`, `food-database` and `calibration`. It says `worse`, `not worse` or, with fewer than two scored meals, `not measured`. Its verdict stops nothing from being bundled, and rests on as few meals as it has: read the count beside it. No meals have been weighed with this app, so the bundled models have not been judged this way.

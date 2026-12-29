@@ -16,7 +16,7 @@
 - The limit for each model run is 30 s (`ModelWait.standard`), as on the phone; `ReplayOptions` sets another with `--wait`. The phone goes on without a shape model that passes it or throws; `MacVolume`, the volume step of `Replay` and of `DatasetSamples`, throws instead. The attempt is an error named like `reconstruction.timeout`, with no `modelOutputs`: `replay` says `no estimate` with that reason, `dataset-samples` counts the dish as `no estimate`, and `parity` counts each of the capture's models as `no output on the Mac to compare`, the segmenter included.
 - Only runs made on the Mac count. A recorded output given back untouched may say that a model gave no answer on the phone, and replays to the phone's total. Where the masks differ, the volume step runs over what the phone's models gave, and a model that gave nothing there is none.
 - `ModelWait` keeps only that a shape model failed, so `PrintingReconstruction` and `PrintingCompletion` print its error to standard error first. A segmenter's is not printed.
-- On macOS 27.3 Depth Pro fails on the app's units with a GPU timeout and answers in 6.6 s with `--units cpu`.
+- On macOS 27.3 Depth Pro fails with a GPU timeout on every unit, and answers in 6.6 s on the CPU, the app's units for it.
 - `Replay.run` makes a new estimator each time, so a late model does not hold back the next capture's. `DatasetSamples` keeps one estimator, so there every shape model is `busy`, and every dish `no estimate`, until the late one returns.
 
 ## Model files

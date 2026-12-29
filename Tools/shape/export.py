@@ -38,8 +38,8 @@ from shape.tensors import read_tensors, write_tensors
 FILES = {"completion": MODELS["depth-completion"], "reconstruction": MODELS["reconstruction"]}
 PROMPT = (1, 1, 192, 256)
 """The phone's depth map, as the package takes it."""
-UNITS = {"completion": "CPU_ONLY", "reconstruction": "ALL"}
-"""The compute units the app runs each model on (`CoreMLShapeModels.swift`; Q82 for the CPU alone)."""
+UNITS = {"completion": "CPU_ONLY", "reconstruction": "CPU_ONLY"}
+"""The compute units the app runs each model on (`CoreMLShapeModels.swift`; training Q82, estimation Q71)."""
 UNREACHED = 2
 """The scale threshold no capture reaches (16.6)."""
 
@@ -134,8 +134,7 @@ def write_package(
     file: Path, network: torch.nn.Module, kind: str, size: tuple[int, int], metadata: dict[str, str]
 ) -> None:
     """The network as a Core ML package with the inputs and outputs the app reads by name. A completion model
-    is in 32 bits throughout, its prompt and depth too (Q82); a reconstruction model is in 16, which the
-    Neural Engine needs."""
+    is in 32 bits throughout, its prompt and depth too (Q82); a reconstruction model is in 16."""
     shape = (1, 3, size[1], size[0])
     image = ct.ImageType("image", shape, color_layout=ct.colorlayout.RGB)
     if kind == "completion":
