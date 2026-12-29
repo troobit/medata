@@ -126,7 +126,7 @@ struct ParityTests {
         try test.add(await TestCapture.record(try await TestCapture.input()))
         let report = try await Parity(models: TestModels().given).report([], in: test.corpus)
         let models = try rows("models", try #require(JSONSerialization.jsonObject(with: report.json()) as? [String: Any]))
-        #expect(models.map { $0["compute_units"] as? String } == ["all", "all", "cpu"])
+        #expect(models.map { $0["compute_units"] as? String } == ["all", "cpu", "cpu"])
     }
 
     /// From the files of a build's folder, whichever it has.
