@@ -5,6 +5,7 @@ A capture bundle is one file with everything an estimate was made from and what 
 ## The file
 
 - `CaptureBundle.write` works from an `AttemptRecord` alone. Every `Data` member of `CaptureInput` and `ModelOutputs` becomes an entry through `JSONEncoder`'s data strategy, named after its coding path (`blobs/top.depth.millimetres`), so a binary member added to either type is in the bundle with no change here.
+- `CaptureBundle.write(_:context:to:)` makes a bundle of an input alone: no `outputs.json` and no `outputs/`, and a result of the error `interrupted`. `context` of a bundle read back is the `AttemptContext` it was written with. The phone runner sends a capture in this form.
 - `result.json` is `EstimateOutcome` with the default strategies, so the estimate's own masks are base64 text in it.
 - The attempt's remote record, its stage durations and `choosable` are not in a bundle. The first two are in the log entry.
 - Tensors go to the archive from the attempt's own buffers: the tensor file's `header()`, then the bytes.

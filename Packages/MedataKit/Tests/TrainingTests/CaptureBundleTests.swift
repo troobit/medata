@@ -109,6 +109,17 @@ final class CaptureBundleTests {
         #expect(second.input == failed.input && second.modelOutputs == nil && second.outcome == failed.outcome)
     }
 
+    /// A kept input, and a capture sent to the phone runner (11.8, 18.1).
+    @Test func aBundleOfAnInputAloneHasItsContextNoModelOutputAndTheErrorInterrupted() throws {
+        let file = file()
+        try CaptureBundle.write(record.input, context: record.context, to: file)
+        let read = try CaptureBundle(contentsOf: file)
+        #expect(read.input == record.input && read.context == record.context)
+        #expect(read.modelOutputs == nil && read.outcome == .failed(kind: "interrupted", partial: nil))
+        #expect(read.manifest.attempt == record.input.attempt && read.manifest.result == .error && read.manifest.models.isEmpty)
+        #expect(!read.manifest.entries.contains { $0.name.hasPrefix("outputs") })
+    }
+
     /// 11.2: with no other file, the estimate worked out again is the phone's.
     @Test func aReplayFromTheBundleAloneGivesTheRecordedResult() async throws {
         let size = PixelSize(width: 64, height: 48)

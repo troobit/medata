@@ -756,16 +756,16 @@ references:
 
 ## Interrupted attempts
 
-- [ ] 37. What the app and the phone runner share <!-- id:t8oa4mp -->
+- [x] 37. What the app and the phone runner share <!-- id:t8oa4mp -->
   - The least memory left, and a bundle written from an input alone. After it, streams 1 and 3 can be worked at once.
   - Stream: 1
   - Requirements: [11.8](requirements.md#11.8), [12.8](requirements.md#12.8), [18.7](requirements.md#18.7)
-  - [ ] 37.1. Write tests for `LeastMemory` and a bundle of an input alone <!-- id:t8oa4mq -->
+  - [x] 37.1. Write tests for `LeastMemory` and a bundle of an input alone <!-- id:t8oa4mq -->
     - `PlatformTests/LeastMemoryTests.swift`: the least of the readings given, now and at the end, and none where the system gives 0.
     - `TrainingTests/CaptureBundleTests.swift`: a bundle written from an input and its context reads back with both, no model output and the error `interrupted`.
     - Stream: 1
     - Requirements: [11.8](requirements.md#11.8), [12.8](requirements.md#12.8), [18.7](requirements.md#18.7)
-  - [ ] 37.2. Move `LeastMemory` to `Platform` and write a bundle from an input <!-- id:t8oa4mr -->
+  - [x] 37.2. Move `LeastMemory` to `Platform` and write a bundle from an input <!-- id:t8oa4mr -->
     - `LeastMemory` leaves `Medata/Pages/Capture/`, reads `os_proc_available_memory` on iOS only and gives its least while the work runs; `CaptureModel` uses it from there.
     - `Training/Bundles/CaptureBundle.swift`: `write` from a `CaptureInput` and an `AttemptContext`.
     - Update `docs/agent-notes/estimation-capture-surface.md` and `training-bundles.md`.

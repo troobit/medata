@@ -440,8 +440,9 @@ import UIKit
     @concurrent nonisolated private static func run(
         _ estimator: Estimator, _ input: CaptureInput, log: Log, onStage: @escaping @Sendable (Stage) -> Void
     ) async -> AttemptRecord {
-        let (record, bytes) = await LeastMemory.during { await estimator.run(input, onStage: onStage) }
-        log.info("estimate.memory", .id(input.attempt), .named("bytes", .count(bytes)))
+        let memory = LeastMemory()
+        let record = await memory.during { await estimator.run(input, onStage: onStage) }
+        log.info("estimate.memory", .id(input.attempt), .named("bytes", .count(memory.bytes ?? 0)))
         return record
     }
 }
