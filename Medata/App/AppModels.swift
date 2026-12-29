@@ -58,9 +58,16 @@ enum AppModels {
             #endif
             return session
         }
-        #if DEBUG && targetEnvironment(simulator)
+        #if DEBUG
+        if let stored, debug?.hasNoCamera == true, let image = stored.image() {
+            services.camera = .fixed(true)
+            services.makeSource = { FixedFrameSource(stored: stored.frame, image: image) }
+            return services
+        }
+        #if targetEnvironment(simulator)
         services.camera = .fixed(true)
         services.makeSource = { FixedFrameSource() }
+        #endif
         #endif
         return services
     }

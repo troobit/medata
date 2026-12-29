@@ -4,7 +4,7 @@
 
 ### Added
 
-- `make test-phone` tests the whole app on the phone in **Medata Trial**, a second copy that shares nothing with Medata: estimates of a stored capture with the camera on and the bundled models, one the app's end cuts short, and a check of the log entries and bundles on the Mac. `medata pull` takes `--app`. No estimate has been made in it on a phone (training 18.11, 18.12, Q91).
+- `make test-phone` tests the whole app on the phone in **Medata Trial**, a second copy that shares nothing with Medata: estimates of a stored capture with the bundled models, one the app's end cuts short, and a check of the log entries and bundles on the Mac. `CAMERA=off` leaves the camera out. `medata pull` takes `--app` (training 18.11, 18.12, Q91).
 - `medata phone-run` keeps the phone's figures before the Mac's own run, says the least memory left where the reason of an end is unknown, and has the stage each kept run ended at. `medata pull` starts once more where the phone publishes during it (training 15.12, 18.9, 18.10).
 - An entry of the Estimation log holds the least memory the app had left while the estimate ran (training 12.8).
 - A capture bundle can be pulled as soon as it is written, with the app still open (training 15.12, Q87).

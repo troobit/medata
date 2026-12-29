@@ -8,7 +8,7 @@
 #   make phone-runner  the app that runs one model for `medata phone-run`, installed on the phone DEVICE names;
 #                    INCREASED_MEMORY=1 gives it the larger memory limit iOS offers
 #   make test-phone  the whole app on the phone DEVICE names, in a second copy of it beside Medata: ESTIMATES
-#                    estimates (3) of the capture bundle CAPTURE, and one the app's end cuts short
+#                    estimates (3) of the capture bundle CAPTURE, and one the app's end cuts short; CAMERA=off leaves the camera out
 #   make test        everything but the UI tests: build scripts, packages, Python tools, the app's unit tests
 #   make test-ui     the app's UI tests, on WORKERS copies of the simulator at once
 #   make lint        SwiftLint (.swiftlint.yml), ruff over Tools/, a secret scan of the tracked files
@@ -20,6 +20,7 @@ SIMULATOR ?= iPhone 18 Pro
 WORKERS   ?= 4
 DEVICE    ?= you
 ESTIMATES ?= 3
+CAMERA    ?= on
 
 DERIVED    := .build/DerivedData
 XCODEBUILD := xcodebuild -quiet -project Medata.xcodeproj -scheme Medata -derivedDataPath $(DERIVED)
@@ -57,7 +58,7 @@ phone-runner:
 	xcrun devicectl device install app --device '$(DEVICE)' $(DERIVED)/PhoneRunner/Build/Products/Release-iphoneos/PhoneRunner.app
 
 test-phone: models
-	DEVICE='$(DEVICE)' CAPTURE='$(CAPTURE)' ESTIMATES='$(ESTIMATES)' Config/scripts/test-phone.sh
+	DEVICE='$(DEVICE)' CAPTURE='$(CAPTURE)' ESTIMATES='$(ESTIMATES)' CAMERA='$(CAMERA)' Config/scripts/test-phone.sh
 
 test:
 	@for t in Config/scripts/tests/*_test.sh; do "$$t" || exit 1; done

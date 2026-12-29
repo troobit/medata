@@ -1,8 +1,10 @@
 #if DEBUG
 import Estimation
 import Foundation
+import Navigation
 import Platform
 import Training
+import UIKit
 
 /// What a Debug build's capture page works through when `MEDATA_CAPTURE` is set, so the UI tests
 /// can meet each state of the page on the fixed frame. The models are still the build's own, which
@@ -20,6 +22,7 @@ import Training
 /// Keys are kept in memory, and nothing is sent to a provider.
 /// `stored`, on a phone, leaves everything as the app has it, the camera included, but for the frames:
 /// each has the top-down photo, depth, lens and pose of `Documents/capture.medatabundle` (training design, Trial copy).
+/// Beside it, `no-camera` gives those frames with no camera, and `shoot=<n>` has the app take n estimates by itself.
 /// Anything else, as `1`, asks for the fixed frame as it is.
 nonisolated struct DebugCapture {
     private let options: Set<String>
@@ -55,6 +58,62 @@ nonisolated struct DebugCapture {
               let image = try? PhotoDecoder.decode(frame.photo).image()
         else { return nil }
         return CameraFrame(frame: frame, pixels: .image(image), tracking: true)
+    }
+
+    var hasNoCamera: Bool { options.contains("no-camera") }
+
+    /// Where `shoot=<n>` is asked for, opens the capture page, does what a tap on the shutter does once it is
+    /// enabled, discards the result once its bundle is written, n times, and ends the app. What happens is
+    /// printed a line at a time, for `devicectl` to show on the Mac.
+    @MainActor
+    func shootIfAsked(_ capture: CaptureModel, _ entries: EstimationLogStore, _ router: AppRouter) {
+        guard let count = options.lazy.compactMap({ $0.hasPrefix("shoot=") ? Int($0.dropFirst(6)) : nil }).first else { return }
+        Task {
+            Self.say("process \(getpid())")
+            for number in 1...count {
+                router.open(.capture)
+                let isReady = await Self.wait {
+                    // A system alert that nobody answers leaves the app inactive, which only the camera has to stop for.
+                    if hasNoCamera, capture.cameraState == .stopped { capture.sceneActive(true) }
+                    return capture.shutterEnabled
+                }
+                guard isReady else {
+                    let app = ["active", "inactive", "in the background"][UIApplication.shared.applicationState.rawValue]
+                    Self.say("no shutter: app \(app), page \(router.surfaces.contains(.capture) ? "open" : "not open"), camera access \(capture.services.camera.state()), camera \(capture.cameraState), \(capture.status?.text ?? "no status")")
+                    _exit(1)
+                }
+                Self.say("estimate \(number): \(LeastMemory.available() / 1_000_000) MB left before it")
+                capture.shutterTapped()
+                var step = ""
+                while capture.flow.busy {
+                    if case .estimating(_, let phase) = capture.flow.state, phase.stepText != step {
+                        step = phase.stepText
+                        Self.say(step)
+                    }
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
+                let entry = capture.logEntry
+                Self.say("\(entry?.result.rawValue ?? "no result") \(entry?.error ?? entry?.refusal?.rawValue ?? entry?.carbohydrate.map { "\($0) g" } ?? "")")
+                if let entry { _ = await Self.wait { (try? entries.entry(entry.attempt)?.bundle).map { $0 != .pending } ?? false } }
+                if case .review = capture.flow.state { capture.send(.discard) } else { capture.close() }
+                _ = await Self.wait { !router.surfaces.contains(.capture) }
+            }
+            _exit(0)
+        }
+    }
+
+    /// Whether it came to be so within a minute.
+    @MainActor
+    private static func wait(until isSo: () -> Bool) async -> Bool {
+        for _ in 0..<600 {
+            if isSo() { return true }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        return false
+    }
+
+    private static func say(_ line: String) {
+        FileHandle.standardOutput.write(Data("\(line)\n".utf8))
     }
 
     @MainActor

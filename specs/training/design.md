@@ -613,10 +613,11 @@ public struct PhoneRun: Sendable {
 
 | Step | Behaviour |
 | --- | --- |
-| 1. Install | The trial copy and its UI test runner are built. A trial copy already on the phone is removed with its data, the new one installed, and the capture copied to its `Documents/capture.medatabundle`. |
-| 2. Run | `PhoneTests` in `MedataUITests`, which is skipped where `MEDATA_PHONE_ESTIMATES`, the number of estimates, is not set. It launches with `MEDATA_CAPTURE=stored`, developer mode on and stand-ins for the glucose sources. The page, the AR session, its preview and the live segmenter are the app's; each frame the session gives has the stored photo, lens, pose and depth in place of its own and counts as tracked. The photo taken is so the stored one, encoded again. |
-| 3. Collect | `medata pull --bundles --app rtob.MeData.Trial` into a corpus made for the run, `tmp/test-phone/<time>/`. |
-| 4. Check | The entries are read from the pulled database, printed as a table and checked, and `medata replay` replays every bundle that has a recorded total. |
+| 1. Install | The trial copy is built and installed over the one on the phone, which so keeps its access to the camera, and the capture is copied to its `Documents/capture.medatabundle`. |
+| 2. Run | `devicectl device process launch --console` starts it with `MEDATA_CAPTURE=stored,shoot=<n>`, developer mode on and stand-ins for the glucose sources. The page, the AR session, its preview and the live segmenter are the app's; each frame the session gives has the stored photo, lens, pose and depth in place of its own and counts as tracked. The photo taken is so the stored one, encoded again. `DebugCapture` opens the page through the router, calls what the shutter button calls once it is enabled, discards the review once the bundle is written, and ends the app after `n` estimates. It prints each step, the memory left before each estimate and its result. `CAMERA=off` adds `no-camera`: the stored frame ten times a second, with no AR session and no request for the camera. |
+| 3. End | A launch with `shoot=1` is ended with `SIGKILL`, by the process id it printed, once it prints `Measuring`. The next launch makes the `interrupted` entry. |
+| 4. Collect | `medata pull --bundles --remove-pulled --app rtob.MeData.Trial` into a corpus made for the run, `tmp/test-phone/<time>/`. |
+| 5. Check | The entries made since the run began are read from the pulled database, printed as a table and checked, and `medata replay` replays every bundle that has a recorded total. |
 
 ## Data Models
 

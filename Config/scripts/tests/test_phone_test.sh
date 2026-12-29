@@ -15,23 +15,45 @@ fail() { echo "FAIL: $1"; failures=$((failures + 1)); }
 mkdir -p "$work/bin" "$work/repo/Config/scripts"
 cp "$ROOT/Config/scripts/test-phone.sh" "$work/repo/Config/scripts/"
 printf '#!/bin/bash\necho "estimates $*" >> "%s/calls"\n' "$work" > "$work/repo/Config/scripts/phone-estimates.sh"
-chmod +x "$work/repo/Config/scripts/phone-estimates.sh"
-for tool in xcodebuild xcrun swift; do
-    printf '#!/bin/bash\necho "%s $*" >> "%s/calls"\ncase "$*" in *test-without-building) exit "${TESTS_EXIT:-0}";; esac\n' "$tool" "$work" > "$work/bin/$tool"
-    chmod +x "$work/bin/$tool"
-done
+cat > "$work/bin/xcrun" <<'STAND_IN'
+#!/bin/bash
+echo "xcrun $*" >> "$WORK/calls"
+case "$*" in
+    *shoot=1\"*) echo "process 123"; echo Measuring;;
+    *shoot=*) echo "${SAID:-estimate 97.8 g}"; exit "${ENDED:-0}";;
+esac
+STAND_IN
+cat > "$work/bin/swift" <<'STAND_IN'
+#!/bin/bash
+echo "swift $*" >> "$WORK/calls"
+[[ "$*" == *" pull "* ]] || exit 0
+mkdir -p "${@: -1}/snapshot"
+sqlite3 "${@: -1}/snapshot/medata.sqlite" "CREATE TABLE IF NOT EXISTS estimation_log (time INTEGER, bundle TEXT, entry TEXT);
+    INSERT INTO estimation_log VALUES (9e15, 'written', '{\"error\":\"interrupted\"}')"
+STAND_IN
+printf '#!/bin/bash\necho "xcodebuild $*" >> "$WORK/calls"\n' > "$work/bin/xcodebuild"
+printf '#!/bin/bash\n' > "$work/bin/sleep"
+chmod +x "$work/bin/"* "$work/repo/Config/scripts/phone-estimates.sh"
 touch "$work/a.medatabundle"
-run() { PATH="$work/bin:$PATH" DEVICE='a phone' "$@" "$work/repo/Config/scripts/test-phone.sh" > "$work/out" 2>&1; }
+run() { env PATH="$work/bin:$PATH" WORK="$work" DEVICE='a phone' "$@" "$work/repo/Config/scripts/test-phone.sh" > "$work/out" 2>&1; }
+called() { grep -qE -- "$1" "$work/calls" || fail "no call '$1' in: $(cat "$work/calls")"; }
 
-run env CAPTURE="$work/a.medatabundle" ESTIMATES=2 || fail "a whole run fails: $(cat "$work/out")"
+run CAPTURE="$work/a.medatabundle" ESTIMATES=2 || fail "a whole run fails: $(cat "$work/out")"
 ! grep -E 'rtob\.MeData([^.]|\.[^T]|$)' "$work/calls" || fail "a command names Medata's own app"
-[[ "$(grep -c 'rtob.MeData.Trial' "$work/calls")" == 5 ]] || fail "the trial copy is not named by each command: $(cat "$work/calls")"
-grep -q 'estimates .* 2$' "$work/calls" || fail "the entries are not checked"
+called 'install app --device a phone'
+called '"stored,shoot=2"'
+called 'signal --device a phone --pid 123 --signal SIGKILL'
+called 'pull .*--app rtob.MeData.Trial'
+called '^estimates .* 2 [0-9]+$'
+[[ "$(grep -c 'process launch' "$work/calls")" == 3 ]] || fail "the app is not launched again after its end"
 rm "$work/calls"
-! TESTS_EXIT=65 run env CAPTURE="$work/a.medatabundle" || fail "a failed test passes"
-grep -q '^estimates' "$work/calls" || fail "a failed test leaves the entries unread"
+run CAPTURE="$work/a.medatabundle" ENDED=1 CAMERA=off || true
+called '"stored,no-camera,shoot=3"'
+called '^estimates'
 rm "$work/calls"
-! run env CAPTURE= || fail "it runs with no capture"
+! run CAPTURE="$work/a.medatabundle" SAID='no shutter: camera access undetermined' || fail "it goes on where no photo can be taken"
+rm "$work/calls"
+! run CAPTURE= || fail "it runs with no capture"
 [[ ! -e "$work/calls" ]] || fail "it does something with no capture"
 [[ "$(make -n -C "$ROOT" test-phone CAPTURE=x DEVICE='a phone')" == *"DEVICE='a phone'"*test-phone.sh* ]] || fail "make does not name the phone"
 
@@ -44,15 +66,15 @@ make_results() {
     touch "$results/corpus/captures/C.medatabundle"
     local models='[{"role":"reconstruction","result":"answered","milliseconds":9000},{"role":"depth_completion","result":"answered","milliseconds":900}]'
     sqlite3 "$database" "CREATE TABLE estimation_log (attempt TEXT, time INTEGER, result TEXT, carbohydrate REAL, bundle TEXT, entry TEXT);
-        INSERT INTO estimation_log VALUES ('A', 1, 'estimate', 50, 'written', '{\"leastMemoryBytes\":900000000,\"shapeModels\":$models}'),
+        INSERT INTO estimation_log VALUES ('old', 0, 'error', NULL, 'written', '{}'), ('A', 1, 'estimate', 50, 'written', '{\"leastMemoryBytes\":900000000,\"shapeModels\":$models}'),
             ('B', 2, 'estimate', 51, 'written', '{\"leastMemoryBytes\":800000000,\"shapeModels\":$models}'),
             ('C', 3, 'error', NULL, 'written', '{\"error\":\"interrupted.volume.prepare\"}')"
-    echo '{"captures":[{"recorded_carbohydrate":50,"difference":0},{"recorded_carbohydrate":51,"difference":-0.004},{"recorded_carbohydrate":null,"difference":null}]}' \
+    echo '{"captures":[{"attempt":"A","recorded_carbohydrate":50,"difference":0},{"attempt":"B","recorded_carbohydrate":51,"difference":-0.004},{"attempt":"C","recorded_carbohydrate":null,"difference":null}]}' \
         > "$results/replay.json"
 }
 make_results
-"$CHECK" "$results" 2 > "$work/out" 2>&1 || fail "whole results fail: $(cat "$work/out")"
-refuses() { ! "$CHECK" "$results" 2 > /dev/null 2>&1 || fail "it passes with $1"; }
+"$CHECK" "$results" 2 1 > "$work/out" 2>&1 || fail "whole results fail: $(cat "$work/out")"
+refuses() { ! "$CHECK" "$results" 2 1 > /dev/null 2>&1 || fail "it passes with $1"; }
 change() { make_results; sqlite3 "$database" "UPDATE estimation_log SET $2"; refuses "$1"; }
 change "an estimate that did not complete" "result = 'error', carbohydrate = NULL WHERE attempt = 'A'"
 change "a model that gave no answer" "entry = replace(entry, '\"answered\",\"milliseconds\":9000', '\"timeout\",\"milliseconds\":9000') WHERE attempt = 'A'"
