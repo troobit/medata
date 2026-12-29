@@ -47,6 +47,7 @@ Numbers such as 4.11 are criteria of the [estimation requirements](../../specs/e
 - Only steps that share one `ModelWait` hold each other back. `StandardVolume` and `Estimator` each make their own where none is given.
 - Whether the build carries a `busy` model is learnt by asking the provider for it, which reads the file's description and no weights. One the build lacks is not due and has no `ModelRun`.
 - A `prepare` that is cancelled ends at once with `CancellationError`, even where the model itself threw, so it is never `failed`. `Estimator.run` makes it `failed` with no kind and logs `estimate.failed code=none`; `CaptureModel` drops the outcome.
+- Any other error in `prepare` comes as a `VolumeFailure`, with the runs until then and the error as its `cause`. `Estimator.run` keeps the runs in `AttemptRecord.shapeModels` and names the failure by the cause.
 - `model.end` has the time waited and `result`; a `busy` model logs that line alone. The line has no `result` where the capture was closed.
 - The `reconstruction` blob is JSON of the model's output with its `scaleThreshold`, because `measure` reads nothing but the request and the blobs. The `completion` blob is JSON of a `DepthImage`. A blob that does not decode is treated as absent.
 - With neither shape model `prepare` gives no blob in 1-view, `depth` is the only method worked out, and a capture without usable depth is refused `noSurface`. `depthCoverage` and the scale factor of the confidence are the only signs of how much of the food had no reading.

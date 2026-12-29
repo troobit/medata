@@ -124,6 +124,17 @@ public struct VolumeModelOutput: Sendable, Codable, Equatable {
     }
 }
 
+/// An error in the volume step, with what had become of the shape models by then.
+public struct VolumeFailure: Error {
+    public var runs: [ModelRun]
+    public var cause: any Error
+
+    public init(runs: [ModelRun], cause: any Error) {
+        self.runs = runs
+        self.cause = cause
+    }
+}
+
 public struct MethodVolumes: Sendable, Codable, Equatable {
     public var method: MethodName
     /// Food number → measured cm³, before any calibration factor. A food the method gives no volume is absent.

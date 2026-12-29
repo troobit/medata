@@ -8,6 +8,12 @@ public struct EntryRow: Sendable, Equatable, Identifiable {
     /// Nothing for a member that only holds others; `none` for one that is absent or an empty list.
     public let value: String?
 
+    public init(path: [String], label: String, value: String?) {
+        self.path = path
+        self.label = label
+        self.value = value
+    }
+
     public var id: [String] { path }
     /// How many values the member is in.
     public var depth: Int { path.count - 1 }

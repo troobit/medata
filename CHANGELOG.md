@@ -4,6 +4,7 @@
 
 ### Added
 
+- An entry of the Estimation log shows how each shape model ended (`Answered`, `Failed`, `Ran out of time` or `Not started`) and how long it was waited for (training 12.2).
 - An estimate goes on without a shape model that fails or takes over 30 seconds, and starts no other while that one still runs. A segmenter that takes as long ends the estimate as `segmenter timeout` (estimation 7.7, 14.7, 14.8, Q55, Q68, Q69).
 - The Graph shades each dose's insulin on board: an area as high as its units that falls as it is used up, teal for a bolus over 6 hours and purple for a basal dose over 24, deeper where doses overlap (records 11.5, Q23).
 - The Graph's marked reading stays where it is dropped until it is dragged again or the period changes (records 11.2).

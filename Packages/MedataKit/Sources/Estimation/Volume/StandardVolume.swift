@@ -98,8 +98,18 @@ public struct StandardVolume: VolumeMeasuring {
     }
 
     public func prepare(_ request: VolumeRequest) async throws -> VolumeModelOutput {
-        var output = VolumeModelOutput()
         var runs: [ModelRun] = []
+        do {
+            return try await prepare(request, &runs)
+        } catch let error as CancellationError {
+            throw error
+        } catch {
+            throw VolumeFailure(runs: runs, cause: error)
+        }
+    }
+
+    private func prepare(_ request: VolumeRequest, _ runs: inout [ModelRun]) async throws -> VolumeModelOutput {
+        var output = VolumeModelOutput()
         // One after the other: a model that answers is let go before the next loads (14.4).
         let reconstruction = try await reconstruct(request, &runs)
         if let (identity, recorded) = reconstruction {

@@ -715,17 +715,17 @@ references:
 
 ## Slow and failed models
 
-- [ ] 34. The Estimation log shows how each shape model ended <!-- id:t8oa4mj -->
+- [x] 34. The Estimation log shows how each shape model ended <!-- id:t8oa4mj -->
   - After estimation task 45, which gives `VolumeModelOutput.runs`.
   - Sources: the estimation-log entry under the design's Data Models.
   - Stream: 1
   - Requirements: [12.2](requirements.md#12.2)
-  - [ ] 34.1. Write tests for the shape models' results in an entry <!-- id:t8oa4mk -->
+  - [x] 34.1. Write tests for the shape models' results in an entry <!-- id:t8oa4mk -->
     - `Packages/MedataKit/Tests/TrainingTests/EstimationLogTests.swift`: an entry holds each run's role, result (`answered`, `failed`, `timeout` or `busy`) and time, for an estimate, a refusal and an error; one with no such field decodes. The log table's `CREATE` statement is unchanged.
     - `MedataUITests/EstimationLogTests.swift`: an entry's detail shows a row for each shape model with its result and time.
     - Stream: 1
     - Requirements: [12.2](requirements.md#12.2)
-  - [ ] 34.2. Keep the results in the entry and show them in its detail <!-- id:t8oa4ml -->
+  - [x] 34.2. Keep the results in the entry and show them in its detail <!-- id:t8oa4ml -->
     - `Packages/MedataKit/Sources/Training/Log/EstimationLogEntry.swift`, an optional field; `Medata/Pages/Settings/EstimationLog/EstimationLogPage.swift`, the words `Answered`, `Failed`, `Ran out of time` and `Not started` beside the time.
     - Update `docs/agent-notes/training-attempts.md`.
     - Blocked-by: t8oa4mk (Write tests for the shape models' results in an entry)

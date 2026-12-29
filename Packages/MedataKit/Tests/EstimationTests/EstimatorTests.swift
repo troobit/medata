@@ -649,6 +649,52 @@ struct EstimatorTests {
         }
     }
 
+    // MARK: what became of the shape models
+
+    /// A reconstruction whose reliability is no number, which the volume step cannot write down.
+    private struct Unwritable: ReconstructionModel {
+        let identity = ModelIdentity(source: .bundled, version: "rec-1")
+        let scaleThreshold = 0.5
+
+        func reconstruct(photo: Data, lens: LensParameters) async throws -> Reconstruction {
+            var made = try await StubReconstruction().reconstruct(photo: photo, lens: lens)
+            made.reliability = .nan
+            return made
+        }
+    }
+
+    private struct UnwritableModels: ModelProvider {
+        var rule: RuleSegmenter
+
+        func segmenter() throws -> any SegmenterModel { rule }
+        func depthCompletion() throws -> (any DepthCompletionModel)? { nil }
+        func reconstruction() throws -> (any ReconstructionModel)? { Unwritable() }
+    }
+
+    @Test func aRecordSaysHowEachShapeModelEndedWhateverTheOutcome() async throws {
+        let rule = RuleSegmenter(classAt: Self.halves(right: 2))
+        let made = await estimator(wait: ModelWait()) {}.run(try input())
+        #expect(made.shapeModels?.map(\.result) == [.answered] && made.shapeModels == made.modelOutputs?.volume?.runs)
+
+        // An error in the volume step after the model has answered.
+        let failed = await Estimator(models: UnwritableModels(rule: rule), foodDatabase: database, order: .default).run(try input())
+        #expect(failed.outcome == .failed(kind: nil) && failed.modelOutputs == nil)
+        #expect(failed.shapeModels?.map(\.role) == [.reconstruction] && failed.shapeModels?.map(\.result) == [.answered])
+
+        // Its cause is what names the failure.
+        let runs = [ModelRun(role: .reconstruction, result: .timeout, milliseconds: 30_000)]
+        var volume = FixedVolumes(result: measured())
+        volume.failure = VolumeFailure(runs: runs, cause: OutOfMemory())
+        let named = await self.estimator(volume).run(try input())
+        #expect(named.outcome == .failed(kind: "out of memory") && named.shapeModels == runs)
+
+        // One before any shape model was due.
+        var failing = rule
+        failing.fails = true
+        let early = await Estimator(models: RuleModels(rule: failing), foodDatabase: database, order: .default).run(try input())
+        #expect(early.outcome == .failed(kind: "segmenter.failed") && early.shapeModels == nil)
+    }
+
     // MARK: observers
 
     @Test func aThrowingObserverIsLoggedAndDropped() async throws {

@@ -105,6 +105,13 @@ final class EstimationLogTests: MealTestCase {
         expect(app.staticTexts["EntryRow.carbohydrate"], toMatch: "Carbohydrate, [0-9.]+")
         assertOffersNoChange(in: app)
         attachScreenshot(of: app, named: "Estimation log entry")
+        // Each shape model has one row, with its result and time.
+        for (index, model) in ["Reconstruction", "Depth completion"].enumerated() {
+            let row = app.staticTexts["EntryRow.shapeModels.\(index)"]
+            for _ in 0..<12 where !row.exists { page.swipeUp(velocity: .slow) }
+            expect(row, toMatch: "\(model), Answered, [0-9]+ ms")
+        }
+        attachScreenshot(of: app, named: "Estimation log shape models")
         // The last member: no remote model was asked.
         let last = app.staticTexts["EntryRow.remote"]
         for _ in 0..<12 where !last.exists { page.swipeUp(velocity: .fast) }

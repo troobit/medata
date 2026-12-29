@@ -104,6 +104,8 @@ public struct EstimationLogEntry: Sendable, Codable, Equatable {
     public var ownScaleReliability: Double?
     public var stereoPoints: Int?
     public var durations: [StageDuration]
+    /// How each shape model that was due ended, and how long it was waited for; nothing where none was.
+    public var shapeModels: [ModelRun]?
     public var models: [RecordedModel]
     public var foodListVersion: String
     public var foodDatabaseEdition: String
@@ -154,6 +156,7 @@ public struct EstimationLogEntry: Sendable, Codable, Equatable {
         ownScaleReliability = estimate?.ownScaleReliability
         stereoPoints = estimate?.stereoPoints
         durations = record.durations
+        shapeModels = record.shapeModels.flatMap { $0.isEmpty ? nil : $0 }
         models = record.models
         foodListVersion = record.context.foodListVersion
         foodDatabaseEdition = record.context.foodDatabaseEdition
