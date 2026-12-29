@@ -44,6 +44,7 @@ struct Corpus {
     // MARK: Files
 
     static func bundle(_ attempt: UUID) -> String { "captures/\(attempt.uuidString).medatabundle" }
+    static func phoneRuns(_ attempt: UUID) -> String { "phone-runs/\(attempt.uuidString)" }
     static func note(_ id: UUID) -> String { "notes/\(id.uuidString).json" }
     static func screenshot(_ id: UUID) -> String { "notes/\(id.uuidString).png" }
 
@@ -71,13 +72,13 @@ struct Corpus {
     // MARK: Changing it
 
     /// Removes a capture with everything joined to it: its bundle, its notes, what remote models
-    /// answered for it, and its rows (15.8). False where the index has none.
+    /// answered for it, the reports of its phone runs, and its rows (15.8). False where the index has none.
     ///
     /// The files go first. Stopped before the rows have gone, the same removal can be asked for again.
     func remove(_ attempt: UUID, in db: Database) throws -> Bool {
         guard try CaptureRow.exists(db, key: attempt.uuidString) else { return false }
         let notes = try UUID.fetchAll(db, sql: "SELECT id FROM notes WHERE attempt = ?", arguments: [attempt.uuidString])
-        for path in [Self.bundle(attempt), "remote/\(attempt.uuidString)"] + notes.flatMap({ [Self.note($0), Self.screenshot($0)] }) {
+        for path in [Self.bundle(attempt), "remote/\(attempt.uuidString)", Self.phoneRuns(attempt)] + notes.flatMap({ [Self.note($0), Self.screenshot($0)] }) {
             try self[path].removeIfThere()
         }
         return try CaptureRow.deleteOne(db, key: attempt.uuidString)

@@ -3,6 +3,7 @@ import ArgumentParser
 import CoreML
 import Estimation
 import Foundation
+import PhoneRun
 import Training
 
 /// `medata parity`: how far the build's models are on this Mac from what they gave on the phone (8.11).
@@ -140,9 +141,21 @@ extension Difference {
     /// Between a model's output now and the recorded one: the segmenter's scores for every photo,
     /// or a shape model's distances in millimetres. Nothing where either is missing.
     init?(_ role: ModelRole, of now: ModelOutputs?, from recorded: ModelOutputs?) throws {
-        guard let now = try now.flatMap({ try Self.output($0, role) }), let recorded = try recorded.flatMap({ try Self.output($0, role) }),
-              now.count == recorded.count
-        else { return nil }
+        guard let now = try now.flatMap({ try Self.output($0, role) }), let recorded = try recorded.flatMap({ try Self.output($0, role) }) else { return nil }
+        self.init(of: now, from: recorded)
+    }
+
+    /// Between two outputs of one model. Nothing where they are of different kinds or sizes.
+    init?(of now: RunOutput, from other: RunOutput) {
+        switch (now, other) {
+        case (.scores(let now), .scores(let other)): self.init(of: Self.floats(now.values), from: Self.floats(other.values))
+        case (.depth(let now), .depth(let other)): self.init(of: now.distances, from: other.distances)
+        default: return nil
+        }
+    }
+
+    private init?(of now: [Float], from recorded: [Float]) {
+        guard now.count == recorded.count else { return nil }
         self.init()
         for start in stride(from: 0, to: now.count, by: 1 << 16) {
             let range = start..<min(start + 1 << 16, now.count)

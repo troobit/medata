@@ -38,12 +38,20 @@ public struct CaptureBundle: Sendable {
 
     public var manifest: Manifest
     public var input: CaptureInput
-    /// Nothing where a model stage failed.
+    /// Nothing where a model stage failed or the attempt was interrupted.
     public var modelOutputs: ModelOutputs?
     public var outcome: EstimateOutcome
     /// The food database's file, as it was.
     public var foodDatabase: Data
     public var order: EstimateOrder
+
+    /// The build's data the attempt was made with.
+    public var context: AttemptContext {
+        AttemptContext(
+            foodDatabase: foodDatabase, foodDatabaseEdition: manifest.foodDatabaseEdition, order: order,
+            foodListVersion: manifest.foodListVersion, buildStamp: manifest.buildStamp
+        )
+    }
 }
 
 // MARK: Writing
@@ -64,6 +72,12 @@ extension CaptureBundle {
     public static func write(_ attempt: AttemptRecord, to file: URL) throws {
         let entries = try entries(of: attempt)
         try pack([Entry(name: Manifest.name, pieces: [try JSONEncoder().encode(Manifest(attempt, entries: entries))])] + entries, to: file)
+    }
+
+    /// Writes the bundle an attempt has where nothing of it is known but its input: no model output,
+    /// and the error `interrupted` as its result (11.8).
+    public static func write(_ input: CaptureInput, context: AttemptContext, to file: URL) throws {
+        try write(AttemptRecord(interrupted: input, context: context), to: file)
     }
 
     static func pack(_ entries: [Entry], to file: URL) throws {

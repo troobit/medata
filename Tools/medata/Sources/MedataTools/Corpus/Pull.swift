@@ -18,6 +18,8 @@ struct Pull {
     var pause: () throws -> Void = {}
 
     private static let isOff = Refusal("developer mode is off on the phone; nothing copied")
+    private static let differs = Refusal("its checksum differs")
+    private static let snapshotDiffers = Refusal("the database snapshot was not copied whole: its checksum differs; nothing added")
 
     func run() throws -> Outcome {
         let start = ContinuousClock.now
@@ -27,7 +29,24 @@ struct Pull {
         defer { try? FileManager.default.removeItem(at: scratch) }
         var outcome = Outcome()
 
-        let manifest = try copyManifest(into: scratch)
+        var manifest = try copyManifest(into: scratch)
+        do {
+            try take(manifest, pull: id, &outcome)
+        } catch let error as Refusal where error == Self.snapshotDiffers {
+            say("The phone may have published again since its manifest was read; both are copied once more")
+            manifest = try copyManifest(into: scratch)
+            try take(manifest, pull: id, &outcome)
+        }
+        try pause()
+
+        if removesPulled { try handBack(manifest, pull: id, scratch: scratch, &outcome) }
+        outcome.unjoined = try corpus.index.read(Self.unjoined)
+        say("\(outcome.copied.files) files, \(Self.size(outcome.copied.bytes)) copied; the pull took \(Self.time(since: start))")
+        return outcome
+    }
+
+    /// Copies what the manifest lists and the corpus has not, and adds it.
+    private func take(_ manifest: PullManifest, pull id: UUID, _ outcome: inout Outcome) throws {
         guard manifest.developerMode, let snapshot = manifest.snapshotFile else { throw Self.isOff }
         try pause()
 
@@ -40,12 +59,6 @@ struct Pull {
             try add(from: stage, of: manifest, database, pull: id, &outcome)
         }
         if outcome.notCopied == 0 { try stage.folder.removeIfThere() }
-        try pause()
-
-        if removesPulled { try handBack(manifest, pull: id, scratch: scratch, &outcome) }
-        outcome.unjoined = try corpus.index.read(Self.unjoined)
-        say("\(outcome.copied.files) files, \(Self.size(outcome.copied.bytes)) copied; the pull took \(Self.time(since: start))")
-        return outcome
     }
 
     private func isIngested(_ manifest: PullManifest) throws -> Bool {
@@ -58,6 +71,7 @@ struct Pull {
 
     private func copyManifest(into scratch: URL) throws -> PullManifest {
         let file = scratch.appending(path: "manifest.json")
+        try file.removeIfThere()
         do {
             try phone.copy(from: "\(PullFolder.inContainer)/\(PullFolder.manifest)", to: file, bytes: nil)
         } catch {
@@ -107,7 +121,7 @@ struct Pull {
         return database
     }
 
-    /// Copies one file into the staging folder and says so, with the time the copy and its check took. False where it does not arrive whole.
+    /// Copies one file into the staging folder and says so, with the time the copy and its check took. False where it does not arrive whole; a snapshot with another checksum throws `snapshotDiffers`.
     private func copy(_ file: File, into stage: Stage, _ number: String, _ outcome: inout Outcome) throws -> Bool {
         let start = ContinuousClock.now
         let partial = stage[file].appendingPathExtension("partial")
@@ -115,10 +129,11 @@ struct Pull {
         try partial.removeIfThere()
         do {
             try phone.copy(from: "\(PullFolder.inContainer)/\(file.source)", to: partial, bytes: file.bytes)
-            guard partial.checksum == file.sha256 else { throw Refusal("its checksum differs") }
+            guard partial.checksum == file.sha256 else { throw Self.differs }
         } catch {
             try partial.removeIfThere()
             say("\(number) \(file.source) failed: \(error)")
+            if file.place == Corpus.snapshot, error as? Refusal == Self.differs { throw Self.snapshotDiffers }
             return false
         }
         try partial.rename(onto: stage[file])

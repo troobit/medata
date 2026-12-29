@@ -11,6 +11,7 @@ import Synchronization
 public actor BundleStore {
     private let storage: Storage
     private let entries: EstimationLogStore
+    private let inputs: KeptInputs
     private let log: Log
     private let bundles: URL
     private let temporary: URL
@@ -19,6 +20,7 @@ public actor BundleStore {
         self.storage = storage
         self.log = log
         entries = EstimationLogStore(storage: storage)
+        inputs = KeptInputs(storage: storage, log: log)
         bundles = storage.developer.appending(path: "bundles", directoryHint: .isDirectory)
         temporary = storage.developer.appending(path: "tmp", directoryHint: .isDirectory)
     }
@@ -28,15 +30,17 @@ public actor BundleStore {
     /// `bundles/` only complete, and only with its row.
     ///
     /// Where the attempt's log row has gone, as its meal was deleted meanwhile, nothing is kept.
-    /// Throws where the attempt has a bundle already, which is left as it is, and where anything
+    /// Gives whether the bundle is kept. Throws where the attempt has a bundle already, which is left as it is, and where anything
     /// cannot be written, leaving no file.
-    public func write(_ attempt: AttemptRecord) throws {
+    @discardableResult
+    public func write(_ attempt: AttemptRecord) throws -> Bool {
         let start = ContinuousClock.now
         let (bytes, peak) = try Self.peakMemory { try place(attempt) }
-        guard let bytes else { return }
+        guard let bytes else { return false }
         log.info(
             "bundle.written", .id(attempt.input.attempt), .named("bytes", .count(bytes)), .ms(since: start), .named("peak_memory_bytes", .count(peak))
         )
+        return true
     }
 
     /// The bundle's size, or nothing where it is not kept.
@@ -145,8 +149,9 @@ extension BundleStore: CollectedKindStore {
         storage.summary(of: "bundle", size: "bytes")
     }
 
-    /// The bundle's row went with the meal's event, by the cascade; its file goes here.
+    /// The bundle's row went with the meal's event, by the cascade; its file goes here, with its kept input.
     public nonisolated func delete(meal: UUID) throws {
+        inputs.remove(meal)
         let file = bundles.appending(path: Self.name(meal))
         guard FileManager.default.fileExists(atPath: file.path) else { return }
         try FileManager.default.removeItem(at: file)
@@ -155,6 +160,7 @@ extension BundleStore: CollectedKindStore {
     /// The rows go first: a file left with none is removed at the next launch.
     public nonisolated func deleteAll() throws {
         try storage.deleteAll(from: "bundle")
+        inputs.attempts().forEach(inputs.remove)
         for file in try Self.files(in: bundles) {
             try FileManager.default.removeItem(at: file)
         }

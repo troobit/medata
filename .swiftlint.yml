@@ -13,6 +13,7 @@ included:
   - MedataWidgets
   - Packages/MedataKit/Sources
   - Tools/medata/Sources
+  - Tools/PhoneRunner
 
 custom_rules:
   # Requirements 9.1, 9.2. `clear` is not treated as a colour; `.clear` is also a glass variant.

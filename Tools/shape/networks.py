@@ -10,6 +10,8 @@ import math
 from pathlib import Path
 
 import torch
+from depth_pro_2 import DepthPro2
+from depth_pro_2.model import IMAGENET_MEAN, IMAGENET_STD, INPUT_MULTIPLE
 from torch.nn.functional import avg_pool2d, interpolate
 from transformers import DepthProForDepthEstimation, PromptDepthAnythingForDepthEstimation
 from transformers.models.depth_pro import modeling_depth_pro
@@ -20,6 +22,22 @@ SIZE = {"completion": (1008, 756), "reconstruction": (1536, 1152)}
 """Each network's own input for the phone's 4:3 photo, width first. For Prompt Depth Anything it is what its
 publisher's preparation makes of one: 756 high, in whole patches of 14. Depth Pro takes a photo of any shape
 stretched to a square of 1536."""
+SIZE_2 = (1024, 768)
+"""Depth Pro 2's, which takes a photo at any size of whole patches."""
+
+
+def input_size(kind: str, weights: str) -> tuple[int, int]:
+    """The input of the network these starting weights describe, where no other is named."""
+    return SIZE_2 if _is_depth_pro_2(_files(weights)) else SIZE[kind]
+
+
+def _files(weights: str) -> dict[str, Path]:
+    return {Path(file["path"]).name: locate(file["path"]) for file in require(weights)["files"]}
+
+
+def _is_depth_pro_2(files: dict[str, Path]) -> bool:
+    """Its configuration names a backbone, and has no preparation beside it."""
+    return "backbone_preset" in json.loads(files["config.json"].read_text())
 
 
 def load(
@@ -27,7 +45,12 @@ def load(
 ) -> torch.nn.Module:
     """The network these starting weights describe, for an image of this width and height, ready to run: as
     published, as a run's `checkpoint` has it, or `to_train`, in the form a run trains."""
-    files = {Path(file["path"]).name: locate(file["path"]) for file in require(weights)["files"]}
+    files = _files(weights)
+    if _is_depth_pro_2(files):
+        if checkpoint or to_train:
+            raise Refused(f"{weights}: Depth Pro 2 is exported as published, and not trained here")
+        network = DepthPro2.from_pretrained(files["config.json"].parent, strict=True)
+        return Reconstruction2(network, size).eval()
     published, form = NETWORKS[kind]
     if checkpoint or to_train:
         form = TRAINED.get(kind, form)
@@ -66,6 +89,9 @@ def state_of(form: torch.nn.Module) -> dict:
 
 
 class _Form(torch.nn.Module):
+    in_16_bits = False
+    """Whether its package's weights and arithmetic are in 16 bits, or in 32."""
+
     def __init__(self, network: torch.nn.Module, preparation: dict):
         super().__init__()
         self.network = network
@@ -159,6 +185,8 @@ class Reconstruction(_Form):
     The network works on a square as wide as the image. In one narrower than its own, it is given patches as
     much smaller, so it does less work."""
 
+    in_16_bits = True
+
     def __init__(self, network, preparation: dict, size: tuple[int, int]):
         super().__init__(network, preparation)
         self.side, config = size[0], network.config
@@ -198,6 +226,22 @@ class Reconstruction(_Form):
         return 1 / inverse.clamp(1e-4, 1e4), estimate
 
 
+class Reconstruction2(_Form):
+    """Depth Pro 2, for one photo: `image` and `focal` as `Reconstruction` takes them. Another network, with
+    weights of its own, estimates its focal length, so there is none to compare and the reliability is 0. Its
+    values pass the largest that 16 bits hold."""
+
+    def __init__(self, network, size: tuple[int, int]):
+        super().__init__(network, {"image_mean": IMAGENET_MEAN, "image_std": IMAGENET_STD})
+        if size[0] % INPUT_MULTIPLE or size[1] % INPUT_MULTIPLE:
+            raise Refused(f"{size[0]}x{size[1]}: each side must be a multiple of {INPUT_MULTIPLE}")
+
+    def forward(self, image, focal):
+        # The network gives the inverse distance for a focal length as long as the image is wide.
+        inverse = self.network(self.prepared(image))[:, 0]
+        return (focal / image.shape[-1])[:, None, None] / inverse.clamp(1e-4, 1e4), focal * 0
+
+
 def reliability(estimate, focal):
     """1 − |f_model − f_phone| ÷ f_phone, floored at 0."""
     return (1 - (estimate - focal).abs() / focal).clamp(min=0)
@@ -229,6 +273,8 @@ class ScaleError(torch.nn.Module):
 class TrainedReconstruction(Reconstruction):
     """Depth Pro as a run trains it: its reliability is e^(−the scale error its head expects), and the head
     learns from the depth without changing it (Q44)."""
+
+    in_16_bits = False
 
     def __init__(self, network, preparation: dict, size: tuple[int, int]):
         super().__init__(network, preparation, size)

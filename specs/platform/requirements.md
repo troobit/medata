@@ -53,6 +53,7 @@ The platform is what every other spec stands on: where the user's data is kept a
 | Device backup | out / in | records, artefacts and settings; credentials in a form only this device can read | the user's own device backup, to iCloud or a computer | platform |
 | Developer model host | out / in | a capture's photos, depth and lens parameters; the model's output | developer mode on and `Model host` on, local network only | [estimation](../estimation/) |
 | Wired developer pull | out | bundles, notes, field screenshots, database | developer mode on, cable only | [training](../training/) |
+| Phone runner | in / out | a model file and one capture from the Mac's corpus; the model's output and the run's figures | the developer runs the phone-run command; held by the runner, never by Medata | [training](../training/) |
 | Speech language asset | in | on-device speech model | first spoken note with developer mode on | [training](../training/) |
 
 ### 3. Credentials and permissions
@@ -72,6 +73,8 @@ The platform is what every other spec stands on: where the user's data is kept a
 ### 4. Builds and developer mode
 
 **User Story:** As the developer, I want the build I use every day to be the build that ships, with my data-collection tools behind one switch, so that what I test is what users get.
+
+This section is about Medata. The phone runner ([training 18](../training/requirements.md#18.2)) is an app of its own, which no user gets.
 
 **Acceptance Criteria:**
 

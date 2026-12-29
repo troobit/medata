@@ -37,7 +37,7 @@ public protocol CredentialStore: Sendable {
 /// group shared with the widgets, readable after the first unlock following a restart (3.2) and
 /// never restored onto another device (3.3).
 public struct Credentials: CredentialStore {
-    /// `$(AppIdentifierPrefix)rtob.MeData.shared` in `Config/Medata.entitlements`.
+    /// `$(AppIdentifierPrefix)$(MEDATA_BUNDLE_ID).shared` in `Config/Medata.entitlements`.
     static let accessGroup = "6G974YC4Z2.rtob.MeData.shared"
     static let service = "rtob.MeData"
 

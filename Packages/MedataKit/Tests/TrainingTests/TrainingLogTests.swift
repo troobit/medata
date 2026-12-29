@@ -35,7 +35,7 @@ final class TrainingLogTests {
     private func recorder(inBackground: @escaping AttemptRecorder.Background = { await $0() }) -> AttemptRecorder {
         AttemptRecorder(
             storage: database.storage, bundles: bundles, developerMode: developerMode, defaults: defaults, freeBytes: { .max },
-            inBackground: inBackground, log: database.training
+            inBackground: inBackground, publish: {}, log: database.training
         )
     }
 

@@ -30,6 +30,11 @@ struct RemoteCaptureTests {
     private final class Records: AttemptObserver {
         private let kept = Mutex<[AttemptRecord]>([])
         var all: [AttemptRecord] { kept.withLock { $0 } }
+        private let marks = Mutex<[String]>([])
+        /// Each stage started, and `cancelled`.
+        var told: [String] { marks.withLock { $0 } }
+        func started(_ stage: String, attempt: UUID) { marks.withLock { $0.append(stage) } }
+        func attemptCancelled(attempt: UUID) { marks.withLock { $0.append("cancelled") } }
         func attemptFinished(_ record: AttemptRecord) { kept.withLock { $0.append(record) } }
         func mealRecorded(attempt: UUID) {}
     }
@@ -246,8 +251,10 @@ struct RemoteCaptureTests {
         try await wait(for: "the shutter") { model.shutterEnabled }
         model.shutterTapped()
         try await wait(for: "the request") { !provider.sent.isEmpty }
+        #expect(records.told.last == "remote")
         model.closed()
         try await Task.sleep(for: .milliseconds(1500))
+        #expect(records.told.suffix(2) == ["remote", "cancelled"])
         #expect(model.flow.state == .live(awaiting: .topDown, heldTop: nil))
         #expect(records.all.isEmpty)
     }

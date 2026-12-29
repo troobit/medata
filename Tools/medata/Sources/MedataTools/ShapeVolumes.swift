@@ -120,13 +120,21 @@ struct ShapeTarget {
         else { throw .targetUnreadable }
         let view = LensParameters(fx: lens[0], fy: lens[1], cx: lens[2], cy: lens[3], size: PixelSize(width: shape[1], height: shape[0]))
         guard let image = DepthImage(file, view: view, readings: [UInt8](readings.bytes)) else { throw .targetUnreadable }
-        depth = DepthMap(
+        let depth = DepthMap(
             size: view.size, lens: view, millimetres: image.distances, confidence: readings.bytes.map { $0 == 0 ? 0 : DepthMap.highestConfidence }
         )
         let size = PixelSize(width: food.shape[1], height: food.shape[0])
-        mask = FoodMask(size: size, photo: size, classes: [UInt8](food.bytes))
+        try self.init(depth: depth, mask: FoodMask(size: size, photo: size, classes: [UInt8](food.bytes)))
+    }
+
+    /// From a capture's depth and the foods found in its photo.
+    init(depth: DepthMap, mask: FoodMask) throws(ShapeVolumes.Skip) {
+        self.depth = depth
+        self.mask = mask
+        let readings = zip(depth.distances, depth.confidences).map { $1 == DepthMap.highestConfidence ? $0 : .nan }
+        let image = DepthImage(size: depth.size, lens: depth.lens, millimetres: readings)
         guard mask.indices.contains(where: { FoodList.isFoodArea(Int($0)) }) else { throw .noFood }
-        guard let surface = RestingSurface.find(mask: mask, lens: view, in: .depth(depth)), let plane = surface.plane(through: image) else {
+        guard let surface = RestingSurface.find(mask: mask, lens: depth.lens, in: .depth(depth)), let plane = surface.plane(through: image) else {
             throw .noSurface
         }
         self.surface = surface

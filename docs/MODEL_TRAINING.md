@@ -19,8 +19,8 @@ The calibration factor corrects a method that measures a food too large or too s
 | Part | Gives | Made by | In the app |
 | --- | --- | --- | --- |
 | Segmenter, the food model | For each pixel, a score for each of 104 classes: 101 foods, background, unknown food and unsupported liquid. The highest score wins | Training | Yes |
-| Reconstruction model | The shape of the food from the top-down photo alone | Published weights, or training | Yes, as published. Not yet run on a phone |
-| Depth-completion model | The surface of the food from the photo and the phone's depth reading together | Published weights, or training | Yes, as published. Not yet run on a phone |
+| Reconstruction model | The shape of the food from the top-down photo alone | Published weights, or training | Yes, as published. Run in the app on the phone, [with the camera off](#the-shape-models) |
+| Depth-completion model | The surface of the food from the photo and the phone's depth reading together | Published weights, or training | Yes, as published. Run in the app on the phone, with the camera off |
 | Food database | Each food's density, composition and servings, and its calibration factors | Built from source tables | Yes |
 
 The last two models are called the *shape models*. How the app uses all this is in the [estimation design](../specs/estimation/design.md#data-flow-of-one-capture).
@@ -53,7 +53,7 @@ A wrong model does not crash: it gives a wrong answer. So each step reads only w
 | 3. Map | Each class of the dataset is matched by hand to a food in the food list. One left out becomes unknown food | `Tools/datasets/<id>/mapping.json` | A mapping made for another food list or class list is refused |
 | 4. Prepare | The datasets are merged into the app's classes and split: photos to train on, photos to follow progress with, and held-out photos | `$MEDATA_DATA/prepared/<set id>/` | A folder that exists stops it with `FileExistsError` |
 | 5. Train | The network goes over the training photos several times, then is scored once on the held-out ones | `$MEDATA_DATA/runs/<run>/`: `train.log`, `checkpoint.pt`, `lineage.json` (what made it, and its scores) | A held-out photo found in training fails the run. A low score stops nothing |
-| 6. Export | The checkpoint is converted to a Core ML package, and both are run on a few **reference** photos | `<run>/export/<Model>.mlpackage`, `export.json` | Exit status 1, and `"passed": false` in `export.json`, when the two disagree |
+| 6. Export | The checkpoint is converted to a Core ML package, and both are run on a few **reference** photos | `<run>/export/<Model>.mlpackage`, `export.json` | Exit status 1, and both in `<run>/export-unpassed/` with `"passed": false`, when the two disagree |
 | 7. Bundle | The package is copied into the app and recorded | `Medata/Resources/<Model>.mlpackage`, `Config/bundled.json` | Refused without a passing `export.json`, or when the weights are not the ones it names |
 
 Steps 1 and 3 are done for every dataset used here, and their files are in git. With an empty data folder, you download, then start at step 2.
@@ -114,6 +114,7 @@ uv run --project Tools Tools/datasets/datasets.py verify <id>     # check one
 | `metafood3d` and `metafood3d_textures` | 3D scans of 637 foods, and their colours | 11.8 GB | 40.2 GB | Shape models |
 | `prompt_depth_anything_small` | Weights of the depth-completion model | 100 MB | 100 MB | Shape models |
 | `depth_pro` | Weights of the reconstruction model | 1.9 GB | 1.9 GB | Shape models |
+| `depth_pro_2_l` | Weights of Depth Pro 2 L, a second reconstruction model, not in the app | 1.3 GB | 1.3 GB | Shape models |
 
 The food database's sources, and what is odd in each dataset, are in the [dataset notes](agent-notes/training-datasets.md).
 
@@ -204,7 +205,9 @@ uv run --project Tools hf download depth-anything/prompt-depth-anything-vits-hf 
   config.json model.safetensors preprocessor_config.json --revision 6f3768a5383d95a904ec00d2a7ca3bd186f8797e
 uv run --project Tools hf download apple/DepthPro-hf \
   config.json model.safetensors preprocessor_config.json --revision de816c8ce7168afcb231f96d501d72b869d0beda
-for id in nutrition5k metafood3d metafood3d_textures prompt_depth_anything_small depth_pro; do
+uv run --project Tools hf download apple/DepthPro2-L config.json model.safetensors \
+  --revision 849dc5461267e0bc006ec63ab46920ea1ed98702 --local-dir ${MEDATA_DATA:-data}/depth_pro_2_l
+for id in nutrition5k metafood3d metafood3d_textures prompt_depth_anything_small depth_pro depth_pro_2_l; do
   uv run --project Tools Tools/datasets/datasets.py verify $id
 done
 ```
@@ -389,7 +392,7 @@ max_score_difference  0.0928
 passed                True
 ```
 
-Converting can change a model's answers, so the package and the checkpoint are both run on 16 photos. It passes when they pick the same class on more than 99 % of pixels, no score differs by 0.5 or more, and the number of classes is the food list's. Otherwise it prints `failed: …`, and the package cannot be bundled. A pass says that the package is the model you trained, not that the model is good.
+Converting can change a model's answers, so the package and the checkpoint are both run on 16 photos. It passes when they pick the same class on more than 99 % of pixels, no score differs by 0.5 or more, and the number of classes is the food list's. Otherwise it prints `failed: …` and exits with 1. The failed package and its report stay in `<run>/export-unpassed/`, and `<run>/export/` still holds the last one that passed, which is what `bundle.py` takes. A pass says that the package is the model you trained, not that the model is good.
 
 ### Bundle
 
@@ -400,7 +403,7 @@ git diff Config/bundled.json
 
 The files go into the checkout the command is run from. Bundling the model that is already recorded changes nothing, so the `git diff` is empty.
 
-**Every model `Config/bundled.json` lists must be in the data folder**, or `make models` stops with `no export report`, and with it `make debug`, `make release` and `make dev`. Starting from an empty data folder, that means the two shape models as well: [export them](#put-a-published-model-in-the-app), or delete the `reconstruction` and `depth-completion` entries.
+**Every model `Config/bundled.json` lists must be in the data folder**, or `make models` stops with `no export report`, and with it `make debug`, `make release` and `make dev`. Starting from an empty data folder, that means the two shape models as well: [export them](#put-a-published-model-in-the-app), or delete the `reconstruction` and `depth-completion` entries. `depth_pro` does not pass on the CPU, so it cannot be exported afresh: without its package, delete the `reconstruction` entry.
  From here, [RELEASE.md](RELEASE.md#promote-a-model) has the commit, the install, the check on the phone and the way back.
 
 What is not obvious in each step: [datasets](agent-notes/training-datasets.md), [preparing](agent-notes/training-segmenter-data.md), [training](agent-notes/training-segmenter-trainer.md), [export and bundling](agent-notes/training-segmenter-export.md).
@@ -457,12 +460,16 @@ then look through each `mapping.json` and set its `food_list_version`, move the 
 
 The reconstruction and depth-completion models take the same steps with `Tools/shape/`. A published model needs no training: its weights are verified, then exported as they are. The photos its export is checked on still come from a prepared set.
 
-**Both published models are in the app**, exported as they are, with their packages in `$MEDATA_DATA/<weights id>/export/`. Neither has been run on the phone, so neither is proven there. To take one out of a build, remove its entry from `Config/bundled.json`; the next `make` removes the package.
+**Both published models are in the app**, exported as they are, with their packages in `$MEDATA_DATA/<weights id>/export/`. Both run on the CPU alone. The table's phone figures are from the [phone runner](#try-a-model-on-the-phone). In the app itself Depth Pro took 11.3 to 18.6 s and depth completion 1.6 to 2.0 s, and at least 1.54 GB of the memory iOS lets the app hold was left. All are with the camera off; nothing has been measured with it on. To take one out of a build, remove its entry from `Config/bundled.json`; the next `make` removes the package.
 
-| Model | Published weights | Package | Not yet known |
-| --- | --- | --- | --- |
-| Depth completion | `prompt_depth_anything_small` | 104 MB | Its time on the phone |
-| Reconstruction | `depth_pro` | 1.9 GB | Whether the phone has the memory and time to run it. On the Mac it takes 4.3 GB or more |
+| Model | Published weights | Package | On the phone: load, a photo, memory | Within 2 % of its checkpoint on the CPU |
+| --- | --- | --- | --- | --- |
+| Depth completion | `prompt_depth_anything_small` | 104 MB | 0.15 s, 1.1 to 1.2 s, 0.53 GB | 16 of 16 images |
+| Reconstruction | `depth_pro` | 1.9 GB | 5 to 7 s, 11 to 16 s, 1.65 GB | 2 of 16 images |
+
+The reconstruction package was exported with its check on every compute unit, where all 16 agree. On every unit the phone ends the app for its memory. **`depth_pro` does not pass on the CPU**, which is where an export is now checked: exporting it again fails and leaves the package in `export/` as it is ([why](agent-notes/training-shape-export.md#bits)).
+
+**Depth Pro 2 L** (`depth_pro_2_l`) is exported beside them and is not in the app. Its package is 1.34 GB, in 32 bits, and agrees with its checkpoint on 16 of 16 images on the CPU. In the phone runner on the CPU it loads in 2.5 s the first time, takes 8 to 11 s a photo and holds at most 1.18 GB: 26 of 26 photos over five captures. It has not been run in the app. A 16-bit conversion made by someone else takes 2.1 to 2.6 s and 0.64 GB, and agrees on none. To try it, give its package to [`medata phone-run`](#try-a-model-on-the-phone) as `reconstruction` ([figures](agent-notes/training-shape-export.md#what-was-exported)).
 
 ### Put a published model in the app
 
@@ -480,7 +487,7 @@ uv run --project Tools Tools/shape/export.py --kind completion \
 uv run --project Tools Tools/bundle.py depth-completion $MEDATA_DATA/prompt_depth_anything_small
 ```
 
-For the reconstruction model put `reconstruction` in place of `completion` throughout, and `depth_pro` for the weights; the last command is `bundle.py reconstruction $MEDATA_DATA/depth_pro`.
+For the reconstruction model put `reconstruction` in place of `completion` throughout, and `depth_pro` for the weights; the last command is `bundle.py reconstruction $MEDATA_DATA/depth_pro`. The export of `depth_pro` fails, as it does not pass on the CPU, and the last command then takes the package already in `export/`, or stops where there is none.
 
 | | Depth completion | Reconstruction |
 | --- | --- | --- |
@@ -497,11 +504,11 @@ mean_absolute_percentage_error 6.2
 passed                True
 ```
 
-For `depth_pro` that error is 4,631 %, and its export passes: the published model is that wrong about size, and its package is faithfully as wrong. It gives the food's shape but not its scale, so the app takes its shape and sets the scale by another reading.
+For `depth_pro` that error is 4,631 %: the published model is that wrong about size. That is not why its export fails; the check compares the package with the checkpoint alone. It gives the food's shape but not its scale, so the app takes its shape and sets the scale by another reading.
 
 ### Train one further
 
-Neither model has been trained beyond trials of one pass, and no trained one is in the app.
+Neither model has been trained beyond trials of one pass, and no trained one is in the app. A trained Depth Pro is exported in 32 bits, about 3.8 GB, because the published one does not pass on the CPU in 16. **Not proven:** that its export passes at full size, and that the package fits in the phone's memory and in an estimate's 30 seconds.
 
 ```sh
 R=$MEDATA_DATA/runs/<run>
@@ -527,16 +534,45 @@ An estimate from one photo with no depth reading has only the reconstruction mod
 
 On the phone, a depth reading gives the scale instead. So can two photos (2-VIEW), with a bank card in view or enough movement between them.
 
-The threshold is found from captures that have a depth reading, by comparing the two sizes. It takes at least 22 in the [corpus](#judging-a-model-on-real-meals), more if any is over 20 % out. Then export again with it, and bundle:
+The threshold is found from captures that have a depth reading, by comparing the two sizes. It takes at least 22 in the [corpus](#judging-a-model-on-real-meals), more if any is over 20 % out. Then export again with it, and bundle. This is for a trained Depth Pro. **`depth_pro` as published does not pass on the CPU**, so it cannot be exported again with a threshold, and `depth_pro_2_l` always gives a reliability of 0:
 
 ```sh
-swift run --package-path Tools/medata medata scale-threshold --model depth_pro --out <report.json>
-uv run --project Tools Tools/shape/export.py --kind reconstruction --published depth_pro \
+swift run --package-path Tools/medata medata scale-threshold --model $R --out <report.json>
+uv run --project Tools Tools/shape/export.py --kind reconstruction --run $R \
   --reference-set nutrition5k_metafood3d_reconstruction_reference --scale-threshold <report.json>
-uv run --project Tools Tools/bundle.py reconstruction $MEDATA_DATA/depth_pro
+uv run --project Tools Tools/bundle.py reconstruction $R
 ```
 
 Notes: [scale threshold](agent-notes/training-scale-threshold.md).
+
+### Try a model on the phone
+
+Before a model is bundled, `medata phone-run` runs it on the phone and says whether it fits in memory, how long it takes and whether it answers as on the Mac. Nothing of the app is built or touched: the model runs in an app of its own, the **phone runner**. Connect and unlock the phone, then install the runner once:
+
+```sh
+make phone-runner                        # the memory limit Medata has
+```
+
+Then run any model file on a capture of the [corpus](#judging-a-model-on-real-meals), here the three the app has:
+
+```sh
+export MEDATA_CORPUS=<corpus>            # the folder with corpus.json
+sqlite3 $MEDATA_CORPUS/index.sqlite 'SELECT attempt, time, result FROM captures WHERE has_bundle'
+
+run() { swift run -c release --package-path Tools/medata medata phone-run --capture <attempt> "$@"; }
+run --as segmenter         --model Medata/Resources/Segmenter.mlpackage --repeat 3
+run --as depth-completion  --model Medata/Resources/DepthCompletion.mlpackage --units cpu --repeat 3
+run --as reconstruction    --model Medata/Resources/Reconstruction.mlpackage
+```
+
+- `--units` is `app` (what the app gives the model), `cpu`, `neural-engine`, `gpu` or `all`. `--limit` is the seconds the run may take, 600 by default.
+- Each stage shows as it happens. The report's last table, `runs`, has a row for each run of that capture, done or not. A run that is not done exits with 1 and names its stage and the reason the phone gives.
+- The difference is between the phone and the Mac, which runs the model on the CPU unless `--mac-units` names others. It is not an error of the phone.
+- Memory is measured with the camera off, so a model that only just fits here may not fit in Medata.
+- The first load of a model on some units takes longer, as iOS prepares it. The model stays on the phone; the capture goes when the run ends. `medata phone-run --clear` removes the models too.
+- `make phone-runner INCREASED_MEMORY=1` installs the runner with the larger memory limit iOS offers, which Medata has not.
+
+Notes: [phone runner](agent-notes/training-phone-runner.md).
 
 ### Trying a model without bundling it
 
@@ -595,6 +631,12 @@ medata compare --candidate-segmenter <run>/export/Segmenter.mlpackage --out <fil
 ```
 
 Here `medata` is short for `swift run --package-path Tools/medata medata`, and an attempt is the identifier of one capture. If `corpus init` says `not empty`, the folder holds something else: set `MEDATA_CORPUS` to a new one. How to set the phone up is in [QUICKSTART.md](QUICKSTART.md#collect-captures-for-the-mac).
+
+`replay` and `benchmark` also run models on the captures. `--bundled` gives every model the app carries, each run where the capture was made with another version or without it, and `--segmenter`, `--reconstruction` and `--depth-completion` name others:
+
+```sh
+medata replay <attempt> --bundled --wait 120
+```
 
 `compare` takes `--candidate-…` and `--incumbent-…` for `segmenter`, `reconstruction`, `depth-completion`, `food-database` and `calibration`. It says `worse`, `not worse` or, with fewer than two scored meals, `not measured`. Its verdict stops nothing from being bundled, and rests on as few meals as it has: read the count beside it. No meals have been weighed with this app, so the bundled models have not been judged this way.
 

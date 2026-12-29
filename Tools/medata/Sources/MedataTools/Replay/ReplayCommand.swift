@@ -1,6 +1,8 @@
 import ArgumentParser
+import CoreML
 import Estimation
 import Foundation
+import PhoneRun
 import Training
 
 /// `medata replay`: runs captures of the corpus through the estimator again and reports what it
@@ -21,6 +23,8 @@ struct ReplayCommand: AsyncParsableCommand {
     }
 }
 
+extension Units: @retroactive ExpressibleByArgument {}
+
 /// What a command that replays may be given in place of what each bundle names (8.1).
 struct ReplayOptions: ParsableArguments {
     @Option(help: "The segmenter to run, as an .mlpackage.")
@@ -32,6 +36,15 @@ struct ReplayOptions: ParsableArguments {
     @Option(help: "The depth-completion model to run.")
     var depthCompletion: URL?
 
+    @Flag(help: "Gives each model the app bundles that is not named.")
+    var bundled = false
+
+    @Option(help: "The compute units for every model given; neural-engine and gpu include the CPU.")
+    var units = Units.app
+
+    @Option(help: "The seconds each run of a model is waited for.")
+    var wait = Int(ModelWait.standard.components.seconds)
+
     @Option(help: "The food database to use.")
     var foodDatabase: URL?
 
@@ -41,8 +54,19 @@ struct ReplayOptions: ParsableArguments {
     @Option(help: "The estimate order to use, whatever order the user had set.")
     var order: URL?
 
+    /// Whether nothing takes the place of what a bundle names. The units and the wait replace nothing.
     var isEmpty: Bool {
-        [segmenter, reconstruction, depthCompletion, foodDatabase, calibration, order].allSatisfy { $0 == nil }
+        !bundled && [segmenter, reconstruction, depthCompletion, foodDatabase, calibration, order].allSatisfy { $0 == nil }
+    }
+
+    /// The model named or, with `--bundled`, the one in `resources`.
+    func file(of role: ModelRole, in resources: URL) -> URL? {
+        let named = switch role {
+        case .segmenter: segmenter
+        case .reconstruction: reconstruction
+        case .depthCompletion: depthCompletion
+        }
+        return named ?? (bundled ? role.file(in: resources) : nil)
     }
 
     /// The model files are compiled into a folder that goes when `body` returns.
@@ -51,10 +75,13 @@ struct ReplayOptions: ParsableArguments {
             foodDatabase: try foodDatabase.map { try FoodDatabase.load(Data(contentsOf: $0)) }, calibration: try calibration.map(CalibrationFile.read),
             order: try order.map { try JSONDecoder().decode(EstimateOrder.self, from: Data(contentsOf: $0)) }
         )
+        replay.limit = { [wait] in .seconds(wait) }
+        let resources = Datasets.resources
         return try await URL.withTemporaryFolder { folder in
             do throws(Refusal) {
                 replay.models = .success(try await GivenModels(
-                    segmenter: segmenter, reconstruction: reconstruction, depthCompletion: depthCompletion, compiledIn: folder
+                    segmenter: file(of: .segmenter, in: resources), reconstruction: file(of: .reconstruction, in: resources),
+                    depthCompletion: file(of: .depthCompletion, in: resources), compiledIn: folder, units: units.coreML
                 ))
             } catch {
                 replay.models = .failure(error)

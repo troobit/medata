@@ -63,6 +63,20 @@ public struct AttemptRecord: Sendable {
     /// What became of each shape model that was due, whatever the outcome. Nothing where the
     /// attempt ended before one was, or the volume step's output does not say.
     public var shapeModels: [ModelRun]?
+    /// The least memory the app had left while the estimate ran, in bytes, set by who measured it.
+    /// Nothing where the system gives no figure (training 12.8).
+    public var leastMemory: Int?
+}
+
+extension AttemptRecord {
+    /// An attempt the app's end cut short, of which the input alone is left (training 11.10).
+    /// `stage` is the one that had started last, where it is known.
+    public init(interrupted input: CaptureInput, stage: String? = nil, context: AttemptContext) {
+        self.init(
+            input: input, outcome: .failed(kind: (["interrupted"] + [stage].compactMap(\.self)).joined(separator: "."), partial: nil),
+            durations: [], context: context
+        )
+    }
 }
 
 /// The build's data an estimate was made with.
@@ -74,6 +88,14 @@ public struct AttemptContext: Sendable, Equatable {
     public var order: EstimateOrder
     public var foodListVersion: String
     public var buildStamp: String
+
+    public init(foodDatabase: Data, foodDatabaseEdition: String, order: EstimateOrder, foodListVersion: String, buildStamp: String) {
+        self.foodDatabase = foodDatabase
+        self.foodDatabaseEdition = foodDatabaseEdition
+        self.order = order
+        self.foodListVersion = foodListVersion
+        self.buildStamp = buildStamp
+    }
 }
 
 /// The on-device pipeline (estimation design, Pipeline stages). `runModels` runs the stages that
@@ -87,7 +109,8 @@ public struct Estimator: Sendable {
     private let volume: any VolumeMeasuring
     private let wait: ModelWait
     private let confidence: any ConfidenceScoring
-    private let context: AttemptContext
+    /// What the next attempt is made with.
+    public let context: AttemptContext
     private let now: @Sendable () -> ContinuousClock.Instant
     private let log: Log
 

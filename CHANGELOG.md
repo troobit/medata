@@ -4,6 +4,14 @@
 
 ### Added
 
+- `make test-phone` tests the whole app on the phone in **Medata Trial**, a second copy that shares nothing with Medata: estimates of a stored capture with the bundled models, one the app's end cuts short, and a check of the log entries and bundles on the Mac. `CAMERA=off` leaves the camera out. `medata pull` takes `--app` (training 18.11, 18.12, Q92).
+- Depth Pro 2 L, a second reconstruction model, exports to Core ML from its publisher's weights: `export.py --published depth_pro_2_l`. The package is 1.34 GB and gives all 16 reference volumes within 0.01 % of its checkpoint on the CPU. In the phone runner it takes 8 to 11 s a photo and 1.18 GB. It is not in the app (training 16.2, 16.3, Q91).
+- `medata phone-run` keeps the phone's figures before the Mac's own run, says the least memory left where the reason of an end is unknown, and has the stage each kept run ended at. `medata pull` starts once more where the phone publishes during it (training 15.12, 18.9, 18.10).
+- An entry of the Estimation log holds the least memory the app had left while the estimate ran (training 12.8).
+- A capture bundle can be pulled as soon as it is written, with the app still open (training 15.12, Q87).
+- With developer mode and `Capture bundles` on, a capture's photos and depth are on disk before any model starts. Where iOS ends the app during the estimate, the next launch makes the attempt's bundle from them and adds a log entry with the error `interrupted` and the stage. A bundle whose write failed or was cut short is written then too (training 11.8 to 11.12, Q85, Q86).
+- `medata phone-run` runs one model file on the phone, on one capture of the corpus, without a build of Medata: whether it fits, how long it takes, how much memory it holds, how its output differs from the Mac's and, where the run was ended, the phone's own reason. `make phone-runner` installs the app it runs in, which touches nothing of Medata's (training 18, Q88 to Q90).
+- `medata replay` and `medata benchmark` take `--bundled`, which gives every model the app carries, `--units`, the compute units they run on, and `--wait`, the seconds each run is waited for. The error of a shape model that fails is printed (training 8.13).
 - An entry of the Estimation log shows how each shape model ended (`Answered`, `Failed`, `Ran out of time` or `Not started`) and how long it was waited for (training 12.2).
 - A shape model run on the Mac that fails or is late gives `no estimate` in `medata replay` and `medata dataset-samples`, with the reason in the replay's report (training 8.3).
 - With remote estimation on, an estimate that fails asks the remote model, as a refused one does, and a valid answer becomes the meal, marked `Made without measurements`. With no valid answer the error shows (estimation 12.1, 12.8, Q70).
@@ -16,7 +24,7 @@
 - `docs/UI_CONFIGURATION.md` lists every logo the app shows on the phone and the files that change each.
 - `Tools/host/serve.py`, the model host: the Mac runs shape models and a segmenter on a capture's photo and depth and answers the phone over the local network, keeping nothing (training 17.1 to 17.4).
 - `Tools/shape/train.py` and `Tools/shape/evaluate.py` train and judge the reconstruction and depth-completion models from published weights (training 16.1, 16.4, 16.5, 16.13, Q83).
-- Depth Pro and Prompt Depth Anything Small export to Core ML and pass their check on 16 of 16 reference images. Both are in the app; neither has been run on the phone (training 8). The depth-completion model runs in 32 bits on the CPU alone (Q82).
+- Depth Pro and Prompt Depth Anything Small export to Core ML and are in the app. Both run on the CPU alone: on every unit iOS ends the app for the memory Depth Pro takes. In the app with the camera off, Depth Pro takes 11.3 to 18.6 s a photo and the depth-completion model 1.6 to 2.0 s, with at least 1.54 GB of memory left. On the CPU the Depth Pro package gives 2 of the 16 reference volumes within 2 % of its checkpoint, a known limit; depth completion, in 32 bits, gives 16 (training 16.3, Q82, estimation 14.4, 14.6, Q71).
 - Models are kept in `data/` and out of git. `Config/bundled.json` records each one's run, version and checksum, and `make models` puts it in the build; `make debug`, `make release` and `make dev` run it (training 4.8, Q84).
 - `medata order build` ranks the estimating methods, their blends and the remote models from weighed meals, with a measured bound for each, and `bundle.py order` puts the result in the app. With under 30 shared meals it gives the default order (training 16.10, 16.11, 16.14, 16.15, Q80, Q81).
 - `medata remote-score` scores a remote model on the weighed captures and keeps its answers, and `medata outside-check` counts the weighed foods of a public dataset the food model names: 290 of 766 over 200 photos (training 2.8, 8.6 to 8.10, Q78, Q79).
@@ -313,6 +321,8 @@
 
 ### Fixed
 
+- An export that fails or breaks off leaves the last package that passed, so builds go on. It is kept with its report in `export-unpassed/` (training 4.5, 4.6).
+- A trained Depth Pro is exported in 32 bits, as the published one fails its check on the CPU in 16 (training 16.3, Q93).
 - A segmenter that fails on the live view shows the `error` pair with the shutter disabled. It showed `No food in view` (estimation Q67).
 - The gram editor of a food low on the screen comes into view with its number pad, and the number typed stays clear of the pad's `Done` (estimation 10.8).
 - Grams typed on meal detail are stored when the app leaves the foreground (estimation 10.1).

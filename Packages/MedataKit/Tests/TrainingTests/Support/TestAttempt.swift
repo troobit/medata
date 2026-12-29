@@ -137,7 +137,7 @@ extension TestAttempt {
                 foodDatabase: try! TestFoods.database.encoded(), foodDatabaseEdition: TestFoods.database.edition,
                 order: EstimateOrder(version: "order-4", paths: [.twoView: order]), foodListVersion: FoodList.version, buildStamp: estimate.buildStamp
             ),
-            choosable: [.depth, .fused, "depth+fused"], shapeModels: shapeModels
+            choosable: [.depth, .fused, "depth+fused"], shapeModels: shapeModels, leastMemory: 912_000_000
         )
     }
 

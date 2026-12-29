@@ -394,6 +394,17 @@ Ruicheng Wang and others (Microsoft), "MoGe-2: Accurate Monocular Geometry with 
 | --- | --- |
 | estimation Q42 | Nothing yet. A 2026 benchmark on other hardware ("Which Depth Estimator for Jetson AGX Orin?", arXiv 2610.27199, search summary only) reports it as the most accurate in shape once the true scale is applied, which is the use `scaled`, `card` and `stereo` make of a reconstruction. It is the next candidate to run. |
 
+### E17. Depth Pro 2, 2026
+
+Peiyun Hu and others (Apple), "Depth Pro 2: Sharp and Temporally Consistent Metric Monocular Depth", arXiv 2611.26603.
+
+- <https://arxiv.org/abs/2611.26603>; code <https://github.com/apple-aiml-research/ml-depth-pro-2>; checkpoint `apple/DepthPro2-L` on Hugging Face
+- **The paper was not read.** Read 2026-12-30: the network's code and exporter at commit `aa389cb`, and the checkpoint's page.
+
+| Requirement | What the source gives |
+| --- | --- |
+| [training 16.2](../specs/training/requirements.md#16.2), training Q91 | The network gives the inverse distance normalised by the focal length: distance = focal length ÷ (width × output). A photo is normalised with ImageNet's mean and deviation, at any size in steps of 32. The focal length is estimated by a separate network with weights of its own. The exporter divides the residual stream by a power of two so that it fits 16 bits. |
+
 ### Estimation and training rules with no published source
 
 | Rule | Status |

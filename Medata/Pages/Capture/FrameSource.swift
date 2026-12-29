@@ -97,6 +97,14 @@ final class FixedFrameSource: FrameSource {
         )
     }
 
+    /// Gives a stored capture's frame.
+    init(stored: CapturedFrame, image: CGImage) {
+        (frames, continuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
+        hasDepthSensor = stored.depth != nil
+        showsCard = false
+        (self.stored, self.image, withCard) = (stored, image, image)
+    }
+
     deinit {
         giving?.cancel()
         continuation.finish()

@@ -81,8 +81,8 @@ public actor Outbox {
         published.snapshot = file
         published.notes = try notes.listed()
         try published.encoded().write(to: list)
-        try Self.rename(copy, to: snapshot)
-        try Self.rename(list, to: manifest)
+        try FileManager.default.rename(copy, to: snapshot)
+        try FileManager.default.rename(list, to: manifest)
         return file.bytes
     }
 
@@ -103,9 +103,11 @@ public actor Outbox {
         }
         try copy.close()
     }
+}
 
-    /// `rename(2)`, which replaces a file that is there in one step; `FileManager.moveItem` refuses to.
-    private static func rename(_ file: URL, to place: URL) throws {
+extension FileManager {
+    /// `rename(2)`, which replaces a file that is there in one step; `moveItem` refuses to.
+    func rename(_ file: URL, to place: URL) throws {
         guard Darwin.rename(file.path, place.path) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
     }
 }

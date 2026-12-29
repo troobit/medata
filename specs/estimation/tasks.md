@@ -1097,3 +1097,17 @@ references:
     - Blocked-by: b4jmfiy (Write tests for a request after a failure)
     - Stream: 1
     - Requirements: [7.2](requirements.md#7.2), [12.1](requirements.md#12.1), [12.8](requirements.md#12.8)
+
+- [x] 48. The reconstruction model runs on the CPU alone
+  - Sources: Q71 and the design's Shape models.
+  - [x] 48.1. Write tests for the units each model runs on <!-- id:b4jmfj0 -->
+    - `Packages/MedataKit/Tests/EstimationTests/CoreMLModelTests.swift`: the reconstruction model's configuration is the CPU alone.
+    - `Tools/shape/tests/test_export.py`: the package is checked on the CPU for either kind.
+    - Stream: 1
+    - Requirements: [14.4](requirements.md#14.4), [14.6](requirements.md#14.6)
+  - [x] 48.2. Run the reconstruction model and its export's check on the CPU <!-- id:b4jmfj1 -->
+    - `CoreMLReconstruction.configuration`; `ModelRole.units` in `Tools/medata` and the phone runner read it. `UNITS` in `Tools/shape/export.py`.
+    - Update `docs/agent-notes/training-shape-export.md` and `docs/MODEL_TRAINING.md`.
+    - Blocked-by: b4jmfj0 (Write tests for the units each model runs on)
+    - Stream: 1
+    - Requirements: [14.4](requirements.md#14.4), [14.6](requirements.md#14.6)

@@ -33,7 +33,17 @@ final class CaptureSession: NSObject, FrameSource, ARSessionDelegate {
         var generation = 0
         var planeHeight: Double?
         var planes = Throttle(interval: Telemetry.interval)
+        #if DEBUG
+        var stored: CameraFrame?
+        #endif
     }
+
+    #if DEBUG
+    /// Gives `stored` in place of each frame of the camera, which runs as ever (training design, Trial copy).
+    func replaceFrames(with stored: CameraFrame) {
+        shared.withLock { $0.stored = stored }
+    }
+    #endif
 
     init(depthSensorOff: @escaping () -> Bool) {
         (frames, continuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
@@ -127,6 +137,14 @@ final class CaptureSession: NSObject, FrameSource, ARSessionDelegate {
             arkitDepth: frame.sceneDepth.flatMap(Self.depth), sessionGeneration: generation,
             displayOrientation: Estimation.Orientation(viewRotationAngle: session.viewRotationAngle.map { Double($0) })
         )
+        #if DEBUG
+        if var stored = shared.withLock({ $0.stored }) {
+            stored.frame.takenAt = now
+            stored.frame.sessionGeneration = generation
+            continuation.yield(stored)
+            return
+        }
+        #endif
         var tracking = false
         if case .normal = frame.camera.trackingState { tracking = true }
         continuation.yield(CameraFrame(frame: converted, pixels: .buffer(image), tracking: tracking, planeHeight: planeHeight))

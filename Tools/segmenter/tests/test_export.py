@@ -140,8 +140,8 @@ def run(kitchen, store, tmp_path, monkeypatch):
     return make
 
 
-def report_of(folder) -> dict:
-    return json.loads((folder / "export/export.json").read_text())
+def report_of(folder, name="export") -> dict:
+    return json.loads((folder / name / "export.json").read_text())
 
 
 def test_an_export_that_agrees_passes_with_every_figure_reported(run):
@@ -215,7 +215,7 @@ def test_a_reference_set_that_is_not_the_one_described_is_refused_before_anythin
 def test_another_number_of_classes_fails_and_is_reported(run, capsys):
     folder = run(CHANNELS[:-1])
     assert export.main(["--run", str(folder), "--reference-set", "plates-reference"]) == 1
-    report = report_of(folder)
+    report = report_of(folder, "export-unpassed")
     assert (report["channels"], report["channels_expected"], report["passed"]) == (
         len(CHANNELS) - 1,
         len(CHANNELS),
@@ -233,7 +233,7 @@ def test_models_that_disagree_fail_and_the_report_says_by_how_much(run, monkeypa
     monkeypatch.setattr(export, "package_scores", lambda *arguments: given(*arguments) + 0.75)
     folder = run()
     assert export.main(["--run", str(folder), "--reference-set", "plates-reference"]) == 1
-    report = report_of(folder)
+    report = report_of(folder, "export-unpassed")
     assert report["passed"] is False
     assert report["max_score_difference"] == pytest.approx(0.75, abs=0.05)
     assert len(report["failures"]) == 1
@@ -251,9 +251,9 @@ def test_a_checkpoint_other_than_the_one_the_lineage_names_is_refused_before_any
     assert not (folder / "export").exists()
 
 
-def test_an_export_that_breaks_off_leaves_no_report_of_an_earlier_one(run, monkeypatch):
+def test_an_export_that_breaks_off_leaves_the_last_one_that_passed(run, monkeypatch):
     folder = run()
-    export.export(folder, "plates-reference")
+    passed = export.export(folder, "plates-reference")
 
     def broken(*_, **__):
         raise RuntimeError("no such operator")
@@ -261,4 +261,22 @@ def test_an_export_that_breaks_off_leaves_no_report_of_an_earlier_one(run, monke
     monkeypatch.setattr(export, "convert", broken)
     with pytest.raises(RuntimeError):
         export.export(folder, "plates-reference")
-    assert not (folder / "export/export.json").exists()
+    assert report_of(folder) == passed
+    assert (folder / "export/Segmenter.mlpackage").is_dir()
+
+
+def test_an_export_that_fails_leaves_the_last_one_that_passed_and_its_own_report(run, monkeypatch):
+    folder = run()
+    passed = export.export(folder, "plates-reference")
+    given = export.package_scores
+    with monkeypatch.context() as patch:
+        patch.setattr(export, "package_scores", lambda *arguments: given(*arguments) + 0.75)
+        failed = export.export(folder, "plates-reference")
+    assert report_of(folder) == passed
+    assert (folder / "export/Segmenter.mlpackage").is_dir()
+    assert report_of(folder, "export-unpassed") == failed
+    assert failed["passed"] is False
+
+    # One that passes takes its place and leaves no failed one beside it.
+    export.export(folder, "plates-reference")
+    assert not (folder / "export-unpassed").exists()

@@ -55,7 +55,7 @@ The phone needs the iOS release the app is built for, 27.3 or later, and **Setti
 - From Xcode, choose the phone and press Command-R.
 - From the command line, `make dev DEVICE=<name>` builds the code that is checked out and installs it without launching it. `xcrun devicectl list devices` gives the name; the default is `you`. For a tag, check it out first: `git checkout <tag>`, then `make dev`.
 
-Signing uses the project's own Apple team. To sign with another, change the team and bundle identifier in `Config/Debug.xcconfig` and `Config/Release.xcconfig`, and the App Group and Keychain group in both `Config/*.entitlements` files, `WidgetShared/GlucoseSnapshot.swift` and `Platform/Credentials.swift` (both under `Packages/MedataKit/Sources/`).
+Signing uses the project's own Apple team. To sign with another, change the team and bundle identifier in `Config/Debug.xcconfig` and `Config/Release.xcconfig`, and the App Group and Keychain group in `WidgetShared/GlucoseSnapshot.swift` and `Platform/Credentials.swift` (both under `Packages/MedataKit/Sources/`).
 
 ## Builds
 
@@ -66,6 +66,7 @@ Signing uses the project's own Apple team. To sign with another, change the team
 | `make debug-stub` | The same with stub models |
 | `make release` | Release build for a phone, signed and not installed ([RELEASE.md](RELEASE.md#debug-or-release-on-the-phone)). Fails if `Config/bundled.json` is absent or lists a model that is not in `Medata/Resources/` |
 | `make dev [DEVICE=<name>]` | Signed Debug build, installed on the phone |
+| `make phone-runner [DEVICE=<name>]` | The phone runner, an app beside Medata that tries one model at a time ([MODEL_TRAINING.md](MODEL_TRAINING.md#try-a-model-on-the-phone)) |
 
 A `make` build says little when it succeeds: `echo $?` gives 0. Script notes, and in a stub build warnings that a model `is not the … Config/bundled.json describes`, are normal. The first takes a few minutes, later ones less.
 
@@ -83,6 +84,8 @@ make lint                                       # SwiftLint, ruff, and a scan fo
 Command-U in Xcode runs the app's unit and UI tests. The UI tests that take a photo need the stub models, so their result there means nothing; `make test-ui` builds with them.
 
 `make test` runs the build scripts' tests, the three test commands above and the app's unit tests on a simulator, in five to seven minutes. `make test-ui` runs the app's UI tests on four copies of the simulator at once (`WORKERS=<n>` for another number), in about 20 minutes. `SIMULATOR='<name>'` picks another simulator for either.
+
+`make test-phone CAPTURE=<a .medatabundle of the corpus>` tests the whole app on a phone, with the bundled models. It installs **Medata Trial**, a second copy that shares nothing with Medata, which takes `ESTIMATES` estimates of the capture in a row (3) by itself. It then ends the app during one more, and prints what each estimate came to, its models' times and the least memory left. The phone has to be unlocked and on a cable. The first time, answer the trial copy's request for the camera on the phone, or give `CAMERA=off` to leave the camera out. The results stay in `tmp/test-phone/`.
 
 ## Set the app up
 

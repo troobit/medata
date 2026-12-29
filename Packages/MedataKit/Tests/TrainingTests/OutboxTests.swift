@@ -68,6 +68,16 @@ final class OutboxTests {
 
     // MARK: with developer mode on
 
+    /// 11.8: a kept input is no bundle yet.
+    @Test func aKeptInputIsInNoManifest() async throws {
+        let record = TestAttempt.record()
+        try KeptInputs(storage: database.storage, log: database.training).keep(record.input, context: record.context)
+        let written = try await attempt()
+        await outbox.publish()
+        #expect(try manifest().bundles.map(\.attempt) == [written])
+        #expect(try !Data(contentsOf: folder("outbox").appending(path: "manifest.json")).contains(Data(record.input.attempt.uuidString.utf8)))
+    }
+
     @Test func theManifestListsTheSnapshotTheWholeNotesAndTheBundlesWithRows() async throws {
         let (first, second) = (try await attempt(), try await attempt())
         try await attempt(hasBundle: false)

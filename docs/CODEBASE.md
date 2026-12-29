@@ -19,7 +19,7 @@ The rule to know first: **screens are in the app, everything else is in a Swift 
 | [`Medata/Shared/`](../Medata/Shared) | Views and formatters used by more than one page |
 | [`Medata/Resources/`](../Medata/Resources) | The food database, the list of remote models and, put there by `make models`, the models |
 | [`MedataWidgets/`](../MedataWidgets) | The glucose widgets and the Control Centre buttons; a separate process from the app |
-| [`Packages/MedataKit/`](../Packages/MedataKit) | The package: thirteen library modules, each with its tests |
+| [`Packages/MedataKit/`](../Packages/MedataKit) | The package: fourteen library modules, each with its tests |
 | [`MedataTests/`](../MedataTests), [`MedataUITests/`](../MedataUITests) | The app's own tests, which need a simulator |
 | [`Tools/`](../Tools) | Mac side. Python prepares data, trains and exports models; `Tools/medata` is a Swift command-line tool that copies captures from the phone, replays them and scores the results |
 | [`Config/`](../Config) | Build settings, Info.plists, build scripts, and `bundled.json`, the record of what is in `Resources/` |
@@ -42,6 +42,7 @@ The rule to know first: **screens are in the app, everything else is in a Swift 
 | `Launchers` | The two actions offered to Siri, Shortcuts and Control Centre |
 | `WidgetShared` | The glucose types, rules and file the app and widgets share |
 | `Tokens` | Colours, type, spacing |
+| `PhoneRun` | One model run on one capture, for the phone runner and the Mac's tool; no part of Medata |
 
 An arrow means "depends on". Arrows implied by others are left out, so `Dosing` also reaches `Platform`.
 
@@ -52,6 +53,7 @@ flowchart TD
     Dosing --> Records
     RemoteEstimation --> Estimation
     Training --> Estimation
+    PhoneRun --> Training
     Estimation --> Records
     Records --> Platform
     LibreLinkUp --> Platform & WidgetShared
@@ -76,7 +78,7 @@ flowchart TD
 7. **Record.** [`MealRecorder.recordMeal`](../Packages/MedataKit/Sources/MedataKit/MealRecorder.swift) writes the photo and other files, then the event, estimate and corrections in one transaction through [`MealStore`](../Packages/MedataKit/Sources/Estimation/Meal/MealStore.swift) and [`EventLog`](../Packages/MedataKit/Sources/Records/EventLog.swift).
 8. **After.** Records and Graph follow `EventLog.changes()` and redraw. If the meal is recent and suggests a dose, [`EntryServices.offerBolus`](../Medata/Pages/Entry/EntryServices.swift) opens the insulin sheet.
 
-The volume step has several methods for getting a food's shape, and uses the first in its [order](../Packages/MedataKit/Sources/Estimation/Volume/EstimateOrder.swift) that the capture allows. Three models are in a build, as `Config/bundled.json` lists: the segmenter and two *shape models*. The *depth-completion* model refines the depth sensor's reading; the *reconstruction* model works a shape out from the photo alone. Neither shape model has yet been run on a phone.
+The volume step has several methods for getting a food's shape, and uses the first in its [order](../Packages/MedataKit/Sources/Estimation/Volume/EstimateOrder.swift) that the capture allows. Three models are in a build, as `Config/bundled.json` lists: the segmenter and two *shape models*. The *depth-completion* model refines the depth sensor's reading; the *reconstruction* model works a shape out from the photo alone. The depth-completion model has run on a phone in the [phone runner](agent-notes/training-phone-runner.md) alone; the reconstruction model has not run on one.
 
 | What the phone gives | Methods that can supply the figure |
 | --- | --- |
@@ -162,6 +164,8 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | How accuracy is scored | `Training/Benchmark/` | [benchmark](agent-notes/training-benchmark.md) |
 | **Training, on the Mac** | | |
 | A `medata` command | `Tools/medata/Sources/MedataTools/` | [the tool](agent-notes/training-medata-tool.md), [corpus and pull](agent-notes/training-corpus.md), [replay](agent-notes/training-replay.md), [benchmark](agent-notes/training-mac-benchmark.md), [derive](agent-notes/training-derive.md), [scale threshold](agent-notes/training-scale-threshold.md), [remote scoring](agent-notes/training-remote-score.md), [estimate order](agent-notes/training-order.md) |
+| Trying a model on the phone | `PhoneRun/`, `Tools/PhoneRunner/`, `Tools/medata/Sources/MedataTools/PhoneRun/` | [phone runner](agent-notes/training-phone-runner.md) |
+| Testing the whole app on the phone | `Config/scripts/test-phone.sh`, `Medata/App/DebugCapture.swift` | [trial copy](agent-notes/training-trial-copy.md) |
 | Datasets | `Tools/datasets/` | [datasets](agent-notes/training-datasets.md) |
 | The segmenter | `Tools/segmenter/`; the steps are in [MODEL_TRAINING.md](MODEL_TRAINING.md) | [data](agent-notes/training-segmenter-data.md), [trainer](agent-notes/training-segmenter-trainer.md), [export and bundling](agent-notes/training-segmenter-export.md) |
 | The shape models, and the Mac serving them to the phone | `Tools/shape/`, `Tools/host/serve.py` | [pairs](agent-notes/training-shape-pairs.md), [trainer](agent-notes/training-shape-trainer.md), [export](agent-notes/training-shape-export.md), [model host](agent-notes/training-host.md) |

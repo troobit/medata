@@ -51,7 +51,8 @@ Numbers such as 6.2 below are criteria of that spec, and `Q` numbers rows of its
 - A stage that throws still logs its `stage.end` and keeps its duration. After a refusal the later stages do not run and have no duration.
 - `run` logs `estimate.model id=… code=<role> source=<source>` for each model the attempt ran, then `estimate.refused` or `estimate.failed` (with `code=none` where the error has no kind). `runModels` and `estimate` called on their own do neither. Nothing is logged for the models when `runModels` threw.
 - `AttemptContext.foodDatabase` is `FoodDatabase.encoded()` of the database the estimator was given, not the bundled file's own bytes.
-- `AttemptObservers` is what tells the observers; nothing in `Estimator` calls it. The capture flow does, after the result is on screen.
+- `AttemptObservers` is what tells the observers; nothing in `Estimator` calls it. The capture flow does: with the input before anything runs, from `onStage` as each stage starts, and at the end.
+- `Estimator.context` is what the next attempt is made with, for a caller that needs it before `run`.
 - The totals as estimated are `MealState(estimate:).totals`, set after the rows are made.
 
 ## Tests

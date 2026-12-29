@@ -746,3 +746,194 @@ references:
     - Blocked-by: t8oa4mn (Write tests for a replay and a dataset dish whose shape model fails or is late)
     - Stream: 2
     - Requirements: [6.1](requirements.md#6.1), [8.3](requirements.md#8.3)
+
+- [x] 36. The Mac's replay takes the units, the wait and the bundled models
+  - `Tools/medata/Tests/MedataToolsTests/ReplayTests.swift`: the options and their defaults, a model named used before the bundled one, and a model file run on the units given.
+  - `Tools/medata/Sources/MedataTools/Replay/`: `ReplayOptions` takes `--units`, `--wait` and `--bundled`; the error of a shape model that fails is printed to standard error.
+  - Update `docs/agent-notes/training-replay.md` and `docs/MODEL_TRAINING.md`.
+  - Stream: 2
+  - Requirements: [8.13](requirements.md#8.13)
+
+## Interrupted attempts
+
+- [x] 37. What the app and the phone runner share <!-- id:t8oa4mp -->
+  - The least memory left, and a bundle written from an input alone. After it, streams 1 and 3 can be worked at once.
+  - Stream: 1
+  - Requirements: [11.8](requirements.md#11.8), [12.8](requirements.md#12.8), [18.7](requirements.md#18.7)
+  - [x] 37.1. Write tests for `LeastMemory` and a bundle of an input alone <!-- id:t8oa4mq -->
+    - `PlatformTests/LeastMemoryTests.swift`: the least of the readings given, now and at the end, and none where the system gives 0.
+    - `TrainingTests/CaptureBundleTests.swift`: a bundle written from an input and its context reads back with both, no model output and the error `interrupted`.
+    - Stream: 1
+    - Requirements: [11.8](requirements.md#11.8), [12.8](requirements.md#12.8), [18.7](requirements.md#18.7)
+  - [x] 37.2. Move `LeastMemory` to `Platform` and write a bundle from an input <!-- id:t8oa4mr -->
+    - `LeastMemory` leaves `Medata/Pages/Capture/`, reads `os_proc_available_memory` on iOS only and gives its least while the work runs; `CaptureModel` uses it from there.
+    - `Training/Bundles/CaptureBundle.swift`: `write` from a `CaptureInput` and an `AttemptContext`.
+    - Update `docs/agent-notes/estimation-capture-surface.md` and `training-bundles.md`.
+    - Blocked-by: t8oa4mq (Write tests for `LeastMemory` and a bundle of an input alone)
+    - Stream: 1
+    - Requirements: [11.8](requirements.md#11.8), [12.8](requirements.md#12.8), [18.7](requirements.md#18.7)
+
+- [x] 38. A capture survives the app being ended <!-- id:t8oa4ms -->
+  - Sources: Kept input in the design, Observers in the estimation design, and decisions Q85 and Q86. No `CREATE` statement changes.
+  - Blocked-by: t8oa4mp (What the app and the phone runner share)
+  - Stream: 1
+  - Requirements: [8.1](requirements.md#8.1), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.8](requirements.md#11.8), [11.9](requirements.md#11.9), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11), [11.12](requirements.md#11.12), [12.1](requirements.md#12.1)
+  - [x] 38.1. Write tests for the observer's calls, the kept input and the recovery <!-- id:t8oa4mt -->
+    - `MedataTests/CaptureModelTests.swift`: `attemptStarted` has returned before the first model or the model host is asked; each stage is told before it runs, and `remote` before the request; an attempt ends in one of `attemptFinished` and `attemptCancelled`, the second for a surface closed during the estimate and during the remote request; an observer that throws changes nothing.
+    - `TrainingTests/KeptInputsTests.swift`, `AttemptRecorderTests.swift` and `BundleStoreTests.swift`: the row `KeptInputs`, recovery of the design's Testing Strategy.
+    - An input stays after a bundle write that throws, and after one cut short; the next launch writes the bundle, sets the entry to `written` and leaves its result; it is gone after that one try, a failed one included.
+    - Deleting a meal removes its kept input; one whose files outlived the deletion gives no entry at the next launch.
+    - The build stamp, food database and order of a recovered bundle are those it was kept with; no manifest of the outbox lists a kept input; every `CREATE` statement is as it was.
+    - `Tools/medata/Tests/MedataToolsTests/ReplayTests.swift`: a bundle with no model output is `not replayable` alone, and `replayed` with a segmenter given.
+    - Blocked-by: t8oa4mr (Move `LeastMemory` to `Platform` and write a bundle from an input)
+    - Stream: 1
+    - Requirements: [8.1](requirements.md#8.1), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.8](requirements.md#11.8), [11.9](requirements.md#11.9), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11), [11.12](requirements.md#11.12), [12.1](requirements.md#12.1)
+  - [x] 38.2. Implement the observer's calls, `KeptInputs` and the recovery <!-- id:t8oa4mu -->
+    - `Estimation/Pipeline/AttemptObserver.swift`, `Estimator.context` made readable, and `Medata/Pages/Capture/CaptureModel.swift`. The cancellation is sent from the cancelled task.
+    - `Training/Attempt/KeptInputs.swift` and `AttemptRecorder.swift`; `BundleStore.delete(meal:)` and `deleteAll` reach `inputs/`.
+    - `Medata/App/AppData.swift`: `inputs/` is listed after `cleanUp` and before `CaptureModel` is made, and recovered in the launch's task before the publish.
+    - The lines `input.kept`, `input.failed`, `attempt.interrupted` and `bundle.recovered`.
+    - Update `docs/agent-notes/training-attempts.md`, `training-bundles.md`, `training-logging.md`, `estimation-estimate.md` and `estimation-capture-surface.md`.
+    - Blocked-by: t8oa4mt (Write tests for the observer's calls, the kept input and the recovery)
+    - Stream: 1
+    - Requirements: [8.1](requirements.md#8.1), [9.4](requirements.md#9.4), [9.5](requirements.md#9.5), [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.4](requirements.md#11.4), [11.5](requirements.md#11.5), [11.6](requirements.md#11.6), [11.8](requirements.md#11.8), [11.9](requirements.md#11.9), [11.10](requirements.md#11.10), [11.11](requirements.md#11.11), [11.12](requirements.md#11.12), [12.1](requirements.md#12.1)
+
+- [x] 39. The least memory in the entry, and a publish after each bundle <!-- id:t8oa4mv -->
+  - Sources: Recording an attempt and Outbox and inbox in the design, and decision Q87.
+  - Blocked-by: t8oa4ms (A capture survives the app being ended)
+  - Stream: 1
+  - Requirements: [12.8](requirements.md#12.8), [15.12](requirements.md#15.12)
+  - [x] 39.1. Write tests for the entry's least memory and the publish <!-- id:t8oa4mw -->
+    - `TrainingTests/EstimationLogTests.swift` and `EntryRowTests.swift`: an entry holds `leastMemoryBytes` and has a row for it; one without it decodes.
+    - `TrainingTests/AttemptRecorderTests.swift`: one publish after a bundle is written, a recovered one included, inside the background work; none after `off`, `skipped` or `failed`.
+    - Blocked-by: t8oa4mu (Implement the observer's calls, `KeptInputs` and the recovery)
+    - Stream: 1
+    - Requirements: [12.8](requirements.md#12.8), [15.12](requirements.md#15.12)
+  - [x] 39.2. Keep the least memory and publish after each bundle <!-- id:t8oa4mx -->
+    - `AttemptRecord.leastMemory`, set by `CaptureModel`; `EstimationLogEntry.leastMemoryBytes`, optional.
+    - `AttemptRecorder` is given the publish by `AppData`, as a closure.
+    - Update `docs/agent-notes/training-outbox.md` and `training-attempts.md`.
+    - Blocked-by: t8oa4mw (Write tests for the entry's least memory and the publish)
+    - Stream: 1
+    - Requirements: [12.8](requirements.md#12.8), [15.12](requirements.md#15.12)
+
+## Phone runner
+
+- [x] 40. `PhoneRun`: one model on one capture <!-- id:t8oa4my -->
+  - Sources: Phone runner in the design. Everything the runner does but its screen, tested on the Mac.
+  - Blocked-by: t8oa4mp (What the app and the phone runner share)
+  - Stream: 3
+  - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4), [18.5](requirements.md#18.5), [18.6](requirements.md#18.6), [18.7](requirements.md#18.7)
+  - [x] 40.1. Check by hand on the phone that `devicectl` copies a folder into an app's container <!-- id:t8oa4mz -->
+    - A small folder goes with `devicectl device copy to` into `Documents/` of an installed development app and comes back whole; then the folder of a compiled model, timed. Listing and copying crash reports from `systemCrashLogs` works, without `sudo`, and needs no check.
+    - A copy that fails changes the design's Send step, before 40.2.
+    - Stream: 3
+    - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4)
+  - [x] 40.2. Write tests for `PhoneRun` <!-- id:t8oa4n0 -->
+    - `Packages/MedataKit/Tests/PhoneRunTests/`: the row `PhoneRun` of the design's Testing Strategy.
+    - `TestModelFile` moves from `TestCapture.swift` in `Tools/medata/Tests` to its own file, `Packages/MedataKit/Tests/PhoneRunTests/Support/TestModelFile.swift`, linked from `Tools/medata` as `TestAttempt.swift` is, and gets a maker of a depth-completion model.
+    - `EstimationTests/CoreMLModelTests.swift`: `load()` loads once, and a prediction after it loads nothing.
+    - Blocked-by: t8oa4mr (Move `LeastMemory` to `Platform` and write a bundle from an input), t8oa4mz (Check by hand on the phone that `devicectl` copies a folder into an app's container)
+    - Stream: 3
+    - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4), [18.5](requirements.md#18.5), [18.6](requirements.md#18.6), [18.7](requirements.md#18.7)
+  - [x] 40.3. Implement the `PhoneRun` target <!-- id:t8oa4n1 -->
+    - `Packages/MedataKit/Package.swift`: the target and its product, which the umbrella `MedataKit` does not link; `RunRequest`, `RunLine` and `PhoneRun` as in the design; `CoreMLModel.load()` in `Estimation`.
+    - The compute units' names move here from `UnitsOption` in `Tools/medata`.
+    - A new note `docs/agent-notes/training-phone-runner.md`, listed in `docs/CODEBASE.md`.
+    - Blocked-by: t8oa4n0 (Write tests for `PhoneRun`)
+    - Stream: 3
+    - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4), [18.5](requirements.md#18.5), [18.6](requirements.md#18.6), [18.7](requirements.md#18.7)
+
+- [x] 41. The runner app and `make phone-runner` <!-- id:t8oa4n2 -->
+  - Sources: Phone runner in the design, decision Q88, and the Commands, Lint and module rows of the platform design.
+  - Blocked-by: t8oa4my (`PhoneRun`: one model on one capture)
+  - Stream: 3
+  - Requirements: [18.2](requirements.md#18.2), [18.3](requirements.md#18.3), [18.6](requirements.md#18.6)
+  - [x] 41.1. Write tests for the runner's target and entitlements <!-- id:t8oa4n3 -->
+    - `Config/scripts/tests/phone_runner_test.sh`: `make -n phone-runner` makes a Release build of `PhoneRunner.xcodeproj` for `DEVICE` and installs it, and names nothing of `Medata.xcodeproj`; the default entitlements have the memory key where `Config/Medata.entitlements` has it and not otherwise; `INCREASED_MEMORY=1` picks the ones that have it; no App Group and no Keychain group in either.
+    - Blocked-by: t8oa4n1 (Implement the `PhoneRun` target)
+    - Stream: 3
+    - Requirements: [18.2](requirements.md#18.2), [18.3](requirements.md#18.3), [18.6](requirements.md#18.6)
+  - [x] 41.2. Make the runner app <!-- id:t8oa4n4 -->
+    - `Tools/PhoneRunner/PhoneRunner.xcodeproj` on `Config/Release.xcconfig`, with the stamp phase, and one Swift file that reads `--run`, `--remove` or `--clear`, keeps the screen on, shows and prints each line, and exits. Opened by hand it shows `Started by medata phone-run`.
+    - `Makefile`; `.swiftlint.yml` covers `Tools/PhoneRunner/`; `.gitignore` for its workspace.
+    - Ends with the runner built for the simulator and running a tiny model there, and Medata's build unchanged.
+    - Update `docs/QUICKSTART.md` and `docs/agent-notes/platform-build.md`.
+    - Blocked-by: t8oa4n3 (Write tests for the runner's target and entitlements)
+    - Stream: 3
+    - Requirements: [18.2](requirements.md#18.2), [18.3](requirements.md#18.3), [18.6](requirements.md#18.6)
+
+- [x] 42. `medata phone-run`: send, run, collect and report <!-- id:t8oa4n5 -->
+  - Sources: Phone runner in the design, and decision Q90. It is tested without the runner app; the phone smoke test needs both.
+  - Blocked-by: t8oa4my (`PhoneRun`: one model on one capture)
+  - Stream: 3
+  - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4), [18.5](requirements.md#18.5), [18.7](requirements.md#18.7), [18.9](requirements.md#18.9), [18.10](requirements.md#18.10)
+  - [x] 42.1. Write tests for a run on the phone and its report <!-- id:t8oa4n6 -->
+    - `Tools/medata/Tests/MedataToolsTests/`: the row Phone run of the design's Testing Strategy, but for the Mac's side. `DevicectlTests` gets the calls `launch`, `lockState`, `info files` and the copies of a folder and from `systemCrashLogs`, for either app.
+    - Two short Jetsam reports made for the test, one in which `PhoneRunner` has a `reason` and one in which it has none, and a short crash report.
+    - `PhoneRunSmokeTests.swift`: a whole run with the tiny reconstruction model and a made capture, against the stand-in, or on the phone `MEDATA_PHONE` names.
+    - `CorpusTests.swift`: removing a capture removes its phone runs.
+    - Blocked-by: t8oa4n1 (Implement the `PhoneRun` target)
+    - Stream: 3
+    - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4), [18.5](requirements.md#18.5), [18.7](requirements.md#18.7), [18.9](requirements.md#18.9), [18.10](requirements.md#18.10)
+  - [x] 42.2. Implement the run and its report <!-- id:t8oa4n7 -->
+    - `Tools/medata/Sources/MedataTools/PhoneRun/`; `Devicectl` takes the app's identifier. The difference is absent until task 43.
+    - Update `docs/agent-notes/training-medata-tool.md`, `training-phone-runner.md` and `docs/MODEL_TRAINING.md`, where a model is tried before it is bundled.
+    - Blocked-by: t8oa4n6 (Write tests for a run on the phone and its report)
+    - Stream: 3
+    - Requirements: [18.1](requirements.md#18.1), [18.4](requirements.md#18.4), [18.5](requirements.md#18.5), [18.7](requirements.md#18.7), [18.9](requirements.md#18.9), [18.10](requirements.md#18.10)
+
+- [x] 43. `medata phone-run`: the Mac's output and the volumes <!-- id:t8oa4n8 -->
+  - Sources: the Compare and Volumes steps of Phone runner in the design, and decision Q89.
+  - Blocked-by: t8oa4n5 (`medata phone-run`: send, run, collect and report)
+  - Stream: 3
+  - Requirements: [18.8](requirements.md#18.8), [18.10](requirements.md#18.10)
+  - [x] 43.1. Write tests for the comparison and the volumes <!-- id:t8oa4n9 -->
+    - `Tools/medata/Tests/MedataToolsTests/`: outputs that are the same differ by zero, and a changed one by its change; the share of pixels of the same class; the units of both sides, `cpu` by default on the Mac's; a model that fails on the Mac leaves the phone's figures; volumes for a capture with foods and depth, and the reason tallied without either; the row of each run has its difference.
+    - Blocked-by: t8oa4n7 (Implement the run and its report)
+    - Stream: 3
+    - Requirements: [18.8](requirements.md#18.8), [18.10](requirements.md#18.10)
+  - [x] 43.2. Implement the comparison and the volumes <!-- id:t8oa4na -->
+    - `Difference` takes two outputs; `ShapeTarget` is made from a depth map and a mask as well as from a file; `--mac-units`.
+    - Update `docs/agent-notes/training-phone-runner.md`.
+    - Blocked-by: t8oa4n9 (Write tests for the comparison and the volumes)
+    - Stream: 3
+    - Requirements: [18.8](requirements.md#18.8), [18.10](requirements.md#18.10)
+
+- [x] 44. What a failure leaves: phone runs, pulls and recovered bundles <!-- id:t8oa4nb -->
+  - Stream: 3
+  - Requirements: [15.4](requirements.md#15.4), [15.5](requirements.md#15.5), [15.12](requirements.md#15.12), [18.5](requirements.md#18.5), [18.9](requirements.md#18.9), [18.10](requirements.md#18.10)
+
+- [x] 45. Export Depth Pro 2 L beside Depth Pro <!-- id:t8oa4nc -->
+  - Sources: Q91 and the Shape models section of the design. It is not bundled.
+  - Not measured: its time and memory in the app, and its volume error against weighed or measured food.
+  - Stream: 2
+  - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3)
+  - [x] 45.1. Write tests for its form and its package <!-- id:t8oa4nd -->
+    - `Tools/shape/tests/test_export.py` with the smallest network of the publisher's class: the contract's inputs and outputs; the depth equal to the publisher's own; reliability 0; training and an input that is not whole patches refused.
+    - Stream: 2
+    - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3)
+  - [x] 45.2. Describe the weights and export them <!-- id:t8oa4ne -->
+    - `Tools/datasets/weights/depth_pro_2_l.json`; `Reconstruction2` in `Tools/shape/networks.py`; the publisher's code as a dependency pinned by commit.
+    - Blocked-by: t8oa4nd (Write tests for its form and its package)
+    - Stream: 2
+    - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3)
+
+- [-] 46. The whole app on the phone: the trial copy and `make test-phone` <!-- id:t8oa4nf -->
+  - Stream: 3
+  - Requirements: [18.11](requirements.md#18.11), [18.12](requirements.md#18.12)
+  - [x] 46.1. Write tests for the trial copy, its run and its check <!-- id:t8oa4ng -->
+    - `Config/scripts/tests/test_phone_test.sh`.
+    - Stream: 3
+    - Requirements: [18.11](requirements.md#18.11), [18.12](requirements.md#18.12)
+  - [-] 46.2. Implement the trial copy, the stored capture and the check <!-- id:t8oa4nh -->
+    - Open until `make test-phone` has passed with the camera on; the trial copy has to be given the camera on the phone first.
+    - Blocked-by: t8oa4ng (Write tests for the trial copy, its run and its check)
+    - Stream: 3
+    - Requirements: [18.11](requirements.md#18.11), [18.12](requirements.md#18.12)
+
+- [x] 47. A failed export leaves the last good package, and a trained reconstruction is in 32 bits <!-- id:t8oa4ni -->
+  - `export-unpassed/` in both exports, tested with one that fails and one that breaks off after one that passed. A trained Depth Pro's package gives 32-bit outputs (Q93).
+  - Not measured: a trained Depth Pro at its full size, its check on the CPU and its memory and time on the phone.
+  - Stream: 2
+  - Requirements: [4.5](requirements.md#4.5), [4.6](requirements.md#4.6), [16.2](requirements.md#16.2), [16.3](requirements.md#16.3)

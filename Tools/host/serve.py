@@ -93,7 +93,7 @@ def shape_model(kind: str, named: str) -> Served:
         name, version, licence = run.name, lineage["model_version"], lineage["licence"]
     else:
         files = require(named)["files"]
-        size = networks.SIZE[kind]
+        size = networks.input_size(kind, named)
         network = networks.load(kind, named, size)
         version = model_version(next(f["sha256"] for f in files if f["path"].endswith(".safetensors")))
         run, name, licence = data_dir() / named, named, record([named])

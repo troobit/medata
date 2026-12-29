@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Training is everything that produces or judges what the estimator ships: the datasets and their licences, training and export of the segmenter, the reconstruction model and the depth-completion model, calibration, the food-database build, the weighed benchmark, the model host that serves a model from the Mac to the phone, and the developer field loop that turns everyday use of the phone into evidence. It runs on the developer's Mac and, on the phone, only while developer mode is on. It exists so that every model and database in a build can be traced to its sources and can be compared against weighed meals with what it would replace.
+Training is everything that produces or judges what the estimator ships: the datasets and their licences, training and export of the segmenter, the reconstruction model and the depth-completion model, calibration, the food-database build, the weighed benchmark, the model host that serves a model from the Mac to the phone, the runner that tries a model file on the phone, and the developer field loop that turns everyday use of the phone into evidence. It runs on the developer's Mac and, on the phone, in the app only while developer mode is on and in the phone runner (section 18). It exists so that every model and database in a build can be traced to its sources and can be compared against weighed meals with what it would replace.
 
 ## Non-Goals
 
@@ -21,7 +21,7 @@ Training is everything that produces or judges what the estimator ships: the dat
 
 ## Requirements
 
-An **attempt** is one run of the estimator on one capture, whether it ends in an estimate, a refusal or an error. The **incumbent** is the model, calibration or food database in the current build. A weighed record is **complete** when every food it lists has a mass and **partial** otherwise (section 13); a **weighed capture** is one whose meal has a complete weighed record. Sections 1 to 8, 16 and 17 are tooling on the Mac; sections 9 to 15 are the phone in developer mode and the path from it to the Mac. A **method** is one of the ways the phone works out volume; every method a capture allows is recorded with it, and one is the **chosen method** ([estimation 4.10](../estimation/requirements.md#4.10), [4.17](../estimation/requirements.md#4.17)). An **entry** is a method or a remote entry ([estimation 12.12](../estimation/requirements.md#12.12)) in an estimate order ([estimation 4.18](../estimation/requirements.md#4.18)). A capture is **kept out of calibration** when no calibration fit used it (7.6).
+An **attempt** is one run of the estimator on one capture, whether it ends in an estimate, a refusal or an error. It is **interrupted** where the app itself ended while it ran. The **incumbent** is the model, calibration or food database in the current build. A weighed record is **complete** when every food it lists has a mass and **partial** otherwise (section 13); a **weighed capture** is one whose meal has a complete weighed record. Sections 1 to 8 and 16 to 18 are tooling on the Mac, section 18 with an app of its own on the phone; sections 9 to 15 are the phone in developer mode and the path from it to the Mac. A **method** is one of the ways the phone works out volume; every method a capture allows is recorded with it, and one is the **chosen method** ([estimation 4.10](../estimation/requirements.md#4.10), [4.17](../estimation/requirements.md#4.17)). An **entry** is a method or a remote entry ([estimation 12.12](../estimation/requirements.md#12.12)) in an estimate order ([estimation 4.18](../estimation/requirements.md#4.18)). A capture is **kept out of calibration** when no calibration fit used it (7.6).
 
 ### 1. Measurement rules
 
@@ -150,6 +150,7 @@ An **attempt** is one run of the estimator on one capture, whether it ends in an
 10. <a name="8.10"></a>A kept answer SHALL record the method whose volumes its request carried; WHEN the incumbent order chooses another method for its capture, the answer SHALL be marked for rescoring, and the order command (16.10) SHALL NOT use it until it has been rescored.  
 11. <a name="8.11"></a>The parity command SHALL run each bundle's inputs through the bundled models on the Mac and report, for each capture and overall, the difference between the model outputs on the Mac and those the phone recorded, and between the carbohydrate totals they give.  
 12. <a name="8.12"></a>The benchmark command SHALL report, by food, what the estimates missed: foods left as `Unknown food`, under the name the user gave them where there is one, foods the user changed to one the food list does not hold ([estimation 5.3](../estimation/requirements.md#5.3)), and foods merged into another ([estimation 3.4](../estimation/requirements.md#3.4), [3.5](../estimation/requirements.md#3.5)) or not detected, each with the number of captures and, where a weighed record gives them, the weighed mass and carbohydrate, the foods with the most carbohydrate missed first.  
+13. <a name="8.13"></a>The replay and benchmark commands SHALL take the compute units every given model runs on, by default those the app uses, how long each run of a model is waited for, by default 30 seconds, and a choice that gives every bundled model not named.  
 
 ### 9. Developer settings
 
@@ -161,7 +162,7 @@ An **attempt** is one run of the estimator on one capture, whether it ends in an
 2. <a name="9.2"></a>WHILE developer mode is on, the Developer screen SHALL offer a `Capture bundles` switch, on by default and kept between launches; WHILE it is off, no bundle SHALL be written and everything else SHALL still be collected.  
 3. <a name="9.3"></a>The Developer screen SHALL show, beside the total size, the count and size of each kind in 9.1.  
 4. <a name="9.4"></a>Deleting what developer mode collected SHALL remove everything in 9.1 and SHALL NOT remove any event, meal artefact, preset or setting.  
-5. <a name="9.5"></a>WHEN a meal is deleted ([records 10.8](../records/requirements.md#10.8)), the system SHALL delete from the phone its bundle, its estimation-log entry, its weighed record and every note linked to it, with their screenshots.  
+5. <a name="9.5"></a>WHEN a meal is deleted ([records 10.8](../records/requirements.md#10.8)), the system SHALL delete from the phone its bundle, its kept input (11.8), its estimation-log entry, its weighed record and every note linked to it, with their screenshots.  
 6. <a name="9.6"></a>A failure to write anything in 9.1 SHALL be logged and SHALL NOT show an error on, or change, the surface it was collected from, except as 10.9 states for a note the developer is saving.  
 
 ### 10. Notes
@@ -187,13 +188,18 @@ An **attempt** is one run of the estimator on one capture, whether it ends in an
 
 **Acceptance Criteria:**
 
-1. <a name="11.1"></a>WHILE developer mode and `Capture bundles` are on, the system SHALL write one bundle for each attempt, whether it ends in an estimate, a refusal or an error, and none for a capture that is cancelled or refused before the estimator runs.  
-2. <a name="11.2"></a>A bundle SHALL hold everything the estimator received for the attempt, each model's output, and the build stamp, each model's source and version ([estimation 15.1](../estimation/requirements.md#15.1)), food-list version and food-database edition, so that 8.2 holds for it with no other file from the phone.  
+1. <a name="11.1"></a>WHILE developer mode and `Capture bundles` are on, the system SHALL write one bundle for each attempt, whether it ends in an estimate, a refusal or an error or is interrupted (11.10), and none for a capture that is cancelled, or that is refused before the estimator runs.  
+2. <a name="11.2"></a>A bundle SHALL hold everything the estimator received for the attempt, each model's output, unless a model stage failed or the attempt was interrupted, and the build stamp, each model's source and version ([estimation 15.1](../estimation/requirements.md#15.1)), food-list version and food-database edition, so that 8.2 holds for it with no other file from the phone; one with no model output SHALL be replayable with models given (8.1).  
 3. <a name="11.3"></a>A bundle SHALL carry the identity of its attempt and, where a meal was saved, of its meal.  
 4. <a name="11.4"></a>A bundle SHALL NOT be changed or overwritten once written, and a partly written bundle SHALL never be visible to a pull.  
-5. <a name="11.5"></a>Writing a bundle SHALL start only after the attempt's result is displayed and SHALL NOT cause the app to be terminated.  
+5. <a name="11.5"></a>Writing a bundle SHALL start only after the attempt's result is displayed or, from a kept input (11.10, 11.12), when the app next opens, and SHALL NOT cause the app to be terminated.  
 6. <a name="11.6"></a>IF the phone has less than 1 GB of free storage, THEN the bundle SHALL NOT be written and the attempt's estimation-log entry SHALL record that it was skipped for storage.  
 7. <a name="11.7"></a>A bundle SHALL NOT contain credentials ([platform 3.1](../platform/requirements.md#3.1)), glucose or insulin values.  
+8. <a name="11.8"></a>WHILE developer mode and `Capture bundles` are on, the system SHALL store everything the estimator received for an attempt before any model starts for it. This **kept input** is not a bundle: it SHALL never be listed for a pull, and 11.6 and 11.7 SHALL apply to it as to a bundle.  
+9. <a name="11.9"></a>The system SHALL remove an attempt's kept input once its bundle is written, once its bundle is recorded as skipped or switched off, or once the capture is cancelled; IF writing the bundle fails or the app ends during it, THEN the kept input SHALL stay until the app next opens.  
+10. <a name="11.10"></a>WHEN the app opens and finds the kept input of an interrupted attempt, the system SHALL try once to write the attempt's bundle from it, SHALL write an estimation-log entry whose result is an error of kind `interrupted`, naming the estimation stage that had started last, and SHALL remove the kept input.  
+11. <a name="11.11"></a>A kept input that is only partly written SHALL never be taken for a capture, and a failure to store one SHALL be logged and SHALL NOT stop or change the estimate.  
+12. <a name="11.12"></a>WHEN the app opens and finds the kept input of an attempt whose estimation-log entry has no bundle because writing it failed, the system SHALL try once to write the bundle from it, SHALL leave the entry's result as it is, and SHALL remove the kept input.  
 
 ### 12. Estimation log
 
@@ -201,13 +207,14 @@ An **attempt** is one run of the estimator on one capture, whether it ends in an
 
 **Acceptance Criteria:**
 
-1. <a name="12.1"></a>WHILE developer mode is on, the system SHALL write one estimation-log entry for each attempt.  
+1. <a name="12.1"></a>WHILE developer mode is on, the system SHALL write one estimation-log entry for each attempt that ends while the app runs and for each interrupted one whose input was kept (11.10).  
 2. <a name="12.2"></a>An entry SHALL hold: the time; the attempt's identity and its meal's where one was saved; the result (estimate, refusal with its reason, or error with its description) and, where a remote model then supplied the estimate ([estimation 12.8](../estimation/requirements.md#12.8)), that it did; the capture path, the chosen method and each food's volume by every method worked out; the build stamp, each model's source and version, food-list version and food-database edition; the duration of each estimation stage; for the reconstruction model and the depth-completion model, whether it answered, failed, ran out of time or was not started, and how long it was waited for; for each detected food its class, volume before and after calibration, calibration factor, mass and carbohydrate; the surface used and its residual, the depth coverage, the factor of [estimation 4.12](../estimation/requirements.md#4.12), the reconstruction's own scale and its reliability value, the confidence factors and each photo's tilt deviation, as the estimate gives them ([estimation 8.2](../estimation/requirements.md#8.2)); and whether a bundle was written, skipped or switched off.  
 3. <a name="12.3"></a>WHERE remote estimation ran for the attempt, the entry SHALL also hold the model tag, the outcome, the latency and, where the provider reports it, the cost.  
 4. <a name="12.4"></a>An entry SHALL hold no image.  
 5. <a name="12.5"></a>The Estimation log screen SHALL list entries newest first, each row showing the time, the result and, for an estimate, the carbohydrate total; with no entries it SHALL show an empty state titled `No estimates`.  
 6. <a name="12.6"></a>WHEN a row is tapped, the system SHALL show every value the entry holds.  
 7. <a name="12.7"></a>The Estimation log SHALL offer no editing and no deletion.  
+8. <a name="12.8"></a>An entry SHALL hold the least memory the app had left while the estimate ran, where the phone reports it; an interrupted attempt's SHALL have none.  
 
 ### 13. Weighed mass
 
@@ -256,6 +263,7 @@ An **attempt** is one run of the estimator on one capture, whether it ends in an
 9. <a name="15.9"></a>WHEN asked, the pull SHALL remove from the phone those bundles whose corpus copy passed verification, and nothing else.  
 10. <a name="15.10"></a>The derive command SHALL produce, from corpus captures that carry a relabel, a kept remote answer or a weighed record, training labels and calibration samples in the forms sections 3 and 7 read, each recording its capture and its label source: `user`, the remote model's identifier, or `weighed`. A partial weighed record SHALL yield samples only for the foods it weighs. A capture the phone refused whose meal was recorded from a remote answer SHALL yield labels like any other, each also recording the refusal's reason, so that training can be directed at the cases the phone failed on. Training SHALL be able to leave out labels by source. From each corpus capture with usable depth it SHALL also produce a reconstruction training pair (16.1): the top-down photo and the food's measured shape above the resting surface.  
 11. <a name="15.11"></a>The notes report command SHALL list every note not linked to a meal or attempt, grouped by the screen it was raised from, with its text, time and screenshot.  
+12. <a name="15.12"></a>WHEN a bundle has been written, the system SHALL publish what a pull may copy, so that a pull needs neither the app to leave the foreground nor a new launch.  
 
 ### 16. Shape models and the estimate order
 
@@ -290,4 +298,23 @@ An **attempt** is one run of the estimator on one capture, whether it ends in an
 3. <a name="17.3"></a>IF a served model has no licence record (2.5), THEN the host SHALL print that it has none and SHALL still serve it.  
 4. <a name="17.4"></a>The host SHALL keep nothing it receives and SHALL answer only while the command runs.  
 5. <a name="17.5"></a>An attempt in which any model's source was `host` SHALL be kept in the corpus with that source and SHALL be left out of the phone's Benchmark (14.1, 14.3); replay (8.1) SHALL be able to run it with any model.  
+
+### 18. Phone runner
+
+**User Story:** As the developer, I want one command that runs a model file on my phone and says whether it fits, how long it takes and whether it answers as it does on the Mac, so that a model can be tried without building the app.
+
+**Acceptance Criteria:**
+
+1. <a name="18.1"></a>The phone-run command SHALL run a named model file on the phone, as the app runs its segmenter, reconstruction model or depth-completion model, on the top-down photo and depth of a named corpus capture, without building Medata or the runner. It SHALL take the compute units, the number of predictions and a time limit, by default the units the app uses, one prediction and 600 seconds.  
+2. <a name="18.2"></a>The model SHALL run in an app of its own, the **runner**, which one command installs, which reads and changes nothing of Medata's, and which no build of Medata contains.  
+3. <a name="18.3"></a>The runner SHALL have the memory limit Medata has, unless it is installed with the larger one iOS offers.  
+4. <a name="18.4"></a>WHEN a model file of the same content has been copied to the runner before, the command SHALL NOT copy it again.  
+5. <a name="18.5"></a>WHEN a run is over, however it ended, the command SHALL remove its capture and its results from the phone or, where the phone cannot be reached, at the next run; the model SHALL stay until the command is asked to remove every model.  
+6. <a name="18.6"></a>The runner SHALL keep the screen on and SHALL record each stage of the run before it begins, the load and each prediction also as it ends, and the end of the run, so that what was recorded outlasts the runner being ended.  
+7. <a name="18.7"></a>As far as the run got, the command SHALL report the time the model took to load, the time of each prediction, the most memory the runner held, the memory it had left at the start and the least it had left, the last two labelled as measured with the camera off. It SHALL also report what makes two runs comparable: the model file's checksum, the units, the capture, the runner's build stamp and whether it has the larger memory limit, the phone's model and iOS version, its thermal state at the start and at the end, and whether the runner had loaded the same model file on the same units before.  
+8. <a name="18.8"></a>The command SHALL run the same model on the same capture on the Mac, on the CPU unless other compute units are named, and SHALL report the largest and the mean difference between the two outputs, with the units on each side, as the difference between two devices and their units and not as an error of the phone. For the segmenter it SHALL also report the share of pixels given the same class. For a shape model, WHERE the capture's bundle holds its foods and usable depth, it SHALL also report each food's volume from each output.  
+9. <a name="18.9"></a>IF a run is not done, THEN the command SHALL exit with an error that names the stage that was under way and why it ended: the model's error, the time limit, or the runner being ended, with the reason, and the memory size where memory was the reason, from the phone's own report of it. Where the phone has no such report the command SHALL say that the reason is unknown.  
+10. <a name="18.10"></a>The report of every run, done or not, SHALL be kept with the corpus, none in place of another, and removed with its capture (15.8). The command SHALL end with one row for each run kept for that capture: the model, the units, that it was done or why it ended, the load time and whether it was the first load, the prediction time, the most memory held, the least left and the difference from the Mac.  
+11. <a name="18.11"></a>One command SHALL install a second copy of Medata on the phone, the **trial copy**, with a name, identifiers and link scheme of its own, and run on it, with the bundled models, estimates of the photo, depth and lens of a named capture: several one after another, then one during which the app is ended, and the launch after it. It SHALL need nobody at the phone once the trial copy has access to the camera, SHALL run with the camera on or, where asked, without it, and SHALL read and change nothing of Medata's.  
+12. <a name="18.12"></a>The command SHALL copy the trial copy's estimation log and bundles to a folder of their own on the Mac and SHALL print, for each estimate, how each shape model ended and its time, the least memory left and the total. It SHALL exit with an error where an estimate did not complete, a model gave no answer, an entry lacks one of these, the ended estimate has no `interrupted` entry and bundle (11.10), or a bundle does not replay to its recorded total (8.2).
 

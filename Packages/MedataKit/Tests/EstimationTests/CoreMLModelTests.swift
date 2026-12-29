@@ -290,6 +290,11 @@ struct CoreMLModelTests {
         #expect(loads.all[3].1 == CoreMLDepthCompletion.configuration.computeUnits)
     }
 
+    /// On every unit Depth Pro takes more memory than iOS gives the app (estimation Q71).
+    @Test func theReconstructionModelRunsOnTheCPUAlone() {
+        #expect(CoreMLReconstruction.configuration.computeUnits == .cpuOnly)
+    }
+
     /// Its package is in 32 bits, and loaded at each estimate it is quickest there (training Q82).
     @Test func theDepthCompletionModelRunsOnTheCPUAlone() {
         #expect(CoreMLDepthCompletion.configuration.computeUnits == .cpuOnly)
@@ -577,6 +582,19 @@ extension CoreMLModelTests {
         for prediction in predictions { try await prediction.value }
         #expect(loads.all.count == 1)
 
+        try await Self.predict(model)
+        #expect(loads.all.count == 1)
+    }
+
+    @Test func aModelLoadedAheadLoadsOnceAndItsPredictionsLoadNothing() async throws {
+        let loads = Recorder<Int>()
+        let model = FileModel(declared: FakeModel.segmenter(side: 9).declared) {
+            loads.add(1)
+            return { $0 }
+        }
+        try await model.load()
+        #expect(loads.all.count == 1)
+        try await model.load()
         try await Self.predict(model)
         #expect(loads.all.count == 1)
     }

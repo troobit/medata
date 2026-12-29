@@ -33,7 +33,7 @@ struct CaptureModelTests {
     /// `active` nothing it has been told nothing of the scene.
     private func model(
         source: FixedFrameSource = FixedFrameSource(), models: (any ModelProvider)? = StubModels(), camera: CameraAccess = .fixed(true),
-        volume: DebugCapture.Volume? = nil, active: Bool? = true
+        volume: DebugCapture.Volume? = nil, observers: [any AttemptObserver] = [], active: Bool? = true
     ) -> CaptureModel {
         let lines = lines
         let log = Log(category: "Capture") { level, line in if level != .debug { lines.add(line) } }
@@ -44,6 +44,7 @@ struct CaptureModelTests {
             makeSource: { source }
         )
         services.camera = camera
+        services.observers = AttemptObservers(observers, log: log)
         let model = CaptureModel(services: services)
         if let active { model.sceneActive(active) }
         return model
@@ -540,6 +541,77 @@ struct CaptureModelTests {
         // The abandoned estimate's result changes nothing when it arrives.
         try await Task.sleep(for: .seconds(4))
         #expect(model.flow.state == live)
+    }
+
+    // MARK: the observers
+
+    /// Adds a line for each call to those the model logs, the first only as it returns.
+    private struct Told: AttemptObserver {
+        struct Refused: Error {}
+
+        let lines: Lines
+        var fails = false
+
+        private func add(_ line: String) throws {
+            lines.add("told \(line)")
+            if fails { throw Refused() }
+        }
+
+        func attemptStarted(_ input: CaptureInput, context: AttemptContext) async throws {
+            try? await Task.sleep(for: .milliseconds(300))
+            try add("input \(input.attempt) \(context.foodListVersion)")
+        }
+
+        func started(_ stage: String, attempt: UUID) throws { try add("stage \(stage)") }
+        func attemptCancelled(attempt: UUID) throws { try add("cancelled \(attempt)") }
+        func attemptFinished(_ record: AttemptRecord) throws { try add("finished \(record.input.attempt)") }
+        func mealRecorded(attempt: UUID) throws {}
+    }
+
+    /// Training 11.8 and 11.10: the input before the model host and any model, and each stage before it runs.
+    @Test func theObserversHaveTheInputBeforeAnythingRunsAndEachStageBeforeItDoes() async throws {
+        DeveloperMode(defaults: defaults).isOn = true
+        defaults.set(true, forKey: CaptureDefaults.modelHostOn)
+        // Not on the local network, so it is refused as soon as it is asked for.
+        defaults.set("203.0.113.9:8791", forKey: CaptureDefaults.modelHostAddress)
+        let model = model(observers: [Told(lines: lines)])
+        await model.appeared()
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        model.shutterTapped()
+        try await wait(for: "the review") { isReview(model) }
+        guard case .review(let draft) = model.flow.state else { return }
+
+        let all = lines.all
+        let input = try #require(all.firstIndex(of: "told input \(draft.input.attempt) \(FoodList.version)"))
+        let host = try #require(all.firstIndex { $0.hasPrefix("event=host.refused") })
+        let stages = all.indices.filter { all[$0].hasPrefix("event=stage.start") }
+        #expect(input < host && host < (stages.first ?? 0))
+        for start in stages {
+            #expect(all[start - 1] == "told stage \(all[start].split(separator: "=").last ?? "")")
+        }
+        #expect(stages.count == 6)
+        #expect(all.filter { $0.hasPrefix("told finished") || $0.hasPrefix("told cancelled") } == ["told finished \(draft.input.attempt)"])
+    }
+
+    @Test func aSurfaceClosedDuringTheEstimateCancelsTheAttemptAndDoesNotFinishIt() async throws {
+        let model = model(volume: DebugCapture.Volume(slow: true), observers: [Told(lines: lines)])
+        await model.appeared()
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        model.shutterTapped()
+        try await wait(for: "the volume step") { lines.all.contains("told stage volume.prepare") }
+        model.closed()
+        try await wait(for: "the cancellation") { lines.all.contains { $0.hasPrefix("told cancelled") } }
+        #expect(!lines.all.contains { $0.hasPrefix("told finished") })
+    }
+
+    @Test func anObserverThatThrowsChangesNothing() async throws {
+        let model = model(observers: [Told(lines: lines, fails: true)])
+        await model.appeared()
+        try await wait(for: "the shutter") { model.shutterEnabled }
+        model.shutterTapped()
+        try await wait(for: "the review") { isReview(model) }
+        // The input, the six stages and the end.
+        #expect(lines.all.filter { $0.hasPrefix("event=observer.failed") }.count == 8)
     }
 
     // MARK: waiting for a model

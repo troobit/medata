@@ -20,6 +20,7 @@ An *attempt* is one capture and what the estimator made of it, recorded as a mea
 - A copied file stays in `staging/<manifest id>/` until the index that lists it is committed, and is put in place by a hard link. The snapshot is renamed into place last, inside the transaction. `Pull.pause` is called between every two changes; `StoppedPullTests` stops a pull at each of them.
 - `staging/<manifest id>/manifest.json` is written once the snapshot has been read, and is what lets a later pull finish this one (Q68). There is one staging folder at a time.
 - A file is taken as held where the index lists it and it is there. A bundle deleted by hand from `captures/` is copied again by the next `pull --bundles`, while the phone has it.
+- The phone publishes after each bundle, so the snapshot can be replaced while a pull runs. Where its checksum differs, `Pull.run` copies the manifest and the snapshot once more. A copy that fails in another way is not tried again.
 - A snapshot of a database that has not changed is the same file, byte for byte, so it is not copied again.
 - An empty file passes `PRAGMA integrity_check`. The comparison of tables refuses it. That comparison is of the `CREATE TABLE` text of the six tables read, so any change to one of them needs `medata` built from the phone's commit, or the phone installed from the Mac's.
 - A staged snapshot this build cannot read stops every later pull until a build that can read it has finished that pull, or its folder in `staging/` is removed.

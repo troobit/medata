@@ -5,6 +5,7 @@ A capture bundle is one file with everything an estimate was made from and what 
 ## The file
 
 - `CaptureBundle.write` works from an `AttemptRecord` alone. Every `Data` member of `CaptureInput` and `ModelOutputs` becomes an entry through `JSONEncoder`'s data strategy, named after its coding path (`blobs/top.depth.millimetres`), so a binary member added to either type is in the bundle with no change here.
+- `CaptureBundle.write(_:context:to:)` makes a bundle of an input alone: no `outputs.json` and no `outputs/`, and a result of the error `interrupted`. `context` of a bundle read back is the `AttemptContext` it was written with. A kept input ([training-attempts.md](training-attempts.md)) has this form, and the phone runner is sent a capture in it.
 - `result.json` is `EstimateOutcome` with the default strategies, so the estimate's own masks are base64 text in it.
 - The attempt's remote record, its stage durations and `choosable` are not in a bundle. The first two are in the log entry.
 - Tensors go to the archive from the attempt's own buffers: the tensor file's `header()`, then the bytes.
@@ -22,6 +23,7 @@ A capture bundle is one file with everything an estimate was made from and what 
 - `write` is synchronous on the actor, so two writes never overlap. It throws; the caller sets the log row to `failed`.
 - An attempt with no log row gets no bundle and no error: its meal was deleted meanwhile. The log row must therefore be inserted before `write` is called.
 - The file is put in `bundles/` by a hard link, last in the database write. A crash between the link and the commit leaves a file with no row, which `cleanUp` removes at the next launch.
+- `write` says whether the bundle is kept.
 - `cleanUp` is called in `AppData.init`, before any bundle can be written. It also turns each log row still `pending` into `failed`. Where the rows cannot be read it removes no bundle and logs `bundle.cleanup_failed`.
-- Deleting a meal removes the bundle's row by cascade, and `delete(meal:)` its file. A file missed there has no row, so `cleanUp` removes it.
+- Deleting a meal removes the bundle's row by cascade, and `delete(meal:)` its file. A file missed there has no row, so `cleanUp` removes it. Both `delete(meal:)` and `deleteAll` remove kept inputs too. `cleanUp` leaves `inputs/` alone: `AttemptRecorder.recover` goes through it.
 - `AttemptRecorder` is the one caller of `write` ([training-attempts.md](training-attempts.md)).

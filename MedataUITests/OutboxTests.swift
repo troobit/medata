@@ -4,13 +4,15 @@ import XCTest
 /// stub models (training 15.1, 15.2, 15.9; training design, Outbox and inbox).
 final class OutboxTests: MealTestCase {
     @MainActor
-    func testLeavingTheAppPublishesWhatWasCollectedAndReturningRemovesWhatWasPulled() throws {
+    func testABundleAndLeavingTheAppPublishWhatWasCollectedAndReturningRemovesWhatWasPulled() throws {
         let app = try launch(arguments: ["-developerMode", "YES"])
         try expectPublished { $0.developerMode && $0.bundles.isEmpty }
         capture(in: app)
         try expect("written", from: "SELECT bundle FROM estimation_log")
+        // As soon as the bundle is written, with the app still open (15.12), and again as it leaves.
+        let open = try expectPublished { !$0.bundles.isEmpty }
         XCUIDevice.shared.press(.home)
-        let listed = try expectPublished { !$0.bundles.isEmpty }
+        let listed = try expectPublished { $0.id != open.id && !$0.bundles.isEmpty }
         XCTAssertEqual(files("outbox"), ["manifest.json", "medata.sqlite"])
         XCTAssertEqual(listed.bundles.map { "\($0.attempt).medatabundle" }, files("bundles"))
 

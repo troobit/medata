@@ -17,11 +17,14 @@ struct PullCommand: ParsableCommand {
     @Option(help: "The phone, as `xcrun devicectl list devices` shows it. $DEVICE sets the default, as for `make dev`.")
     var device = ProcessInfo.processInfo.environment["DEVICE"] ?? "you"
 
+    @Option(help: "The bundle identifier of the copy of Medata to pull from.")
+    var app = "rtob.MeData"
+
     @OptionGroup var shared: SharedOptions
 
     func run() throws {
         let outcome = try Pull(
-            corpus: Corpus(shared.corpus), phone: Devicectl(device: device), device: device, takesBundles: bundles, removesPulled: removePulled
+            corpus: Corpus(shared.corpus), phone: Devicectl(device: device, app: app), device: device, takesBundles: bundles, removesPulled: removePulled
         ).run()
         try shared.publish(outcome.report)
         if outcome.notCopied > 0 { throw ExitCode.failure }

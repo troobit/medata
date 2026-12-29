@@ -12,6 +12,8 @@ import pytest
 import torch
 import transformers
 from coremltools.proto import MIL_pb2
+from depth_pro_2 import DepthPro2
+from depth_pro_2.model import to_normalized_tensor
 from PIL import Image
 
 from datasets import datasets
@@ -139,6 +141,31 @@ def published(store, saved, monkeypatch):
     return store
 
 
+@pytest.fixture
+def depth_pro_2(published, monkeypatch) -> str:
+    """The smallest Depth Pro 2 as described weights, with a decoder smaller still."""
+    monkeypatch.setattr(networks, "SIZE_2", (64, 32))
+    torch.manual_seed(0)
+    network = DepthPro2("vit_small_patch16_dinov3", (2, 5, 8, 11), (5, 7, 9, 11), (8, 8, 8, 8), 8, fov=False)
+    # Untrained, it gives distances up to infinity. These are an inverse near 2.5.
+    with torch.no_grad():
+        network.head[4].weight.mul_(0.1)
+        network.head[4].bias.fill_(2.5)
+    folder = published.data / "second"
+    network.save_pretrained(folder)
+    files = [
+        {
+            "path": f"second/{name}",
+            "bytes": (folder / name).stat().st_size,
+            "sha256": lineage.file_sha256(folder / name),
+        }
+        for name in ("config.json", "model.safetensors")
+    ]
+    published.describe_weights("tiny_second", files, licence="Apache 2.0")
+    assert datasets.verify("tiny_second") == 0
+    return "tiny_second"
+
+
 def random_gaps(shape: tuple[int, int]) -> np.ndarray:
     return np.random.default_rng(3).random(shape) < 0.3
 
@@ -227,8 +254,8 @@ def run_published(kind: str, *arguments: str) -> int:
     return run(kind, "--published", f"tiny_{kind}", *arguments)
 
 
-def report_of(folder: Path) -> dict:
-    return json.loads((folder / "export/export.json").read_text())
+def report_of(folder: Path, name="export") -> dict:
+    return json.loads((folder / name / "export.json").read_text())
 
 
 def spec_of(folder: Path, kind: str):
@@ -319,6 +346,34 @@ def test_the_reconstruction_model_as_published_is_what_the_app_reads(pairs, tool
     assert report_of(folder)["scale_threshold"] == 2
 
 
+def test_depth_pro_2_as_published_is_what_the_app_reads(pairs, tool, published, depth_pro_2):
+    assert run("reconstruction", "--published", depth_pro_2) == 0
+    folder = published.data / depth_pro_2
+    description = spec_of(folder, "reconstruction").description
+    assert form_of(description.input) == {"image": (64, 32), "focal": ([1], WHOLE)}
+    # 16 bits do not hold its largest values.
+    assert form_of(description.output) == {"depth": ([1, 32, 64], WHOLE), "reliability": ([1], WHOLE)}
+    assert float(dict(description.metadata.userDefined)["medata.scaleThreshold"]) == 2
+
+    package = export.open_package(folder / "export" / export.FILES["reconstruction"], "CPU_ONLY")
+    form = networks.load("reconstruction", depth_pro_2, (64, 32))
+    given = {"image": np.array(Image.fromarray(PHOTO).resize((64, 32))), "focal": np.array([50], np.float32)}
+    depth = export.package_depth(package, given)
+    np.testing.assert_allclose(depth, export.network_depth(form, given), rtol=1e-4)
+    # As its publisher has it: the focal length over the width and the inverse.
+    published_depth = form.network.infer(to_normalized_tensor(given["image"], torch.device("cpu")), f_px=50)
+    np.testing.assert_allclose(depth[0], published_depth["depth"], rtol=1e-4)
+    answer = package.predict(given | {"image": Image.fromarray(given["image"])})
+    assert float(answer["reliability"].reshape(-1)[0]) == 0
+
+
+def test_depth_pro_2_is_not_trained_and_takes_whole_patches(depth_pro_2):
+    with pytest.raises(Refused, match="not trained here"):
+        networks.load("reconstruction", depth_pro_2, (64, 32), to_train=True)
+    with pytest.raises(Refused, match="multiple of 32"):
+        networks.load("reconstruction", depth_pro_2, (64, 48))
+
+
 def test_the_report_holds_the_size_of_the_weights_and_every_volume(pairs, tool, published):
     run_published("completion")
     folder = published.data / "tiny_completion"
@@ -372,7 +427,7 @@ def test_a_reference_image_that_does_not_agree_fails_and_the_report_says_so(
 ):
     tool.change = change
     assert run_published("completion") == 1
-    report = report_of(published.data / "tiny_completion")
+    report = report_of(published.data / "tiny_completion", "export-unpassed")
     assert report["passed"] is False
     assert report["failures"][0].startswith(failure)
     assert len(report["failures"]) == 2 - report["images_that_agree"]
@@ -384,11 +439,26 @@ def test_a_model_that_gives_other_volumes_fails(pairs, tool, published, monkeypa
     given = export.package_depth
     monkeypatch.setattr(export, "package_depth", lambda *arguments: given(*arguments) * 1.05)
     assert run_published("completion") == 1
-    assert report_of(published.data / "tiny_completion")["images_that_agree"] == 0
+    assert report_of(published.data / "tiny_completion", "export-unpassed")["images_that_agree"] == 0
+    # A first export that fails leaves nothing to bundle.
+    assert not (published.data / "tiny_completion/export").exists()
 
 
-def test_an_export_that_breaks_off_leaves_no_report_of_an_earlier_one(pairs, tool, published, monkeypatch):
+def test_an_export_that_fails_leaves_the_last_one_that_passed_and_its_own_report(pairs, tool, published):
+    folder = published.data / "tiny_completion"
+    assert run_published("completion") == 0
+    passed = report_of(folder)
+    tool.change = lambda rows: rows[:1]
+    assert run_published("completion") == 1
+    assert report_of(folder) == passed
+    weights = folder / "export/DepthCompletion.mlpackage/Data/com.apple.CoreML/weights/weight.bin"
+    assert lineage.file_sha256(weights) == passed["weights_sha256"]
+    assert report_of(folder, "export-unpassed")["failures"] == ["002: no volume to compare"]
+
+
+def test_an_export_that_breaks_off_leaves_the_last_one_that_passed(pairs, tool, published, monkeypatch):
     run_published("completion")
+    passed = report_of(published.data / "tiny_completion")
 
     def broken(*_):
         raise RuntimeError("no such operator")
@@ -396,7 +466,7 @@ def test_an_export_that_breaks_off_leaves_no_report_of_an_earlier_one(pairs, too
     monkeypatch.setattr(export, "write_package", broken)
     with pytest.raises(RuntimeError):
         run_published("completion")
-    assert not (published.data / "tiny_completion/export/export.json").exists()
+    assert report_of(published.data / "tiny_completion") == passed
 
 
 def test_the_scale_threshold_is_the_one_medata_reported(pairs, tool, published, tmp_path):
@@ -488,6 +558,9 @@ def test_a_trained_reconstruction_model_is_exported_with_its_reliability_head(pa
     lineage.write_lineage(folder, written)
 
     assert run("reconstruction", "--run", str(folder)) == 0
+    # In 32 bits, where the published model's package is in 16.
+    output = form_of(spec_of(folder, "reconstruction").description.output)
+    assert {kind for _, kind in output.values()} == {WHOLE}
     # With the reliability its head gives.
     package = export.open_package(folder / "export" / export.FILES["reconstruction"], "CPU_ONLY")
     photo = np.random.default_rng(4).integers(0, 256, (48, 64, 3), dtype=np.uint8)
@@ -599,7 +672,7 @@ class Scaling(torch.nn.Module):
         return SimpleNamespace(predicted_depth=(depth + 0 * pixel_values[:, :1, :1, :1])[:, 0])
 
 
-@pytest.mark.parametrize(("kind", "units"), [("completion", "CPU_ONLY"), ("reconstruction", "ALL")])
+@pytest.mark.parametrize(("kind", "units"), [("completion", "CPU_ONLY"), ("reconstruction", "CPU_ONLY")])
 def test_the_package_is_checked_on_the_units_the_app_runs_it_on(pairs, tool, monkeypatch, kind, units):
     run_on, depth = set(), export.package_depth
 
