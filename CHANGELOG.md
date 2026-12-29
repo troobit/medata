@@ -4,6 +4,11 @@
 
 ### Added
 
+- An entry of the Estimation log shows how each shape model ended (`Answered`, `Failed`, `Ran out of time` or `Not started`) and how long it was waited for (training 12.2).
+- A shape model run on the Mac that fails or is late gives `no estimate` in `medata replay` and `medata dataset-samples`, with the reason in the replay's report (training 8.3).
+- With remote estimation on, an estimate that fails asks the remote model, as a refused one does, and a valid answer becomes the meal, marked `Made without measurements`. With no valid answer the error shows (estimation 12.1, 12.8, Q70).
+- `Model wait` on the Developer page sets the longest an estimate waits for each run of a model, from 30 seconds to 10 minutes, and the screen does not lock while an estimate is running (estimation 2.9, 13.13, 14.7, 14.8, Q68).
+- An estimate goes on without a shape model that fails or takes over 30 seconds, and starts no other while that one still runs. A segmenter that takes as long ends the estimate as `segmenter timeout` (estimation 7.7, 14.7, 14.8, Q55, Q68, Q69).
 - The Graph shades each dose's insulin on board: an area as high as its units that falls as it is used up, teal for a bolus over 6 hours and purple for a basal dose over 24, deeper where doses overlap (records 11.5, Q23).
 - The Graph's marked reading stays where it is dropped until it is dragged again or the period changes (records 11.2).
 - The developer note button can be dragged anywhere on the screen and stays there until the app closes (training 10.1).

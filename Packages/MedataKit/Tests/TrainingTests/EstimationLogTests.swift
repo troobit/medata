@@ -36,6 +36,7 @@ struct EstimationLogTests {
         ])
         #expect(entry.foodListVersion == FoodList.version && entry.foodDatabaseEdition == "edition-7")
         #expect(entry.durations == TestAttempt.durations)
+        #expect(entry.shapeModels == TestAttempt.shapeModels)
         #expect(entry.surface == SurfaceFacts(kind: .resting, source: "depth", residual: 1.75))
         #expect(entry.depthCoverage == 0.94 && entry.depthScaleFactor == 1.31 && entry.ownScale == 0.77 && entry.ownScaleReliability == 0.42)
         #expect(entry.stereoPoints == 57)
@@ -77,6 +78,39 @@ struct EstimationLogTests {
         #expect(Set(object.keys) == Set(Mirror(reflecting: entry).children.compactMap(\.label)))
     }
 
+    @Test(arguments: [AttemptResult.estimate, .refusal, .error])
+    func anEntryHoldsHowEachShapeModelEndedAndHowLongItWasWaitedFor(result: AttemptResult) throws {
+        for runs in [
+            [ModelRun(role: .reconstruction, result: .answered, milliseconds: 2150), ModelRun(role: .depthCompletion, result: .failed, milliseconds: 12)],
+            [ModelRun(role: .reconstruction, result: .timeout, milliseconds: 30_000), ModelRun(role: .depthCompletion, result: .busy, milliseconds: 0)],
+        ] {
+            var record = TestAttempt.record { estimate in
+                switch result {
+                case .estimate: .estimate(estimate)
+                case .refusal: .refused(.noScale, partial: estimate)
+                case .error: .failed(kind: nil, partial: nil)
+                }
+            }
+            if result == .error { record.modelOutputs = nil }
+            record.shapeModels = runs
+            let entry = entry(record)
+            #expect(entry.result == result && entry.shapeModels == runs)
+            try database.write { try database.entries.insert(entry, in: $0) }
+            #expect(try database.entries.entry(entry.attempt)?.shapeModels == runs)
+        }
+    }
+
+    @Test func anEntryWithNoShapeModelHasNoSuchFieldAndIsRead() throws {
+        for runs in [nil, []] as [[ModelRun]?] {
+            var record = TestAttempt.record()
+            record.shapeModels = runs
+            let entry = entry(record)
+            let stored = try JSONEncoder().encode(entry)
+            #expect(try #require(try JSONSerialization.jsonObject(with: stored) as? [String: Any])["shapeModels"] == nil)
+            #expect(try JSONDecoder().decode(EstimationLogEntry.self, from: stored) == entry)
+        }
+    }
+
     /// 12.4: an entry holds no image. Nothing in the filled entry, at any depth, is bytes.
     @Test func anEntryHoldsNoBytes() {
         func types(in value: Any) -> [String] {
@@ -109,13 +143,23 @@ struct EstimationLogTests {
     }
 
     @Test func anErrorKeepsItsDescriptionAndWhatIsKnownOfTheCapture() {
-        var failed = TestAttempt.record { _ in .failed(kind: "segmenter.failed") }
+        var failed = TestAttempt.record { _ in .failed(kind: "segmenter.failed", partial: nil) }
         failed.modelOutputs = nil
         let entry = entry(failed)
         #expect(entry.result == .error && entry.error == "segmenter.failed" && entry.refusal == nil)
         #expect(entry.path == .twoView && entry.models.isEmpty && entry.foods.isEmpty)
         #expect(entry.foodListVersion == FoodList.version && entry.foodDatabaseEdition == "edition-7" && !entry.buildStamp.isEmpty)
         #expect(entry.tiltDeviationTop > 0 && entry.tiltDeviationOblique != nil)
+    }
+
+    @Test func anErrorARemoteModelAnsweredIsStillAnErrorAndSaysThatItSuppliedTheEstimate() {
+        let failed = TestAttempt.record { .failed(kind: "segmenter.failed", partial: $0) }
+        let entry = entry(failed)
+        #expect(entry.result == .error && entry.error == "segmenter.failed" && entry.carbohydrate == nil && entry.foods.isEmpty)
+        #expect(entry.remote?.suppliedEstimate == true)
+        var late = failed
+        late.remote?.outcome = .timeout
+        #expect(RemoteSummary(late)?.suppliedEstimate == false)
     }
 
     @Test(arguments: [

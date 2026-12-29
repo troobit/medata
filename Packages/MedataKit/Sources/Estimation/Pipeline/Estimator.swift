@@ -60,6 +60,9 @@ public struct AttemptRecord: Sendable {
     public var context: AttemptContext
     /// The methods, and the blends of the order, that could have been chosen (4.17), for training 14.3.
     public var choosable: [MethodName] = []
+    /// What became of each shape model that was due, whatever the outcome. Nothing where the
+    /// attempt ended before one was, or the volume step's output does not say.
+    public var shapeModels: [ModelRun]?
 }
 
 /// The build's data an estimate was made with.
@@ -82,26 +85,31 @@ public struct Estimator: Sendable {
     private let database: FoodDatabase
     private let order: EstimateOrder
     private let volume: any VolumeMeasuring
+    private let wait: ModelWait
     private let confidence: any ConfidenceScoring
     private let context: AttemptContext
     private let now: @Sendable () -> ContinuousClock.Instant
     private let log: Log
 
-    public init(models: any ModelProvider, foodDatabase: FoodDatabase, order: EstimateOrder) {
-        self.init(models: models, foodDatabase: foodDatabase, order: order, volume: StandardVolume(models: models, order: order))
+    /// With the standard volume step. Both wait for their models by `wait`.
+    public init(models: any ModelProvider, foodDatabase: FoodDatabase, order: EstimateOrder, wait: ModelWait = ModelWait()) {
+        self.init(
+            models: models, foodDatabase: foodDatabase, order: order, volume: StandardVolume(models: models, order: order, wait: wait), wait: wait
+        )
     }
 
-    /// `now` is the clock the stages are timed by.
+    /// `wait` holds the limit of the segmenter's runs, and `now` is the clock the stages are timed by.
     public init(
         models: any ModelProvider, foodDatabase: FoodDatabase, order: EstimateOrder, volume: any VolumeMeasuring,
         confidence: any ConfidenceScoring = StandardConfidence(), buildStamp: String = BuildInfo.stamp,
-        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, log: Log = Log(category: "Capture")
+        wait: ModelWait = ModelWait(), now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, log: Log = Log(category: "Capture")
     ) {
         self.models = models
         database = foodDatabase
         self.order = order
         self.volume = volume
         self.confidence = confidence
+        self.wait = wait
         self.now = now
         self.log = log
         context = AttemptContext(
@@ -117,13 +125,18 @@ public struct Estimator: Sendable {
         var outputs: ModelOutputs?
         var scale: Double?
         var choosable: [MethodName] = []
+        let shapeModels: [ModelRun]?
         let outcome: EstimateOutcome
         do {
             let made = try await runModels(input, timer: &timer)
             outputs = made
+            shapeModels = made.volume?.runs
             outcome = estimate(input, made, timer: &timer, scaleAtSurface: &scale, choosable: &choosable)
         } catch {
-            outcome = .failed(kind: (error as? any EstimateError)?.kind)
+            let failure = error as? VolumeFailure
+            let cause = failure?.cause ?? error
+            shapeModels = failure?.output.runs
+            outcome = .failed(kind: (cause as? any EstimateError)?.kind, partial: partial(input, after: cause, models: failure?.output.models ?? []))
         }
         // Where each model's output came from (15.1).
         for model in outputs.map({ [RecordedModel(role: .segmenter, identity: $0.segmenter)] + ($0.volume?.models ?? []) }) ?? [] {
@@ -132,11 +145,11 @@ public struct Estimator: Sendable {
         switch outcome {
         case .estimate: break
         case .refused(let reason, _): log.info("estimate.refused", .id(input.attempt), .code(reason.rawValue))
-        case .failed(let kind): log.error("estimate.failed", .id(input.attempt), .code(kind ?? "none"))
+        case .failed(let kind, _): log.error("estimate.failed", .id(input.attempt), .code(kind ?? "none"))
         }
         return AttemptRecord(
             input: input, modelOutputs: outputs, outcome: outcome, scaleAtSurface: scale, durations: timer.durations, context: context,
-            choosable: choosable
+            choosable: choosable, shapeModels: shapeModels
         )
     }
 
@@ -188,11 +201,8 @@ public struct Estimator: Sendable {
         let start = timer.begin(stage)
         defer { timer.end(stage, since: start) }
         let photo = try PhotoDecoder.decode(frame.photo)
-        do {
-            return try await segmenter.scores(for: Letterbox.make(photo, side: segmenter.inputSide))
-        } catch {
-            throw ShapeModelError(role: .segmenter, cause: .failed)
-        }
+        let input = Letterbox.make(photo, side: segmenter.inputSide)
+        return try await wait.output(of: .segmenter, within: wait.nextLimit()) { try await segmenter.scores(for: input) }
     }
 
     private static func request(_ input: CaptureInput, _ found: FoundFoods) -> VolumeRequest {
@@ -213,7 +223,8 @@ public struct Estimator: Sendable {
     ) -> EstimateOutcome {
         let found = outputs.foods
         let capture = CaptureFacts(input)
-        var estimate = blank(input, outputs, capture)
+        let models = [RecordedModel(role: .segmenter, identity: outputs.segmenter)] + (outputs.volume?.models ?? [])
+        var estimate = blank(input, models: models, inputSide: outputs.segmenterInputSide, found, capture)
         if let reason = found.refusal {
             return .refused(reason, partial: estimate)
         }
@@ -265,17 +276,37 @@ public struct Estimator: Sendable {
     }
 
     /// The estimate before anything is measured: what is known of the capture and its models.
-    private func blank(_ input: CaptureInput, _ outputs: ModelOutputs, _ capture: CaptureFacts) -> Estimate {
-        let models = [RecordedModel(role: .segmenter, identity: outputs.segmenter)] + (outputs.volume?.models ?? [])
-        return Estimate(
+    private func blank(
+        _ input: CaptureInput, models: [RecordedModel], inputSide: Int, _ found: FoundFoods, _ capture: CaptureFacts
+    ) -> Estimate {
+        Estimate(
             path: input.path, foods: [], chosenMethod: nil,
             order: order.path(input.path, userOrder: input.settings.estimateOrder), totals: Totals(), confidence: nil, tier: nil,
             tierBound: nil, segmentationFactor: nil, geometryFactor: nil, factors: [], tiltDeviationTop: capture.tiltDeviationTop,
             tiltDeviationOblique: capture.tiltDeviationOblique, surface: nil, depthCoverage: nil, depthScaleFactor: nil, ownScale: nil,
-            ownScaleReliability: nil, stereoPoints: nil, degraded: nil, unsupportedLiquid: outputs.foods.unsupportedLiquidSeen,
+            ownScaleReliability: nil, stereoPoints: nil, degraded: nil, unsupportedLiquid: found.unsupportedLiquidSeen,
             stub: models.contains { $0.identity.source == .stub }, models: models, foodListVersion: context.foodListVersion,
             foodDatabaseEdition: context.foodDatabaseEdition, buildStamp: context.buildStamp,
-            segmenterInputSide: outputs.segmenterInputSide, photoSize: input.top.size, top: outputs.foods.top, oblique: outputs.foods.oblique
+            segmenterInputSide: inputSide, photoSize: input.top.size, top: found.top, oblique: found.oblique
+        )
+    }
+
+    /// What is known of a capture whose estimate threw, for a remote answer to complete (12.8): no
+    /// food is found, in masks of the segmenter's size. `shapeModels` are those that answered. Nothing where a photo cannot be read.
+    private func partial(_ input: CaptureInput, after error: any Error, models shapeModels: [RecordedModel]) -> Estimate? {
+        guard !(error is PhotoDecoder.Failure), let segmenter = try? models.segmenter() else { return nil }
+        func background(_ frame: CapturedFrame) -> FoodMask {
+            let size = Letterbox.content(of: frame.size, side: segmenter.inputSide)
+            return FoodMask(size: size, photo: frame.size, classes: [UInt8](repeating: UInt8(FoodList.background), count: size.count))
+        }
+        let found = FoundFoods(
+            top: background(input.top), oblique: input.oblique.map(background), foods: [], unsupportedLiquidSeen: false, refusal: nil,
+            mergedAwayTop: [], mergedAwayOblique: []
+        )
+        let segmenterFailed = (error as? ShapeModelError)?.role == .segmenter
+        return blank(
+            input, models: segmenterFailed ? [] : [RecordedModel(role: .segmenter, identity: segmenter.identity)] + shapeModels,
+            inputSide: segmenter.inputSide, found, CaptureFacts(input)
         )
     }
 

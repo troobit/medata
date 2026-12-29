@@ -1,7 +1,9 @@
 import Estimation
 import Foundation
 @testable import Medata
+import MedataKit
 import Platform
+import Records
 import Synchronization
 import Testing
 
@@ -52,14 +54,45 @@ struct RemoteCaptureTests {
         store.setKey("a key", for: .anthropic)
     }
 
-    private func model(_ provider: Provider, order: EstimateOrder = .default, refusing refusal: RefusalReason? = nil) -> CaptureModel {
+    /// The stub models with a segmenter that sees the food on the live view, and throws once a photo was asked for.
+    private struct FailingSegmenter: ModelProvider {
+        struct Segmenter: SegmenterModel {
+            struct Broken: Error {}
+
+            let standard = StubSegmenter()
+            let hasPhoto: Mutexed
+            var identity: ModelIdentity { standard.identity }
+            var foodListVersion: String { standard.foodListVersion }
+            var inputSide: Int { standard.inputSide }
+
+            func scores(for input: LetterboxedImage) async throws -> ClassScores {
+                if hasPhoto.value { throw Broken() }
+                return try await standard.scores(for: input)
+            }
+        }
+
+        final class Mutexed: Sendable {
+            private let kept = Mutex(false)
+            var value: Bool { kept.withLock { $0 } }
+            func set() { kept.withLock { $0 = true } }
+        }
+
+        let hasPhoto = Mutexed()
+        func segmenter() -> any SegmenterModel { Segmenter(hasPhoto: hasPhoto) }
+        func depthCompletion() -> (any DepthCompletionModel)? { nil }
+        func reconstruction() -> (any ReconstructionModel)? { nil }
+    }
+
+    private func model(
+        _ provider: Provider, models: any ModelProvider = StubModels(), order: EstimateOrder = .default, refusing refusal: RefusalReason? = nil
+    ) -> CaptureModel {
         let step = DebugCapture.Volume(refusal: refusal)
         var services = CaptureServices(
-            models: StubModels(), foodDatabase: AppModels.foodDatabase, order: order, developerMode: DeveloperMode(defaults: defaults),
-            remote: store, volume: { step.over(StandardVolume(models: $0, order: order)) }, makeSource: { FixedFrameSource() }
+            models: models, foodDatabase: AppModels.foodDatabase, order: order, developerMode: DeveloperMode(defaults: defaults),
+            remote: store, volume: { step.over(StandardVolume(models: $0, order: order, wait: $1)) }, defaults: defaults,
+            makeSource: { FixedFrameSource() }
         )
         services.camera = .fixed(true)
-        services.defaults = defaults
         services.observers = AttemptObservers([records])
         services.remoteClient = { _, _ in provider }
         let model = CaptureModel(services: services)
@@ -78,9 +111,10 @@ struct RemoteCaptureTests {
     }
 
     /// Takes a photo and waits for the review or a refusal.
-    private func capture(_ model: CaptureModel) async throws -> CaptureFlow.State {
+    private func capture(_ model: CaptureModel, atShutter: () -> Void = {}) async throws -> CaptureFlow.State {
         await model.appeared()
         try await wait(for: "the shutter") { model.shutterEnabled }
+        atShutter()
         model.shutterTapped()
         try await wait(for: "the result") {
             switch model.flow.state {
@@ -136,6 +170,7 @@ struct RemoteCaptureTests {
         try await wait(for: "the tag") {
             if case .estimating(_, .remote(tag)) = model.flow.state { true } else { false }
         }
+        #expect(model.keepsScreenOn)
         #expect(records.all.isEmpty)
         try await wait(for: "the review") { if case .review = model.flow.state { true } else { false } }
         let draft = try draft(model.flow.state)
@@ -152,6 +187,42 @@ struct RemoteCaptureTests {
 
         let failed = try await capture(model(Provider { _, _ in RemoteReply(outcome: .networkError) }, refusing: .noScale))
         #expect(failed == .refused(.reason(.noScale), heldTop: nil))
+    }
+
+    /// The meal is stored and read back like any other, its masks without a food.
+    @Test func aCaptureWhoseSegmenterFailsIsAnsweredWithAMealThatIsRecorded() async throws {
+        let (provider, models) = (Provider(Self.answers), FailingSegmenter())
+        let draft = try draft(await capture(model(provider, models: models)) { models.hasPhoto.set() })
+        #expect(provider.sent.map(\.foods) == [[]] && provider.sent.map(\.scaleAtSurface) == [nil])
+        #expect(draft.estimate.degraded == .measurements && draft.estimate.models.isEmpty)
+        #expect(draft.estimate.foods.map(\.name) == ["Naan"] && draft.estimate.totals.carbohydrate == 25)
+        #expect(draft.estimate.tier == nil && draft.estimate.confidence == nil)
+        #expect(records.all.map(\.remote?.outcome) == [.answered])
+
+        let directory = URL.temporaryDirectory.appending(path: "remote-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storage = try Storage(directory: directory, schema: Schema.all)
+        let foods = try #require(AppModels.foodDatabase)
+        let artefacts = ArtefactStore(directory: directory)
+        let meals = MealStore(storage: storage, log: EventLog(storage: storage), artefacts: artefacts, foods: foods)
+        let id = try await MealRecorder(storage: storage, meals: meals, artefacts: artefacts).recordMeal(draft)
+        let meal = try #require(try meals.meal(id))
+        #expect(meal.estimate == draft.estimate)
+        #expect(meal.remote?.outcome == .answered && meal.remote?.applied == .order)
+        #expect(Set(meal.estimate.top.indices) == [UInt8(FoodList.background)])
+        // Meal detail draws the answer's outline, and the row has nothing to `Keep`.
+        #expect(PhotoOutlines(estimate: meal.estimate).foods.isEmpty)
+        let row = try #require(MealState(estimate: meal.estimate, corrections: meal.corrections, database: foods).rows.first)
+        #expect(row.outline?.count == 3 && row.estimated == nil)
+        #expect(row.setBy == .model(tag: try #require(store.selected).tag))
+    }
+
+    @Test func aCaptureWhoseSegmenterFailsKeepsItsErrorWhereNoAnswerComes() async throws {
+        let models = FailingSegmenter()
+        let failing = Provider { _, _ in RemoteReply(outcome: .refused, reason: "No credit.") }
+        let state = try await capture(model(failing, models: models)) { models.hasPhoto.set() }
+        #expect(failing.sent.count == 1)
+        #expect(state == .refused(.error(kind: "segmenter.failed"), heldTop: nil))
     }
 
     @Test func nothingIsSentWithTheSwitchOffOrWithNoKeyForTheModelsProvider() async throws {

@@ -19,14 +19,14 @@ What training keeps in the database: a row for each attempt (one capture and wha
 - `recorded` and `bundle` are both a column (`recorded` as a non-null `meal`) and a member of the `entry` JSON. `setMeal` and `setBundle` change the two in one statement with `json_set`; nothing else may write either.
 - `insert` is an upsert. `INSERT OR REPLACE` would delete the old row and take its bundle's row by the cascade.
 - `insert` looks for the attempt's event and sets `recorded` itself, so a caller's value has no effect.
-- Every figure in an entry is the on-device estimate's. After a refusal `carbohydrate` is nil, and the foods, surface and scales are those of the partial estimate; after an error only the capture and the build are known.
-- `RemoteSummary(record)` works out `suppliedEstimate` as a refusal with an `answered` outcome: `applied` of the record handed to observers is always nil. `cost` is nil, because no provider client reads one.
+- Every figure in an entry is the on-device estimate's. After a refusal `carbohydrate` is nil, and the foods, surface and scales are those of the partial estimate; after an error only the capture and the build are known, whatever a remote model then answered.
+- `RemoteSummary(record)` works out `suppliedEstimate` as a refusal or an error with an `answered` outcome: `applied` of the record handed to observers is always nil. `cost` is nil, because no provider client reads one.
 - `modelsBundled` is true for an attempt with no known model, which is one whose model stage threw. It counts in the completion rate as not completed.
 
 ## The Estimation log pages
 
 - `EstimationLogPage` follows `EstimationLogStore.observe()`. Its rows are nothing until the first read, so `No estimates` does not flash up.
-- `EstimationLogEntryPage` lists `EstimationLogEntry.rows()`, which walks the decoded entry with `Mirror`: a member added to the entry has its row with no change there, labelled with its name in words. An absent member and an empty list read `none`.
+- `EstimationLogEntryPage` lists `EstimationLogEntry.rows()`, which walks the decoded entry with `Mirror`: a member added to the entry has its row with no change there, labelled with its name in words. An absent member and an empty list read `none`. The page alone puts the three values of each of `shapeModels` in one row, as `Reconstruction`, `Ran out of time, 30000 ms`.
 - Numbers show to six significant digits, and the time with its seconds.
 - `EntryRowTests` takes the expected rows from the stored JSON, not from the type, so a member that is stored and not shown fails it.
 - The entry is pushed with a `NavigationLink` that holds its destination. `SettingsPage`'s path is an array of its own rows, so a pushed value of another type would not fit it; the entry is not in that path.

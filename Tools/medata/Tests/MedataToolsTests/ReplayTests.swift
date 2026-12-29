@@ -316,6 +316,52 @@ struct ReplayTests {
         #expect(try rows("mismatches", report).isEmpty)
     }
 
+    // MARK: a shape model that gives no answer
+
+    /// On the phone the estimate goes on without it, by `depth`. A figure made without the model says nothing of it.
+    @Test(.timeLimit(.minutes(1)), arguments: [ModelRole.reconstruction, .depthCompletion], [ModelRun.Result.failed, .timeout])
+    func aShapeModelRunOnTheMacThatGivesNoAnswerIsNoEstimate(role: ModelRole, result: ModelRun.Result) async throws {
+        let record = await TestCapture.record(try await TestCapture.input())
+        #expect(try estimate(record).chosenMethod == .depth)
+        try test.add(record)
+        let gate = Gate()
+        defer { gate.open() }
+        let hold: @Sendable () async throws -> Void = {
+            if result == .failed { throw Refusal("a model that fails") }
+            await gate.pass()
+        }
+        let given = role == .reconstruction
+            ? GivenModels(reconstruction: HeldReconstruction(hold: hold)) : GivenModels(depthCompletion: HeldCompletion(hold: hold))
+        // The segmenter's run is the first, and the reconstruction's the second.
+        let limit = limits(short: result == .failed ? nil : role == .reconstruction ? 2 : 3)
+        let report = try await Replay(models: .success(given), limit: limit).report([], in: test.corpus, asRecorded: false)
+
+        let capture = try #require(try rows("captures", report).first)
+        #expect(capture["status"] as? String == "no estimate" && capture["reason"] as? String == "\(role.rawValue).\(result.rawValue)")
+        #expect(capture["carbohydrate"] is NSNull)
+        let stored = try JSONSerialization.data(withJSONObject: try #require(try rows("log_entries", report).first?["entry"]))
+        let entry = try JSONDecoder().decode(EstimationLogEntry.self, from: stored)
+        #expect(entry.result == .error && entry.shapeModels?.first { $0.role == role }?.result == result)
+    }
+
+    @Test(arguments: [ModelRun.Result.failed, .timeout, .busy])
+    func aShapeModelThatGaveNoAnswerOnThePhoneLeavesTheReplayAsRecorded(result: ModelRun.Result) async throws {
+        let phone = TestModels(reconstructionModel: HeldReconstruction { throw Refusal("a model that fails") })
+        var record = await TestCapture.record(try await TestCapture.input(), models: phone)
+        #expect(record.modelOutputs?.volume?.runs?.map(\.result) == [.failed, .answered])
+        record.modelOutputs?.volume?.runs?[0].result = result
+        try test.add(record)
+        let report = try await Replay().report([], in: test.corpus, asRecorded: true)
+        let capture = try #require(try rows("captures", report).first)
+        #expect(capture["status"] as? String == "replayed" && capture["difference"] as? Double == 0)
+        #expect(try rows("mismatches", report).isEmpty)
+
+        // With other masks the volume step runs again, over what the phone's models gave.
+        let segmenter = TestSegmenter(identity: ModelIdentity(source: .bundled, version: "2"), food: 1)
+        let again = try await Replay(models: .success(GivenModels(segmenter: segmenter))).run(try bundle(record))
+        #expect(try estimate(again).foods.map(\.food) == [FoodList.foods[1].key] && volume("depth", again) > 0)
+    }
+
     /// An error on the phone leaves no output; with a segmenter there is something to run.
     @Test func aCaptureThatFailedOnThePhoneReplaysWithASegmenter() async throws {
         let failed = await TestCapture.record(try await TestCapture.input(), models: TestModels(segmenterModel: TestSegmenter(fails: true)))

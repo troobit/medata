@@ -27,7 +27,7 @@ public struct RemoteSummary: Sendable, Codable, Equatable {
     public var latencyMs: Int
     /// As the provider reports it; nothing where it reports none.
     public var cost: Double?
-    /// The phone refused, and the answer became the estimate (estimation 12.8).
+    /// The phone refused or failed, and the answer became the estimate (estimation 12.8).
     public var suppliedEstimate: Bool
 
     public init(tag: String, modelIdentifier: String, outcome: RemoteOutcome, latencyMs: Int, cost: Double?, suppliedEstimate: Bool) {
@@ -39,14 +39,14 @@ public struct RemoteSummary: Sendable, Codable, Equatable {
         self.suppliedEstimate = suppliedEstimate
     }
 
-    /// Nothing where the attempt sent no request. A valid answer after a refusal always becomes
-    /// the estimate, and `answered` is only ever a valid one.
+    /// Nothing where the attempt sent no request. A valid answer after a refusal or an error
+    /// always becomes the estimate, and `answered` is only ever a valid one.
     public init?(_ attempt: AttemptRecord) {
         guard let remote = attempt.remote else { return nil }
-        let refused = if case .refused = attempt.outcome { true } else { false }
+        let hasEstimate = if case .estimate = attempt.outcome { true } else { false }
         self.init(
             tag: remote.tag, modelIdentifier: remote.modelIdentifier, outcome: remote.outcome, latencyMs: remote.durationMs, cost: nil,
-            suppliedEstimate: refused && remote.outcome == .answered
+            suppliedEstimate: !hasEstimate && remote.outcome == .answered
         )
     }
 }
@@ -104,6 +104,8 @@ public struct EstimationLogEntry: Sendable, Codable, Equatable {
     public var ownScaleReliability: Double?
     public var stereoPoints: Int?
     public var durations: [StageDuration]
+    /// How each shape model that was due ended, and how long it was waited for; nothing where none was.
+    public var shapeModels: [ModelRun]?
     public var models: [RecordedModel]
     public var foodListVersion: String
     public var foodDatabaseEdition: String
@@ -120,7 +122,7 @@ public struct EstimationLogEntry: Sendable, Codable, Equatable {
             estimate = made
         case .refused(let reason, let partial):
             (refusal, estimate) = (reason, partial)
-        case .failed(let kind):
+        case .failed(let kind, _):
             (error, estimate) = (kind, nil)
         }
         result = AttemptResult(record.outcome)
@@ -154,6 +156,7 @@ public struct EstimationLogEntry: Sendable, Codable, Equatable {
         ownScaleReliability = estimate?.ownScaleReliability
         stereoPoints = estimate?.stereoPoints
         durations = record.durations
+        shapeModels = record.shapeModels.flatMap { $0.isEmpty ? nil : $0 }
         models = record.models
         foodListVersion = record.context.foodListVersion
         foodDatabaseEdition = record.context.foodDatabaseEdition

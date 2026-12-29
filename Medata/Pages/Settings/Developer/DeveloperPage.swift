@@ -12,8 +12,12 @@ struct DeveloperPage: View {
     @State private var confirmsDelete = false
     @AppStorage(CaptureDefaults.obliqueTiltUnlocked) private var obliqueTiltUnlocked = false
     @AppStorage(CaptureDefaults.depthSensorOff) private var depthSensorOff = false
+    @AppStorage(CaptureDefaults.modelWait) private var modelWait = 30
     @AppStorage(CaptureDefaults.modelHostOn) private var modelHostOn = false
     @AppStorage(CaptureDefaults.modelHostAddress) private var modelHostAddress = ""
+
+    /// In seconds.
+    private static let modelWaits = [30, 60, 120, 300, 600]
 
     private let log = Log(category: "developer")
 
@@ -41,7 +45,7 @@ struct DeveloperPage: View {
     }
 
     /// The slot for the developer settings the training and estimation specs define (4.5). They
-    /// show while developer mode is on, and what they set is read only while it is (estimation 13.9, 13.11, 15.2).
+    /// show while developer mode is on, and what they set is read only while it is (estimation 13.9, 13.11, 13.13, 15.2).
     @ViewBuilder
     private var developerSettings: some View {
         if developerMode.isOn {
@@ -51,6 +55,10 @@ struct DeveloperPage: View {
                     .accessibilityIdentifier("ObliqueTiltUnlockedSwitch")
                 Toggle("Depth sensor off", isOn: $depthSensorOff)
                     .accessibilityIdentifier("DepthSensorOffSwitch")
+                Picker("Model wait", selection: $modelWait) {
+                    ForEach(Self.modelWaits, id: \.self) { Text(Duration.seconds($0).formatted(.units(width: .wide))).tag($0) }
+                }
+                .accessibilityIdentifier("ModelWait")
             }
             Section {
                 Toggle("Model host", isOn: $modelHostOn)

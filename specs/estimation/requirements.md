@@ -62,6 +62,7 @@ Terms used below: the **top-down** photo is taken from above the food (target ti
 6. <a name="2.6"></a>WHEN the estimate succeeds, the review (section 9) SHALL open with no interaction.  
 7. <a name="2.7"></a>IF the surface is closed or the app leaves the foreground while an estimate is running, THEN the estimate SHALL be abandoned and the surface SHALL next show the live camera.  
 8. <a name="2.8"></a>For every shutter tap the system SHALL log one line saying that it fired or which condition blocked it, and for each stage of the estimate that follows one line at its start and one at its end with its duration in milliseconds, within [platform 2.5](../platform/requirements.md#2.5) and [platform 5.3](../platform/requirements.md#5.3).  
+9. <a name="2.9"></a>WHILE an estimate is running, the system SHALL keep the screen from locking by itself.  
 
 | Condition | Applies |
 | --- | --- |
@@ -104,7 +105,7 @@ The tilt of the top-down photo does not gate the shutter.
 6. <a name="4.6"></a>In 2-view, a food seen only in the top-down photo SHALL be measured from that photo alone and SHALL lower confidence (6.2); a food seen only in the oblique photo SHALL NOT be measured.  
 7. <a name="4.7"></a>A liquid's volume by a method SHALL be the volume between its surface and the resting surface where the method gives that surface; otherwise the liquid SHALL be left out of the estimate.  
 8. <a name="4.8"></a>A solid food's volume by a method SHALL be the volume that method measures multiplied by the calibration factor that [training](../training/) supplies for that food and that method; a food with no factor for the method, and every liquid, SHALL use 1.  
-9. <a name="4.9"></a>The same photos, depth and settings SHALL always give the same on-device estimate on the same build.  
+9. <a name="4.9"></a>The same photos, depth and settings SHALL always give the same on-device estimate on the same build, where the same models gave an answer (7.7).  
 10. <a name="4.10"></a>For each capture the system SHALL work out every food's volume by every method the build carries that the capture allows, and the estimate SHALL record them all; the table below gives the methods. A build carries `fused` only with a depth-completion model, and `scaled`, `card`, `stereo` and `own` only with a reconstruction model.  
 11. <a name="4.11"></a>A capture's depth coverage SHALL be the share of the food area with a depth reading the sensor reports at its highest confidence. Depth SHALL be usable for a capture when the phone has a depth sensor and the depth coverage is at least 30 %; a capture without usable depth SHALL be treated in every rule as one from a phone with no depth sensor.  
 12. <a name="4.12"></a>WHERE depth is usable, the resting surface SHALL be fitted from depth, and the estimate SHALL record the factor by which the scale of the `scaled` method differs from the reconstruction's own.  
@@ -179,6 +180,7 @@ The tilt of the top-down photo does not gate the shutter.
 4. <a name="7.4"></a>An estimate made by a remote model without volumes (12.8) SHALL be marked degraded, naming `measurements` as what it lacked; its carbohydrate SHALL be shown like any other.  
 5. <a name="7.5"></a>The review and meal detail SHALL show each signal in the second table below, as its own row, WHILE its condition holds for the meal as estimated.  
 6. <a name="7.6"></a>A meal estimated by the Debug stubs ([platform 4.2](../platform/requirements.md#4.2)) SHALL be recorded as such, and meal detail SHALL show `Placeholder estimate` beside its total.  
+7. <a name="7.7"></a>IF the reconstruction model or the depth-completion model fails, or gives no answer in the time 14.7 allows, THEN the estimate SHALL go on without that model, by the rules for a build that does not carry it (4.10, 4.13), and SHALL NOT record it as a model it ran (15.1); no error SHALL be shown.  
 
 In the table, a refusal at **capture** happens before the estimator runs; one at **estimate** is the estimator's own result.
 
@@ -278,14 +280,14 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 
 **Acceptance Criteria:**
 
-1. <a name="12.1"></a>WHILE remote estimation is on and a key is stored for the selected model's provider, the system SHALL send one request per capture to the selected model, directly to its provider, after the on-device estimate succeeds or is refused in a case the table in section 7 marks `yes`; otherwise it SHALL send none.  
+1. <a name="12.1"></a>WHILE remote estimation is on and a key is stored for the selected model's provider, the system SHALL send one request per capture to the selected model, directly to its provider, after the on-device estimate succeeds or is refused in a case the table in section 7 marks `yes`, or fails (7.2); otherwise it SHALL send none.  
 2. <a name="12.2"></a>The request SHALL carry only: the top-down photo, without its metadata, with the on-device outlines drawn and numbered as the review shows them; each numbered food's measured volume in cm³; the capture path; the photo's scale at the resting surface; and the names in the food list. It SHALL NOT carry the on-device food names, masses or carbohydrate.  
 3. <a name="12.3"></a>A valid answer SHALL give, for each numbered food, a name, the closest food in the food list or none, grams and carbohydrate grams, and MAY give the same for foods the outlines missed, each with an outline on the photo; any other answer is invalid.  
 4. <a name="12.4"></a>WHEN a valid answer arrives within the timeout (13.10) and the estimate order (4.18) places one of the model's remote entries (12.12) above the chosen method, the system SHALL apply the answer in the way of the higher such entry, as one correction authored by the model (10.1), before the review appears. Otherwise the review SHALL show the on-device estimate and SHALL hold the answer unapplied, and `Use <model tag>` in the review's menu SHALL apply it in the way of the model's higher entry in the order, or whole where the order holds neither.  
 5. <a name="12.5"></a>A food a model set SHALL behave as any other row in the review: its amount steps by the serving of its closest food in the food list, or by 10 g, with carbohydrate in proportion; `Keep <estimated name>` restores the on-device food and amount; and the user MAY change or remove it.  
 6. <a name="12.6"></a>A remote answer SHALL NOT change the mask, the measured volumes, the scale, the confidence or the degraded mark.  
 7. <a name="12.7"></a>The estimating state (2.5) SHALL last until the answer arrives or the timeout (13.10) passes, naming the model by its tag while it waits. On a timeout, a failure or an invalid answer the review SHALL show the on-device estimate with no error; the request SHALL NOT be repeated, and an answer arriving after the timeout SHALL be discarded.  
-8. <a name="12.8"></a>WHEN the request follows a refusal, it SHALL carry no volumes and no scale; a valid answer SHALL become the estimate, degraded (7.4), with every food set by the model and none revertible, and otherwise the refusal SHALL stand (7.2).  
+8. <a name="12.8"></a>WHEN the request follows a refusal or a failure, it SHALL carry no volumes and no scale; a valid answer SHALL become the estimate, degraded (7.4), with every food set by the model and none revertible, and otherwise the refusal or the error SHALL stand (7.2).  
 9. <a name="12.9"></a>A recorded meal SHALL hold, for its request: the provider, the exact model identifier, the model tag, the version of the request wording, the time sent, the time taken, the token counts the provider reports, the answer, whether it was applied, in which way (12.12) and whether by the order or by the user, and the outcome — `answered`, `timeout`, `invalid`, `rate_limited`, `refused` (the provider declined, a rejected key or failed payment included) or `network_error`.  
 10. <a name="12.10"></a>Showing a recorded meal SHALL never send a request.  
 11. <a name="12.11"></a>The model tag SHALL be the selected entry's tag, lowercase, as it stood when the answer was made (`sonnet5.5`). It SHALL follow the name of each food that is as a model set it or that a model added, on the review and meal detail, and SHALL NOT appear on a food the user has since changed or reverted, nor where the answer equalled the on-device name, grams and carbohydrate.  
@@ -309,6 +311,7 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 10. <a name="13.10"></a>WHILE the switch is on, the Remote estimation screen SHALL offer the timeout, the longest a request is waited for: 15 seconds by default, settable from 5 to 60 seconds in steps of 5, and the same for every model. A change SHALL apply from the next capture.  
 11. <a name="13.11"></a>WHILE developer mode is on, the Developer screen SHALL offer `Depth sensor off`, off by default; WHILE it is on, every capture SHALL be made and estimated as on a phone with no depth sensor, with no depth captured. It SHALL have no effect while developer mode is off.  
 12. <a name="13.12"></a>The Capture screen SHALL offer `Estimate order`: the methods the build carries, listed in the order in effect, which the user can rearrange, and `Reset`, which returns to the order of 4.18. An order the user has set SHALL hold methods only, with no blend and no remote entry, and SHALL apply from the next capture.  
+13. <a name="13.13"></a>WHILE developer mode is on, the Developer screen SHALL offer `Model wait`, the longest a run of a model is waited for (14.7): 30 seconds, or 1, 2, 5 or 10 minutes; 30 seconds by default, kept between launches, and one value for every model. A change SHALL apply from the next capture. It SHALL have no effect while developer mode is off.  
 
 ### 14. Performance
 
@@ -322,6 +325,8 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 4. <a name="14.4"></a>With developer mode off, an estimate on the reference device SHALL complete on every capture path, with every bundled model the capture uses, without the system ending the app for the memory it uses.  
 5. <a name="14.5"></a>An on-device estimate SHALL complete with the device in aeroplane mode ([platform 2.3](../platform/requirements.md#2.3)).  
 6. <a name="14.6"></a>On the reference device the reconstruction model and the depth-completion model SHALL each process one capture within 30 seconds.  
+7. <a name="14.7"></a>An estimate SHALL wait for each run of a model, the loading of the model included, up to 30 seconds or, WHILE developer mode is on, up to the `Model wait` set (13.13). A segmenter that gives no answer in that time SHALL be a failure (7.2).  
+8. <a name="14.8"></a>WHILE a reconstruction or depth-completion model that was no longer waited for is still running, no other SHALL be started; an estimate that would start one SHALL go on without it (7.7).  
 
 ### 15. Model sources
 

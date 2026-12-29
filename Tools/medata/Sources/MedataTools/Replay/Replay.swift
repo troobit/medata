@@ -17,6 +17,8 @@ struct Replay: Sendable {
     var runs: @Sendable (_ given: ModelIdentity, _ recorded: ModelIdentity?) -> Bool = { $0 != $1 }
     /// Without the recorded outputs every model given is run, and one that is not given is none.
     var usesRecorded = true
+    /// How long each run of a model is waited for.
+    var limit: @Sendable () -> Duration = { ModelWait.standard }
 
     /// The attempt as the estimator now gives it. Throws a `Refusal` where the bundle cannot be replayed.
     func run(_ bundle: CaptureBundle) async throws -> AttemptRecord {
@@ -42,14 +44,15 @@ struct Replay: Sendable {
         )
 
         let order = order ?? bundle.order
+        let wait = ModelWait(limit: limit)
         let volume = ReplayVolume(
-            standard: StandardVolume(models: models, order: order),
+            standard: MacVolume(standard: StandardVolume(models: models, order: order, wait: wait)),
             recorded: isRun(.reconstruction) || isRun(.depthCompletion) ? nil : recorded
         )
         var input = bundle.input
         // The user's own order would be taken before the one given.
         if self.order != nil { input.settings.estimateOrder = nil }
-        return await Estimator(models: models, foodDatabase: try database(for: bundle), order: order, volume: volume).run(input)
+        return await Estimator(models: models, foodDatabase: try database(for: bundle), order: order, volume: volume, wait: wait).run(input)
     }
 
     /// The food database a bundle is replayed with: the one given or its own, with the calibration given.
@@ -96,10 +99,33 @@ private struct ReplayModels: ModelProvider {
     }
 }
 
+/// The volume step where the Mac runs the shape models. The phone goes on without one that gives no
+/// answer; here it is an error, as figures made without a model say nothing of it (8.3).
+struct MacVolume: VolumeMeasuring {
+    /// Named as the phone names a segmenter's failure: `reconstruction.timeout`.
+    private struct NoAnswer: EstimateError {
+        let kind: String
+    }
+
+    let standard: StandardVolume
+
+    func prepare(_ request: VolumeRequest) async throws -> VolumeModelOutput {
+        let output = try await standard.prepare(request)
+        if let run = output.runs?.first(where: { $0.result != .answered }) {
+            throw VolumeFailure(output: output, cause: NoAnswer(kind: "\(run.role.rawValue).\(run.result.rawValue)"))
+        }
+        return output
+    }
+
+    func measure(_ request: VolumeRequest, _ models: VolumeModelOutput) -> VolumeResult {
+        standard.measure(request, models)
+    }
+}
+
 /// The volume step of one replay. Where every food is where it was and no shape model is run, the
 /// recorded output is given back untouched, the points placed from the two photos included.
 private struct ReplayVolume: VolumeMeasuring {
-    var standard: StandardVolume
+    var standard: MacVolume
     /// Nothing where a shape model is run.
     var recorded: ModelOutputs?
 

@@ -83,7 +83,7 @@ The platform is what every other spec stands on: where the user's data is kept a
 6. <a name="4.6"></a>WHILE developer mode is off, the system SHALL show none of the items in 4.5 and SHALL record nothing those items record.  
 7. <a name="4.7"></a>WHEN developer mode is turned off, the system SHALL keep what was collected while it was on.  
 8. <a name="4.8"></a>The Developer screen SHALL show the size of what developer mode has collected and SHALL offer to delete it, with developer mode on or off.  
-9. <a name="4.9"></a>Developer mode SHALL NOT of itself change an estimate: the same capture inputs SHALL give the same on-device estimate with it on or off, the developer settings of [estimation 13.11](../estimation/requirements.md#13.11) and [estimation 15.2](../estimation/requirements.md#15.2) apart.  
+9. <a name="4.9"></a>Developer mode SHALL NOT of itself change an estimate: the same capture inputs SHALL give the same on-device estimate with it on or off, the developer settings of [estimation 13.11](../estimation/requirements.md#13.11), [13.13](../estimation/requirements.md#13.13) and [15.2](../estimation/requirements.md#15.2) apart.  
 
 ### 5. Build provenance and diagnostics
 

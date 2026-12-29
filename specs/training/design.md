@@ -344,7 +344,7 @@ Every failure is caught, logged with `Log(category: "training")` and goes no fur
 | Status (8.3) | When |
 | --- | --- |
 | `replayed` | The estimator ran and gave an estimate |
-| `no estimate` | The estimator ran and gave a refusal or an error |
+| `no estimate` | The estimator ran and gave a refusal or an error, or a shape model run on the Mac gave no answer ([estimation 7.7](../estimation/requirements.md#7.7)): the phone goes on without it, but figures made without it say nothing of the model being judged. `dataset-samples` counts such a dish the same way |
 | `missing bundle` | The index has the attempt and the corpus has no bundle for it |
 | `not replayable` | The bundle's format is newer than the tool's, an entry is missing or fails its checksum, or a model file given cannot be loaded, which leaves no capture replayable; or the bundle has no segmentation or no food database for the tool's food list, as after an error on the phone, and none is given |
 
@@ -582,7 +582,7 @@ The entries are in the manifest's order, and a reader refuses an archive with an
 
 **Tensor file.** `TensorFile` in `Estimation`, which the model host's client and the Mac's tool read with too. The bytes `MDT1`; a 32-bit little-endian header length; a JSON header listing each tensor's name, shape, scalar type (`float16`, `float32`, `uint8`) and byte range; then the tensors' bytes, little-endian, at the precision the model gave.
 
-**Estimation-log entry (12.2, 12.3).** One `Codable` value: time; attempt; recorded; result with the refusal's reason or the error's description; whether a remote model supplied the estimate; capture path; chosen method; build stamp; each model's source and version; food-list version; food-database edition; stage durations; per food its class, mass, carbohydrate and, under each method key, volume before and after calibration and the factor; the geometry and confidence values of [estimation 8.2](../estimation/requirements.md#8.2); bundle state; and, where remote estimation ran, model tag, outcome, latency and cost.
+**Estimation-log entry (12.2, 12.3).** One `Codable` value: time; attempt; recorded; result with the refusal's reason or the error's description; whether a remote model supplied the estimate; capture path; chosen method; build stamp; each model's source and version; food-list version; food-database edition; stage durations; each shape model's role, result and time waited, absent in an entry that has none; per food its class, mass, carbohydrate and, under each method key, volume before and after calibration and the factor; the geometry and confidence values of [estimation 8.2](../estimation/requirements.md#8.2); bundle state; and, where remote estimation ran, model tag, outcome, latency and cost.
 
 **Pull manifest.**
 

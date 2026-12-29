@@ -60,7 +60,7 @@ struct StandardVolumeTests {
     /// Fake shape models that return rendered depth images. Each call makes a new model, as a provider that loads one does.
     private struct FakeModels: ModelProvider {
         var shape: Result<Reconstruction, ModelFailure>?
-        var filled: Result<DepthImage, ModelFailure>
+        var filled: Result<DepthImage, ModelFailure>?
         var threshold = 0.5
         var events = Recorder<String>()
         var onReconstruction: @Sendable () async -> Void = {}
@@ -69,7 +69,7 @@ struct StandardVolumeTests {
         func segmenter() throws -> any SegmenterModel { StubSegmenter() }
 
         func depthCompletion() throws -> (any DepthCompletionModel)? {
-            FakeCompletion(output: filled, events: events, onRun: onCompletion)
+            filled.map { FakeCompletion(output: $0, events: events, onRun: onCompletion) }
         }
 
         func reconstruction() throws -> (any ReconstructionModel)? {
@@ -138,7 +138,7 @@ struct StandardVolumeTests {
         let scene = scene()
         let step = step(models(scene, hasReconstruction: false))
         #expect(try await step.prepare(scene.request(depth: scene.depthMap(size: half))).blobs.keys.sorted() == ["completion"])
-        #expect(try await step.prepare(scene.request()) == VolumeModelOutput())
+        #expect(try await step.prepare(scene.request()) == VolumeModelOutput(runs: []))
     }
 
     @Test func theModelsRunOneAfterTheOtherAndTheFirstIsReleasedBeforeTheSecondLoads() async throws {
@@ -157,23 +157,14 @@ struct StandardVolumeTests {
         let output = try await step.prepare(request)
         let decoded = try JSONDecoder().decode(VolumeModelOutput.self, from: JSONEncoder().encode(output))
         #expect(decoded == output)
+        // One stored without `runs` opens too.
+        let without = try JSONDecoder().decode(VolumeModelOutput.self, from: Data(#"{"models": [], "blobs": {"stereo": ""}}"#.utf8))
+        #expect(without == VolumeModelOutput(blobs: ["stereo": Data()]))
         #expect(step.measure(request, decoded) == step.measure(request, output))
         #expect(try JSONDecoder().decode(VolumeRequest.self, from: JSONEncoder().encode(request)) == request)
     }
 
-    @Test func aShapeModelThatThrowsMakesPrepareThrowAnErrorWhoseKindNamesIt() async {
-        let scene = scene()
-        let request = scene.request(depth: scene.depthMap(size: half))
-        var failing = models(scene)
-        failing.shape = .failure(ModelFailure())
-        await #expect(throws: ShapeModelError(role: .reconstruction, cause: .failed)) { try await step(failing).prepare(request) }
-        #expect(ShapeModelError(role: .reconstruction, cause: .failed).kind == "reconstruction.failed")
-
-        failing = models(scene)
-        failing.filled = .failure(ModelFailure())
-        await #expect(throws: ShapeModelError(role: .depthCompletion, cause: .failed)) { try await step(failing).prepare(request) }
-        #expect(ShapeModelError(role: .depthCompletion, cause: .failed).kind == "depth_completion.failed")
-    }
+    // MARK: a shape model that gives no answer
 
     /// The shape models with one of them held at `gate`, whatever becomes of the task it runs in.
     private func models(_ scene: SceneRenderer, holding role: ModelRole, at gate: Gate) -> FakeModels {
@@ -182,83 +173,233 @@ struct StandardVolumeTests {
         return models
     }
 
-    @Test(.timeLimit(.minutes(1)), arguments: [ModelRole.reconstruction, .depthCompletion])
-    func prepareThrowsAtTheLimitWhileTheModelStillRuns(role: ModelRole) async throws {
+    /// A wait whose limit is 20 ms for the run of that number, from 1, and out of reach for every other.
+    private func wait(shortForRun number: Int) -> ModelWait {
+        let asked = Recorder<Int>()
+        return ModelWait {
+            asked.add(1)
+            return asked.all.count == number ? .milliseconds(20) : .seconds(600)
+        }
+    }
+
+    /// The scene in 1-view, and in 2-view from 25° to the side. The two sessions differ, so no point is placed.
+    private func requests(_ scene: SceneRenderer, depth: DepthMap?) -> [VolumeRequest] {
+        let oneView = scene.request(depth: depth)
+        var twoView = oneView
+        twoView.path = .twoView
+        twoView.oblique = SceneRenderer(solids: scene.solids, camera: .looking(from: 350, tilt: 25)).view(sessionGeneration: 1)
+        return [oneView, twoView]
+    }
+
+    /// `output` is recorded as the results say, and is measured as a build without the models that gave no answer measures.
+    private func expect(
+        _ output: VolumeModelOutput, for request: VolumeRequest, _ scene: SceneRenderer, results: [(ModelRole, ModelRun.Result)]
+    ) async throws {
+        let runs = try #require(output.runs)
+        #expect(runs.map(\.role) == results.map(\.0))
+        #expect(runs.map(\.result) == results.map(\.1))
+        let answered = results.filter { $0.1 == .answered }.map(\.0)
+        #expect(output.models.map(\.role) == answered)
+
+        var without = models(scene, hasReconstruction: answered.contains(.reconstruction))
+        if !answered.contains(.depthCompletion) { without.filled = nil }
+        let result = step(without).measure(request, output)
+        #expect(result == (try await measured(request, without)))
+        if request.top.depth != nil {
+            #expect(result.chosen == .depth)
+        } else {
+            #expect(result.refusal == .noSurface)
+        }
+    }
+
+    @Test func theEstimateGoesOnWithoutAShapeModelThatThrows() async throws {
+        let scene = scene()
+        for request in requests(scene, depth: scene.depthMap(size: half)) {
+            var failing = models(scene)
+            failing.shape = .failure(ModelFailure())
+            try await expect(
+                try await step(failing).prepare(request), for: request, scene, results: [(.reconstruction, .failed), (.depthCompletion, .answered)]
+            )
+            failing = models(scene)
+            failing.filled = .failure(ModelFailure())
+            try await expect(
+                try await step(failing).prepare(request), for: request, scene, results: [(.reconstruction, .answered), (.depthCompletion, .failed)]
+            )
+        }
+        for request in requests(scene, depth: nil) {
+            var failing = models(scene)
+            failing.shape = .failure(ModelFailure())
+            try await expect(try await step(failing).prepare(request), for: request, scene, results: [(.reconstruction, .failed)])
+        }
+    }
+
+    @Test(.timeLimit(.minutes(1))) func theEstimateGoesOnWithoutAShapeModelThatIsLate() async throws {
+        let scene = scene()
+        let cases: [(held: ModelRole, depth: DepthMap?, results: [(ModelRole, ModelRun.Result)])] = [
+            // The late one still runs when the other is due.
+            (.reconstruction, scene.depthMap(size: half), [(.reconstruction, .timeout), (.depthCompletion, .busy)]),
+            (.depthCompletion, scene.depthMap(size: half), [(.reconstruction, .answered), (.depthCompletion, .timeout)]),
+            (.reconstruction, nil, [(.reconstruction, .timeout)]),
+        ]
+        for (held, depth, results) in cases {
+            for request in requests(scene, depth: depth) {
+                let gate = Gate()
+                defer { gate.open() }
+                let step = StandardVolume(
+                    models: models(scene, holding: held, at: gate), order: .default, wait: wait(shortForRun: held == .reconstruction ? 1 : 2)
+                )
+                let output = try await step.prepare(request)
+                try await expect(output, for: request, scene, results: results)
+                #expect(try #require(output.runs?.first { $0.result == .timeout }).milliseconds >= 20)
+            }
+        }
+    }
+
+    /// How a shape model comes to run on with nobody waiting for it.
+    enum Left: CaseIterable {
+        case late, closed
+    }
+
+    @Test(.timeLimit(.minutes(1)), arguments: Left.allCases, [false, true])
+    func noShapeModelStartsWhileOneStillRunsAndTheNextStartsOnceItHasReturned(left: Left, throwing: Bool) async throws {
         let scene = scene()
         let gate = Gate()
-        let models = models(scene, holding: role, at: gate)
-        let step = StandardVolume(models: models, order: .default, limit: .milliseconds(200))
-        await #expect(throws: ShapeModelError(role: role, cause: .timeout)) {
-            try await step.prepare(scene.request(depth: scene.depthMap(size: half)))
+        defer { gate.open() }
+        let wait = wait(shortForRun: left == .late ? 1 : 0)
+        var held = models(scene, holding: .reconstruction, at: gate)
+        if throwing { held.shape = .failure(ModelFailure()) }
+        let first = StandardVolume(models: held, order: .default, wait: wait)
+        let withDepth = requests(scene, depth: scene.depthMap(size: half))
+        let preparing = Task { try await first.prepare(withDepth[0]) }
+        switch left {
+        case .late: _ = try await preparing.value
+        case .closed:
+            while !held.events.all.contains("run reconstruction") { try await Task.sleep(for: .milliseconds(1)) }
+            preparing.cancel()
+            await #expect(throws: CancellationError.self) { try await preparing.value }
         }
-        // It runs on, and is let go when it returns.
-        let released = role == .reconstruction ? "release reconstruction" : "release completion"
-        #expect(!models.events.all.contains(released))
+        #expect(!held.events.all.contains("run completion"))
+
+        // A later capture, by another step that shares the wait.
+        let models = models(scene)
+        let next = StandardVolume(models: models, order: .default, wait: wait)
+        for request in withDepth {
+            try await expect(try await next.prepare(request), for: request, scene, results: [(.reconstruction, .busy), (.depthCompletion, .busy)])
+        }
+        for request in requests(scene, depth: nil) {
+            try await expect(try await next.prepare(request), for: request, scene, results: [(.reconstruction, .busy)])
+        }
+        #expect(!models.events.all.contains { $0.hasPrefix("run") })
+        // A model the build does not carry is not due.
+        let completionAlone = StandardVolume(models: self.models(scene, hasReconstruction: false), order: .default, wait: wait)
+        #expect(try await completionAlone.prepare(withDepth[0]).runs?.map(\.role) == [.depthCompletion])
+
         gate.open()
-        while !models.events.all.contains(released) { try await Task.sleep(for: .milliseconds(1)) }
+        var results: [ModelRun.Result]?
+        while results != [.answered, .answered] {
+            try await Task.sleep(for: .milliseconds(1))
+            results = try await next.prepare(withDepth[0]).runs?.map(\.result)
+        }
+        #expect(held.events.all.contains("release reconstruction"))
     }
 
-    @Test func aModelThatReturnsInsideTheLimitIsUsedAndTheLimitIsThirtySecondsWhereNoneIsGiven() async throws {
+    @Test(.timeLimit(.minutes(1))) func noModelStartsForACaptureClosedWhileTheLimitIsAsked() async throws {
         let scene = scene()
-        var slow = models(scene)
-        slow.onReconstruction = { try? await Task.sleep(for: .milliseconds(20)) }
-        // Far past the model's 20 ms, so that a loaded Mac does not reach it.
-        let step = StandardVolume(models: slow, order: .default, limit: .seconds(600))
-        let output = try await step.prepare(scene.request(depth: scene.depthMap(size: half)))
-        #expect(output.models.map(\.role) == [.reconstruction, .depthCompletion])
-
-        #expect(StandardVolume.modelLimit == .seconds(30))
-        #expect(StandardVolume(models: slow, order: .default).limit == StandardVolume.modelLimit)
+        let closed = Recorder<Bool>()
+        // The first caller to ask is closed before it has its answer.
+        let wait = ModelWait {
+            if closed.all.isEmpty {
+                closed.add(true)
+                withUnsafeCurrentTask { $0?.cancel() }
+            }
+            return .seconds(30)
+        }
+        let models = models(scene)
+        let step = StandardVolume(models: models, order: .default, wait: wait)
+        let request = scene.request(depth: scene.depthMap(size: half))
+        await #expect(throws: CancellationError.self) { try await Task { try await step.prepare(request) }.value }
+        #expect(!models.events.all.contains { $0.hasPrefix("run") })
+        // It holds back nothing.
+        #expect(try await step.prepare(request).runs?.map(\.result) == [.answered, .answered])
     }
 
-    @Test(.timeLimit(.minutes(1))) func eachModelHasOneStartLineAndOneEndLineWithItsDurationWhateverBecameOfIt() async throws {
+    @Test func oneShapeModelAloneHasThePlaceHoweverManyAskAtOnce() async {
+        let wait = ModelWait()
+        let claimed = await withTaskGroup(of: Bool.self) { group in
+            for _ in 0..<200 { group.addTask { wait.claim(.reconstruction) } }
+            return await group.reduce(0) { $0 + ($1 ? 1 : 0) }
+        }
+        #expect(claimed == 1)
+        wait.release()
+        #expect(wait.claim(.depthCompletion))
+    }
+
+    @Test func theLimitIsAskedAsEachRunStartsAndIsThirtySecondsWhereNoneIsGiven() async throws {
+        let scene = scene()
+        let models = models(scene)
+        let before = Recorder<[String]>()
+        let wait = ModelWait {
+            before.add(models.events.all.filter { $0.hasPrefix("run") })
+            return .seconds(600)
+        }
+        let output = try await StandardVolume(models: models, order: .default, wait: wait).prepare(scene.request(depth: scene.depthMap(size: half)))
+        #expect(output.runs?.map(\.result) == [.answered, .answered])
+        #expect(before.all == [[], ["run reconstruction"]])
+        #expect(ModelWait.standard == .seconds(30))
+    }
+
+    @Test(.timeLimit(.minutes(1))) func eachModelsEndLineCarriesItsResultAndABusyOneHasNoStartLine() async throws {
         let scene = scene()
         let request = scene.request(depth: scene.depthMap(size: half))
-        /// The model lines of one `prepare`, each end line without its duration, and the durations.
-        func lines(_ models: FakeModels, limit: Duration) async -> (lines: [String], durations: [Int]) {
+        /// The model lines of one `prepare`, without the durations, each of which has to be there.
+        func lines(_ models: FakeModels, wait: ModelWait = ModelWait()) async throws -> [String] {
             let lines = Recorder<String>()
             let log = Log(category: "Capture") { _, line in lines.add(line) }
-            _ = try? await StandardVolume(models: models, order: .default, limit: limit, log: log).prepare(request)
-            let parts = lines.all.map { $0.components(separatedBy: " ms=") }
-            return (parts.map { $0[0] }, parts.compactMap { $0.count == 2 ? Int($0[1]) : nil })
+            _ = try await StandardVolume(models: models, order: .default, wait: wait, log: log).prepare(request)
+            return lines.all.map { $0.replacing(/ms=\d+/, with: "ms") }
         }
-        let start = "event=model.start code=reconstruction", end = "event=model.end code=reconstruction"
-        let completion = ["event=model.start code=depth_completion", "event=model.end code=depth_completion"]
+        func start(_ role: ModelRole) -> String { "event=model.start code=\(role.rawValue)" }
+        func end(_ role: ModelRole, _ result: String) -> String { "event=model.end code=\(role.rawValue) ms result=\(result)" }
 
-        let returned = await lines(models(scene), limit: .seconds(30))
-        #expect(returned.lines == [start, end] + completion)
-        #expect(returned.durations.count == 2)
-
+        #expect(try await lines(models(scene)) == [
+            start(.reconstruction), end(.reconstruction, "answered"), start(.depthCompletion), end(.depthCompletion, "answered"),
+        ])
         var failing = models(scene)
         failing.shape = .failure(ModelFailure())
-        let threw = await lines(failing, limit: .seconds(30))
-        #expect(threw.lines == [start, end])
-        #expect(threw.durations.count == 1)
-
+        #expect(try await lines(failing) == [
+            start(.reconstruction), end(.reconstruction, "failed"), start(.depthCompletion), end(.depthCompletion, "answered"),
+        ])
         let gate = Gate()
-        let late = await lines(models(scene, holding: .reconstruction, at: gate), limit: .milliseconds(200))
-        gate.open()
-        #expect(late.lines == [start, end])
-        #expect(try #require(late.durations.first) >= 200)
+        defer { gate.open() }
+        #expect(try await lines(models(scene, holding: .reconstruction, at: gate), wait: wait(shortForRun: 1)) == [
+            start(.reconstruction), end(.reconstruction, "timeout"), end(.depthCompletion, "busy"),
+        ])
     }
 
-    @Test(.timeLimit(.minutes(1))) func aCancelledPrepareEndsAtOnceAndIsNotATimeout() async throws {
+    /// Whether the model runs on or ends with an error of its own when its task is cancelled.
+    @Test(.timeLimit(.minutes(1)), arguments: [true, false])
+    func aCancelledPrepareEndsAtOnceAndRecordsNoFailedModel(runsOn: Bool) async throws {
         let scene = scene()
         let gate = Gate()
-        let models = models(scene, holding: .reconstruction, at: gate)
+        defer { gate.open() }
+        var models = models(scene, holding: .reconstruction, at: gate)
+        if !runsOn {
+            models.shape = .failure(ModelFailure())
+            models.onReconstruction = { try? await Task.sleep(for: .seconds(600)) }
+        }
         let step = step(models)
-        let request = scene.request()
+        let request = scene.request(depth: scene.depthMap(size: half))
         let preparing = Task { try await step.prepare(request) }
         while !models.events.all.contains("run reconstruction") { try await Task.sleep(for: .milliseconds(1)) }
         preparing.cancel()
-        // The model is still held here.
+        // The model that runs on is still held here.
         await #expect(throws: CancellationError.self) { try await preparing.value }
-        gate.open()
+        #expect(!models.events.all.contains("run completion"))
     }
 
-    @Test func aTimeoutsKindNamesItsModel() {
-        #expect(ShapeModelError(role: .reconstruction, cause: .timeout).kind == "reconstruction.timeout")
-        #expect(ShapeModelError(role: .depthCompletion, cause: .timeout).kind == "depth_completion.timeout")
+    @Test func aModelErrorsKindNamesTheModelAndTheCause() {
+        #expect(ShapeModelError(role: .segmenter, cause: .failed).kind == "segmenter.failed")
+        #expect(ShapeModelError(role: .segmenter, cause: .timeout).kind == "segmenter.timeout")
     }
 
     // MARK: the method table

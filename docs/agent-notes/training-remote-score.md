@@ -13,6 +13,7 @@ No test sends anything: a paid call is only ever made by a person running the co
 - `ProviderClient.body(_:for:)` gives the body without a key and with sorted keys. `send` posts the same bytes.
 - The kept file is `KeptAnswer`: the body as text, the method, the `RemoteRecord` and the validated `RemoteAnswer`. The answer is kept because `RemoteAnswer.validate` is internal to `Estimation`.
 - The method is nothing for a refusal, which is sent with no volumes. Such a capture is in no figure.
+- `EstimateOutcome.isSent` is the phone's `allowsRemote` without an error. An error here is the Mac's own, so `remote-score` and `outside-check` send nothing for it and tally `nothing to send`. A capture that failed on the phone has no recorded output and is `not replayable`.
 - One row of `remote_scores` for a capture and a model (Q78). An online run deletes the others and their files after the new file and row are written.
 - A kept file found by the checksum under another method has its method set and `rescore` cleared: the bytes are the same, so nothing is asked again.
 - Offline, with no file for the request's checksum, the answer whose method is the one now chosen is reported.

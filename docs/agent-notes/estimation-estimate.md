@@ -23,7 +23,7 @@ Numbers such as 6.2 below are criteria of that spec, and `Q` numbers rows of its
 - `Calibrated.volume(number:method:factor:)` holds the blend arithmetic once; the form that takes a `Food` passes that food's factors.
 - `scaleAtSurface` and "may be chosen" are in the `VolumeResult` and not in the `Estimate`. `AttemptRecord` holds both, the second as `choosable`: the methods that may be chosen, then the blends of the order whose methods were all worked out.
 - `RecordedModel` is a role with a `ModelIdentity`. `VolumeModelOutput.models` holds these, because two identities alone do not say which shape model ran.
-- `EstimateError` is the protocol whose `kind` a failure shows. `ShapeModelError` (also used for the segmenter, as `segmenter.failed`) and `PhotoDecoder.Failure` (`photo.unreadable`) conform; any other throw has no kind.
+- `EstimateError` is the protocol whose `kind` a failure shows. `ShapeModelError` (which ends an estimate only for the segmenter, as `segmenter.failed` or `segmenter.timeout`) and `PhotoDecoder.Failure` (`photo.unreadable`) conform; any other throw has no kind.
 
 ## Meal state
 
@@ -44,6 +44,10 @@ Numbers such as 6.2 below are criteria of that spec, and `Q` numbers rows of its
 - `ModelOutputs` holds the scores, the `FoundFoods` and each food's other foods, and the volume step's output. `foods` runs in `runModels`, because `volume.prepare` needs the masks; `estimate` reads the recorded `FoundFoods` and does not run the food finder again.
 - With `noFood`, `volume.prepare` does not run and `ModelOutputs.volume` is empty.
 - The segmenter is asked of the provider before `segment.top` starts, so that stage times the photo alone (14.3).
+- Each run of the segmenter in `segment.top` and `segment.oblique` is raced against the limit of the estimator's `ModelWait` (14.7). Decoding and letterboxing the photo are outside the race. A late segmenter runs on and holds back no shape model; the live view's runs are not raced.
+- A throw gives `failed` with a `partial`: the estimate before anything is measured, which a remote answer can complete (12.8). Its masks are background everywhere, at `Letterbox.content` of each photo for the segmenter's input side, so a failed segmenter's are the size its own would be. `models` is the segmenter where a later step threw, and empty where the segmenter did. There is no `partial` where a photo cannot be read, or where the provider has no segmenter to take the side from.
+- A capture closed while the segmenter runs ends at once with `CancellationError`.
+- `Estimator(models:foodDatabase:order:wait:)` gives its `ModelWait` to the `StandardVolume` it makes. A caller that gives a `volume` gives the same `ModelWait` to both.
 - A stage that throws still logs its `stage.end` and keeps its duration. After a refusal the later stages do not run and have no duration.
 - `run` logs `estimate.model id=… code=<role> source=<source>` for each model the attempt ran, then `estimate.refused` or `estimate.failed` (with `code=none` where the error has no kind). `runModels` and `estimate` called on their own do neither. Nothing is logged for the models when `runModels` threw.
 - `AttemptContext.foodDatabase` is `FoodDatabase.encoded()` of the database the estimator was given, not the bundled file's own bytes.

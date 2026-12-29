@@ -303,7 +303,7 @@ struct RemoteAnswerTests {
         var second = answer.added[0]
         (second.name, second.closest) = ("Chicken", "chicken")
         let draft = MealDraft(
-            refused: partial, input: try input(), answer: RemoteAnswer(foods: [], added: [answer.added[0], second]), remote: record, database: database
+            partial: partial, input: try input(), answer: RemoteAnswer(foods: [], added: [answer.added[0], second]), remote: record, database: database
         )
         let estimate = draft.estimate
         #expect(estimate.foods.map(\.origin) == [.remote, .remote])
@@ -331,7 +331,7 @@ struct RemoteAnswerTests {
         var partial = estimate(order: order(bounds: ["remote:\(Self.model):whole": 0.1]))
         partial.chosenMethod = nil
         let draft = MealDraft(
-            refused: partial, input: try input(), answer: RemoteAnswer(foods: [], added: answer.added), remote: record, database: database
+            partial: partial, input: try input(), answer: RemoteAnswer(foods: [], added: answer.added), remote: record, database: database
         )
         #expect(draft.estimate.tier == nil)
         #expect(draft.estimate.tierBound == nil)

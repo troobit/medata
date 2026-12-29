@@ -49,7 +49,8 @@ public protocol VolumeMethod: Sendable {
     func surface(in capture: MethodCapture) -> MethodSurface?
 }
 
-/// A shape model that failed or ran too long; `kind` names it for the log and the refusal (7.2).
+/// A model that failed or ran too long. The segmenter's ends the estimate, and `kind` names it for
+/// the log and the refusal (7.2); an estimate goes on without a shape model (7.7).
 public struct ShapeModelError: EstimateError, Equatable {
     public enum Cause: String, Sendable {
         case failed, timeout
@@ -65,24 +66,20 @@ public struct ShapeModelError: EstimateError, Equatable {
 /// `prepare` runs the shape models; `measure` reads only the request's masks, depth, poses and
 /// card corners, and `prepare`'s recorded output.
 public struct StandardVolume: VolumeMeasuring {
-    /// The longest a shape model may run (14.6).
-    public static let modelLimit: Duration = .seconds(30)
-
     private let models: any ModelProvider
     private let order: EstimateOrder
     private let methods: [any VolumeMethod]
-    /// How long this one waits for each shape model.
-    let limit: Duration
+    private let wait: ModelWait
     private let log: Log
 
     public init(
         models: any ModelProvider, order: EstimateOrder, methods: [any VolumeMethod] = StandardVolume.table,
-        limit: Duration = StandardVolume.modelLimit, log: Log = Log(category: "Capture")
+        wait: ModelWait = ModelWait(), log: Log = Log(category: "Capture")
     ) {
         self.models = models
         self.order = order
         self.methods = methods
-        self.limit = limit
+        self.wait = wait
         self.log = log
     }
 
@@ -101,16 +98,27 @@ public struct StandardVolume: VolumeMeasuring {
     }
 
     public func prepare(_ request: VolumeRequest) async throws -> VolumeModelOutput {
-        var output = VolumeModelOutput()
-        // One after the other: each call returns, and lets its model go, before the next loads (14.4).
-        let reconstruction = try await reconstruct(request)
+        var output = VolumeModelOutput(runs: [])
+        do {
+            try await prepare(request, &output)
+            return output
+        } catch let error as CancellationError {
+            throw error
+        } catch {
+            throw VolumeFailure(output: output, cause: error)
+        }
+    }
+
+    private func prepare(_ request: VolumeRequest, _ output: inout VolumeModelOutput) async throws {
+        // One after the other: a model that answers is let go before the next loads (14.4).
+        let reconstruction = try await reconstruct(request, &output)
         if let (identity, recorded) = reconstruction {
             output.models.append(RecordedModel(role: .reconstruction, identity: identity))
             output.blobs[Blob.reconstruction] = try JSONEncoder().encode(recorded)
         }
         let top = request.top
         let usableDepth = top.depth.flatMap { DepthUse.isUsable(hasDepthSensor: request.hasDepthSensor, mask: top.mask, depth: $0) ? $0 : nil }
-        if let usableDepth, let (identity, blob) = try await complete(request, depth: usableDepth) {
+        if let usableDepth, let (identity, blob) = try await complete(request, depth: usableDepth, &output) {
             output.models.append(RecordedModel(role: .depthCompletion, identity: identity))
             output.blobs[Blob.completion] = blob
         }
@@ -120,11 +128,10 @@ public struct StandardVolume: VolumeMeasuring {
             let points = try StereoPoints.place(top: top, oblique: oblique, surface: surface?.pixels ?? [], card: request.card)
             output.blobs[Blob.stereo] = try StereoPoints.encoded(points)
         }
-        return output
     }
 
-    private func reconstruct(_ request: VolumeRequest) async throws -> (ModelIdentity, RecordedReconstruction)? {
-        try await run(.reconstruction) { [models] in
+    private func reconstruct(_ request: VolumeRequest, _ output: inout VolumeModelOutput) async throws -> (ModelIdentity, RecordedReconstruction)? {
+        try await run(.reconstruction, &output, isCarried: { try models.reconstruction() != nil }) { [models] in
             guard let model = try models.reconstruction() else { return nil }
             let reconstruction = try await model.reconstruct(photo: request.top.photo, lens: request.top.lens)
             return (model.identity, RecordedReconstruction(reconstruction: reconstruction, scaleThreshold: model.scaleThreshold))
@@ -145,8 +152,8 @@ public struct StandardVolume: VolumeMeasuring {
         return RestingSurface.find(mask: request.top.mask, lens: request.top.lens, in: source, card: request.card)
     }
 
-    private func complete(_ request: VolumeRequest, depth: DepthMap) async throws -> (ModelIdentity, Data)? {
-        try await run(.depthCompletion) { [models] in
+    private func complete(_ request: VolumeRequest, depth: DepthMap, _ output: inout VolumeModelOutput) async throws -> (ModelIdentity, Data)? {
+        try await run(.depthCompletion, &output, isCarried: { try models.depthCompletion() != nil }) { [models] in
             guard let model = try models.depthCompletion() else { return nil }
             let image = try await model.complete(photo: request.top.photo, lens: request.top.lens, depth: depth)
             return (model.identity, try JSONEncoder().encode(image))
@@ -154,22 +161,45 @@ public struct StandardVolume: VolumeMeasuring {
     }
 
     /// Runs one shape model, the loading of its weights included, between its own start and end
-    /// lines, and throws where it fails or is not done at the limit. A model past the limit cannot
-    /// be stopped; only `work` holds it, so its memory is freed when its prediction returns.
-    private func run<Output: Sendable>(_ role: ModelRole, _ work: @escaping @Sendable () async throws -> Output) async throws -> Output {
+    /// lines, and adds what became of it to the `runs` of `output`. Nothing where it gives no answer, and where
+    /// `work` finds that the build carries none. Throws only where the capture is cancelled.
+    private func run<Output: Sendable>(
+        _ role: ModelRole, _ output: inout VolumeModelOutput, isCarried: () throws -> Bool, _ work: @escaping @Sendable () async throws -> Output?
+    ) async throws -> Output? {
+        let limit = try await wait.nextLimit()
+        guard wait.claim(role) else {
+            // One that fails its load checks is carried.
+            if (try? isCarried()) ?? true { output.runs?.append(ended(role, .busy, after: .zero)) }
+            return nil
+        }
         let start = ContinuousClock.now
         log.info("model.start", .code(role.rawValue))
-        defer { log.info("model.end", .code(role.rawValue), .ms(Int((ContinuousClock.now - start) / .milliseconds(1)))) }
-        let result: Result<Output, any Error>? = await Deadline.value(by: start + limit) {
-            do { return .success(try await work()) } catch { return .failure(error) }
+        do {
+            // `work` has let its model go when it returns, so the next may load.
+            let answer = try await wait.output(of: role, within: limit) { [wait] in
+                defer { wait.release() }
+                return try await work()
+            }
+            if answer != nil {
+                output.runs?.append(ended(role, .answered, after: ContinuousClock.now - start))
+            } else {
+                log.info("model.end", .code(role.rawValue), .ms(since: start))
+            }
+            return answer
+        } catch let error as ShapeModelError {
+            output.runs?.append(ended(role, error.cause == .failed ? .failed : .timeout, after: ContinuousClock.now - start))
+            return nil
+        } catch {
+            log.info("model.end", .code(role.rawValue), .ms(since: start))
+            throw error
         }
-        switch result {
-        case .success(let output): return output
-        case .failure: throw ShapeModelError(role: role, cause: .failed)
-        case nil:
-            try Task.checkCancellation()
-            throw ShapeModelError(role: role, cause: .timeout)
-        }
+    }
+
+    /// Logs the end of a shape model that was due, and gives its record.
+    private func ended(_ role: ModelRole, _ result: ModelRun.Result, after time: Duration) -> ModelRun {
+        let run = ModelRun(role: role, result: result, milliseconds: Int(time / .milliseconds(1)))
+        log.info("model.end", .code(role.rawValue), .ms(run.milliseconds), .named("result", .code(result.rawValue)))
+        return run
     }
 
     // MARK: measure

@@ -104,7 +104,7 @@ extension EstimateOutcome {
         switch self {
         case .estimate: nil
         case .refused(let reason, _): reason.rawValue
-        case .failed(let kind): kind ?? "error"
+        case .failed(let kind, _): kind ?? "error"
         }
     }
 }

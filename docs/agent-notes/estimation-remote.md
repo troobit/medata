@@ -19,8 +19,9 @@ Numbers such as 13.5 are criteria of the [estimation requirements](../../specs/e
 ## Answer
 
 - `RemoteAnswer.schema` keeps to what both providers accept: every property required, `additionalProperties` false, null as a type, and no ranges. `validate` checks the rest and accepts an answer without `added`.
-- An answer that names no food at all is invalid. After a refusal every food has to be in `added`, since no number was sent.
-- After a refusal the estimate's rows have origin `remote`, and the draft also holds one whole `remote` correction with the same foods numbered 1 to n. The correction is what carries the tag and the outlines. A row of origin `remote` has no `estimated` values, so there is no `Keep`.
+- An answer that names no food at all is invalid. After a refusal or a failure every food has to be in `added`, since no number was sent.
+- A failure is followed by a request where its outcome has a `partial`, which `EstimateOutcome.allowsRemote` reads. It has none for a photo that cannot be read, nor where the page has no estimator.
+- After a refusal or a failure the estimate's rows have origin `remote`, and the draft also holds one whole `remote` correction with the same foods numbered 1 to n. The correction is what carries the tag and the outlines. A row of origin `remote` has no `estimated` values, so there is no `Keep`.
 - The tier is the bound of the remote entry × the total of the estimate with the answer alone, so it does not depend on corrections made before `Use <model tag>`. A meal made without measurements has none.
 - The unknown-region signal goes once an `Unknown food` row has an amount, whether the user or a model gave it.
 
@@ -54,4 +55,4 @@ Numbers such as 13.5 are criteria of the [estimation requirements](../../specs/e
 
 ## Debug options
 
-- `MEDATA_CAPTURE=remote-on` turns the switch on and stores a key in memory; `remote-first` places the default model's whole answer above every method; `remote-refuse`, `remote-invalid`, `remote-fail` and `remote-late` change what the provider does. `DebugCapture.Remote` answers inside the app and adds a line to `remote-sent` in the data directory for each request. Under `MEDATA_CAPTURE` nothing is sent and keys never reach the Keychain.
+- `MEDATA_CAPTURE=remote-on` turns the switch on and stores a key in memory; `remote-first` places the default model's whole answer above every method; `remote-refuse`, `remote-invalid`, `remote-fail` and `remote-late` change what the provider does. With `fail`, `fail-memory` or `refuse-<reason>` beside `remote-on`, the answer makes the meal without measurements. `DebugCapture.Remote` answers inside the app and adds a line to `remote-sent` in the data directory for each request. Under `MEDATA_CAPTURE` nothing is sent and keys never reach the Keychain.

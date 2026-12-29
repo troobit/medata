@@ -20,9 +20,9 @@ public struct RemoteRequest: Sendable, Codable, Equatable {
     /// JPEG, with no metadata.
     public var image: Data
     public var path: CapturePath
-    /// Empty after a refusal (12.8).
+    /// Empty after a refusal or a failure (12.8).
     public var foods: [NumberedVolume]
-    /// Millimetres per pixel of the image at the resting surface; nothing after a refusal.
+    /// Millimetres per pixel of the image at the resting surface; nothing after a refusal or a failure.
     public var scaleAtSurface: Double?
 
     public init(
@@ -37,7 +37,7 @@ public struct RemoteRequest: Sendable, Codable, Equatable {
     }
 
     /// The request for one attempt. `scaleAtSurface` is in millimetres per photo pixel. After a
-    /// refusal the photo goes with no outlines, no volumes and no scale (12.8).
+    /// refusal or a failure the photo goes with no outlines, no volumes and no scale (12.8).
     public init(input: CaptureInput, outcome: EstimateOutcome, scaleAtSurface: Double?, database: FoodDatabase) throws {
         var outlined: [RequestImage.Outlined] = []
         var foods: [NumberedVolume] = []

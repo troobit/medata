@@ -117,7 +117,9 @@ struct OutsideCheck {
 
             guard let remote else { continue }
             let settings = RemoteSettings(isOn: true, model: remote.model, hasKey: true, timeout: RemoteScore.timeout)
-            guard let result = await RemoteRunner(client: remote.client).run(made, settings: settings, database: foodDatabase) else {
+            guard made.outcome.isSent,
+                  let result = await RemoteRunner(client: remote.client).run(made, settings: settings, database: foodDatabase)
+            else {
                 skipped.add(.nothingToSend)
                 continue
             }

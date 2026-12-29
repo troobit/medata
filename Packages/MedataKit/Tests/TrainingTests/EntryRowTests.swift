@@ -68,7 +68,7 @@ struct EntryRowTests {
     }
 
     @Test func aMemberThatHoldsNothingSaysSo() {
-        var record = TestAttempt.record { _ in .failed(kind: nil) }
+        var record = TestAttempt.record { _ in .failed(kind: nil, partial: nil) }
         record.modelOutputs = nil
         let rows = rows(EstimationLogEntry(attempt: record, remote: nil, bundle: .off))
         for name in ["error", "carbohydrate", "surface", "remote", "foods", "models"] {

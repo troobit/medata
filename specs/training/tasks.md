@@ -712,3 +712,37 @@ references:
   - A drag moves it and opens nothing; it stays where it is dropped, over another tab and a sheet, inside the safe area; a tap opens the note sheet.
   - A UI test drags it, checks its frame, changes tab, checks it again and taps it.
   - Requirements: [10.1](requirements.md#10.1)
+
+## Slow and failed models
+
+- [x] 34. The Estimation log shows how each shape model ended <!-- id:t8oa4mj -->
+  - After estimation task 45, which gives `VolumeModelOutput.runs`.
+  - Sources: the estimation-log entry under the design's Data Models.
+  - Stream: 1
+  - Requirements: [12.2](requirements.md#12.2)
+  - [x] 34.1. Write tests for the shape models' results in an entry <!-- id:t8oa4mk -->
+    - `Packages/MedataKit/Tests/TrainingTests/EstimationLogTests.swift`: an entry holds each run's role, result (`answered`, `failed`, `timeout` or `busy`) and time, for an estimate, a refusal and an error; one with no such field decodes. The log table's `CREATE` statement is unchanged.
+    - `MedataUITests/EstimationLogTests.swift`: an entry's detail shows a row for each shape model with its result and time.
+    - Stream: 1
+    - Requirements: [12.2](requirements.md#12.2)
+  - [x] 34.2. Keep the results in the entry and show them in its detail <!-- id:t8oa4ml -->
+    - `Packages/MedataKit/Sources/Training/Log/EstimationLogEntry.swift`, an optional field; `Medata/Pages/Settings/EstimationLog/EstimationLogPage.swift`, the words `Answered`, `Failed`, `Ran out of time` and `Not started` beside the time.
+    - Update `docs/agent-notes/training-attempts.md`.
+    - Blocked-by: t8oa4mk (Write tests for the shape models' results in an entry)
+    - Stream: 1
+    - Requirements: [12.2](requirements.md#12.2)
+
+- [x] 35. A shape model run on the Mac that gives no answer gives no estimate <!-- id:t8oa4mm -->
+  - After estimation task 45. Sources: the `no estimate` row of the replay statuses in the design.
+  - Stream: 2
+  - Requirements: [6.1](requirements.md#6.1), [8.3](requirements.md#8.3)
+  - [x] 35.1. Write tests for a replay and a dataset dish whose shape model fails or is late <!-- id:t8oa4mn -->
+    - `Tools/medata/Tests/MedataToolsTests/`: each has the status `no estimate`, with a figure still to be had by `depth`; a bundle whose recorded output says that a model gave no answer on the phone replays as recorded, with the phone's total.
+    - Stream: 2
+    - Requirements: [6.1](requirements.md#6.1), [8.2](requirements.md#8.2), [8.3](requirements.md#8.3)
+  - [x] 35.2. End the replay or the dish where a shape model run on the Mac gave no answer <!-- id:t8oa4mo -->
+    - The volume step of `Replay.swift` and of `DatasetSamples.swift` throws where `VolumeModelOutput.runs` of a run made on the Mac holds a result other than `answered`.
+    - Update `docs/agent-notes/training-replay.md`.
+    - Blocked-by: t8oa4mn (Write tests for a replay and a dataset dish whose shape model fails or is late)
+    - Stream: 2
+    - Requirements: [6.1](requirements.md#6.1), [8.3](requirements.md#8.3)

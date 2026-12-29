@@ -1,3 +1,4 @@
+import Estimation
 import Platform
 import Records
 import SwiftUI
@@ -41,7 +42,8 @@ struct EstimationLogPage: View {
     }
 }
 
-/// One entry: a row for every value it holds (12.6), indented under what holds it.
+/// One entry: a row for every value it holds (12.6), indented under what holds it, and one row for
+/// each shape model.
 struct EstimationLogEntryPage: View {
     let attempt: UUID
 
@@ -69,11 +71,42 @@ struct EstimationLogEntryPage: View {
         .navigationTitle("Entry")
         .onAppear {
             do {
-                rows = try training.entries.entry(attempt)?.rows() ?? []
+                rows = try training.entries.entry(attempt)?.shownRows ?? []
             } catch {
                 failed = true
                 Log(category: "training").error("log_entry.unreadable", .id(attempt))
             }
+        }
+    }
+}
+
+private extension EstimationLogEntry {
+    /// The entry's rows, with a shape model's three values in one.
+    var shownRows: [EntryRow] {
+        rows().compactMap { row in
+            guard row.path[0] == "shapeModels", row.depth > 0, let run = Int(row.path[1]).flatMap({ shapeModels?[$0] }) else { return row }
+            return row.depth == 1 ? EntryRow(path: row.path, label: run.role.words, value: "\(run.result.words), \(run.milliseconds) ms") : nil
+        }
+    }
+}
+
+private extension ModelRole {
+    var words: String {
+        switch self {
+        case .segmenter: "Segmenter"
+        case .reconstruction: "Reconstruction"
+        case .depthCompletion: "Depth completion"
+        }
+    }
+}
+
+private extension ModelRun.Result {
+    var words: String {
+        switch self {
+        case .answered: "Answered"
+        case .failed: "Failed"
+        case .timeout: "Ran out of time"
+        case .busy: "Not started"
         }
     }
 }

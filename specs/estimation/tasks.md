@@ -1031,3 +1031,69 @@ references:
     - Blocked-by: b4jmfio (Write tests for a patch of lower confidence over the food)
     - Stream: 1
     - Requirements: [4.10](requirements.md#4.10)
+
+## Slow and failed models
+
+- [x] 45. An estimate goes on without a shape model that fails or is late <!-- id:b4jmfir -->
+  - Sources: Q55, Q68, Q69; Waiting for a model under the design's Shape models, and the `ModelWait` and `A model that does not answer` rows of its Testing Strategy.
+  - Blocked-by: b4jmfiq (`depth` takes the sensor's own distance where there is no reading and no reconstruction)
+  - Stream: 1
+  - Requirements: [7.7](requirements.md#7.7), [14.7](requirements.md#14.7), [14.8](requirements.md#14.8)
+  - [x] 45.1. Write tests for a model that fails, is late or is still running <!-- id:b4jmfis -->
+    - `Packages/MedataKit/Tests/EstimationTests/EstimatorTests.swift` and `StandardVolumeTests.swift`, with models that throw, or that wait until the test lets them return, and limits of milliseconds.
+    - For each shape model, `failed`, `timeout` and `busy`: with usable depth a 1-view and a 2-view capture each give an estimate by `depth` equal to that of a build without the model; the model is not among those recorded, and `VolumeModelOutput.runs` holds its role, result and time. With no usable depth and no reconstruction the refusal is `noSurface`.
+    - While a late model still runs, no other shape model starts, in the same capture or the next, nor after the capture was closed; once it has returned, the next one starts.
+    - A late segmenter ends the estimate with `segmenter.timeout`, on either photo. The limit's closure is asked as each run starts.
+    - `model.end` carries the result, and is logged alone for `busy`. A stored `VolumeModelOutput` with no `runs` decodes.
+    - Blocked-by: b4jmfiq (`depth` takes the sensor's own distance where there is no reading and no reconstruction)
+    - Stream: 1
+    - Requirements: [4.9](requirements.md#4.9), [7.2](requirements.md#7.2), [7.7](requirements.md#7.7), [14.7](requirements.md#14.7), [14.8](requirements.md#14.8), [15.1](requirements.md#15.1)
+  - [x] 45.2. Limit every model run with `ModelWait` and go on without a shape model that gives no answer <!-- id:b4jmfit -->
+    - `Packages/MedataKit/Sources/Estimation/Pipeline/ModelWait.swift`: the limit from a closure, `ModelWait.standard` of 30 seconds, and which shape model still runs. It takes the place of `StandardVolume.modelLimit` and of the state `StandardVolume` keeps for a late model.
+    - `Packages/MedataKit/Sources/Estimation/Volume/StandardVolume.swift`: `prepare` records a `ModelRun` and goes on where it threw `ShapeModelError`; a cancelled capture still ends. `Packages/MedataKit/Sources/Estimation/Pipeline/Estimator.swift`: `segment` is raced with `Deadline`.
+    - `Tools/medata` builds and its tests pass with the changed initialisers.
+    - Update `docs/agent-notes/estimation-volume.md` and `estimation-estimate.md`.
+    - Blocked-by: b4jmfis (Write tests for a model that fails, is late or is still running)
+    - Stream: 1
+    - Requirements: [4.9](requirements.md#4.9), [7.2](requirements.md#7.2), [7.7](requirements.md#7.7), [14.7](requirements.md#14.7), [14.8](requirements.md#14.8)
+
+- [x] 46. `Model wait` on the Developer screen, and a screen that stays on while estimating <!-- id:b4jmfiu -->
+  - Sources: Q68; the 13.13 row of the design's settings table, its `estimating` state, and the `ModelWait` and Settings rows of its Testing Strategy.
+  - Blocked-by: b4jmfir (An estimate goes on without a shape model that fails or is late)
+  - Stream: 1
+  - Requirements: [2.9](requirements.md#2.9), [13.13](requirements.md#13.13), [14.7](requirements.md#14.7)
+  - [x] 46.1. Write tests for the setting and for the screen staying on <!-- id:b4jmfiv -->
+    - `MedataTests/CaptureModelTests.swift`: the limit is 30 seconds with developer mode off, whatever is stored; the stored value with it on, and 30 seconds where none is stored. The idle timer is off only in `estimating`, and on again after a result, a refusal, an error and `Close`.
+    - `MedataUITests/SettingsTests.swift`: `Model wait` shows only with developer mode on, starts at 30 seconds, and keeps the value chosen over a relaunch.
+    - Blocked-by: b4jmfir (An estimate goes on without a shape model that fails or is late)
+    - Stream: 1
+    - Requirements: [2.9](requirements.md#2.9), [13.13](requirements.md#13.13), [14.7](requirements.md#14.7)
+  - [x] 46.2. Add the setting, share one `ModelWait`, and hold the screen on <!-- id:b4jmfiw -->
+    - `CaptureDefaults.modelWait`, in seconds; one `Picker` in `Medata/Pages/Settings/Developer/DeveloperPage.swift` over 30 seconds and 1, 2, 5 and 10 minutes.
+    - `Medata/Pages/Capture/CaptureServices.swift` makes the one `ModelWait` and gives it to every `Estimator` and `StandardVolume`, those over a model host's answer included.
+    - The capture page sets `UIApplication.isIdleTimerDisabled` from the flow's state.
+    - Update `docs/agent-notes/estimation-capture-surface.md`, and the developer settings in `docs/QUICKSTART.md` and `docs/UI_CONFIGURATION.md`.
+    - Blocked-by: b4jmfiv (Write tests for the setting and for the screen staying on)
+    - Stream: 1
+    - Requirements: [2.9](requirements.md#2.9), [13.13](requirements.md#13.13), [14.7](requirements.md#14.7)
+
+- [x] 47. A failed estimate asks the remote model <!-- id:b4jmfix -->
+  - Sources: Q70; the 12.1 and 12.8 rows of the design's remote estimation table, its Error Handling, and the `Remote after a failure` row of its Testing Strategy.
+  - Blocked-by: b4jmfir (An estimate goes on without a shape model that fails or is late)
+  - Stream: 1
+  - Requirements: [12.1](requirements.md#12.1), [12.8](requirements.md#12.8)
+  - [x] 47.1. Write tests for a request after a failure <!-- id:b4jmfiy -->
+    - `Packages/MedataKit/Tests/EstimationTests/RemoteRunnerTests.swift`: due after `segmenter.failed` and `segmenter.timeout` with the switch on and a key stored, and not without either; the request has no volumes and no scale. Nothing is sent for a photo that cannot be read, nor after `no food`.
+    - `Packages/MedataKit/Tests/EstimationTests/CaptureFlowTests.swift`: a failure goes to `estimating(remote(tag))`; a valid answer reaches the review, and any other result shows the error with its own kind.
+    - `MedataTests/RemoteCaptureTests.swift`: a capture whose segmenter fails, answered by a stub provider, gives a degraded meal that is recorded and read back, with no `Keep` offered. No test calls a provider.
+    - Blocked-by: b4jmfir (An estimate goes on without a shape model that fails or is late)
+    - Stream: 1
+    - Requirements: [7.2](requirements.md#7.2), [12.1](requirements.md#12.1), [12.8](requirements.md#12.8)
+  - [x] 47.2. Send the request after a failure and build the meal from its answer <!-- id:b4jmfiz -->
+    - `Packages/MedataKit/Sources/Estimation/Pipeline/Estimate.swift`: `EstimateOutcome.failed(kind:partial:)`; `allowsRemote` is true where there is a `partial`. `Estimator` fills it with the path, tilts, versions, the models that answered and a mask that is background everywhere, and leaves it out for a photo that cannot be read.
+    - `Packages/MedataKit/Sources/Estimation/Remote/RemoteRunner.swift` and `MealDraft+Remote.swift` take a failure as they take a refusal; `CaptureFlow` keeps the error to return to.
+    - Every other match on `.failed` follows: `EstimationLogEntry`, `WeighedCaptures`, `ReplayCommand` and `RemoteScore`.
+    - Update `docs/agent-notes/estimation-remote.md` and `estimation-estimate.md`.
+    - Blocked-by: b4jmfiy (Write tests for a request after a failure)
+    - Stream: 1
+    - Requirements: [7.2](requirements.md#7.2), [12.1](requirements.md#12.1), [12.8](requirements.md#12.8)

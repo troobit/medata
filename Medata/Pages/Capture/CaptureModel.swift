@@ -106,6 +106,11 @@ import UIKit
         }
     }
 
+    /// The screen does not lock by itself while an estimate is running, on the phone or by a remote model (2.9).
+    var keepsScreenOn: Bool {
+        if case .estimating = flow.state { true } else { false }
+    }
+
     // MARK: the page's life
 
     /// The page appeared: the torch is off, the stored path is taken, and the camera runs once access
@@ -374,7 +379,7 @@ import UIKit
 
     private func estimate(_ input: CaptureInput) {
         guard let estimator = services.estimator else {
-            send(.estimateFinished(.failed(kind: services.unavailable)))
+            send(.estimateFinished(.failed(kind: services.unavailable, partial: nil)))
             return
         }
         let (host, hostEstimator, log) = (hostAtTap, services.hostEstimator, services.log)

@@ -36,14 +36,14 @@ struct CaptureModelTests {
         volume: DebugCapture.Volume? = nil, active: Bool? = true
     ) -> CaptureModel {
         let lines = lines
+        let log = Log(category: "Capture") { level, line in if level != .debug { lines.add(line) } }
         var services = CaptureServices(
             models: models, foodDatabase: AppModels.foodDatabase, order: .default, developerMode: DeveloperMode(defaults: defaults),
-            volume: volume.map { step in { @Sendable models in step.over(StandardVolume(models: models, order: .default)) } },
-            log: Log(category: "Capture") { level, line in if level != .debug { lines.add(line) } },
+            volume: volume.map { step in { @Sendable models, wait in step.over(StandardVolume(models: models, order: .default, wait: wait, log: log)) } },
+            defaults: defaults, log: log,
             makeSource: { source }
         )
         services.camera = camera
-        services.defaults = defaults
         let model = CaptureModel(services: services)
         if let active { model.sceneActive(active) }
         return model
@@ -540,6 +540,92 @@ struct CaptureModelTests {
         // The abandoned estimate's result changes nothing when it arrives.
         try await Task.sleep(for: .seconds(4))
         #expect(model.flow.state == live)
+    }
+
+    // MARK: waiting for a model
+
+    @Test func aModelIsWaitedForAsLongAsIsSetOnlyWithDeveloperModeOn() {
+        let developerMode = DeveloperMode(defaults: defaults)
+        #expect(CaptureServices.modelLimit(developerMode, defaults) == .seconds(30))
+        developerMode.isOn = true
+        #expect(CaptureServices.modelLimit(developerMode, defaults) == .seconds(30))
+        defaults.set(300, forKey: CaptureDefaults.modelWait)
+        #expect(CaptureServices.modelLimit(developerMode, defaults) == .seconds(300))
+        developerMode.isOn = false
+        #expect(CaptureServices.modelLimit(developerMode, defaults) == .seconds(30))
+    }
+
+    /// The stub models, with a reconstruction that returns once `hold` is finished, whether or not it is still waited for.
+    private struct HeldModels: ModelProvider, ReconstructionModel {
+        let identity = ModelIdentity(source: .stub, version: "held")
+        let scaleThreshold = 0.0
+        let licence: LicenceRecord? = nil
+        let held: AsyncStream<Void>
+        let hold: AsyncStream<Void>.Continuation
+
+        init() { (held, hold) = AsyncStream.makeStream() }
+
+        func segmenter() -> any SegmenterModel { StubSegmenter() }
+        func depthCompletion() -> (any DepthCompletionModel)? { StubDepthCompletion() }
+        func reconstruction() -> (any ReconstructionModel)? { self }
+
+        func reconstruct(photo: Data, lens: LensParameters) async throws -> Estimation.Reconstruction {
+            await Task { [held] in for await _ in held {} }.value
+            return try await StubReconstruction().reconstruct(photo: photo, lens: lens)
+        }
+    }
+
+    /// The second capture's estimator is made for a model host, which gives nothing.
+    @Test(arguments: [false, true])
+    func aLateShapeModelHoldsBackThoseOfTheNextCaptureUntilItReturns(replacesVolumeStep: Bool) async throws {
+        DeveloperMode(defaults: defaults).isOn = true
+        defaults.set(3, forKey: CaptureDefaults.modelWait)
+        defaults.set("203.0.113.9:8791", forKey: CaptureDefaults.modelHostAddress)
+        let models = HeldModels()
+        let model = model(models: models, volume: replacesVolumeStep ? DebugCapture.Volume() : nil)
+        await model.appeared()
+        /// What became of the reconstruction and the depth completion in one capture.
+        func capture() async throws -> [String] {
+            let before = lines.all.count
+            try await wait(for: "the shutter") { model.shutterEnabled }
+            model.shutterTapped()
+            try await wait(for: "the review") { isReview(model) }
+            model.send(.retake)
+            return lines.all.dropFirst(before).filter { $0.hasPrefix("event=model.end") }.compactMap { $0.split(separator: "=").last.map(String.init) }
+        }
+        #expect(try await capture() == ["timeout", "busy"])
+
+        defaults.set(true, forKey: CaptureDefaults.modelHostOn)
+        #expect(try await capture() == ["busy", "busy"])
+        #expect(lines.all.contains { $0.hasPrefix("event=host.refused") })
+
+        defaults.set(false, forKey: CaptureDefaults.modelHostOn)
+        defaults.set(30, forKey: CaptureDefaults.modelWait)
+        models.hold.finish()
+        #expect(try await capture() == ["answered", "answered"])
+    }
+
+    // MARK: the screen
+
+    @Test func theScreenIsKeptOnOnlyWhileAnEstimateRuns() async throws {
+        for step in [nil, DebugCapture.Volume(refusal: .noSurface), DebugCapture.Volume(failure: .named)] {
+            let model = model(volume: step)
+            await model.appeared()
+            try await wait(for: "the shutter") { model.shutterEnabled }
+            #expect(!model.keepsScreenOn)
+            model.shutterTapped()
+            #expect(model.keepsScreenOn)
+            try await wait(for: "the result") { isReview(model) || refusal(model) != nil }
+            #expect(!model.keepsScreenOn)
+        }
+
+        let closed = model(volume: DebugCapture.Volume(slow: true))
+        await closed.appeared()
+        try await wait(for: "the shutter") { closed.shutterEnabled }
+        closed.shutterTapped()
+        #expect(closed.keepsScreenOn)
+        closed.closed()
+        #expect(!closed.keepsScreenOn)
     }
 
     // MARK: the path

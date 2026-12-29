@@ -13,7 +13,9 @@
 - `Estimator` has no build stamp on the Mac, so an entry's `buildStamp` is empty. Its `bundle` is `written` and it has no `remote`.
 - `CaptureBundle` throws one error for a newer format and for a damaged file, so the reason names both.
 - A bundle whose food list is not the tool's is replayable with a segmenter and a food database for the tool's list.
-- The shape models' limit of 30 s (`StandardVolume.modelLimit`) holds on the Mac too, and one that passes it is `no estimate` with the reason `reconstruction.timeout`.
+- The limit of 30 s for each model run (`ModelWait.standard`) holds on the Mac too. The phone goes on without a shape model that passes it or throws; `MacVolume`, the volume step of `Replay` and of `DatasetSamples`, throws instead. The attempt is an error named like `reconstruction.timeout`, with no `modelOutputs`: `replay` says `no estimate` with that reason, `dataset-samples` counts the dish as `no estimate`, and `parity` counts each of the capture's models as `no output on the Mac to compare`, the segmenter included.
+- Only runs made on the Mac count. A recorded output given back untouched may say that a model gave no answer on the phone, and replays to the phone's total. Where the masks differ, the volume step runs over what the phone's models gave, and a model that gave nothing there is none.
+- `Replay.run` makes a new estimator each time, so a late model does not hold back the next capture's. `DatasetSamples` keeps one estimator, so there every shape model is `busy`, and every dish `no estimate`, until the late one returns.
 
 ## Model files
 
