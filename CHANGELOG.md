@@ -5,6 +5,7 @@
 ### Added
 
 - Rows of the same food show as one, with their grams and carbohydrate added up, one number on the photo and `N merged`. `Split` takes them apart and `Merge` joins them again. The sheets say `Merges with row N` beforehand, and lists of a meal's foods name each once (estimation 9.10, 10.15 to 10.19, Q73).
+- `docs/CHECKING_ESTIMATES.md` says how to check estimates on a phone and against weighed food, how to read the result, and what the checks have shown. `docs/MODEL_TRAINING.md` says how to tell that a charger is too weak for a training run.
 - The app has an icon, `Medata/Resources/AppIcon.icon`; the `Medata` target names it in both its Debug and Release settings.
 - `make test-phone` tests the whole app on the phone in **Medata Trial**, a second copy that shares nothing with Medata: estimates of a stored capture with the bundled models, one the app's end cuts short, and a check of the log entries and bundles on the Mac. `CAMERA=off` leaves the camera out. `medata pull` takes `--app` (training 18.11, 18.12, Q92).
 - Depth Pro 2 L, a second reconstruction model, exports to Core ML from its publisher's weights: `export.py --published depth_pro_2_l`. The package is 1.34 GB and gives all 16 reference volumes within 0.01 % of its checkpoint on the CPU. In the phone runner it takes 8 to 11 s a photo and 1.18 GB (training 16.2, 16.3, Q91).
@@ -323,6 +324,7 @@
 
 ### Fixed
 
+- The suggested dose keeps its full size on one line beside a corrected total; `corrected` and the model tag go beneath the total where they do not fit (dosing 6.8).
 - An export that fails or breaks off leaves the last package that passed, so builds go on. It is kept with its report in `export-unpassed/` (training 4.5, 4.6).
 - A trained Depth Pro is exported in 32 bits, as the published one fails its check on the CPU in 16 (training 16.3, Q93).
 - A segmenter that fails on the live view shows the `error` pair with the shutter disabled. It showed `No food in view` (estimation Q67).

@@ -16,6 +16,7 @@ An iPhone app for people with type 1 diabetes. It records meals, insulin, glucos
 | Change text, colours, the Graph or the app's name | [docs/UI_CONFIGURATION.md](docs/UI_CONFIGURATION.md) |
 | Read the Swift, coming from another language | [docs/SWIFT_PRIMER.md](docs/SWIFT_PRIMER.md) |
 | Train a model | [docs/MODEL_TRAINING.md](docs/MODEL_TRAINING.md) |
+| Check estimates on a phone and against weighed food, and see what the checks have shown | [docs/CHECKING_ESTIMATES.md](docs/CHECKING_ESTIMATES.md) |
 | Put code or a model on the phone someone relies on, or go back | [docs/RELEASE.md](docs/RELEASE.md) |
 | Open a tagged build in Xcode | [docs/running-in-xcode.md](docs/running-in-xcode.md) |
 | See which models have been trained, how each did and which is in the app | [docs/RUNBOOK.md](docs/RUNBOOK.md) |

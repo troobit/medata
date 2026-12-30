@@ -114,6 +114,7 @@ In the example a 20 g snack two hours ago (2.0 U at 10.0 g/U) was dosed with 4 U
 5. <a name="6.5"></a>On meal detail the suggested dose SHALL be labelled `suggested`, followed by `given N U` WHERE one or more bolus insulin doses have a time within 45 minutes, either side and inclusive, of the meal's time; N is their sum.  
 6. <a name="6.6"></a>WHILE a suggested dose is showing, a change to its carbohydrate total, to a recorded event or to an insulin setting SHALL be reflected in it within 300 ms on the reference device with 1,000,000 glucose readings and 20,000 other events stored.  
 7. <a name="6.7"></a>WHEN the suggested dose is tapped, the system SHALL show its working (section 7); the tap SHALL write nothing.  
+8. <a name="6.8"></a>The suggested dose SHALL be shown whole and on one line, whatever is beside it; what follows a carbohydrate figure SHALL give way to it, on a line of its own beneath the figure where there is no room.  
 
 ### 7. Working
 

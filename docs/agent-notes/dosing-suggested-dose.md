@@ -39,6 +39,7 @@ Numbers such as 6.6 below are criteria of that spec, and `Q` numbers rows of its
 
 ## UI tests
 
+- `DosePill` has a fixed size, so whatever shares its line has to give way (6.8). `TotalBlock` does it with `ViewThatFits`: the markers beside the total, or beneath it. Without the fixed size the pill is the one element there that shrinks, and its `U` wraps and is cut off.
 - `MEDATA_INSULIN_SETTINGS` is the JSON text of `dosing.settings`. `DosePillTests` sets all four ratios to 10.0 g/U, so a dose is the same at any hour. `MEDATA_SEED=dose` writes 20 g four hours ago and 60 g two hours ago, with no bolus.
 - `AppDatabase.changes()` shows that nothing was written, with `PRAGMA data_version` from a second SQLite connection to the app's file; it moves on at each commit by another connection.
 - Identifiers: `DosePill`, `DoseWorkingPage` (a collection view), `WorkingLine.<kind>`, `DoseWorkingClose`.

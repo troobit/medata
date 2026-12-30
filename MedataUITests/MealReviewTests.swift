@@ -62,6 +62,26 @@ final class MealReviewTests: MealTestCase {
         XCTAssertEqual(try database().text("SELECT kind FROM meal_correction"), "amount")
     }
 
+    /// What follows the total gives way to the dose, which stays whole on one line (dosing 6.8).
+    @MainActor
+    func testTheDoseKeepsItsSizeBesideACorrectedTotal() throws {
+        let app = try launch()
+        capture(in: app)
+        let pill = app.buttons["DosePill"]
+        XCTAssertTrue(pill.waitForExistence(timeout: 5))
+        let height = pill.frame.height
+
+        // Up to three figures of carbohydrate and two of insulin.
+        for _ in 1...7 {
+            app.buttons["FoodStepper.1-Increment"].tap()
+            XCTAssertTrue(app.staticTexts["CorrectedMarker"].waitForExistence(timeout: 5))
+            XCTAssertEqual(pill.frame.height, height, accuracy: 1, "\(pill.label) beside \(app.staticTexts["MealTotal"].label)")
+            XCTAssertLessThanOrEqual(pill.frame.maxX, app.windows.firstMatch.frame.maxX)
+        }
+        XCTAssertGreaterThanOrEqual(grams(app.staticTexts["MealTotal"].label.replacingOccurrences(of: " carbs", with: "")), 100)
+        XCTAssertEqual(pill.label.count, 4, pill.label)
+    }
+
     @MainActor
     func testSettingThePortionAndRecordingTakesNoMoreThan5Interactions() throws {
         let app = try launch()

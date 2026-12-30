@@ -114,7 +114,7 @@ Developer mode keeps what each estimate was made from, so the Mac can replay it 
    swift run --package-path Tools/medata medata pull --bundles
    ```
 
-With developer mode off on the phone, the pull copies nothing and says so. What to do with the captures is in [MODEL_TRAINING.md](MODEL_TRAINING.md#judging-a-model-on-real-meals).
+With developer mode off on the phone, the pull copies nothing and says so. How to weigh a plate and compare is in [CHECKING_ESTIMATES.md](CHECKING_ESTIMATES.md#weigh-a-plate); what else to do with the captures is in [MODEL_TRAINING.md](MODEL_TRAINING.md#judging-a-model-on-real-meals).
 
 **Model wait**, on the Developer page, is the longest an estimate waits for each run of a model: 30 seconds, or 1, 2, 5 or 10 minutes. A longer wait shows how long a slow model really takes. It applies from the next capture, and with developer mode off the wait is 30 seconds.
 

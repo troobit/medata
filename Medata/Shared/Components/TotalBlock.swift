@@ -22,21 +22,18 @@ struct TotalBlock: View {
         if let carbohydrate {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                    Text(MealText.total(carbohydrate))
-                        .font(.largeNumber)
-                        .foregroundStyle(Color.textPrimary)
-                        // The figure keeps its line; what follows it wraps.
-                        .fixedSize()
-                        .accessibilityIdentifier("MealTotal")
-                    if markers.corrected { CorrectedMarker() }
-                    if let tag = markers.tag { ModelTag(tag: tag) }
-                    if placeholder {
-                        Text(MealText.placeholderEstimate)
-                            .font(.tag)
-                            .foregroundStyle(Color.textSecondary)
-                            .accessibilityIdentifier("PlaceholderEstimate")
+                    // The markers go beneath the total where they do not fit beside it and the dose.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                            total(carbohydrate)
+                            markerRow
+                        }
+                        VStack(alignment: .leading, spacing: Spacing.xs) {
+                            total(carbohydrate)
+                            markerRow
+                        }
                     }
-                    Spacer()
+                    Spacer(minLength: 0)
                     if let suggestedDose {
                         DosePill(units: suggestedDose, tier: tier, onTap: showWorking)
                     }
@@ -53,6 +50,27 @@ struct TotalBlock: View {
             .font(.secondaryValue)
             .foregroundStyle(Color.textSecondary)
             .buttonStyle(.borderless)
+        }
+    }
+
+    private func total(_ carbohydrate: Double) -> some View {
+        Text(MealText.total(carbohydrate))
+            .font(.largeNumber)
+            .foregroundStyle(Color.textPrimary)
+            .fixedSize()
+            .accessibilityIdentifier("MealTotal")
+    }
+
+    private var markerRow: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+            if markers.corrected { CorrectedMarker() }
+            if let tag = markers.tag { ModelTag(tag: tag) }
+            if placeholder {
+                Text(MealText.placeholderEstimate)
+                    .font(.tag)
+                    .foregroundStyle(Color.textSecondary)
+                    .accessibilityIdentifier("PlaceholderEstimate")
+            }
         }
     }
 }
