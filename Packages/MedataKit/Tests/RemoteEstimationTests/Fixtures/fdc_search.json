@@ -1,0 +1,851 @@
+{
+ "currentPage": 1,
+ "foodSearchCriteria": {
+  "dataType": [
+   "Branded",
+   "Survey (FNDDS)",
+   "SR Legacy"
+  ],
+  "foodTypes": [
+   "Branded",
+   "Survey (FNDDS)",
+   "SR Legacy"
+  ],
+  "generalSearchInput": "muffin",
+  "numberOfResultsPerPage": 50,
+  "pageNumber": 1,
+  "pageSize": 20,
+  "query": "muffin",
+  "requireAllWords": false
+ },
+ "foods": [
+  {
+   "allHighlightFields": "",
+   "brandOwner": "NOT A BRANDED ITEM",
+   "dataSource": "LI",
+   "dataType": "Branded",
+   "description": "MUFFIN",
+   "fdcId": 454462,
+   "finalFoodInputFoods": [],
+   "foodAttributeTypes": [],
+   "foodAttributes": [],
+   "foodCategory": "Croissants, Sweet Rolls, Muffins & Other Pastries",
+   "foodMeasures": [],
+   "foodNutrients": [
+    {
+     "derivationCode": "LCCS",
+     "derivationDescription": "Calculated from value per serving size measure",
+     "derivationId": 70,
+     "foodNutrientId": 5437388,
+     "foodNutrientSourceCode": "12",
+     "foodNutrientSourceDescription": "Manufacturer's analytical; partial documentation",
+     "foodNutrientSourceId": 9,
+     "indentLevel": 1,
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "nutrientNumber": "203",
+     "percentDailyValue": 6,
+     "rank": 600,
+     "unitName": "G",
+     "value": 3.0
+    },
+    {
+     "derivationCode": "LCCS",
+     "derivationDescription": "Calculated from value per serving size measure",
+     "derivationId": 70,
+     "foodNutrientId": 5437389,
+     "foodNutrientSourceCode": "12",
+     "foodNutrientSourceDescription": "Manufacturer's analytical; partial documentation",
+     "foodNutrientSourceId": 9,
+     "indentLevel": 1,
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "nutrientNumber": "204",
+     "percentDailyValue": 5,
+     "rank": 800,
+     "unitName": "G",
+     "value": 3.0
+    },
+    {
+     "derivationCode": "LCCS",
+     "derivationDescription": "Calculated from value per serving size measure",
+     "derivationId": 70,
+     "foodNutrientId": 5437390,
+     "foodNutrientSourceCode": "12",
+     "foodNutrientSourceDescription": "Manufacturer's analytical; partial documentation",
+     "foodNutrientSourceId": 9,
+     "indentLevel": 2,
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "nutrientNumber": "205",
+     "percentDailyValue": 11,
+     "rank": 1110,
+     "unitName": "G",
+     "value": 33.0
+    },
+    {
+     "derivationCode": "LCCS",
+     "derivationDescription": "Calculated from value per serving size measure",
+     "derivationId": 70,
+     "foodNutrientId": 5437391,
+     "foodNutrientSourceCode": "12",
+     "foodNutrientSourceDescription": "Manufacturer's analytical; partial documentation",
+     "foodNutrientSourceId": 9,
+     "indentLevel": 1,
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "nutrientNumber": "208",
+     "percentDailyValue": 0,
+     "rank": 300,
+     "unitName": "KCAL",
+     "value": 220
+    },
+    {
+     "derivationCode": "LCSL",
+     "derivationDescription": "Calculated from a less than value per serving size measure",
+     "derivationId": 73,
+     "foodNutrientId": 6393692,
+     "foodNutrientSourceCode": "12",
+     "foodNutrientSourceDescription": "Manufacturer's analytical; partial documentation",
+     "foodNutrientSourceId": 9,
+     "indentLevel": 3,
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "nutrientNumber": "291",
+     "percentDailyValue": 2,
+     "rank": 1200,
+     "unitName": "G",
+     "value": 1.0
+    }
+   ],
+   "foodVersionIds": [],
+   "gtinUpc": "20044619",
+   "householdServingFullText": "1 MUFFIN",
+   "ingredients": "ENRICHED WHEAT FLOUR (UNBLEACHED WHEAT FLOUR, NIACIN, REDUCED IRON, THIAMIN MONO-NITRATE, RIBOFLAVIN, FOLIC ACID), SUGAR, EGG, CRANBERRY, ORANGE, BUTTER (CREAM, NATURAL FLAVOR), PALM SHORTENING, SODIUM BICARBONATE, NATURAL FLAVOR, SALT.",
+   "marketCountry": "United States",
+   "microbes": [],
+   "modifiedDate": "2018-01-20",
+   "publishedDate": "2019-04-01",
+   "score": 1110.9635,
+   "servingSize": 100.0,
+   "servingSizeUnit": "g",
+   "tradeChannels": [
+    "NO_TRADE_CHANNEL"
+   ]
+  },
+  {
+   "allHighlightFields": "",
+   "brandOwner": "FRESH & EASY",
+   "dataSource": "LI",
+   "dataType": "Branded",
+   "description": "MUFFIN",
+   "fdcId": 475633,
+   "finalFoodInputFoods": [],
+   "foodAttributeTypes": [],
+   "foodAttributes": [],
+   "foodCategory": "Croissants, Sweet Rolls, Muffins & Other Pastries",
+   "foodMeasures": [],
+   "foodNutrients": [
+    {
+     "derivationCode": "LCCS",
+     "derivationDescription": "Calculated from value per serving size measure",
+     "derivationId": 70,
+     "foodNutrientId": 4817816,
+     "foodNutrientSourceCode": "12",
+     "foodNutrientSourceDescription": "Manufacturer's analytical; partial documentation",
+     "foodNutrientSourceId": 9,
+     "indentLevel": 1,
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "nutrientNumber": "203",
+     "percentDailyValue": 0,
+     "rank": 600,
+     "unitName": "G",
+     "value": 5.88
+    },
+    {
+     "derivationCode": "LCCS",
+     "derivationDescription": "Calculated from value per serving size measure",
+     "derivationId": 70,
+     "foodNutrientId": 4817817,
+     "foodNutrientSourceCode": "12",
+     "foodNutrientSourceDescription": "Manufacturer's analytical; partial documentation",
+     "foodNutrientSourceId": 9,
+     "indentLevel": 1,
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "nutrientNumber": "204",
+     "percentDailyValue": 57,
+     "rank": 800,
+     "unitName": "G",
+     "value": 21.8
+    },
+    {
+     "derivationCode": "LCCS",
+     "derivationDescription": "Calculated from value per serving size measure",
+     "derivationId": 70,
+     "foodNutrientId": 4817818,
+     "foodNutrientSourceCode": "12",
+     "foodNutrientSourceDescription": "Manufacturer's analytical; partial documentation",
+     "foodNutrientSourceId": 9,
+     "indentLevel": 2,
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "nutrientNumber": "205",
+     "percentDailyValue": 29,
+     "rank": 1110,
+     "unitName": "G",
+     "value": 51.8
+    },
+    {
+     "derivationCode": "LCCS",
+     "derivationDescription": "Calculated from value per serving size measure",
+     "derivationId": 70,
+     "foodNutrientId": 4817819,
+     "foodNutrientSourceCode": "12",
+     "foodNutrientSourceDescription": "Manufacturer's analytical; partial documentation",
+     "foodNutrientSourceId": 9,
+     "indentLevel": 1,
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "nutrientNumber": "208",
+     "percentDailyValue": 0,
+     "rank": 300,
+     "unitName": "KCAL",
+     "value": 418
+    },
+    {
+     "derivationCode": "LCCS",
+     "derivationDescription": "Calculated from value per serving size measure",
+     "derivationId": 70,
+     "foodNutrientId": 4817821,
+     "foodNutrientSourceCode": "12",
+     "foodNutrientSourceDescription": "Manufacturer's analytical; partial documentation",
+     "foodNutrientSourceId": 9,
+     "indentLevel": 3,
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "nutrientNumber": "291",
+     "percentDailyValue": 15,
+     "rank": 1200,
+     "unitName": "G",
+     "value": 2.4
+    }
+   ],
+   "foodVersionIds": [],
+   "gtinUpc": "0000020045791",
+   "householdServingFullText": "1 MUFFIN",
+   "ingredients": "WHEATFLOUR, SUGAR, EGGS, SOYBEAN OIL, WATER, CHOCOLATE CHIPS (SUGAR, CHOCOLATE LIQUOR, COCOA BUTTER, SOY LECITHIN (AN EMULSIFIER), AND VANILLA), COCOA POWDER TREATED WITH ALKALI, DAIRY WHEY (MILK), CORN STARCH, LEAVENING (POTASSIUM BICARBONATE, CALCIUM ACID PYROPHOSPHATE, MONOCALCIUM PHOSPHATE), RICE STARCH, BUTTERMILK SOLIDS, NATURAL FLAVOR, MONO AND DIGLYCERIDES, CARAMEL COLOR, SEA SALT, ENZYME.",
+   "marketCountry": "United States",
+   "microbes": [],
+   "modifiedDate": "2017-07-14",
+   "publishedDate": "2019-04-01",
+   "score": 1110.9635,
+   "servingSize": 170.0,
+   "servingSizeUnit": "g",
+   "tradeChannels": [
+    "NO_TRADE_CHANNEL"
+   ]
+  },
+  {
+   "additionalDescriptions": "",
+   "allHighlightFields": "",
+   "commonNames": "",
+   "dataType": "SR Legacy",
+   "description": "Muffins, blueberry, commercially prepared (Includes mini-muffins)",
+   "fdcId": 172765,
+   "finalFoodInputFoods": [],
+   "foodAttributeTypes": [],
+   "foodAttributes": [],
+   "foodCategory": "Baked Products",
+   "foodMeasures": [],
+   "foodNutrients": [
+    {
+     "dataPoints": 15,
+     "derivationCode": "A",
+     "derivationDescription": "Analytical",
+     "derivationId": 1,
+     "foodNutrientId": 1722282,
+     "foodNutrientSourceCode": "1",
+     "foodNutrientSourceDescription": "Analytical or derived from analytical",
+     "foodNutrientSourceId": 1,
+     "indentLevel": 1,
+     "max": 5.62,
+     "min": 3.5,
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "nutrientNumber": "203",
+     "rank": 600,
+     "unitName": "G",
+     "value": 4.49
+    },
+    {
+     "dataPoints": 9,
+     "derivationCode": "A",
+     "derivationDescription": "Analytical",
+     "derivationId": 1,
+     "foodNutrientId": 1722288,
+     "foodNutrientSourceCode": "1",
+     "foodNutrientSourceDescription": "Analytical or derived from analytical",
+     "foodNutrientSourceId": 1,
+     "indentLevel": 3,
+     "max": 2.0,
+     "min": 0.7,
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "nutrientNumber": "291",
+     "rank": 1200,
+     "unitName": "G",
+     "value": 1.1
+    },
+    {
+     "dataPoints": 15,
+     "derivationCode": "A",
+     "derivationDescription": "Analytical",
+     "derivationId": 1,
+     "foodNutrientId": 1722341,
+     "foodNutrientSourceCode": "1",
+     "foodNutrientSourceDescription": "Analytical or derived from analytical",
+     "foodNutrientSourceId": 1,
+     "indentLevel": 1,
+     "max": 17.8,
+     "min": 14.4,
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "nutrientNumber": "204",
+     "rank": 800,
+     "unitName": "G",
+     "value": 16.1
+    },
+    {
+     "dataPoints": 0,
+     "derivationCode": "NC",
+     "derivationDescription": "Calculated",
+     "derivationId": 49,
+     "foodNutrientId": 1722342,
+     "foodNutrientSourceCode": "4",
+     "foodNutrientSourceDescription": "Calculated or imputed",
+     "foodNutrientSourceId": 2,
+     "indentLevel": 2,
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "nutrientNumber": "205",
+     "rank": 1110,
+     "unitName": "G",
+     "value": 53.0
+    },
+    {
+     "dataPoints": 0,
+     "derivationCode": "NC",
+     "derivationDescription": "Calculated",
+     "derivationId": 49,
+     "foodNutrientId": 1722343,
+     "foodNutrientSourceCode": "4",
+     "foodNutrientSourceDescription": "Calculated or imputed",
+     "foodNutrientSourceId": 2,
+     "indentLevel": 1,
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "nutrientNumber": "208",
+     "rank": 300,
+     "unitName": "KCAL",
+     "value": 375
+    }
+   ],
+   "foodVersionIds": [],
+   "microbes": [],
+   "ndbNumber": 18274,
+   "publishedDate": "2019-04-01",
+   "score": 357.3063
+  },
+  {
+   "additionalDescriptions": "with nuts;squash muffin",
+   "allHighlightFields": "<b>Includes</b>: with nuts;squash <em>muffin</em>",
+   "commonNames": "",
+   "dataType": "Survey (FNDDS)",
+   "description": "Muffin, zucchini",
+   "fdcId": 2707844,
+   "finalFoodInputFoods": [
+    {
+     "foodDescription": "Vanilla extract, imitation, no alcohol",
+     "gramWeight": 4.333,
+     "id": 133192,
+     "portionCode": "10205",
+     "portionDescription": "1 cup",
+     "rank": 8,
+     "retentionCode": 0,
+     "srCode": 2052,
+     "unit": "TS",
+     "value": 1.0
+    }
+   ],
+   "foodAttributeTypes": [
+    {
+     "description": "Additional descriptions for the food.",
+     "foodAttributes": [
+      {
+       "id": 3313047,
+       "sequenceNumber": 2,
+       "value": "with nuts"
+      },
+      {
+       "id": 3313046,
+       "sequenceNumber": 1,
+       "value": "squash muffin"
+      }
+     ],
+     "id": 1001,
+     "name": "Additional Description"
+    },
+    {
+     "description": "Adjustments made to foods, including moisture changes",
+     "foodAttributes": [
+      {
+       "id": 3321284,
+       "value": "Moisture change: -14%"
+      }
+     ],
+     "id": 1002,
+     "name": "Adjustments"
+    },
+    {
+     "description": "Generic attributes",
+     "foodAttributes": [
+      {
+       "id": 3303236,
+       "name": "WWEIA Category description",
+       "value": "Biscuits, muffins, quick breads"
+      },
+      {
+       "id": 3303235,
+       "name": "WWEIA Category number",
+       "value": "4402"
+      }
+     ],
+     "id": 999,
+     "name": "Attribute"
+    }
+   ],
+   "foodAttributes": [
+    {
+     "id": 3313047,
+     "sequenceNumber": 2,
+     "value": "with nuts"
+    },
+    {
+     "id": 3303236,
+     "name": "WWEIA Category description",
+     "value": "Biscuits, muffins, quick breads"
+    },
+    {
+     "id": 3313046,
+     "sequenceNumber": 1,
+     "value": "squash muffin"
+    },
+    {
+     "id": 3303235,
+     "name": "WWEIA Category number",
+     "value": "4402"
+    },
+    {
+     "id": 3321284,
+     "value": "Moisture change: -14%"
+    }
+   ],
+   "foodCategory": "Biscuits, muffins, quick breads",
+   "foodCategoryId": 3303236,
+   "foodCode": 52306550,
+   "foodMeasures": [
+    {
+     "disseminationText": "1 bite size",
+     "gramWeight": 10,
+     "id": 300084,
+     "measureUnitAbbreviation": "undetermined",
+     "measureUnitId": 9999,
+     "measureUnitName": "undetermined",
+     "modifier": "60413",
+     "rank": 11
+    },
+    {
+     "disseminationText": "1 large",
+     "gramWeight": 180,
+     "id": 300083,
+     "measureUnitAbbreviation": "undetermined",
+     "measureUnitId": 9999,
+     "measureUnitName": "undetermined",
+     "modifier": "60919",
+     "rank": 10
+    },
+    {
+     "disseminationText": "1 miniature",
+     "gramWeight": 25,
+     "id": 300080,
+     "measureUnitAbbreviation": "undetermined",
+     "measureUnitId": 9999,
+     "measureUnitName": "undetermined",
+     "modifier": "61467",
+     "rank": 7
+    },
+    {
+     "disseminationText": "1 medium",
+     "gramWeight": 130,
+     "id": 300082,
+     "measureUnitAbbreviation": "undetermined",
+     "measureUnitId": 9999,
+     "measureUnitName": "undetermined",
+     "modifier": "61238",
+     "rank": 9
+    },
+    {
+     "disseminationText": "Quantity not specified",
+     "gramWeight": 130,
+     "id": 300079,
+     "measureUnitAbbreviation": "undetermined",
+     "measureUnitId": 9999,
+     "measureUnitName": "undetermined",
+     "modifier": "90000",
+     "rank": 4
+    },
+    {
+     "disseminationText": "1 small",
+     "gramWeight": 70,
+     "id": 300081,
+     "measureUnitAbbreviation": "undetermined",
+     "measureUnitId": 9999,
+     "measureUnitName": "undetermined",
+     "modifier": "62015",
+     "rank": 8
+    }
+   ],
+   "foodNutrients": [
+    {
+     "foodNutrientId": 34296059,
+     "indentLevel": 1,
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "nutrientNumber": "203",
+     "rank": 600,
+     "unitName": "G",
+     "value": 5.05
+    },
+    {
+     "foodNutrientId": 34296060,
+     "indentLevel": 1,
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "nutrientNumber": "204",
+     "rank": 800,
+     "unitName": "G",
+     "value": 13.14
+    },
+    {
+     "foodNutrientId": 34296061,
+     "indentLevel": 2,
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "nutrientNumber": "205",
+     "rank": 1110,
+     "unitName": "G",
+     "value": 42.64
+    },
+    {
+     "foodNutrientId": 34296062,
+     "indentLevel": 1,
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "nutrientNumber": "208",
+     "rank": 300,
+     "unitName": "KCAL",
+     "value": 306
+    },
+    {
+     "foodNutrientId": 34296068,
+     "indentLevel": 3,
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "nutrientNumber": "291",
+     "rank": 1200,
+     "unitName": "G",
+     "value": 0.9
+    }
+   ],
+   "foodVersionIds": [],
+   "microbes": [],
+   "publishedDate": "2024-10-31",
+   "score": 386.74402
+  },
+  {
+   "additionalDescriptions": "blueberry;with or without nuts;Hostess Banana Walnut Mini Muffins;cranberry nut;Little Debbie Banana Nut Muffins",
+   "allHighlightFields": "<b>Includes</b>: blueberry;with or without nuts;Hostess Banana Walnut Mini <em>Muffins</em>;cranberry nut;Little Debbie Banana Nut <em>Muffins</em>",
+   "commonNames": "",
+   "dataType": "Survey (FNDDS)",
+   "description": "Muffin, fruit",
+   "fdcId": 2707830,
+   "finalFoodInputFoods": [
+    {
+     "foodDescription": "Muffins, blueberry, commercially prepared (Includes mini-muffins)",
+     "gramWeight": 100,
+     "id": 133084,
+     "portionCode": "0",
+     "portionDescription": "NONE",
+     "rank": 1,
+     "retentionCode": 0,
+     "srCode": 18274,
+     "unit": "GM",
+     "value": 100
+    }
+   ],
+   "foodAttributeTypes": [
+    {
+     "description": "Additional descriptions for the food.",
+     "foodAttributes": [
+      {
+       "id": 3313024,
+       "sequenceNumber": 3,
+       "value": "Hostess Banana Walnut Mini Muffins"
+      },
+      {
+       "id": 3313023,
+       "sequenceNumber": 2,
+       "value": "cranberry nut"
+      },
+      {
+       "id": 3313025,
+       "sequenceNumber": 4,
+       "value": "Little Debbie Banana Nut Muffins"
+      },
+      {
+       "id": 3313026,
+       "sequenceNumber": 5,
+       "value": "with or without nuts"
+      },
+      {
+       "id": 3313022,
+       "sequenceNumber": 1,
+       "value": "blueberry"
+      }
+     ],
+     "id": 1001,
+     "name": "Additional Description"
+    },
+    {
+     "description": "Adjustments made to foods, including moisture changes",
+     "foodAttributes": [
+      {
+       "id": 3321270,
+       "value": "Moisture change: 0%"
+      }
+     ],
+     "id": 1002,
+     "name": "Adjustments"
+    },
+    {
+     "description": "Generic attributes",
+     "foodAttributes": [
+      {
+       "id": 3303208,
+       "name": "WWEIA Category description",
+       "value": "Biscuits, muffins, quick breads"
+      },
+      {
+       "id": 3303207,
+       "name": "WWEIA Category number",
+       "value": "4402"
+      }
+     ],
+     "id": 999,
+     "name": "Attribute"
+    }
+   ],
+   "foodAttributes": [
+    {
+     "id": 3313024,
+     "sequenceNumber": 3,
+     "value": "Hostess Banana Walnut Mini Muffins"
+    },
+    {
+     "id": 3313023,
+     "sequenceNumber": 2,
+     "value": "cranberry nut"
+    },
+    {
+     "id": 3321270,
+     "value": "Moisture change: 0%"
+    },
+    {
+     "id": 3303208,
+     "name": "WWEIA Category description",
+     "value": "Biscuits, muffins, quick breads"
+    },
+    {
+     "id": 3313025,
+     "sequenceNumber": 4,
+     "value": "Little Debbie Banana Nut Muffins"
+    },
+    {
+     "id": 3313026,
+     "sequenceNumber": 5,
+     "value": "with or without nuts"
+    },
+    {
+     "id": 3303207,
+     "name": "WWEIA Category number",
+     "value": "4402"
+    },
+    {
+     "id": 3313022,
+     "sequenceNumber": 1,
+     "value": "blueberry"
+    }
+   ],
+   "foodCategory": "Biscuits, muffins, quick breads",
+   "foodCategoryId": 3303208,
+   "foodCode": 52302010,
+   "foodMeasures": [
+    {
+     "disseminationText": "Quantity not specified",
+     "gramWeight": 130,
+     "id": 299996,
+     "measureUnitAbbreviation": "undetermined",
+     "measureUnitId": 9999,
+     "measureUnitName": "undetermined",
+     "modifier": "90000",
+     "rank": 6
+    },
+    {
+     "disseminationText": "1 bite size",
+     "gramWeight": 10,
+     "id": 300001,
+     "measureUnitAbbreviation": "undetermined",
+     "measureUnitId": 9999,
+     "measureUnitName": "undetermined",
+     "modifier": "60413",
+     "rank": 14
+    },
+    {
+     "disseminationText": "1 miniature",
+     "gramWeight": 25,
+     "id": 299997,
+     "measureUnitAbbreviation": "undetermined",
+     "measureUnitId": 9999,
+     "measureUnitName": "undetermined",
+     "modifier": "61467",
+     "rank": 10
+    },
+    {
+     "disseminationText": "1 Hostess package of 5 mini muffins (2 oz)",
+     "gramWeight": 57,
+     "id": 299995,
+     "measureUnitAbbreviation": "undetermined",
+     "measureUnitId": 9999,
+     "measureUnitName": "undetermined",
+     "modifier": "60135",
+     "rank": 5
+    },
+    {
+     "disseminationText": "1 large",
+     "gramWeight": 180,
+     "id": 300000,
+     "measureUnitAbbreviation": "undetermined",
+     "measureUnitId": 9999,
+     "measureUnitName": "undetermined",
+     "modifier": "60919",
+     "rank": 13
+    },
+    {
+     "disseminationText": "1 100 calorie package",
+     "gramWeight": 27,
+     "id": 300002,
+     "measureUnitAbbreviation": "undetermined",
+     "measureUnitId": 9999,
+     "measureUnitName": "undetermined",
+     "modifier": "64138",
+     "rank": 15
+    },
+    {
+     "disseminationText": "1 small",
+     "gramWeight": 70,
+     "id": 299998,
+     "measureUnitAbbreviation": "undetermined",
+     "measureUnitId": 9999,
+     "measureUnitName": "undetermined",
+     "modifier": "62015",
+     "rank": 11
+    },
+    {
+     "disseminationText": "1 medium",
+     "gramWeight": 130,
+     "id": 299999,
+     "measureUnitAbbreviation": "undetermined",
+     "measureUnitId": 9999,
+     "measureUnitName": "undetermined",
+     "modifier": "61238",
+     "rank": 12
+    }
+   ],
+   "foodNutrients": [
+    {
+     "foodNutrientId": 34295149,
+     "indentLevel": 1,
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "nutrientNumber": "203",
+     "rank": 600,
+     "unitName": "G",
+     "value": 4.49
+    },
+    {
+     "foodNutrientId": 34295150,
+     "indentLevel": 1,
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "nutrientNumber": "204",
+     "rank": 800,
+     "unitName": "G",
+     "value": 16.07
+    },
+    {
+     "foodNutrientId": 34295151,
+     "indentLevel": 2,
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "nutrientNumber": "205",
+     "rank": 1110,
+     "unitName": "G",
+     "value": 53
+    },
+    {
+     "foodNutrientId": 34295152,
+     "indentLevel": 1,
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "nutrientNumber": "208",
+     "rank": 300,
+     "unitName": "KCAL",
+     "value": 375
+    },
+    {
+     "foodNutrientId": 34295158,
+     "indentLevel": 3,
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "nutrientNumber": "291",
+     "rank": 1200,
+     "unitName": "G",
+     "value": 1.1
+    }
+   ],
+   "foodVersionIds": [],
+   "microbes": [],
+   "publishedDate": "2024-10-31",
+   "score": 384.17017
+  }
+ ],
+ "pageList": [
+  1,
+  2,
+  3
+ ],
+ "totalHits": 4889,
+ "totalPages": 245
+}

@@ -29,11 +29,12 @@ The food lookup gives the carbohydrate of a food from its description: what it i
 **Acceptance Criteria:**
 
 1. <a name="2.1"></a>An answer SHALL hold the food matched, its grams, its carbohydrate, and whether the grams were stated by the user or are a usual serving.  
-2. <a name="2.2"></a>Each figure, the serving's grams included, SHALL name its source: a published food table, the maker's or seller's own nutrition figures, or the user's quick add. A figure with no such source SHALL NOT be given.  
+2. <a name="2.2"></a>Each figure, the serving's grams included, SHALL name its source: a published food table, the maker's or seller's own nutrition figures, the user's quick add, or a remote model's answer with the page it read. A remote model's own estimate, with no page, SHALL be given only where nothing else has the food, and SHALL be named as that model's estimate. A figure with none of these SHALL NOT be given.  
 3. <a name="2.3"></a>WHERE the food has no usual serving in any source and the user stated no amount, the answer SHALL give carbohydrate per 100 g and say that the amount is missing.  
 4. <a name="2.4"></a>WHERE several foods match and their carbohydrate for the amount differs by more than 10 g, the answer SHALL hold each of them, best match first, for the user to choose from.  
 5. <a name="2.5"></a>Medata SHALL work the carbohydrate out itself from the source's figure: grams times carbohydrate per 100 g, or the number of servings times carbohydrate per serving. It SHALL round only the result, a total of several foods SHALL be the sum of their unrounded figures, and the working SHALL be shown on a tap (`80 g × 47.8 g per 100 g = 38 g`).  
 6. <a name="2.6"></a>An answer SHALL also hold the food's protein and fat for the amount, each worked out as 2.5 says, WHERE the source of its carbohydrate gives them. A food with no carbohydrate SHALL be answered as any other, with 0 g.  
+7. <a name="2.7"></a>A record made from an answer SHALL keep where its figures came from: the source's name, the entry or page they were read from, and when they were looked up.  
 
 ### 3. Sources
 
@@ -43,6 +44,7 @@ The food lookup gives the carbohydrate of a food from its description: what it i
 
 1. <a name="3.1"></a>The lookup SHALL use the first of these that has the food: the user's quick adds by name; the named place's own published figures; the food database on the phone; other published figures online.  
 2. <a name="3.2"></a>It SHALL work with no network from what is on the phone, and SHALL give that where no online answer comes within 8 seconds.  
+3. <a name="3.3"></a>Online figures SHALL come from every source the design lists, not from one database: published food databases first, then the remote model the user has set up for remote estimation, where they have. A source SHALL be addable without changing how the others answer.  
 
 ### 4. What leaves the phone
 

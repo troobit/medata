@@ -1,0 +1,339 @@
+---
+references:
+    - specs/lookup/requirements.md
+    - specs/lookup/design.md
+    - specs/lookup/decision_log.md
+---
+# Food lookup — Tasks
+
+## Groundwork
+
+- [ ] 1. The interface and the unchanged schema <!-- id:2vydp5g -->
+  - Every numbered task ends with `make lint` and the tests of what it touched passing, and one commit in the form AGENTS.md gives. A test subtask may leave its tests failing until the subtask after it.
+  - Read `specs/lookup/design.md` and `decision_log.md` first; numbers such as 2.2 are criteria of `specs/lookup/requirements.md`.
+  - Nothing in this list needs the phone, a person, a paid model call or the network while tests run.
+  - Stream: 1
+  - Requirements: [2.2](requirements.md#2.2), [2.7](requirements.md#2.7), [3.3](requirements.md#3.3)
+  - [ ] 1.1. Confirm no table changes <!-- id:2vydp5h -->
+    - No `CREATE` statement changes anywhere in this list: no file named `*Schema.swift` under `Packages/MedataKit/Sources/` is edited, and `Packages/MedataKit/Tests/MedataKitTests/SchemaTests.swift` is not edited.
+    - Add one test to `Packages/MedataKit/Tests/FoodLookupTests/`: the `FoodLookup` module has no schema function in `Schema.all` (the count of `Schema.all` equals the count before this list, written as a literal). Add `MedataKit` to the test target's dependencies in `Package.swift`.
+    - Run `swift test --package-path Packages/MedataKit --filter SchemaTests`; it passes unchanged. Every later task leaves it so.
+    - Stream: 1
+    - Requirements: [2.7](requirements.md#2.7)
+  - [x] 1.2. Add `model`, `estimate` and `read` to `FoodSource` <!-- id:2vydp5i -->
+    - `Packages/MedataKit/Sources/FoodLookup/FoodLookup.swift`: exactly the change under "The change to `FoodLookup.swift`" in the design, and nothing else in the file.
+    - `Tests/FoodLookupTests/FoodMatchTests.swift`: a source of each kind encodes and decodes unchanged, with and without `page` and `read`; a source decoded from JSON without `read` has nil.
+    - Stream: 1
+    - Requirements: [2.2](requirements.md#2.2), [2.7](requirements.md#2.7)
+  - [ ] 1.3. Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding` <!-- id:2vydp5j -->
+    - New file `Packages/MedataKit/Sources/FoodLookup/FoodLookupService.swift` holding only the two protocols and the struct, as the design's section The service gives them. Types only; the service itself is a later task.
+    - Blocked-by: 2vydp5i (Add `model`, `estimate` and `read` to `FoodSource`)
+    - Stream: 1
+    - Requirements: [3.3](requirements.md#3.3), [4.2](requirements.md#4.2)
+
+- [ ] 2. An intake of 0 g of carbohydrate with protein or fat <!-- id:2vydp5k -->
+  - This is [records 3.2](../records/requirements.md#3.2) and [4.1](../records/requirements.md#4.1). Voice's list may make the same change on its branch: make it exactly as here so the two merge cleanly.
+  - Stream: 1
+  - Requirements: [2.6](requirements.md#2.6)
+  - [ ] 2.1. Write tests for `HandEntry.intake` and `Presets.validated` at 0 g <!-- id:2vydp5l -->
+    - `Packages/MedataKit/Tests/RecordsTests/`: 0 g is accepted with protein, with fat, or with alcohol, and refused alone; 1 g alone is accepted; a preset of 0 g with fat is valid and one of 0 g alone is not.
+    - Stream: 1
+    - Requirements: [2.6](requirements.md#2.6)
+  - [ ] 2.2. Allow 0 g where protein, fat or alcohol is given <!-- id:2vydp5m -->
+    - `Packages/MedataKit/Sources/Records/HandEntry.swift`, `intake`: the lower bound is 0 where any of the three is non-nil. `Presets.validated` calls it and needs no change of its own.
+    - Update the Hand entry row of `specs/records/design.md` and `docs/agent-notes/records-entry.md`.
+    - Blocked-by: 2vydp5l (Write tests for `HandEntry.intake` and `Presets.validated` at 0 g)
+    - Stream: 1
+    - Requirements: [2.6](requirements.md#2.6)
+
+- [ ] 3. One rounding and one sum for meals and looked-up foods <!-- id:2vydp5n -->
+  - Stream: 1
+  - Requirements: [2.5](requirements.md#2.5), [2.6](requirements.md#2.6)
+  - [ ] 3.1. Write tests for `MealState.whole` and `MealState.sum` <!-- id:2vydp5o -->
+    - `Packages/MedataKit/Tests/EstimationTests/`: `whole` rounds 0.5 to 1 and 37.5 to 38; `sum` of 0.4 and 0.4 rounds to 1, of nil and 2 is 2, of nothing is nil.
+    - `MedataTests/MealTextTests.swift`: `MealText.whole` equals `MealState.whole` for the same values.
+    - Stream: 1
+    - Requirements: [2.5](requirements.md#2.5), [2.6](requirements.md#2.6)
+  - [ ] 3.2. Make `MealState.whole` and `MealState.sum` public; `MealText.whole` calls `MealState.whole` <!-- id:2vydp5p -->
+    - `Packages/MedataKit/Sources/Estimation/Meal/MealState.swift`, `Medata/Shared/Formatters/MealText.swift`. No behaviour changes; the meal tests pass as they are.
+    - Blocked-by: 2vydp5o (Write tests for `MealState.whole` and `MealState.sum`)
+    - Stream: 1
+    - Requirements: [2.5](requirements.md#2.5), [2.6](requirements.md#2.6)
+
+## Servings and matching
+
+- [ ] 4. Serving sources and usual servings in the food database <!-- id:2vydp5q -->
+  - Design: Servings in the food database. The build needs the datasets: run the tool with `MEDATA_DATA=/Users/r/repos/medata/data` where the checkout has no `data/` folder; change nothing in that folder.
+  - Stream: 1
+  - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3)
+  - [ ] 4.1. Write tests for `Serving.source`, `Food.usual` and the build <!-- id:2vydp5r -->
+    - `Packages/MedataKit/Tests/EstimationTests/`: a food with `serving.source` and `usual` decodes and encodes to the same bytes; a food without `usual` decodes; the bundled fixture has a source on every serving.
+    - `Tools/medata/Tests/MedataToolsTests/FoodDatabaseBuildTests.swift`: a row for a further food's id is taken and an unknown id refused; a row with the usual columns alone gives `usual` and no `serving`; a `usda_fdc` row takes its weight from the dataset file and a row whose record or portion is absent is refused; a row with no record is refused; the same tables give the same bytes.
+    - Stream: 1
+    - Requirements: [2.2](requirements.md#2.2), [2.3](requirements.md#2.3)
+  - [ ] 4.2. Carry the source and the usual serving through `Serving`, `Food` and `food-db build` <!-- id:2vydp5s -->
+    - `Packages/MedataKit/Sources/Estimation/Foods/FoodDatabase.swift`: `Serving.source: String`, `Food.usual: Sourced<Double>?` (JSON key `usual`). Fix every initialiser call the compiler reports, in sources, tests and `Tools/medata`.
+    - `Tools/medata/Sources/MedataTools/SourceTables.swift`, `FoodDatabaseBuild.swift`: `servings.csv` gains `usual_grams`, `usual_dataset`, `usual_record`; `unit`, `plural`, `grams_per_unit` and `step` may be empty together; `checkFoods` allows a further food's id for this table. The source text is written as `Sourced.source` is for composition.
+    - Blocked-by: 2vydp5r (Write tests for `Serving.source`, `Food.usual` and the build)
+    - Stream: 1
+    - Requirements: [2.2](requirements.md#2.2), [2.3](requirements.md#2.3)
+  - [ ] 4.3. Add servings with their sources and build the database again <!-- id:2vydp5t -->
+    - `Tools/food_db/sources/servings.csv`: keep the 57 rows. Add usual servings from the Irish Food Portion Sizes Database, Table 4, all adults (dataset `iuna_portion_sizes`, record the row's name): Muffins 100 g for `cofid_11_737` and `cofid_11_738` with unit `muffin`; Doughnuts 88 g; Bagels 80 g (unit `bagel`, 85 g, record `Bagels [Average bagel = 85g]`); Porridge 210 g for `cofid_11_1106`; Bananas, flesh only 100 g for `banana`; Oranges, flesh only 132 g for `orange`; Potatoes, mashed 175 g; Potatoes, boiled 181 g; Chips/wedges 150 g; Cornflakes 45 g; Muesli 75 g; Baked beans in tomato sauce 120 g; Ice cream 72 g; Rice pudding 200 g; Pancakes, sweet 127 g. Find each food's id by its name in `Medata/Resources/FoodDatabase.json`; leave out a food with no clear match.
+    - For the list foods whose unit is one whole item (`apple`, `egg`, `pear`, `kiwi`, `plum`, `pot` of yoghurt, `bag` of crisps), the usual serving is one unit, with the row's own dataset and record.
+    - Build: `swift run --package-path Tools/medata medata food-db build --sources Tools/food_db/sources --out <file>`, then `uv run --project Tools Tools/bundle.py food-database <file>` as `docs/MODEL_TRAINING.md` says, which writes `Medata/Resources/FoodDatabase.json`, the `EstimationTests` fixture and `Config/bundled.json`. Read the build's `checks` table and fix what it reports for servings.
+    - Tests of the meal review that step a food by its serving still pass; where a food that was stepped in grams now has a unit, update the expectation in that test and say so in the commit.
+    - Blocked-by: 2vydp5s (Carry the source and the usual serving through `Serving`, `Food` and `food-db build`)
+    - Stream: 1
+    - Requirements: [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [5.1](requirements.md#5.1)
+  - [ ] 4.4. Bring the estimation and training designs and notes in line <!-- id:2vydp5u -->
+    - `specs/estimation/design.md` (the food database's `Serving` and `Food`), `specs/training/design.md` (the Serving record row and the `servings.csv` inputs), `docs/agent-notes/estimation-input-foods-models.md`, `docs/agent-notes/training-medata-tool.md`, and the edition in `docs/MODEL_TRAINING.md`. State what is true now, with no history.
+    - Blocked-by: 2vydp5t (Add servings with their sources and build the database again)
+    - Stream: 1
+    - Requirements: [2.2](requirements.md#2.2)
+
+- [ ] 5. A whole-word search in `FoodIndex` <!-- id:2vydp5v -->
+  - Design: Matching words.
+  - Blocked-by: 2vydp5s (Carry the source and the usual serving through `Serving`, `Food` and `food-db build`)
+  - Stream: 1
+  - Requirements: [1.2](requirements.md#1.2), [3.1](requirements.md#3.1)
+  - [ ] 5.1. Write tests for `FoodIndex.words` and `foods(named:)` <!-- id:2vydp5w -->
+    - `Packages/MedataKit/Tests/EstimationTests/`: case, accents, emoji and punctuation; the dropped words `a an the of some and with`; each plural rule (`berries`, `sandwiches`, `muffins`, and `gas` unchanged); `rice` does not find `licorice`; words in any order; best first by unmatched words, then list foods, then database order, on a small fixture.
+    - The existing search `foods(_:matching:)` returns what it returned: its tests are not edited.
+    - One test prints, and does not fail on, the pairs of names in the bundled database that become equal word lists (design Risk on the plural rule).
+    - Stream: 1
+    - Requirements: [1.2](requirements.md#1.2), [3.1](requirements.md#3.1)
+  - [ ] 5.2. Implement `FoodIndex.words` and `foods(named:)` <!-- id:2vydp5x -->
+    - `Packages/MedataKit/Sources/Estimation/Foods/FoodIndex.swift`: each entry keeps its word list beside its folded name, made once in `init`.
+    - Blocked-by: 2vydp5w (Write tests for `FoodIndex.words` and `foodsnamed:`)
+    - Stream: 1
+    - Requirements: [1.2](requirements.md#1.2), [3.1](requirements.md#3.1)
+
+## Lookup on the phone
+
+- [ ] 6. The sources on the phone <!-- id:2vydp5y -->
+  - Design: Sources on the phone.
+  - Blocked-by: 2vydp5v (A whole-word search in `FoodIndex`), 2vydp5q (Serving sources and usual servings in the food database), 2vydp5i (Add `model`, `estimate` and `read` to `FoodSource`)
+  - Stream: 1
+  - Requirements: [1.1](requirements.md#1.1), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1)
+  - [ ] 6.1. Write tests for `amount`, `QuickAddSource` and `DatabaseSource` <!-- id:2vydp5z -->
+    - `Packages/MedataKit/Tests/FoodLookupTests/`; add `Records`, `Estimation` and `Platform` to the test target. `Presets` over its own `UserDefaults` suite.
+    - `amount`: one test for each row of the design's table; another unit and a volume give nil; the source is nil only for grams; a count or grams of zero or less gives nil.
+    - `QuickAddSource`: exact words match and a longer name does not; an emoji in the name; a count; a question in grams or a named unit passes it by; a quick add of 0 g with fat is matched with its fat; one saved after the source was made is found; order is `Presets.all()`.
+    - `DatabaseSource`: a food with 0 g of carbohydrate is a match with 0 g; protein and fat are held where their `source` equals the carbohydrate's and left out otherwise; the match's source name is the carbohydrate's `source` text.
+    - Stream: 1
+    - Requirements: [1.1](requirements.md#1.1), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1)
+  - [ ] 6.2. Implement `FoodSources.swift` <!-- id:2vydp60 -->
+    - `Packages/MedataKit/Sources/FoodLookup/FoodSources.swift`: `PhoneSource`, `QuickAddSource`, `DatabaseSource`, `amount(_:unit:usual:)`. Names are compared with `FoodIndex.words`.
+    - Blocked-by: 2vydp5z (Write tests for `amount`, `QuickAddSource` and `DatabaseSource`)
+    - Stream: 1
+    - Requirements: [1.1](requirements.md#1.1), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1)
+
+- [ ] 7. Lookup settings and the FoodData Central key <!-- id:2vydp61 -->
+  - Design: Settings.
+  - Stream: 1
+  - Requirements: [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
+  - [ ] 7.1. Write tests for `LookupSettings.Store` <!-- id:2vydp62 -->
+    - `Tests/FoodLookupTests/`: both are off on a fresh suite; a write is read back and changes only `lookup.settings`; `exportSettings` gives one row with owner `lookup` holding the two values.
+    - `MedataTests/CredentialsTests.swift`: `foodDataCentral` is stored under its own account.
+    - Stream: 1
+    - Requirements: [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
+  - [ ] 7.2. Implement `LookupSettings` and `CredentialKey.foodDataCentral` <!-- id:2vydp63 -->
+    - `Packages/MedataKit/Sources/FoodLookup/LookupSettings.swift`, in the form of `Glucose/GlucoseSettings.swift`. `Packages/MedataKit/Sources/Platform/Credentials.swift`: one case, account `foodDataCentral`.
+    - Give the rows to the export where `ExportArchive` gathers the other modules' settings (`Packages/MedataKit/Sources/MedataKit/`), with its test.
+    - Blocked-by: 2vydp62 (Write tests for `LookupSettings.Store`)
+    - Stream: 1
+    - Requirements: [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
+
+- [ ] 8. The lookup service <!-- id:2vydp64 -->
+  - Design: The service.
+  - Blocked-by: 2vydp5y (The sources on the phone), 2vydp61 (Lookup settings and the FoodData Central key), 2vydp5j (Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding`)
+  - Stream: 1
+  - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [2.2](requirements.md#2.2), [2.4](requirements.md#2.4), [2.7](requirements.md#2.7), [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
+  - [ ] 8.1. Write tests for `FoodLookupService` <!-- id:2vydp65 -->
+    - `Tests/FoodLookupTests/`, with fake `OnlineFoodSource`s and a fake `PlaceFinding` that record their calls, a test clock and an injected `now`.
+    - Order: the first step with the food answers; a place's online food comes before the database and the database answers where the place has none; among online sources the first in the list answers whatever order they return in; adding a source at the end changes no answer; an `.estimate` food is given only where nothing else has the food and never where the database has it; one answer for each question, in order.
+    - Choice: 10 g apart gives the first, 10.1 g a choice of all best first, a missing amount a choice, nothing `.none`; protein and fat play no part.
+    - Limit: with a source held, at 8 seconds of the test clock the phone's answer is returned and the held call is cancelled (prove it by holding the work, not by a wall-clock limit); what arrived before the limit is used.
+    - Switches: with `online` off no online source and no place finder is called; with `useLocation` off, or a named place, the place finder is not called; a found place is passed to the sources as a named one is.
+    - Every match's `source.read` and `amount.source.read` equal the injected `now`; the same questions twice give equal answers.
+    - Stream: 1
+    - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [2.2](requirements.md#2.2), [2.4](requirements.md#2.4), [2.7](requirements.md#2.7), [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
+  - [ ] 8.2. Implement `FoodLookupService` <!-- id:2vydp66 -->
+    - `Packages/MedataKit/Sources/FoodLookup/FoodLookupService.swift`, beside the protocols. Log lines in the category `lookup` as the design's Error Handling gives them, with no food, place or figure in any.
+    - Blocked-by: 2vydp65 (Write tests for `FoodLookupService`)
+    - Stream: 1
+    - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [2.2](requirements.md#2.2), [2.4](requirements.md#2.4), [2.7](requirements.md#2.7), [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
+
+- [ ] 9. A match kept in an event's detail <!-- id:2vydp67 -->
+  - Design: Kept with a record, and the `lookup` row of Data Models.
+  - Blocked-by: 2vydp5i (Add `model`, `estimate` and `read` to `FoodSource`)
+  - Stream: 1
+  - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5), [2.7](requirements.md#2.7)
+  - [ ] 9.1. Write tests for `FoodMatch.detail` <!-- id:2vydp68 -->
+    - `Tests/FoodLookupTests/`: a match of each kind of source, with and without an amount, goes to `Detail.Value` and back unchanged, with `name`, `page` and `read` of both sources; the keys are exactly those of Data Models; `read` is an ISO 8601 text; a value with an unknown kind gives nil.
+    - Stream: 1
+    - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.7](requirements.md#2.7)
+  - [ ] 9.2. Implement `LookupDetail.swift` <!-- id:2vydp69 -->
+    - `Packages/MedataKit/Sources/FoodLookup/LookupDetail.swift`.
+    - Blocked-by: 2vydp68 (Write tests for `FoodMatch.detail`)
+    - Stream: 1
+    - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.7](requirements.md#2.7)
+
+- [ ] 10. The label check on the phone's sources <!-- id:2vydp6a -->
+  - Design: The label check. The user supplies the 20 foods; until then the file is marked incomplete and the test only reports.
+  - Blocked-by: 2vydp64 (The lookup service)
+  - Stream: 1
+  - Requirements: [5.1](requirements.md#5.1)
+  - [ ] 10.1. Create the label check fixture and its test <!-- id:2vydp6b -->
+    - `Packages/MedataKit/Tests/FoodLookupTests/Fixtures/label_check.json`: `{"complete": false, "foods": [...]}`, each food with `said`, `amount` (null, `{"grams": n}` or `{"count": n, "unit": u}`), `place`, `label`, `label_carbohydrate_g` and `page`. Add the folder to the test target as a copied resource.
+    - Rows: up to five everyday packet foods whose maker publishes the label online (for example Weetabix, Heinz Beanz, a sliced white bread, a digestive biscuit, a bag of crisps), each figure copied from the maker's own page with its address in `page`. Where the pages cannot be reached, write no row; the format and the test are the task.
+    - `LabelCheckTests`: runs each row through `FoodLookupService` over `Medata/Resources/FoodDatabase.json` with an empty `Presets` suite and no online source; prints each row's food, source, grams, carbohydrate found, the label's, the difference and the cause of a miss (`none`, `choice`, `no amount`, `too far`), then the count within 10 g and the average difference. A choice, a missing amount and `.none` are misses.
+    - While `complete` is false the test passes whatever the count. Once true it requires 20 rows and fails where the count is below the constant `phoneOnlyFloor` in the test, which starts at 0 and is raised by hand to the count reached.
+    - Stream: 1
+    - Requirements: [5.1](requirements.md#5.1)
+
+## Online sources
+
+- [ ] 11. Lint, the location line and the platform design <!-- id:2vydp6c -->
+  - Design: Lint, and App target.
+  - Stream: 2
+  - Requirements: [4.2](requirements.md#4.2)
+  - [ ] 11.1. Write the lint fixtures <!-- id:2vydp6d -->
+    - `Config/scripts/tests/lint-fixtures/Packages/MedataKit/Sources/RemoteEstimation/PlaceSearch/Finder.swift` (imports CoreLocation and MapKit; passes) and `.../RemoteEstimation/Lookup/Location.swift` (imports CoreLocation; fails), and their expectations in `Config/scripts/tests/lint_test.sh`. The existing `identifierForVendor` fixture still fails.
+    - `MedataTests/InfoPlistTests.swift`: `NSLocationWhenInUseUsageDescription` is the design's line.
+    - Stream: 2
+    - Requirements: [4.2](requirements.md#4.2)
+  - [ ] 11.2. Split the location rule and add the usage line <!-- id:2vydp6e -->
+    - `.swiftlint.yml`: `device_identity` and `location_outside_place_search` as the design's table gives them. `Config/Medata-Info.plist`: the usage line.
+    - `specs/platform/design.md`: the `FoodLookup` row of Package modules (depends on `Platform`, `Records`, `Estimation`; `RemoteEstimation` also on `FoodLookup`), the sentence on which modules may make requests and read location, `Settings/FoodLookup` in the page inventory, the Lint row and the Permissions row. `docs/agent-notes/platform-build.md`: the rule.
+    - Blocked-by: 2vydp6d (Write the lint fixtures)
+    - Stream: 2
+    - Requirements: [4.2](requirements.md#4.2)
+
+- [ ] 12. Open Food Facts <!-- id:2vydp6f -->
+  - Design: Online, Open Food Facts; and its Risks on the service's address and `User-Agent`.
+  - Blocked-by: 2vydp5j (Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding`), 2vydp5v (A whole-word search in `FoodIndex`), 2vydp6c (Lint, the location line and the platform design)
+  - Stream: 2
+  - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
+  - [ ] 12.1. Write tests for `OpenFoodFactsSource` against a recorded reply <!-- id:2vydp6g -->
+    - `Packages/MedataKit/Tests/RemoteEstimationTests/Fixtures/openfoodfacts_search.json`: one reply of the search service for `muffin`, recorded once with `curl` where the network is reachable, otherwise written in the form the service documents. Say which in `docs/agent-notes/lookup.md` when that note is written. If the recorded reply's field names differ from the design's, the reply decides: use its names and correct the design's paragraph and Risk.
+    - With the stub `URLProtocol` of `StubProtocol.swift`: the request is one GET whose address, query and headers hold the words, the place's words and `User-Agent` `Medata/<version>` and nothing else; a redirect is not followed; a product without a brand or a carbohydrate figure, or outside 0 to 100, is left out; with a place, one of another brand and shop is left out; one without protein or fat is kept without them; the source is `.publisher` with the brand, `label on Open Food Facts` and the product's page; any failure gives no foods.
+    - Stream: 2
+    - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
+  - [ ] 12.2. Implement `OpenFoodFactsSource` <!-- id:2vydp6h -->
+    - `Packages/MedataKit/Sources/RemoteEstimation/Lookup/OpenFoodFactsSource.swift`: `init(version: String, configuration: URLSessionConfiguration = .ephemeral)`, `NoRedirects`, one try.
+    - Blocked-by: 2vydp6g (Write tests for `OpenFoodFactsSource` against a recorded reply)
+    - Stream: 2
+    - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
+
+- [ ] 13. USDA FoodData Central <!-- id:2vydp6i -->
+  - Design: Online, USDA FoodData Central; decision Q20.
+  - Blocked-by: 2vydp5j (Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding`), 2vydp5v (A whole-word search in `FoodIndex`), 2vydp61 (Lookup settings and the FoodData Central key), 2vydp6c (Lint, the location line and the platform design)
+  - Stream: 2
+  - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
+  - [ ] 13.1. Write tests for `FoodDataCentralSource` against a recorded reply <!-- id:2vydp6j -->
+    - `Tests/RemoteEstimationTests/Fixtures/fdc_search.json`: one reply of `foods/search` holding a Branded and an SR Legacy food, recorded once with `api_key=DEMO_KEY` where the network is reachable, otherwise written from the service's OpenAPI description; as for Open Food Facts, the recorded names decide.
+    - With no key no request is made; the key is in the query and in no log line; `dataType` and `pageSize` are sent; carbohydrate is nutrient 205 less 291 where fibre is given and the name then ends `less fibre`; protein 203 and fat 204; a branded food is `.publisher` named by `brandOwner`, another `.table` with its data type and number; the page is the food's `food-details` address; with a place only foods whose brand or description holds its words are kept; a failure or a 429 gives no foods.
+    - Stream: 2
+    - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
+  - [ ] 13.2. Implement `FoodDataCentralSource` <!-- id:2vydp6k -->
+    - `Packages/MedataKit/Sources/RemoteEstimation/Lookup/FoodDataCentralSource.swift`: `init(key: @escaping @Sendable () -> String?, configuration:)`; the key is read at each call from the `CredentialStore`.
+    - Blocked-by: 2vydp6j (Write tests for `FoodDataCentralSource` against a recorded reply)
+    - Stream: 2
+    - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
+
+- [ ] 14. The remote model as a source <!-- id:2vydp6l -->
+  - Design: Online, The remote model; Risks on web search and on timing. No request is sent to a provider by any test or by this task.
+  - Blocked-by: 2vydp5j (Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding`), 2vydp6c (Lint, the location line and the platform design)
+  - Stream: 2
+  - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
+  - [ ] 14.1. Write tests for `FoodFigureRequest`, `ProviderClient.ask` and `ModelFoodSource` <!-- id:2vydp6m -->
+    - `Tests/RemoteEstimationTests/`, with fixtures `anthropic_food_reply.json` and `openai_food_reply.json` written in the form each provider documents for a reply that used web search (a text or message item last, after the search items).
+    - The body for each provider holds the model, the instructions, the food and place, the schema and the web search tool of the design's table, and no image; the headers are those of the photo request.
+    - An answer with an `https` page is `.model`, named `<publisher>, read by <tag>`, with the page; with a null page it is `.estimate`, named `Estimate by <tag>`; carbohydrate missing, negative or above 100 per 100 g is left out; with a place, a publisher whose words are not the place's is left out; `per` of `serving` gives `.perServing`.
+    - A refusal, a rate limit, a reply in another form, one that names another model, and remote estimation off or without a key each give no foods; in the last case no request is made.
+    - The existing `ProviderClientTests` pass unedited: the photo request's bodies are the same bytes.
+    - Stream: 2
+    - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
+  - [ ] 14.2. Implement the text request and `ModelFoodSource` <!-- id:2vydp6n -->
+    - `Packages/MedataKit/Sources/RemoteEstimation/Lookup/FoodFigureRequest.swift` (the wording, its version, the schema, the answer's decoding) and `ModelFoodSource.swift` (`init(selected: @escaping @Sendable () -> (model: RemoteModel, key: String)?, configuration:)`).
+    - `ProviderClient.swift`, `AnthropicFormat.swift`, `OpenAIFormat.swift`: `ask` and the second `body`; `reply` and `failure` are reused as they are.
+    - `specs/estimation/design.md`: one sentence under Remote estimation that the provider client also carries the lookup's text request, linking the lookup design. `docs/agent-notes/estimation-remote.md`: the same.
+    - Blocked-by: 2vydp6m (Write tests for `FoodFigureRequest`, `ProviderClient.ask` and `ModelFoodSource`)
+    - Stream: 2
+    - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
+
+- [ ] 15. Finding the place <!-- id:2vydp6o -->
+  - Design: Online, Finding the place. Reading the position and the map search are not tested here; only the choice of the nearest is.
+  - Blocked-by: 2vydp5j (Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding`), 2vydp6c (Lint, the location line and the platform design)
+  - Stream: 2
+  - Requirements: [4.2](requirements.md#4.2)
+  - [ ] 15.1. Write tests for the nearest place <!-- id:2vydp6p -->
+    - `Tests/RemoteEstimationTests/`: a pure function over a position and a list of names with coordinates gives the nearest name, nil for an empty list, and the first of two at the same distance.
+    - Stream: 2
+    - Requirements: [4.2](requirements.md#4.2)
+  - [ ] 15.2. Implement `PlaceFinder` <!-- id:2vydp6q -->
+    - `Packages/MedataKit/Sources/RemoteEstimation/PlaceSearch/PlaceFinder.swift`: the three steps of the design, with the APIs it names; the position is a local of `place()` and is in no property or log line. `requestPermission()` holds the `CLServiceSession` and reports `granted`, `denied` or `undetermined` for the Settings page.
+    - The module builds for macOS as well: `swift build --package-path Packages/MedataKit` passes.
+    - Blocked-by: 2vydp6p (Write tests for the nearest place)
+    - Stream: 2
+    - Requirements: [4.2](requirements.md#4.2)
+
+- [ ] 16. The label check with the online sources <!-- id:2vydp6r -->
+  - Design: The label check, second row of its table. The task writes the test; it is run by a person with keys.
+  - Blocked-by: 2vydp6a (The label check on the phone's sources), 2vydp6f (Open Food Facts), 2vydp6i (USDA FoodData Central), 2vydp6l (The remote model as a source)
+  - Stream: 2
+  - Requirements: [5.1](requirements.md#5.1), [3.3](requirements.md#3.3)
+  - [ ] 16.1. Write the online label check behind `MEDATA_LOOKUP_ONLINE` <!-- id:2vydp6s -->
+    - `Tests/RemoteEstimationTests/OnlineLabelCheckTests.swift`, enabled only where `MEDATA_LOOKUP_ONLINE` is set; add `FoodLookup` and `Records` to the test target. It reads the same `label_check.json` and reuses the report of `LabelCheckTests`.
+    - Sources: Open Food Facts always; FoodData Central where `MEDATA_FDC_KEY` is set; the model where `MEDATA_LOOKUP_PROVIDER`, `MEDATA_LOOKUP_MODEL` and `MEDATA_LOOKUP_KEY` are set. It prints for each row the source that answered and the seconds each source took, then the count within 10 g beside the phone-only count; with `complete` true it fails below 16.
+    - Without the variable, `swift test` reports the test as skipped and makes no request: check that this is so.
+    - Stream: 2
+    - Requirements: [5.1](requirements.md#5.1), [3.3](requirements.md#3.3)
+
+## App
+
+- [ ] 17. The working and the answer row <!-- id:2vydp6t -->
+  - Design: Arithmetic and working.
+  - Blocked-by: 2vydp5n (One rounding and one sum for meals and looked-up foods), 2vydp67 (A match kept in an event's detail)
+  - Stream: 1
+  - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5)
+  - [ ] 17.1. Write tests for `MealText.working` <!-- id:2vydp6u -->
+    - `MedataTests/MealTextTests.swift`: `80 g × 47.8 g per 100 g = 38 g` exactly; each row of the design's lines table, the serving's source and the figure's source on their own lines; figures without trailing zeros; the rounded figure is `MealState.whole`'s.
+    - Stream: 1
+    - Requirements: [2.5](requirements.md#2.5)
+  - [ ] 17.2. Implement `MealText.working` and `FoodAnswerRow` <!-- id:2vydp6v -->
+    - `Medata/Shared/Formatters/MealText.swift`; `Medata/Shared/Components/FoodAnswerRow.swift`: the food, `MealText.amount` or grams with `usual serving` where `isStated` is false, the rounded carbohydrate, the source's name; a tap shows the working's lines and the page as a link. Identifiers `FoodAnswerRow` and `FoodAnswerWorking`. Colours and spacing from `Tokens`.
+    - List it in `specs/platform/visual/components.md` as a shared element. Voice's surfaces place it; this list places it nowhere else.
+    - Blocked-by: 2vydp6u (Write tests for `MealText.working`)
+    - Stream: 1
+    - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5)
+
+- [ ] 18. Notes, the guide and the change log <!-- id:2vydp6w -->
+  - Blocked-by: 2vydp64 (The lookup service), 2vydp67 (A match kept in an event's detail), 2vydp6f (Open Food Facts), 2vydp6i (USDA FoodData Central), 2vydp6l (The remote model as a source), 2vydp6o (Finding the place), 2vydp6t (The working and the answer row), 2vydp5u (Bring the estimation and training designs and notes in line)
+  - Stream: 1
+  - Requirements: [2.2](requirements.md#2.2), [3.3](requirements.md#3.3)
+  - [ ] 18.1. Write the lookup's notes and guide <!-- id:2vydp6x -->
+    - `docs/agent-notes/lookup.md`: how a call runs, the order of sources, the choice rule, the limit, what each online source sends, how each fixture was made, and what is not obvious. Link it from `docs/CODEBASE.md`: a `FoodLookup` row in the modules table and the arrows of the diagram, the module count, a Lookup group in To change something, and the sentence on what lint enforces.
+    - `docs/FOOD_LOOKUP.md`, for a person: how the lookup finds a figure, in plain words; how to add a serving (a row of `servings.csv` and the build); how to add an online source (a conformer of `OnlineFoodSource` in `RemoteEstimation/Lookup/`, its fixture and test, one line in `AppData`); how to run the online label check. Link it from `docs/CODEBASE.md` and `docs/QUICKSTART.md`.
+    - `docs/agent-notes/platform-settings.md`: the Food lookup row and page. `CHANGELOG.md`: lines under `[Unreleased]`, Added, for the lookup, the servings and the 0 g intake.
+    - Stream: 1
+    - Requirements: [2.2](requirements.md#2.2), [3.3](requirements.md#3.3)
+
+- [ ] 19. The lookup in the app <!-- id:2vydp6y -->
+  - Design: App target, and Settings.
+  - Blocked-by: 2vydp6w (Notes, the guide and the change log), 2vydp6r (The label check with the online sources)
+  - Stream: 1
+  - Requirements: [1.2](requirements.md#1.2), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
+  - [ ] 19.1. Write the UI test for the Food lookup page <!-- id:2vydp6z -->
+    - `MedataUITests/SettingsTests.swift`: `SettingsRow.foodLookup` is in the order [platform 8.1](../platform/requirements.md#8.1) gives, after Remote estimation; it opens `FoodLookupPage`; `OnlineLookupSwitch` and `UseLocationSwitch` are off at first launch and keep their state; `UseLocationSwitch` is disabled while `OnlineLookupSwitch` is off; text typed into `FoodDataCentralKey` is kept and shown as set after the page is opened again; `LookupModel` reads `No remote model set up`. The location permission is not requested in this test: leave `OnlineLookupSwitch` on and `UseLocationSwitch` untouched.
+    - Stream: 1
+    - Requirements: [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [3.3](requirements.md#3.3)
+  - [ ] 19.2. Make the service in `AppData` and build the Settings page <!-- id:2vydp70 -->
+    - `Medata/App/AppData.swift`: `lookup: (any FoodLookingUp)?`, nil where the food database did not load, made once over the `FoodIndex` and `Presets` the app already makes, `LookupSettings.Store()`, the three online sources in the order Open Food Facts, FoodData Central, model (the model's `selected` is `AppModels.remote.atTap()`), and `PlaceFinder`.
+    - `Medata/Pages/Settings/SettingsPage.swift`: the row `foodLookup`, titled `Food lookup`. `Medata/Pages/Settings/FoodLookup/FoodLookupSettingsPage.swift`: the two switches with their lines, the key field as the Remote estimation page's, the model line, and `PermissionNotice` while location is denied; turning `Use my location` on asks for permission.
+    - `specs/README.md`, Closing a spec: lookup's `Open tasks` reads `none`, in the commit that checks this task off.
+    - Ends with `make lint && make test && make test-ui` passing.
+    - Blocked-by: 2vydp6z (Write the UI test for the Food lookup page)
+    - Stream: 1
+    - Requirements: [1.2](requirements.md#1.2), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)

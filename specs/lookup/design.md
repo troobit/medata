@@ -2,16 +2,40 @@
 
 ## Overview
 
-The food lookup turns a food's description into its carbohydrate. One object answers every asker. It tries four sources in a fixed order, takes the first that has the food, and returns the source's own figure with the amount it is for; Medata does the multiplication and shows it. Where that source also gives the food's protein and fat, the answer holds them too. Three of the sources are on the phone: the user's quick adds, a table of figures places have published, and the food database with a table of portions beside it. The fourth, and a second way to reach a place's figures, is Open Food Facts, a public database of what is printed on food packets, asked only while a switch is on. No language model takes part. Requirement numbers refer to [requirements.md](requirements.md); layout, modules, storage, Settings, permissions, logging and test conventions are those of the [platform design](../platform/design.md).
+The food lookup turns a food's description into its carbohydrate. One object answers every asker. It tries its sources in a fixed order, takes the first that has the food, and returns the source's own figure with the amount it is for; Medata does the multiplication and shows it. Where that source also gives the food's protein and fat, the answer holds them too. Two sources are on the phone: the user's quick adds, and the food database the photo estimate already uses, with its servings. The rest are online, asked only while a switch is on, first for a named place's own figures and last for any published figure: two public food databases, Open Food Facts and USDA FoodData Central, and then the remote model the user has set up for remote estimation, which is asked for the food's published figures and the page it read them on. A model's answer with no page is an estimate, given only where nothing else has the food and named as one. Every figure carries where it was read and when. Nothing about any place is kept in the app or the repository. Requirement numbers refer to [requirements.md](requirements.md); layout, modules, storage, Settings, permissions, logging and test conventions are those of the [platform design](../platform/design.md).
 
 Terms used below:
 
 - **Question**: one food as the user described it, with its amount where one was given.
 - **Match**: one food a source holds, with its figure, its source and the amount it is worked out for.
-- **Portion**: a named amount of one food with its weight in grams, such as one muffin or one slice. A food's **usual serving** is the portion used where the user gave no amount.
+- **Serving**: the household unit a food is stepped by in the meal review, with its weight: a slice, a spoon, a muffin ([estimation 5.6](../estimation/requirements.md#5.6)).
+- **Usual serving**: the weight used where the user gave no amount.
 - **Place**: a shop, café, pub or maker, named by the user or found from the phone's position.
 
 ## Architecture
+
+### What it builds on
+
+The lookup is mostly existing code put to a second use. Each row is something the app or its tools already have, and what the lookup takes from it.
+
+| Existing | Where | What the lookup takes | What changes there |
+| --- | --- | --- | --- |
+| `FoodDatabase`, `Food`, `Sourced` | `Estimation/Foods/FoodDatabase.swift` | Every figure on the phone: carbohydrate, protein and fat per 100 g, each with its source | `Food` gains `usual`, below |
+| `Serving`, [`servings.csv`](../../Tools/food_db/sources/servings.csv), `medata food-db build` | The same file; `Tools/food_db/sources/`; `Tools/medata` (`FoodDatabaseBuild.swift`, `SourceTables.swift`) | The weight of a named unit, and the usual serving. No second table, file or command | `Serving` gains `source`; the table gains rows for further foods and three columns; the build writes both |
+| `FoodIndex` | `Estimation/Foods/FoodIndex.swift` | The search by words the change-food sheet uses, and its folding of case and accents | A second search, by whole words, beside the one that follows typing |
+| `MealState.whole`, `MealState.sum` | `Estimation/Meal/MealState.swift` | The one rounding to whole grams and the one sum of unrounded figures, as a meal's total uses | Both become `public` |
+| `MealText` (`grams`, `amount(_:serving:)`, `total`, `whole`) | `Medata/Shared/Formatters/MealText.swift` | The words for grams, servings and a carbohydrate figure | Gains `working(_:)`; `whole` calls `MealState.whole` |
+| `Presets` | `Records/Presets.swift` | Quick adds, read at each call | None |
+| `Detail` | `Records/Detail.swift` | Where a recorded match is kept | None |
+| `ProviderClient`, `ProviderFormat`, `AnthropicFormat`, `OpenAIFormat`, `NoRedirects` | `RemoteEstimation/` | The request to the user's model provider: endpoint, headers, key, one try, no redirect, the reading of the reply and of a failure | `ProviderClient` gains `ask`, and each format a second body, for a request of text beside the one for a photo |
+| `RemoteEstimationStore.atTap()`, `RemoteModel`, `RemoteProvider`, `remote-models.json` | `Medata/Pages/Settings/RemoteEstimation/`, `Estimation/Remote/` | Which model is asked and with which key: the one selected for remote estimation, and nothing while that is off or has no key | None |
+| `Credentials`, `CredentialKey` | `Platform/Credentials.swift` | Where the user's FoodData Central key is kept, as the providers' keys are | One case, `foodDataCentral` |
+| The session pattern of `ProviderClient` | `RemoteEstimation/ProviderClient.swift` | For the two databases: an ephemeral session, one try, `NoRedirects`, a configuration tests replace | None |
+| `GlucoseSettings` and `exportSettings` | `Glucose/GlucoseSettings.swift` | The form of a settings value: one `Codable` value under one `UserDefaults` key, given to the export as `ExportSetting` rows. There is no shared settings store to use | None |
+| `PermissionNotice` | `Medata/Shared/Components/` | The denied state of the location permission | None |
+| `FoodDatabase.licence`, About | `Estimation`, `Medata/Pages/Settings/About/` | Attribution of the serving sources, which the food database's own records already carry | None |
+
+`FoodRow`, the meal review's row, is not used for an answer: it is built on a meal's row with its stepper, split and merge.
 
 ### Modules
 
@@ -20,19 +44,14 @@ The `FoodLookup` module of `MedataKit` depends on `Platform`, `Records` and `Est
 | File in `Sources/FoodLookup/` | Holds | Criteria |
 | --- | --- | --- |
 | `FoodLookup.swift` | The interface every asker uses: `FoodQuestion`, `FoodAmount`, `FoodSource`, `FoodMatch`, `FoodAnswer`, `FoodLookingUp` | 1.1, 2.1, 2.2, 2.6 |
-| `FoodWords.swift` | How a description is compared with a name | 1.2, 3.1 |
-| `LookupTables.swift` | The bundled portions and place figures, decoded once | 2.2, 2.3, 3.1 |
-| `Amounts.swift` | From a question's amount and a food's portions to grams and their source | 1.1, 2.1 to 2.3 |
-| `PhoneSources.swift` | The three sources on the phone: quick adds, place figures, the food database | 3.1, 3.2 |
-| `OnlineSources.swift` | The protocols `OnlineFoodSource` and `PlaceFinding`, and `OnlineProduct` | 3.1, 4.1, 4.2 |
-| `FoodLookupService.swift` | The one implementation of `FoodLookingUp`: source order, the choice rule, the 8-second limit | 1.1, 1.2, 2.4, 3.1, 3.2 |
-| `FoodWorking.swift` | Rounding, the total of several foods, the working as text | 2.5, 2.6 |
+| `FoodSources.swift` | The two sources on the phone, and the amount a food is worked out for | 1.1, 2.1 to 2.3, 2.6, 3.1 |
+| `FoodLookupService.swift` | The one implementation of `FoodLookingUp`: source order, the choice rule, the 8-second limit; the protocols `OnlineFoodSource` and `PlaceFinding` | 1.1, 1.2, 2.4, 3.1 to 3.3 |
 | `LookupSettings.swift` | The two switches | 4.1, 4.2 |
-| `LookupDetail.swift` | A match as keys of an event's `detail` | 2.1, 2.2, 2.5 |
+| `LookupDetail.swift` | A match as keys of an event's `detail` | 2.1, 2.2, 2.5, 2.7 |
 
 | Folder in `Sources/RemoteEstimation/` | Holds | Criteria |
 | --- | --- | --- |
-| `Lookup/` | `OpenFoodFactsSource`: the one place a lookup makes a network request | 3.1, 3.2, 4.1 |
+| `Lookup/` | The online sources, one file each: `OpenFoodFactsSource`, `FoodDataCentralSource`, `ModelFoodSource`. The only places a lookup makes a network request | 3.1, 3.2, 3.3, 4.1 |
 | `PlaceSearch/` | `PlaceFinder`: the one place Medata reads location, and its request to Apple's map search | 4.2 |
 
 ### Lint
@@ -46,38 +65,35 @@ The `FoodLookup` module of `MedataKit` depends on `Platform`, `Records` and `Est
 
 `Config/scripts/tests/lint-fixtures` gains a file that fails for `import CoreLocation` in another `RemoteEstimation` folder and one that passes inside `PlaceSearch/`. The platform design's module table gains the `FoodLookup` row and its Lint row names the one folder where location is read ([platform 2.4](../platform/requirements.md#2.4)).
 
-### App target and tools
+### App target
 
 | Path | What | Criteria |
 | --- | --- | --- |
-| `Medata/App/AppData.swift` | Makes the one `FoodLookupService` and holds it as `lookup: any FoodLookingUp`, nil where the food database did not load | 1.2 |
-| `Medata/Pages/Settings/FoodLookup/` | The Food lookup page of Settings ([platform 8.1](../platform/requirements.md#8.1)), pushed: two switches | 4.1, 4.2 |
+| `Medata/App/AppData.swift` | Makes the one `FoodLookupService` over the `FoodIndex` and `Presets` the app already has, and holds it as `lookup: any FoodLookingUp`, nil where the food database did not load | 1.2 |
+| `Medata/Pages/Settings/FoodLookup/` | The Food lookup page of Settings ([platform 8.1](../platform/requirements.md#8.1)), pushed: two switches and the FoodData Central key | 3.3, 4.1, 4.2 |
 | `Medata/Shared/Components/FoodAnswerRow.swift` | One match as a row; a tap shows its working | 2.1, 2.2, 2.5 |
-| `Medata/Resources/LookupTables.json` | Portions and place figures, built on the Mac | 2.2, 3.1 |
+| `Medata/Shared/Formatters/MealText.swift` | `working(_:)`, beside the meal's texts | 2.5 |
 | `Config/Medata-Info.plist` | `NSLocationWhenInUseUsageDescription`: `Finds the shop, café or pub you are at when you look up a food.` | 4.2 |
-| `Tools/food_db/sources/portions.csv`, `places.csv` | The committed tables `LookupTables.json` is built from | 2.2, 3.1 |
-| `Tools/food_db/sources/label_check.csv` | The 20 foods of the accuracy check with their label figures | 5.1 |
-| `Tools/medata`, commands `food-db lookup-tables` and `lookup check` | Build the bundled file; run the accuracy check | 2.2, 5.1 |
 
-The page inventory of the platform design gains `Settings/FoodLookup` (Food lookup settings, pushed, lookup). The lookup adds no other page: the surfaces that show an answer are those of whoever asks, and they place `FoodAnswerRow`.
+The page inventory of the platform design gains `Settings/FoodLookup` (Food lookup settings, pushed, lookup). The lookup adds no other page: the surfaces that show an answer are those of whoever asks, and they place `FoodAnswerRow`. The lookup adds no bundled file, no source table and no command.
 
 ### Order of work in one call
 
 ```mermaid
 flowchart TD
     Q[questions, place named or not] --> P{place named?}
-    P -- no, Use my location on --> L[PlaceFinder: position, then Apple's map search]
+    P -- no, both switches on --> L[PlaceFinder: position, then Apple's map search]
     P -- yes --> S
     L --> S[for each question]
     S --> A[1 quick adds]
-    A -- none --> B[2 place figures on the phone]
-    B -- none --> C[2 place's products, Open Food Facts]
+    A -- none --> C[2 the place's own figures: Open Food Facts, FoodData Central, then the model with a page]
     C -- none --> D[3 food database]
-    D -- none --> E[4 any product, Open Food Facts]
-    E -- none --> N[no answer]
+    D -- none --> E[4 any published figure: Open Food Facts, FoodData Central, then the model with a page]
+    E -- none --> F[the model's own estimate]
+    F -- none --> N[no answer]
 ```
 
-Steps on the phone finish in milliseconds. Steps 2 online and 4 run only while `Online lookup` is on, and the whole call, place search included, has one limit of 8 seconds (3.2).
+Steps 1 and 3 are on the phone and finish in milliseconds. Steps 2 and 4 and the estimate run only while `Online lookup` is on, and the whole call, place search included, has one limit of 8 seconds (3.2). With `Online lookup` off, or no place, step 2 is passed over. The diagram is the order in which answers are preferred; the online sources are asked at the same time.
 
 ## Components and Interfaces
 
@@ -88,13 +104,13 @@ Steps on the phone finish in milliseconds. Steps 2 online and 4 run only while `
 | Field | Value | Criteria |
 | --- | --- | --- |
 | `FoodMatch.food` | The name as the source has it: the quick add's name, the database's name, the product's name | 2.1 |
-| `FoodMatch.figure` | `.per100Grams` from a food table or a packet; `.perServing` from a quick add, and from a place that publishes a dish's carbohydrate without its weight | 2.1, 2.5 |
-| `FoodMatch.proteinFigure`, `fatFigure` | The protein and fat the same record, row, packet or quick add gives, in the form of `figure`; nil where it gives none. Never taken from another source | 2.6 |
+| `FoodMatch.figure` | `.per100Grams` from the food database, a packet or an online table; `.perServing` from a quick add, and from a model where the page gives a dish's figure and not its weight | 2.1, 2.5 |
+| `FoodMatch.proteinFigure`, `fatFigure` | The protein and fat the same record, packet or quick add gives, in the form of `figure`; nil where it gives none. Never taken from another source | 2.6 |
 | `FoodMatch.source` | Where the carbohydrate figure was published (table below), and so the protein and fat | 2.2, 2.6 |
 | `MatchedAmount.isStated` | True where the question had an amount; false where it had none and one usual serving is used | 2.1 |
-| `MatchedAmount.grams` | All of it. Nil for a `.perServing` figure with no published weight | 2.1 |
-| `MatchedAmount.source` | Where the weight of the portion was published. Nil only where the user said grams | 2.2 |
-| `FoodMatch.amount` | Nil where the user gave no amount and no source has a usual serving, and where the user named a portion no source has for this food | 2.3 |
+| `MatchedAmount.grams` | All of it. Nil for a `.perServing` figure with no weight | 2.1 |
+| `MatchedAmount.source` | Where the weight of the serving was published. Nil only where the user said grams | 2.2 |
+| `FoodMatch.amount` | Nil where the user gave no amount and the food has no usual serving, and where the user named a unit the food's serving is not | 2.3 |
 
 A match with a nil `amount` has a nil `carbohydrate`; its `figure` is then the carbohydrate per 100 g, and the asker says the amount is missing (2.3). A food whose source gives 0 g of carbohydrate is a match like any other: its `figure` is 0, its `carbohydrate` 0 g, and its protein and fat are held where given (2.6).
 
@@ -102,145 +118,183 @@ A match with a nil `amount` has a nil `carbohydrate`; its `figure` is then the c
 | --- | --- | --- | --- |
 | A quick add | `.quickAdd` | `Quick add` | none |
 | The food database | `.table` | The table and its record, as the database stores it: `CoFID 2021, 11-862` | none |
-| A portion's weight | `.table` | The table and its record: `Irish Food Portion Sizes Database 2013, Muffins` | none |
-| A volume turned into grams | `.table` | The source of the food's density, as the database stores it: `CoFID 2021, 12-313` | none |
-| A place's own figures, on the phone | `.publisher` | The place: `Wetherspoon` | The page it was read from |
-| A packet's figures | `.publisher` | The maker, and that it was read from Open Food Facts: `Tesco, label on Open Food Facts` | The product's page on Open Food Facts |
+| A serving's weight | `.table` | The table and its record, as the database stores it: `Irish Food Portion Sizes Database 2013, Muffins` | none |
+| A packet's figures, the place's or any other | `.publisher` | The maker, and where it was read: `Tesco, label on Open Food Facts`; `McDonald's, label on USDA FoodData Central` | The product's page in that database |
+| An online table's food | `.table` | The table and its entry: `USDA FoodData Central, SR Legacy 21357` | The food's page in that database |
+| A model's answer with the page it read | `.model` | The page's publisher and the model: `Wetherspoon, read by sonnet5.6` | The page the model read |
+| A model's own estimate | `.estimate` | `Estimate by sonnet5.6` | none |
 
-No match is made without both sources filled as this table says. A database food whose portion has no named record, a place figure with no page and a product with no maker are not given (2.2).
+Every source also carries `read`, the instant the lookup read it: for the phone's sources and the online ones alike, the time of the call (2.7). No match is made without both sources filled as this table says. A product with no maker is not given, and a model's answer with no page is never given as anything but an estimate (2.2).
 
-### Comparing words
+**The change to `FoodLookup.swift`.** `FoodSource` gains two kinds and one field, and nothing else in the file changes:
 
 ```swift
-public enum FoodWords {
-    /// The words of a description or a name, as they are compared.
-    public static func words(_ text: String) -> [String]
-    /// Whether a name holds every word of the description, in any order.
-    public static func holds(_ name: [String], all description: [String]) -> Bool
+public struct FoodSource: Sendable, Equatable, Codable {
+    public enum Kind: String, Sendable, Codable {
+        case quickAdd, table, publisher
+        /// A remote model's answer, with the page it read the figure on (2.2).
+        case model
+        /// A remote model's own estimate, with no page (2.2).
+        case estimate
+    }
+
+    public var kind: Kind
+    /// As it is shown: `Quick add`, `CoFID 2021, 11-862`, the maker's or place's name, or the model's.
+    public var name: String
+    /// The page an online figure was read from.
+    public var page: URL?
+    /// When the lookup read the figure; set on every match (2.7).
+    public var read: Date?
+
+    public init(kind: Kind, name: String, page: URL? = nil, read: Date? = nil)
 }
 ```
 
-`words` removes case and accents, splits at anything that is not a letter or digit (so an emoji in a quick add's name is dropped), drops `a`, `an`, `the`, `of`, `some`, `and`, `with`, and makes a plural singular by one rule: a final `ies` becomes `y`, a final `es` after `s`, `x`, `ch` or `sh` is removed, and otherwise a final `s` is removed from a word of four letters or more. Words are compared whole, so `rice` is not found in `licorice`. The rule is the same for every source and every asker (1.2).
+### Servings in the food database
 
-### Tables on the phone
+The weights the lookup needs are the food database's own, built from the table that already holds them.
 
 ```swift
-public struct LookupTables: Sendable, Codable, Equatable {
-    public var edition: String
-    /// The food database edition the portions were built against.
-    public var foodDatabaseEdition: String
-    public var sources: [SourceTable]
-    public var licence: [LicenceRecord]
-    public var portions: [Portion]
-    public var places: [PlaceFigure]
-    public static func load(_ data: Data, for database: FoodDatabase) throws -> LookupTables
+public struct Serving: Sendable, Codable, Equatable {
+    public var unit: String
+    public var plural: String
+    public var gramsPerUnit: Double
+    public var step: Double
+    /// The table and its record, as `Sourced.source` is written.
+    public var source: String
 }
 
-public struct Portion: Sendable, Codable, Equatable {
-    public var food: String          // a food's id in the food database
-    public var unit: String          // `muffin`, `slice`, `bowl`
-    public var grams: Double
-    public var isUsual: Bool         // at most one for a food
-    public var source: String        // the table and its record
-}
-
-public struct PlaceFigure: Sendable, Codable, Equatable {
-    public var place: String
-    public var food: String
-    public var grams: Double?        // the dish's published weight, where there is one
-    public var carbohydrate: Double  // for the whole dish as served
-    public var protein: Double?      // as the same page gives them, for the whole dish (2.6)
-    public var fat: Double?
-    public var page: URL
-    public var read: String          // the date the page was read, `2026-12-30`
+public struct Food {
+    // … as it is, and:
+    /// The weight usually eaten at once, in grams, with the table and record that give it.
+    public var usual: Sourced<Double>?
 }
 ```
 
-`load` throws where `foodDatabaseEdition` is not the loaded database's edition, so a portion never points at another build's food. `MedataApp` then runs without the lookup, as it runs without meal services where the database does not load.
+`Serving.source` is the `dataset` and `record` each row of `servings.csv` already has, which the build reads today and leaves out of the file. `Food.usual` is new because one serving for each food cannot meet 2.1 and 2.3 for every food: the serving of rice is a spoon of 50 g, which is what the review steps by and not what is usually eaten. For a food eaten by the piece the two are the same weight from the same record.
 
-**Where a portion's weight comes from (2.2).** `Tools/food_db/sources/portions.csv` has one row for each portion: the foods it applies to, the unit, whether it is the usual serving, and the dataset and record that publish the weight. The foods are named either by a food-list key (`banana`) or, for the 2,188 foods that come from CoFID, by `words` the food's name holds whole, as [`groups.csv`](../../Tools/food_db/sources/groups.csv) picks foods; the first row that fits a food and unit decides. The weight is taken from these, the first that has the food:
+`servings.csv` changes in two ways, and `medata food-db build` writes the result as it writes the file now:
 
-| Order | Source | What is taken | In `data/` |
+| Change | Detail |
+| --- | --- |
+| Rows for further foods | A row's `food` may be a further food's id (`cofid_11_973`) as well as a food-list key. The build refuses an id the database does not hold |
+| Three columns: `usual_grams`, `usual_dataset`, `usual_record` | The usual serving and where it is published. Empty for a food with none. A row may hold these alone, with no unit, for a food that has a usual serving and no piece |
+
+A weight is taken from these, the first that has the food; the first two are the sources the table uses today ([training design](../training/design.md)):
+
+| Order | Source | What is taken | On the Mac |
 | --- | --- | --- | --- |
-| 1 | Irish Food Portion Sizes Database (Irish Universities Nutrition Alliance, first edition, 2013) | The median weight eaten by adults aged 18 to 64 (its Table 4) as the usual serving, and a piece where it states one (`1 medium = 100 g`) | `iuna_portion_sizes/` |
+| 1 | Irish Food Portion Sizes Database (Irish Universities Nutrition Alliance, first edition, 2013) | A piece where it states one (`1 medium = 100 g`); the median weight eaten by adults aged 18 to 64 (its Table 4) as the usual serving | `data/iuna_portion_sizes/` |
 | 2 | BDA Food Fact Sheet: Portion sizes (British Dietetic Association, April 2021) | Named pieces, spoons and handfuls | typed from the sheet |
-| 3 | USDA FoodData Central, SR Legacy 2018-04 and Foundation Foods 2026-10-29 | A named piece or measure from the record's `foodPortions` (`1 muffin = 57 g`) | `usda_fdc/` |
+| 3 | USDA FoodData Central, SR Legacy 2018-04 and Foundation Foods 2026-10-29 | A named piece from the record's `foodPortions` (`1 muffin = 57 g`) | `data/usda_fdc/` |
 
-For a USDA row the build reads the weight from the dataset file by the record's number and refuses a row whose record or portion is not there. For the two printed sources the row carries the weight and the build checks only that a record is named. The rows of [`servings.csv`](../../Tools/food_db/sources/servings.csv), which already name their dataset and record, are taken as portions that are not usual servings, so `two slices of bread` works with the slice the meal review steps by.
+For a USDA row the build reads the weight from the dataset file by the record's number and refuses a row whose record or portion is not there. For the two printed sources the row carries the weight, and the build refuses a row with no record, as it reports one today.
 
-A food that no row fits has no portion. It is answered per 100 g with the amount missing (2.3), or in full where the user says grams. The table begins with rows for the foods of `label_check.csv` and grows a row at a time; nothing in the app changes when it does.
+A food with no row has no serving and no usual serving. It is answered per 100 g with the amount missing (2.3), or in full where the user says grams. Rows are added for the foods of the accuracy check first; a new row changes the file and no code. The meal review gains the same servings, since it reads the same field.
 
-**Place figures (3.1).** `Tools/food_db/sources/places.csv` has one row for each dish a place publishes: the place, the dish as the place names it, its weight where published, its carbohydrate, its protein and fat where the same page gives them, the address of the page and the date it was read. Rows are typed from the place's own nutrition page or document. The build refuses a row with no page. The table begins with the places named in `label_check.csv`.
+### Matching words
 
-`medata food-db lookup-tables --sources Tools/food_db/sources --database Medata/Resources/FoodDatabase.json --out Medata/Resources/LookupTables.json` writes the file with sorted keys, and prints, for each `words` row, the foods it fitted, so a row that takes in a food it should not (an English muffin under `muffins`) is seen before the file is used. The command is listed in the [training design](../training/design.md) with `food-db build`.
-
-### Amounts
+`FoodIndex` gains a second search beside the one the change-food sheet uses. The sheet's search follows typing, so it finds a word by its beginning or middle; a spoken description is whole words.
 
 ```swift
-enum Amounts {
-    /// The amount a database food is worked out for, or nil where it is missing (2.3).
-    static func amount(_ asked: FoodAmount?, of food: Food, portions: [Portion]) -> MatchedAmount?
+extension FoodIndex {
+    /// The words of a description or a name, as they are compared whole.
+    public static func words(_ text: String) -> [String]
+    /// The foods whose name holds every word of the description, whole and in any order, best first.
+    public func foods(named description: String) -> [Food]
 }
 ```
 
-| The question's amount | Grams | `servings` | Weight's source |
-| --- | --- | --- | --- |
-| None | The usual serving's | 1 | The portion's |
-| `.grams(g)` | `g` | 1 | None: the user said it |
-| `.count(n, of: nil)` (`two muffins`) | `n` × the usual serving's | `n` | The portion's |
-| `.count(n, of: unit)` where the food has a portion with that unit (`two slices`) | `n` × that portion's | `n` | The portion's |
-| `.count(n, of: unit)` where the unit is a volume and the food has an `ml` portion (`200 ml of milk`) | `n` × the unit's millilitres × that portion's grams | 1 | The portion's, which is the density's |
-| Anything else (no usual serving; a unit no portion has) | Missing | | |
+`words` uses the index's own folding of case and accents and its split at white space and punctuation, also splits at anything else that is not a letter or digit (so an emoji in a quick add's name is dropped), drops `a`, `an`, `the`, `of`, `some`, `and`, `with`, and makes a plural singular by one rule: a final `ies` becomes `y`, a final `es` after `s`, `x`, `ch` or `sh` is removed, and otherwise a final `s` is removed from a word of four letters or more. Words are compared whole, so `rice` is not found in `licorice`. The index folds each name into words once, when it is made. Quick adds' names and products' names are compared by the same `words`, so the rule is one for every source and every asker (1.2).
 
-Units are compared as `FoodWords` compares words. The volumes are `ml` and `millilitre` (1), `l` and `litre` (1,000), `teaspoon` (5), `tablespoon` (15) and `pint` (568). The build gives a food an `ml` portion, its grams being the food's density, only where the food is a liquid and its density, or the density of the food-list food it takes its own from (`density of Milk`), is a record of a published table; the portion's source names that record. A density that is Medata's own estimate gives none (2.2). A solid gets none either: its density there includes the air between pieces and depends on how it is served, so a solid needs a portion of its own.
+**Best first.** `foods(named:)` orders its foods by how many words of the name the description does not have, fewest first; then the food list's 101 foods before the rest; then the database's own order.
 
 ### Sources on the phone
 
 ```swift
 protocol PhoneSource: Sendable {
     /// Every match for the question, best first; empty where the source does not have the food.
-    func matches(_ question: FoodQuestion, place: [String]) -> [FoodMatch]
+    func matches(_ question: FoodQuestion) -> [FoodMatch]
 }
 struct QuickAddSource: PhoneSource { init(presets: Presets) }
-struct PlaceTableSource: PhoneSource { init(figures: [PlaceFigure]) }
-struct DatabaseSource: PhoneSource { init(database: FoodDatabase, portions: [Portion]) }
+struct DatabaseSource: PhoneSource { init(index: FoodIndex) }
+
+/// The amount a food is worked out for, or nil where it is missing (2.3).
+func amount(_ asked: FoodAmount?, unit: Serving?, usual: Sourced<Double>?) -> MatchedAmount?
 ```
 
 | Source | Has the food where | Figure and amount | Protein and fat (2.6) | Criteria |
 | --- | --- | --- | --- | --- |
 | Quick adds | A quick add's name has exactly the question's words, and the question's amount is none or a count with no unit | `.perServing(carbs)`; `servings` is the count or 1; no grams. Its source and the amount's source are both `Quick add` | The quick add's own, for a serving, where it holds them | 3.1, 2.2 |
-| Place figures | A place is known, the row's place and the known place share all the words of the shorter, and the dish's name holds every word of the question, and the question's amount is none, a count with no unit, or grams | `.perServing(carbohydrate)` for the dish; `servings` is the count or 1; grams where published. A question in grams uses the row only where its weight is published, as `.per100Grams(carbohydrate ÷ grams × 100)` | The row's, in the form the carbohydrate takes | 3.1 |
-| Food database | The food's name holds every word of the question | `.per100Grams` of the food's carbohydrate; the amount from `Amounts` | The food's per 100 g, each only where its source is the carbohydrate's record | 3.1, 2.3 |
+| Food database | `FoodIndex.foods(named:)` returns it | `.per100Grams` of the food's carbohydrate; the amount from `amount`, with the food's `serving` and `usual` | The food's per 100 g, each only where its source is the carbohydrate's record | 3.1, 2.3 |
 
-Quick adds are read at each call, so one saved a moment ago is found. A quick add has no weight, so a question in grams or in a named portion passes it by. A quick add or a food with 0 g of carbohydrate is matched as any other (2.6, [records 4.1](../records/requirements.md#4.1)).
+Quick adds are read at each call, so one saved a moment ago is found, in the order of the preset list. A quick add has no weight, so a question in grams or in a named unit passes it by. A quick add or a food with 0 g of carbohydrate is matched as any other (2.6, [records 4.1](../records/requirements.md#4.1)).
 
-**Best first.** Matches of the food database are ordered by how many words of the name the question does not have, fewest first; then the food list's 101 foods before the rest; then the database's own order. Quick adds keep the order of the preset list, and place figures the order of the table.
+| The question's amount | Grams | `servings` | Weight's source |
+| --- | --- | --- | --- |
+| None | The usual serving's | 1 | `usual.source` |
+| `.grams(g)` | `g` | 1 | None: the user said it |
+| `.count(n, of: nil)` (`two muffins`) | `n` × the usual serving's | `n` | `usual.source` |
+| `.count(n, of: unit)` where the unit is the serving's `unit` or `plural`, compared as words (`two slices`) | `n` × `gramsPerUnit` | `n` | `serving.source` |
+| Anything else (no usual serving; another unit; a volume) | Missing | | |
+
+An amount by volume (`200 ml of milk`) is not turned into grams: the database's densities are for the photo estimate, and most are borrowed from another food or estimated.
 
 ### The service
 
 ```swift
+/// One online source of figures. A further source is a further conformer, added to the list `AppData` gives the
+/// service; no other source changes (3.3).
+public protocol OnlineFoodSource: Sendable {
+    /// Foods whose name holds the words; with a place, only that place's own. Empty on any failure,
+    /// and where the source is not set up.
+    func foods(named words: [String], place: [String]?) async -> [OnlineFood]
+}
+
+public struct OnlineFood: Sendable, Equatable {
+    public var name: String
+    /// Its kind, name and page, as the table of sources gives them.
+    public var source: FoodSource
+    public var figure: NutrientFigure
+    public var protein: NutrientFigure?
+    public var fat: NutrientFigure?
+    /// The serving the source states, in grams.
+    public var servingGrams: Double?
+}
+
+public protocol PlaceFinding: Sendable {
+    /// The shop, café or pub the phone is at, or nil.
+    func place() async -> String?
+}
+
 public struct FoodLookupService: FoodLookingUp {
+    /// `online` is in the order its answers are preferred: the databases, then the model.
     public init(
-        presets: Presets, database: FoodDatabase, tables: LookupTables, settings: LookupSettings,
-        online: (any OnlineFoodSource)?, places: (any PlaceFinding)?,
-        limit: Duration = .seconds(8), clock: any Clock<Duration> = ContinuousClock()
+        presets: Presets, index: FoodIndex, settings: LookupSettings.Store,
+        online: [any OnlineFoodSource], places: (any PlaceFinding)?,
+        limit: Duration = .seconds(8), clock: any Clock<Duration> = ContinuousClock(),
+        now: @escaping @Sendable () -> Date = Date.init
     )
     public func answers(to questions: [FoodQuestion], at place: String?) async -> [FoodAnswer]
 }
 ```
 
-`AppData` makes one and every asker is handed it, so the same question gets the same answer whichever part of Medata asks (1.2). Its answer depends only on the questions, the place, the quick adds, the two bundled files, the two switches and what the online source returns.
+`AppData` makes one and every asker is handed it, so the same question gets the same answer whichever part of Medata asks (1.2). Its answer depends only on the questions, the place, the quick adds, the food database, the settings and what the online sources return.
 
-For each question it takes the matches of the first source, in the order of 3.1, that returns any:
+For each question it takes the matches of the first step, in the order of 3.1, that has any:
 
 1. Quick adds.
-2. The place's own figures: the table on the phone, then, while `Online lookup` is on, Open Food Facts products of that place.
+2. The place's own published figures: while `Online lookup` is on and a place is known, what the online sources return for that place.
 3. The food database.
-4. While `Online lookup` is on, any Open Food Facts product.
+4. While `Online lookup` is on, what the online sources return with no place.
 
-Steps 2 and 4 that need the network run at the same time for all questions, and only where they can change the answer: the place's products are asked for where step 1 and the table found nothing, and any product where step 3 also found nothing. A place's product, where one comes back, is used before the food database, as 3.1 orders them.
+Within steps 2 and 4 the sources are taken in the order of the list, and the first that returns a food with a source other than `.estimate` answers: Open Food Facts, then FoodData Central, then the model (3.3). A model's estimate is set aside and used only where steps 1 to 4 have nothing (2.2).
 
-**One answer or several (2.4).** From the matches of the source that answered:
+The online sources are asked at the same time, for all questions, and only where they can change the answer: with the place where step 1 found nothing, and without it where step 3 also found nothing. The order above, not the order of arrival, decides which is used. A café's or pub's dish is usually answered by the model, from the place's own nutrition page; where the user has set up no model, by the food database's average, until they keep the dish as a quick add.
+
+An online food becomes a match as a database food does: its figures as given, the amount from `amount` with the source's serving as the usual serving, and both sources the food's `source` with `read` set.
+
+**One answer or several (2.4).** From the matches of the step and source that answered:
 
 | Matches | Answer |
 | --- | --- |
@@ -249,91 +303,107 @@ Steps 2 and 4 that need the network run at the same time for all questions, and 
 | Several, each with a carbohydrate for the amount, the greatest and least no more than 10 g apart before rounding | `.match` of the first |
 | Several otherwise: more than 10 g apart, or any with its amount missing | `.choice` of them all, best first |
 
-A match with its amount missing counts as differing, so a food with a known serving is never picked over a better match only because it has one.
+A match with its amount missing counts as differing, so a food with a known serving is never picked over a better match only because it has one. A choice is never cut down: it holds every match.
 
-**The limit (3.2).** The call starts a clock. Place search and online requests are raced against it. When 8 seconds have passed, what has not answered is cancelled and each question is answered from the phone's sources, which are already worked out. With `Online lookup` off, or no network, nothing is waited for.
+**The limit (3.2).** The call starts a clock. Place search and online requests are raced against it. When 8 seconds have passed, what has not answered is cancelled, and each question is answered from what has arrived and from the phone's sources, which are already worked out. With `Online lookup` off, or no network, nothing is waited for.
 
 ### Online
 
+All three sources are in `RemoteEstimation/Lookup/`. Each sends what the table says and nothing else: no amount, since Medata does the arithmetic; no cookie, account, position or identifier (4.1). The place sent is the one the user named or the one found from the position (4.2). The two databases use a session as `ProviderClient` does: no cookie or cache (`URLSessionConfiguration.ephemeral`, replaced in tests), no redirect followed (`NoRedirects`), one try.
+
+| Source | Asked where | Sent | To |
+| --- | --- | --- | --- |
+| `OpenFoodFactsSource` | `Online lookup` is on | The question's words, with the place's where there is one | Open Food Facts |
+| `FoodDataCentralSource` | `Online lookup` is on and the user has typed a FoodData Central key | The same, and the key | USDA FoodData Central |
+| `ModelFoodSource` | `Online lookup` is on and remote estimation is on with a key for its model | The question's words and the place, in a fixed text | The provider of the model selected for remote estimation |
+
+**Open Food Facts.** One `GET` to its search service, `https://search.openfoodfacts.org/search`, with `q` (the words), `page_size` 20, `fields` (`code`, `product_name`, `brands`, `stores`, `nutriments`, `serving_quantity`, `serving_quantity_unit`) and the `User-Agent` `Medata/<version>`. The reply's products are in `hits`; `brands` and `stores` are lists, a brand written as `xx:Warburtons`; a field a product lacks is absent or null, and the reply gives no address, so a product's page is `https://world.openfoodfacts.org/product/<code>`. A product is kept where its name holds every word of the question (`FoodIndex.words`), it has a brand, `nutriments.carbohydrates_100g` is a number from 0 to 100 and, with a place, its brands or shops hold the place's words. Its serving is `serving_quantity` where it is above 0 and the unit is `g`; protein and fat are `nutriments.proteins_100g` and `nutriments.fat_100g`, each kept where it is a number from 0 to 100. Its source is `.publisher`, the brand with `label on Open Food Facts`, and the product's page. Products keep the order the service returns them in.
+
+**USDA FoodData Central.** One `POST` to `https://api.nal.usda.gov/fdc/v1/foods/search?api_key=<key>` with the JSON body `{"query": <the words>, "dataType": ["Branded", "Survey (FNDDS)", "SR Legacy"], "pageSize": 20}`. The same search as a `GET` is refused with 400 where `dataType` holds a name with brackets. The service gives no answer without a key, and a key found in a public repository is cancelled, so the user types their own on the Food lookup page; it is kept in the Keychain as `CredentialKey.foodDataCentral`, as a provider's key is, and the source returns nothing while there is none. A food is kept where its `description` holds every word of the question and, with a place, its `brandOwner`, `brandName` or `description` holds the place's words. Its figures are per 100 g from `foodNutrients`: carbohydrate (nutrient number `205`), protein (`203`) and fat (`204`). These sets give carbohydrate with the fibre in it, so the figure taken is carbohydrate less fibre (`291`) where the food gives its fibre, and the source's name then ends `less fibre`. Its serving is `servingSize` where `servingSizeUnit` is `g`. A branded food's source is `.publisher`, its `brandOwner` with `label on USDA FoodData Central`; another's is `.table`, `USDA FoodData Central` with its data type and number. The page is `https://fdc.nal.usda.gov/food-details/<fdcId>/nutrients`.
+
+**The remote model.** `ModelFoodSource` asks the model the user selected for remote estimation, with the key they typed for it; `AppData` gives it `RemoteEstimationStore.atTap`, so there is one place those settings are read. The request goes through `ProviderClient`:
+
 ```swift
-public protocol OnlineFoodSource: Sendable {
-    /// Products whose name holds the words; with a place, only those the place makes or sells. Empty on any failure.
-    func products(named words: [String], place: [String]?) async -> [OnlineProduct]
+/// What a model is asked about a food: fixed instructions and one line naming the food and the place.
+public struct FoodFigureRequest: Sendable, Equatable {
+    public static let wording = "1"
+    public var food: String
+    public var place: String?
+    public var instructions: String { get }
+    public var message: String { get }
+    /// The answer's form as a JSON schema, in the part of the language both providers accept.
+    public static let schema: String
 }
 
-public struct OnlineProduct: Sendable, Equatable {
-    public var name: String
-    public var maker: String
-    public var carbohydratePer100Grams: Double
-    public var proteinPer100Grams: Double?
-    public var fatPer100Grams: Double?
-    /// The serving printed on the packet, in grams.
-    public var servingGrams: Double?
-    public var page: URL
-}
-
-public protocol PlaceFinding: Sendable {
-    /// The shop, café or pub the phone is at, or nil.
-    func place() async -> String?
+extension ProviderClient {
+    /// Carries the question to the model's provider, with web search allowed. One try, no redirect.
+    public func ask(_ request: FoodFigureRequest, of model: RemoteModel) async -> RemoteReply
 }
 ```
 
-`FoodLookupService` turns a product into a match as it does a database food: `.per100Grams` for carbohydrate and for the protein and fat the packet gives (2.6), the amount from the question, the usual serving being the packet's serving, and both sources the maker's (`Tesco, label on Open Food Facts`).
+`ProviderFormat` gains `body(_ request: FoodFigureRequest, model:)`; the endpoint, the headers, the reading of a reply and of a failure are those the photo request uses. The body differs from the photo's in three things: no image, the answer's schema is `FoodFigureRequest.schema`, and the provider's own web search is switched on, so the model can read the page:
 
-**Open Food Facts.** `OpenFoodFactsSource` in `RemoteEstimation/Lookup/` sends one `GET` to Open Food Facts' search service, `https://search.openfoodfacts.org/search`, for each question it is asked about.
+| Provider | Web search in the body |
+| --- | --- |
+| Anthropic, Messages API | `"tools": [{"type": "web_search_20260318", "name": "web_search", "max_uses": 2}]` |
+| OpenAI, Responses API | `"tools": [{"type": "web_search"}]` |
 
-| Sent | Value | Criteria |
-| --- | --- | --- |
-| The food | The question's words, as the search text | 4.1 |
-| The place | Where there is one, as a filter on the product's brand and shops | 4.1 |
-| Fields wanted, and 20 results | `product_name`, `brands`, `stores`, `nutriments`, `serving_quantity`, `serving_quantity_unit`, `url` | |
-| `User-Agent` | `Medata/<version>`, with no address or identifier | 4.1 |
+The instructions ask for the food's nutrition figures as its maker or seller publishes them, at the place named where one is, with the address of the page they were read on; where no such page is found, for the model's own estimate with `page` null; and for nothing else. The answer is a list `foods`, each with `name`, `publisher`, `page`, `carbohydrate`, `protein`, `fat`, `per` (`100 g` or `serving`) and `serving_grams`; protein, fat and the serving's grams may be null.
 
-Nothing else is sent: no amount, since Medata does the arithmetic; no cookie, account, position or identifier. The session keeps no cookie or cache (`URLSessionConfiguration.ephemeral`), follows no redirect (`NoRedirects`, as the provider clients use) and tries once. A product is kept where its name holds every word of the question (`FoodWords`), it has a brand, and `nutriments.carbohydrates_100g` is a number from 0 to 100; `servingGrams` is `serving_quantity` where its unit is `g`. Protein and fat are `nutriments.proteins_100g` and `nutriments.fat_100g`, each kept where it is a number from 0 to 100. Products keep the order the service returns them in. The figures are what is printed on the packet, entered into Open Food Facts by its contributors, and the answer's source says so.
+| The answer's food | Becomes |
+| --- | --- |
+| `page` is an `https` address | A food with source `.model`, named `<publisher>, read by <the model's tag>`, with that page |
+| `page` is null or not an address | A food with source `.estimate`, named `Estimate by <the model's tag>` |
+| Carbohydrate missing, negative, or above 100 per 100 g; or, with a place, asked for and the publisher's words are not the place's | Left out |
+| The reply is refused, late, invalid, or names another model than the one asked (`RemoteModel.isNamed`) | No foods |
 
-**Finding the place (4.2).** `PlaceFinder` in `RemoteEstimation/PlaceSearch/` is called only by `FoodLookupService`, only while `Use my location` is on, and only where the asker named no place.
+The model supplies figures and the page; it does no arithmetic, which stays Medata's (2.5). The tag is the model's `tag` from `remote-models.json`, as it follows a food's name in a meal.
+
+**Finding the place (4.2).** `PlaceFinder` in `RemoteEstimation/PlaceSearch/` is called only by `FoodLookupService`, only while both switches are on, and only where the asker named no place.
 
 1. It takes the first position from `CLLocationUpdate.liveUpdates()` and stops listening.
 2. It asks Apple's map search with `MKLocalPointsOfInterestRequest(center:radius:)`, radius 50 m, filtered with `MKPointOfInterestFilter(including:)` to `.restaurant`, `.cafe`, `.bakery`, `.foodMarket`, `.store`, `.nightlife` and `.brewery`, through `MKLocalSearch(request:).start()`.
 3. It returns the `name` of the nearest `MKMapItem`, by the distance from the position to the item's `location`, or nil with none.
 
-The position is a local value of that one function. It is put in no property, record, file, setting or log line, and it is sent only to Apple's map search. What is kept is what any place leaves: the place's name, as the source of a figure that came from it. The name found is used as a named place is, so with `Online lookup` on it is sent to Open Food Facts as a filter.
+The position is a local value of that one function. It is put in no property, record, file, setting or log line, and it is sent only to Apple's map search. The name found is used as a named place is: it goes to every online source, and it is kept only as part of the source of a figure that came from that place.
 
 Permission is asked for when the user turns `Use my location` on, by holding a `CLServiceSession(authorization: .whenInUse)` ([platform 3.4](../platform/requirements.md#3.4)). While it is denied, the Food lookup page shows `PermissionNotice` beneath the switch and `place()` returns nil ([platform 3.5, 3.6](../platform/requirements.md#3.5)).
 
 ### Settings
 
 ```swift
-public struct LookupSettings: Sendable {
-    public init(defaults: UserDefaults = .standard)
-    public var online: Bool { get nonmutating set }          // `lookup.online`, false until set (4.1)
-    public var useLocation: Bool { get nonmutating set }     // `lookup.location`, false until set (4.2)
-    public func exportSettings() -> [ExportSetting]
+public struct LookupSettings: Codable, Sendable, Equatable {
+    public var online = false          // 4.1
+    public var useLocation = false     // 4.2
+
+    public struct Store: Sendable {
+        public init(defaults: UserDefaults = .standard)
+        public func read() -> LookupSettings
+        public func write(_ settings: LookupSettings)
+        public func exportSettings() -> [ExportSetting]
+    }
 }
 ```
 
-The Food lookup page is one list with two switches, `Online lookup` and `Use my location`, each with one line beneath it saying what is sent: `Sends the food and the place to Open Food Facts.` and `Sends your position to Apple Maps to find where you are.` The switches are independent: with `Use my location` on and `Online lookup` off, a place that is found is used for the place figures on the phone. The service reads them at the start of each call.
+The value is kept as `GlucoseSettings` is: one JSON value under one key, `lookup.settings`. The Food lookup page is one list with two switches, `Online lookup` and `Use my location`, each with one line beneath it saying what is sent: `Sends the food and the place to Open Food Facts, USDA FoodData Central and your remote model.` and `Sends your position to Apple Maps to find where you are.` `Use my location` can be changed only while `Online lookup` is on, since a place is used only online. Beneath them is a field for the FoodData Central key, a secure field as the Remote estimation page has for a provider's key, and a line naming the model that is asked, or `No remote model set up`, with nothing to set here: the model is chosen on the Remote estimation page. The service reads the settings at the start of each call.
 
 ### Arithmetic and working
 
-```swift
-public enum FoodWorking {
-    /// Whole grams, half away from zero; nil for nil.
-    public static func rounded(_ grams: Double?) -> Int?
-    /// The sum of the unrounded figures of one nutrient (`\.carbohydrate`, `\.protein`, `\.fat`), then rounded.
-    /// Nil where any match has none.
-    public static func total(_ matches: [FoodMatch], of nutrient: KeyPath<FoodMatch, Double?>) -> Int?
-    /// The working, a line for each step.
-    public static func lines(_ match: FoodMatch) -> [String]
-}
-```
+The lookup rounds and words its figures with the code a meal uses, so a meal and a looked-up food cannot round differently.
 
-`FoodMatch` holds the only multiplication, one function for carbohydrate, protein and fat: grams × the figure ÷ 100, or servings × the figure for a serving. Nothing there is rounded; `rounded` and `total` are the only places a figure is rounded (2.5, 2.6). The lines below are the carbohydrate's working.
+| Step | Code | Criteria |
+| --- | --- | --- |
+| A food's carbohydrate, protein and fat, unrounded | `FoodMatch.carbohydrate`, `protein`, `fat`: grams × the figure ÷ 100, or servings × the figure for a serving. Part of the interface, and the only multiplication | 2.5, 2.6 |
+| The total of several foods | `MealState.sum` over the unrounded figures: the sum of those there are, and nothing where there is none | 2.5 |
+| Rounding to whole grams | `MealState.whole`, the one rounding a meal's figures get, applied to a food's figure or to a total and to nothing before them | 2.5, 2.6 |
+| Grams, a count of servings, a figure as text | `MealText.grams`, `MealText.amount(_:serving:)`, `MealText.total` | 2.1 |
+| The working as text | `MealText.working(_ match: FoodMatch) -> [String]` | 2.5 |
+
+`MealState.whole` and `MealState.sum` become `public`, and `MealText.whole` calls `MealState.whole`, so there is one rounding in the app. `working` gives the carbohydrate's lines:
 
 | Line | Shown where | Example |
 | --- | --- | --- |
-| Portion | The grams came from a portion | `2 × 100 g = 200 g · Irish Food Portion Sizes Database 2013, Muffins` |
-| Volume | The grams came from a volume | `200 ml × 1.03 g per ml = 206 g`, then the density's source |
+| Serving | The grams came from a serving | `2 × 100 g = 200 g`, then the serving's source |
 | Carbohydrate, by weight | `.per100Grams` with an amount | `80 g × 47.8 g per 100 g = 38 g` |
 | Carbohydrate, by serving | `.perServing` | `2 × 31.5 g per serving = 63 g` |
 | Amount missing | No amount | `47.8 g per 100 g · amount missing` |
@@ -351,60 +421,60 @@ extension FoodMatch {
 }
 ```
 
-An asker that records an answer stores each match under the key `lookup` of the event's `detail`, an array with one object for each food, so the working can be shown again from the record. The key holds the carbohydrate's figures; the protein and fat an asker records go in the intake's own `protein_g` and `fat_g` ([records 3.2](../records/requirements.md#3.2)). The asker decides what else it keeps.
+An asker that records an answer stores each match under the key `lookup` of the event's `detail`, an array with one object for each food, so the working can be shown again from the record. Each object keeps where its figures came from: the source's name, which holds a table's entry, its page where it has one, and when it was read, for the carbohydrate's source and for the serving's, the phone's sources included (2.7). The key holds the carbohydrate's figures; the protein and fat an asker records go in the intake's own `protein_g` and `fat_g` ([records 3.2](../records/requirements.md#3.2)). The asker decides what else it keeps.
 
 ## Data Models
 
-**No database table is created or changed, and no `CREATE` statement of any module changes.** The lookup keeps nothing in the database of its own.
+**No database table is created or changed, and no `CREATE` statement of any module changes.** The lookup keeps nothing in the database of its own, and nothing about any place anywhere.
 
 | Place | Holds | Criteria |
 | --- | --- | --- |
-| `Medata/Resources/LookupTables.json` in the app bundle | `edition`, `food_database_edition`, `sources`, `licence`, `portions`, `places`; read-only | 2.2, 3.1 |
-| `UserDefaults.standard`, `lookup.online` | Whether online lookup is on; absent is off | 4.1 |
-| `UserDefaults.standard`, `lookup.location` | Whether the phone's location is used; absent is off | 4.2 |
-| An event's `detail`, key `lookup` | For each food: `food`, `per_100_g` or `per_serving`, `source` (`kind`, `name`, `page`), and, where there is an amount, `servings`, `grams`, `stated`, `amount_source` | 2.1, 2.2 |
+| `Medata/Resources/FoodDatabase.json` | As it is, with `source` in each food's `serving` and, where there is one, `usual` (`value`, `source`) | 2.2, 2.3 |
+| `UserDefaults.standard`, `lookup.settings` | `online` and `useLocation`; absent is both off | 4.1, 4.2 |
+| An event's `detail`, key `lookup` | For each food: `food`, `per_100_g` or `per_serving`, `source`, and, where there is an amount, `servings`, `grams`, `stated`, `amount_source`. Each of the two sources is `kind`, `name`, `page` where there is one, and `read`, an ISO 8601 instant | 2.1, 2.2, 2.7 |
+| Keychain, `foodDataCentral` | The user's FoodData Central key, kept as the providers' keys are ([platform 3.1](../platform/requirements.md#3.1)) | 3.3 |
 
-`detail` is a JSON object whose unknown keys every module keeps, so the key needs no schema change. The lookup stores no question, answer, position or reply from the network; each call starts from nothing. `LookupTables.json` carries its own `licence` records, which About shows with the food database's ([platform 8.4](../platform/requirements.md#8.4)).
+`detail` is a JSON object whose unknown keys every module keeps, so the key needs no schema change. The food database is a file in the app bundle, not a table; a new edition of it changes no record. The lookup stores no question, answer, position or reply from the network; each call starts from nothing.
 
-The committed tables, each row naming its source:
-
-| File in `Tools/food_db/sources/` | Columns |
-| --- | --- |
-| `portions.csv` | `food`, `words`, `unit`, `grams`, `usual`, `dataset`, `record` |
-| `places.csv` | `place`, `food`, `grams`, `carbohydrate_g`, `protein_g`, `fat_g`, `page`, `read` |
-| `label_check.csv` | `said`, `amount`, `place`, `label`, `label_carbohydrate_g` |
+`Tools/food_db/sources/servings.csv` has the columns `food`, `unit`, `plural`, `grams_per_unit`, `step`, `dataset`, `record`, `usual_grams`, `usual_dataset`, `usual_record`.
 
 ## Error Handling
 
 | Condition | Behaviour |
 | --- | --- |
-| No network, a failed request, a status other than 200, or a body that does not decode | The online source returns no products; the answer comes from the phone (3.2). Logged as `event=online_failed code=` |
-| No online answer in 8 seconds | The request is cancelled and the answer comes from the phone (3.2). Logged with `timed_out=1` |
+| No network, a failed request, a status other than 200, or a body that does not decode | That source returns nothing and the others answer; with none, the answer comes from the phone (3.2). Logged as `event=online_failed source= code=` |
+| No FoodData Central key; remote estimation off or with no key | That source returns nothing and makes no request |
+| The model refuses, is rate limited, answers in another form or as another model | No foods from it; logged as above with the outcome as the code |
+| An online source has not answered in 8 seconds | Its request is cancelled and the answer comes from what has arrived and from the phone (3.2). Logged with `timed_out=1` |
 | Location denied, no position, or the map search fails or finds nothing within 50 m | No place; the lookup goes on without one. Logged as `event=place_search_failed code=` |
-| `LookupTables.json` missing, undecodable or built for another food database | `AppData.lookup` is nil and askers say that nothing was found; logged as `event=tables_load_failed` |
-| The food database did not load | As above |
-| A product with no brand, no carbohydrate per 100 g, or one outside 0 to 100 | Left out |
-| A question with no words left after `FoodWords` | `.none` |
+| The food database did not load | `AppData.lookup` is nil and askers say that nothing was found |
+| A product or food with no carbohydrate figure, or one outside 0 to 100 per 100 g; a product with no brand | Left out |
+| A question with no words left | `.none` |
 | A count of zero or less, or grams of zero or less | The amount is treated as missing |
 
 Log lines are in the category `lookup` and carry counts, durations and codes only: no food, place, position or figure ([platform 2.5](../platform/requirements.md#2.5)). `event=lookup ms= questions= online=0|1 timed_out=0|1` is written for each call.
 
 ## Risks and Assumptions
 
-- Risk: fewer than 16 of the 20 foods come within 10 g of their labels (5.1). The food database's figures are averages, and CoFID gives carbohydrate as the weight of the simple sugars it breaks down into (monosaccharide equivalents), which reads about a tenth higher for starch than the weight printed on a label. | Verify: `medata lookup check`, as soon as `label_check.csv` has the user's 20 foods. | If wrong: the misses are listed by cause (no match, wrong match, no portion, figure too far). Missing portions and place rows are added to the tables; a food that still misses is one to keep as a quick add, which is the first source.
-- Risk: a description matches many foods, so most answers are a long `.choice` (`rice`, `bread`). | Verify: a fixture of the phrases in voice's script, counting the answers that are choices and their lengths. | If wrong: the choice is not cut down; it stays whole and best first. The user says more of the name, and a food asked for often is kept as a quick add, which is the first source.
-- Risk: the search service's address, its parameters for the fields, the number of results and the brand filter, and the names `serving_quantity_unit` and `stores` are not as written here. They were not checked against the service; Open Food Facts' own documentation confirms only that full-text search is not in its `/api/v2/search`, that `/cgi/search.pl` is the older search, and that search is limited to 10 requests a minute for each address. | Verify: one request by hand from the Mac, and a recorded reply kept as the parser's fixture. | If wrong: the request is changed to the documented form; the older `https://world.openfoodfacts.org/cgi/search.pl` takes the same words.
+- Risk: fewer than 16 of the 20 foods come within 10 g of their labels (5.1). The food database's figures are averages, and CoFID gives carbohydrate as the weight of the simple sugars it breaks down into (monosaccharide equivalents), which reads about a tenth higher for starch than the weight printed on a label. A choice counts as a miss, and a bare word such as `muffin` is a choice. | Verify: the label check below, as soon as its fixture has the user's 20 foods. | If wrong: the misses are listed by cause (no match, a choice, no serving, figure too far). Missing servings are added to `servings.csv`; a food that still misses is one to keep as a quick add, which is the first source.
+- Risk: a description matches many foods, so most answers are a long `.choice` (`rice`, `bread`). | Verify: a fixture of the phrases in voice's script, counting the answers that are choices and their lengths. | If wrong: the choice is not cut down; it stays whole and best first. The user says more of the name, and a food asked for often is kept as a quick add.
+- Risk: the two databases have few dishes from cafés and pubs, so without a remote model set up a meal out is seldom answered from the place. | Verify: the label check's rows that name a place, with and without the model. | If wrong: nothing is added to hold a place's figures. The food database answers, as an average for the kind of food, and the user keeps the dish as a quick add once they know its figure.
+- Risk: a model with web search seldom answers inside 8 seconds, so the source that knows a pub's dish is cut off and the food database answers. | Verify: the timings the online label check prints for each source. | If wrong: 3.2's limit is the user's to change; within it, the request already asks for low effort and at most two searches, and the answer that arrives late is not used.
+- Risk: a model names a page it did not read, or a figure the page does not hold. | Verify: the online label check's rows answered by the model, each opened and compared. | If wrong: an answer is kept as `.model` only where its page is among the addresses in the reply's own search results, and is otherwise an estimate.
+- Risk: the providers' web search is not as written: the tool's `type` for the selected models, whether Anthropic accepts it with `output_config.format` in one request, whether a reply ends with `pause_turn`, and OpenAI's tool name. Anthropic's tool type and its server-side running are from its documentation; the rest was not checked. | Verify: one request to each provider by hand, its reply kept as the parser's fixture. | If wrong: the body is changed to the documented form; where the schema and web search cannot go together, the schema is put in the instructions and the answer's JSON is read from the text; a reply that pauses gives no foods.
+- Risk: FoodData Central's search is not as written: `dataType` and `pageSize` as query values, and the result's fields `description`, `dataType`, `fdcId`, `brandOwner`, `brandName`, `foodNutrients` (`nutrientNumber`, `value`), `servingSize` and `servingSizeUnit`. Its guide confirms the address, `query`, `api_key`, the need for a key and 1,000 requests an hour; the fields are in its OpenAPI description, which was not read. | Verify: one request by hand with `DEMO_KEY`, its reply kept as the parser's fixture. | If wrong: the names are changed to those the reply has.
+- Risk: a lookup with a place sends a paid request to the model for every food a quick add does not answer. | Verify: the count of `event=lookup` lines with the model asked, over a week of use. | If wrong: it is what 3.1 orders, a place's own figures before the food database; the user turns remote estimation or `Online lookup` off to stop it.
+- Risk: the search service's address, its parameters for the fields, the number of results and the names `serving_quantity_unit`, `stores`, `proteins_100g` and `fat_100g` are not as written here. They were not checked against the service; Open Food Facts' own documentation confirms only that full-text search is not in its `/api/v2/search`, that `/cgi/search.pl` is the older search, and that search is limited to 10 requests a minute for each address. | Verify: one request by hand from the Mac, and a recorded reply kept as the parser's fixture. | If wrong: the request is changed to the documented form; the older `https://world.openfoodfacts.org/cgi/search.pl` takes the same words.
 - Risk: Open Food Facts asks apps to send a `User-Agent` of the form `AppName/Version (contact address)`, and may refuse or slow one without an address. | Verify: the same request by hand with `Medata/<version>`. | If wrong: an address the user chooses for the purpose is added; it is theirs to decide, since it is sent with every lookup.
-- Risk: a packet's figures in Open Food Facts are typed by contributors and can be wrong or out of date. | Verify: the online misses of `lookup check`, each compared with the packet. | If wrong: the answer already names Open Food Facts and links the product, so the user can see where it came from; a food that is wrong there is kept as a quick add.
-- Risk: Open Food Facts has few dishes from cafés and pubs, so a place's products are mostly a shop's own packets. | Verify: `lookup check` rows that name a place. | If wrong: those places get rows in `places.csv`, which is why the table exists.
-- Risk: the nearest map item within 50 m is not where the user is, in a shopping street or centre. | Verify: on the phone, at five places the user buys food. | If wrong: the answer names the place it used, so it is seen; the user names the place, which is always used before one that was found.
+- Risk: a packet's figures in Open Food Facts are typed by contributors and can be wrong or out of date. | Verify: the online misses of the label check, each compared with the packet. | If wrong: the answer already names Open Food Facts and links the product, so the user can see where it came from; a food that is wrong there is kept as a quick add.
+- Risk: servings for further foods also appear in the meal review, where a food stepped in grams becomes one stepped by the piece. | Verify: the estimation tests of the stepper and the review's UI tests, run on the rebuilt database. | If wrong: it is settled in the [estimation design](../estimation/design.md), which owns the review; the lookup needs only the field.
+- Risk: the nearest map item within 50 m is not where the user is, in a shopping street or centre. | Verify: on the phone, at five places the user buys food. | If wrong: the answer names the maker it used, so it is seen; the user names the place, which is always used before one that was found.
 - Risk: Apple's map search gives a pub a category outside the seven listed. | Verify: the same five places. | If wrong: the category is added to the filter.
-- Risk: no position is delivered where the lookup runs for Siri with Medata in the background, since permission is for while the app is in use. | Verify: on the phone, a food recorded through a shortcut from the Lock Screen with `Use my location` on, reading `event=place_search_failed`. | If wrong: a place is found only with Medata on screen; elsewhere the user names it.
+- Risk: no position is delivered where the lookup runs for Siri with Medata in the background, since permission is for while the app is in use. | Verify: on the phone, a food recorded through a shortcut from the Lock Screen with both switches on, reading `event=place_search_failed`. | If wrong: a place is found only with Medata on screen; elsewhere the user names it.
 - Risk: `CLLocationUpdate.liveUpdates()` takes more than a few seconds to give its first position indoors, using up the 8 seconds. | Verify: the timings of `event=lookup` on the phone. | If wrong: place search gets its own share of the limit, 3 seconds, after which the lookup goes on without a place.
 - Risk: the plural rule makes two different foods the same word, or misses an irregular plural (`loaves`). | Verify: the rule run over every name in the food database, listing the names that become equal. | If wrong: the pairs found are added to the rule as exceptions.
-- Risk: the Irish database's median for adults is far from what the user eats of a food (its muffin is 100 g). | Verify: `lookup check` rows with no amount. | If wrong: the answer shows `usual serving` and its grams, and the user says the amount or keeps the food as a quick add.
-- Assumption: a figure typed into `places.csv` from a place's page is that place's own published figure, and stays right until the page changes. The row keeps the page and the date read so it can be checked again.
-- Assumption: the platform design, the lint configuration, About and the training design's command list are changed as this design says when the tasks are written; they belong to other specs.
+- Risk: the Irish database's median for adults is far from what the user eats of a food (its muffin is 100 g). | Verify: the label check's rows with no amount. | If wrong: the answer shows `usual serving` and its grams, and the user says the amount or keeps the food as a quick add.
+- Assumption: the platform design, the lint configuration, the estimation design's account of the provider request, and the estimation and training designs' accounts of `Serving`, `servings.csv` and `food-db build` are changed as this design says when the tasks are written; they belong to other specs.
 
 ## Testing Strategy
 
@@ -412,37 +482,44 @@ Package tests use Swift Testing and run on macOS with `swift test`. The clock, t
 
 | Area | Tests |
 | --- | --- |
-| `FoodWords` | Case, accents, emoji and punctuation; the dropped words; each plural rule; whole words only (`rice`, `licorice`); `holds` in any order. |
-| `LookupTables` | Decodes the bundled file; refuses another database's edition; every portion's food is in the database; at most one usual serving for a food; every portion has a source and every place figure a page (2.2). |
-| `Amounts` | One test for each row of its table; an unknown unit and a solid with a volume give a missing amount (2.3); the amount's source is nil only for grams (2.2). |
+| `FoodIndex` (in `EstimationTests`) | `words`: case, accents, emoji and punctuation; the dropped words; each plural rule. `foods(named:)`: whole words only (`rice`, `licorice`), any order, best first by the three keys. The search the sheet uses gives what it gave. |
+| `FoodDatabase` (in `EstimationTests`) | The bundled file decodes with `source` on every serving and `usual` where the table has one; every `usual` names its record (2.2). |
+| `food-db build` (in `Tools/medata`) | A further food's row is taken and an unknown id refused; a row with the usual columns alone; a USDA row takes its weight from the dataset; a row with no record is refused; the same tables give the same bytes. |
+| `amount` | One test for each row of its table; another unit and a volume give a missing amount (2.3); the amount's source is nil only for grams (2.2). |
 | `QuickAddSource` | Exact words match and a longer name does not; a quick add of 0 g of carbohydrate with fat is matched, with its fat (2.6); an emoji in the name; a count; a question in grams passes it by; a quick add saved after the service was made is found. |
-| `PlaceTableSource` | No place gives nothing; `Starbucks` matches `Starbucks Coffee`; a count; grams with and without a published weight; protein and fat with and without the columns filled (2.6). |
-| `DatabaseSource` | Every word needed; a food with 0 g of carbohydrate is a match with 0 g; protein and fat are held where their source is the carbohydrate's and left out where it is another (2.6); best first by the three keys, on a small fixture database. |
-| `FoodLookupService`, order | With fakes for each source: the first source with the food answers and later ones are not used (3.1); a place's product comes before the database; one answer for each question, in order (1.1). |
+| `DatabaseSource` | A food with 0 g of carbohydrate is a match with 0 g; protein and fat are held where their source is the carbohydrate's and left out where it is another (2.6). |
+| `FoodLookupService`, order | With fakes for each source: the first step with the food answers and later ones are not used (3.1); a place's food comes before the database, and the database answers where the place has none; among online sources the first in the list answers whatever order they return in, and adding a source to the end changes no answer the others gave (3.3); an estimate is given only where no step has the food, and never where the database has it (2.2); every match's sources carry `read` from the injected `now` (2.7); one answer for each question, in order (1.1). |
 | `FoodLookupService`, choice | Matches 10 g of carbohydrate apart give the first, whatever their protein and fat; 10.1 g apart give a choice of all, best first; one with a missing amount gives a choice; none gives `.none` (2.4). |
 | `FoodLookupService`, limit | With the online source held and a test clock: at 8 seconds the phone's answer is returned and the request is cancelled; with `Online lookup` off the online source and the place finder are never called; with `Use my location` off, or a named place, the place finder is never called (3.2, 4.1, 4.2). |
 | `FoodLookupService`, sameness | The same questions twice, and through two references to the service, give equal answers (1.2). |
-| `FoodWorking` | The line of 2.5 exactly (`80 g × 47.8 g per 100 g = 38 g`); each row of the lines table; two foods of 0.4 g each total 1 g, not 0 (2.5); a missing amount gives nil; protein and fat total the same way, and a total is nil where one food has none (2.6). |
-| `LookupDetail` | A match of each kind goes to `detail` and back unchanged; the object's keys are those of Data Models. |
-| `LookupSettings` | Both are off on a fresh store (4.1, 4.2); a write changes only its key. |
-| `OpenFoodFactsSource` | Against a stub `URLProtocol` and a recorded reply: the request's address, query and headers hold the words, the place and `User-Agent` and nothing else (4.1); a redirect is not followed; a product without a brand or a carbohydrate figure is left out, and one without protein or fat is kept without them (2.6); a failure gives no products. |
+| Rounding and totals | Through `MealState.whole` and `MealState.sum`: two foods of 0.4 g each total 1 g, not 0 (2.5); protein and fat total the same way (2.6); a food and a meal row of the same grams and figure round to the same number. |
+| `LookupDetail` | A match of each kind of source goes to `detail` and back unchanged, with the name, page and `read` of both its sources (2.7); the object's keys are those of Data Models. |
+| `LookupSettings` | Both are off on a fresh store (4.1, 4.2); a write changes only its key; the export row, which holds no key (platform 3.1). |
+| `OpenFoodFactsSource` | Against a stub `URLProtocol` and a recorded reply: the request's address, query and headers hold the words, the place and `User-Agent` and nothing else (4.1); a redirect is not followed; a product without a brand or a carbohydrate figure is left out, one of another brand is left out where a place is given, and one without protein or fat is kept without them (2.6); a failure gives no foods. |
+| `FoodDataCentralSource` | The same, against a recorded reply: no key makes no request; the key is in the query and in no log line; carbohydrate is less fibre where fibre is given and the name says so; a branded food is `.publisher` and another `.table`, each with its page. |
+| `ModelFoodSource`, `ProviderClient.ask` | Against recorded replies of each provider: the body holds the words, the place, the schema and the web search tool, and no image; an answer with a page is `.model` with the page and the model's tag, one without is `.estimate`; a refusal, another model's reply and an answer in another form give no foods; with remote estimation off or no key no request is made. The photo request's bodies are unchanged, byte for byte. |
 | `PlaceFinder` | The choice of the nearest item, as a pure function over positions and names. The reading of the position and the map search are checked on the phone. |
-| `food-db lookup-tables` (in `Tools/medata`) | A USDA row takes its weight from the dataset; a row with no record, and a place row with no page, are refused; the same tables give the same bytes. |
 | Lint | The two fixture files of Architecture. |
 
 App tests run on the simulator with a Debug stub build.
 
 | Area | Tests |
 | --- | --- |
-| Food lookup settings (UI test) | The row opens the page; both switches are off at first launch and keep their state. |
+| `MealText.working` (unit test) | The line of 2.5 exactly (`80 g × 47.8 g per 100 g = 38 g`); each row of the lines table. |
+| Food lookup settings (UI test) | The row opens the page; both switches are off at first launch and keep their state; `Use my location` cannot be changed while `Online lookup` is off; a typed FoodData Central key is kept and shown as set; the model line reads `No remote model set up` at first launch. |
 | `FoodAnswerRow` (UI test, through the surface that places it) | A tap shows the working's lines; `usual serving` shows only where no amount was stated. |
 
-**The accuracy check (5.1).** `label_check.csv` holds 20 foods the user commonly eats. Each row has the words the user says for it, the amount and place where they would say one, the product as its packet names it, and the carbohydrate its label gives for what is eaten: for one serving as the packet states it where the row has no amount, otherwise for that amount. `medata lookup check --foods Tools/food_db/sources/label_check.csv [--online]` runs each row through `FoodLookupService` with the build's two bundled files and no quick adds, since a quick add would answer with the label's own figure. It prints for each row the food matched, its source, its grams, the carbohydrate found, the label's, their difference and why a miss missed; then the count within 10 g. A `.choice` is a miss, as are a missing amount and `.none`; the number of each is printed with the count. With `--online` the command makes the real requests to Open Food Facts, sending only the rows' words and places. 5.1 is met where the count with `--online` is 16 or more; the count without it is printed beside it. The count without the network is also a package test over the same file, which fails where it falls below the number recorded in the test, so a change to the tables or the matching cannot lower it unseen.
+**The label check (5.1).** It is a fixture and a test, not a command. `Tests/FoodLookupTests/Fixtures/label_check.json` holds 20 foods the user commonly eats, each with `said`, `amount`, `place`, `label`, `label_carbohydrate_g` and `page`: the words the user says, the amount and place where they would say one, the product as its packet names it, the carbohydrate its label gives for what is eaten (one serving as the packet states it where the row has no amount, otherwise that amount), and where the label was read. The file also holds `complete`, false until the user's 20 foods are in it; until then the tests report the count and fail on nothing. `LabelCheckTests` runs each row through `FoodLookupService` over the bundled food database with no quick adds, since a quick add would answer with the label's own figure. It prints for each row the food matched, its source, its grams, the carbohydrate found, the label's, their difference and why a miss missed, then the count within 10 g. A `.choice`, a missing amount and `.none` are misses.
+
+| Run | How | Judged |
+| --- | --- | --- |
+| Phone only | In `FoodLookupTests`, in every `make test` | Once the file is complete, fails where the count falls below the number recorded in the test, so a change to the servings or the matching cannot lower it unseen |
+| With `Online lookup` on | The same rows in `RemoteEstimationTests` with the real online sources, run only where `MEDATA_LOOKUP_ONLINE` is set; it reads a FoodData Central key and a provider's key and model from the environment, leaves out a source whose key is absent, sends the rows' words and places, and prints for each row the source that answered and how long each source took | 5.1 is met where this count is 16 or more; the phone-only count is printed beside it |
 
 Checked on the phone once the app is built:
 
 - With both switches off, a lookup makes no network request and reads no position (4.1, 4.2).
 - The location permission request appears when `Use my location` is first turned on, with its one line, and not before.
-- With `Use my location` on, a food asked for at five places the user buys food names the right place.
+- With both switches on, a food asked for at five places the user buys food uses the right place.
 - With flight mode on, an answer comes from the phone at once; with a slow network it comes within 8 seconds (3.2).
-- A lookup through Siri with Medata in the background, with `Use my location` on.
+- A lookup through Siri with Medata in the background, with both switches on.

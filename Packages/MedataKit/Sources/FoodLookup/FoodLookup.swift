@@ -18,22 +18,29 @@ public struct FoodQuestion: Sendable, Equatable {
     }
 }
 
-/// Where a figure was published (lookup 2.2).
+/// Where a figure was found (lookup 2.2, 2.7).
 public struct FoodSource: Sendable, Equatable, Codable {
     public enum Kind: String, Sendable, Codable {
         case quickAdd, table, publisher
+        /// A remote model's answer, with the page it read.
+        case model
+        /// A remote model's own estimate, with no page.
+        case estimate
     }
 
     public var kind: Kind
-    /// As it is shown: `Quick add`, `CoFID 2021`, or the maker's or place's name.
+    /// As it is shown: `Quick add`, `CoFID 2021`, the maker's or place's name, or the model's.
     public var name: String
     /// The page an online figure was read from.
     public var page: URL?
+    /// When it was looked up.
+    public var read: Date?
 
-    public init(kind: Kind, name: String, page: URL? = nil) {
+    public init(kind: Kind, name: String, page: URL? = nil, read: Date? = nil) {
         self.kind = kind
         self.name = name
         self.page = page
+        self.read = read
     }
 }
 
