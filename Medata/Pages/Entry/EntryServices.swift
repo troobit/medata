@@ -77,6 +77,17 @@ struct EntryServices {
         }
     }
 
+    /// The stored record a reference names. Nil where it is no longer stored.
+    func stored(_ ref: RecordRef) async throws -> Record? {
+        let log = log
+        return try await database.read { db in
+            switch ref {
+            case .event(let id): try log.event(id, in: db).map { .event($0) }
+            case .reading(let seq): try log.reading(seq, in: db).map { .reading($0) }
+            }
+        }
+    }
+
     /// The suggested dose of the amount form (dosing 6.1): worked out for the present on a new
     /// entry, and for the record's own time on an edit.
     func suggestedDose(editing record: Record?) -> SuggestedDoseModel {

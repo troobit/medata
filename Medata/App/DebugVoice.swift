@@ -1,6 +1,7 @@
 #if DEBUG
 import FoodLookup
 import Foundation
+import Records
 
 /// Stand-ins for hearing and for the food lookup, so the UI tests can dictate with no microphone and look a
 /// food up with no source (`MedataUITests/DictationTests`).
@@ -20,6 +21,15 @@ nonisolated enum DebugVoice {
     /// after that. The text `none` is a phone that transcribes no English: there is then no dictation.
     static let transcriber: (any Transcriber)? = UserDefaults.standard.string(forKey: kept).map {
         Fixed(sentences: $0.split(separator: "|").map(String.init))
+    }
+
+    /// Hands the record `MEDATA_ADJUST_RECORD` names (`event:<identity>` or `reading:<seq>`) to the Records page, as
+    /// `Adjust` on a spoken record's card does.
+    @MainActor
+    static func adjustIfAsked(through voice: VoiceServices) {
+        if let ref = ProcessInfo.processInfo.environment["MEDATA_ADJUST_RECORD"].flatMap(RecordRef.init(text:)) {
+            voice.adjust(ref)
+        }
     }
 
     /// The lookup `MEDATA_LOOKUP` asks for: a JSON list of `{ "food": …, "matches": [ … ] }`, each answering the

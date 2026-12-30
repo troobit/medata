@@ -11,7 +11,7 @@ Numbers such as 5.2 below are criteria of the voice spec, and `Q` numbers rows o
 - The closure gives a `VoiceServices.Source`: the `EntryServices` the entry sheet writes through, `RecordDeletion`, `AppData.voice`, and the `SpokenRequestStore` of `TrainingServices`. `MedataApp.entry(over:)` makes the `EntryServices` for the sheet and for voice, so the two cannot write differently.
 - `AppData.voice` is a `VoiceData`: the `VoiceSettings.Store`, the `VoiceJournal` and one `VoiceResolver` over the app's presets and clock. Its lookup is nil, so every spoken food resolves to `needs(.carbohydrate)` (2.4). The entry sheet's microphone uses the same resolver. A Debug build given `MEDATA_LOOKUP` has a lookup of fixed answers.
 - `MedataApp` puts the one `VoiceServices` in the environment, and `RootTabs` sets the entry sheet's `afterSpokenSave` to its `noted`.
-- The router and `EntryPrefill` it takes are held for the hand-over to the Records editor and are not read yet.
+- The router and `EntryPrefill` it takes are for `adjust(_:)`, the hand-over of a record to the Records page's editor ([voice-tools.md](voice-tools.md#the-card)).
 
 ## record
 

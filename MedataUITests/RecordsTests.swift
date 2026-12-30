@@ -39,6 +39,40 @@ final class RecordsTests: XCTestCase {
         XCTAssertEqual(rowCount(in: app), rows.count)
     }
 
+    /// `Adjust` on a spoken record's card hands the record to the Records page (voice 5.1). `MEDATA_ADJUST_RECORD`
+    /// stands for the hand-over, which the card makes outside the app.
+    @MainActor
+    func testAdjustOpensTheEditorOnTheRecordHandedOver() throws {
+        launch(seed: "timeline").terminate()
+        let id = try XCTUnwrap(try AppDatabase(directory: directory).text("SELECT id FROM event WHERE type = 'insulin' AND kind = 'basal'"))
+
+        let app = XCUIApplication()
+        app.launchEnvironment["MEDATA_DIRECTORY"] = directory
+        app.launchEnvironment["MEDATA_ADJUST_RECORD"] = "event:\(id)"
+        app.launch()
+        XCTAssertTrue(app.entryPage("insulin").waitForExistence(timeout: 10), "the editor opens with no tap")
+        XCTAssertTrue(app.tabBars.buttons["Records"].isSelected)
+        XCTAssertEqual(app.textFields["EntryField.units"].value as? String, "20")
+        XCTAssertTrue(app.segmentedControls["EntryInsulinKind"].buttons["Basal"].isSelected)
+        XCTAssertFalse(app.buttons["EntryModeMenu"].exists, "it is the editor of a stored record")
+        XCTAssertFalse(app.buttons["EntryDictate"].exists)
+    }
+
+    @MainActor
+    func testAdjustOnARecordAlreadyRemovedOpensNothing() {
+        launch(seed: "timeline").terminate()
+
+        let app = XCUIApplication()
+        app.launchEnvironment["MEDATA_DIRECTORY"] = directory
+        app.launchEnvironment["MEDATA_ADJUST_RECORD"] = "event:\(UUID().uuidString)"
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["RecordsPage"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons["Records"].isSelected)
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertFalse(app.entryPage.exists)
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+    }
+
     @MainActor
     func testTheFilterSurvivesARelaunchAndChangesItsControl() {
         var app = launch(seed: "timeline")
@@ -410,8 +444,9 @@ final class RecordsTests: XCTestCase {
 
     /// Launches on the Records tab. A first launch clears the stored settings, the filter with them.
     @MainActor
-    private func launch(seed: String?, firstLaunch: Bool = true, refusingDeletes: Bool = false) -> XCUIApplication {
+    private func launch(seed: String?, firstLaunch: Bool = true, refusingDeletes: Bool = false, adjusting record: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchEnvironment["MEDATA_ADJUST_RECORD"] = record
         app.launchEnvironment["MEDATA_DIRECTORY"] = directory
         app.launchEnvironment["MEDATA_SEED"] = seed
         app.launchEnvironment["MEDATA_REFUSE_DELETES"] = refusingDeletes ? "1" : nil

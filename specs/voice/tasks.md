@@ -310,18 +310,18 @@ references:
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [5.2](requirements.md#5.2), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.4](requirements.md#10.4)
 
-- [ ] 14. The card <!-- id:bmes0x1 -->
+- [x] 14. The card <!-- id:bmes0x1 -->
   - `Medata/App/Voice/CardIntents.swift`, `Medata/Shared/Components/RecordCard.swift`.
   - Blocked-by: bmes0wy (The recording tools)
   - Stream: 1
   - Requirements: [5.1](requirements.md#5.1), [9.1](requirements.md#9.1), [1.3](requirements.md#1.3), [2.1](requirements.md#2.1)
-  - [ ] 14.1. Write tests for the card and its buttons <!-- id:bmes0x2 -->
+  - [x] 14.1. Write tests for the card and its buttons <!-- id:bmes0x2 -->
     - `MedataTests/CardIntentTests.swift`: `RecordCardIntent`, `UndoRecordIntent`, `AdjustRecordIntent` and `SaveRecordAsQuickAddIntent` are not discoverable and not tools (from `extract.actionsdata`); `UndoRecordIntent.run` removes that record and the card's content for it is then `Removed`; `SaveRecordAsQuickAddIntent.run` saves under the record's name and reports the name missing where there is none; `AdjustRecordIntent.run` gives `EntryPrefill` the record and selects Records.
     - `RecordCard`: with `ImageRenderer`, as the widget view tests do, the card of a dose shows its line, `Undo` and `Adjust`; of an intake also `Save as quick-add`.
-    - `MedataUITests/RecordsTests.swift`: with a Debug variable `MEDATA_ADJUST=<seq>` standing for the hand-over, the Records page opens its editor on that record; on a record already removed nothing opens.
+    - `MedataUITests/RecordsTests.swift`: with a Debug variable `MEDATA_ADJUST_RECORD=<reference>` standing for the hand-over, the Records page opens its editor on that record; on a record already removed nothing opens.
     - Stream: 1
     - Requirements: [5.1](requirements.md#5.1), [9.1](requirements.md#9.1)
-  - [ ] 14.2. Implement the card, its intents and the hand-over <!-- id:bmes0x3 -->
+  - [x] 14.2. Implement the card, its intents and the hand-over <!-- id:bmes0x3 -->
     - `RecordCardIntent: SnippetIntent` holding the record's reference as a string; the recording tools return `.result(dialog:snippetIntent:)` with it.
     - `EntryPrefill` gains `edit: RecordRef?` and `openEditor(of:through:)`; `RecordsPage` takes it on appear and on change and presents its editor through its own `.pageSheet`.
     - A food's card shows its line; the lookup's `FoodAnswerRow` with the working joins it in the last phase.

@@ -114,12 +114,12 @@ nonisolated extension RecordingTool where Self: AppIntent {
         IntentDialog(LocalizedStringResource(stringLiteral: text))
     }
 
-    /// What is said of an outcome that asks nothing more.
-    static func said(_ outcome: ToolOutcome) -> IntentDialog {
+    /// What is said and shown of an outcome that asks nothing more: the record's line and its card, or what failed and no card.
+    static func result(of outcome: ToolOutcome) -> IntentResultContainer<Never, Never, _SnippetIntentContainer, IntentDialog> {
         switch outcome {
-        case .recorded(let recorded): dialog(recorded.line)
-        case .failed(let text): dialog(text)
-        case .needs: dialog(ToolOutcome.nothingRecorded)
+        case .recorded(let recorded): .result(dialog: dialog(recorded.line), snippetIntent: RecordCardIntent(recorded))
+        case .failed(let text): .result(dialog: dialog(text), snippetIntent: EmptySnippetIntent())
+        case .needs: .result(dialog: dialog(ToolOutcome.nothingRecorded), snippetIntent: EmptySnippetIntent())
         }
     }
 }
@@ -239,8 +239,8 @@ struct AddInsulinDoseIntent: AppIntent, RecordingTool {
         return .put
     }
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: Self.said(try await recorded(through: voice)))
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetIntent {
+        Self.result(of: try await recorded(through: voice))
     }
 }
 
@@ -301,16 +301,16 @@ struct RecordFoodIntent: AppIntent, RecordingTool {
         }
     }
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetIntent {
         let outcome = try await recorded(through: voice)
         // No source has the food: the tool for a stated figure takes over, asks for its grams and records them under the food's name (2.4).
         if case .needs(.carbohydrate(let food)) = outcome {
             let next = AddCarbohydrateIntent()
             next.name = food
             next.time = time
-            return .result(opensIntent: next, dialog: Self.dialog("No source has \(food)."))
+            return .result(opensIntent: next, dialog: Self.dialog("No source has \(food)."), snippetIntent: EmptySnippetIntent())
         }
-        return .result(dialog: Self.said(outcome))
+        return Self.result(of: outcome)
     }
 }
 
@@ -352,8 +352,8 @@ struct AddCarbohydrateIntent: AppIntent, RecordingTool {
         return .put
     }
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: Self.said(try await recorded(through: voice)))
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetIntent {
+        Self.result(of: try await recorded(through: voice))
     }
 }
 
@@ -390,8 +390,8 @@ struct RecordGlucoseIntent: AppIntent, RecordingTool {
         return .put
     }
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: Self.said(try await recorded(through: voice)))
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetIntent {
+        Self.result(of: try await recorded(through: voice))
     }
 }
 
@@ -433,8 +433,8 @@ struct RecordActivityIntent: AppIntent, RecordingTool {
         return .put
     }
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: Self.said(try await recorded(through: voice)))
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetIntent {
+        Self.result(of: try await recorded(through: voice))
     }
 }
 

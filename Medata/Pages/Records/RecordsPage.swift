@@ -16,6 +16,8 @@ struct RecordsPage: View {
     let services: EntryServices
 
     @Environment(AppRouter.self) private var router
+    /// Carries the record `Adjust` on a spoken record's card asks to edit (voice 5.1).
+    @Environment(EntryPrefill.self) private var prefill: EntryPrefill?
     /// The target range a glucose row's status colour is worked out against.
     @Environment(GlucoseService.self) private var glucose
     @State private var model: RecordsModel
@@ -71,6 +73,8 @@ struct RecordsPage: View {
         }
         .alert("Delete failed", isPresented: Binding(get: { model.deleteFailed }, set: { model.deleteFailed = $0 })) {}
         .task { await model.observe() }
+        .onChange(of: prefill?.edit, initial: true) { openEditorIfAsked() }
+        .onChange(of: router.surfaces.isEmpty) { openEditorIfAsked() }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in reload() }
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in reload() }
     }
@@ -171,6 +175,14 @@ struct RecordsPage: View {
                     }
                 }
             }
+        }
+    }
+
+    /// Opens the editor on the record handed over, once nothing is presented. A record no longer stored opens nothing.
+    private func openEditorIfAsked() {
+        guard router.surfaces.isEmpty, let ref = prefill?.takeEdit() else { return }
+        Task {
+            if let record = try? await services.stored(ref) { edit(record) }
         }
     }
 

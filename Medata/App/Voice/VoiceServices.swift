@@ -126,14 +126,7 @@ nonisolated enum QuickAddError: Error {
     /// Removes the record as a swipe in Records does, and returns its line as it was. Nil where it is not stored.
     func undo(_ ref: RecordRef) async throws -> Recorded? {
         let source = try source()
-        let log = source.entry.log
-        let stored: Record? = try await source.entry.database.read { db in
-            switch ref {
-            case .event(let id): try log.event(id, in: db).map { .event($0) }
-            case .reading(let seq): try log.reading(seq, in: db).map { .reading($0) }
-            }
-        }
-        guard let stored else {
+        guard let stored = try await source.entry.stored(ref) else {
             source.voice.journal.remove(ref)
             return nil
         }
@@ -151,6 +144,16 @@ nonisolated enum QuickAddError: Error {
         source.voice.journal.remove(ref)
         self.log.info("voice.undone")
         return Recorded(ref: ref, line: Self.line(of: stored, said: nil), question: nil)
+    }
+
+    /// The stored record a reference names, for its card. Nil where it is no longer stored.
+    func stored(_ ref: RecordRef) async throws -> Record? {
+        try await source().entry.stored(ref)
+    }
+
+    /// Hands the record to the Records page, which opens its editor on it (5.1).
+    func adjust(_ ref: RecordRef) {
+        prefill.openEditor(of: ref, through: router)
     }
 
     /// Saves a quick add from a stored meal or intake, under the name given or else the record's own, and
@@ -213,7 +216,7 @@ nonisolated enum QuickAddError: Error {
 
     /// The line of a stored record. A food just looked up is worded with its match, and that line and a quick
     /// add's, which hold no time, end with the time where one was said.
-    private static func line(of record: Record, said understood: Understood?) -> String {
+    static func line(of record: Record, said understood: Understood? = nil) -> String {
         switch record {
         case .reading(let reading):
             return EventText.spoken(reading)
