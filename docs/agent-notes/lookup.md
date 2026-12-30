@@ -7,7 +7,7 @@
 - `QuickAddSource` reads the presets at each call. A name matches where its `FoodIndex.words`, sorted, are the question's: `chips` does not find `Chips and curry sauce`. A question in grams or a named unit passes quick adds by, since they hold no weight. Figures are per serving.
 - `DatabaseSource` is `FoodIndex.foods(named:)` over the bundled database, drinks only where the amount is a volume. Protein and fat are held only where their source text is the carbohydrate's.
 - `amount(_:of:)` turns what the user said into grams. It returns nil, a missing amount, rather than guess: another unit, a volume of a solid, a count or weight of zero or less. The household unit is tried before a volume. Its second form, `amount(_:unit:usual:density:)`, takes the weights alone, for a food that is not from the database.
-- A match with a nil amount has a nil `carbohydrate`, and its `figure` is what the source gives: per 100 g from the database, per serving from a quick add.
+- A match with a nil amount has a nil `carbohydrate`, and its `figure` is what the source gives: per 100 g from the database, per serving from a quick add or an online dish. Words for it must say which.
 - No source sets `FoodSource.read`; the service does.
 
 ## Settings
@@ -27,3 +27,9 @@
 ## Kept with a record (`LookupDetail.swift`)
 
 `FoodMatch.detail` is one food's object under `detail`'s `lookup` key; the asker assembles the array. It goes through a private `Codable` struct, so the keys are the struct's. `read` is kept to the second. Protein and fat are not in it, so a match read back has neither. A value with an unknown source kind, or half an amount, reads as nil. Nothing writes it yet.
+
+## The label check (lookup 5.1)
+
+`swift test --package-path Packages/MedataKit --filter LabelCheckTests` prints each row of `Tests/FoodLookupTests/Fixtures/label_check.json` against the phone's sources, and the count within 10 g. The file has five rows from makers' pages and `complete` false, so it only reports. With the user's 20 foods in it, set `complete` and raise `phoneOnlyFloor` to the count reached.
+
+Of the five, three are within 10 g. `weetabix` is a choice between two foods, fortified and not, and `ready salted crisps` finds nothing, since no crisps in the database are named `ready salted`.

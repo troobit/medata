@@ -8,6 +8,7 @@
 - The food lookup's two switches, both off, and a Keychain place for a FoodData Central key; the switches are exported (lookup 4.1, 4.2).
 - The lookup service puts its sources in order, asks the user to choose between matches more than 10 g apart, and waits no more than 8 seconds for anything online (lookup 2.4, 3.1, 3.2).
 - A looked-up food can be kept in an event's `detail` with where and when each figure was found, with no table change (lookup 2.7).
+- A check of looked-up figures against makers' labels, with five foods so far, three of them within 10 g from the phone alone (lookup 5.1).
 - The Graph shows 3, 6 and 12 hours beside a day, a week and a month. The period's title is the menu that chooses, in place of the segmented control, and the chart has its row. Hours end at the present and move with it; a range opens on the reading the mark was dragged to. `Now` returns to the current period (records 11.15, Q24).
 - Rows of the same food show as one, with their grams and carbohydrate added up, one number on the photo and `N merged`. `Split` takes them apart and `Merge` joins them again. The sheets say `Merges with row N` beforehand, and lists of a meal's foods name each once (estimation 9.10, 10.15 to 10.19, Q73).
 - `docs/CHECKING_ESTIMATES.md` says how to check estimates on a phone and against weighed food, how to read the result, and what the checks have shown. `docs/MODEL_TRAINING.md` says how to tell that a charger is too weak for a training run.

@@ -189,12 +189,12 @@ references:
     - Stream: 1
     - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.7](requirements.md#2.7)
 
-- [ ] 10. The label check on the phone's sources <!-- id:2vydp6a -->
+- [x] 10. The label check on the phone's sources <!-- id:2vydp6a -->
   - Design: The label check. The user supplies the 20 foods; until then the file is marked incomplete and the test only reports.
   - Blocked-by: 2vydp64 (The lookup service)
   - Stream: 1
   - Requirements: [5.1](requirements.md#5.1)
-  - [ ] 10.1. Create the label check fixture and its test <!-- id:2vydp6b -->
+  - [x] 10.1. Create the label check fixture and its test <!-- id:2vydp6b -->
     - `Packages/MedataKit/Tests/FoodLookupTests/Fixtures/label_check.json`: `{"complete": false, "foods": [...]}`, each food with `said`, `amount` (null, `{"grams": n}` or `{"count": n, "unit": u}`), `place`, `label`, `label_carbohydrate_g` and `page`. Add the folder to the test target as a copied resource.
     - Rows: up to five everyday packet foods whose maker publishes the label online (for example Weetabix, Heinz Beanz, a sliced white bread, a digestive biscuit, a bag of crisps), each figure copied from the maker's own page with its address in `page`. Where the pages cannot be reached, write no row; the format and the test are the task.
     - Add a row for a pint of a stout and one for a glass of milk, each only where the brewer's or dairy's own page gives the carbohydrate per 100 ml; the label figure is that × 5.68 for the pint and × 2 for a 200 ml glass.

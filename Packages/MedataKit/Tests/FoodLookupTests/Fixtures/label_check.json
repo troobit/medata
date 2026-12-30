@@ -1,0 +1,45 @@
+{
+  "complete": false,
+  "foods": [
+    {
+      "said": "weetabix",
+      "amount": null,
+      "place": null,
+      "label": "Weetabix Original",
+      "label_carbohydrate_g": 26,
+      "page": "https://weetabix.co.uk/our-products/weetabix/weetabix/"
+    },
+    {
+      "said": "white bread",
+      "amount": {"count": 1, "unit": "slice"},
+      "place": null,
+      "label": "Warburtons Medium Toastie (800g)",
+      "label_carbohydrate_g": 18.7,
+      "page": "https://www.warburtons.co.uk/products/bread/white/medium-white-800g/"
+    },
+    {
+      "said": "ready salted crisps",
+      "amount": null,
+      "place": null,
+      "label": "Walkers Ready Salted",
+      "label_carbohydrate_g": 13,
+      "page": "https://www.walkers.co.uk/our-range/walkers-crisps/ready-salted"
+    },
+    {
+      "said": "guinness",
+      "amount": {"count": 1, "unit": "pint"},
+      "place": null,
+      "label": "Guinness Draught",
+      "label_carbohydrate_g": 17.04,
+      "page": "https://www.guinness.com/en/beers/guinness-draught"
+    },
+    {
+      "said": "milk",
+      "amount": {"count": 1, "unit": "glass"},
+      "place": null,
+      "label": "Avonmore Fresh Whole Milk",
+      "label_carbohydrate_g": 9.4,
+      "page": "https://avonmore.ie/our-products/fresh-milk/"
+    }
+  ]
+}
