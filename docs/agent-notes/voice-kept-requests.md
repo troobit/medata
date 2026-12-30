@@ -14,7 +14,7 @@ With developer mode on, the phone keeps each spoken request that reaches Medata,
 - `undo` calls `markUndone` before the deletion. `RecordDeletion` runs `cleanUp` after it commits, which removes every request whose record is gone; marked, the request names no record and stays. A deletion that throws has the request put back (Q38).
 - `cleanUp` asks the database only about the records the requests name. A request that names none (failed, abandoned, undone) goes only with `Delete collected data`.
 - Dates are kept to the second, and a record's time in the database is to the millisecond.
-- `received` holds Siri's values by name, or a dictated sentence under `text`. `VoiceServices.abandoned` has no caller yet, and neither has `record`.
+- `received` holds Siri's values by name, or a dictated sentence under `text`. A sentence of several records is kept once for each, with the whole text. Dictation is kept through `VoiceServices.saved` and `left`; `record`, Siri's write, has no caller yet.
 
 ## In a pull
 

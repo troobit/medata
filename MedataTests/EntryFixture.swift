@@ -69,12 +69,16 @@ final class EntryFixture {
         return EntryServices(database: storage.database, log: log, presets: presets, dose: dose, schedules: schedules, now: { clock.now })
     }
 
+    func resolver(lookup: (any FoodLookingUp)? = nil) -> VoiceResolver {
+        let clock = clock
+        return VoiceResolver(lookup: lookup, presets: presets, settings: voiceSettings, now: { clock.now })
+    }
+
     /// Voice over this database, as the app makes it, with `lookup` in place of its food lookup.
     func voice(lookup: (any FoodLookingUp)? = nil, log: Log = Log(category: "voice")) -> VoiceServices {
-        let clock = clock
-        let resolver = VoiceResolver(lookup: lookup, presets: presets, settings: voiceSettings, now: { clock.now })
         let parts = VoiceServices.Parts(
-            entry: services, deletion: deletion, voice: VoiceParts(settings: voiceSettings, journal: journal, resolver: resolver),
+            entry: services, deletion: deletion,
+            voice: VoiceParts(settings: voiceSettings, journal: journal, resolver: resolver(lookup: lookup)),
             requests: requests
         )
         return VoiceServices(log: log) { parts }

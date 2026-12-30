@@ -2,36 +2,33 @@ import Dosing
 import Records
 import SwiftUI
 import Tokens
+import Voice
 
 /// What every form of the entry sheet shares: its own rows, the time (records 2.2), and the save
 /// control, which stays above the number pad and is disabled until the form can be saved (2.6).
 struct EntryForm<Fields: Equatable, Rows: View, Actions: View>: View {
     /// The mode's name; the page carries the identifier `EntryPage.<name>`.
     let name: String
-    @Bindable var model: EntryFormModel<Fields>
+    let model: EntryFormModel<Fields>
     let services: EntryServices
     let holdsWork: (Bool) -> Void
     /// Writes a form that saves more than its own record; nil for `model.save`.
-    var save: (() async throws -> Void)?
-    @ViewBuilder let rows: (Binding<Fields>) -> Rows
+    var save: (() async throws -> Record)?
+    @ViewBuilder let rows: () -> Rows
     /// Further actions under the save control.
     @ViewBuilder let actions: () -> Actions
 
     var body: some View {
         List {
-            Section { rows($model.fields) }
-            Section { EntryTimeRow(time: model.time, pick: model.pick) }
+            Section { rows() }
+            Section { EntryTimeRow(time: model.time, unread: model.spoken?.unreadTime, pick: model.pick) }
         }
         .accessibilityIdentifier("EntryPage.\(name)")
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: Spacing.s) {
                 SaveButton(model.saveLabel) {
-                    if let save {
-                        try await save()
-                        holdsWork(false)
-                    } else {
-                        await services.finish(try await model.save(), editing: model.editing != nil, holdsWork: holdsWork)
-                    }
+                    let record = if let save { try await save() } else { try await model.save() }
+                    await services.finish([record], editing: model.editing != nil, holdsWork: holdsWork)
                 }
                 .disabled(!model.canSave)
                 .accessibilityIdentifier("EntrySave")
@@ -46,7 +43,7 @@ struct EntryForm<Fields: Equatable, Rows: View, Actions: View>: View {
 extension EntryForm where Actions == EmptyView {
     init(
         name: String, model: EntryFormModel<Fields>, services: EntryServices, holdsWork: @escaping (Bool) -> Void,
-        save: (() async throws -> Void)? = nil, @ViewBuilder rows: @escaping (Binding<Fields>) -> Rows
+        save: (() async throws -> Record)? = nil, @ViewBuilder rows: @escaping () -> Rows
     ) {
         self.init(name: name, model: model, services: services, holdsWork: holdsWork, save: save, rows: rows) { EmptyView() }
     }
@@ -55,9 +52,11 @@ extension EntryForm where Actions == EmptyView {
 extension EntryServices {
     /// After a form's write has returned: the surface holds no work, and a new carbohydrate intake
     /// goes to dosing, which may open the insulin mode (records design, Entry sheet).
-    func finish(_ record: Record, editing: Bool, holdsWork: (Bool) -> Void) async {
+    /// Of several records, each is stored by then, so a dose said beside its food counts for it.
+    func finish(_ records: [Record], editing: Bool = false, holdsWork: (Bool) -> Void) async {
         holdsWork(false)
-        if !editing, case .event(let event) = record, event.type == .intake {
+        guard !editing else { return }
+        for case .event(let event) in records where event.type == .intake {
             await afterCarbohydrateSave(event)
         }
     }
@@ -66,9 +65,16 @@ extension EntryServices {
 /// The record's time, which may be earlier than now and never later (2.2).
 struct EntryTimeRow: View {
     let time: EntryTime
+    /// The words of a dictated time that could not be taken. They show until the user sets one (voice 6.5).
+    var unread: String?
     let pick: (Date) -> Void
 
     var body: some View {
+        if let unread, !time.touched {
+            Text("“\(unread)” not understood as a time")
+                .foregroundStyle(Color.textSecondary)
+                .accessibilityIdentifier("SpokenUnreadTime")
+        }
         DatePicker("Time", selection: Binding(get: { time.picked }, set: { pick($0) }), in: ...Date.now)
             .datePickerStyle(.compact)
             .accessibilityIdentifier("EntryTime")
@@ -81,11 +87,17 @@ struct CarbohydrateEntryForm: View {
     private let configuration: EntryConfiguration
     private let services: EntryServices
     private let holdsWork: (Bool) -> Void
+    /// Takes what the user chooses of a dictated food.
+    private let choose: (VoiceResolver.Choice) -> Void
     @State private var model: EntryFormModel<CarbohydrateAmount>
     @State private var dose: SuggestedDoseModel
     @State private var showsWorking = false
 
-    init(configuration: EntryConfiguration, services: EntryServices, holdsWork: @escaping (Bool) -> Void) {
+    init(
+        configuration: EntryConfiguration, services: EntryServices, holdsWork: @escaping (Bool) -> Void,
+        choose: @escaping (VoiceResolver.Choice) -> Void = { _ in }
+    ) {
+        self.choose = choose
         self.configuration = configuration
         self.services = services
         self.holdsWork = holdsWork
@@ -94,12 +106,15 @@ struct CarbohydrateEntryForm: View {
     }
 
     var body: some View {
-        EntryForm(name: "carbohydrate", model: model, services: services, holdsWork: holdsWork) { amount in
-            CarbohydrateAmountForm(amount: amount, focusedOnAppear: true, suggestedDose: dose.working?.suggested) { showsWorking = true }
+        EntryForm(name: "carbohydrate", model: model, services: services, holdsWork: holdsWork) {
+            CarbohydrateRows(model: model, focusedOnAppear: true, suggestedDose: dose.working?.suggested, showWorking: { showsWorking = true }, choose: choose)
         } actions: {
             if configuration.showsPresetAction {
                 PresetAction(model: model, services: services, holdsWork: holdsWork)
             }
+        }
+        .onChange(of: configuration.spoken) {
+            if let item = configuration.spoken { model.take(item) }
         }
         .onChange(of: model.subject, initial: true) { dose.subject = model.subject }
         .task { await dose.observe() }
@@ -143,7 +158,7 @@ private struct PresetAction: View {
     private func save() async {
         await action.run {
             let record = try await model.saveAndAddPreset(named: name, to: services.presets)
-            await services.finish(record, editing: false, holdsWork: holdsWork)
+            await services.finish([record], holdsWork: holdsWork)
         } feedback: {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         } dismiss: {
@@ -169,33 +184,12 @@ struct InsulinEntryForm: View {
     }
 
     var body: some View {
-        EntryForm(name: "insulin", model: model.form, services: services, holdsWork: holdsWork, save: model.save) { fields in
-            VStack(alignment: .trailing, spacing: Spacing.xs) {
-                HStack(spacing: Spacing.m) {
-                    // The source line stands for the unit where there is one.
-                    NumberField("Units", entry: fields.units, unit: model.sourceLine == nil ? "U" : "", focusedOnAppear: true)
-                        .accessibilityIdentifier("EntryField.units")
-                    if let shown = model.shown(correction.working) {
-                        DosePill(units: shown.suggested, tier: nil) { showsWorking = true }
-                    }
-                }
-                if let sourceLine = model.sourceLine {
-                    Text(sourceLine)
-                        .font(.metadata.monospacedDigit())
-                        .foregroundStyle(Color.textSecondary)
-                        .accessibilityIdentifier("EntrySource")
-                }
-            }
-            Picker("Kind", selection: Binding(get: { fields.wrappedValue.kind }, set: model.select)) {
-                Text("Bolus").tag(InsulinKind.bolus)
-                Text("Basal").tag(InsulinKind.basal)
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("EntryInsulinKind")
+        EntryForm(name: "insulin", model: model.form, services: services, holdsWork: holdsWork, save: model.save) {
+            InsulinRows(model: model, focusedOnAppear: true, correction: model.shown(correction.working)?.suggested) { showsWorking = true }
         }
         .task { await model.fill() }
         .task {
-            if model.form.editing == nil { await correction.observe() }
+            if model.form.editing == nil, model.form.spoken == nil { await correction.observe() }
         }
         .pageSheet(DoseWorkingPage.sheetName, isPresented: $showsWorking) {
             if let working = correction.working {
@@ -217,9 +211,8 @@ struct GlucoseEntryForm: View {
     }
 
     var body: some View {
-        EntryForm(name: "glucose", model: model, services: services, holdsWork: holdsWork) { value in
-            NumberField("Glucose", entry: value, unit: "mmol/L", focusedOnAppear: true)
-                .accessibilityIdentifier("EntryField.glucose")
+        EntryForm(name: "glucose", model: model, services: services, holdsWork: holdsWork) {
+            GlucoseRow(model: model, focusedOnAppear: true)
         }
     }
 }
@@ -236,16 +229,99 @@ struct ActivityEntryForm: View {
     }
 
     var body: some View {
-        EntryForm(name: "activity", model: model, services: services, holdsWork: holdsWork) { fields in
-            Picker("Kind", selection: fields.kind) {
-                ForEach(ActivityKind.allCases, id: \.self) { kind in
-                    Text(EventText.activityKind(kind.rawValue)).tag(kind)
-                }
-            }
-            .accessibilityIdentifier("EntryActivityKind")
-            NumberField("Duration", entry: fields.minutes, unit: "min")
-                .accessibilityIdentifier("EntryField.minutes")
+        EntryForm(name: "activity", model: model, services: services, holdsWork: holdsWork) {
+            ActivityRows(model: model)
         }
         .task { await model.openOnLastKind(from: services) }
+    }
+}
+
+// MARK: - Their rows
+
+// Each form's own rows, apart from the time and the save control: the list of several dictated
+// records shows them too. A dictated value needs no number pad, so only an empty field brings it up.
+
+struct CarbohydrateRows: View {
+    @Bindable var model: EntryFormModel<CarbohydrateAmount>
+    var focusedOnAppear = false
+    var suggestedDose: Int?
+    var showWorking: () -> Void = {}
+    let choose: (VoiceResolver.Choice) -> Void
+
+    var body: some View {
+        if let item = model.spoken {
+            FoodRows(item: item, choose: choose)
+        }
+        CarbohydrateAmountForm(
+            amount: $model.fields, focusedOnAppear: focusedOnAppear && (model.spoken?.lacksFigure ?? true),
+            suggestedDose: suggestedDose, showWorking: showWorking
+        )
+    }
+}
+
+struct InsulinRows: View {
+    @Bindable var model: InsulinFormModel
+    var focusedOnAppear = false
+    /// The correction's suggested dose, where it shows.
+    var correction: Int?
+    var showWorking: () -> Void = {}
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: Spacing.xs) {
+            HStack(spacing: Spacing.m) {
+                // The source line stands for the unit where there is one.
+                NumberField(
+                    "Units", entry: Bindable(model.form).fields.units, unit: model.sourceLine == nil ? "U" : "",
+                    focusedOnAppear: focusedOnAppear && (model.form.spoken == nil || model.form.fields.units.scaled == nil)
+                )
+                .accessibilityIdentifier("EntryField.units")
+                if let correction {
+                    DosePill(units: correction, tier: nil, onTap: showWorking)
+                }
+            }
+            if let sourceLine = model.sourceLine {
+                Text(sourceLine)
+                    .font(.metadata.monospacedDigit())
+                    .foregroundStyle(Color.textSecondary)
+                    .accessibilityIdentifier("EntrySource")
+            }
+        }
+        Picker("Kind", selection: Binding(get: { model.form.fields.kind }, set: { $0.map(model.select) })) {
+            Text("Bolus").tag(InsulinKind?.some(.bolus))
+            Text("Basal").tag(InsulinKind?.some(.basal))
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("EntryInsulinKind")
+    }
+}
+
+struct GlucoseRow: View {
+    @Bindable var model: EntryFormModel<NumberEntry>
+    var focusedOnAppear = false
+
+    var body: some View {
+        NumberField(
+            "Glucose", entry: $model.fields, unit: "mmol/L",
+            focusedOnAppear: focusedOnAppear && (model.spoken == nil || model.fields.scaled == nil)
+        )
+        .accessibilityIdentifier("EntryField.glucose")
+    }
+}
+
+struct ActivityRows: View {
+    @Bindable var model: EntryFormModel<ActivityFields>
+
+    var body: some View {
+        Picker("Kind", selection: $model.fields.kind) {
+            if model.fields.kind == nil {
+                Text("–").tag(ActivityKind?.none)
+            }
+            ForEach(ActivityKind.allCases, id: \.self) { kind in
+                Text(EventText.activityKind(kind.rawValue)).tag(ActivityKind?.some(kind))
+            }
+        }
+        .accessibilityIdentifier("EntryActivityKind")
+        NumberField("Duration", entry: $model.fields.minutes, unit: "min")
+            .accessibilityIdentifier("EntryField.minutes")
     }
 }

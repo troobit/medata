@@ -30,6 +30,13 @@ nonisolated struct Heard: Equatable, Sendable {
     var received: [String: Detail.Value]
 }
 
+extension Heard {
+    /// The whole sentence, also where the record is one of several.
+    nonisolated init(_ item: SpokenEntryModel.Item) {
+        self.init(route: .dictation, received: ["text": .string(item.sentence)])
+    }
+}
+
 enum VoiceError: Error {
     /// The phone has not been unlocked since it restarted, so the database cannot be opened.
     case noData
@@ -120,6 +127,29 @@ final class VoiceServices {
         ))
     }
 
+    // MARK: Dictated on the entry sheet
+
+    /// Notes a record the entry sheet stored from a dictated sentence: for undo, and in developer mode
+    /// with the food matched and what was stored (6.2, 7.2).
+    func saved(_ record: Record, from item: SpokenEntryModel.Item) {
+        guard let request = item.request, let parts = open() else { return }
+        var kept = SpokenRequestRecord(
+            at: parts.entry.now(), route: .dictation, request: request.name, received: Heard(item).received, outcome: .recorded
+        )
+        if case .complete(let understood) = item.resolution { kept.matched = .init(understood) }
+        (kept.record, kept.recorded) = (record.ref, record.stored)
+        parts.requests.keep(kept)
+        parts.voice.journal.add(record.ref)
+        log.info("voice.recorded", .named("request", .code(request.name)))
+    }
+
+    /// Notes a dictated record the user left unsaved (7.2).
+    func left(_ item: SpokenEntryModel.Item) {
+        guard let request = item.request else { return }
+        let missing: Missing? = if case .needs(let missing) = item.resolution { missing } else { nil }
+        abandoned(request, heard: Heard(item), at: missing)
+    }
+
     // MARK: Undoing
 
     /// Removes the newest record voice wrote that is still stored; nil where there is none (5.2).
@@ -207,14 +237,23 @@ extension SpokenRequestRecord {
     /// A request about to be written: `failed`, until its record is stored.
     fileprivate nonisolated init(_ understood: Understood, _ heard: Heard, at time: Date) {
         self.init(at: time, route: heard.route, request: understood.request, received: heard.received, outcome: .failed)
-        guard case .intake(let intake) = understood else { return }
+        matched = Matched(understood)
+    }
+}
+
+extension SpokenRequestRecord.Matched {
+    /// The food a source gave, or the quick add; nil where nothing was looked up.
+    fileprivate nonisolated init?(_ understood: Understood) {
+        guard case .intake(let intake) = understood else { return nil }
         if let match = intake.match {
-            matched = Matched(
+            self.init(
                 food: match.food, source: match.source.name, sourceKind: match.source.kind.rawValue, grams: match.amount?.grams,
                 isStated: match.amount?.isStated ?? false
             )
         } else if intake.mark == HandEntry.quickAdd, let name = intake.name {
-            matched = Matched(food: name, source: "Quick add", sourceKind: FoodSource.Kind.quickAdd.rawValue, grams: nil, isStated: false)
+            self.init(food: name, source: "Quick add", sourceKind: FoodSource.Kind.quickAdd.rawValue, grams: nil, isStated: false)
+        } else {
+            return nil
         }
     }
 }

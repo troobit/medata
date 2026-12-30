@@ -74,15 +74,29 @@ nonisolated enum MealText {
     /// ` (usual serving)` after an amount the user did not say. `carbohydrate` is the stored figure. A
     /// source that gives no weight has `2 servings` in its place.
     static func spoken(_ match: FoodMatch, carbohydrate: Int) -> String {
-        var amount = ""
-        if let matched = match.amount {
-            if let grams = matched.grams {
-                amount = ", \(Self.grams(grams))" + (matched.isStated ? "" : " (usual serving)")
-            } else {
-                amount = ", \(matched.servings.formatted()) \(matched.servings == 1 ? "serving" : "servings")"
-            }
+        let usual = match.amount.map { $0.grams != nil && !$0.isStated } ?? false ? " (usual serving)" : ""
+        return "\(named(match))\(usual): \(carbohydrate) g carbohydrate, \(match.source.name)"
+    }
+
+    /// One of several foods to choose from (voice 2.1): `Blueberry muffin, 110 g: 52 g`, or the name alone
+    /// where its amount is still to be given.
+    static func option(_ match: FoodMatch) -> String {
+        named(match) + (match.carbohydrate.map { ": \(grams($0))" } ?? "")
+    }
+
+    /// `Muffin, 160 g`, or `Muffin, 2 servings` where the source gives no weight.
+    private static func named(_ match: FoodMatch) -> String {
+        guard let amount = match.amount else { return match.food }
+        let said = amount.grams.map(grams) ?? "\(amount.servings.formatted()) \(amount.servings == 1 ? "serving" : "servings")"
+        return "\(match.food), \(said)"
+    }
+
+    /// What a source says a food holds: `5 g per 100 g`.
+    static func figure(_ figure: NutrientFigure) -> String {
+        switch figure {
+        case .per100Grams(let value): "\(value.formatted(.number.precision(.fractionLength(0...1)))) g per 100 g"
+        case .perServing(let value): "\(grams(value)) per serving"
         }
-        return "\(match.food)\(amount): \(carbohydrate) g carbohydrate, \(match.source.name)"
     }
 
     static func fraction(_ fraction: Fraction) -> String {

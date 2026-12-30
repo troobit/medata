@@ -18,6 +18,8 @@ struct MedataApp: App {
     private let developerMode: DeveloperMode
     /// The database and what works over it.
     private let access: DataAccess
+    /// What Siri's tools and the entry sheet's dictation note their records through.
+    private let voice: VoiceServices
     /// Kept here because the notification centre does not keep it.
     private let reminderDelegate: ReminderDelegate
     /// What an in-app open of the entry sheet carries, for the pages that open it and the one that takes it.
@@ -49,6 +51,7 @@ struct MedataApp: App {
         AppDependencyManager.shared.add(dependency: router)
         // Registered whether or not the database opened; it is tried again at each request (voice design, What the tools are).
         let voice = VoiceServices(access: access)
+        self.voice = voice
         AppDependencyManager.shared.add(dependency: voice)
         // Registered whether or not the database opened. Where it still does not when the user answers a
         // reminder, `Log` writes nothing and leaves the reminders to come (dosing 12.5).
@@ -77,7 +80,7 @@ struct MedataApp: App {
             Group {
                 if let data = access.data {
                     RootTabs(
-                        entry: data.entry, deletion: data.deletion, export: data.export, capture: data.capture
+                        entry: data.entry, deletion: data.deletion, export: data.export, capture: data.capture, voice: voice
                     )
                         .modifier(NoteAffordance())
                         .environment(Self.router)

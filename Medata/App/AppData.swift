@@ -1,5 +1,6 @@
 import Dosing
 import Estimation
+import FoodLookup
 import Foundation
 import Glucose
 import LibreLinkUp
@@ -74,10 +75,14 @@ struct AppData {
     let voice: VoiceParts
     /// What the entry sheet and voice write through.
     var entry: EntryServices {
-        EntryServices(
+        var entry = EntryServices(
             database: storage.database, log: eventLog, presets: Presets(), dose: dose, schedules: schedules, now: Self.now,
-            product: { InsulinSettingsStore().read().product(for: $0) }
+            product: { InsulinSettingsStore().read().product(for: $0) }, voice: voice.resolver
         )
+        #if DEBUG
+        if let transcriber = DebugVoice.transcriberIfAsked() { entry.transcriber = { transcriber } }
+        #endif
+        return entry
     }
 
     /// Throws where the database cannot be opened, having made nothing over it.
@@ -165,7 +170,7 @@ struct AppData {
         let voiceSettings = VoiceSettings.Store()
         voice = VoiceParts(
             settings: voiceSettings, journal: VoiceJournal(),
-            resolver: VoiceResolver(lookup: nil, presets: Presets(), settings: voiceSettings, now: Self.now)
+            resolver: VoiceResolver(lookup: Self.lookup, presets: Presets(), settings: voiceSettings, now: Self.now)
         )
         meals = AppModels.foodDatabase.map {
             MealServices(storage: storage, log: eventLog, artefacts: artefacts, foods: $0, deletion: deletion, dose: dose, now: Self.now)
@@ -218,6 +223,15 @@ struct AppData {
         #endif
         return { .now }
     }()
+
+    /// What finds a spoken food's figures. There is none yet, so each needs its carbohydrate; a Debug
+    /// build can be given answers.
+    private static var lookup: (any FoodLookingUp)? {
+        #if DEBUG
+        if let lookup = DebugVoice.lookupIfAsked() { return lookup }
+        #endif
+        return nil
+    }
 
     /// The system's notification centre. A Debug build can be given one that asks for nothing of the user.
     private static var notificationCentre: any NotificationCentre {

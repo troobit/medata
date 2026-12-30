@@ -53,9 +53,9 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Sends captures to the model host on your Mac.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Listens while you dictate a note.</string>
+	<string>Listens while you dictate.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Turns dictated notes into text.</string>
+	<string>Turns what you dictate into text.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

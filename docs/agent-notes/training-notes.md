@@ -43,6 +43,8 @@ With developer mode on, a small button floats over every page and opens a sheet 
 
 ## Dictation
 
+Its files are in `Medata/Shared/Dictation/`, which the entry sheet uses too ([voice-dictation.md](voice-dictation.md)).
+
 - `Dictation` is the control's state over a `Transcriber`; `SpeechTranscription` is the system's. The simulator supports no locale, so there the control ends at `No supported speech language`; the tests use a fake.
 - `installAudioTap(onBus:…)` gives `AVReadOnlyAudioPCMBuffer`, which is `Sendable`. `AnalyzerInputConverter` takes an `AVAudioBuffer`, so each is copied into an `AVAudioPCMBuffer`; it makes the analyser's format itself.
 - `SpeechTranscriber`'s `.transcription` preset gives settled text only, a phrase at a time, so words appear a little after they are said and never change once in the field.

@@ -25,6 +25,8 @@ struct EntryConfiguration {
     var insulin: InsulinPrefill?
     /// The record to change (8.1). The page then shows that record's form and nothing else.
     var editing: Record?
+    /// The dictated record a new entry opens on, in place of its usual opening value (voice 6.2).
+    var spoken: SpokenEntryModel.Item?
 
     init(mode: EntryMode, time: Date? = nil) {
         self.mode = mode
@@ -57,6 +59,16 @@ struct EntryConfiguration {
         case .event: return nil
         }
         editing = record
+    }
+
+    /// The sheet on one dictated record. What it was opened with holds for a record of the same mode; a
+    /// time that was said takes the place of the opener's.
+    func opened(on item: SpokenEntryModel.Item, _ mode: EntryMode) -> EntryConfiguration {
+        var opened = EntryPage.menuItem(for: self.mode) == EntryPage.menuItem(for: mode) ? self : EntryConfiguration(mode: mode)
+        opened.mode = mode
+        opened.spoken = item
+        opened.time = item.time ?? opened.time
+        return opened
     }
 
     /// The editor has no mode menu, preset list or preset action (8.1).

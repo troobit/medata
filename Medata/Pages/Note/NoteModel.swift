@@ -36,7 +36,7 @@ import UIKit
 
     /// Dictated text joins what the field holds, as text like any other (10.3).
     func dictate() {
-        dictation.start { [weak self] heard in self?.append(heard) }
+        dictation.start { [weak self] heard in self?.text.append(heard: heard) }
     }
 
     /// Saves the note once the last words dictated are in it. A throw leaves the text as it is (10.9).
@@ -54,11 +54,6 @@ import UIKit
         let image = screenshot?.pngData()
         if image == nil { log.error("note.screenshot_failed") }
         try store.save(note, screenshot: image)
-    }
-
-    private func append(_ heard: String) {
-        let joins = text.isEmpty || text.last?.isWhitespace == true || heard.first?.isWhitespace == true
-        text += joins ? heard : " \(heard)"
     }
 }
 

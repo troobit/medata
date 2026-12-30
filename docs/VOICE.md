@@ -1,0 +1,40 @@
+# Recording by voice
+
+The entry sheet, the page where a record is typed, has a microphone at its top right. Say what to record and the sheet fills itself in; nothing is stored until you tap its save button. The phone turns the speech into text itself and keeps no audio.
+
+## Dictate a record
+
+1. Open any entry: carbohydrate, insulin, glucose or activity. It does not matter which.
+2. Tap the microphone. At the first use the phone asks for the microphone and for speech recognition, and may fetch its English speech language.
+3. Speak. Your words show at the top of the sheet. Listening ends two seconds after the last of them, or when you tap the square that has replaced the microphone.
+4. The sheet moves to the right form with the values in place. Change any of them as usual, then save.
+
+| Say | The sheet shows |
+| --- | --- |
+| `4 units bolus` | Insulin, 4 units, Bolus |
+| `glucose 6.4` | Glucose, 6.4 mmol/L |
+| `a 30 minute walk` | Activity, Walk, 30 minutes |
+| `40 grams of carbs` | Carbohydrate, 40 g |
+| `4 units bolus twenty minutes ago` | The same dose, with its time set |
+| `4 units bolus and glucose 6.4` | Both records in one list, with `Save 2 records` |
+
+To say it again, tap the microphone again: the new sentence takes the place of the old. To go on without it, choose a mode from the title at the top.
+
+## What is left empty
+
+Medata does not guess. What it did not understand is left for you, and the save button waits for it:
+
+- **A dose with no kind** has neither Bolus nor Basal chosen.
+- **A dose with unclear units**, such as `4 or 5 units`, has no units.
+- **A time it did not understand**, such as `yesterday`, is shown in the time row, which stays at the present.
+- **Words that are no record** are a grey row of the list and are not saved.
+
+## Foods
+
+This build has no food lookup, so a food you name shows as `No figure found` and you type its carbohydrate. That includes the name of a quick add. The food's name and your words are kept with the record.
+
+Where a food's figures are known, the form shows its name, where the figures come from, and a wheel with its weight in steps of 5 g. `usual serving` beside the source means that you said no amount. Turning the wheel changes the carbohydrate, protein and fat with it; a figure you have typed over stays as you typed it. Several foods that fit are listed under `Which one?` with none chosen.
+
+## When there is no dictation
+
+The microphone is struck through where access was refused or the phone has no English speech language. Tap it to see why; `Open Settings` is offered where access was refused. Typing works as always.

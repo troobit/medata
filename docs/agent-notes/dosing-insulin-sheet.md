@@ -16,7 +16,7 @@ Numbers such as 8.3 below are criteria of that spec, and `Q` numbers rows of its
 
 ## The form
 
-- `InsulinFormModel` wraps `EntryFormModel<InsulinFields>`. `fill()` runs in `.task`, since nothing may read the database in a model's initialiser. A key typed before it returns is kept.
+- `InsulinFormModel` wraps `EntryFormModel<InsulinFields>`. `fill()` runs in `.task`, since nothing may read the database in a model's initialiser. A key typed before it returns is kept. For a dictated dose it does nothing: the form holds what was said, the source line is `U` and no calculation is stored.
 - "Changed by the user" is `fields.units != InsulinFields.units(opening?.units)`. `NumberEntry` compares unequal to its prefilled state even when the same digits are typed back, so a retyped value reads `U`.
 - `opening` is kept after the value is typed over, and `save` passes it on: 6 U offered and 5 U taken is stored with the calculation for 6 (9.1). The saver drops it for a basal dose.
 - The pill's dose is live (`SuggestedDoseModel`); the opening value is the one read as the sheet opened. The two can differ after a minute or a new reading.

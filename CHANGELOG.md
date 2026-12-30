@@ -4,6 +4,7 @@
 
 ### Added
 
+- The entry sheet has a microphone, with or without developer mode. A sentence such as `4 units bolus` or `a muffin and 4 units bolus` opens the form of its record, or a list of several with one save; what was not understood is left empty, and nothing is stored until the save. A food needs its carbohydrate typed, as the app has no food lookup. `docs/VOICE.md` says how to use it (voice 6).
 - With developer mode on, each spoken request is kept with what was received, matched, recorded and said, and whether it failed, was abandoned or was undone. Deleting its record removes it, the Developer page counts `Spoken requests`, and `medata pull` copies them. `medata notes report` begins with them, those undone or changed first, each as an example for `Requests.json`. The app has no way to speak a request yet (voice 7.2, 7.3, Q38 to Q40).
 - `VoiceServices` stores an understood request through what the entry sheet writes with, gives the line Siri is to say of it, and undoes the last records voice wrote, up to twenty. A dose logs its scheduled dose as one typed does. The app registers it at launch and nothing calls it yet. The export has voice's settings (voice 1.1, 1.3, 1.4, 2.1, 2.2, 4.1 to 4.3, 5.2, Q36, Q37).
 - An understood request gives the record the entry sheet would write for the same values, with a food's name and the words said kept beside an intake's figures, and `EventText.spoken` words a stored record as Siri is to say it: `4 units bolus, 14:05`. Nothing in the app calls either yet (voice 1.1, 1.3, 2.5, 3.2, 4.1 to 4.3).

@@ -24,6 +24,8 @@
 ## The resolver
 
 - It reads the clock once for each call, and the switch and the presets at each call.
+- `time(of:)`, `kind(_:)` and `SpokenRequest.untimed` give the parts of `resolve` to dictation, which reads the time apart from the rest (Q41).
+- A weight for a match that already has one scales the servings (Q44).
 - `choosing` answers `whichFood`, `whichQuickAdd` or `amount`, and calls no lookup. `amount` takes the match it is for, which `Missing.amount(of:)` carried (Q32).
 - `FoodPhrase.parse` gives a stated carbohydrate of 0 for a figure that no record takes (`40.5 grams of carbs`), so the resolver asks for it and does not look up a food called `carbs`.
 - A count multiplies a quick add only where it has no unit, which is the only count the lookup matches a quick add for.
@@ -39,10 +41,10 @@
 
 ## The write and undo
 
-- `VoiceServices` (app target, main actor) is made once in `MedataApp.init` and registered with `AppDependencyManager`. No tool or page uses it yet. It opens the database through `DataAccess.open()` at each call, so a launch before the first unlock throws `VoiceError.noData` and writes nothing.
+- `VoiceServices` (app target, main actor) is made once in `MedataApp.init` and registered with `AppDependencyManager`. The entry sheet notes what it stored through `saved` and `left`; no Siri tool uses it yet. It opens the database through `DataAccess.open()` at each call, so a launch before the first unlock throws `VoiceError.noData` and writes nothing.
 - `record` holds no rule: a dose goes through `InsulinDoseSaver.write`, anything else through `EntryServices.write`, and the line is worded from the row the write returned. Nothing after the write can throw. A read back that failed would have a stored dose reported as not recorded, and the user would say it again (Q36).
 - `AppData.entry` makes the `EntryServices` that both the entry sheet and voice write through.
-- `AppData.voice` has its resolver made with `lookup: nil`, so a spoken food always needs its carbohydrate, quick adds included: the lookup is what finds a quick add by name.
+- `AppData.lookup` gives the resolver no lookup, except the one a Debug build is given ([voice-dictation.md](voice-dictation.md#debug-launch-environment)), so a spoken food always needs its carbohydrate, quick adds included: the lookup is what finds a quick add by name.
 - With developer mode on, `record`, `abandoned` and `undo` keep or mark a copy of the request: [voice-kept-requests.md](voice-kept-requests.md).
 - `VoiceJournal` is in `UserDefaults`, so it outlives an erased database, whose new `reading.seq` start at 1 again. Undo therefore passes over a reading that is not marked `manual`, which could be a sensor's.
 - `undo` removes the journal entry whether or not the record was still there, but not where the deletion throws. `undoLast` is `undo` down the journal until one gives a record.

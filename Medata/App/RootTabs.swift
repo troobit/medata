@@ -18,6 +18,8 @@ struct RootTabs: View {
     let export: ExportArchive
     /// The capture page's state, which outlives each showing of the cover.
     let capture: CaptureModel
+    /// What notes each record a dictated sentence became.
+    let voice: VoiceServices
     @State private var selection: Selection = .tab(.home)
     /// The Settings pages open, kept here so Home can open one.
     @State private var settingsPath: [SettingsPage.Row] = []
@@ -112,11 +114,13 @@ struct RootTabs: View {
     }
 
     /// What the entry sheet does on a save, beside its write: a new intake can open the insulin mode,
-    /// and an insulin dose can leave a question.
+    /// an insulin dose can leave a question, and what was dictated is noted, saved or not.
     private var entryServices: EntryServices {
         var services = entry
         services.afterCarbohydrateSave = { [entry, router] in await entry.offerBolus(for: $0.id, through: router) }
         services.ask = { question = $0 }
+        services.afterSpokenSave = voice.saved
+        services.afterSpokenLeft = voice.left
         return services
     }
 

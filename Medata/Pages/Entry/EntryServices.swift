@@ -4,6 +4,7 @@ import GRDB
 import Navigation
 import Platform
 import Records
+import Voice
 
 /// What a form of the entry sheet is about to write.
 nonisolated enum EntryDraft: Sendable {
@@ -36,6 +37,14 @@ struct EntryServices {
     var afterCarbohydrateSave: (Event) async -> Void = { _ in }
     /// Given the question a saved insulin dose leaves (dosing 11.10). The shell supplies it.
     var ask: (ScheduleQuestion) -> Void = { _ in }
+    /// What a dictated sentence is understood by. The sheet has a microphone only where there is one (voice 6.1).
+    var voice: VoiceResolver?
+    /// What turns speech into text.
+    var transcriber: () -> any Transcriber = { SpeechTranscription() }
+    /// Given each record stored from a dictated sentence, with what it was understood as. The shell supplies it.
+    var afterSpokenSave: (Record, SpokenEntryModel.Item) -> Void = { _, _ in }
+    /// Given each dictated record the user left without saving it. The shell supplies it.
+    var afterSpokenLeft: (SpokenEntryModel.Item) -> Void = { _ in }
 
     private let errors = Log(category: "dosing")
 

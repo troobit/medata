@@ -304,7 +304,7 @@ references:
     - A three-case state (`granted`, `denied`, `undetermined`) in `Platform`, so every owning module can report it. `Shared/Components/PermissionNotice` renders it; `Open Settings` opens the app's page in system settings. The notice never re-requests.
     - Info.plist usage strings, one line each, for camera, photo-library add, Health read, Bluetooth, speech and microphone. The specs give no wording: write the shortest line that says what the access is used for, and list the six lines under this task for review.
     - Requests themselves belong to the modules that own each feature; none is made here.
-    - Usage lines, for review: camera `Photographs meals to estimate their carbohydrate.`; Health read `Reads glucose from Apple Health.`; Bluetooth `Reads glucose from your Libre sensor.`; speech `Turns dictated notes into text.`; microphone `Listens while you dictate a note.`; local network (model host, as the design's Permissions row lists it) `Sends captures to the model host on your Mac.`
+    - Usage lines, for review: camera `Photographs meals to estimate their carbohydrate.`; Health read `Reads glucose from Apple Health.`; Bluetooth `Reads glucose from your Libre sensor.`; speech `Turns what you dictate into text.`; microphone `Listens while you dictate.`; local network (model host, as the design's Permissions row lists it) `Sends captures to the model host on your Mac.`
     - Photo-library add has no line: no feature asks for it ([estimation Decision 2](../estimation/decision_log.md)). The lines hold no apostrophe, which Info.plist preprocessing warns on (`missing terminating ' character`), and no `//`, which it cuts the value at.
     - Blocked-by: 5wh8xtf (Write tests for `PermissionNotice`)
     - Stream: 1

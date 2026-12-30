@@ -178,16 +178,16 @@ references:
 
 ## Dictation on the entry sheet
 
-- [ ] 8. Hearing, shared, with a pause that ends it <!-- id:bmes0wh -->
+- [x] 8. Hearing, shared, with a pause that ends it <!-- id:bmes0wh -->
   - The note sheet's dictation, moved and given one option; nothing of hearing is written again.
   - Blocked-by: bmes0w6 (What voice wrote last, the write and undo)
   - Stream: 1
   - Requirements: [6.1](requirements.md#6.1)
-  - [ ] 8.1. Write tests for the pause <!-- id:bmes0wi -->
+  - [x] 8.1. Write tests for the pause <!-- id:bmes0wi -->
     - `MedataTests/NoteTests.swift` or a `DictationTests.swift` beside it, with a `Transcriber` the test drives and a clock it moves: with a pause given, listening ends that long after the last piece heard and not before a first piece; with none it ends only at `finish`; a piece heard within the pause starts it again.
     - Stream: 1
     - Requirements: [6.1](requirements.md#6.1)
-  - [ ] 8.2. Move dictation to `Shared/Dictation/` and add the pause <!-- id:bmes0wj -->
+  - [x] 8.2. Move dictation to `Shared/Dictation/` and add the pause <!-- id:bmes0wj -->
     - Move `Medata/Pages/Note/Dictation/Dictation.swift` and `SpeechTranscription.swift` to `Medata/Shared/Dictation/`, and `DictationControl` with `DictationObstacle`'s texts out of `NoteSheet.swift` into `Medata/Shared/Dictation/DictationControl.swift`. The note sheet uses them unchanged.
     - `Dictation.start(pause: Duration? = nil, heard:)`.
     - `NoteTests` and the note UI tests pass as they are.
@@ -195,22 +195,22 @@ references:
     - Stream: 1
     - Requirements: [6.1](requirements.md#6.1)
 
-- [ ] 9. A dictated record on the sheet <!-- id:bmes0wk -->
+- [x] 9. A dictated record on the sheet <!-- id:bmes0wk -->
   - The forms and their saves are the entry sheet's own (`Medata/Pages/Entry/`); what is new is in `Medata/Pages/Entry/Spoken/`.
   - Blocked-by: bmes0wh (Hearing, shared, with a pause that ends it), bmes0wb (What developer mode keeps of a request)
   - Stream: 1
   - Requirements: [1.5](requirements.md#1.5), [2.5](requirements.md#2.5), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [9.3](requirements.md#9.3), [10.4](requirements.md#10.4)
-  - [ ] 9.1. Write tests for `SpokenEntryModel` <!-- id:bmes0wl -->
+  - [x] 9.1. Write tests for `SpokenEntryModel` <!-- id:bmes0wl -->
     - `MedataTests/SpokenEntryModelTests.swift`, with a fixed-text `Transcriber`, the fake lookup and a moved clock.
     - `toggle` listens, and a second `toggle` or the two-second pause moves through `resolving` to `understood`; each item carries its words and its `Resolution`; `a muffin and 4 units bolus` gives two items; words that are no request give an item with no request; `choose` resolves an item again with the choice; two neighbouring food parts are looked up joined first, then singly where the lookup has nothing for the phrase.
     - Stream: 1
     - Requirements: [6.2](requirements.md#6.2), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5)
-  - [ ] 9.2. Implement `SpokenEntryModel` <!-- id:bmes0wm -->
+  - [x] 9.2. Implement `SpokenEntryModel` <!-- id:bmes0wm -->
     - `Medata/Pages/Entry/Spoken/SpokenEntryModel.swift`, as the design declares, over `Dictation`, `SentenceParser` and the app's `VoiceResolver`.
     - Blocked-by: bmes0wl (Write tests for `SpokenEntryModel`)
     - Stream: 1
     - Requirements: [6.2](requirements.md#6.2), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5)
-  - [ ] 9.3. Write the UI tests for dictation <!-- id:bmes0wn -->
+  - [x] 9.3. Write the UI tests for dictation <!-- id:bmes0wn -->
     - `MedataUITests/DictationTests.swift`. A Debug build reads `MEDATA_DICTATION` (the text a fixed `Transcriber` gives) and `MEDATA_LOOKUP` (a JSON list of fixed answers a Debug `FoodLookingUp` gives), in a `Debug…` file of `Medata/App/` as the other `MEDATA_` variables are.
     - The control is in every mode of a new entry with developer mode off, and absent from an edit. `4 units bolus` shows the insulin form with 4 and bolus, source line `U`, and no record exists until `EntrySave`; then one insulin event with no calculation snapshot.
     - `4 units` with the switch off leaves the kind unselected and the save disabled; with it on shows bolus.
@@ -220,7 +220,7 @@ references:
     - Blocked-by: bmes0wm (Implement `SpokenEntryModel`)
     - Stream: 1
     - Requirements: [1.5](requirements.md#1.5), [2.5](requirements.md#2.5), [6.1](requirements.md#6.1), [6.2](requirements.md#6.2), [6.3](requirements.md#6.3), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [9.3](requirements.md#9.3)
-  - [ ] 9.4. Implement the microphone, the opened forms, the food rows and the list <!-- id:bmes0wo -->
+  - [x] 9.4. Implement the microphone, the opened forms, the food rows and the list <!-- id:bmes0wo -->
     - `EntryPage`: `DictationControl` in the toolbar where `!configuration.isEditing`, and the sentence heard above the form. `EntryConfiguration` carries the `Understood` value or the `Missing` one, and each form's model opens on it in place of its usual opening value; the insulin form can hold no kind.
     - `Medata/Pages/Entry/Spoken/FoodRows.swift`: a row with the food's name and source, and where the match has a weight a `Picker` in the `.wheel` style over every 5 g from 5 to 1,000 and the matched weight (Q22). A change puts the new grams in the match's amount as stated and sets carbohydrate, protein and fat from the match again; typing in a field breaks the tie for that field. `needs(.amount)` shows the per-100 g figure and the wheel with nothing chosen.
     - `Medata/Pages/Entry/Spoken/SpokenList.swift`: a section for each record holding that form's rows, and one `SaveButton` `Save 2 records` running each form's save in order; written records leave the list where a later write throws.

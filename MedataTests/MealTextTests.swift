@@ -70,6 +70,15 @@ struct MealTextTests {
         #expect(MealText.spoken(latte(2), carbohydrate: 38) == "Latte, 2 servings: 38 g carbohydrate, Insomnia")
     }
 
+    @Test func aFoodToChooseNamesItsAmountAndFigure() {
+        let source = FoodSource(kind: .table, name: "CoFID 2021")
+        func milk(_ amount: MatchedAmount?) -> FoodMatch { FoodMatch(food: "Milk", figure: .per100Grams(4.7), source: source, amount: amount) }
+        #expect(MealText.option(milk(MatchedAmount(grams: 200, isStated: false, source: source))) == "Milk, 200 g: 9 g")
+        #expect(MealText.option(milk(nil)) == "Milk")
+        #expect(MealText.figure(.per100Grams(4.7)) == "4.7 g per 100 g")
+        #expect(MealText.figure(.perServing(38)) == "38 g per serving")
+    }
+
     @Test func theCaptureLineNamesThePathTheMethodAndTheTime() throws {
         let zone = try #require(TimeZone(identifier: "Europe/Dublin"))
         let time = try #require(ISO8601DateFormatter().date(from: "2026-08-25T13:32:00Z"))

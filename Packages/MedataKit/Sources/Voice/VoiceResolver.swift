@@ -36,17 +36,13 @@ public struct VoiceResolver: Sendable {
     }
 
     public func resolve(_ request: SpokenRequest, choosing: Choice? = nil) async -> Resolution {
-        var time: Date?
-        if let said = request.time {
-            let now = now()
-            guard let read = SpokenTime.parse(said, now: now, zone: zone()), read <= now else { return .needs(.time(said: said)) }
-            time = read
-        }
+        let time = time(of: request)
+        if time == nil, let said = request.saidTime { return .needs(.time(said: said)) }
 
         switch request {
         case .dose(let units, let kind, _):
             guard let units, HandEntry.units ~= units else { return .needs(.units) }
-            guard let kind = kind ?? (settings.read().bolusWhenNoKind ? .bolus : nil) else { return .needs(.kind) }
+            guard let kind = self.kind(kind) else { return .needs(.kind) }
             return .complete(.dose(units: units, kind: kind, time: time))
         case .food(let phrase, let place, _):
             return await food(phrase, at: place, time: time, choosing: choosing)
@@ -59,6 +55,17 @@ public struct VoiceResolver: Sendable {
             guard let kind else { return .needs(.activityKind) }
             return .complete(.activity(kind: kind, minutes: minutes, time: time))
         }
+    }
+
+    /// The time said; nil where none was, or where it is not understood or is later than now (4.3).
+    public func time(of request: SpokenRequest) -> Date? {
+        let now = now()
+        return request.saidTime.flatMap { SpokenTime.parse($0, now: now, zone: zone()) }.flatMap { $0 <= now ? $0 : nil }
+    }
+
+    /// The kind said, or the one the switch gives where none was (1.5).
+    public func kind(_ said: InsulinKind?) -> InsulinKind? {
+        said ?? (settings.read().bolusWhenNoKind ? .bolus : nil)
     }
 
     /// A glucose value to one decimal place, half away from zero; nil outside its range (records 6.1).
@@ -123,10 +130,15 @@ public struct VoiceResolver: Sendable {
         )
     }
 
-    /// The amount the user gave for a match that had none. Only a weight answers for a figure per
-    /// 100 g, and only a count for one per serving; anything else is asked for again.
+    /// The amount the user gave for a match, which had none or another. Only a weight answers for a
+    /// figure per 100 g, and only a count for one per serving, unless the serving's weight is known;
+    /// anything else is asked for again.
     private func matched(_ amount: FoodAmount, of match: FoodMatch) -> MatchedAmount? {
-        switch (amount, match.figure) {
+        // The servings a new weight is, so that a figure per serving follows it too.
+        if case .grams(let grams) = amount, let given = match.amount, let weight = given.grams, weight > 0 {
+            return MatchedAmount(servings: given.servings * grams / weight, grams: grams, isStated: true, source: nil)
+        }
+        return switch (amount, match.figure) {
         case (.grams(let grams), .per100Grams): MatchedAmount(grams: grams, isStated: true, source: nil)
         case (.count(let count, of: nil), .perServing):
             MatchedAmount(servings: count, grams: nil, isStated: true, source: match.source)
@@ -140,11 +152,22 @@ public struct VoiceResolver: Sendable {
 
 extension SpokenRequest {
     /// The words said for the time; nil where none were.
-    fileprivate var time: String? {
+    public var saidTime: String? {
         switch self {
         case .dose(_, _, let time), .food(_, _, let time), .carbohydrate(_, _, let time), .glucose(_, let time),
              .activity(_, _, let time):
             time.said
+        }
+    }
+
+    /// The request with no time said, for a caller that has read the time itself.
+    public var untimed: SpokenRequest {
+        switch self {
+        case .dose(let units, let kind, _): .dose(units: units, kind: kind, time: nil)
+        case .food(let phrase, let place, _): .food(phrase: phrase, place: place, time: nil)
+        case .carbohydrate(let grams, let name, _): .carbohydrate(grams: grams, name: name, time: nil)
+        case .glucose(let value, _): .glucose(value: value, time: nil)
+        case .activity(let kind, let minutes, _): .activity(kind: kind, minutes: minutes, time: nil)
         }
     }
 }

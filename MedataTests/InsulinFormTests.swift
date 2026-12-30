@@ -291,8 +291,8 @@ struct InsulinFormTests {
         services.afterCarbohydrateSave = { _ in order.append("saved") }
         let event = try eat(60)
 
-        await services.finish(.event(event), editing: false) { order.append("holds \($0)") }
-        await services.finish(.event(event), editing: true) { order.append("holds \($0)") }
+        await services.finish([.event(event)], editing: false) { order.append("holds \($0)") }
+        await services.finish([.event(event)], editing: true) { order.append("holds \($0)") }
 
         #expect(order == ["holds false", "saved", "holds false"])
     }

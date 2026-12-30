@@ -24,13 +24,14 @@ final class InsulinFormModel {
     }
 
     /// Reads the sources and fills a new dose in, once. A form the user has already changed keeps
-    /// what it holds, and one whose sources cannot be read stays empty.
+    /// what it holds, and one whose sources cannot be read stays empty. A dictated dose is what was said
+    /// and has no calculation behind it (voice 6.2).
     func fill() async {
-        guard form.editing == nil, context == nil, let context = await services.insulinContext(for: prefill) else { return }
+        guard form.editing == nil, form.spoken == nil, context == nil, let context = await services.insulinContext(for: prefill) else { return }
         self.context = context
         let kind = context.initialKind
         form.open { $0 = InsulinFields(units: InsulinFields.units(chosen(for: kind)?.units), kind: kind) }
-        opening = chosen(for: form.fields.kind)
+        opening = form.fields.kind.flatMap(chosen)
     }
 
     /// A switch of kind. The value and its source are chosen again until the user has changed the
@@ -59,21 +60,21 @@ final class InsulinFormModel {
 
     /// Writes a new dose with its calculation and the scheduled dose it logs, or the edit of a stored
     /// one. A question it leaves goes to the shell (dosing 11.10).
-    func save() async throws {
-        guard form.editing == nil else {
-            try await form.save()
-            return
-        }
+    @discardableResult
+    func save() async throws -> Record {
+        guard form.editing == nil else { return try await form.save() }
         var adjust: Occurrence?
         if case .adjust(let occurrence) = prefill { adjust = occurrence }
-        let outcome = try await form.save { fields, time in
-            guard let units = fields.units.scaled else { throw EntryError.outOfRange }
+        let (event, outcome) = try await form.save { fields, time in
+            guard let units = fields.units.scaled, let kind = fields.kind else { throw EntryError.outOfRange }
             return try await InsulinDoseSaver(schedules: services.schedules)
-                .save(NewInsulinDose(units: units, kind: fields.kind, time: time), opening: opening, adjust: adjust)
+                .write(NewInsulinDose(units: units, kind: kind, time: time), opening: opening, adjust: adjust)
         }
+        form.didSave(.event(event))
         if case .ask(let question) = outcome {
             services.ask(question)
         }
+        return .event(event)
     }
 
     // MARK: Private

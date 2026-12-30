@@ -1,4 +1,3 @@
-import Platform
 import Records
 import SwiftUI
 import Tokens
@@ -43,46 +42,5 @@ struct NoteSheet: View {
             }
         }
         .onAppear { typing = true }
-    }
-}
-
-/// `Dictate`, which becomes `Stop` while the microphone is open, or why there is no dictation (10.6).
-private struct DictationControl: View {
-    let state: Dictation.State
-    let start: () -> Void
-    let stop: () -> Void
-
-    var body: some View {
-        switch state {
-        case .idle:
-            Button("Dictate", systemImage: "microphone", action: start)
-                .accessibilityIdentifier("NoteDictate")
-        case .preparing:
-            ProgressView()
-        case .listening:
-            Button("Stop", systemImage: "stop.fill", action: stop)
-                .accessibilityIdentifier("NoteDictate")
-        case .unavailable(let obstacle):
-            PermissionNotice(obstacle.access, receivedData: false, deniedLine: obstacle.line, noDataLine: obstacle.line)
-        }
-    }
-}
-
-extension DictationObstacle {
-    /// `Open Settings` helps where access was denied, and nowhere else.
-    var access: PermissionState {
-        switch self {
-        case .microphoneDenied, .speechDenied: .denied
-        case .languageMissing, .noLanguage: .undetermined
-        }
-    }
-
-    var line: String {
-        switch self {
-        case .microphoneDenied: "Microphone access denied"
-        case .speechDenied: "Speech access denied"
-        case .languageMissing: "Speech language not downloaded"
-        case .noLanguage: "No supported speech language"
-        }
     }
 }

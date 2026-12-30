@@ -65,6 +65,16 @@ struct VoiceResolverTests {
         #expect(result == .complete(.glucose(value: 6.4, time: Clock.ago(20))))
     }
 
+    /// The sheet reads the time itself, so that what else is said is not lost to a time not understood.
+    @Test func theTimeAndTheRestCanBeReadApart() async {
+        let request = SpokenRequest.dose(units: 4, kind: nil, time: "twenty minutes ago")
+        #expect(resolver().time(of: request) == Clock.ago(20))
+        #expect(request.untimed == .dose(units: 4, kind: nil, time: nil))
+        #expect(resolver().time(of: .glucose(value: 6.4, time: "yesterday")) == nil)
+        #expect(resolver().time(of: .glucose(value: 6.4, time: "at 14:21")) == nil, "later than now")
+        #expect(resolver().time(of: .glucose(value: 6.4, time: nil)) == nil)
+    }
+
     /// Siri may hand a value over empty.
     @Test func anEmptyTimeWasNotSaid() async {
         #expect(await resolver().resolve(.dose(units: 4, kind: .basal, time: " ")) == .complete(.dose(units: 4, kind: .basal, time: nil)))
@@ -186,6 +196,25 @@ struct VoiceResolverTests {
         // Two glasses are still no weight.
         #expect(await resolver(lookup).resolve(request, choosing: .amount(.count(2, of: "glass"), of: milk)) == .needs(.amount(of: milk)))
         #expect(lookup.calls.isEmpty)
+    }
+
+    /// A weight given for a match that has one: every figure follows it, those per serving too.
+    @Test func anotherWeightChangesEveryFigureInProportion() async throws {
+        var match = FoodMatch(
+            food: "Muffin", figure: .perServing(48), protein: .per100Grams(6), fat: .perServing(16),
+            source: FoodSource(kind: .publisher, name: "Insomnia"), amount: MatchedAmount(grams: 120, isStated: false, source: nil)
+        )
+        let request = SpokenRequest.food(phrase: "a muffin", place: nil, time: nil)
+        for (grams, carbs, protein, fat) in [(60.0, 24, 4, 8), (180, 72, 11, 24), (120, 48, 7, 16)] {
+            guard case .complete(.intake(let intake)) = await resolver().resolve(request, choosing: .amount(.grams(grams), of: match)) else {
+                Issue.record("\(grams) g")
+                return
+            }
+            #expect([intake.carbs, intake.protein, intake.fat] == [carbs, protein, fat])
+            match = try #require(intake.match)
+            #expect(match.amount?.grams == grams)
+            #expect(match.amount?.isStated == true)
+        }
     }
 
     // MARK: Quick adds
