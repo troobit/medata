@@ -18,8 +18,24 @@ Both runs train on the prepared set `foodseg103_foodrec2022` (45,515 photos, spl
 
 | Run | Started | What it tries | Passes | `food_iou` | `mean_iou` | Result |
 | --- | --- | --- | --- | --- | --- | --- |
-| `r19_dlv3plus_641_foods101_seed1` | 24 Dec 2026 | The larger network, `deeplabv3plus_mnv3`, with the other settings of `r16` | 2 of 12 | | | Unfinished: it ran out of memory in pass 3 ([what happened](MODEL_TRAINING.md#a-run-that-slows-to-nothing)). `--resume` goes on from pass 3 |
+| `r19_dlv3plus_641_foods101_seed1` | 24 Dec 2026 | The larger network, `deeplabv3plus_mnv3`, with the other settings of `r16` | 12 of 12 | 0.780 | 0.347 | Not in the app: not shown to be better than `r16` ([below](#r19-against-r16)). It ran out of memory in pass 3 and was resumed from there ([what happened](MODEL_TRAINING.md#a-run-that-slows-to-nothing)) |
 | `r16_size641_foods101_seed1` | 24 Dec 2026 | The first full training: `deeplab_mnv3`, 641 pixels, combined loss, photometric augmentation, seed 1 | 12 of 12 | 0.783 | 0.374 | **In the app** |
+
+### `r19` against `r16`
+
+Both were scored on the 1,828 held-out photos, and run on six photos taken with the app.
+
+| | `r16` | `r19` |
+| --- | --- | --- |
+| Food against everything else (`food_iou`) | 0.783 | 0.780 |
+| Each food, averaged (`mean_iou`) | 0.374 | 0.347 |
+| White rice, pasta, boiled potato | 0.583, 0.485, 0.477 | 0.587, 0.499, 0.482 |
+| White bread, wholemeal bread | 0.480, 0.429 | 0.491, 0.474 |
+| Cherries, grapes, ham, avocado | 0.388, 0.715, 0.324, 0.405 | 0.200, 0.604, 0.221, 0.319 |
+| Two plates of whole potatoes: share of the food's volume named potato | 22 % and 56 % | 58 % and 100 % |
+| Three bowls of chicken curry with rice | Chicken or curry named in two; rice in none | Chicken, curry and rice named in none |
+
+`mean_iou` is 0.027 lower, just past the 0.025 that chance can give. The foods that carry most carbohydrate are level or slightly better; the loss is mostly in fruit and in foods with few photos. The six photos point both ways. The larger network alone is not a gain, so a next run changes something else. Neither model can be scored on curry, which has too few held-out photos, and both miss it and the rice under it in the app's own photos.
 
 `data/runs/early_pass4_foods101` (`dec574f50c69`) is not a run of its own. It is the `r16` recipe at 4 passes, kept as something to compare with: `food_iou` 0.729, `mean_iou` 0.219.
 
