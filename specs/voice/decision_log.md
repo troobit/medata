@@ -26,6 +26,8 @@
 | Q22 | 2026-12-30 | The amount dial is a wheel of every 5 g, or every quarter serving | 6.3 asks for a dial; a wheel needs fixed stops, and 5 g of any food is under 5 g of carbohydrate. Rejected: a stepper, which is not a dial and takes many taps |
 | Q23 | 2026-12-30 | The script runs against the trial copy of the app | Each request writes a record, and the script's are not the user's. Rejected: the user's own app with a delete after each request |
 | Q24 | 2026-12-30 | The recording tools are in the app target; only the three launchers are in `Launchers` | The widgets link `Launchers` and never open the database |
+| Q25 | 2026-12-31 | A spoken food is recorded with its protein and fat, also where its carbohydrate is 0 g | User direction, with [lookup](../lookup/decision_log.md) and records 3.2 |
+| Q26 | 2026-12-31 | `Undo` leaves a scheduled dose the undone dose had logged as it is | User direction: the less code. It is what any deletion does ([dosing 11.11](../dosing/requirements.md#11.11)) |
 
 ## Facts the design starts from
 

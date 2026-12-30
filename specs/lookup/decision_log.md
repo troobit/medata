@@ -14,6 +14,7 @@
 | Q10 | 2026-12-30 | A volume is turned into grams only for a liquid whose density is from a published table | A solid's density depends on how it is served, and a density Medata estimated is not a source under [2.2](requirements.md#2.2) |
 | Q11 | 2026-12-30 | The position is read and sent to Apple's map search in one folder of `RemoteEstimation`; the place's name is kept as a figure's source, the position never | [4.2](requirements.md#4.2): location is not stored, and a figure names its source ([2.2](requirements.md#2.2)). The lint rule on location allows that folder alone |
 | Q12 | 2026-12-30 | 5.1 is judged without quick adds and with online lookup on; the count from the phone alone is printed beside it | A quick add would answer with the label's own figure. Labels are packets' figures, which the online source holds. Rejected: judging on the phone alone, where the figures are averages for a kind of food |
+| Q13 | 2026-12-31 | An answer holds protein and fat beside carbohydrate, and a food with none is still answered | User direction: fat is recorded though it is not shown. The food table and a packet's label already give all three |
 
 ## Facts the design starts from
 

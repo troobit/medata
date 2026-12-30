@@ -18,4 +18,14 @@ struct FoodMatchTests {
     @Test func noFigureWithoutAnAmount() {
         #expect(FoodMatch(food: "Muffin", figure: .per100Grams(47.8), source: table, amount: nil).carbohydrate == nil)
     }
+
+    @Test func proteinAndFatForTheSameAmount() throws {
+        let amount = MatchedAmount(grams: 30, isStated: true, source: nil)
+        let match = FoodMatch(
+            food: "Cheddar", figure: .per100Grams(0.1), protein: .per100Grams(25.4), fat: .per100Grams(34.9), source: table, amount: amount
+        )
+        #expect(abs(try #require(match.fat) - 10.47) < 1e-9)
+        #expect(abs(try #require(match.protein) - 7.62) < 1e-9)
+        #expect(FoodMatch(food: "Muffin", figure: .per100Grams(47.8), source: table, amount: amount).fat == nil)
+    }
 }

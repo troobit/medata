@@ -38,6 +38,7 @@ Voice records doses, food, glucose readings and activity from what the user says
 2. <a name="2.2"></a>WHERE the request states an amount (`two muffins`, `150 grams of rice`), the figure SHALL be for that amount; otherwise it SHALL be for one usual portion, shown as assumed.  
 3. <a name="2.3"></a>WHERE the request states the carbohydrate itself (`add 40 grams of carbs`), the system SHALL record that figure and look nothing up.  
 4. <a name="2.4"></a>IF no source gives a figure, THEN Siri SHALL say so and ask for the carbohydrate in grams, and nothing SHALL be recorded until it is given.  
+5. <a name="2.5"></a>The intake SHALL hold the protein and fat the lookup gives ([lookup 2.6](../lookup/requirements.md#2.6)), in whole grams. A food with 0 g of carbohydrate SHALL be recorded with them ([records 3.2](../records/requirements.md#3.2)).  
 
 ### 3. Looking up a food
 

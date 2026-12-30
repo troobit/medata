@@ -64,7 +64,7 @@ Records is the event log and the surfaces that read and write it by hand: the en
 **Acceptance Criteria:**
 
 1. <a name="3.1"></a>The carbohydrate mode SHALL open on the list of quick-add presets (section 4), followed by `Enter amount`, which shows the amount form.  
-2. <a name="3.2"></a>The amount form SHALL accept carbohydrate in whole grams from 1 to 999 and, optionally, protein and fat in whole grams from 0 to 999 and alcohol in standard drinks from 0.1 to 30.0 to one decimal place, one standard drink being 10 g of alcohol. WHERE alcohol is entered, carbohydrate MAY be 0 g. A macro left empty SHALL be stored as absent and an entered `0` as zero; alcohol left empty SHALL be stored as absent.  
+2. <a name="3.2"></a>The amount form SHALL accept carbohydrate in whole grams from 1 to 999 and, optionally, protein and fat in whole grams from 0 to 999 and alcohol in standard drinks from 0.1 to 30.0 to one decimal place, one standard drink being 10 g of alcohol. WHERE protein, fat or alcohol is entered, carbohydrate MAY be 0 g. A macro left empty SHALL be stored as absent and an entered `0` as zero; alcohol left empty SHALL be stored as absent.  
 3. <a name="3.3"></a>Saving SHALL write one intake event marked `manual`, with a save control labelled with the amount (`Save 62 g`), and with the alcohol where it is entered (`Save 17 g · 2.2 std`); the insulin sheet then opens where [dosing 8.6](../dosing/requirements.md#8.6) says.  
 4. <a name="3.4"></a>The amount form SHALL offer a second action that saves the entry and also creates a preset from it, asking only for the preset's name, with a label that names both; [dosing 8.6](../dosing/requirements.md#8.6) applies to it as to 3.3.  
 
@@ -74,7 +74,7 @@ Records is the event log and the surfaces that read and write it by hand: the en
 
 **Acceptance Criteria:**
 
-1. <a name="4.1"></a>A preset SHALL hold a name of 1 to 40 characters, which MAY be emoji alone, a carbohydrate amount in whole grams from 1 to 999, and optional protein, fat and alcohol as 3.2 gives them, with carbohydrate from 0 where alcohol is held; two presets MAY share a name.  
+1. <a name="4.1"></a>A preset SHALL hold a name of 1 to 40 characters, which MAY be emoji alone, a carbohydrate amount in whole grams from 1 to 999, and optional protein, fat and alcohol as 3.2 gives them, with carbohydrate from 0 where protein, fat or alcohol is held; two presets MAY share a name.  
 2. <a name="4.2"></a>The preset list SHALL be in alphabetical order of name.  
 3. <a name="4.3"></a>WHEN a preset is tapped, the system SHALL write one intake event marked `quick add` with the preset's values at that instant, with no confirmation, and SHALL close the sheet once the write has succeeded; the insulin sheet then opens where [dosing 8.6](../dosing/requirements.md#8.6) says. The preset list offers no time, except WHERE the sheet was opened with a time already set ([dosing 15.3](../dosing/requirements.md#15.3)): it SHALL then show that time, let the user change it (2.2), and write the intake at it.  
 4. <a name="4.4"></a>From the preset list the user SHALL be able to add, rename, change and delete presets.  

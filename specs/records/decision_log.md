@@ -28,6 +28,7 @@
 | Q22 | 2026-12-20 | The type for the filter classes of 9.2 is `RecordStream` | `Stream` is also Foundation's type, so every module that imports both would have to write `Records.Stream`; glucose, dosing and estimation will all name it |
 | Q23 | 2026-12-27 | On the Graph each dose shades its own insulin on board, overlapping and not added up. A basal dose falls evenly over 24 hours | User decision for the shading. Dosing has a curve for a bolus only, as basal is outside its arithmetic; an even fall is the simplest shape for insulin glargine, which is released steadily for about a day |
 | Q24 | 2026-12-30 | The Graph has ranges of 3, 6 and 12 hours, and the period's title is the menu that chooses among all six | User decision: hours as in the Libre app, under a menu, with as little on the page as can be. The title already says which period shows, so nothing is added and the segmented control's row goes to the chart. A six-part segmented control is crowded and sets its words small; the options sheet would put the choice three taps away |
+| Q25 | 2026-12-31 | An intake MAY hold 0 g of carbohydrate where it holds protein, fat or alcohol | User direction: fat and protein are part of what was eaten and are kept for the dose rule to use later. Cheese, looked up or typed, is an intake |
 
 ## Decision 1: `cgm` readings collapse into runs in the Records timeline
 
