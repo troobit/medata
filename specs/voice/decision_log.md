@@ -14,4 +14,6 @@
 - Siri's custom app actions need iOS 27.3 and Apple Intelligence, and work in a build signed for development and run on the device ([Apple](https://developer.apple.com/documentation/appintents/siri-ai-developer-preview)). Apple says they may change while in preview.
 - With Medata in the background a request has to name it. It need not while Medata is in the foreground, while a Live Activity of Medata's is showing, or in a conversation in the Siri app that has already named it (same source).
 - The food database has 2,289 foods, of which 57 have a usual portion. It has six muffins and no portion for any of them.
-- Not known: whether Siri takes a request to Medata that does not name it, where Apple does not promise so. The other way is a shortcut of the user's own, run by saying its name (`add bolus`), which then asks for the units. Both are tried on the phone before the design.
+- Siri does not take a request to Medata that leaves out its name. On the phone, with Medata Trial in the background, dose requests went to Health and none reached the app. A custom action runs only where the app is named, on screen, has a Live Activity, or has something in Siri's context from a search.
+- Siri heard `bolus` as `Bose`, and `Medata` as `data`.
+- Not known: whether a shortcut of the user's own, run by saying its name, records a dose; and whether alternative app names in the build's Info.plist mend the second.
