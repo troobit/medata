@@ -20,8 +20,8 @@ Each capture falls by its identity on the *fit side*, used to fit calibration, o
 
 ## Foods missed
 
-- What was missed is asked of the replayed estimate; which row a weighed food was is asked of the phone's estimate with the user's corrections, through `MealState`. A weighed food is matched with a row by its name or its key, each row once.
-- `unknown` needs an `Unknown food` in the replayed estimate too, so with another segmenter a food is `unknown` only where that one also left something unnamed.
+- What was missed is asked of the replayed estimate; which rows a weighed food was is asked of the phone's estimate with the user's corrections, through `MealState`. A weighed food is joined to every row whose `weighedAs` it is, so a food weighed once for a merged row is one line.
+- `unknown` needs every estimated row of the food to have been `Unknown food`; a row the user added was not estimated and does not count. It also needs an `Unknown food` in the replayed estimate, so with another segmenter a food is `unknown` only where that one also left something unnamed.
 - A food the user called by the name of one that was found elsewhere on the plate is `unknown` all the same.
 - A food added on the weighed sheet that no row was changed to is `not detected`, whether or not the food list has it.
 - `grams` and `carbohydrate` are sums of what is known: a food of a partial record can have neither, and one the database does not have has no carbohydrate. Such foods come last.

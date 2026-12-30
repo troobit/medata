@@ -31,25 +31,16 @@ final class WeighedMassModel {
     private let meal: UUID
     private let database: FoodDatabase
 
-    /// Filled with the meal's record (13.5), or with its displayed foods where it has none (13.1).
+    /// Filled with the meal's record (13.5), or with its displayed foods, each once, where it has none (13.1).
     init(meal: UUID, editor: MealEditor, saved: WeighedRecord?, database: FoodDatabase) {
         self.meal = meal
         self.database = database
         opened = if let saved {
             saved.foods.map { WeighedFood(food: $0.food, grams: $0.grams, database: database) }
         } else {
-            editor.state.rows.filter { !$0.removed }.map { WeighedFood(food: Self.food(of: $0, in: editor), grams: nil, database: database) }
+            editor.state.foods.map { WeighedFood(food: $0.parts[0].weighedAs, grams: nil, database: database) }
         }
         foods = opened
-    }
-
-    /// The food a row is weighed as: its own in the database, which for a food a remote model named is
-    /// the closest one, or the shown name of a food the user said the database does not have (Q65).
-    private static func food(of row: MealState.Row, in editor: MealEditor) -> String {
-        let named = editor.corrections.contains { correction in
-            if case .food(row.number, .named(row.name), _) = correction.change { true } else { false }
-        }
-        return named ? row.name : row.food ?? row.name
     }
 
     /// One food has a mass; the others may be left without one (13.3).

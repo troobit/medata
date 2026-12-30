@@ -5,6 +5,7 @@ import Records
 import Testing
 
 /// What the review and meal detail read of a meal (estimation 5.2, 9.1, 9.4, 9.5, 10.14, 11.1).
+@MainActor
 struct MealTextTests {
     private let potato = Serving(unit: "potato", plural: "potatoes", gramsPerUnit: 90, step: 0.5)
 
@@ -50,6 +51,18 @@ struct MealTextTests {
         #expect(QuickAddName.make(["White rice", "Chicken"]) == "White rice + Chicken")
         #expect(QuickAddName.make(["White rice", "Chicken", "Peas", "Milk"]) == "White rice + Chicken +2")
         #expect(QuickAddName.make([]).isEmpty)
+    }
+
+    @Test func aFoodOnTwoRowsIsOnceInTheQuickAddNameMergedAndSplit() throws {
+        let database = try #require(AppModels.foodDatabase)
+        for further in [[], [Change.split(rows: [1, 2])]] {
+            let changes = [Change.food(row: 2, to: .listed("white_rice"), from: .allFoods)] + further
+            let state = MealState(
+                estimate: .fixture(["white_rice", "chicken", "pasta"], database: database), corrections: changes.map { Correction(change: $0) },
+                database: database
+            )
+            #expect(QuickAddName.make(state.foodNames) == "White rice + Pasta")
+        }
     }
 
     @Test func eachNameIsCutAtItsFirstComma() {

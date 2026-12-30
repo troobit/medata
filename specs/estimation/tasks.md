@@ -1183,18 +1183,18 @@ references:
     - Stream: 1
     - Requirements: [9.4](requirements.md#9.4), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.8](requirements.md#10.8), [10.10](requirements.md#10.10), [10.12](requirements.md#10.12), [10.15](requirements.md#10.15), [10.16](requirements.md#10.16), [10.17](requirements.md#10.17), [10.18](requirements.md#10.18)
 
-- [ ] 53. A food is listed and weighed once <!-- id:b4jmfje -->
+- [x] 53. A food is listed and weighed once <!-- id:b4jmfje -->
   - Sources: the 10.14 and 10.19 rows of the design's Meal review and meal detail, and the paragraph on readers of corrections under its Tables.
   - Blocked-by: b4jmfj5 (Rows of one food merge in the meal's state and store)
   - Stream: 2
   - Requirements: [8.7](requirements.md#8.7), [10.14](requirements.md#10.14), [10.19](requirements.md#10.19)
-  - [ ] 53.1. Write tests for lists of foods and a food weighed once <!-- id:b4jmfja -->
+  - [x] 53.1. Write tests for lists of foods and a food weighed once <!-- id:b4jmfja -->
     - `MedataTests/MealTextTests.swift`, `WeighedMassTests.swift` and `NoteTests.swift`: a food on two rows, merged and then split, is once in the quick-add name, in the weighed-mass sheet and in a note's foods; a typed name is weighed as itself.
     - `Tools/medata/Tests/MedataToolsTests/BenchmarkTests.swift`: a food weighed once whose rows were `Unknown food` and the food itself is not missed where the replay detects it, and is `unknown` where every row was `Unknown food`.
     - Blocked-by: b4jmfj5 (Rows of one food merge in the meal's state and store)
     - Stream: 2
     - Requirements: [8.7](requirements.md#8.7), [10.14](requirements.md#10.14), [10.19](requirements.md#10.19)
-  - [ ] 53.2. Take every list of foods from `MealState.foods` <!-- id:b4jmfjb -->
+  - [x] 53.2. Take every list of foods from `MealState.foods` <!-- id:b4jmfjb -->
     - `QuickAddName` in `Medata/Shared/Formatters/MealText.swift` and its caller `MealReviewPage.swift`; `Medata/Pages/Note/NoteModel.swift`; `Medata/Pages/WeighedMass/WeighedMassModel.swift`, by `weighedAs` in place of its reading of the corrections.
     - `Tools/medata/Sources/MedataTools/Benchmark/FoodsMissed.swift`: a weighed food is joined to every row of it.
     - Training 13.1 in `specs/training/requirements.md`: the sheet lists each of the meal's displayed foods once ([10.19](requirements.md#10.19)). In `specs/training/design.md`, the `Weighed mass` row says the same, and the `Foods missed` row that a food is `unknown` when every estimated row of it was `Unknown food`.

@@ -222,7 +222,7 @@ An **attempt** is one run of the estimator on one capture, whether it ends in an
 
 **Acceptance Criteria:**
 
-1. <a name="13.1"></a>WHILE developer mode is on, the meal's menu on meal review and on meal detail SHALL offer `Weighed mass`, opening a sheet that lists the meal's displayed foods, each with an optional field for whole grams from 1 to 5,000.  
+1. <a name="13.1"></a>WHILE developer mode is on, the meal's menu on meal review and on meal detail SHALL offer `Weighed mass`, opening a sheet that lists each of the meal's displayed foods once ([estimation 10.19](../estimation/requirements.md#10.19)), with an optional field for whole grams from 1 to 5,000.  
 2. <a name="13.2"></a>In the sheet the developer SHALL be able to remove a listed food and to add any food from the food database. A complete record is the weighed truth of what was on the plate; a partial record is weighed truth only for the foods that have a mass.  
 3. <a name="13.3"></a>The save control SHALL be disabled until at least one listed food has a mass; a food MAY be left without one.  
 4. <a name="13.4"></a>Saving SHALL store one weighed record on the meal, at once from meal detail and from meal review as part of the write `Record` makes ([estimation 8.1](../estimation/requirements.md#8.1)), with `Retake` and `Discard` dropping it; the record SHALL hold each listed food and, for each that has a mass, its grams and its carbohydrate from the build's food database, with that database's edition and the time of entry.  

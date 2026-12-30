@@ -5,9 +5,9 @@ import Training
 /// A weighed food an estimate has no figure for (8.12).
 struct MissedFood {
     enum Kind: String {
-        /// Its row was `Unknown food`, whatever the user then called it.
+        /// Every estimated row of it was `Unknown food`, whatever the user then called it.
         case unknown
-        /// The user changed its row to a food the segmenter has no class for.
+        /// The user changed a row to it, and it is a food the segmenter has no class for.
         case notInTheFoodList = "not in the food list"
         /// The food finder gave its area to another food.
         case merged
@@ -24,7 +24,7 @@ struct MissedFood {
 
 extension MissedFood {
     /// The foods of a weighed record that a replayed estimate does not have. `bundle` tells which
-    /// row of the phone's own estimate each was weighed as.
+    /// rows of the phone's own estimate each was weighed as.
     static func missed(
         by estimate: Estimate, found: FoundFoods, of record: WeighedRecord, corrections: [Correction], in bundle: CaptureBundle
     ) throws -> [MissedFood] {
@@ -39,18 +39,17 @@ extension MissedFood {
         let merged = Set((found.mergedAwayTop + found.mergedAwayOblique).filter(FoodList.isListFood).map { FoodList.foods[$0].key })
 
         return record.foods.compactMap { weighed in
-            // The sheet lists a row by its food in the database, or by its shown name (Q65).
-            let row = rows.firstIndex { $0.name == weighed.food || $0.food == weighed.food }.map { rows.remove(at: $0) }
-            // Nothing for a row the phone did not estimate.
-            let phone = row?.estimated.map { (food: $0.food, isUnknown: $0.food == nil) }
+            // A food is weighed once for all of its rows. None for a food the phone did not estimate.
+            let estimated = rows.filter { $0.weighedAs == weighed.food }.compactMap(\.estimated)
+            let isUnknown = !estimated.isEmpty && estimated.allSatisfy { $0.food == nil }
 
             let kind: Kind
             // The same food can have been found elsewhere on the plate too.
-            if phone?.isUnknown == true, hasUnknown, !detected.contains(weighed.food) || estimatedByPhone.contains(weighed.food) {
+            if isUnknown, hasUnknown, !detected.contains(weighed.food) || estimatedByPhone.contains(weighed.food) {
                 kind = .unknown
             } else if detected.contains(weighed.food) {
                 return nil
-            } else if phone?.food != nil, FoodList.index(of: weighed.food) == nil {
+            } else if estimated.contains(where: { $0.food != nil }), FoodList.index(of: weighed.food) == nil {
                 kind = .notInTheFoodList
             } else {
                 kind = merged.contains(weighed.food) ? .merged : .notDetected

@@ -57,6 +57,16 @@ struct WeighedMassTests {
         #expect(sheet.foods.allSatisfy { $0.grams.scaled == nil })
     }
 
+    @Test func aFoodOnTwoRowsIsListedOnceMergedAndSplit() {
+        let chickenIsRice = Change.food(row: 2, to: .listed("white_rice"), from: .allFoods)
+        for changes in [[chickenIsRice], [chickenIsRice, .split(rows: [1, 2])]] {
+            #expect(model(["white_rice", "chicken", "pasta"], changes).foods.map(\.food) == ["white_rice", "pasta"])
+        }
+        // A typed name is one food, whatever its rows were before.
+        let typed = model(["white_rice", "chicken"], [1, 2].map { .food(row: $0, to: .named("Paella"), from: .allFoods) })
+        #expect(typed.foods.map(\.food) == ["Paella"])
+    }
+
     @Test func aFoodCanBeRemovedAndAnyFoodOfTheDatabaseAdded() throws {
         let sheet = model(["white_rice", "chicken"])
         sheet.remove(sheet.foods[0])

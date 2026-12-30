@@ -84,7 +84,7 @@ struct MealReviewPage: View {
             PortionPicker(editor: editor, editing: $editing, failed: $failed)
             Button("Save as quick-add") {
                 closeGrams()
-                quickAddName = QuickAddName.make(rows: editor.state.rows)
+                quickAddName = QuickAddName.make(editor.state.foodNames)
                 namesQuickAdd = true
             }
             .disabled(!QuickAddName.allows(state.totals.carbohydrate))
