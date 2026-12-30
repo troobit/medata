@@ -15,5 +15,6 @@
 - With Medata in the background a request has to name it. It need not while Medata is in the foreground, while a Live Activity of Medata's is showing, or in a conversation in the Siri app that has already named it (same source).
 - The food database has 2,289 foods, of which 57 have a usual portion. It has six muffins and no portion for any of them.
 - Siri does not take a request to Medata that leaves out its name. On the phone, with Medata Trial in the background, dose requests went to Health and none reached the app. A custom action runs only where the app is named, on screen, has a Live Activity, or has something in Siri's context from a search.
-- Siri heard `bolus` as `Bose`, and `Medata` as `data`.
+- With Medata Trial on screen, `add 4 units bolus` without the name reached the app once, as 4 units, bolus.
+- Siri once heard `bolus` as `Bose`, and `Medata` as `data`.
 - Not known: whether a shortcut of the user's own, run by saying its name, records a dose; and whether alternative app names in the build's Info.plist mend the second.
