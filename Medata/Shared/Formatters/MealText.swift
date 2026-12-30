@@ -1,4 +1,5 @@
 import Estimation
+import FoodLookup
 import Foundation
 import Records
 
@@ -67,6 +68,21 @@ nonisolated enum MealText {
     static func captureLine(path: CapturePath, method: MethodName?, time: Date, zone: TimeZone = .current) -> String {
         ([path == .oneView ? "1-VIEW" : "2-VIEW", method?.rawValue].compactMap { $0 } + [EventText.dateTime(time, zone: zone)])
             .joined(separator: " · ")
+    }
+
+    /// The line said of a recorded food (voice 2.1, 2.2): `Muffin, 160 g: 76 g carbohydrate, CoFID 2021`, with
+    /// ` (usual serving)` after an amount the user did not say. `carbohydrate` is the stored figure. A
+    /// source that gives no weight has `2 servings` in its place.
+    static func spoken(_ match: FoodMatch, carbohydrate: Int) -> String {
+        var amount = ""
+        if let matched = match.amount {
+            if let grams = matched.grams {
+                amount = ", \(Self.grams(grams))" + (matched.isStated ? "" : " (usual serving)")
+            } else {
+                amount = ", \(matched.servings.formatted()) \(matched.servings == 1 ? "serving" : "servings")"
+            }
+        }
+        return "\(match.food)\(amount): \(carbohydrate) g carbohydrate, \(match.source.name)"
     }
 
     static func fraction(_ fraction: Fraction) -> String {

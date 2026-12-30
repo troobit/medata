@@ -20,7 +20,7 @@ Each row is something the app or its tools already have, and what voice takes fr
 | --- | --- | --- | --- |
 | `HandEntry`, `EventDraft`, `ReadingDraft` | `Records/HandEntry.swift` | Every draft voice stores, and every range and time check | `intake` takes 0 g of carbohydrate beside protein, fat or alcohol ([records 3.2](../records/requirements.md#3.2)) |
 | `EntryServices.write` | `Medata/Pages/Entry/EntryServices.swift` | The one write of an intake, a reading and an activity, for Siri as for the sheet | None |
-| `InsulinDoseSaver` | `Dosing/InsulinDoseSaver.swift` | The one write of a new dose, with the scheduled dose it logs | None |
+| `InsulinDoseSaver` | `Dosing/InsulinDoseSaver.swift` | The one write of a new dose, with the scheduled dose it logs | `write` gives the stored event beside the outcome `save` gives |
 | The entry sheet's forms, `EntryFormModel`, `EntryForm`, `SaveButton` | `Medata/Pages/Entry/`, `Medata/Shared/Components/` | Where a dictated record is shown, adjusted and saved | A form can open on dictated values; the amount form gains the food rows |
 | `Dictation`, `Transcriber`, `SpeechTranscription`, `DictationControl`, `DictationObstacle` | `Medata/Pages/Note/Dictation/`, `NoteSheet.swift` | All of hearing: access, the language asset, on-phone transcription, the control and its denied states | They are in `Shared/Dictation/`, as two pages use them; `Dictation.start` takes an optional pause that ends it |
 | `Presets`, `Preset` | `Records/Presets.swift` | Quick adds: read by name, saved from a record | None |
@@ -298,12 +298,14 @@ Number words are read by a table in `SpokenWords`: Foundation's `NumberFormatter
 
 ```swift
 /// What the tools work through. `MedataApp.init` registers one with `AppDependencyManager`, beside the router.
-@Observable final class VoiceServices {            // main-actor, as the app target's types are
-    init(access: DataAccess, router: AppRouter, prefill: EntryPrefill)
+final class VoiceServices {                        // main-actor, as the app target's types are
+    /// `open` gives the app's `EntryServices`, `RecordDeletion` and `AppData.voice`; nil where the database cannot be opened.
+    init(log: Log = Log(category: "voice"), open: @escaping () -> Parts?)
+    convenience init(access: DataAccess)
 
     /// The resolver over the app's lookup and presets. Throws where the database cannot be opened.
     func resolver() throws -> VoiceResolver
-    /// Writes the record, notes it, and reads its line back.
+    /// Writes the record, notes it, and gives the line of the row stored.
     func record(_ understood: Understood, heard: Heard) async throws -> Recorded
     /// Nil where voice has written nothing that is still stored.
     func undoLast() async throws -> Recorded?
@@ -331,12 +333,12 @@ struct Heard: Equatable {
 `record` holds no rule of its own:
 
 1. `understood.draft(product:now:)`, with the product name the insulin settings give and the app's clock.
-2. A dose is stored by `InsulinDoseSaver.save(_:opening: nil, adjust: nil)`, as the insulin form stores one: no calculation snapshot ([dosing 9.3](../dosing/requirements.md#9.3)), and the scheduled dose it logs, if any ([dosing 11.9](../dosing/requirements.md#11.9)). Anything else is stored by `EntryServices.write(_:replacing: nil)`, as the other forms store theirs.
+2. A dose is stored by `InsulinDoseSaver.write(_:opening: nil, adjust: nil)`, which is `save` with the stored event beside its outcome ([Q36](decision_log.md)),, as the insulin form stores one: no calculation snapshot ([dosing 9.3](../dosing/requirements.md#9.3)), and the scheduled dose it logs, if any ([dosing 11.9](../dosing/requirements.md#11.9)). Anything else is stored by `EntryServices.write(_:replacing: nil)`, as the other forms store theirs.
 3. `VoiceJournal.add`, and the kept request while developer mode is on.
-4. The stored event or reading is read and worded.
+4. The row the write gives back is worded.
 
-- **The line is read back (1.3, 1.4).** It states what is in the database, not what was asked for, and a throw from the write gives no line.
-- **Undo** is `RecordDeletion.delete(.rows(…))` with the record's `seq`, as a swipe in Records, so everything that belongs to the record goes with it. It returns the line of the record removed, read before the delete (5.2). A scheduled dose the undone dose had logged stays logged, as after any deletion ([dosing 11.11](../dosing/requirements.md#11.11), [Q26](decision_log.md)).
+- **The line is the stored record's (1.3, 1.4).** It is worded from the row the write stored and returned, not from what was asked for, and a throw from the write gives no line. Nothing after the write can throw, so a stored dose is never said not to be ([Q36](decision_log.md)).
+- **Undo** is `RecordDeletion.delete(.rows(…))` with the record's `seq`, as a swipe in Records, so everything that belongs to the record goes with it. It returns the line of the record removed, read before the delete (5.2). A reading that is not marked `manual` is left alone: a new database numbers its readings from 1 again, and the list of what voice wrote outlives the old one. A scheduled dose the undone dose had logged stays logged, as after any deletion ([dosing 11.11](../dosing/requirements.md#11.11), [Q26](decision_log.md)).
 - **A quick add from a record (9.1, 9.2)** is `Presets.save` of a `Preset` holding an intake's carbohydrate, protein, fat and alcohol, or a meal's displayed total with no macros ([records 4.7](../records/requirements.md#4.7)). The name is the one given, or the record's own: an intake's `food` key, or for a meal `QuickAddName.make` of its foods, as the meal review fills it in. The preset names no record.
 
 The line comes from two functions beside the texts they share words with:
@@ -351,7 +353,7 @@ The line comes from two functions beside the texts they share words with:
 | Intake from a food, amount said | `MealText.spoken(_ match: FoodMatch, carbohydrate: Int)` | `Muffin, 160 g: 76 g carbohydrate, CoFID 2021` |
 | Intake from a food, usual serving | the same | `Muffin, 100 g (usual serving): 48 g carbohydrate, CoFID 2021` |
 
-A food's line states its carbohydrate alone; its protein and fat are stored and not said. Its match is read from the record's `lookup` key, its grams are worded by `MealText.grams`, and its source is `FoodSource.name`. Times are `EventText.time`. A record whose time was said ends with that time in every case. The rows above without a time are a quick add's and a food's; `record`, which has the time said, adds it to those ([Q35](decision_log.md)).
+A source that gives a serving and no weight has `1 serving` or `2 servings` in place of the grams. A food's line states its carbohydrate alone; its protein and fat are stored and not said. Its match is read from the record's `lookup` key, its grams are worded by `MealText.grams`, and its source is `FoodSource.name`. Times are `EventText.time`. A record whose time was said ends with that time in every case. The rows above without a time are a quick add's and a food's; `record`, which has the time said, adds it to those ([Q35](decision_log.md)).
 
 ### Which records voice wrote
 
@@ -439,7 +441,7 @@ The card is what Siri shows beside what it says. The result of a recording tool 
 
 - the line, and for a food the lookup's `FoodAnswerRow`, whose tap shows the working ([lookup 2.5](../lookup/requirements.md#2.5));
 - `Undo`, a `Button(intent: UndoRecordIntent(record:))`, which calls `undo(_:)`; the system then runs `RecordCardIntent` again, which finds no record and shows `Removed` (5.1);
-- `Adjust`, a `Button(intent: AdjustRecordIntent(record:))`, whose `supportedModes` is `.foreground`: it gives the record to `EntryPrefill` and selects the Records tab, and the Records page presents its editor on that record ([records 8.1](../records/requirements.md#8.1)) with its own `.pageSheet`, so a surface already open closes or keeps its work as the router's rules say (5.1);
+- `Adjust`, a `Button(intent: AdjustRecordIntent(record:))`, whose `supportedModes` is `.foreground`: it gives the record to `EntryPrefill` and selects the Records tab, reading the prefill and the router as dependencies registered at launch, and the Records page presents its editor on that record ([records 8.1](../records/requirements.md#8.1)) with its own `.pageSheet`, so a surface already open closes or keeps its work as the router's rules say (5.1);
 - on an intake, `Save as quick-add`, a `Button(intent: SaveRecordAsQuickAddIntent(record:))`, which saves the quick add under the record's name in the one tap, or asks `What should it be called?` where it has none (9.1).
 
 The three button intents and the card intent are not tools and have `isDiscoverable` false, so they appear nowhere but on the card.

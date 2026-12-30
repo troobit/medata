@@ -1,4 +1,5 @@
 import Dosing
+import FoodLookup
 import Foundation
 import GRDB
 @testable import Medata
@@ -6,6 +7,7 @@ import MedataKit
 import Platform
 import Records
 import Synchronization
+import Voice
 
 /// A database, presets and a clock of the test's own, for the entry sheet's models.
 @MainActor
@@ -30,6 +32,8 @@ final class EntryFixture {
     let settings: InsulinSettingsStore
     let schedules: ScheduledDoseStore
     let deletion: RecordDeletion
+    let journal: VoiceJournal
+    let voiceSettings: VoiceSettings.Store
     private let directory = FileManager.default.temporaryDirectory.appending(path: "EntryTests-\(UUID())")
     private let suite = "EntryTests-\(UUID())"
 
@@ -38,6 +42,8 @@ final class EntryFixture {
         log = EventLog(storage: storage)
         let defaults = UserDefaults(suiteName: suite) ?? .standard
         presets = Presets(defaults: defaults)
+        journal = VoiceJournal(defaults: defaults)
+        voiceSettings = VoiceSettings.Store(defaults: defaults)
         settings = InsulinSettingsStore(defaults: defaults)
         dose = DoseContextLoader(log: log, sources: DoseSources { _, _ in nil }, settings: settings)
         schedules = ScheduledDoseStore(storage: storage, log: log, settings: settings, defaults: defaults, now: { [clock] in clock.now })
@@ -55,6 +61,16 @@ final class EntryFixture {
     var services: EntryServices {
         let clock = clock
         return EntryServices(database: storage.database, log: log, presets: presets, dose: dose, schedules: schedules, now: { clock.now })
+    }
+
+    /// Voice over this database, as the app makes it, with `lookup` in place of its food lookup.
+    func voice(lookup: (any FoodLookingUp)? = nil, log: Log = Log(category: "voice")) -> VoiceServices {
+        let clock = clock
+        let resolver = VoiceResolver(lookup: lookup, presets: presets, settings: voiceSettings, now: { clock.now })
+        let parts = VoiceServices.Parts(
+            entry: services, deletion: deletion, voice: VoiceParts(settings: voiceSettings, journal: journal, resolver: resolver)
+        )
+        return VoiceServices(log: log) { parts }
     }
 
     /// Every stored event of a type, oldest first.

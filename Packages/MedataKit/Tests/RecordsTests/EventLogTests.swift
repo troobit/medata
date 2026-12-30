@@ -176,6 +176,12 @@ struct EventLogTests {
         #expect(try records.database.read { try log.event(UUID(), in: $0) } == nil)
     }
 
+    @Test func aReadingIsFoundByItsSeqAndAnUnknownSeqFindsNone() throws {
+        let stored = try #require(try records.insert([reading("bgl", value: 6.4)]).first)
+        #expect(try records.database.read { try log.reading(stored.seq, in: $0) } == stored)
+        #expect(try records.database.read { try log.reading(stored.seq + 1, in: $0) } == nil)
+    }
+
     @Test func insertingAnIdentityTwiceThrows() throws {
         let first = draft(.meal)
         try records.insert(first)

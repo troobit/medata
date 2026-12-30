@@ -318,6 +318,8 @@ public enum InsulinPrefill: Equatable, Sendable { case adjust(Occurrence), unbol
 public struct InsulinDoseSaver: Sendable {
     public init(schedules: ScheduledDoseStore)            // its database, event log, settings and clock are the saver's
     public func save(_ dose: NewInsulinDose, opening: Opening?, adjust: Occurrence?) async throws -> SaveOutcome
+    /// `save`, with the stored event for a caller that goes on to name it (voice).
+    public func write(_ dose: NewInsulinDose, opening: Opening?, adjust: Occurrence?) async throws -> (event: Event, outcome: SaveOutcome)
 }
 public enum SaveOutcome: Sendable { case saved, logged(Occurrence), ask(ScheduleQuestion) }
 ```

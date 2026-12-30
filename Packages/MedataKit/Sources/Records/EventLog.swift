@@ -158,6 +158,10 @@ public struct EventLog: Sendable {
         announcer.note([RecordStream(rawValue: stored["kind"])], min(storedTime, time)...max(storedTime, time), in: db)
     }
 
+    public func reading(_ seq: Int64, in db: Database) throws -> Reading? {
+        try Row.fetchOne(db, sql: "SELECT * FROM reading WHERE seq = ?", arguments: [seq]).map(Reading.init(row:))
+    }
+
     /// The readings of `kind`, or of every kind for nil, with `from <= time < to`, oldest first;
     /// same-instant readings in `seq` order.
     public func readings(kind: String?, from: Date, to: Date, in db: Database) throws -> [Reading] {

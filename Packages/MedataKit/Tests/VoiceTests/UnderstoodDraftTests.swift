@@ -24,6 +24,17 @@ struct UnderstoodDraftTests {
         #expect(draft.detail == expected.detail, sourceLocation: sourceLocation)
     }
 
+    // MARK: Names
+
+    @Test(arguments: [
+        (Understood.dose(units: 4, kind: .bolus, time: nil), "dose"), (.intake(SpokenIntake(carbs: 40, name: "lasagne")), "carbohydrate"),
+        (.intake(SpokenIntake(carbs: 38, name: "Muffin", spoken: "a muffin")), "food"), (.glucose(value: 6.4, time: nil), "glucose"),
+        (.activity(kind: .walk, minutes: nil, time: nil), "activity"),
+    ]) func eachHasItsNameInTheDescription(understood: Understood, name: String) {
+        #expect(understood.request == name)
+        #expect(RequestCatalogue.bundled.described(name) != nil)
+    }
+
     // MARK: Doses
 
     @Test(arguments: [(InsulinKind.bolus, "Fiasp"), (.basal, "Lantus")])

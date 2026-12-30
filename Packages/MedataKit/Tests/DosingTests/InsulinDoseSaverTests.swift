@@ -341,6 +341,15 @@ final class InsulinDoseSaverTests {
         #expect(try !outstanding(afternoon))
     }
 
+    @Test func aWriteGivesTheStoredDoseWithItsOutcome() async throws {
+        let afternoon = try schedule(14)
+        try await save(4)
+        let (event, outcome) = try await saver.write(NewInsulinDose(units: 15, kind: .basal, time: clock.now), opening: nil, adjust: nil)
+        #expect(event == (try written()))
+        #expect(event.kind == "basal")
+        #expect(outcome == .logged(afternoon))
+    }
+
     @Test func aDoseFromAdjustMoreThanTwoHoursEarlyIsMatchedAsAnyOther() async throws {
         let afternoon = try schedule(15, 1)
         let outcome = try await save(15, .basal, adjust: afternoon)

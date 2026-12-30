@@ -38,7 +38,14 @@ public struct InsulinDoseSaver: Sendable {
     /// as it was (11.7). `opening` is what the sheet opened with, and `adjust` the occurrence it was
     /// opened for, which the dose logs where it is outstanding or the one Home shows.
     public func save(_ dose: NewInsulinDose, opening: Opening?, adjust: Occurrence?) async throws -> SaveOutcome {
-        let outcome = try await schedules.storage.database.write { [schedules] db -> SaveOutcome in
+        try await write(dose, opening: opening, adjust: adjust).outcome
+    }
+
+    /// `save`, for a caller that goes on to name the dose it stored.
+    public func write(
+        _ dose: NewInsulinDose, opening: Opening?, adjust: Occurrence?
+    ) async throws -> (event: Event, outcome: SaveOutcome) {
+        let (event, outcome) = try await schedules.storage.database.write { [schedules] db -> (Event, SaveOutcome) in
             let (now, zone) = (schedules.now(), schedules.zone())
             let product = schedules.settings.read().product(for: dose.kind)
             let draft = try HandEntry.insulin(units: dose.units, kind: dose.kind, product: product, time: dose.time, now: now)
@@ -50,16 +57,16 @@ public struct InsulinDoseSaver: Sendable {
             let doses = try schedules.all(in: db)
             if let adjust, ScheduleClock.dose(loggable: adjust, among: doses, now: now, zone: zone) != nil {
                 try schedules.link(adjust, to: event.id, in: db)
-                return .logged(adjust)
+                return (event, .logged(adjust))
             }
             switch ScheduleMatcher.match(dose: event, schedules: doses, now: now, zone: zone) {
             case .log(let occurrence):
                 try schedules.link(occurrence, to: event.id, in: db)
-                return .logged(occurrence)
+                return (event, .logged(occurrence))
             case .ask(let question):
-                return .ask(question)
+                return (event, .ask(question))
             case .none:
-                return .saved
+                return (event, .saved)
             }
         }
         if case .logged(let occurrence) = outcome {
@@ -67,7 +74,7 @@ public struct InsulinDoseSaver: Sendable {
         } else {
             schedules.afterChange()
         }
-        return outcome
+        return (event, outcome)
     }
 
     /// Stores the calculation a bolus was saved from, with one row for each event it names (9.2). It

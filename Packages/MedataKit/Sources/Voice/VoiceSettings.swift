@@ -1,5 +1,6 @@
 import Foundation
 import Platform
+import Records
 
 /// The choices of the Voice page, kept in `UserDefaults` as one value under one key.
 public struct VoiceSettings: Codable, Sendable, Equatable {
@@ -35,5 +36,36 @@ public struct VoiceSettings: Codable, Sendable, Equatable {
             let value = (try? JSONEncoder().encode(read())).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
             return [ExportSetting(owner: "voice", key: VoiceSettings.key, value: value)]
         }
+    }
+}
+
+/// The records voice wrote last, by any route, for `undo the last record` (5.2): one JSON array in
+/// `UserDefaults`. A reading has no `detail` in which to say that voice wrote it (Q17).
+public struct VoiceJournal: Sendable {
+    static let key = "voice.recorded"
+    /// How far back undoing by voice reaches; an older record is deleted in Records.
+    static let limit = 20
+
+    /// `UserDefaults` is documented as thread-safe but is not declared `Sendable`.
+    private nonisolated(unsafe) let defaults: UserDefaults
+
+    public init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    public func add(_ ref: RecordRef) {
+        store(Array(([ref] + newestFirst()).prefix(Self.limit)))
+    }
+
+    public func remove(_ ref: RecordRef) {
+        store(newestFirst().filter { $0 != ref })
+    }
+
+    public func newestFirst() -> [RecordRef] {
+        defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode([RecordRef].self, from: $0) } ?? []
+    }
+
+    private func store(_ refs: [RecordRef]) {
+        defaults.set(try? JSONEncoder().encode(refs), forKey: Self.key)
     }
 }

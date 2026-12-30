@@ -35,6 +35,16 @@ public enum Understood: Equatable, Sendable {
     case glucose(value: Double, time: Date?)
     case activity(kind: ActivityKind, minutes: Int?, time: Date?)
 
+    /// The name of its request in `Requests.json`. A food whose phrase states its carbohydrate is `carbohydrate`.
+    public var request: String {
+        switch self {
+        case .dose: "dose"
+        case .intake(let intake): intake.spoken == nil ? "carbohydrate" : "food"
+        case .glucose: "glucose"
+        case .activity: "activity"
+        }
+    }
+
     public enum Draft: Sendable {
         case event(EventDraft)
         case reading(ReadingDraft)

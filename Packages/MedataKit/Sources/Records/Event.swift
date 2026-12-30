@@ -113,6 +113,13 @@ public struct ReadingDraft: Sendable {
     }
 }
 
+/// Names a stored record of either table, without its values.
+public enum RecordRef: Hashable, Codable, Sendable {
+    case event(UUID)
+    /// A reading's `seq`.
+    case reading(Int64)
+}
+
 /// What one committed transaction wrote, changed or touched (records 1.4).
 public struct EventChange: Equatable, Sendable {
     public let streams: Set<RecordStream>

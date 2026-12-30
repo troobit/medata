@@ -4,6 +4,7 @@
 
 ### Added
 
+- `VoiceServices` stores an understood request through what the entry sheet writes with, gives the line Siri is to say of it, and undoes the last records voice wrote, up to twenty. A dose logs its scheduled dose as one typed does. The app registers it at launch and nothing calls it yet. The export has voice's settings (voice 1.1, 1.3, 1.4, 2.1, 2.2, 4.1 to 4.3, 5.2, Q36, Q37).
 - An understood request gives the record the entry sheet would write for the same values, with a food's name and the words said kept beside an intake's figures, and `EventText.spoken` words a stored record as Siri is to say it: `4 units bolus, 14:05`. Nothing in the app calls either yet (voice 1.1, 1.3, 2.5, 3.2, 4.1 to 4.3).
 - The `Voice` module reads a sentence into its records and says what each still needs: `SentenceParser` for the words, `VoiceResolver` for the food lookup, the quick adds, the time and the `Bolus when no kind is said` setting. Unclear units, kinds and times are left to be asked for. Nothing in the app calls it yet (voice 1.2, 1.5, 2.1 to 2.5, 4.3, 6.4, 6.5, 9.3).
 - `Requests.json` in the new package module `Voice` describes once what can be said to Medata: ten requests, the values each takes with their ranges and questions, and example sentences. Nothing in the app reads it yet (voice 10.4).

@@ -1,4 +1,5 @@
 @testable import Estimation
+import FoodLookup
 import Foundation
 @testable import Medata
 import Records
@@ -48,6 +49,25 @@ struct MealTextTests {
     @Test func theMassLineAddsFatOnlyWithAFatTotal() {
         #expect(MealText.massLine(plate: 214.2, fat: nil) == "≈ 214 g on plate")
         #expect(MealText.massLine(plate: 214.2, fat: 11.8) == "≈ 214 g on plate · 12 g fat")
+    }
+
+    /// voice 2.1, 2.2
+    @Test func aRecordedFoodsLineNamesItsAmountFigureAndSource() {
+        let table = FoodSource(kind: .table, name: "CoFID 2021")
+        func muffin(_ amount: MatchedAmount?) -> FoodMatch { FoodMatch(food: "Muffin", figure: .per100Grams(47.8), source: table, amount: amount) }
+        let stated = muffin(MatchedAmount(grams: 160, isStated: true, source: nil))
+        #expect(MealText.spoken(stated, carbohydrate: 76) == "Muffin, 160 g: 76 g carbohydrate, CoFID 2021")
+        let usual = muffin(MatchedAmount(grams: 100, isStated: false, source: table))
+        #expect(MealText.spoken(usual, carbohydrate: 48) == "Muffin, 100 g (usual serving): 48 g carbohydrate, CoFID 2021")
+    }
+
+    @Test func aFoodWhoseSourceGivesNoWeightHasItsServings() {
+        func latte(_ servings: Double) -> FoodMatch {
+            let place = FoodSource(kind: .publisher, name: "Insomnia")
+            return FoodMatch(food: "Latte", figure: .perServing(19), source: place, amount: MatchedAmount(servings: servings, grams: nil, isStated: servings != 1, source: place))
+        }
+        #expect(MealText.spoken(latte(1), carbohydrate: 19) == "Latte, 1 serving: 19 g carbohydrate, Insomnia")
+        #expect(MealText.spoken(latte(2), carbohydrate: 38) == "Latte, 2 servings: 38 g carbohydrate, Insomnia")
     }
 
     @Test func theCaptureLineNamesThePathTheMethodAndTheTime() throws {

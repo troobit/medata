@@ -24,7 +24,7 @@ Numbers such as 8.3 below are criteria of that spec, and `Q` numbers rows of its
 
 ## Saving
 
-- `InsulinDoseSaver` takes only the `ScheduledDoseStore` and uses its database, event log, settings, clock and `afterChange`. `UserDefaults` is written and `afterChange` called after the commit.
+- `InsulinDoseSaver` takes only the `ScheduledDoseStore` and uses its database, event log, settings, clock and `afterChange`. `UserDefaults` is written and `afterChange` called after the commit. `write` is the same save and also returns the stored event, by which voice names the dose it can undo.
 - No snapshot is stored where a record it names has been deleted since the sheet opened: the foreign keys would refuse it, and the dose must still be saved.
 - An edit goes through `EntryFormModel.save()` and touches nothing of dosing's.
 

@@ -9,6 +9,7 @@ import Records
 import Training
 import UIKit
 import UserNotifications
+import Voice
 import WidgetKit
 import WidgetShared
 
@@ -69,6 +70,15 @@ struct AppData {
     /// The capture page's state, and the estimator over the build's models, food database and
     /// estimate order, each decoded here once (estimation design, Capture surface).
     let capture: CaptureModel
+    /// Voice's setting, what it wrote last, and what fills a spoken request in (voice design, Writing through Siri).
+    let voice: VoiceParts
+    /// What the entry sheet and voice write through.
+    var entry: EntryServices {
+        EntryServices(
+            database: storage.database, log: eventLog, presets: Presets(), dose: dose, schedules: schedules, now: Self.now,
+            product: { InsulinSettingsStore().read().product(for: $0) }
+        )
+    }
 
     /// Throws where the database cannot be opened, having made nothing over it.
     init(developerMode: DeveloperMode) throws {
@@ -109,7 +119,7 @@ struct AppData {
         insulinSettings = InsulinSettingsModel(schedules: schedules, reminders: reminders)
         let export = ExportArchive(storage: storage, artefacts: artefacts, settings: {
             Presets().exportSettings() + GlucoseSettings(defaults: .standard).exportSettings() + InsulinSettingsStore().exportSettings()
-                + schedules.exportSettings()
+                + schedules.exportSettings() + VoiceSettings.Store().exportSettings()
         })
         // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
         export.sweep()
@@ -150,6 +160,11 @@ struct AppData {
         self.glucose = glucose
         let dose = DoseContextLoader(log: eventLog, sources: DoseSources(glucose: glucose))
         self.dose = dose
+        let voiceSettings = VoiceSettings.Store()
+        voice = VoiceParts(
+            settings: voiceSettings, journal: VoiceJournal(),
+            resolver: VoiceResolver(lookup: nil, presets: Presets(), settings: voiceSettings, now: Self.now)
+        )
         meals = AppModels.foodDatabase.map {
             MealServices(storage: storage, log: eventLog, artefacts: artefacts, foods: $0, deletion: deletion, dose: dose, now: Self.now)
         }

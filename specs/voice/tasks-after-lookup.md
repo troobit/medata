@@ -18,7 +18,7 @@ references:
     - Stream: 1
     - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5), [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [9.3](requirements.md#9.3)
   - [ ] 1.2. Give the app's lookup to voice <!-- id:bmes0xe -->
-    - `Medata/App/AppData.swift`: the `VoiceResolver` takes `lookup`. `VoiceResolver` rounds through `MealState.whole`; `Understood.draft` adds the `lookup` key; `RecordCard` and `FoodRows` place `FoodAnswerRow`.
+    - `Medata/App/AppData.swift`: the `VoiceResolver` takes `lookup`. `VoiceResolver` rounds through `MealState.whole`; `Understood.draft` adds the `lookup` key, and `VoiceServices` words an undone food from it; `RecordCard` and `FoodRows` place `FoodAnswerRow`.
     - Handle any source kind `FoodSource.Kind` has gained: the line says the source's name whatever its kind.
     - Update `docs/VOICE.md` and `docs/agent-notes/voice-requests.md` for a food now being looked up. Run `make lint && make test && make test-ui`.
     - Stream: 1

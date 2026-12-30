@@ -47,6 +47,9 @@ struct MedataApp: App {
 
         let router = Self.router
         AppDependencyManager.shared.add(dependency: router)
+        // Registered whether or not the database opened; it is tried again at each request (voice design, What the tools are).
+        let voice = VoiceServices(access: access)
+        AppDependencyManager.shared.add(dependency: voice)
         // Registered whether or not the database opened. Where it still does not when the user answers a
         // reminder, `Log` writes nothing and leaves the reminders to come (dosing 12.5).
         reminderDelegate = ReminderDelegate { [prefill] in
@@ -74,11 +77,7 @@ struct MedataApp: App {
             Group {
                 if let data = access.data {
                     RootTabs(
-                        entry: EntryServices(
-                            database: data.storage.database, log: data.eventLog, presets: Presets(), dose: data.dose, schedules: data.schedules, now: AppData.now,
-                            product: { InsulinSettingsStore().read().product(for: $0) }
-                        ),
-                        deletion: data.deletion, export: data.export, capture: data.capture
+                        entry: data.entry, deletion: data.deletion, export: data.export, capture: data.capture
                     )
                         .modifier(NoteAffordance())
                         .environment(Self.router)

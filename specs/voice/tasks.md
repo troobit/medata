@@ -102,21 +102,21 @@ references:
 
 ## The journal and undo
 
-- [ ] 5. What voice wrote last, the write and undo <!-- id:bmes0w6 -->
+- [x] 5. What voice wrote last, the write and undo <!-- id:bmes0w6 -->
   - `VoiceServices` is in the app target and holds no rule of its own: it calls the entry sheet's writers.
   - Blocked-by: bmes0w3 (Drafts and the lines said)
   - Stream: 1
   - Requirements: [1.1](requirements.md#1.1), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.4](requirements.md#2.4), [5.2](requirements.md#5.2), [8.2](requirements.md#8.2)
-  - [ ] 5.1. Write tests for `VoiceJournal` <!-- id:bmes0w7 -->
+  - [x] 5.1. Write tests for `VoiceJournal` <!-- id:bmes0w7 -->
     - `Packages/MedataKit/Tests/VoiceTests/VoiceJournalTests.swift`, over its own `UserDefaults` suite: newest first; `remove`; the twenty-first `add` drops the oldest; the stored value is one JSON array under `voice.recorded`.
     - Stream: 1
     - Requirements: [5.2](requirements.md#5.2)
-  - [ ] 5.2. Implement `VoiceJournal` and `RecordRef` <!-- id:bmes0w8 -->
+  - [x] 5.2. Implement `VoiceJournal` and `RecordRef` <!-- id:bmes0w8 -->
     - `RecordRef` (`event(UUID)`, `reading(Int64)`; `Hashable`, `Codable`, `Sendable`) in `Packages/MedataKit/Sources/Records/Event.swift`, so `Voice`, `Training` and the app all see one type without a new dependency. `VoiceJournal` in `Packages/MedataKit/Sources/Voice/VoiceSettings.swift`, holding `UserDefaults` as `Presets` does.
     - Blocked-by: bmes0w7 (Write tests for `VoiceJournal`)
     - Stream: 1
     - Requirements: [5.2](requirements.md#5.2)
-  - [ ] 5.3. Write tests for `VoiceServices.record`, `undoLast` and `undo` <!-- id:bmes0w9 -->
+  - [x] 5.3. Write tests for `VoiceServices.record`, `undoLast` and `undo` <!-- id:bmes0w9 -->
     - `MedataTests/VoiceServicesTests.swift`, on `EntryFixture`'s temporary database, with the fake lookup.
     - Each kind writes one row equal to what the entry sheet writes for the same values; a dose carries the product name and, inside a schedule's window, logs it; a dose 2 hours before a schedule returns the `ScheduleQuestion`.
     - The line is `EventText.spoken` of the stored row, and for a food `MealText.spoken`: `Muffin, 160 g: 76 g carbohydrate, CoFID 2021` and `Muffin, 100 g (usual serving): 48 g carbohydrate, CoFID 2021` (also in `MedataTests/MealTextTests.swift`).
@@ -125,8 +125,8 @@ references:
     - Blocked-by: bmes0w8 (Implement `VoiceJournal` and `RecordRef`)
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [5.2](requirements.md#5.2)
-  - [ ] 5.4. Implement `VoiceServices` and wire it at launch <!-- id:bmes0wa -->
-    - `Medata/App/Voice/VoiceServices.swift`, as the design's Writing through Siri declares: `resolver()`, `record`, `undoLast`, `undo`, with `Recorded` and `Heard`. A dose goes to `InsulinDoseSaver.save(_:opening: nil, adjust: nil)`, anything else to `EntryServices.write(_:replacing: nil)`; undo is `RecordDeletion.delete(.rows(…))`.
+  - [x] 5.4. Implement `VoiceServices` and wire it at launch <!-- id:bmes0wa -->
+    - `Medata/App/Voice/VoiceServices.swift`, as the design's Writing through Siri declares: `resolver()`, `record`, `undoLast`, `undo`, with `Recorded` and `Heard`. A dose goes to `InsulinDoseSaver.write(_:opening: nil, adjust: nil)`, anything else to `EntryServices.write(_:replacing: nil)`; undo is `RecordDeletion.delete(.rows(…))`.
     - `Medata/Shared/Formatters/MealText.swift`: `spoken(_ match: FoodMatch, carbohydrate: Int)`.
     - `Medata/App/AppData.swift`, voice's one edit to it: a `voice` member holding the `VoiceSettings.Store`, the `VoiceJournal` and a `VoiceResolver` made with `lookup: nil`, and `VoiceSettings.Store().exportSettings()` added to the export's settings. `Medata/App/MedataApp.swift`: make the one `VoiceServices` and register it with `AppDependencyManager` beside the router.
     - With no lookup, a spoken food resolves to `needs(.carbohydrate)` (2.4).

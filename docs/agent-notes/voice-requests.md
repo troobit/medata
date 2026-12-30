@@ -1,6 +1,6 @@
 # Voice: what a sentence means
 
-`Packages/MedataKit/Sources/Voice/` turns words into a record's values. It imports no AppIntents, Speech or SwiftUI, writes nothing but its own setting, and its tests run with `swift test --package-path Packages/MedataKit --filter VoiceTests`. The rules are the [voice design's](../../specs/voice/design.md#resolving); numbers such as 1.5 are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/voice/decision_log.md).
+`Packages/MedataKit/Sources/Voice/` turns words into a record's values, and `Medata/App/Voice/VoiceServices.swift` stores them. The package module imports no AppIntents, Speech or SwiftUI, writes nothing but its own setting and the journal, and its tests run with `swift test --package-path Packages/MedataKit --filter VoiceTests`. The rules are the [voice design's](../../specs/voice/design.md#resolving); numbers such as 1.5 are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/voice/decision_log.md).
 
 ## The path
 
@@ -36,3 +36,14 @@
 - An intake's `detail` gains `food` and `spoken`, whose names are in `HandEntry.Key`. `HandEntry.edit` keeps both when the record is edited, and `event.food` reads the name. `SpokenIntake.match` is not written: the draft holds no `lookup` key.
 - `EventText.spoken` (`Records/EventText.swift`) words a stored event or reading, not the request, so what is said is what is in the database. An intake reads as a quick add only where it has both the mark `quick add` and a `food`; a tap on a preset stores no name.
 - A quick add's line has no time, and a stored record does not say whether its time was spoken. The caller, which has the `Understood`, adds the time where one was said.
+
+## The write and undo
+
+- `VoiceServices` (app target, main actor) is made once in `MedataApp.init` and registered with `AppDependencyManager`. No tool or page uses it yet. It opens the database through `DataAccess.open()` at each call, so a launch before the first unlock throws `VoiceError.noData` and writes nothing.
+- `record` holds no rule: a dose goes through `InsulinDoseSaver.write`, anything else through `EntryServices.write`, and the line is worded from the row the write returned. Nothing after the write can throw. A read back that failed would have a stored dose reported as not recorded, and the user would say it again (Q36).
+- `AppData.entry` makes the `EntryServices` that both the entry sheet and voice write through.
+- `AppData.voice` has its resolver made with `lookup: nil`, so a spoken food always needs its carbohydrate, quick adds included: the lookup is what finds a quick add by name.
+- `VoiceJournal` is in `UserDefaults`, so it outlives an erased database, whose new `reading.seq` start at 1 again. Undo therefore passes over a reading that is not marked `manual`, which could be a sensor's.
+- `undo` removes the journal entry whether or not the record was still there, but not where the deletion throws. `undoLast` is `undo` down the journal until one gives a record.
+- The line of an undone food is `48 g carbohydrate, 14:05`, with no name: the record holds no `lookup` key to word the match from.
+- Tests: `EntryFixture.voice(lookup:log:)` gives a `VoiceServices` over the test's database. `Log`'s `observer` lets the suite check that no value, food or word is logged.
