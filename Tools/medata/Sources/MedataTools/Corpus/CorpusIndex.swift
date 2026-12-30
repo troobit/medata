@@ -88,6 +88,15 @@ enum CorpusIndex {
             );
             CREATE INDEX notes_attempt ON notes (attempt);
 
+            CREATE TABLE spoken (
+                id          TEXT PRIMARY KEY,
+                pull        TEXT NOT NULL,
+                at          TEXT NOT NULL,
+                database_id TEXT,
+                sha256      TEXT NOT NULL,
+                entry       TEXT NOT NULL
+            );
+
             CREATE TABLE remote_scores (
                 attempt        TEXT    NOT NULL REFERENCES captures(attempt) ON DELETE CASCADE,
                 model          TEXT    NOT NULL,
@@ -255,4 +264,30 @@ struct NoteRow: IndexRow {
         screenshot = note.screenshot?.file
         self.sha256 = sha256
     }
+}
+
+/// One spoken request the phone kept (voice 7.2).
+struct SpokenRow: IndexRow {
+    static let databaseTableName = "spoken"
+
+    var id: UUID
+    var pull: UUID
+    var at: Date
+    /// Of the phone's database whose record the request names.
+    var databaseId: UUID?
+    /// Of the file, which the phone writes again when the request is undone.
+    var sha256: String
+    /// The file as the phone wrote it.
+    var entry: String
+
+    init(json: Data, pull: UUID, databaseId: UUID?, sha256: String) throws {
+        let request = try SpokenRequestRecord(json: json)
+        (id, at) = (request.id, request.at)
+        self.pull = pull
+        self.databaseId = databaseId
+        self.sha256 = sha256
+        entry = String(decoding: json, as: UTF8.self)
+    }
+
+    func request() throws -> SpokenRequestRecord { try SpokenRequestRecord(json: Data(entry.utf8)) }
 }

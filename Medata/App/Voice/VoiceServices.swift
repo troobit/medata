@@ -4,6 +4,7 @@ import Foundation
 import MedataKit
 import Platform
 import Records
+import Training
 import Voice
 
 /// What voice has of its own over the app's data.
@@ -24,12 +25,8 @@ nonisolated struct Recorded: Equatable, Sendable {
 
 /// How a request came, and the values or text it came with.
 nonisolated struct Heard: Equatable, Sendable {
-    enum Route: String, Sendable {
-        /// A shortcut's run arrives as Siri's does.
-        case siri, dictation
-    }
-
-    var route: Route
+    var route: SpokenRequestRecord.Route
+    /// Siri's values, or the dictated words under `text`.
     var received: [String: Detail.Value]
 }
 
@@ -46,6 +43,8 @@ final class VoiceServices {
         let entry: EntryServices
         let deletion: RecordDeletion
         let voice: VoiceParts
+        /// What developer mode keeps of the requests (7.2).
+        let requests: SpokenRequestStore
     }
 
     private let open: () -> Parts?
@@ -58,7 +57,7 @@ final class VoiceServices {
     }
 
     convenience init(access: DataAccess) {
-        self.init { access.open().map { Parts(entry: $0.entry, deletion: $0.deletion, voice: $0.voice) } }
+        self.init { access.open().map { Parts(entry: $0.entry, deletion: $0.deletion, voice: $0.voice, requests: $0.training.spoken) } }
     }
 
     /// Throws where the database cannot be opened.
@@ -75,7 +74,10 @@ final class VoiceServices {
         log.info("voice.request", request, .named("route", .code(heard.route.rawValue)))
         do {
             let parts = try parts()
-            let recorded = try await write(understood, through: parts.entry)
+            var kept = SpokenRequestRecord(understood, heard, at: parts.entry.now())
+            defer { parts.requests.keep(kept) }
+            let (record, recorded) = try await write(understood, through: parts.entry)
+            (kept.outcome, kept.record, kept.line, kept.recorded) = (.recorded, recorded.ref, recorded.line, record.stored)
             parts.voice.journal.add(recorded.ref)
             log.info("voice.recorded", request)
             return recorded
@@ -85,20 +87,20 @@ final class VoiceServices {
         }
     }
 
-    private func write(_ understood: Understood, through entry: EntryServices) async throws -> Recorded {
+    private func write(_ understood: Understood, through entry: EntryServices) async throws -> (Record, Recorded) {
         let now = entry.now()
         if case .dose(let units, let kind, let time) = understood {
             let (event, outcome) = try await InsulinDoseSaver(schedules: entry.schedules)
                 .write(NewInsulinDose(units: units, kind: kind, time: time ?? now), opening: nil, adjust: nil)
             let question: ScheduleQuestion? = if case .ask(let question) = outcome { question } else { nil }
-            return Recorded(ref: .event(event.id), line: EventText.spoken(event), question: question)
+            return (.event(event), Recorded(ref: .event(event.id), line: EventText.spoken(event), question: question))
         }
         let draft: EntryDraft = switch try understood.draft(product: entry.product, now: now) {
         case .event(let draft): .event(draft)
         case .reading(let draft): .reading(draft)
         }
         let record = try await entry.write(draft, replacing: nil)
-        return Recorded(ref: record.ref, line: line(record, of: understood), question: nil)
+        return (record, Recorded(ref: record.ref, line: line(record, of: understood), question: nil))
     }
 
     /// The stored record in words. A food's and a quick add's line leave out the time, which is
@@ -107,6 +109,15 @@ final class VoiceServices {
         guard case .event(let event) = record, case .intake(let intake) = understood, intake.spoken != nil else { return record.spoken }
         let line = intake.match.map { MealText.spoken($0, carbohydrate: Int(event.value ?? 0)) } ?? record.spoken
         return intake.time == nil ? line : "\(line), \(EventText.time(event.time))"
+    }
+
+    /// Notes a request the user left at a question; nothing is recorded (7.2).
+    func abandoned(_ request: SpokenRequest, heard: Heard, at missing: Missing?) {
+        log.info("voice.request", .named("request", .code(request.name)), .named("route", .code(heard.route.rawValue)))
+        guard let parts = open() else { return }
+        parts.requests.keep(SpokenRequestRecord(
+            at: parts.entry.now(), route: heard.route, request: request.name, received: heard.received, missing: missing?.name, outcome: .abandoned
+        ))
     }
 
     // MARK: Undoing
@@ -123,11 +134,21 @@ final class VoiceServices {
     func undo(_ ref: RecordRef) async throws -> Recorded? {
         let parts = try parts()
         let record = try await parts.entry.record(ref)
-        let removed = if let record { try await parts.deletion.delete(record.scope) > 0 } else { false }
+        let removed = if let record { try await remove(record, through: parts) } else { false }
         parts.voice.journal.remove(ref)
         guard let record, removed else { return nil }
         log.info("voice.undone")
         return Recorded(ref: ref, line: record.spoken, question: nil)
+    }
+
+    private func remove(_ record: Record, through parts: Parts) async throws -> Bool {
+        let kept = parts.requests.markUndone(record.ref)
+        do {
+            return try await parts.deletion.delete(record.scope) > 0
+        } catch {
+            kept.map(parts.requests.putBack)
+            throw error
+        }
     }
 
     private func parts() throws -> Parts {
@@ -166,10 +187,34 @@ extension Record {
         }
     }
 
+    /// What a kept request says the record held.
+    fileprivate nonisolated var stored: SpokenRequestRecord.Stored {
+        switch self {
+        case .event(let event): .init(value: event.value, kind: event.kind, time: event.time)
+        case .reading(let reading): .init(value: reading.value, kind: reading.kind, time: reading.time)
+        }
+    }
+
     fileprivate nonisolated var spoken: String {
         switch self {
         case .event(let event): EventText.spoken(event)
         case .reading(let reading): EventText.spoken(reading)
+        }
+    }
+}
+
+extension SpokenRequestRecord {
+    /// A request about to be written: `failed`, until its record is stored.
+    fileprivate nonisolated init(_ understood: Understood, _ heard: Heard, at time: Date) {
+        self.init(at: time, route: heard.route, request: understood.request, received: heard.received, outcome: .failed)
+        guard case .intake(let intake) = understood else { return }
+        if let match = intake.match {
+            matched = Matched(
+                food: match.food, source: match.source.name, sourceKind: match.source.kind.rawValue, grams: match.amount?.grams,
+                isStated: match.amount?.isStated ?? false
+            )
+        } else if intake.mark == HandEntry.quickAdd, let name = intake.name {
+            matched = Matched(food: name, source: "Quick add", sourceKind: FoodSource.Kind.quickAdd.rawValue, grams: nil, isStated: false)
         }
     }
 }

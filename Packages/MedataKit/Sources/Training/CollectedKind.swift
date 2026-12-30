@@ -4,7 +4,7 @@ import Platform
 
 /// What developer mode collects (training 9.1).
 public enum CollectedKind: String, Sendable, CaseIterable {
-    case notes, logEntries, bundles, weighedRecords
+    case notes, logEntries, bundles, weighedRecords, spokenRequests
 }
 
 /// The store of one kind: what the Developer page counts, and what the platform's size, delete-all

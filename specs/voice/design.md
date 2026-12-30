@@ -533,21 +533,23 @@ public struct SpokenRequestRecord: Sendable, Equatable, Identifiable, PullFile {
 }
 
 public struct SpokenRequestStore: CollectedKindStore {
-    public init(storage: Storage, developerMode: @escaping @Sendable () -> Bool)
-    public func keep(_ record: SpokenRequestRecord)
-    public func markUndone(_ ref: RecordRef)
+    public init(storage: Storage, developerMode: DeveloperMode)
+    public func keep(_ request: SpokenRequestRecord)
+    /// Called before the record is deleted; gives the request as it was, for `putBack` where the deletion fails.
+    public func markUndone(_ record: RecordRef) -> SpokenRequestRecord?
+    public func putBack(_ request: SpokenRequestRecord)
     /// Removes each kept request whose record is no longer stored. Run after every deletion and at launch.
     public func cleanUp()
-    public func whole() -> [PullManifest.Spoken]
+    func whole() throws -> [PullManifest.Spoken]
 }
 ```
 
 - **Kept (7.2).** While developer mode is on, one `SpokenRequestRecord` is kept for each request that reaches Medata: recorded, failed, or abandoned at a question. Each is `developer/spoken/<id>.json`. `keep` reads the switch at that moment and writes nothing while it is off. A failure to write is logged and changes nothing the user sees ([training 9.6](../training/requirements.md#9.6)). A request Siri never took to Medata leaves nothing; the script (7.1) is what finds those.
-- **Undone.** `undo` calls `markUndone`, which sets the outcome and clears `record`, so the kept request names no stored record and stays ([Q8](decision_log.md)).
+- **Undone.** `undo` calls `markUndone`, which sets the outcome and clears `record`, so the kept request names no stored record and stays ([Q8](decision_log.md)). It does so before the deletion, whose `cleanUp` would otherwise remove the request, and puts it back where the deletion throws ([Q38](decision_log.md)).
 - **Deleted.** `cleanUp` is the notes' own pattern: it removes each file whose `record` is no longer in the database. `RecordDeletion` runs it after a deletion commits, with the switch on or off, and launch runs it with the notes' (7.2).
 - **Changed.** The phone does not note a later edit. The pull copies the database snapshot beside the kept requests, and the Mac compares each request's `recorded` value, kind and time with the record as the snapshot holds it: a difference is `changed`.
-- **Pulled.** `PullManifest` lists the files with their sizes and checksums, as it lists notes, and `medata pull` copies them to the corpus under the rules of [training 15](../training/requirements.md#15.1), with a `spoken` table in the corpus index beside `notes`.
-- **Reported (7.3).** `medata notes report` gains a first section, `Spoken requests`: the undone and the changed first, then the failed and abandoned, then the rest, each with its values or text, the food and source matched, what was recorded and what the record now holds, in the form of an example of the description file. Adding one to the script is pasting it into `Requests.json`.
+- **Pulled.** `PullManifest` lists the files with their sizes and checksums, as it lists notes, and `medata pull` copies them to the corpus under the rules of [training 15](../training/requirements.md#15.1), with a `spoken` table in the corpus index beside `notes`. A request undone since the last pull is copied again under its name. One whose record the phone's database no longer holds leaves the corpus, as a capture does whose meal was deleted; one the phone only no longer keeps stays ([Q39](decision_log.md)).
+- **Reported (7.3).** `medata notes report` gains a first section, `Spoken requests`: the undone and the changed first, then the failed and abandoned, then the rest, each with its values or text, the food and source matched, what was recorded and what the record now holds, in the form of an example of the description file. Adding one to the script is pasting it into `Requests.json` and writing in what is empty: `say` for a request from Siri, which hands over values and not the sentence, and `expect` for a dictated one ([Q40](decision_log.md)).
 
 ### Settings
 

@@ -24,12 +24,14 @@ struct StoppedPullTests {
     }
 
     /// At the time of the stopped pull there are, of every kind: a capture that is new, one with a
-    /// record that has changed, one never recorded, one deleted, a note that is linked and one that is not.
+    /// record that has changed, one never recorded, one deleted, a note that is linked and one that is not, a spoken request that is
+    /// new, one since undone and one whose record is deleted.
     private func times() async throws -> Times {
         let phone = try TestPhone()
         let (gone, old) = (UUID(), try await phone.attempt())
         try await phone.attempt(gone, weighed: TestFoods.weighed(gone, carbohydrate: 30))
         for id in [gone, old] { try phone.note(id) }
+        let (undone, removed) = (try phone.dose(4), try phone.dose(5))
         await phone.publish()
         let before = try phone.frozen()
 
@@ -39,6 +41,10 @@ struct StoppedPullTests {
         try await phone.attempt(isRecorded: false)
         try phone.note(deleted)
         try phone.note(screenshot: nil)
+        try phone.dose(6)
+        try phone.undo(undone)
+        if case .event(let event) = removed.record { try phone.database.deleteEvent(event) }
+        phone.spoken.cleanUp()
         await phone.publish()
         let stopped = try phone.frozen()
 

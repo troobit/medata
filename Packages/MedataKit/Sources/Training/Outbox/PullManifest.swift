@@ -56,6 +56,13 @@ public struct PullManifest: Sendable, Equatable, PullFile {
         public var sha256: String
     }
 
+    /// `developer/spoken/<id>.json`, which an undo writes again with another checksum.
+    public struct Spoken: Sendable, Codable, Equatable {
+        public var id: UUID
+        public var bytes: Int
+        public var sha256: String
+    }
+
     public var format = 1
     /// Of this publish.
     public var id = UUID()
@@ -67,6 +74,8 @@ public struct PullManifest: Sendable, Equatable, PullFile {
     public var snapshot: File?
     public var notes: [Note] = []
     public var bundles: [Bundle] = []
+    /// Nothing in a manifest that says nothing of them.
+    public var spoken: [Spoken]?
 
     public init(publishedAt: Date, developerMode: Bool, buildStamp: String) {
         self.publishedAt = publishedAt

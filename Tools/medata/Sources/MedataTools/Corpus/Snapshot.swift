@@ -21,6 +21,8 @@ struct Snapshot {
     var databaseID: UUID?
     /// The identity of every event: a meal that is not among them has been deleted.
     var events: Set<UUID>
+    /// The number of every glucose reading.
+    var readings: Set<Int64>
     var log: [LogRow]
     var weighed: [WeighedRecord]
     /// By meal, in the order they were made.
@@ -46,6 +48,13 @@ struct Snapshot {
         }
     }
 
+    func holds(_ record: RecordRef) -> Bool {
+        switch record {
+        case .event(let id): events.contains(id)
+        case .reading(let seq): readings.contains(seq)
+        }
+    }
+
     private init(_ db: Database) throws {
         var unreadable = 0
         /// Nothing, and counted, where the value has a form this tool does not know.
@@ -57,6 +66,7 @@ struct Snapshot {
 
         databaseID = try UUID.fetchOne(db, sql: "SELECT database_id FROM training_meta")
         events = try UUID.fetchSet(db, sql: "SELECT id FROM event")
+        readings = try Int64.fetchSet(db, sql: "SELECT seq FROM reading")
         log = try Row.fetchAll(db, sql: "SELECT * FROM estimation_log").map { row in
             let text: String = row["entry"]
             return LogRow(
@@ -92,7 +102,7 @@ struct Snapshot {
     }
 
     private static func definitions(in db: Database) throws -> [String: String] {
-        let tables = ["event", "estimation_log", "weighed_record", "meal_correction", "meal_remote", "training_meta"]
+        let tables = ["event", "reading", "estimation_log", "weighed_record", "meal_correction", "meal_remote", "training_meta"]
         let rows = try Row.fetchAll(db, sql: "SELECT name, sql FROM sqlite_master WHERE type = 'table'")
         return Dictionary(uniqueKeysWithValues: rows.map { ($0["name"], $0["sql"]) }).filter { tables.contains($0.key) }
     }

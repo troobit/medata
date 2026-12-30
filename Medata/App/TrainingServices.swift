@@ -9,6 +9,7 @@ import Training
     let entries: EstimationLogStore
     let bundles: BundleStore
     let weighed: WeighedStore
+    let spoken: SpokenRequestStore
     let outbox: Outbox
     let inbox: Inbox
     /// What the Benchmark page follows.
@@ -16,14 +17,15 @@ import Training
 
     /// The log entries come before the bundles: `Delete collected data` goes in this order, and a
     /// bundle still being written is dropped once its log row has gone.
-    var stores: [any CollectedKindStore] { [notes, entries, bundles, weighed] }
+    var stores: [any CollectedKindStore] { [notes, entries, bundles, weighed, spoken] }
 
     init(storage: Storage, developerMode: DeveloperMode) {
         notes = NoteStore(storage: storage)
         entries = EstimationLogStore(storage: storage)
         bundles = BundleStore(storage: storage)
         weighed = WeighedStore(storage: storage)
-        outbox = Outbox(storage: storage, notes: notes, developerMode: developerMode)
+        spoken = SpokenRequestStore(storage: storage, developerMode: developerMode)
+        outbox = Outbox(storage: storage, notes: notes, spoken: spoken, developerMode: developerMode)
         inbox = Inbox(storage: storage, bundles: bundles)
         benchmark = BenchmarkModel(storage: storage)
     }

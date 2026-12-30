@@ -3,11 +3,13 @@ import FoodLookup
 import Foundation
 import GRDB
 @testable import Medata
+@testable import MedataKit
 import Navigation
 import Platform
 import Records
 import Synchronization
 import Testing
+import Training
 import Voice
 
 /// Gives one answer to every question.
@@ -309,6 +311,80 @@ struct VoiceServicesTests {
         await #expect(throws: (any Error).self) { try await fixture.voice().undoLast() }
         #expect(try fixture.events(.insulin).count == 1)
         #expect(fixture.journal.newestFirst() == [dose.ref])
+    }
+
+    // MARK: What developer mode keeps of a request (7.2)
+
+    @Test func aDoseIsKeptWithWhatWasReceivedStoredAndSaid() async throws {
+        fixture.developerMode.isOn = true
+        let received: [String: Detail.Value] = ["units": .number(4), "time": .string("twenty minutes ago")]
+        let time = start - 20 * 60
+        let recorded = try await fixture.voice().record(.dose(units: 4, kind: .bolus, time: time), heard: Heard(route: .siri, received: received))
+        let kept = try #require(try fixture.keptRequests().first)
+        #expect(kept == SpokenRequestRecord(
+            id: kept.id, at: start, route: .siri, request: "dose", received: received, recorded: .init(value: 4, kind: "bolus", time: time),
+            line: recorded.line, record: recorded.ref, outcome: .recorded
+        ))
+    }
+
+    @Test func aFoodAReadingAndAQuickAddAreKeptWithWhatWasMatched() async throws {
+        fixture.developerMode.isOn = true
+        try await record(.intake(SpokenIntake(carbs: 48, name: "Muffin", match: muffin(100, stated: false), spoken: "a muffin")))
+        try await record(.glucose(value: 6.4, time: nil))
+        let kept = try fixture.keptRequests()
+        #expect(kept.map(\.request) == ["food", "glucose"])
+        #expect(kept[0].matched == .init(food: "Muffin", source: "CoFID 2021", sourceKind: "table", grams: 100, isStated: false))
+        #expect(kept[0].recorded == .init(value: 48, kind: nil, time: start))
+        #expect(kept[1].recorded == .init(value: 6.4, kind: "bgl", time: start) && kept[1].matched == nil)
+        try fixture.requests.deleteAll()
+
+        try await record(.intake(SpokenIntake(carbs: 17, name: "A pint", mark: HandEntry.quickAdd, spoken: "a pint")))
+        #expect(try fixture.keptRequests().map(\.matched?.food) == ["A pint"])
+        #expect(try fixture.keptRequests().map(\.matched?.sourceKind) == ["quickAdd"])
+    }
+
+    @Test func aFailedWriteIsKeptAsFailedAndNamesNoRecord() async throws {
+        fixture.developerMode.isOn = true
+        _ = try? await record(.dose(units: 61, kind: .bolus, time: nil))
+        let kept = try #require(try fixture.keptRequests().first)
+        #expect(kept.outcome == .failed && kept.record == nil && kept.recorded == nil && kept.line == nil)
+    }
+
+    @Test func anAbandonedRequestIsKeptWithTheNameOfWhatWasMissing() throws {
+        fixture.developerMode.isOn = true
+        let heard = Heard(route: .siri, received: ["units": .number(4)])
+        fixture.voice().abandoned(.dose(units: 4, kind: nil, time: nil), heard: heard, at: .kind)
+        let kept = try #require(try fixture.keptRequests().first)
+        #expect(kept.outcome == .abandoned && kept.request == "dose" && kept.missing == "kind" && kept.received == heard.received)
+        #expect(try fixture.events(.insulin).isEmpty)
+    }
+
+    @Test func withDeveloperModeOffNoRequestIsKept() async throws {
+        try await record(.dose(units: 4, kind: .bolus, time: nil))
+        fixture.voice().abandoned(.glucose(value: nil, time: nil), heard: siri, at: .glucose)
+        #expect(try fixture.keptRequests().isEmpty)
+    }
+
+    /// The deletion's own clean-up follows it, and leaves the undone request. One deleted in Records goes.
+    @Test func anUndoneRequestStaysAndADeletedOneGoes() async throws {
+        fixture.developerMode.isOn = true
+        try await record(.dose(units: 4, kind: .bolus, time: nil))
+        try await record(.activity(kind: .walk, minutes: nil, time: nil))
+        let dose = try #require(try fixture.events(.insulin).first)
+        #expect(try await fixture.voice().undoLast() != nil)
+        try await fixture.deletion.delete(.rows(events: [dose.seq], readings: []))
+        await fixture.deletion.settled()
+        let kept = try fixture.keptRequests()
+        #expect(kept.map(\.request) == ["activity"] && kept.map(\.outcome) == [.undone] && kept.map(\.record) == [nil])
+    }
+
+    @Test func anUndoThatFailsLeavesTheRequestRecorded() async throws {
+        fixture.developerMode.isOn = true
+        let dose = try await record(.dose(units: 4, kind: .bolus, time: nil))
+        try fixture.refuseDeletes()
+        await #expect(throws: (any Error).self) { try await fixture.voice().undoLast() }
+        #expect(try fixture.keptRequests().map(\.record) == [dose.ref])
+        #expect(try fixture.keptRequests().map(\.outcome) == [.recorded])
     }
 
     // MARK: Log lines (platform 2.5)

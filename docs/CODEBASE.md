@@ -142,6 +142,7 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | **Voice** | | |
 | What a spoken sentence means | `Voice/SentenceParser.swift`, `Voice/VoiceResolver.swift` | [requests](agent-notes/voice-requests.md) |
 | How a spoken record is stored and undone | `Medata/App/Voice/VoiceServices.swift` | [requests](agent-notes/voice-requests.md#the-write-and-undo) |
+| What developer mode keeps of a spoken request, and its report | `Training/Spoken/SpokenRequestStore.swift`, `Tools/medata/Sources/MedataTools/Derive/SpokenReport.swift` | [kept requests](agent-notes/voice-kept-requests.md) |
 | **Glucose** | | |
 | Current glucose, trend, duplicates; the hold window and target range | `WidgetShared/GlucoseRules.swift`, `Glucose/GlucoseIngestor.swift`; `Glucose/GlucoseSettings.swift` | [rules and ingestion](agent-notes/glucose-rules-ingestion.md) |
 | A source, or a new one | `Glucose/GlucoseSource.swift` | [selection](agent-notes/glucose-sources.md), [Health and LibreLinkUp](agent-notes/glucose-health-librelinkup.md), [sensor](agent-notes/glucose-sensor.md) |

@@ -51,14 +51,25 @@ struct Pull {
         try pause()
 
         let stage = try openStage(for: manifest, &outcome)
-        let held = try corpus.index.read(corpus.files)
-        let wanted = manifest.notes.flatMap(\.files) + (takesBundles ? manifest.bundles.map(\.file) : [])
+        let held = try held(of: manifest)
+        let wanted = manifest.notes.flatMap(\.files) + manifest.requests.map(\.file) + (takesBundles ? manifest.bundles.map(\.file) : [])
         let missing = wanted.filter { !held.contains($0.place) && !stage.holds($0) }
         if try !missing.isEmpty || stage.folder.isThere || !isIngested(manifest) {
             let database = try copy([snapshot] + missing, of: manifest, into: stage, &outcome)
             try add(from: stage, of: manifest, database, pull: id, &outcome)
         }
         if outcome.notCopied == 0 { try stage.folder.removeIfThere() }
+    }
+
+    /// The files the corpus holds as this manifest lists them. A spoken request it has as it was
+    /// before it was undone is not among them.
+    private func held(of manifest: PullManifest) throws -> Set<String> {
+        try corpus.index.read { db in
+            let earlier = try manifest.requests.filter { listed in
+                try String.fetchOne(db, sql: "SELECT sha256 FROM spoken WHERE id = ?", arguments: [listed.id.uuidString]) != listed.sha256
+            }
+            return try corpus.files(db).subtracting(earlier.map(\.file.place))
+        }
     }
 
     private func isIngested(_ manifest: PullManifest) throws -> Bool {
@@ -151,11 +162,11 @@ struct Pull {
 
     // MARK: Steps 5 to 7
 
-    /// Adds every note and bundle that the staging folder holds whole, and what the snapshot says,
+    /// Adds every note, spoken request and bundle that the staging folder holds whole, and what the snapshot says,
     /// in one transaction of the index. The files are put in place by links, so one stopped before
     /// it is committed leaves the staging folder as it was.
     private func add(from stage: Stage, of manifest: PullManifest, _ database: Snapshot, pull id: UUID, _ outcome: inout Outcome) throws {
-        let held = try corpus.index.read(corpus.files)
+        let held = try held(of: manifest)
         let staged = Set(manifest.files.filter { !held.contains($0.place) && stage.holds($0) }.map(\.place))
         func isNew(_ files: [File]) -> Bool {
             files.contains { staged.contains($0.place) } && files.allSatisfy { held.contains($0.place) || staged.contains($0.place) }
@@ -164,10 +175,14 @@ struct Pull {
         let whole = manifest.notes.filter { isNew($0.files) }
         // One this tool cannot read is left on the phone.
         let notes = whole.compactMap { listed in (try? Note(json: Data(contentsOf: stage[listed.files[0]]))).map { (listed, $0) } }
-        outcome.unreadable = database.unreadable + whole.count - notes.count
-        guard try !bundles.isEmpty || !notes.isEmpty || !isIngested(manifest) else { return }
+        let said = manifest.requests.filter { isNew([$0.file]) }
+        let spoken = said.compactMap { listed in
+            (try? SpokenRow(json: Data(contentsOf: stage[listed.file]), pull: id, databaseId: database.databaseID, sha256: listed.sha256)).map { (listed, $0) }
+        }
+        outcome.unreadable = database.unreadable + whole.count - notes.count + said.count - spoken.count
+        guard try !bundles.isEmpty || !notes.isEmpty || !spoken.isEmpty || !isIngested(manifest) else { return }
 
-        let files = (bundles.map(\.file) + notes.flatMap(\.0.files)).filter { staged.contains($0.place) }
+        let files = (bundles.map(\.file) + notes.flatMap(\.0.files) + spoken.map(\.0.file)).filter { staged.contains($0.place) }
         var pull = PullRow(id: id, pulledAt: .now, device: device, manifest: manifest, databaseId: database.databaseID, notesAdded: notes.count)
         var removed: [UUID] = []
         try corpus.index.write { db in
@@ -179,6 +194,8 @@ struct Pull {
             }
             pull.capturesAdded = try Self.write(database, bundles: bundles, notes: notes, pull: id, in: db)
 
+            for (_, row) in spoken { try row.upsert(db) }
+
             // 7. A recorded capture of this same database whose meal it no longer holds.
             removed = try CaptureRow
                 .fetchAll(db, sql: "SELECT * FROM captures WHERE recorded AND database_id = ? ORDER BY time, attempt", arguments: [database.databaseID?.uuidString])
@@ -188,6 +205,13 @@ struct Pull {
                 try pause()
             }
             pull.capturesRemoved = removed.count
+            // And a spoken request of it whose record it no longer holds (voice 7.2).
+            for row in try SpokenRow.fetchAll(db, sql: "SELECT * FROM spoken WHERE database_id = ? ORDER BY at, id", arguments: [database.databaseID?.uuidString]) {
+                guard let record = try row.request().record, !database.holds(record) else { continue }
+                try corpus[Corpus.spoken(row.id)].removeIfThere()
+                try row.delete(db)
+                try pause()
+            }
 
             // 6. Whatever has no bundle to join.
             try db.execute(sql: """
@@ -203,6 +227,7 @@ struct Pull {
         outcome.capturesAdded += pull.capturesAdded
         outcome.bundlesAdded += bundles.count
         outcome.notesAdded += notes.count
+        outcome.spokenAdded += spoken.count
         outcome.removed += removed
         try pause()
         for file in files {
@@ -346,9 +371,12 @@ extension PullManifest {
         snapshot.map { Pull.File(PullFolder.snapshot, Corpus.snapshot, $0.bytes, $0.sha256) }
     }
 
-    /// The notes' and the bundles'.
+    /// The spoken requests; none where the manifest says nothing of them.
+    fileprivate var requests: [Spoken] { spoken ?? [] }
+
+    /// The notes', the spoken requests' and the bundles'.
     fileprivate var files: [Pull.File] {
-        notes.flatMap(\.files) + bundles.map(\.file)
+        notes.flatMap(\.files) + requests.map(\.file) + bundles.map(\.file)
     }
 }
 
@@ -357,6 +385,12 @@ extension PullManifest.Note {
     fileprivate var files: [Pull.File] {
         let note = Pull.File("notes/\(id.uuidString).json", Corpus.note(id), json.bytes, json.sha256)
         return [note] + (screenshot.map { [Pull.File("notes/\(id.uuidString).png", Corpus.screenshot(id), $0.bytes, $0.sha256)] } ?? [])
+    }
+}
+
+extension PullManifest.Spoken {
+    fileprivate var file: Pull.File {
+        Pull.File("spoken/\(id.uuidString).json", Corpus.spoken(id), bytes, sha256)
     }
 }
 
@@ -378,6 +412,8 @@ extension Pull {
         var capturesAdded = 0
         var bundlesAdded = 0
         var notesAdded = 0
+        /// New, or undone since they were last pulled.
+        var spokenAdded = 0
         /// The captures whose meals were deleted on the phone.
         var removed: [UUID] = []
         /// What has no bundle to join, in the whole corpus.
@@ -394,8 +430,8 @@ extension Pull {
             return Report(
                 tables: [
                     Table(
-                        title: "pull", columns: ["captures_added", "bundles_added", "notes_added", "captures_removed"],
-                        rows: [[.integer(capturesAdded), .integer(bundlesAdded), .integer(notesAdded), .integer(removed.count)]]
+                        title: "pull", columns: ["captures_added", "bundles_added", "notes_added", "spoken_added", "captures_removed"],
+                        rows: [[.integer(capturesAdded), .integer(bundlesAdded), .integer(notesAdded), .integer(spokenAdded), .integer(removed.count)]]
                     ),
                     Table(title: "removed", columns: ["attempt"], rows: removed.map { [.text($0.uuidString)] }),
                     Table(title: "unjoined", columns: ["items", "reason", "count"], rows: unjoined.map { [.text($0.items), "missing bundle", .integer($0.count)] }),

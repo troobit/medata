@@ -43,6 +43,7 @@
 - `record` holds no rule: a dose goes through `InsulinDoseSaver.write`, anything else through `EntryServices.write`, and the line is worded from the row the write returned. Nothing after the write can throw. A read back that failed would have a stored dose reported as not recorded, and the user would say it again (Q36).
 - `AppData.entry` makes the `EntryServices` that both the entry sheet and voice write through.
 - `AppData.voice` has its resolver made with `lookup: nil`, so a spoken food always needs its carbohydrate, quick adds included: the lookup is what finds a quick add by name.
+- With developer mode on, `record`, `abandoned` and `undo` keep or mark a copy of the request: [voice-kept-requests.md](voice-kept-requests.md).
 - `VoiceJournal` is in `UserDefaults`, so it outlives an erased database, whose new `reading.seq` start at 1 again. Undo therefore passes over a reading that is not marked `manual`, which could be a sensor's.
 - `undo` removes the journal entry whether or not the record was still there, but not where the deletion throws. `undoLast` is `undo` down the journal until one gives a record.
 - The line of an undone food is `48 g carbohydrate, 14:05`, with no name: the record holds no `lookup` key to word the match from.

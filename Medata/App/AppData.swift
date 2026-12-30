@@ -101,9 +101,10 @@ struct AppData {
         let artefacts = ArtefactStore(directory: directory)
         let training = TrainingServices(storage: storage, developerMode: developerMode)
         self.training = training
-        let outbox = training.outbox
+        let (outbox, spoken) = (training.outbox, training.spoken)
         let deletion = RecordDeletion(
-            storage: storage, log: eventLog, artefacts: artefacts, developerMode: developerMode, dropOutboxSnapshot: { await outbox.withdraw() }
+            storage: storage, log: eventLog, artefacts: artefacts, developerMode: developerMode,
+            cleanUpRequests: { spoken.cleanUp() }, dropOutboxSnapshot: { await outbox.withdraw() }
         )
         self.deletion = deletion
         // Files a deletion could not remove, or did not reach before the app stopped (records 10.9).
@@ -125,9 +126,10 @@ struct AppData {
         export.sweep()
         self.export = export
         training.stores.forEach(developerMode.register)
-        // What a write cut short left, and what was collected of deleted meals (training 11.4, records 10.9). Here, before one can be written.
+        // What a write cut short left, and what was collected of deleted records (training 11.4, records 10.9, voice 7.2). Here, before one can be written.
         training.bundles.cleanUp()
         training.notes.cleanUp()
+        spoken.cleanUp()
         // The inputs of attempts the app's end left without a bundle. Listed here, before a capture can add one (training 11.10, 11.12).
         let keptInputs = KeptInputs(storage: storage).attempts()
         let recorder = AttemptRecorder(

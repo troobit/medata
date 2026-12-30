@@ -1,6 +1,6 @@
 # Training: notes and what developer mode collects
 
-With developer mode on, a small button floats over every page and opens a sheet for a *note*: typed or dictated text, with a screenshot and a link to the capture it is about. This note covers the button's window, the sheet and dictation, how notes are stored, and the four stores of what developer mode collects (notes, log entries, bundles, weighed records), which the Developer page counts and deletes. The rules are [training 9](../../specs/training/requirements.md#9-developer-settings) and [10](../../specs/training/requirements.md#10-notes), and the design's [App target](../../specs/training/design.md#app-target).
+With developer mode on, a small button floats over every page and opens a sheet for a *note*: typed or dictated text, with a screenshot and a link to the capture it is about. This note covers the button's window, the sheet and dictation, how notes are stored, and the stores of what developer mode collects (notes, log entries, bundles, weighed records, [spoken requests](voice-kept-requests.md)), which the Developer page counts and deletes. The rules are [training 9](../../specs/training/requirements.md#9-developer-settings) and [10](../../specs/training/requirements.md#10-notes), and the design's [App target](../../specs/training/design.md#app-target).
 
 - Package sources: `Packages/MedataKit/Sources/Training/Notes/`, `CollectedKind.swift` and the conformances at the end of `BundleStore`, `EstimationLogStore` and `WeighedStore`.
 - App: `Medata/Pages/Note/`, `Medata/Pages/Capture/CaptureNote.swift`, `Medata/App/TrainingServices.swift`, `Medata/Pages/Settings/Developer/TrainingRows.swift`.
@@ -51,10 +51,10 @@ With developer mode on, a small button floats over every page and opens a sheet 
 - `SFSpeechRecognizer.requestAuthorization` answers on a queue of its own, so its closure is `@Sendable`.
 - Denied access is read as the sheet opens, without asking. A failure of any other kind, as with a call in progress, logs `note.dictation_failed` and leaves the control as it was.
 
-## The four stores
+## The stores
 
-- `TrainingServices` holds the four stores, in the environment for training's pages. `stores` is the order they are registered with `DeveloperMode`, counted and deleted in; log entries come before bundles for the reason the design gives.
-- `delete(meal:)` does nothing in the log's and the weighed records' stores: the event's cascade took the row before `RecordDeletion` calls it. The bundle's file and the notes are what is left to remove.
+- `TrainingServices` holds the five stores, in the environment for training's pages. `stores` is the order they are registered with `DeveloperMode`, counted and deleted in; log entries come before bundles for the reason the design gives.
+- `delete(meal:)` does nothing in the log's and the weighed records' stores: the event's cascade took the row before `RecordDeletion` calls it. Nor does it in the spoken requests', which has its own clean-up after every deletion. The bundle's file and the notes are what is left to remove.
 - `delete(meal:)` of the notes reads every note for each meal deleted.
 - `BundleStore` is an actor and its part of `CollectedKindStore` is `nonisolated`, because the protocol's calls are synchronous.
 - `summary()` counts rows and sums `octet_length`, which SQLite answers without reading the text. It gives 0 and 0 where the rows cannot be read.

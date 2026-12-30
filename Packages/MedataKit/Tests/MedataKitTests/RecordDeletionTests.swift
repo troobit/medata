@@ -4,6 +4,7 @@ import Platform
 import Records
 import Synchronization
 import Testing
+@testable import Training
 @testable import MedataKit
 
 /// `RecordDeletion`, `FileSweep` and `SchemaCatalogue` (records 1.5, 10.8–10.11).
@@ -16,7 +17,8 @@ final class RecordDeletionTests {
     private let artefacts: ArtefactStore
     private let developerMode: DeveloperMode
     private let collector = Collector()
-    private let outbox = Outbox()
+    private let outbox = SnapshotDrops()
+    private let requests: SpokenRequestStore
     private let deletion: RecordDeletion
     private let time = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -29,10 +31,13 @@ final class RecordDeletionTests {
         artefacts = ArtefactStore(directory: directory)
         developerMode = DeveloperMode(defaults: try #require(UserDefaults(suiteName: suite)))
         developerMode.register(collector)
+        let requests = SpokenRequestStore(storage: storage, developerMode: developerMode)
+        self.requests = requests
         let outbox = outbox
         deletion = RecordDeletion(
             storage: storage, log: log, artefacts: artefacts, developerMode: developerMode,
             exportDirectory: directory.appending(path: "tmp/export", directoryHint: .isDirectory),
+            cleanUpRequests: { requests.cleanUp() },
             dropOutboxSnapshot: { outbox.drop() }
         )
     }
@@ -152,6 +157,21 @@ final class RecordDeletionTests {
         #expect(outbox.drops == 1)
     }
 
+    /// With developer mode off by then as well (voice 7.2).
+    @Test(arguments: [true, false]) func aDeletedRecordsSpokenRequestGoesWithIt(isOn: Bool) async throws {
+        let (gone, stays) = (try insert(.insulin), try insert(.insulin))
+        developerMode.isOn = true
+        for event in [gone, stays] {
+            requests.keep(SpokenRequestRecord(
+                at: time, route: .siri, request: "dose", received: ["units": .number(4)], record: .event(event.id), outcome: .recorded
+            ))
+        }
+        developerMode.isOn = isOn
+        try await deletion.delete(.rows(events: [gone.seq], readings: []))
+        await deletion.settled()
+        #expect(requests.requests().map(\.record) == [.event(stays.id)])
+    }
+
     @Test func aFileRemovalThatFailsIsNotAFailedDeletionAndTheSweepCompletesIt() async throws {
         let meal = try insert(.meal)
         try artefacts.write(Data("image".utf8), meal: meal.id, name: "rgb.heic")
@@ -228,7 +248,7 @@ private final class Collector: DeveloperCollector {
 }
 
 /// Stands for training's outbox.
-private final class Outbox: Sendable {
+private final class SnapshotDrops: Sendable {
     private let count = Mutex(0)
     var drops: Int { count.withLock { $0 } }
 

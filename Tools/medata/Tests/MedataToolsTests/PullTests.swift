@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import Records
 import Testing
 @testable import Estimation
 @testable import MedataTools
@@ -254,6 +255,88 @@ struct PullTests {
         #expect(try test.state() == direct(phone.container))
     }
 
+    // MARK: Spoken requests (voice 7.2)
+
+    @Test func theSpokenRequestsAreCopiedVerifiedAndListed() async throws {
+        let first = try phone.dose()
+        let second = SpokenRequestRecord(at: TestAttempt.takenAt, route: .dictation, request: "food", received: ["text": .string("a muffin")], outcome: .abandoned)
+        phone.spoken.keep(second)
+        await phone.publish()
+
+        let bad = phone.container
+        bad.corrupted = [TestPhone.spoken(second.id)]
+        let partly = try test.pull(bad)
+        #expect(partly.notCopied == 1 && partly.spokenAdded == 1)
+        #expect(try test.state().names("spoken") == ["\(first.id.uuidString).json"])
+
+        let again = phone.container
+        #expect(try test.pull(again).spokenAdded == 1)
+        #expect(again.copied == [PullFolder.manifest, TestPhone.spoken(second.id)])
+        let listed = try phone.manifest().spoken ?? []
+        #expect(listed.count == 2)
+        for file in listed {
+            #expect(corpus[Corpus.spoken(file.id)].checksum == file.sha256)
+            #expect(try test.strings("SELECT sha256 FROM spoken WHERE id = '\(file.id.uuidString)'") == [file.sha256])
+        }
+        #expect(try test.read { try SpokenRow.fetchOne($0, key: first.id.uuidString)?.request() } == first)
+
+        let last = phone.container
+        #expect(try test.pull(last).spokenAdded == 0)
+        #expect(last.copied == [PullFolder.manifest])
+        #expect(try test.state() == direct(phone.container))
+    }
+
+    /// Its file is another one from then on, under the same name.
+    @Test func aRequestUndoneSinceTakesThePlaceOfWhatWasPulled() async throws {
+        let dose = try phone.dose()
+        await phone.publish()
+        try test.pull(phone.container)
+        try phone.undo(dose)
+        await phone.publish()
+        let container = phone.container
+        #expect(try test.pull(container).spokenAdded == 1)
+        #expect(container.copied.contains(TestPhone.spoken(dose.id)))
+        let kept = try #require(try test.read { try SpokenRow.fetchOne($0, key: dose.id.uuidString)?.request() })
+        #expect(kept.outcome == .undone && kept.record == nil && kept.recorded == dose.recorded)
+        #expect(try test.state() == direct(phone.container))
+    }
+
+    /// `Delete collected data` on the phone leaves the record, and so the Mac's copy.
+    @Test func aRequestLeavesTheCorpusWithItsRecordAndNotWithThePhonesCopy() async throws {
+        let (deleted, stays) = (try phone.dose(4), try phone.dose(5))
+        let reading = try #require(try phone.database.write { db in
+            try phone.database.log.insert([ReadingDraft(time: TestAttempt.takenAt, value: 6.4, kind: "bgl", mark: "manual")], in: db)
+        }.first)
+        let glucose = SpokenRequestRecord(at: TestAttempt.takenAt, route: .siri, request: "glucose", received: [:], record: .reading(reading.seq), outcome: .recorded)
+        phone.spoken.keep(glucose)
+        await phone.publish()
+        try test.pull(phone.container)
+        #expect(try test.strings("SELECT id FROM spoken").count == 3)
+
+        try phone.spoken.deleteAll()
+        await phone.publish()
+        try test.pull(phone.container)
+        #expect(try test.strings("SELECT id FROM spoken").count == 3)
+
+        if case .event(let event) = deleted.record { try phone.database.deleteEvent(event) }
+        try phone.database.write { try $0.execute(sql: "DELETE FROM reading") }
+        await phone.publish()
+        try test.pull(phone.container)
+        #expect(try test.strings("SELECT id FROM spoken") == [stays.id.uuidString])
+        #expect(try test.state().names("spoken") == ["\(stays.id.uuidString).json"])
+    }
+
+    /// A new database numbers its readings from 1 again, so its records say nothing of the earlier one's.
+    @Test func aRequestOfAnotherDatabaseStays() async throws {
+        let dose = try phone.dose()
+        await phone.publish()
+        try test.pull(phone.container)
+        let anew = try TestPhone()
+        await anew.publish()
+        try test.pull(anew.container)
+        #expect(try test.strings("SELECT id FROM spoken") == [dose.id.uuidString])
+    }
+
     // MARK: 5. Ingest
 
     @Test func aSecondPullOfTheSameManifestChangesNothing() async throws {
@@ -278,7 +361,7 @@ struct PullTests {
         let second = try test.pull(container)
         #expect(container.copied == [PullFolder.manifest])
         #expect((second.capturesAdded, second.bundlesAdded, second.notesAdded, second.removed.count, second.notCopied) == (0, 0, 0, 0, 0))
-        #expect(second.report.text.contains("captures_added  bundles_added  notes_added  captures_removed\n0               0              0            0"))
+        #expect(second.report.text.contains("captures_added  bundles_added  notes_added  spoken_added  captures_removed\n0               0              0            0             0"))
         #expect(try everything() == before)
     }
 

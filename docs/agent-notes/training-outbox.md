@@ -8,6 +8,7 @@ A Mac can copy files from the app over the cable but can run nothing in it. So t
 - `Outbox` is an actor and `publishAll` has no suspension in it, so a withdrawal asked for by a deletion waits for a publish under way and then removes it.
 - GRDB's backup gives the copy its source's write-ahead mode. `PRAGMA journal_mode = DELETE` on the copy makes it one file that opens read-only; without it a reader needs `-wal` and `-shm` files beside it.
 - The bundles listed are the rows of the copy, not of the live database, so the manifest and the snapshot agree. Their checksums, and a note's screenshot's, are the stored ones; no large file is read for a publish.
+- The spoken requests are read and hashed at each publish, before the copy of the database ([voice-kept-requests.md](voice-kept-requests.md#in-a-pull)).
 - A publish ends early where its task is cancelled: between steps of 1,000 pages, and between the megabytes it hashes. `BackgroundWork` cancels it when the system's time runs out, and it then leaves neither file.
 - `Task.immediate` starts the background publish, so `beginBackgroundTask` is called before the scene's change of phase has been handled.
 - `AttemptRecorder` calls `publish` after the bundle of each attempt it is told of, inside the same background work, through the closure `AppData` gives it. So a pull finds a new bundle with the app still open. `recover` publishes nothing: the launch's own publish runs after it, once for every recovered bundle.

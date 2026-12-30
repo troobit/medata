@@ -16,15 +16,18 @@ public struct RecordDeletion: Sendable {
     private let artefacts: ArtefactStore
     private let developerMode: DeveloperMode
     private let exportDirectory: URL
+    private let cleanUpRequests: @Sendable () -> Void
     private let dropOutboxSnapshot: @Sendable () async -> Void
     private let background = Background()
     private let log = Log(category: "records")
 
-    /// `dropOutboxSnapshot` has training's outbox remove its snapshot, so no copy made for a pull
+    /// `cleanUpRequests` has training remove what it kept of the requests that made the deleted
+    /// records (voice 7.2). `dropOutboxSnapshot` has training's outbox remove its snapshot, so no copy made for a pull
     /// outlives a deleted record.
     public init(
         storage: Storage, log: EventLog, artefacts: ArtefactStore, developerMode: DeveloperMode,
         exportDirectory: URL = RecordDeletion.exportDirectory,
+        cleanUpRequests: @escaping @Sendable () -> Void = {},
         dropOutboxSnapshot: @escaping @Sendable () async -> Void = {}
     ) {
         self.storage = storage
@@ -32,6 +35,7 @@ public struct RecordDeletion: Sendable {
         self.artefacts = artefacts
         self.developerMode = developerMode
         self.exportDirectory = exportDirectory
+        self.cleanUpRequests = cleanUpRequests
         self.dropOutboxSnapshot = dropOutboxSnapshot
     }
 
@@ -73,6 +77,7 @@ public struct RecordDeletion: Sendable {
                 log.error("meal_collection_not_removed", .id(meal))
             }
         }
+        cleanUpRequests()
         if FileManager.default.fileExists(atPath: exportDirectory.path) {
             do {
                 try FileManager.default.removeItem(at: exportDirectory)

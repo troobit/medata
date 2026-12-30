@@ -16,6 +16,7 @@ final class OutboxTests {
     private let suite = "OutboxTests-\(UUID())"
     private let developerMode: DeveloperMode
     private let notes: NoteStore
+    private let spoken: SpokenRequestStore
     private let bundles: BundleStore
     private let outbox: Outbox
 
@@ -25,7 +26,10 @@ final class OutboxTests {
         developerMode.isOn = true
         notes = NoteStore(storage: database.storage, log: database.training)
         bundles = BundleStore(storage: database.storage, log: database.training)
-        outbox = Outbox(storage: database.storage, notes: notes, developerMode: developerMode, buildStamp: "abc1234-20261224-101500", log: database.training)
+        spoken = SpokenRequestStore(storage: database.storage, developerMode: developerMode, log: database.training)
+        outbox = Outbox(
+            storage: database.storage, notes: notes, spoken: spoken, developerMode: developerMode, buildStamp: "abc1234-20261224-101500", log: database.training
+        )
     }
 
     deinit {
@@ -113,6 +117,22 @@ final class OutboxTests {
         #expect(database.errors.all == [])
     }
 
+    /// A manifest that says nothing of spoken requests is read all the same.
+    @Test func theSpokenRequestsAreListedWithTheirChecksums() async throws {
+        let request = SpokenRequestRecord(at: TestAttempt.takenAt, route: .siri, request: "dose", received: [:], outcome: .abandoned)
+        spoken.keep(request)
+        try Data("{".utf8).write(to: folder("spoken").appending(path: "\(UUID().uuidString).json"))
+        await outbox.publish()
+        let file = try listed(folder("spoken").appending(path: "\(request.id.uuidString).json"))
+        #expect(try manifest().spoken == [PullManifest.Spoken(id: request.id, bytes: file.bytes, sha256: file.sha256)])
+
+        var without = try manifest()
+        without.spoken = nil
+        let json = try without.encoded()
+        #expect(!String(decoding: json, as: UTF8.self).contains("spoken"))
+        #expect(try PullManifest(json: json) == without)
+    }
+
     /// The names the Mac's tool reads (training design, Pull manifest).
     @Test func theManifestIsTheJSONOfTheDesign() async throws {
         try await attempt()
@@ -120,7 +140,7 @@ final class OutboxTests {
         await outbox.publish()
         let data = try Data(contentsOf: folder("outbox").appending(path: "manifest.json"))
         let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        #expect(Set(object.keys) == ["format", "id", "publishedAt", "developerMode", "buildStamp", "databaseID", "snapshot", "notes", "bundles"])
+        #expect(Set(object.keys) == ["format", "id", "publishedAt", "developerMode", "buildStamp", "databaseID", "snapshot", "notes", "bundles", "spoken"])
         #expect((object["publishedAt"] as? String)?.wholeMatch(of: /\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ/) != nil)
         let note = try #require((object["notes"] as? [[String: Any]])?.first)
         #expect(Set(note.keys) == ["id", "json", "screenshot"] && Set((note["json"] as? [String: Any] ?? [:]).keys) == ["bytes", "sha256"])

@@ -39,6 +39,9 @@
 | Q35 | 2026-12-31 | `record` adds a said time to a quick add's or a food's line; `EventText.spoken` does not | The line is worded from the stored record, which does not say whether its time was spoken. Rejected: a key in `detail` for it; the time on every quick add's line, which the user did not ask to hear |
 | Q36 | 2026-12-31 | `InsulinDoseSaver.write` returns the stored dose with its outcome, and the line is worded from the row a write returns | A dose has to be named to be undone, and `Undo` of the wrong one removes a dose that was taken. Rejected: the newest dose read after the save, which can be another's; reading any row back after its commit, as a read that fails would have Siri say `Nothing was recorded` of a stored dose |
 | Q37 | 2026-12-31 | `VoiceServices` is made over a closure that gives what it works through | A test gives it a database of its own, where `DataAccess` opens only the app's. Rejected: a protocol over `DataAccess` with one conformer |
+| Q38 | 2026-12-31 | `undo` marks the kept request before it deletes the record, and puts it back where the deletion fails | The clean-up after a deletion removes a request that still names the record, and `Undo` is to keep it (Q8). Rejected: marking it afterwards, which races that clean-up |
+| Q39 | 2026-12-31 | A pull removes from the corpus a request whose record is gone from the same database, and no other | 7.2 has the request go with its record, on the Mac as on the phone. Rejected: removing what the manifest no longer lists, which would empty the Mac's copy after `Delete collected data` |
+| Q40 | 2026-12-31 | The report prints a request from Siri with an empty `say`, and a dictated one with an empty `expect` | The phone never has Siri's sentence, and the values of a dictated one are what is in doubt. An empty `say` fails the parser's test until it is written in. Rejected: a sentence made up from the values |
 
 ## Facts the design starts from
 

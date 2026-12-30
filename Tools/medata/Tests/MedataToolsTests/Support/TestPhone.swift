@@ -3,6 +3,7 @@ import Foundation
 import GRDB
 import MedataKit
 import Platform
+import Records
 @testable import Estimation
 @testable import MedataTools
 @testable import Training
@@ -16,6 +17,7 @@ final class TestPhone {
     let database: TrainingDatabase
     let bundles: BundleStore
     let notes: NoteStore
+    let spoken: SpokenRequestStore
     let developerMode: DeveloperMode
     private let outbox: Outbox
     private let inbox: Inbox
@@ -27,7 +29,10 @@ final class TestPhone {
         notes = NoteStore(storage: database.storage, log: database.training)
         developerMode = DeveloperMode(defaults: UserDefaults(suiteName: suite)!)
         developerMode.isOn = true
-        outbox = Outbox(storage: database.storage, notes: notes, developerMode: developerMode, buildStamp: Self.build, log: database.training)
+        spoken = SpokenRequestStore(storage: database.storage, developerMode: developerMode, log: database.training)
+        outbox = Outbox(
+            storage: database.storage, notes: notes, spoken: spoken, developerMode: developerMode, buildStamp: Self.build, log: database.training
+        )
         inbox = Inbox(storage: database.storage, bundles: bundles, log: database.training)
     }
 
@@ -88,6 +93,29 @@ final class TestPhone {
         try notes.delete(meal: meal)
     }
 
+    /// A dose said to Siri and recorded, as its file gives it back: with times to the second.
+    @discardableResult
+    func dose(_ units: Double = 4, _ kind: String = "bolus", after seconds: Double = 0) throws -> SpokenRequestRecord {
+        let time = TestAttempt.takenAt + seconds
+        let event = UUID()
+        try database.write { _ = try database.log.insert(EventDraft(id: event, type: .insulin, time: time, value: units, kind: kind), in: $0) }
+        let request = SpokenRequestRecord(
+            at: time, route: .siri, request: "dose", received: ["units": .number(units), "kind": .string(kind)],
+            recorded: .init(value: units, kind: kind, time: time), line: "\(Int(units)) units \(kind), 08:00", record: .event(event), outcome: .recorded,
+            buildStamp: Self.build
+        )
+        spoken.keep(request)
+        return try SpokenRequestRecord(json: request.encoded())
+    }
+
+    /// Voice's undo, which deletes the record after it has marked the request.
+    func undo(_ request: SpokenRequestRecord) throws {
+        guard case .event(let event) = request.record else { return }
+        _ = spoken.markUndone(.event(event))
+        try database.deleteEvent(event)
+        spoken.cleanUp()
+    }
+
     func publish() async {
         await outbox.publish()
     }
@@ -114,6 +142,7 @@ final class TestPhone {
     static func bundle(_ attempt: UUID) -> String { "bundles/\(attempt.uuidString).medatabundle" }
     static func note(_ id: UUID) -> String { "notes/\(id.uuidString).json" }
     static func screenshot(_ id: UUID) -> String { "notes/\(id.uuidString).png" }
+    static func spoken(_ id: UUID) -> String { "spoken/\(id.uuidString).json" }
 }
 
 /// A folder standing in for `developer/` in the app's data container.

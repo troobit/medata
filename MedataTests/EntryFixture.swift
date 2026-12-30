@@ -3,10 +3,11 @@ import FoodLookup
 import Foundation
 import GRDB
 @testable import Medata
-import MedataKit
+@testable import MedataKit
 import Platform
 import Records
 import Synchronization
+import Training
 import Voice
 
 /// A database, presets and a clock of the test's own, for the entry sheet's models.
@@ -34,6 +35,8 @@ final class EntryFixture {
     let deletion: RecordDeletion
     let journal: VoiceJournal
     let voiceSettings: VoiceSettings.Store
+    let developerMode: DeveloperMode
+    let requests: SpokenRequestStore
     private let directory = FileManager.default.temporaryDirectory.appending(path: "EntryTests-\(UUID())")
     private let suite = "EntryTests-\(UUID())"
 
@@ -47,9 +50,12 @@ final class EntryFixture {
         settings = InsulinSettingsStore(defaults: defaults)
         dose = DoseContextLoader(log: log, sources: DoseSources { _, _ in nil }, settings: settings)
         schedules = ScheduledDoseStore(storage: storage, log: log, settings: settings, defaults: defaults, now: { [clock] in clock.now })
+        developerMode = DeveloperMode(defaults: defaults)
+        let requests = SpokenRequestStore(storage: storage, developerMode: developerMode)
+        self.requests = requests
         deletion = RecordDeletion(
             storage: storage, log: log, artefacts: ArtefactStore(directory: directory),
-            developerMode: DeveloperMode(defaults: defaults), exportDirectory: directory.appending(path: "export")
+            developerMode: developerMode, exportDirectory: directory.appending(path: "export"), cleanUpRequests: { requests.cleanUp() }
         )
     }
 
@@ -68,9 +74,17 @@ final class EntryFixture {
         let clock = clock
         let resolver = VoiceResolver(lookup: lookup, presets: presets, settings: voiceSettings, now: { clock.now })
         let parts = VoiceServices.Parts(
-            entry: services, deletion: deletion, voice: VoiceParts(settings: voiceSettings, journal: journal, resolver: resolver)
+            entry: services, deletion: deletion, voice: VoiceParts(settings: voiceSettings, journal: journal, resolver: resolver),
+            requests: requests
         )
         return VoiceServices(log: log) { parts }
+    }
+
+    /// The files of `developer/spoken/`.
+    func keptRequests() throws -> [SpokenRequestRecord] {
+        let folder = storage.developer.appending(path: "spoken")
+        return try ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+            .map { try SpokenRequestRecord(json: Data(contentsOf: $0)) }.sorted { $0.request < $1.request }
     }
 
     /// Every stored event of a type, oldest first.

@@ -11,6 +11,17 @@ public enum SpokenRequest: Equatable, Sendable {
     case carbohydrate(grams: Int?, name: String?, time: String?)
     case glucose(value: Double?, time: String?)
     case activity(kind: ActivityKind?, minutes: Int?, time: String?)
+
+    /// Its name in `Requests.json`.
+    public var name: String {
+        switch self {
+        case .dose: "dose"
+        case .food: "food"
+        case .carbohydrate: "carbohydrate"
+        case .glucose: "glucose"
+        case .activity: "activity"
+        }
+    }
 }
 
 /// The one value a request still needs. Siri asks for it alone; the sheet leaves its field empty.
@@ -26,6 +37,20 @@ public enum Missing: Equatable, Sendable {
     case carbohydrate(food: String)
     /// Several quick adds share the name (9.3).
     case whichQuickAdd([Preset])
+
+    /// The value's name in `Requests.json`, or what else was asked.
+    public var name: String {
+        switch self {
+        case .units: "units"
+        case .kind, .activityKind: "kind"
+        case .glucose: "value"
+        case .time: "time"
+        case .whichFood: "which food"
+        case .amount: "amount"
+        case .carbohydrate: "carbohydrate"
+        case .whichQuickAdd: "which quick add"
+        }
+    }
 }
 
 /// A request with everything it needs. A time of nil is the instant of storing (4.3).
