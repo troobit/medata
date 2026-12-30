@@ -21,6 +21,7 @@ The food lookup gives the carbohydrate of a food from its description: what it i
 
 1. <a name="1.1"></a>The lookup SHALL take one or more foods, each with an optional amount, in grams, in household measures or as a count (`two muffins`), and an optional place, and SHALL give one answer for each food.  
 2. <a name="1.2"></a>It SHALL give the same answer to the same question whichever part of Medata asks.  
+3. <a name="1.3"></a>WHERE the food is a drink and its amount is a volume (`a pint of Guinness`, `200 ml of milk`), the lookup SHALL turn the volume into grams by that drink's own density, and the answer SHALL name the density's source as it names a serving's. A pint SHALL be 568 ml and a half pint 284 ml. A volume of a food that is not a drink SHALL be a missing amount (2.3).  
 
 ### 2. Answering
 

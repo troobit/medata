@@ -20,7 +20,7 @@ The lookup is mostly existing code put to a second use. Each row is something th
 
 | Existing | Where | What the lookup takes | What changes there |
 | --- | --- | --- | --- |
-| `FoodDatabase`, `Food`, `Sourced` | `Estimation/Foods/FoodDatabase.swift` | Every figure on the phone: carbohydrate, protein and fat per 100 g, each with its source | `Food` gains `usual`, below |
+| `FoodDatabase`, `Food`, `Sourced` | `Estimation/Foods/FoodDatabase.swift` | Every figure on the phone: carbohydrate, protein and fat per 100 g, each with its source; and a drink's `kind` and `density` with its source, by which a volume becomes grams | `Food` gains `usual`, below |
 | `Serving`, [`servings.csv`](../../Tools/food_db/sources/servings.csv), `medata food-db build` | The same file; `Tools/food_db/sources/`; `Tools/medata` (`FoodDatabaseBuild.swift`, `SourceTables.swift`) | The weight of a named unit, and the usual serving. No second table, file or command | `Serving` gains `source`; the table gains rows for further foods and three columns; the build writes both |
 | `FoodIndex` | `Estimation/Foods/FoodIndex.swift` | The search by words the change-food sheet uses, and its folding of case and accents | A second search, by whole words, beside the one that follows typing |
 | `MealState.whole`, `MealState.sum` | `Estimation/Meal/MealState.swift` | The one rounding to whole grams and the one sum of unrounded figures, as a meal's total uses | Both become `public` |
@@ -109,7 +109,8 @@ Steps 1 and 3 are on the phone and finish in milliseconds. Steps 2 and 4 and the
 | `FoodMatch.source` | Where the carbohydrate figure was published (table below), and so the protein and fat | 2.2, 2.6 |
 | `MatchedAmount.isStated` | True where the question had an amount; false where it had none and one usual serving is used | 2.1 |
 | `MatchedAmount.grams` | All of it. Nil for a `.perServing` figure with no weight | 2.1 |
-| `MatchedAmount.source` | Where the weight of the serving was published. Nil only where the user said grams | 2.2 |
+| `MatchedAmount.source` | Where the weight of the serving was published, or the density a volume was turned into grams by. Nil only where the user said grams | 2.2, 1.3 |
+| `MatchedAmount.millilitres` | The volume the grams were worked out from; nil for every other amount | 1.3 |
 | `FoodMatch.amount` | Nil where the user gave no amount and the food has no usual serving, and where the user named a unit the food's serving is not | 2.3 |
 
 A match with a nil `amount` has a nil `carbohydrate`; its `figure` is then the carbohydrate per 100 g, and the asker says the amount is missing (2.3). A food whose source gives 0 g of carbohydrate is a match like any other: its `figure` is 0, its `carbohydrate` 0 g, and its protein and fat are held where given (2.6).
@@ -119,6 +120,7 @@ A match with a nil `amount` has a nil `carbohydrate`; its `figure` is then the c
 | A quick add | `.quickAdd` | `Quick add` | none |
 | The food database | `.table` | The table and its record, as the database stores it: `CoFID 2021, 11-862` | none |
 | A serving's weight | `.table` | The table and its record, as the database stores it: `Irish Food Portion Sizes Database 2013, Muffins` | none |
+| A drink's density | `.table` | The density's source, as the database stores it: `CoFID 2021, 12-313` for milk, `density of Beer` for a stout | none |
 | A packet's figures, the place's or any other | `.publisher` | The maker, and where it was read: `Tesco, label on Open Food Facts`; `McDonald's, label on USDA FoodData Central` | The product's page in that database |
 | An online table's food | `.table` | The table and its entry: `USDA FoodData Central, SR Legacy 21357` | The food's page in that database |
 | A model's answer with the page it read | `.model` | The page's publisher and the model: `Wetherspoon, read by sonnet5.6` | The page the model read |
@@ -126,7 +128,7 @@ A match with a nil `amount` has a nil `carbohydrate`; its `figure` is then the c
 
 Every source also carries `read`, the instant the lookup read it: for the phone's sources and the online ones alike, the time of the call (2.7). No match is made without both sources filled as this table says. A product with no maker is not given, and a model's answer with no page is never given as anything but an estimate (2.2).
 
-**The change to `FoodLookup.swift`.** `FoodSource` gains two kinds and one field, and nothing else in the file changes:
+**The change to `FoodLookup.swift`.** `FoodSource` gains two kinds and one field, `MatchedAmount` gains one field, and nothing else in the file changes:
 
 ```swift
 public struct FoodSource: Sendable, Equatable, Codable {
@@ -147,6 +149,14 @@ public struct FoodSource: Sendable, Equatable, Codable {
     public var read: Date?
 
     public init(kind: Kind, name: String, page: URL? = nil, read: Date? = nil)
+}
+
+public struct MatchedAmount: Sendable, Equatable {
+    // … as it is, and:
+    /// The volume the grams were worked out from, for a drink asked for by volume (1.3); nil otherwise.
+    public var millilitres: Double?
+
+    public init(servings: Double = 1, grams: Double?, isStated: Bool, source: FoodSource?, millilitres: Double? = nil)
 }
 ```
 
@@ -207,6 +217,8 @@ extension FoodIndex {
 
 `words` uses the index's own folding of case and accents and its split at white space and punctuation, also splits at anything else that is not a letter or digit (so an emoji in a quick add's name is dropped), drops `a`, `an`, `the`, `of`, `some`, `and`, `with`, and makes a plural singular by one rule: a final `ies` becomes `y`, a final `es` after `s`, `x`, `ch` or `sh` is removed, and otherwise a final `s` is removed from a word of four letters or more. Words are compared whole, so `rice` is not found in `licorice`. The index folds each name into words once, when it is made. Quick adds' names and products' names are compared by the same `words`, so the rule is one for every source and every asker (1.2).
 
+**The food itself.** Where a food's name is exactly the description's words, `foods(named:)` returns the foods of that name and no other: `milk` is `Milk`, not the 120 foods made with milk. Otherwise every food that holds the words is returned: `guinness` gives `Stout, Guinness`, `orange juice` the two orange juices, `lager` the five lagers and the shandy made with it.
+
 **Best first.** `foods(named:)` orders its foods by how many words of the name the description does not have, fewest first; then the food list's 101 foods before the rest; then the database's own order.
 
 ### Sources on the phone
@@ -220,13 +232,13 @@ struct QuickAddSource: PhoneSource { init(presets: Presets) }
 struct DatabaseSource: PhoneSource { init(index: FoodIndex) }
 
 /// The amount a food is worked out for, or nil where it is missing (2.3).
-func amount(_ asked: FoodAmount?, unit: Serving?, usual: Sourced<Double>?) -> MatchedAmount?
+func amount(_ asked: FoodAmount?, of food: Food) -> MatchedAmount?
 ```
 
 | Source | Has the food where | Figure and amount | Protein and fat (2.6) | Criteria |
 | --- | --- | --- | --- | --- |
 | Quick adds | A quick add's name has exactly the question's words, and the question's amount is none or a count with no unit | `.perServing(carbs)`; `servings` is the count or 1; no grams. Its source and the amount's source are both `Quick add` | The quick add's own, for a serving, where it holds them | 3.1, 2.2 |
-| Food database | `FoodIndex.foods(named:)` returns it | `.per100Grams` of the food's carbohydrate; the amount from `amount`, with the food's `serving` and `usual` | The food's per 100 g, each only where its source is the carbohydrate's record | 3.1, 2.3 |
+| Food database | `FoodIndex.foods(named:)` returns it and, where the question's amount is a volume, its `kind` is `liquid` | `.per100Grams` of the food's carbohydrate; the amount from `amount`, with the food's `serving`, `usual`, `kind` and `density` | The food's per 100 g, each only where its source is the carbohydrate's record | 3.1, 2.3 |
 
 Quick adds are read at each call, so one saved a moment ago is found, in the order of the preset list. A quick add has no weight, so a question in grams or in a named unit passes it by. A quick add or a food with 0 g of carbohydrate is matched as any other (2.6, [records 4.1](../records/requirements.md#4.1)).
 
@@ -236,9 +248,31 @@ Quick adds are read at each call, so one saved a moment ago is found, in the ord
 | `.grams(g)` | `g` | 1 | None: the user said it |
 | `.count(n, of: nil)` (`two muffins`) | `n` × the usual serving's | `n` | `usual.source` |
 | `.count(n, of: unit)` where the unit is the serving's `unit` or `plural`, compared as words (`two slices`) | `n` × `gramsPerUnit` | `n` | `serving.source` |
-| Anything else (no usual serving; another unit; a volume) | Missing | | |
+| `.count(n, of: unit)` where the unit is a volume and the food's `kind` is `liquid` (`a pint of Guinness`, `200 ml of milk`) | `n` × the unit's millilitres × `density` | 1 | `density.source`; `millilitres` is `n` × the unit's |
+| Anything else (no usual serving; another unit; a volume of a solid) | Missing | | |
 
-An amount by volume (`200 ml of milk`) is not turned into grams: the database's densities are for the photo estimate, and most are borrowed from another food or estimated.
+**Volumes (1.3).** The serving's unit is tried first, then the volumes. The units of volume are exact and name no source:
+
+| Unit, compared as words | Millilitres |
+| --- | --- |
+| `ml`, `millilitre` | 1 |
+| `l`, `litre` | 1,000 |
+| `pint` | 568 |
+| `half pint` | 284 |
+
+The pint is the imperial one, 568 ml, which is what a pint is in Ireland and the UK, where the user's food tables and pubs are; the US pint of 473 ml is not used. A drink's density is the food database's own: a g per ml with its source, which for most drinks is the density of the food-list drink it is like (`density of Beer`). A solid's density there includes the air between pieces and depends on how it is served, so a volume of a solid stays a missing amount.
+
+`glass`, `cup`, `can`, `bottle`, `mug` and the like are not volumes: they are servings, rows of `servings.csv` with their source for the drinks that have one (`Milk`: a glass of 200 g, Irish Food Portion Sizes Database, `Milk as a beverage [Average glass milk = 200g]`), and a drink asked for with no amount gets its usual serving as any food does. A unit a drink has no row for is a missing amount.
+
+| Said | Question | Answer |
+| --- | --- | --- |
+| `a pint` | `pint`, no amount | The user's quick add `A pint`, which is the first source |
+| `a pint of Guinness` | `guinness`, 1 of `pint` | `Stout, Guinness`: `568 ml × 1.01 g per ml = 574 g`, `density of Beer`; `574 g × 3.2 g per 100 g = 18 g`, `CoFID 2021, 17-767` |
+| `a glass of milk` | `milk`, 1 of `glass` | `Milk`: `1 × 200 g = 200 g`, the Irish database's glass; `200 g × 4.7 g per 100 g = 9 g`, `CoFID 2021, 12-313` |
+| `a pint of lager` | `lager`, 1 of `pint` | Six foods from 0 g (`Lager, premium`, `Lager, standard`) to 17 g (the shandy): more than 10 g apart, so a choice of all six, best first (2.4) |
+| `a pint of orange juice` | `orange juice`, 1 of `pint` | Two foods, 50 g and 48 g: within 10 g, so the first |
+
+The lookup carries carbohydrate, protein and fat. The food database holds no alcohol figure for any food, and the lookup gives none.
 
 ### The service
 
@@ -404,6 +438,7 @@ The lookup rounds and words its figures with the code a meal uses, so a meal and
 | Line | Shown where | Example |
 | --- | --- | --- |
 | Serving | The grams came from a serving | `2 × 100 g = 200 g`, then the serving's source |
+| Volume | `millilitres` is set | `568 ml × 1.01 g per ml = 574 g`, then the density's source; the density shown is grams ÷ millilitres |
 | Carbohydrate, by weight | `.per100Grams` with an amount | `80 g × 47.8 g per 100 g = 38 g` |
 | Carbohydrate, by serving | `.perServing` | `2 × 31.5 g per serving = 63 g` |
 | Amount missing | No amount | `47.8 g per 100 g · amount missing` |
@@ -431,7 +466,7 @@ An asker that records an answer stores each match under the key `lookup` of the 
 | --- | --- | --- |
 | `Medata/Resources/FoodDatabase.json` | As it is, with `source` in each food's `serving` and, where there is one, `usual` (`value`, `source`) | 2.2, 2.3 |
 | `UserDefaults.standard`, `lookup.settings` | `online` and `useLocation`; absent is both off | 4.1, 4.2 |
-| An event's `detail`, key `lookup` | For each food: `food`, `per_100_g` or `per_serving`, `source`, and, where there is an amount, `servings`, `grams`, `stated`, `amount_source`. Each of the two sources is `kind`, `name`, `page` where there is one, and `read`, an ISO 8601 instant | 2.1, 2.2, 2.7 |
+| An event's `detail`, key `lookup` | For each food: `food`, `per_100_g` or `per_serving`, `source`, and, where there is an amount, `servings`, `grams`, `stated`, `amount_source` and, for a volume, `millilitres`. Each of the two sources is `kind`, `name`, `page` where there is one, and `read`, an ISO 8601 instant | 2.1, 2.2, 2.7 |
 | Keychain, `foodDataCentral` | The user's FoodData Central key, kept as the providers' keys are ([platform 3.1](../platform/requirements.md#3.1)) | 3.3 |
 
 `detail` is a JSON object whose unknown keys every module keeps, so the key needs no schema change. The food database is a file in the app bundle, not a table; a new edition of it changes no record. The lookup stores no question, answer, position or reply from the network; each call starts from nothing.
@@ -482,12 +517,12 @@ Package tests use Swift Testing and run on macOS with `swift test`. The clock, t
 
 | Area | Tests |
 | --- | --- |
-| `FoodIndex` (in `EstimationTests`) | `words`: case, accents, emoji and punctuation; the dropped words; each plural rule. `foods(named:)`: whole words only (`rice`, `licorice`), any order, best first by the three keys. The search the sheet uses gives what it gave. |
+| `FoodIndex` (in `EstimationTests`) | `words`: case, accents, emoji and punctuation; the dropped words; each plural rule. `foods(named:)`: whole words only (`rice`, `licorice`), any order, best first by the three keys; a name that is exactly the words is returned alone (`milk`). The search the sheet uses gives what it gave. |
 | `FoodDatabase` (in `EstimationTests`) | The bundled file decodes with `source` on every serving and `usual` where the table has one; every `usual` names its record (2.2). |
 | `food-db build` (in `Tools/medata`) | A further food's row is taken and an unknown id refused; a row with the usual columns alone; a USDA row takes its weight from the dataset; a row with no record is refused; the same tables give the same bytes. |
-| `amount` | One test for each row of its table; another unit and a volume give a missing amount (2.3); the amount's source is nil only for grams (2.2). |
+| `amount` | One test for each row of its table; each unit of volume, a pint being 568 ml and a half pint 284; a drink's volume names its density's source and sets `millilitres` (1.3); another unit and a volume of a solid give a missing amount (2.3); a serving's unit is used before a volume; the amount's source is nil only for grams (2.2). |
 | `QuickAddSource` | Exact words match and a longer name does not; a quick add of 0 g of carbohydrate with fat is matched, with its fat (2.6); an emoji in the name; a count; a question in grams passes it by; a quick add saved after the service was made is found. |
-| `DatabaseSource` | A food with 0 g of carbohydrate is a match with 0 g; protein and fat are held where their source is the carbohydrate's and left out where it is another (2.6). |
+| `DatabaseSource` | With the bundled database: `guinness` by the pint is `Stout, Guinness` at 18 g; `milk` by the glass is `Milk` alone; `lager` by the pint is six foods; a volume matches no solid (1.3). A food with 0 g of carbohydrate is a match with 0 g; protein and fat are held where their source is the carbohydrate's and left out where it is another (2.6). |
 | `FoodLookupService`, order | With fakes for each source: the first step with the food answers and later ones are not used (3.1); a place's food comes before the database, and the database answers where the place has none; among online sources the first in the list answers whatever order they return in, and adding a source to the end changes no answer the others gave (3.3); an estimate is given only where no step has the food, and never where the database has it (2.2); every match's sources carry `read` from the injected `now` (2.7); one answer for each question, in order (1.1). |
 | `FoodLookupService`, choice | Matches 10 g of carbohydrate apart give the first, whatever their protein and fat; 10.1 g apart give a choice of all, best first; one with a missing amount gives a choice; none gives `.none` (2.4). |
 | `FoodLookupService`, limit | With the online source held and a test clock: at 8 seconds the phone's answer is returned and the request is cancelled; with `Online lookup` off the online source and the place finder are never called; with `Use my location` off, or a named place, the place finder is never called (3.2, 4.1, 4.2). |
