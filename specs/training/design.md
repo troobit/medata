@@ -2,7 +2,7 @@
 
 ## Overview
 
-Training has two halves that share one set of types. On the phone, the `Training` module records what developer mode collects (notes, capture bundles, estimation-log entries, weighed records), shows the Estimation log and the Benchmark, and publishes what a wired pull may copy. On the Mac, two tool sets under `Tools/` do the rest: Python for everything that needs the training framework or numerical fitting (datasets, training, evaluation and export of the segmenter and the shape models, calibration, the model host, bundling), and one Swift command-line tool, `medata`, for everything that touches a capture (pull, corpus, replay, benchmark, comparison, remote scoring, parity, runs on the phone, derive, dataset samples, the scale threshold, the estimate order, the notes report, the food-database build). `medata` links `MedataKit`, so the estimator, the bundle format, the log entry and the benchmark arithmetic exist once and run on both sides.
+Training has two halves that share one set of types. On the phone, the `Training` module records what developer mode collects (notes, capture bundles, estimation-log entries, weighed records, spoken requests), shows the Estimation log and the Benchmark, and publishes what a wired pull may copy. On the Mac, two tool sets under `Tools/` do the rest: Python for everything that needs the training framework or numerical fitting (datasets, training, evaluation and export of the segmenter and the shape models, calibration, the model host, bundling), and one Swift command-line tool, `medata`, for everything that touches a capture (pull, corpus, replay, benchmark, comparison, remote scoring, parity, runs on the phone, derive, dataset samples, the scale threshold, the estimate order, the notes report, the food-database build). `medata` links `MedataKit`, so the estimator, the bundle format, the log entry and the benchmark arithmetic exist once and run on both sides.
 
 Requirement numbers refer to [requirements.md](requirements.md). This design fits inside the [platform design](../platform/design.md): its module table, developer mode, storage locations, page inventory and conventions are used as given.
 
@@ -17,6 +17,7 @@ Packages/MedataKit/Sources/Training/     phone and Mac; no UIKit, no network
   Bundles/        CaptureBundle (reader and writer), BundleStore
   Log/            EstimationLogEntry, EstimationLogStore
   Weighed/        WeighedRecord, WeighedStore
+  Spoken/         SpokenRequestRecord, SpokenRequestStore (voice design)
   Benchmark/      BenchmarkKey, BenchmarkFigures, benchmark(), BenchmarkModel, CalibrationSplit, Verdict, SkipTally
   Outbox/         PullManifest, Outbox, Inbox
   CollectedKind.swift   the kinds and what their stores share
@@ -346,7 +347,7 @@ A kept input is not counted on the Developer screen, as none outlasts the next l
 | `compare` | `[--candidate-segmenter <mlpackage>] [--candidate-reconstruction <mlpackage>] [--candidate-depth-completion <mlpackage>] [--candidate-food-database <file>] [--candidate-calibration <file>]`, and the same with `--incumbent-` | Below | 6.1–6.3, 16.8 |
 | `remote-score` | `--model <entry of the bundled list> [--offline] [<attempt>…]` | Below; `--offline` reports from kept answers and makes no call | 8.6–8.9 |
 | `derive` | `--out <dir>` | Below | 15.10 |
-| `notes report` | `[--out <file.md>]` | Every note with no attempt, grouped by screen, each with time, text and the path of its screenshot | 15.11 |
+| `notes report` | `[--out <file.md>]` | First a section, `Spoken requests`: the kept spoken requests, the undone and the changed first, as the [voice design](../voice/design.md#what-is-kept-of-a-request) sets it out. Then every note with no attempt, grouped by screen, each with time, text and the path of its screenshot | 15.11 |
 | `food-db build` | `--sources Tools/food_db/sources [--calibration <file>] --out <file>` | Below | 7.9–7.11 |
 | `food-list` | `--out <file>` | Writes the estimator's food list in its [own form](#food-list-file) | 4.3 |
 | `parity` | `[<attempt>…]` | [Benchmark by method](#benchmark-by-method) | 8.11 |
@@ -928,7 +929,7 @@ A line of which only the mass of several foods together is known has `foods`, a 
 | Remote scoring | With a stub client: a second run makes no call (8.8); kept files and reports contain no key (8.9); the three verdicts (8.7) |
 | Derive | A relabel, a kept answer and a weighed record each give regions with the right source; a partial record gives lines for weighed foods only; a food outside the food list gives no region and no line (Q60); a refused capture's labels carry its reason (15.10) |
 | Food database | Two builds from the same inputs are byte-identical with one edition (7.10); a changed value changes the edition; a food list difference and an incomplete calibration lineage fail (7.11); the licence record includes the calibration's (2.6) |
-| Notes report | Only unlinked notes, grouped by screen (15.11) |
+| Notes report | It begins with the spoken requests, the undone and the changed first, and says `None.` where there are none; then only unlinked notes, grouped by screen (15.11) |
 | Dataset samples | A fixture dish gives an input the estimator accepts and one sample line per mapped food; a dish with depth out of band and a mesh failing the unit check are tallied and skipped |
 | Benchmark by method | A meal with three methods gives three scored rows with the chosen one marked (14.1); a fit-side meal is not scored (7.6); completion per method (14.3); figures by tier (14.10); foods missed in each of the four kinds, ordered by carbohydrate (8.12); every report ends with the statement of 1.6 |
 | Remote scoring in two ways | One kept answer gives a `whole` and a `named` figure and verdict; a change of chosen method marks it `rescore` and `order build` leaves it out (8.10) |

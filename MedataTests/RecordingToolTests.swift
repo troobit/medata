@@ -158,6 +158,15 @@ final class RecordingToolTests {
         #expect(Self.recording.map(\.request) == ["dose", "food", "carbohydrate", "glucose", "activity", "undo", "save quick add"])
     }
 
+    /// Voice settings tells the user which action to add and which value to leave open (10.2).
+    @Test(arguments: VoiceShortcut.allCases)
+    func theStepsOfAShortcutNameAToolOneOfItsValuesAndItsQuestion(_ shortcut: VoiceShortcut) throws {
+        let described = try #require(Self.recording.first { $0.title == shortcut.action }, "no tool titled \(shortcut.action)")
+        let value = try #require(described.values.first { $0.title == shortcut.value }, "no value titled \(shortcut.value)")
+        #expect(shortcut.exchange.hasPrefix("“\(value.ask)”"))
+        #expect(!value.ask.isEmpty)
+    }
+
     @Test(arguments: recording.map(\.request))
     func eachRequestHasAToolWordedAsTheDescriptionWordsIt(_ name: String) throws {
         let metadata = try Metadata.ofTheApp()

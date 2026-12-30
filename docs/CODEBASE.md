@@ -19,7 +19,7 @@ The rule to know first: **screens are in the app, everything else is in a Swift 
 | [`Medata/Shared/`](../Medata/Shared) | Views and formatters used by more than one page |
 | [`Medata/Resources/`](../Medata/Resources) | The food database, the list of remote models and, put there by `make models`, the models |
 | [`MedataWidgets/`](../MedataWidgets) | The glucose widgets and the Control Centre buttons; a separate process from the app |
-| [`Packages/MedataKit/`](../Packages/MedataKit) | The package: fourteen library modules, each with its tests |
+| [`Packages/MedataKit/`](../Packages/MedataKit) | The package: the library modules below, each with its tests |
 | [`MedataTests/`](../MedataTests), [`MedataUITests/`](../MedataUITests) | The app's own tests, which need a simulator |
 | [`Tools/`](../Tools) | Mac side. Python prepares data, trains and exports models; `Tools/medata` is a Swift command-line tool that copies captures from the phone, replays them and scores the results |
 | [`Config/`](../Config) | Build settings, Info.plists, build scripts, and `bundled.json`, the record of what is in `Resources/` |
@@ -36,10 +36,11 @@ The rule to know first: **screens are in the app, everything else is in a Swift 
 | `Dosing` | The dose calculation, scheduled doses, reminders |
 | `Estimation` | Photo to carbohydrate; the stored meal and its corrections |
 | `RemoteEstimation` | Sends a photo to a remote model, when the user has switched that on |
+| `Voice` | What can be said, reading a dictated sentence, and filling in a spoken request; a food's figures come through the `FoodLookup` module's interface |
 | `Training` | What developer mode collects, and the accuracy benchmark |
 | `MedataKit` | Work that spans modules: the full list of tables, recording a meal, deletion, export |
 | `Navigation` | Which tab, page or sheet is open, as plain state |
-| `Launchers` | The two actions offered to Siri, Shortcuts and Control Centre |
+| `Launchers` | The three actions that open a page, offered to Siri, Shortcuts and Control Centre |
 | `WidgetShared` | The glucose types, rules and file the app and widgets share |
 | `Tokens` | Colours, type, spacing |
 | `PhoneRun` | One model run on one capture, for the phone runner and the Mac's tool; no part of Medata |
@@ -48,9 +49,10 @@ An arrow means "depends on". Arrows implied by others are left out, so `Dosing` 
 
 ```mermaid
 flowchart TD
-    MedataKit --> Glucose & Dosing & RemoteEstimation & Training
+    MedataKit --> Glucose & Dosing & RemoteEstimation & Training & Voice
     Glucose --> Records & LibreLinkUp
     Dosing --> Records
+    Voice --> Records
     RemoteEstimation --> Estimation
     Training --> Estimation
     PhoneRun --> Training
@@ -152,7 +154,7 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | Dosing on Home | `Dosing/HomeDosing.swift` | [Home](agent-notes/dosing-home.md) |
 | **Voice** | | |
 | What can be said, reading a sentence, resolving a request | `Voice/Requests.json`, `Voice/SentenceParser.swift`, `Voice/VoiceResolver.swift` | [requests](agent-notes/voice-requests.md) |
-| Dictating a record on the entry sheet; the guide is [VOICE.md](VOICE.md) | `Medata/Pages/Entry/Spoken/`, `Medata/Shared/Dictation/` | [dictation](agent-notes/voice-dictation.md) |
+| Dictating a record on the entry sheet; the guide is [VOICE.md](VOICE.md), and what to check on the phone is [VOICE_CHECKS.md](VOICE_CHECKS.md) | `Medata/Pages/Entry/Spoken/`, `Medata/Shared/Dictation/` | [dictation](agent-notes/voice-dictation.md) |
 | Writing a spoken record, its line, undo, a quick add from a record | `Medata/App/Voice/VoiceServices.swift`, `Voice/VoiceSettings.swift` | [services](agent-notes/voice-services.md) |
 | The tools Siri and the Shortcuts app record through | `Medata/App/Voice/RecordingTools.swift` | [Siri](agent-notes/voice-siri.md) |
 | The Voice page of Settings | `Medata/Pages/Settings/Voice/VoiceSettingsPage.swift` | [settings](agent-notes/voice-settings.md) |

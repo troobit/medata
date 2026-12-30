@@ -16,7 +16,7 @@ Numbers such as 1.5 below are criteria of the voice spec, and `Q` numbers rows o
 ## The steps (10.2)
 
 - `VoiceShortcut` is the table of the three: its title, the action to add, the value to set to `Ask Each Time`. `steps` gives the five lines of a page from those, so the three pages cannot differ in anything else.
-- The question in the last step is the `ask` of that value in `Requests.json` (`RequestCatalogue.bundled`), found by the request (`dose`, `food`, `glucose`) and the value's name, which is `value` in lower case. A value renamed in the description file leaves the question empty, and `VoiceSettingsTests` does not read that step.
-- The action names are the titles the tools are to carry. No tool exists in the app, so nothing checks the names against a tool's title; when the tools are made, their titles have to equal `VoiceShortcut.action`.
+- The question in the last step is the `ask` of that value in `Requests.json` (`RequestCatalogue.bundled`), found by the request (`dose`, `food`, `glucose`) and the value's name, which is `value` in lower case. A value renamed in the description file would leave the question empty, which the same test fails on.
+- The action and value names are the titles of a tool and of one of its values. `MedataTests/RecordingToolTests` holds each to `Requests.json`, which the same suite holds to the tools ([voice-siri.md](voice-siri.md#held-to-the-description)).
 - `VoiceStepsPage` is pushed by a `NavigationLink` with a destination, not a value: Settings' path is `[SettingsPage.Row]`, which holds no page beneath a row (Q63). A link from Home or elsewhere can therefore open Voice settings but not a set of steps.
 - Identifiers: `VoiceSettingsPage` (the list), `VoiceSteps.dose`, `.food`, `.reading` (the rows), `VoiceStepsPage`, and each step's text as `VoiceStep.open`, `.action`, `.value`, `.name`, `.say`.

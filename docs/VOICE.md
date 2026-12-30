@@ -1,6 +1,8 @@
 # Voice
 
-How to record by speaking: to Siri, by a shortcut of your own, or on the entry sheet. What voice must do is in its [spec](../specs/voice/requirements.md); how the code does it is in the notes on [Siri](agent-notes/voice-siri.md) and on [dictation](agent-notes/voice-dictation.md).
+How to record by speaking: to Siri, by a shortcut of your own, or on the entry sheet. What voice must do is in its [spec](../specs/voice/requirements.md); how the code does it is in the notes on [Siri](agent-notes/voice-siri.md) and on [dictation](agent-notes/voice-dictation.md). What to try on the phone, in order, is in [VOICE_CHECKS.md](VOICE_CHECKS.md).
+
+This build has no food lookup. A food said, a quick add's name included, is answered as a food no source has: its carbohydrate is asked for, and the record keeps the words and the name ([A food](#a-food)).
 
 ## Asking Siri
 
@@ -13,8 +15,7 @@ Siri needs iOS 27.3 with Apple Intelligence, and a build put on the phone from X
 | `add 40 grams of carbs` | `40 g carbohydrate, 14:05` |
 | `glucose 6.4` | `6.4 mmol/L, 14:05` |
 | `30 minutes of cycling`, `record a swim` | `Cycle, 30 min, 14:05`; `Swim, 14:05` |
-| `a pint` (a quick add's name) | `A pint: 17 g carbohydrate, quick add` |
-| `record a muffin` | `No source has muffin.`, then `How many grams of carbohydrate?`: this build has no food lookup, so the figure you answer is recorded under the food's name |
+| `record a muffin`, `a pint` | `No source has muffin.`, then `How many grams of carbohydrate?`. The figure you answer is recorded under the food's name, and Siri says `48 g carbohydrate, 14:05`. With a lookup, Siri says the food, its weight, its carbohydrate and its source, and a quick add's name gives `A pint: 17 g carbohydrate, quick add` |
 | `undo the last record` | `Removed: 4 units bolus, 14:05`, or `Nothing to undo.` It reaches back through the last twenty records made by voice, dictated ones included |
 | `save that as a quick add` | `Saved: Muffin, 48 g carbohydrate`, from the last meal or intake; `What should it be called?` where it has no name |
 | `capture`, `log dose`, `speak` | Nothing; Medata opens on the camera, the insulin form, or the entry sheet listening |
@@ -58,15 +59,14 @@ Tap the microphone again to say it over: what was understood before goes. Choosi
 | `40 grams of carbs` | The amount form with 40 g |
 | `glucose 6.4`, `blood sugar 5.8` | The glucose form |
 | `30 minutes of cycling`, `walked for 2 hours`, `a swim` | The activity form |
-| `a pint` (a quick add's name) | The amount form with that quick add's values under its name and `Quick add`. It is saved as a quick add is |
-| `a muffin`, `150 grams of rice` | The amount form for that food (below) |
+| `a muffin`, `150 grams of rice`, `a pint` | The amount form for that food (below) |
 | `a muffin and 4 units bolus` | A list of both (below) |
 
 A time can end any of them: `twenty minutes ago`, `an hour ago`, `at 14:05`, `at half one`. The time row then shows it. A time later than now is not taken: the row stays at the present and says so beneath (`“at 23:00” is not a time before now`).
 
 ### A food
 
-This build has no food lookup, so every food opens the amount form with the words over `No source has it` and an empty carbohydrate field: type the figure and save. The record keeps the words and the name.
+Every food, and a quick add's name, opens the amount form with the words over `No source has it` and an empty carbohydrate field: type the figure and save. The record keeps the words and the name.
 
 With a lookup, the rows above the fields are:
 
@@ -74,6 +74,7 @@ With a lookup, the rows above the fields are:
 - **A wheel of its weight**, in steps of 5 g and starting on the weight matched. Turning it changes carbohydrate, protein and fat together. A field you have typed in keeps what you typed.
 - **`Which one?`** where several foods match, each on a row with its weight and carbohydrate (`Fruit scone, 80 g: 42 g`). Carbohydrate stays empty until one is tapped.
 - Where the food has no usual serving, its carbohydrate in 100 g and the wheel on `–`. Carbohydrate stays empty until a weight is chosen.
+- **A quick add's name** (`a pint`): its values under its name and `Quick add`. It is saved as a tap on the quick add saves it.
 
 ### Several records in one sentence
 
@@ -98,7 +99,7 @@ Any meal or intake in **Records** can be kept as a quick add, whenever it was re
 
 1. Swipe its row to the right. `Save as quick-add` shows at the row's left edge; nothing happens until it is tapped.
 2. Tap it. An alert titled `Save as quick-add` asks for the name alone, already filled in where the record has one: a dictated food's or quick add's name, or for a meal its first two foods joined by ` + `, with ` +N` for N more (`White rice + Chicken +2`).
-3. Tap `Save`. The quick add is in the carbohydrate form's list from then on, and can be said by its name.
+3. Tap `Save`. The quick add is in the carbohydrate form's list from then on.
 
 - A record with no name (a figure typed by hand, a tapped quick add) opens the alert empty, with `Save` disabled until a name of 1 to 40 characters is typed.
 - An intake gives its carbohydrate, protein, fat and alcohol. A meal gives the total its row shows, with no protein or fat.
