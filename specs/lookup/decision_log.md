@@ -40,6 +40,8 @@
 | Q36 | 2026-12-31 | An approximate position gives no place | The search looks within 50 m; an approximate position is out by kilometres and would give another place's figures |
 | Q37 | 2026-12-31 | A model is asked to name the page's publisher, not the place; a figure for a serving above the serving's own weight, and a page with no publisher, are left out | A third party's page must not pass the place check as the place's own figures; the rest are figures that cannot be right or have no one to name |
 | Q38 | 2026-12-31 | The label check's rows and report are a test-support target both runs use; the online run waits 12 seconds between rows | One report, so the two counts compare; Open Food Facts takes 10 searches a minute |
+| Q39 | 2026-12-31 | The working prints a serving's grams and every figure as they are, to three decimals, and rounds only the carbohydrate and the grams a volume comes to | A line's arithmetic should give its result: rounded first, 85.5 g at 59 g per 100 g reads as 86 g and gives 51, not 50. A volume's grams are whole, as `574 g` is. Rejected: rounding every line's result |
+| Q40 | 2026-12-31 | An answer row with its amount missing shows the source's figure with what it is for (`47.8 g per 100 g`, `31.5 g per serving`) in the place of the carbohydrate, and a quick add's amount reads as servings | A figure shown bare beside a food reads as the food's carbohydrate and could be dosed for. Rejected: leaving the figure out, which [2.3](requirements.md#2.3) asks for |
 
 ## Facts the design starts from
 

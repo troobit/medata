@@ -97,6 +97,7 @@ All of it is in **Settings**, and all of it is optional.
 | **Insulin** | Products, carbohydrate ratios and correction, which a suggested dose needs; scheduled doses and reminders |
 | **Capture** | One photo or two, and the order of the estimation methods |
 | **Remote estimation** | Off until switched on; needs a key for the chosen provider |
+| **Food lookup** | Whether a food may be looked up online and whether your location is used, both off; a FoodData Central key ([the food lookup](FOOD_LOOKUP.md)) |
 | **Developer** | Developer mode, off by default; see below |
 
 ## Collect captures for the Mac

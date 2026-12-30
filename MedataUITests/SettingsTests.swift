@@ -5,7 +5,7 @@ import XCTest
 /// their identifiers, `SettingsRow.<case>` from `SettingsPage.Row`.
 final class SettingsTests: XCTestCase {
     private let rowsWithDeveloperModeOff = [
-        "glucose", "capture", "insulin", "remoteEstimation", "export", "about", "developer",
+        "glucose", "capture", "insulin", "remoteEstimation", "foodLookup", "export", "about", "developer",
     ]
     private let developerRows = ["estimationLog", "benchmark"]
     /// Each row that opens a page, with the identifier that page carries.
@@ -14,6 +14,7 @@ final class SettingsTests: XCTestCase {
         ("capture", "CaptureSettingsPage"),
         ("insulin", "InsulinSettingsPage"),
         ("remoteEstimation", "RemoteEstimationSettingsPage"),
+        ("foodLookup", "FoodLookupPage"),
         ("about", "AboutPage"),
         ("developer", "DeveloperPage"),
         ("estimationLog", "EstimationLogPage"),
@@ -132,6 +133,43 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(wait.waitForNonExistence(timeout: 5))
     }
 
+    /// Lookup 4.1, 4.2. `Use my location` is left untouched, so no permission is asked for.
+    @MainActor
+    func testFoodLookupStartsOffAndKeepsItsSwitchAndKey() {
+        let app = launchFresh()
+        openFoodLookup(in: app)
+        let online = app.switches["OnlineLookupSwitch"]
+        let location = app.switches["UseLocationSwitch"]
+        XCTAssertEqual(online.value as? String, "0")
+        XCTAssertEqual(location.value as? String, "0")
+        XCTAssertFalse(location.isEnabled)
+        XCTAssertEqual(app.staticTexts["LookupModel"].label, "No remote model set up")
+
+        online.switches.firstMatch.tap()
+        XCTAssertTrue(location.wait(for: \.isEnabled, toEqual: true, timeout: 5))
+
+        // The Keychain outlives a launch, so the field may hold an earlier run's key, which typing replaces.
+        let key = app.secureTextFields["FoodDataCentralKey"]
+        key.tap()
+        key.typeText("a key\n")
+
+        app.terminate()
+        app.launchEnvironment["MEDATA_RESET_DEFAULTS"] = nil
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        openFoodLookup(in: app)
+        XCTAssertEqual(online.value as? String, "1", "kept between launches")
+        XCTAssertEqual(location.value as? String, "0")
+        XCTAssertNotEqual(key.value as? String, key.placeholderValue, "the key shows as set")
+
+        // Taken out again, so no later launch holds it.
+        key.tap()
+        key.typeText(XCUIKeyboardKey.delete.rawValue + "\n")
+        app.navigationBars.buttons.firstMatch.tap()
+        openFoodLookup(in: app)
+        XCTAssertEqual(key.value as? String, key.placeholderValue, "no key")
+    }
+
     /// The stub models supply no licence record, and remote estimation is off.
     @MainActor
     func testAboutShowsTheFoodDatabasesSourcesAsRecordedTheLegalLinesTheMethodAndTheStamp() throws {
@@ -187,6 +225,12 @@ final class SettingsTests: XCTestCase {
             .allElementsBoundByIndex
             .sorted { $0.frame.minY < $1.frame.minY }
             .map { String($0.identifier.dropFirst("SettingsRow.".count)) }
+    }
+
+    @MainActor
+    private func openFoodLookup(in app: XCUIApplication) {
+        app.collectionViews["SettingsPage"].buttons["SettingsRow.foodLookup"].tap()
+        XCTAssertTrue(app.switches["OnlineLookupSwitch"].waitForExistence(timeout: 5))
     }
 
     @MainActor

@@ -91,3 +91,5 @@ Elements that appear on more than one surface ([platform 9.7](../requirements.md
 | Photo with outlines and numbered badges | Meal review, Meal detail | [estimation](../../estimation/) |
 | Food row | Meal review, Meal detail | [estimation](../../estimation/) |
 | Accessory signal row | Meal review, Meal detail | [estimation](../../estimation/) |
+| Food answer row | None: it is placed by whoever asks the lookup, voice first | [lookup](../../lookup/) |
+| Key field | Settings › Remote estimation, Settings › Food lookup | [platform](../) |

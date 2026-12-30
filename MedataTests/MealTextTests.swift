@@ -1,4 +1,5 @@
 @testable import Estimation
+import FoodLookup
 import Foundation
 @testable import Medata
 import Records
@@ -99,5 +100,76 @@ struct MealTextTests {
         #expect(QuickAddName.allows(0.6))
         #expect(QuickAddName.allows(999.4))
         #expect(!QuickAddName.allows(999.6))
+    }
+
+    // MARK: a looked-up food's working (lookup 2.5)
+
+    private static let table = FoodSource(kind: .table, name: "CoFID 2021, 11-862")
+    private static let portion = FoodSource(kind: .table, name: "Irish Food Portion Sizes Database First edition, 2013, Muffins")
+    private static let quickAdd = FoodSource(kind: .quickAdd, name: "Quick add")
+
+    private func match(_ figure: NutrientFigure, _ amount: MatchedAmount?, source: FoodSource = table) -> FoodMatch {
+        FoodMatch(food: "Muffin", figure: figure, source: source, amount: amount)
+    }
+
+    @Test func statedGramsAreTheFigureTimesTheGramsAndTheSource() {
+        let stated = match(.per100Grams(47.8), MatchedAmount(grams: 80, isStated: true, source: nil))
+        #expect(MealText.working(stated) == ["80 g × 47.8 g per 100 g = 38 g", "CoFID 2021, 11-862"])
+    }
+
+    @Test func statedGramsAreNotRounded() {
+        let stated = match(.per100Grams(50), MatchedAmount(grams: 12.5, isStated: true, source: nil))
+        #expect(MealText.working(stated).first == "12.5 g × 50 g per 100 g = 6 g")
+    }
+
+    @Test func gramsFromAServingShowTheServingAndItsSource() {
+        let two = match(.per100Grams(47.8), MatchedAmount(servings: 2, grams: 200, isStated: true, source: Self.portion))
+        #expect(MealText.working(two) == [
+            "2 × 100 g = 200 g", Self.portion.name, "200 g × 47.8 g per 100 g = 96 g", "CoFID 2021, 11-862",
+        ])
+    }
+
+    /// Rounding the grams first would give 86 g × 59 g per 100 g, which is 51 g.
+    @Test func halfServingsKeepTheirGramsUnrounded() {
+        let amount = MatchedAmount(servings: 1.5, grams: 85.5, isStated: true, source: Self.portion)
+        let lines = MealText.working(match(.per100Grams(59), amount))
+        #expect(lines[0] == "1.5 × 57 g = 85.5 g")
+        #expect(lines[2] == "85.5 g × 59 g per 100 g = 50 g")
+    }
+
+    @Test func aDrinksVolumeShowsItsDensityAndItsSourceOnTheirOwnLines() {
+        let density = FoodSource(kind: .table, name: "density of Beer")
+        let amount = MatchedAmount(grams: 568 * 1.01, isStated: true, source: density, millilitres: 568)
+        let stout = match(.per100Grams(3.2), amount, source: FoodSource(kind: .table, name: "CoFID 2021, 17-767"))
+        #expect(MealText.working(stout) == [
+            "568 ml × 1.01 g per ml = 574 g", "density of Beer", "574 g × 3.2 g per 100 g = 18 g", "CoFID 2021, 17-767",
+        ])
+    }
+
+    @Test func aFigureForAServingIsTheServingsTimesIt() {
+        let two = match(.perServing(31.5), MatchedAmount(servings: 2, grams: nil, isStated: true, source: Self.quickAdd), source: Self.quickAdd)
+        #expect(MealText.working(two) == ["2 × 31.5 g per serving = 63 g", "Quick add"])
+    }
+
+    @Test func aMissingAmountShowsTheFigureAndNoResult() {
+        #expect(MealText.working(match(.per100Grams(47.8), nil)) == ["47.8 g per 100 g · amount missing", "CoFID 2021, 11-862"])
+        #expect(MealText.working(match(.perServing(31.5), nil))[0] == "31.5 g per serving · amount missing")
+    }
+
+    // MARK: what a looked-up food's row says (lookup 2.1, 2.3)
+
+    @Test func theRowsFigureIsTheRoundedTotalOrSaysWhatItIsFor() {
+        let amount = MatchedAmount(grams: 80, isStated: true, source: nil)
+        #expect(MealText.figure(match(.per100Grams(47.8), amount)) == "38 g carbs")
+        #expect(MealText.figure(match(.per100Grams(47.8), nil)) == "47.8 g per 100 g")
+        #expect(MealText.figure(match(.perServing(31.5), nil)) == "31.5 g per serving")
+    }
+
+    @Test func theRowsAmountSaysAUsualServingOnlyWhereNoneWasStated() {
+        #expect(MealText.portion(MatchedAmount(grams: 200, isStated: true, source: Self.portion)) == "200 g")
+        #expect(MealText.portion(MatchedAmount(grams: 100, isStated: false, source: Self.portion)) == "100 g · usual serving")
+        #expect(MealText.portion(MatchedAmount(grams: nil, isStated: false, source: Self.quickAdd)) == "1 serving")
+        #expect(MealText.portion(MatchedAmount(servings: 2.5, grams: nil, isStated: true, source: Self.quickAdd)) == "2.5 servings")
+        #expect(MealText.portion(nil) == "amount missing")
     }
 }

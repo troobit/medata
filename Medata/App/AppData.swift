@@ -7,6 +7,7 @@ import LibreLinkUp
 import MedataKit
 import Platform
 import Records
+import RemoteEstimation
 import Training
 import UIKit
 import UserNotifications
@@ -65,6 +66,8 @@ struct AppData {
     let sources: GlucoseSources
     /// What the meal review and meal detail work through. Nil when the food database did not load.
     let meals: MealServices?
+    /// The food lookup every asker is handed (lookup 1.2). Nil when the food database did not load.
+    let lookup: (any FoodLookingUp)?
     /// What training's pages work through, whose stores are what `DeveloperMode` counts and deletes.
     let training: TrainingServices
     /// The capture page's state, and the estimator over the build's models, food database and
@@ -154,10 +157,27 @@ struct AppData {
         meals = AppModels.foodDatabase.map {
             MealServices(storage: storage, log: eventLog, artefacts: artefacts, foods: $0, deletion: deletion, dose: dose, now: Self.now)
         }
+        lookup = meals.map { Self.foodLookup(presets: $0.presets, index: $0.foodIndex) }
         homeDosing = HomeDosing(schedules: schedules, glucose: glucose)
         sources = Self.startSources(storage: storage, eventLog: eventLog, glucose: glucose, container: container)
         // At every launch, one in the background included (dosing 12.6).
         Task { await reminders.run() }
+    }
+
+    /// The lookup over the phone's sources and the online ones, in the order their answers are
+    /// preferred (lookup 3.3). Each online source reads its switch, key or model at the call.
+    private static func foodLookup(presets: Presets, index: FoodIndex) -> FoodLookupService {
+        let remote = AppModels.remote
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        return FoodLookupService(
+            presets: presets, index: index, settings: LookupSettings.Store(),
+            online: [
+                OpenFoodFactsSource(version: version),
+                FoodDataCentralSource(key: { (try? remote.credentials.get(.foodDataCentral)).flatMap { $0 } }),
+                ModelFoodSource(selected: { remote.atTap().map { ($0.settings.model, $0.key) } }),
+            ],
+            places: PlaceFinder(), now: now
+        )
     }
 
     /// Makes the three sources and starts those that are set up. Done at launch, not in a scene,

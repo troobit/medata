@@ -2,7 +2,7 @@
 
 The Settings tab is a list of rows, each opening a page. This note covers the list itself, the Developer page and About, in `Medata/Pages/Settings/`; tests are `MedataUITests/SettingsTests` and `MedataTests/AboutPageTests`. The rules are [platform, Settings and About](../../specs/platform/requirements.md#8-settings-and-about).
 
-The other pages have their own notes: Glucose ([glucose-surfaces.md](glucose-surfaces.md)), Capture ([estimation-review-detail.md](estimation-review-detail.md)), Insulin ([dosing-insulin-settings.md](dosing-insulin-settings.md)), Remote estimation ([estimation-remote.md](estimation-remote.md)), Export ([records-export.md](records-export.md)), the Estimation log ([training-record.md](training-record.md)) and the Benchmark ([training-benchmark.md](training-benchmark.md)).
+The other pages have their own notes: Glucose ([glucose-surfaces.md](glucose-surfaces.md)), Capture ([estimation-review-detail.md](estimation-review-detail.md)), Insulin ([dosing-insulin-settings.md](dosing-insulin-settings.md)), Remote estimation ([estimation-remote.md](estimation-remote.md)), Food lookup ([lookup.md](lookup.md#in-the-app)), Export ([records-export.md](records-export.md)), the Estimation log ([training-record.md](training-record.md)) and the Benchmark ([training-benchmark.md](training-benchmark.md)).
 
 Numbers such as 8.3 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/platform/decision_log.md).
 
@@ -11,6 +11,7 @@ Numbers such as 8.3 below are criteria of that spec, and `Q` numbers rows of its
 - `SettingsPage.Row` is the one table of rows: its `CaseIterable` order is the order shown, `Row.shown(developerMode:)` drops Estimation log and Benchmark while developer mode is off, and `Row.page` maps each row to the page it pushes. `SettingsPage` has its own `NavigationStack`, whose path `RootTabs` keeps so that Home can open a page of it, and the `List` carries the accessibility identifier `SettingsPage`, so in UI tests the page is `app.collectionViews["SettingsPage"]`, not a static text. Each row carries `Row.identifier`, `SettingsRow.<case>` from the enum's raw value, so the UI tests find rows by identifier and adding a row means one enum case and one entry in the tests' lists.
 - `DeveloperMode` reaches the pages through the environment (`MedataApp` puts it on `RootTabs`). The list re-reads `isOn` on every render, so the developer rows come and go without a relaunch.
 - Export is `Pages/Settings/ExportRow.swift`, which carries its own identifier. `SettingsPage` takes the `ExportArchive` from `RootTabs`.
+- Food lookup is `Pages/Settings/FoodLookup`: the page is `FoodLookupPage`, its controls `OnlineLookupSwitch`, `UseLocationSwitch`, `FoodDataCentralKey` and `LookupModel`.
 - The Remote estimation row also shows the selected model's name while its switch is on. Page types carry `Settings` where the bare name would clash with another page (`CapturePage`).
 
 ## Developer (`Developer/DeveloperPage.swift`)

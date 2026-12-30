@@ -142,7 +142,9 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | The Graph's data | `Records/Graph.swift`, `Medata/Pages/Graph/` | [graph](agent-notes/records-graph.md) |
 | Deletion or export | `MedataKit/RecordDeletion.swift`, `MedataKit/ExportArchive.swift` | [deletion](agent-notes/records-deletion.md), [export](agent-notes/records-export.md) |
 | **Food lookup** | | |
-| A looked-up food: its sources and amounts | `FoodLookup/`; online, `RemoteEstimation/Lookup/`, `RemoteEstimation/PlaceSearch/` | [lookup](agent-notes/lookup.md) |
+| A looked-up food: its sources and amounts | `FoodLookup/`; online, `RemoteEstimation/Lookup/`, `RemoteEstimation/PlaceSearch/` | [the food lookup](FOOD_LOOKUP.md), [notes](agent-notes/lookup.md) |
+| Its settings, and a looked-up food on screen | `Medata/Pages/Settings/FoodLookup/`, `Medata/Shared/Components/FoodAnswerRow.swift`, `MealText.working` | [notes](agent-notes/lookup.md) |
+| A serving's weight | `Tools/food_db/sources/servings.csv` | [add a serving](FOOD_LOOKUP.md#add-a-serving) |
 | **Glucose** | | |
 | Current glucose, trend, duplicates; the hold window and target range | `WidgetShared/GlucoseRules.swift`, `Glucose/GlucoseIngestor.swift`; `Glucose/GlucoseSettings.swift` | [rules and ingestion](agent-notes/glucose-rules-ingestion.md) |
 | A source, or a new one | `Glucose/GlucoseSource.swift` | [selection](agent-notes/glucose-sources.md), [Health and LibreLinkUp](agent-notes/glucose-health-librelinkup.md), [sensor](agent-notes/glucose-sensor.md) |

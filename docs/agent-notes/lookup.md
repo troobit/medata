@@ -1,6 +1,6 @@
 # Food lookup
 
-`Packages/MedataKit/Sources/FoodLookup` (specs/lookup). It gives a described food's carbohydrate from a named source. Its figures feed a dose. No screen asks it yet.
+`Packages/MedataKit/Sources/FoodLookup` (specs/lookup). It gives a described food's carbohydrate from a named source. Its figures feed a dose. No screen asks it yet. [FOOD_LOOKUP.md](../FOOD_LOOKUP.md) is the account for a person.
 
 ## Sources on the phone (`FoodSources.swift`)
 
@@ -16,6 +16,7 @@
 
 ## The service (`FoodLookupService.swift`)
 
+- A call: read the settings and the quick adds, answer from the phone, then ask the online sources and the place finder only where they can change an answer, under one 8 second timer.
 - Steps, the first with any match answering: quick adds, the place's published online figures, the database, published online figures with no place, a model's estimate. Among online sources the list's order decides, not arrival.
 - A source is asked only where it can change the answer: with the place where no quick add matched, without it where the database had nothing either. The place is searched for only where something would be asked with it.
 - The limit is one timer over the place search and every request. Each runs in an unstructured task that yields into one `AsyncStream`, so a source that ignores cancellation cannot hold the call past the limit, as a task group would.
@@ -26,10 +27,16 @@
 
 ## Online
 
-The sources are in `Sources/RemoteEstimation/Lookup/`, one `OnlineFoodSource` each. Each returns an empty list on any failure and logs `event=online_failed source= code=`, never the request. Nothing gives them to the service yet.
+The sources are in `Sources/RemoteEstimation/Lookup/`, one `OnlineFoodSource` each. Each returns an empty list on any failure and logs `event=online_failed source= code=`, never the request.
+
+| Source | Is sent | Needs |
+| --- | --- | --- |
+| `OpenFoodFactsSource` | The words and the place, `User-Agent: Medata/<version>` | `Online lookup` |
+| `FoodDataCentralSource` | The words, the place, the key | The user's key |
+| `ModelFoodSource` | The words and the place, in `FoodFigureRequest`'s fixed text | Remote estimation on, with a key |
 
 - `OpenFoodFactsSource` and `FoodDataCentralSource` share `FoodDatabaseRequest`: no cookie or cache, `NoRedirects`, one try. Replies are read as loose JSON, so one odd product does not lose the reply.
-- `Tests/RemoteEstimationTests/Fixtures/openfoodfacts_search.json` and `fdc_search.json` are recorded replies of the two services for `muffin`, cut to a few foods. A recorded reply's field names are what the sources read.
+- `Tests/RemoteEstimationTests/Fixtures/openfoodfacts_search.json` and `fdc_search.json` are recorded replies of the two services for `muffin`, cut to a few foods: the first eight hits of Open Food Facts; two Branded, one SR Legacy and two Survey foods of FoodData Central with their protein, fat, carbohydrate, energy and fibre. A recorded reply's field names are what the sources read.
 - FoodData Central's search is a POST with a JSON body: as a GET, `Survey (FNDDS)` is refused with 400. Its carbohydrate counts fibre, which is taken off (decision Q20). Most of its `Survey` foods state no serving, so without an amount they are a missing amount.
 - A place is matched by whole words against a brand, shop, maker or description. `FoodIndex.words` splits at an apostrophe: `McDonald's` is `mcdonald` and `s`, so a source that writes `McDonalds` is not matched.
 - `ModelFoodSource` sends `FoodFigureRequest` through `ProviderClient.ask`. `anthropic_food_reply.json` and `openai_food_reply.json` are written from the providers' documented forms; no request with web search has been sent to either.
@@ -37,7 +44,16 @@ The sources are in `Sources/RemoteEstimation/Lookup/`, one `OnlineFoodSource` ea
 
 ## Place (`RemoteEstimation/PlaceSearch/PlaceFinder.swift`)
 
-The one folder where lint lets location be read. `requestPermission()` holds a `CLServiceSession`, which macOS does not have, so it is under `#if os(iOS)`. Refused or approximate location gives no place. Only `nearest(to:among:)` is tested; the rest is checked on the phone. Nothing calls it yet.
+The one folder where lint lets location be read. `requestPermission()` holds a `CLServiceSession`, which macOS does not have, so it is under `#if os(iOS)`. Refused or approximate location gives no place. Only `nearest(to:among:)` is tested; the rest is checked on the phone.
+
+## In the app
+
+- `AppData.foodLookup` makes the one service, over `MealServices`' `FoodIndex` and `Presets`; `AppData.lookup` is nil where the food database did not load. Nothing reads it yet. The online sources' order is that list's.
+- The model and both keys are read at each call, from `RemoteEstimationStore` (`atTap`, `credentials`), which is `nonisolated` so that a source can read it off the main actor.
+- `Pages/Settings/FoodLookup` writes `LookupSettings` on each change. Turning `Use my location` on calls `PlaceFinder.requestPermission()`; it is called again on return from system settings. Its key field is `Shared/Components/KeyField`, which Remote estimation uses too.
+- The UI test types a key and then deletes it, since the Keychain outlives a launch. It never turns `Use my location` on, so no permission alert appears.
+- `FoodAnswerRow` is placed nowhere, so no UI test covers it. Its words are `MealText.figure`, `portion` and `working`, tested in `MealTextTests`.
+- In `working`, grams and figures print as they are, to three decimals, and only the carbohydrate is rounded, so a line's arithmetic gives its result. The exception is a volume: its grams are shown whole, on its own line and the next.
 
 ## Kept with a record (`LookupDetail.swift`)
 

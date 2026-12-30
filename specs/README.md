@@ -74,7 +74,7 @@ A spec is closed when it has no open task, its build is merged into `integration
 | glucose | none | not recorded |
 | dosing | none | not recorded |
 | estimation | none | not recorded |
-| lookup | all | not recorded |
+| lookup | none | not recorded |
 | voice | all | not recorded |
 | training | none | not recorded |
 

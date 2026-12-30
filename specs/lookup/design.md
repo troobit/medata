@@ -24,7 +24,7 @@ The lookup is mostly existing code put to a second use. Each row is something th
 | `Serving`, [`servings.csv`](../../Tools/food_db/sources/servings.csv), `medata food-db build` | The same file; `Tools/food_db/sources/`; `Tools/medata` (`FoodDatabaseBuild.swift`, `SourceTables.swift`) | The weight of a named unit, and the usual serving. No second table, file or command | `Serving` gains `source`; the table gains rows for further foods and three columns; the build writes both |
 | `FoodIndex` | `Estimation/Foods/FoodIndex.swift` | The search by words the change-food sheet uses, and its folding of case and accents | A second search, by whole words, beside the one that follows typing |
 | `MealState.whole`, `MealState.sum` | `Estimation/Meal/MealState.swift` | The one rounding to whole grams and the one sum of unrounded figures, as a meal's total uses | Both become `public` |
-| `MealText` (`grams`, `amount(_:serving:)`, `total`, `whole`) | `Medata/Shared/Formatters/MealText.swift` | The words for grams, servings and a carbohydrate figure | Gains `working(_:)`; `whole` calls `MealState.whole` |
+| `MealText` (`grams`, `amount(_:serving:)`, `total`, `whole`) | `Medata/Shared/Formatters/MealText.swift` | The words for grams, servings and a carbohydrate figure | Gains `working(_:)`, and `figure(_:)` and `portion(_:)` for the answer row; `whole` calls `MealState.whole` |
 | `Presets` | `Records/Presets.swift` | Quick adds, read at each call | None |
 | `Detail` | `Records/Detail.swift` | Where a recorded match is kept | None |
 | `ProviderClient`, `ProviderFormat`, `AnthropicFormat`, `OpenAIFormat`, `NoRedirects` | `RemoteEstimation/` | The request to the user's model provider: endpoint, headers, key, one try, no redirect, the reading of the reply and of a failure | `ProviderClient` gains `ask`, and each format a second body, for a request of text beside the one for a photo |
@@ -444,7 +444,7 @@ The lookup rounds and words its figures with the code a meal uses, so a meal and
 | Amount missing | No amount | `47.8 g per 100 g · amount missing` |
 | Source | Always | `CoFID 2021, 11-862` |
 
-Grams and figures are printed as the source gives them, without trailing zeros; the result is the rounded one. `FoodAnswerRow(match:)` shows the food, its grams with `usual serving` beside them where `isStated` is false, its rounded carbohydrate and its source's name; a tap opens the lines above, with the source's page as a link where there is one. It writes nothing.
+Grams and figures are printed as the source gives them, to at most three decimals and without trailing zeros; the carbohydrate is the rounded one, and so are the grams a volume comes to. `FoodAnswerRow(match:)` shows the food, its grams with `usual serving` beside them where `isStated` is false (servings for a quick add with no weight), its rounded carbohydrate and its source's name; with the amount missing it says so and shows the source's figure with what it is for; a tap opens the lines above, with the source's page as a link where there is one. It writes nothing.
 
 ### Kept with a record
 

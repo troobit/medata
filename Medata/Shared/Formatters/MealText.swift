@@ -1,4 +1,5 @@
 import Estimation
+import FoodLookup
 import Foundation
 import Records
 
@@ -87,6 +88,59 @@ nonisolated enum MealText {
         case .unknownRegion: "Unknown region · not in total"
         case .withoutMeasurements: "Made without measurements"
         }
+    }
+
+    // MARK: a looked-up food (lookup 2.1, 2.3, 2.5)
+
+    /// The lines of its working: the grams from a serving or a volume, each with their source, then
+    /// the carbohydrate and its source. Grams and figures are shown as they are. The carbohydrate,
+    /// and the grams a volume comes to, are rounded, each from the unrounded figures.
+    static func working(_ match: FoodMatch) -> [String] {
+        var lines: [String] = []
+        if let amount = match.amount, let total = amount.grams, let source = amount.source {
+            if let millilitres = amount.millilitres {
+                lines.append("\(number(millilitres)) ml × \(number(total / millilitres)) g per ml = \(grams(total))")
+            } else {
+                lines.append("\(number(amount.servings)) × \(number(total / amount.servings)) g = \(number(total)) g")
+            }
+            lines.append(source.name)
+        }
+        if let amount = match.amount, let carbohydrate = match.carbohydrate {
+            let times = switch match.figure {
+            // A volume's grams are the rounded result of the line above.
+            case .per100Grams: amount.grams.map { amount.millilitres == nil ? "\(number($0)) g" : grams($0) } ?? ""
+            case .perServing: number(amount.servings)
+            }
+            lines.append("\(times) × \(figure(match.figure)) = \(grams(carbohydrate))")
+        } else {
+            lines.append("\(figure(match.figure)) · amount missing")
+        }
+        lines.append(match.source.name)
+        return lines
+    }
+
+    /// `38 g carbs`; where the amount is missing, what the source gives, as `47.8 g per 100 g`.
+    static func figure(_ match: FoodMatch) -> String {
+        match.carbohydrate.map(total) ?? figure(match.figure)
+    }
+
+    /// `200 g`, `100 g · usual serving`, `2 servings` or `amount missing`.
+    static func portion(_ amount: MatchedAmount?) -> String {
+        guard let amount else { return "amount missing" }
+        guard let total = amount.grams else { return "\(number(amount.servings)) \(amount.servings == 1 ? "serving" : "servings")" }
+        return grams(total) + (amount.isStated ? "" : " · usual serving")
+    }
+
+    private static func figure(_ figure: NutrientFigure) -> String {
+        switch figure {
+        case .per100Grams(let value): "\(number(value)) g per 100 g"
+        case .perServing(let value): "\(number(value)) g per serving"
+        }
+    }
+
+    /// Up to three decimals, without trailing zeros.
+    private static func number(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...3)).grouping(.never))
     }
 
     static func whole(_ value: Double) -> Int {

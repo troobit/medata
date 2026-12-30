@@ -304,44 +304,44 @@ references:
 
 ## App
 
-- [ ] 17. The working and the answer row <!-- id:2vydp6t -->
+- [x] 17. The working and the answer row <!-- id:2vydp6t -->
   - Design: Arithmetic and working.
   - Blocked-by: 2vydp5n (One rounding and one sum for meals and looked-up foods), 2vydp67 (A match kept in an event's detail)
   - Stream: 1
   - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5)
-  - [ ] 17.1. Write tests for `MealText.working` <!-- id:2vydp6u -->
+  - [x] 17.1. Write tests for `MealText.working` <!-- id:2vydp6u -->
     - `MedataTests/MealTextTests.swift`: `80 g × 47.8 g per 100 g = 38 g` exactly; each row of the design's lines table, the serving's source and the figure's source on their own lines; figures without trailing zeros; the rounded figure is `MealState.whole`'s.
     - The volume line: `568 ml × 1.01 g per ml = 574 g`, then the density's source on its own line.
     - Stream: 1
     - Requirements: [2.5](requirements.md#2.5)
-  - [ ] 17.2. Implement `MealText.working` and `FoodAnswerRow` <!-- id:2vydp6v -->
+  - [x] 17.2. Implement `MealText.working` and `FoodAnswerRow` <!-- id:2vydp6v -->
     - `Medata/Shared/Formatters/MealText.swift`; `Medata/Shared/Components/FoodAnswerRow.swift`: the food, `MealText.amount` or grams with `usual serving` where `isStated` is false, the rounded carbohydrate, the source's name; a tap shows the working's lines and the page as a link. Identifiers `FoodAnswerRow` and `FoodAnswerWorking`. Colours and spacing from `Tokens`.
     - List it in `specs/platform/visual/components.md` as a shared element. Voice's surfaces place it; this list places it nowhere else.
     - Blocked-by: 2vydp6u (Write tests for `MealText.working`)
     - Stream: 1
     - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5)
 
-- [ ] 18. Notes, the guide and the change log <!-- id:2vydp6w -->
+- [x] 18. Notes, the guide and the change log <!-- id:2vydp6w -->
   - Blocked-by: 2vydp64 (The lookup service), 2vydp67 (A match kept in an event's detail), 2vydp6f (Open Food Facts), 2vydp6i (USDA FoodData Central), 2vydp6l (The remote model as a source), 2vydp6o (Finding the place), 2vydp6t (The working and the answer row), 2vydp5u (Bring the estimation and training designs and notes in line)
   - Stream: 1
   - Requirements: [2.2](requirements.md#2.2), [3.3](requirements.md#3.3)
-  - [ ] 18.1. Write the lookup's notes and guide <!-- id:2vydp6x -->
+  - [x] 18.1. Write the lookup's notes and guide <!-- id:2vydp6x -->
     - `docs/agent-notes/lookup.md`: how a call runs, the order of sources, the choice rule, the limit, what each online source sends, how each fixture was made, and what is not obvious. Link it from `docs/CODEBASE.md`: a `FoodLookup` row in the modules table and the arrows of the diagram, the module count, a Lookup group in To change something, and the sentence on what lint enforces.
     - `docs/FOOD_LOOKUP.md`, for a person: how the lookup finds a figure, in plain words; how to add a serving (a row of `servings.csv` and the build); how to add an online source (a conformer of `OnlineFoodSource` in `RemoteEstimation/Lookup/`, its fixture and test, one line in `AppData`); how to run the online label check. Link it from `docs/CODEBASE.md` and `docs/QUICKSTART.md`.
     - `docs/agent-notes/platform-settings.md`: the Food lookup row and page. `CHANGELOG.md`: lines under `[Unreleased]`, Added, for the lookup, the servings and the 0 g intake.
     - Stream: 1
     - Requirements: [2.2](requirements.md#2.2), [3.3](requirements.md#3.3)
 
-- [ ] 19. The lookup in the app <!-- id:2vydp6y -->
+- [x] 19. The lookup in the app <!-- id:2vydp6y -->
   - Design: App target, and Settings.
   - Blocked-by: 2vydp6w (Notes, the guide and the change log), 2vydp6r (The label check with the online sources)
   - Stream: 1
   - Requirements: [1.2](requirements.md#1.2), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
-  - [ ] 19.1. Write the UI test for the Food lookup page <!-- id:2vydp6z -->
+  - [x] 19.1. Write the UI test for the Food lookup page <!-- id:2vydp6z -->
     - `MedataUITests/SettingsTests.swift`: `SettingsRow.foodLookup` is in the order [platform 8.1](../platform/requirements.md#8.1) gives, after Remote estimation; it opens `FoodLookupPage`; `OnlineLookupSwitch` and `UseLocationSwitch` are off at first launch and keep their state; `UseLocationSwitch` is disabled while `OnlineLookupSwitch` is off; text typed into `FoodDataCentralKey` is kept and shown as set after the page is opened again; `LookupModel` reads `No remote model set up`. The location permission is not requested in this test: leave `OnlineLookupSwitch` on and `UseLocationSwitch` untouched.
     - Stream: 1
     - Requirements: [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [3.3](requirements.md#3.3)
-  - [ ] 19.2. Make the service in `AppData` and build the Settings page <!-- id:2vydp70 -->
+  - [x] 19.2. Make the service in `AppData` and build the Settings page <!-- id:2vydp70 -->
     - `Medata/App/AppData.swift`: `lookup: (any FoodLookingUp)?`, nil where the food database did not load, made once over the `FoodIndex` and `Presets` the app already makes, `LookupSettings.Store()`, the three online sources in the order Open Food Facts, FoodData Central, model (the model's `selected` is `AppModels.remote.atTap()`), and `PlaceFinder`.
     - `Medata/Pages/Settings/SettingsPage.swift`: the row `foodLookup`, titled `Food lookup`. `Medata/Pages/Settings/FoodLookup/FoodLookupSettingsPage.swift`: the two switches with their lines, the key field as the Remote estimation page's, the model line, and `PermissionNotice` while location is denied; turning `Use my location` on asks for permission.
     - `specs/README.md`, Closing a spec: lookup's `Open tasks` reads `none`, in the commit that checks this task off.

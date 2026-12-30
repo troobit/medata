@@ -4,8 +4,12 @@
 
 ### Added
 
-- The food lookup finds a described food in the quick adds and the food database, with the amount it is for, a pint of a drink included (lookup 1.3, 2.3, 3.1). No screen asks it yet.
-- The lookup's online sources, Open Food Facts, USDA FoodData Central and the remote model set up for remote estimation, and the search for the place the phone is at. Nothing asks them yet (lookup 2.2, 3.3, 4.2).
+- Settings has a Food lookup page: the two switches, each with what it sends, a FoodData Central key and the remote model that is asked (lookup 3.3, 4.1, 4.2).
+- A looked-up food's row, with its amount, its source and on a tap its working. Nothing shows it yet (lookup 2.5).
+- The food database keeps where each serving's weight is from, and has usual servings and more foods' servings (lookup 2.2, 2.3).
+- An intake of 0 g of carbohydrate is taken where it has protein, fat or alcohol (records 3.2).
+- The food lookup finds a described food in the quick adds and the food database, with the amount it is for, a pint of a drink included (lookup 1.3, 2.3, 3.1). No screen asks it yet; `docs/FOOD_LOOKUP.md` says what can be tried.
+- The lookup's online sources, Open Food Facts, USDA FoodData Central and the remote model set up for remote estimation, and the search for the place the phone is at (lookup 2.2, 3.3, 4.2).
 - Location is read in one folder only, which lint enforces, and iOS has its usage line (platform 2.4).
 - The label check can also be run against the online sources, by a person with keys (lookup 5.1).
 - The food lookup's two switches, both off, and a Keychain place for a FoodData Central key; the switches are exported (lookup 4.1, 4.2).

@@ -19,9 +19,10 @@ nonisolated enum RemoteDefaults {
 
 /// The remote settings and the user's keys, as the Remote estimation page writes them and a
 /// capture reads them.
-struct RemoteEstimationStore {
+nonisolated struct RemoteEstimationStore: Sendable {
     var models: RemoteModelList
-    var defaults = UserDefaults.standard
+    /// `UserDefaults` is documented as thread-safe but is not declared `Sendable`.
+    nonisolated(unsafe) var defaults = UserDefaults.standard
     var credentials: any CredentialStore = Credentials()
 
     /// Everything a capture needs to send its request, read at the shutter tap (13.2).
