@@ -31,7 +31,8 @@ Numbers such as 1.3 below are criteria of that spec, and `Q` numbers rows of its
 
 - `@MainActor @Observable`, but `isOn` is a computed property over `UserDefaults` (key `developerMode`) with manual `access(keyPath:)` / `withMutation(keyPath:)`, so views still observe it and nothing caches it. A change made straight to `UserDefaults` is read on the next access but does not notify observers.
 - `deleteCollected` and `deleteCollected(meal:)` call every collector even when one throws, then throw the first error.
-- Collectors keep their files under `Storage.developer`. The app registers training's four stores in `AppData.init` ([training-notes.md](training-notes.md)).
+- Collectors keep their files under `Storage.developer`. The app registers training's stores in `AppData.init` ([training-notes.md](training-notes.md)).
+- `reader` is a `@Sendable` closure that reads the same key, for a store asked off the main actor. `defaults` is `nonisolated(unsafe)` for it: `UserDefaults` is thread-safe and not declared `Sendable`.
 - `MedataApp` puts the one `DeveloperMode` in the environment on `RootTabs`; pages read it with `@Environment(DeveloperMode.self)`.
 
 ## Credentials

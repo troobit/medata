@@ -49,7 +49,7 @@ struct MedataApp: App {
         AppDependencyManager.shared.add(dependency: router)
         // What the recording tools work through. It opens the database itself, as a tool can run in a launch with no scene.
         let voice = VoiceServices(router: router, prefill: prefill) {
-            access.open().map { VoiceServices.Source(entry: Self.entry(over: $0), deletion: $0.deletion, voice: $0.voice) }
+            access.open().map { VoiceServices.Source(entry: Self.entry(over: $0), deletion: $0.deletion, voice: $0.voice, kept: $0.training.spoken) }
         }
         AppDependencyManager.shared.add(dependency: voice)
         // Registered whether or not the database opened. Where it still does not when the user answers a

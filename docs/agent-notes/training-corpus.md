@@ -1,6 +1,6 @@
 # Training: the corpus and `medata pull`
 
-The *corpus* is a folder on the Mac, outside the repository, that holds what developer mode collected on the phone: capture bundles, log entries, weighed records and notes, with an SQLite index. `medata pull` fills it over the cable, and survives being stopped at any moment. Sources: `Tools/medata/Sources/MedataTools/Corpus/`; tests: `CorpusTests`, `PullTests`, `StoppedPullTests` and `DevicectlTests`. The rules are [training 15](../../specs/training/requirements.md#15-wired-pull-and-corpus) and the design's [Mac: corpus](../../specs/training/design.md#mac-corpus); the phone's side is in [training-outbox.md](training-outbox.md).
+The *corpus* is a folder on the Mac, outside the repository, that holds what developer mode collected on the phone: capture bundles, log entries, weighed records, notes and kept spoken requests, with an SQLite index. `medata pull` fills it over the cable, and survives being stopped at any moment. Sources: `Tools/medata/Sources/MedataTools/Corpus/`; tests: `CorpusTests`, `PullTests`, `StoppedPullTests` and `DevicectlTests`. The rules are [training 15](../../specs/training/requirements.md#15-wired-pull-and-corpus) and the design's [Mac: corpus](../../specs/training/design.md#mac-corpus); the phone's side is in [training-outbox.md](training-outbox.md).
 
 An *attempt* is one capture and what the estimator made of it, recorded as a meal or not. Its *bundle* is the file with its photos, depth and model outputs.
 
@@ -9,6 +9,7 @@ An *attempt* is one capture and what the estimator made of it, recorded as a mea
 ## Corpus
 
 - `Corpus(folder)` opens one and refuses any other folder; `Corpus.create(at:)` refuses a folder that holds anything. `corpus.index` is the GRDB queue on `index.sqlite`. `Corpus.bundle(_:)`, `note(_:)` and `screenshot(_:)` give a file's path in the corpus, and `corpus[path]` its URL.
+- `Corpus.spoken(_:)` gives a kept spoken request's path. Opening a corpus makes `spoken/` and the `spoken` table where it has none. How they are pulled and reported is in [voice-kept-requests.md](voice-kept-requests.md).
 - Identities in the index are uppercase text and dates are GRDB's text in UTC. `CaptureRow` and `NoteRow` read a row; a JSON column decodes with a plain `JSONDecoder` into the phone's own type (`EstimationLogEntry`, `WeighedRecord`, `[Correction]`, `RemoteRecord`).
 - Every table joined to a capture has a foreign key to `captures` that cascades, so deleting the capture's row deletes them all. `Corpus.remove` deletes the files first, `remote/<attempt>/` with them. A new table joined to an attempt needs the same key, and its insert fails for an attempt with no capture row.
 - A capture can have a row and no bundle: read `has_bundle`. `result`, `path`, `time` and the models are null where the phone's log had no entry (Q67).

@@ -1,6 +1,6 @@
 # Training: derive, dataset samples and the notes report
 
-`medata derive` turns the corpus into training material: labelled photos for the segmenter, pairs of photo and measured shape for the shape models, and samples of volume against weighed grams for calibration. `medata dataset-samples` makes the calibration samples from a public dataset, and `medata notes report` prints the notes that belong to no capture. Sources: `Tools/medata/Sources/MedataTools/Derive/`, `Tools/datasets/samples.py`. The rules and the files' forms are in the design's [`medata` tool](../../specs/training/design.md#the-medata-tool) and [Mac: tooling files](../../specs/training/design.md#mac-tooling-files).
+`medata derive` turns the corpus into training material: labelled photos for the segmenter, pairs of photo and measured shape for the shape models, and samples of volume against weighed grams for calibration. `medata dataset-samples` makes the calibration samples from a public dataset, and `medata notes report` prints the kept spoken requests and the notes that belong to no capture. Sources: `Tools/medata/Sources/MedataTools/Derive/`, `Tools/datasets/samples.py`. The rules and the files' forms are in the design's [`medata` tool](../../specs/training/design.md#the-medata-tool) and [Mac: tooling files](../../specs/training/design.md#mac-tooling-files).
 
 `Q` numbers are rows of the training [decision log](../../specs/training/decision_log.md).
 
@@ -26,4 +26,5 @@
 
 ## `notes report`
 
-- Only notes about no capture are in it. A note about a capture is read with `corpus show`.
+- It begins with `# Spoken requests` ([voice-kept-requests.md](voice-kept-requests.md)), then `# Notes about no capture`.
+- Only notes about no capture are in the second section. A note about a capture is read with `corpus show`.

@@ -19,7 +19,7 @@ Packages/MedataKit/Sources/Training/     phone and Mac; no UIKit, no network
   Weighed/        WeighedRecord, WeighedStore
   Benchmark/      BenchmarkKey, BenchmarkFigures, benchmark(), BenchmarkModel, CalibrationSplit, Verdict, SkipTally
   Outbox/         PullManifest, Outbox, Inbox
-  CollectedKind.swift   the four kinds and what their stores share
+  CollectedKind.swift   the kinds and what their stores share
   Schema.swift    the module's tables
 Packages/MedataKit/Sources/PhoneRun/     one model run on one capture; the runner and the Mac's tool link it
 Medata/Pages/
@@ -223,7 +223,7 @@ public struct KeptInputs: Sendable {
 }
 
 public protocol CollectedKindStore: DeveloperCollector {
-    var kind: CollectedKind { get }             // notes, bundles, logEntries, weighedRecords (9.1)
+    var kind: CollectedKind { get }             // notes, bundles, logEntries, weighedRecords, spokenRequests (9.1)
     func summary() -> (count: Int, bytes: Int64)   // 9.3
 }
 
@@ -365,7 +365,7 @@ A kept input is not counted on the Developer screen, as none outlasts the next l
 | 2. Plan | What a stopped pull of an earlier manifest left in `staging/` is added first, by steps 5 to 7 with the snapshot it belongs to, and the rest of its folder becomes this pull's (Q68). Then lists the snapshot, every note not in the corpus and, with `--bundles`, every bundle not in the corpus. Prints the file count and total bytes before any copy. | 15.1, 15.4 |
 | 3. Snapshot | Copies it into `staging/<manifest id>/`, checks its SHA-256 against the manifest, runs `PRAGMA integrity_check` and compares the tables it reads with those of its own build. Where the checksum differs, the phone may have published since: the pull starts again from step 1, once. On any other failure, or a second one, it exits 1 and ingests nothing. A snapshot the corpus already holds is not copied again. | 15.5 |
 | 4. Files | Copies each planned file into the staging directory, checks its SHA-256 against the manifest, and prints one line per file with its size and the time both took. The pull's last line has the files and bytes copied and the time of the whole pull. A file that fails is deleted and counted. Files already in the staging directory with the right checksum are not copied again, so a second run after an interruption copies only the rest. | 15.4 |
-| 5. Ingest | In one index transaction, with steps 6 and 7: verified bundles are linked into `captures/` and notes into `notes/`, a note only with its screenshot; capture, note, log, weighed, correction and remote-answer rows are inserted or replaced by identity; the snapshot replaces `snapshot/medata.sqlite`. The staged copies are removed after the commit, so a pull stopped at any point loses none, and the staging directory when nothing failed. | 15.3, 15.6 |
+| 5. Ingest | In one index transaction, with steps 6 and 7: verified bundles are linked into `captures/` notes into `notes/`, a note only with its screenshot, and kept spoken requests into `spoken/`; capture, note, log, weighed, correction and remote-answer rows are inserted or replaced by identity; the snapshot replaces `snapshot/medata.sqlite`. The staged copies are removed after the commit, so a pull stopped at any point loses none, and the staging directory when nothing failed. | 15.3, 15.6 |
 | 6. Joins | By attempt identity only, which is also the meal identity. A note, weighed record or log entry whose attempt has no bundle in the corpus is kept with `unjoined_reason` `missing bundle`. The count is printed. | 15.7 |
 | 7. Deletions | For each index capture marked `recorded` whose `database_id` equals the snapshot's and whose meal is absent from the snapshot: the capture, its notes and its rows are removed, and its identity is printed. Captures from another database identity, and captures never recorded, are untouched. | 15.8 |
 | 8. Removal | With `--remove-pulled`, reads the corpus copy of each bundle in the manifest again, writes `pulled-<pull id>.json` listing those whose checksum is the phone's, copies it to `developer/inbox/` with `devicectl device copy to`, then copies the empty `.ready` file. With none to list it sends nothing. | 15.9 |
@@ -641,6 +641,7 @@ A count is the row count; a size is the summed length of the JSON column, or `by
 ```text
 Application Support/Medata/developer/
   notes/<note id>.json, <note id>.png
+  spoken/<request id>.json
   bundles/<attempt id>.medatabundle
   tmp/
   inputs/<attempt id>.medatabundle, <attempt id>.stage     until the attempt's bundle is written
@@ -686,10 +687,11 @@ The entries are in the manifest's order, and a reader refuses an archive with an
   "buildStamp": "…", "databaseID": "<uuid>",
   "snapshot": { "bytes": 0, "sha256": "…" },
   "notes":   [ { "id": "…", "json": { "bytes": 0, "sha256": "…" }, "screenshot": { "bytes": 0, "sha256": "…" } } ],
-  "bundles": [ { "attempt": "…", "bytes": 0, "sha256": "…" } ] }
+  "bundles": [ { "attempt": "…", "bytes": 0, "sha256": "…" } ],
+  "spoken":  [ { "id": "…", "bytes": 0, "sha256": "…" } ] }
 ```
 
-It lists each note that can be read and whose screenshot is there, and each bundle that has a row in the snapshot. With developer mode off it has no `databaseID` and no `snapshot`, and both lists are empty.
+It lists each note that can be read and whose screenshot is there, each bundle that has a row in the snapshot, and each kept spoken request that can be read ([voice design](../voice/design.md#what-is-kept-of-a-request)). With developer mode off it has no `databaseID`, no `snapshot` and no `spoken`, and the other two lists are empty.
 
 **Pulled bundles.** `inbox/pulled-<id>.json`, with the entries of the manifest whose corpus copies passed verification:
 
@@ -705,6 +707,7 @@ $MEDATA_CORPUS/
   index.sqlite
   captures/<attempt id>.medatabundle
   notes/<note id>.json, <note id>.png
+  spoken/<request id>.json           kept spoken requests (voice design)
   snapshot/medata.sqlite              the latest database snapshot
   remote/<attempt>/<model identifier>/<request checksum>.json
   phone-runs/<attempt>/<run>/report.json, and the phone's report of its end beside it as .ips
@@ -722,6 +725,7 @@ $MEDATA_CORPUS/
 | `corrections` | `attempt` primary key; `record` JSON |
 | `remote_answers` | `attempt`, `model` primary key; `record` JSON (the answer the phone kept) |
 | `notes` | `id` primary key; `pull`; `created_at`; `screen`; `text`; `attempt`; `refusal_reason`; `stated_carbohydrate`; `screenshot`; `sha256`; `unjoined_reason` |
+| `spoken` | `id` primary key; `pull`; `at`; `route`; `request`; `outcome`; `sha256` (of `spoken/<id>.json`, which holds the rest) |
 | `remote_scores` | `attempt`, `model`, `request_sha256` primary key; `method` (whose volumes the request carried); `rescore` integer; `outcome`; `latency_ms`; `cost`; `file` |
 
 A capture row exists for every attempt that a log entry, a weighed record, a bundle or a note in the corpus names, with or without a bundle; what the log would say of it is null where the log has no entry (Q67). Corrections and kept answers are held for the attempts that have a row. `pull` is the pull that first named the attempt or the note. The index holds its own copy of each log entry, weighed record, correction and kept answer, so they outlast a phone whose database has been erased.

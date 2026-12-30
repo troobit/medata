@@ -51,14 +51,25 @@ struct Pull {
         try pause()
 
         let stage = try openStage(for: manifest, &outcome)
-        let held = try corpus.index.read(corpus.files)
-        let wanted = manifest.notes.flatMap(\.files) + (takesBundles ? manifest.bundles.map(\.file) : [])
+        let held = try held(of: manifest)
+        let wanted = manifest.notes.flatMap(\.files) + manifest.kept.map(\.file) + (takesBundles ? manifest.bundles.map(\.file) : [])
         let missing = wanted.filter { !held.contains($0.place) && !stage.holds($0) }
         if try !missing.isEmpty || stage.folder.isThere || !isIngested(manifest) {
             let database = try copy([snapshot] + missing, of: manifest, into: stage, &outcome)
             try add(from: stage, of: manifest, database, pull: id, &outcome)
         }
         if outcome.notCopied == 0 { try stage.folder.removeIfThere() }
+    }
+
+    /// The paths the corpus holds. A kept request's file changes when the request is undone, so one
+    /// is held only with the checksum the manifest lists.
+    private func held(of manifest: PullManifest) throws -> Set<String> {
+        try corpus.index.read { db in
+            let changed = try manifest.kept.filter {
+                try String.fetchOne(db, sql: "SELECT sha256 FROM spoken WHERE id = ?", arguments: [$0.id.uuidString]) != $0.sha256
+            }
+            return try corpus.files(db).subtracting(changed.map { Corpus.spoken($0.id) })
+        }
     }
 
     private func isIngested(_ manifest: PullManifest) throws -> Bool {
@@ -151,11 +162,11 @@ struct Pull {
 
     // MARK: Steps 5 to 7
 
-    /// Adds every note and bundle that the staging folder holds whole, and what the snapshot says,
+    /// Adds every note, kept request and bundle that the staging folder holds whole, and what the snapshot says,
     /// in one transaction of the index. The files are put in place by links, so one stopped before
     /// it is committed leaves the staging folder as it was.
     private func add(from stage: Stage, of manifest: PullManifest, _ database: Snapshot, pull id: UUID, _ outcome: inout Outcome) throws {
-        let held = try corpus.index.read(corpus.files)
+        let held = try held(of: manifest)
         let staged = Set(manifest.files.filter { !held.contains($0.place) && stage.holds($0) }.map(\.place))
         func isNew(_ files: [File]) -> Bool {
             files.contains { staged.contains($0.place) } && files.allSatisfy { held.contains($0.place) || staged.contains($0.place) }
@@ -164,10 +175,12 @@ struct Pull {
         let whole = manifest.notes.filter { isNew($0.files) }
         // One this tool cannot read is left on the phone.
         let notes = whole.compactMap { listed in (try? Note(json: Data(contentsOf: stage[listed.files[0]]))).map { (listed, $0) } }
-        outcome.unreadable = database.unreadable + whole.count - notes.count
-        guard try !bundles.isEmpty || !notes.isEmpty || !isIngested(manifest) else { return }
+        let listed = manifest.kept.filter { isNew([$0.file]) }
+        let spoken = listed.compactMap { kept in (try? SpokenRequestRecord(json: Data(contentsOf: stage[kept.file]))).map { (kept, $0) } }
+        outcome.unreadable = database.unreadable + whole.count - notes.count + listed.count - spoken.count
+        guard try !bundles.isEmpty || !notes.isEmpty || !spoken.isEmpty || !isIngested(manifest) else { return }
 
-        let files = (bundles.map(\.file) + notes.flatMap(\.0.files)).filter { staged.contains($0.place) }
+        let files = (bundles.map(\.file) + notes.flatMap(\.0.files) + spoken.map(\.0.file)).filter { staged.contains($0.place) }
         var pull = PullRow(id: id, pulledAt: .now, device: device, manifest: manifest, databaseId: database.databaseID, notesAdded: notes.count)
         var removed: [UUID] = []
         try corpus.index.write { db in
@@ -178,6 +191,7 @@ struct Pull {
                 try pause()
             }
             pull.capturesAdded = try Self.write(database, bundles: bundles, notes: notes, pull: id, in: db)
+            for (kept, record) in spoken { try SpokenRow(record, pull: id, sha256: kept.sha256).upsert(db) }
 
             // 7. A recorded capture of this same database whose meal it no longer holds.
             removed = try CaptureRow
@@ -203,6 +217,7 @@ struct Pull {
         outcome.capturesAdded += pull.capturesAdded
         outcome.bundlesAdded += bundles.count
         outcome.notesAdded += notes.count
+        outcome.spokenAdded += spoken.count
         outcome.removed += removed
         try pause()
         for file in files {
@@ -346,9 +361,18 @@ extension PullManifest {
         snapshot.map { Pull.File(PullFolder.snapshot, Corpus.snapshot, $0.bytes, $0.sha256) }
     }
 
-    /// The notes' and the bundles'.
+    /// The notes', the kept requests' and the bundles'.
     fileprivate var files: [Pull.File] {
-        notes.flatMap(\.files) + bundles.map(\.file)
+        notes.flatMap(\.files) + kept.map(\.file) + bundles.map(\.file)
+    }
+
+    /// The kept spoken requests; none where the manifest lists none.
+    fileprivate var kept: [Spoken] { spoken ?? [] }
+}
+
+extension PullManifest.Spoken {
+    fileprivate var file: Pull.File {
+        Pull.File("spoken/\(id.uuidString).json", Corpus.spoken(id), bytes, sha256)
     }
 }
 
@@ -378,6 +402,8 @@ extension Pull {
         var capturesAdded = 0
         var bundlesAdded = 0
         var notesAdded = 0
+        /// Kept spoken requests, new or changed since they were pulled.
+        var spokenAdded = 0
         /// The captures whose meals were deleted on the phone.
         var removed: [UUID] = []
         /// What has no bundle to join, in the whole corpus.
@@ -394,8 +420,8 @@ extension Pull {
             return Report(
                 tables: [
                     Table(
-                        title: "pull", columns: ["captures_added", "bundles_added", "notes_added", "captures_removed"],
-                        rows: [[.integer(capturesAdded), .integer(bundlesAdded), .integer(notesAdded), .integer(removed.count)]]
+                        title: "pull", columns: ["captures_added", "bundles_added", "notes_added", "spoken_added", "captures_removed"],
+                        rows: [[.integer(capturesAdded), .integer(bundlesAdded), .integer(notesAdded), .integer(spokenAdded), .integer(removed.count)]]
                     ),
                     Table(title: "removed", columns: ["attempt"], rows: removed.map { [.text($0.uuidString)] }),
                     Table(title: "unjoined", columns: ["items", "reason", "count"], rows: unjoined.map { [.text($0.items), "missing bundle", .integer($0.count)] }),

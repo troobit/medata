@@ -101,6 +101,23 @@ enum CorpusIndex {
                 PRIMARY KEY (attempt, model, request_sha256)
             );
             """)
+        try createSpoken(db)
+    }
+
+    /// The kept spoken requests (voice design, What is kept of a request). Each is `spoken/<id>.json`,
+    /// joined to no capture.
+    static func createSpoken(_ db: Database) throws {
+        try db.execute(sql: """
+            CREATE TABLE IF NOT EXISTS spoken (
+                id      TEXT PRIMARY KEY,
+                pull    TEXT NOT NULL,
+                at      TEXT NOT NULL,
+                route   TEXT NOT NULL,
+                request TEXT NOT NULL,
+                outcome TEXT NOT NULL,
+                sha256  TEXT NOT NULL
+            );
+            """)
     }
 }
 
@@ -253,6 +270,31 @@ struct NoteRow: IndexRow {
         refusalReason = note.link?.refusalReason
         statedCarbohydrate = note.link?.statedCarbohydrate
         screenshot = note.screenshot?.file
+        self.sha256 = sha256
+    }
+}
+
+/// One kept spoken request. What it holds is read from its file.
+struct SpokenRow: IndexRow {
+    static let databaseTableName = "spoken"
+
+    var id: UUID
+    /// The pull that brought the file as it is.
+    var pull: UUID
+    var at: Date
+    var route: SpokenRequestRecord.Route
+    var request: String
+    var outcome: SpokenRequestRecord.Outcome
+    /// Of the file, which changes when the request is undone.
+    var sha256: String
+
+    init(_ record: SpokenRequestRecord, pull: UUID, sha256: String) {
+        id = record.id
+        self.pull = pull
+        at = record.at
+        route = record.route
+        request = record.request
+        outcome = record.outcome
         self.sha256 = sha256
     }
 }

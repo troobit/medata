@@ -204,7 +204,7 @@ final class SettingsTests: XCTestCase {
     @MainActor
     private func assertShowsSizeAndDelete(in app: XCUIApplication) {
         XCTAssertTrue(app.descendants(matching: .any)["CollectedData"].exists)
-        for kind in ["notes", "logEntries", "bundles", "weighedRecords"] {
+        for kind in ["notes", "logEntries", "bundles", "weighedRecords", "spokenRequests"] {
             XCTAssertTrue(app.descendants(matching: .any)["Collected.\(kind)"].exists, kind)
         }
         let delete = app.buttons["DeleteCollectedData"]

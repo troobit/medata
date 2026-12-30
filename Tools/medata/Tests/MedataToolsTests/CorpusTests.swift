@@ -29,7 +29,7 @@ struct CorpusTests {
         try run(["corpus", "init"], on: place)
         #expect(try JSONSerialization.jsonObject(with: Data(contentsOf: place.appending(path: "corpus.json"))) as? [String: Int] == ["format": 1])
         let tables = try Corpus(place).index.read { try String.fetchSet($0, sql: "SELECT name FROM sqlite_master WHERE type = 'table'") }
-        #expect(tables == ["pulls", "captures", "log_entries", "weighed", "corrections", "remote_answers", "notes", "remote_scores"])
+        #expect(tables == ["pulls", "captures", "log_entries", "weighed", "corrections", "remote_answers", "notes", "remote_scores", "spoken"])
         #expect(try CorpusState(Corpus(place)).rows.values.allSatisfy(\.isEmpty))
     }
 

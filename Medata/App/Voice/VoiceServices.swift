@@ -5,6 +5,7 @@ import MedataKit
 import Navigation
 import Platform
 import Records
+import Training
 import Voice
 
 /// What voice holds over the app's data: the switch, the list of what it wrote last, and the resolver over
@@ -26,13 +27,11 @@ nonisolated struct Recorded: Equatable, Sendable {
 
 /// How a request reached Medata, and what arrived.
 nonisolated struct Heard: Equatable, Sendable {
-    /// A shortcut's run arrives as Siri's does.
-    enum Route: String, Sendable {
-        case siri, dictation
-    }
+    /// `siri` or `dictation`, as a kept request stores it. A shortcut's run arrives as Siri's does.
+    typealias Route = SpokenRequestRecord.Route
 
     var route: Route
-    /// The values or the text, as they arrived.
+    /// The values as they arrived, or the dictated text under `text`.
     var received: [String: Detail.Value]
 }
 
@@ -51,6 +50,8 @@ nonisolated enum VoiceFailure: Error {
         var entry: EntryServices
         var deletion: RecordDeletion
         var voice: VoiceData
+        /// What developer mode keeps of each request.
+        var kept: SpokenRequestStore
     }
 
     @ObservationIgnored private let router: AppRouter
@@ -70,15 +71,23 @@ nonisolated enum VoiceFailure: Error {
         try source().voice.resolver
     }
 
-    /// Writes the record, notes it, and reads its line back. A throw has written nothing.
+    /// Writes the record, notes it, and reads its line back. A throw has written nothing. Either way the
+    /// request is kept while developer mode is on.
     func record(_ understood: Understood, heard: Heard) async throws -> Recorded {
         log.info("voice.request", .code(understood.request), .named("route", .code(heard.route.rawValue)))
         do {
             let source = try source()
+            var kept = SpokenRequestRecord(
+                at: source.entry.now(), route: heard.route, request: understood.request, received: heard.received,
+                matched: understood.matched, outcome: .failed
+            )
+            defer { source.kept.keep(kept) }
             let (record, question) = try await write(understood, through: source.entry)
             source.voice.journal.add(record.ref)
+            let line = Self.line(of: record, said: understood)
+            (kept.recorded, kept.line, kept.record, kept.outcome) = (record.stored, line, record.ref, .recorded)
             log.info("voice.recorded", .code(understood.request))
-            return Recorded(ref: record.ref, line: Self.line(of: record, said: understood), question: question)
+            return Recorded(ref: record.ref, line: line, question: question)
         } catch {
             let error = error as NSError
             log.error("voice.failed", .code("\(error.domain).\(error.code)"))
@@ -108,13 +117,29 @@ nonisolated enum VoiceFailure: Error {
             source.voice.journal.remove(ref)
             return nil
         }
-        switch stored {
-        case .event(let event): try await source.deletion.delete(.rows(events: [event.seq], readings: []))
-        case .reading(let reading): try await source.deletion.delete(.rows(events: [], readings: [reading.seq]))
+        // Marked before the deletion, whose clean-up would otherwise take the request with the record (Q45).
+        let kept = source.kept.markUndone(ref)
+        do {
+            switch stored {
+            case .event(let event): try await source.deletion.delete(.rows(events: [event.seq], readings: []))
+            case .reading(let reading): try await source.deletion.delete(.rows(events: [], readings: [reading.seq]))
+            }
+        } catch {
+            source.kept.putBack(kept)
+            throw error
         }
         source.voice.journal.remove(ref)
         self.log.info("voice.undone")
         return Recorded(ref: ref, line: Self.line(of: stored, said: nil), question: nil)
+    }
+
+    /// Keeps a request the user left at a question, with the value that was asked for. Nothing was recorded.
+    func abandoned(_ request: SpokenRequest, heard: Heard, at missing: Missing?) {
+        guard let source = open() else { return }
+        source.kept.keep(SpokenRequestRecord(
+            at: source.entry.now(), route: heard.route, request: request.name, received: heard.received, missing: missing?.value,
+            outcome: .abandoned
+        ))
     }
 
     // MARK: Private
@@ -171,6 +196,41 @@ private extension Record {
         case .reading(let reading): .reading(reading.seq)
         }
     }
+
+    /// The value, kind and time a kept request holds of the record.
+    nonisolated var stored: SpokenRequestRecord.Stored {
+        switch self {
+        case .event(let event): .init(value: event.value, kind: event.kind, time: event.time)
+        case .reading(let reading): .init(value: reading.value, kind: reading.kind, time: reading.time)
+        }
+    }
+}
+
+private extension SpokenRequest {
+    /// The request's name in the description.
+    nonisolated var name: String {
+        switch self {
+        case .dose: "dose"
+        case .food: "food"
+        case .carbohydrate: "carbohydrate"
+        case .glucose: "glucose"
+        case .activity: "activity"
+        }
+    }
+}
+
+private extension Missing {
+    /// The value asked for, by its name in the description.
+    nonisolated var value: String {
+        switch self {
+        case .units: "units"
+        case .kind, .activityKind: "kind"
+        case .glucose: "value"
+        case .time: "time"
+        case .whichFood, .amount, .whichQuickAdd: "food"
+        case .carbohydrate: "grams"
+        }
+    }
 }
 
 private extension Understood {
@@ -182,5 +242,14 @@ private extension Understood {
         case .glucose: "glucose"
         case .activity: "activity"
         }
+    }
+
+    /// The food the lookup matched, for a kept request.
+    nonisolated var matched: SpokenRequestRecord.Matched? {
+        guard case .intake(let intake) = self, let match = intake.match else { return nil }
+        return .init(
+            food: match.food, source: match.source.name, sourceKind: match.source.kind.rawValue, grams: match.amount?.grams,
+            amountSaid: match.amount?.isStated ?? false
+        )
     }
 }

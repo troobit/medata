@@ -24,7 +24,10 @@ final class TrainingLogTests {
         developerMode.isOn = true
         bundles = BundleStore(storage: database.storage, log: database.training)
         let notes = NoteStore(storage: database.storage, log: database.training)
-        outbox = Outbox(storage: database.storage, notes: notes, developerMode: developerMode, buildStamp: "stamp", log: database.training)
+        outbox = Outbox(
+            storage: database.storage, notes: notes, spoken: SpokenRequestStore(storage: database.storage, developerMode: { true }),
+            developerMode: developerMode, buildStamp: "stamp", log: database.training
+        )
         inbox = Inbox(storage: database.storage, bundles: bundles, log: database.training)
     }
 

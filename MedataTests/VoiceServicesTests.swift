@@ -7,6 +7,7 @@ import MedataKit
 import Navigation
 import Records
 import Testing
+import Training
 import Voice
 
 /// What the tools work through (voice 1.1, 1.3, 2.5, 5.2): a complete request is written by the entry sheet's
@@ -18,6 +19,7 @@ final class VoiceServicesTests {
     private let defaults: UserDefaults
     private let journal: VoiceJournal
     private let voice: VoiceServices
+    private let kept: SpokenRequestStore
     private let start = EntryFixture.start
     private let heard = Heard(route: .siri, received: [:])
 
@@ -45,14 +47,18 @@ final class VoiceServicesTests {
         let defaults = try #require(UserDefaults(suiteName: suite))
         self.defaults = defaults
         journal = VoiceJournal(defaults: defaults)
-        voice = Self.services(fixture, defaults: defaults, lookup: nil)
+        let kept = SpokenRequestStore(storage: fixture.storage, developerMode: { true })
+        self.kept = kept
+        voice = Self.services(fixture, defaults: defaults, lookup: nil, kept: kept)
     }
 
     deinit {
         UserDefaults.standard.removePersistentDomain(forName: suite)
     }
 
-    private static func services(_ fixture: EntryFixture, defaults: UserDefaults, lookup: (any FoodLookingUp)?) -> VoiceServices {
+    private static func services(
+        _ fixture: EntryFixture, defaults: UserDefaults, lookup: (any FoodLookingUp)?, kept: SpokenRequestStore
+    ) -> VoiceServices {
         let clock = fixture.clock
         let settings = VoiceSettings.Store(defaults: defaults)
         let data = VoiceData(
@@ -61,7 +67,7 @@ final class VoiceServicesTests {
         )
         var entry = fixture.services
         entry.product = { fixture.settings.read().product(for: $0) }
-        let source = VoiceServices.Source(entry: entry, deletion: fixture.deletion, voice: data)
+        let source = VoiceServices.Source(entry: entry, deletion: fixture.deletion, voice: data, kept: kept)
         return VoiceServices(router: AppRouter(), prefill: EntryPrefill()) { source }
     }
 
@@ -194,7 +200,7 @@ final class VoiceServicesTests {
 
     @Test func aFoodWithItsAmountSaidStoresTheLookupsFiguresAndSaysItsWeightAndSource() async throws {
         let match = Self.muffin(grams: 160, stated: true)
-        let voice = Self.services(fixture, defaults: defaults, lookup: FakeLookup(answer: .match(match)))
+        let voice = Self.services(fixture, defaults: defaults, lookup: FakeLookup(answer: .match(match)), kept: kept)
         let resolution = try await voice.resolver().resolve(.food(phrase: "160 grams of muffin", place: nil, time: nil))
         guard case .complete(let understood) = resolution else {
             Issue.record("the food did not resolve: \(resolution)")
@@ -214,7 +220,7 @@ final class VoiceServicesTests {
 
     @Test func aFoodWithNoAmountSaidSaysItsUsualServing() async throws {
         let match = Self.muffin(grams: 100, stated: false)
-        let voice = Self.services(fixture, defaults: defaults, lookup: FakeLookup(answer: .match(match)))
+        let voice = Self.services(fixture, defaults: defaults, lookup: FakeLookup(answer: .match(match)), kept: kept)
         guard case .complete(let understood) = try await voice.resolver().resolve(.food(phrase: "a muffin", place: nil, time: nil)) else {
             Issue.record("the food did not resolve")
             return
@@ -337,6 +343,116 @@ final class VoiceServicesTests {
         #expect(throws: VoiceFailure.self) { try closed.resolver() }
         await #expect(throws: VoiceFailure.self) { try await closed.undoLast() }
         #expect(try records() == 0)
+    }
+
+    // MARK: What developer mode keeps (7.2)
+
+    /// Every kept request, oldest first as they were written.
+    private func requests() throws -> [SpokenRequestRecord] {
+        let folder = fixture.storage.developer.appending(path: "spoken", directoryHint: .isDirectory)
+        guard FileManager.default.fileExists(atPath: folder.path) else { return [] }
+        return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .map { try SpokenRequestRecord(json: Data(contentsOf: $0)) }
+    }
+
+    @Test func aRecordedDoseIsKeptWithWhatWasReceivedWhatWasStoredAndTheLine() async throws {
+        let heard = Heard(route: .siri, received: ["units": .number(4), "kind": .string("bolus")])
+        let recorded = try await voice.record(.dose(units: 4, kind: .bolus, time: nil), heard: heard)
+
+        let kept = try #require(try requests().first)
+        #expect(try requests().count == 1)
+        #expect(kept.at == start && kept.route == .siri && kept.request == "dose" && kept.received == heard.received)
+        #expect(kept.recorded == .init(value: 4, kind: "bolus", time: start) && kept.line == recorded.line && kept.record == recorded.ref)
+        #expect(kept.outcome == .recorded && kept.matched == nil && kept.missing == nil)
+    }
+
+    @Test func aRecordedReadingIsKeptWithItsReading() async throws {
+        let recorded = try await voice.record(.glucose(value: 6.4, time: start - 600), heard: Heard(route: .dictation, received: ["text": .string("glucose 6.4")]))
+
+        let kept = try #require(try requests().first)
+        #expect(kept.route == .dictation && kept.request == "glucose" && kept.received == ["text": .string("glucose 6.4")])
+        #expect(kept.recorded == .init(value: 6.4, kind: "bgl", time: start - 600) && kept.record == recorded.ref && kept.line == recorded.line)
+    }
+
+    @Test func aRecordedFoodIsKeptWithTheFoodAndSourceMatched() async throws {
+        let intake = SpokenIntake(carbs: 76, protein: 10, fat: 32, name: "Muffin", match: Self.muffin(grams: 160, stated: true), spoken: "160 grams of muffin")
+        let recorded = try await voice.record(.intake(intake), heard: Heard(route: .siri, received: ["food": .string("160 grams of muffin")]))
+
+        let kept = try #require(try requests().first)
+        #expect(kept.request == "food" && kept.received == ["food": .string("160 grams of muffin")])
+        #expect(kept.matched == .init(food: "Muffin", source: "CoFID 2021", sourceKind: "table", grams: 160, amountSaid: true))
+        #expect(kept.recorded?.value == 76 && kept.recorded?.time == start && kept.line == recorded.line && kept.record == recorded.ref)
+
+        let usual = SpokenIntake(carbs: 48, name: "Muffin", match: Self.muffin(grams: 100, stated: false), spoken: "a muffin")
+        _ = try await voice.record(.intake(usual), heard: heard)
+        #expect(try requests().contains { $0.matched?.grams == 100 && $0.matched?.amountSaid == false })
+    }
+
+    @Test func aWriteThatThrowsKeepsTheRequestAsFailed() async throws {
+        try fixture.breakWrites()
+        let heard = Heard(route: .siri, received: ["units": .number(4), "kind": .string("bolus")])
+        await #expect(throws: (any Error).self) {
+            try await self.voice.record(.dose(units: 4, kind: .bolus, time: nil), heard: heard)
+        }
+
+        let kept = try #require(try requests().first)
+        #expect(try requests().count == 1)
+        #expect(kept.outcome == .failed && kept.request == "dose" && kept.received == heard.received)
+        #expect(kept.record == nil && kept.recorded == nil && kept.line == nil)
+    }
+
+    @Test(arguments: [
+        (SpokenRequest.dose(units: 4, kind: nil, time: nil), Missing.kind, "dose", "kind"),
+        (.dose(units: nil, kind: .bolus, time: nil), .units, "dose", "units"),
+        (.glucose(value: nil, time: nil), .glucose, "glucose", "value"),
+        (.activity(kind: nil, minutes: 30, time: nil), .activityKind, "activity", "kind"),
+        (.carbohydrate(grams: nil, name: nil, time: nil), .carbohydrate(food: ""), "carbohydrate", "grams"),
+        (.food(phrase: "a zzzz", place: nil, time: nil), .carbohydrate(food: "zzzz"), "food", "grams"),
+        (.food(phrase: "a muffin", place: nil, time: "tomorrow"), .time(said: "tomorrow"), "food", "time"),
+    ])
+    func anAbandonedRequestIsKeptWithTheNameOfTheMissingValue(request: SpokenRequest, missing: Missing, name: String, value: String) throws {
+        let heard = Heard(route: .siri, received: ["units": .number(4)])
+        voice.abandoned(request, heard: heard, at: missing)
+
+        let kept = try #require(try requests().first)
+        #expect(try requests().count == 1 && records() == 0)
+        #expect(kept.outcome == .abandoned && kept.request == name && kept.missing == value && kept.received == heard.received)
+        #expect(kept.record == nil && kept.recorded == nil && kept.at == start)
+    }
+
+    @Test func undoMarksTheKeptRequestUndoneAndItOutlivesTheCleanUp() async throws {
+        let dose = try await voice.record(.dose(units: 4, kind: .bolus, time: nil), heard: heard)
+        let walk = try await voice.record(.activity(kind: .walk, minutes: 30, time: nil), heard: heard)
+
+        _ = try await voice.undo(dose.ref)
+        kept.cleanUp()
+
+        let requests = try requests()
+        #expect(requests.count == 2)
+        let undone = try #require(requests.first { $0.request == "dose" })
+        #expect(undone.outcome == .undone && undone.record == nil && undone.line == dose.line && undone.recorded?.value == 4)
+        #expect(requests.first { $0.request == "activity" }?.record == walk.ref)
+    }
+
+    @Test func anUndoThatFailsLeavesTheKeptRequestAsRecorded() async throws {
+        let dose = try await voice.record(.dose(units: 4, kind: .bolus, time: nil), heard: heard)
+        try fixture.refuseDeletes()
+
+        await #expect(throws: (any Error).self) { try await self.voice.undoLast() }
+
+        let kept = try #require(try requests().first)
+        #expect(kept.outcome == .recorded && kept.record == dose.ref)
+    }
+
+    @Test func withDeveloperModeOffNothingIsKeptAndTheRecordIsWritten() async throws {
+        let off = SpokenRequestStore(storage: fixture.storage, developerMode: { false })
+        let voice = Self.services(fixture, defaults: defaults, lookup: nil, kept: off)
+
+        let dose = try await voice.record(.dose(units: 4, kind: .bolus, time: nil), heard: heard)
+        voice.abandoned(.dose(units: nil, kind: nil, time: nil), heard: heard, at: .units)
+        #expect(try await voice.undo(dose.ref)?.line == dose.line)
+
+        #expect(try requests().isEmpty && records() == 0)
     }
 
     // MARK: Undo (5.2)

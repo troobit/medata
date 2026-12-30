@@ -512,10 +512,10 @@ public struct SpokenRequestRecord: Sendable, Equatable, Identifiable, PullFile {
     public var at: Date
     public var route: Route                             // a shortcut's run arrives as Siri's does
     public var request: String                          // `dose`, `food`, …
-    public var received: [String: Detail.Value]         // Siri's values as they arrived, or the dictated text
-    public var missing: String?                         // what was asked for when it was abandoned
+    public var received: [String: Detail.Value]         // Siri's values as they arrived, or the dictated text under `text`
+    public var missing: String?                         // the value asked for when it was abandoned, by its name in the description
     public var matched: Matched?                        // food, source name, source kind, grams, whether the amount was said
-    public var recorded: Stored?                        // the stored record's value, kind and time
+    public var recorded: Stored?                        // the stored record's value, kind and time, to the second
     public var line: String?                            // what Siri said of it
     public var record: RecordRef?                       // the stored record; nil once undone
     public var outcome: Outcome
@@ -523,21 +523,24 @@ public struct SpokenRequestRecord: Sendable, Equatable, Identifiable, PullFile {
 }
 
 public struct SpokenRequestStore: CollectedKindStore {
-    public init(storage: Storage, developerMode: @escaping @Sendable () -> Bool)
+    public init(storage: Storage, developerMode: @escaping @Sendable () -> Bool, log: Log = Log(category: "voice"))
     public func keep(_ record: SpokenRequestRecord)
-    public func markUndone(_ ref: RecordRef)
+    /// Gives the requests it marked, as they were.
+    @discardableResult public func markUndone(_ ref: RecordRef) -> [SpokenRequestRecord]
+    /// Writes them back, where the record was not removed after all.
+    public func putBack(_ records: [SpokenRequestRecord])
     /// Removes each kept request whose record is no longer stored. Run after every deletion and at launch.
     public func cleanUp()
     public func whole() -> [PullManifest.Spoken]
 }
 ```
 
-- **Kept (7.2).** While developer mode is on, one `SpokenRequestRecord` is kept for each request that reaches Medata: recorded, failed, or abandoned at a question. Each is `developer/spoken/<id>.json`. `keep` reads the switch at that moment and writes nothing while it is off. A failure to write is logged and changes nothing the user sees ([training 9.6](../training/requirements.md#9.6)). A request Siri never took to Medata leaves nothing; the script (7.1) is what finds those.
-- **Undone.** `undo` calls `markUndone`, which sets the outcome and clears `record`, so the kept request names no stored record and stays ([Q8](decision_log.md)).
-- **Deleted.** `cleanUp` is the notes' own pattern: it removes each file whose `record` is no longer in the database. `RecordDeletion` runs it after a deletion commits, with the switch on or off, and launch runs it with the notes' (7.2).
-- **Changed.** The phone does not note a later edit. The pull copies the database snapshot beside the kept requests, and the Mac compares each request's `recorded` value, kind and time with the record as the snapshot holds it: a difference is `changed`.
-- **Pulled.** `PullManifest` lists the files with their sizes and checksums, as it lists notes, and `medata pull` copies them to the corpus under the rules of [training 15](../training/requirements.md#15.1), with a `spoken` table in the corpus index beside `notes`.
-- **Reported (7.3).** `medata notes report` gains a first section, `Spoken requests`: the undone and the changed first, then the failed and abandoned, then the rest, each with its values or text, the food and source matched, what was recorded and what the record now holds, in the form of an example of the description file. Adding one to the script is pasting it into `Requests.json`.
+- **Kept (7.2).** While developer mode is on, one `SpokenRequestRecord` is kept for each request that reaches Medata: recorded, failed, or abandoned at a question. Each is `developer/spoken/<id>.json`. `keep` reads the switch at that moment, through `DeveloperMode.reader`, and writes nothing while it is off ([Q50](decision_log.md)). The value abandoned at is named as the description names it: `units`, `kind`, `value`, `grams`, `time`, and `food` for a choice of foods or quick adds or a food's amount ([Q47](decision_log.md)). A failure to write is logged and changes nothing the user sees ([training 9.6](../training/requirements.md#9.6)). A request Siri never took to Medata leaves nothing; the script (7.1) is what finds those.
+- **Undone.** `undo` calls `markUndone`, which sets the outcome and clears `record`, so the kept request names no stored record and stays ([Q8](decision_log.md)). It is called before the deletion, and `putBack` restores the request where the deletion throws ([Q45](decision_log.md)).
+- **Deleted.** `cleanUp` is the notes' own pattern: it removes each file whose `record` is no longer in the database, and each file that is no request's. `RecordDeletion` runs it after a deletion commits, in the closure that withdraws the outbox's snapshot, with the switch on or off, and launch runs it with the notes' (7.2).
+- **Changed.** The phone does not note a later edit. The pull copies the database snapshot beside the kept requests, and the Mac compares each request's `recorded` value, kind and time with the record as the snapshot holds it: a difference is `changed`. A kept time is to the second, so times differ where they are a second or more apart ([Q46](decision_log.md)).
+- **Pulled.** `PullManifest.spoken` lists the files with their sizes and checksums, as it lists notes, and is absent from a manifest with developer mode off. `medata pull` copies them to `spoken/` of the corpus under the rules of [training 15](../training/requirements.md#15.1), with a `spoken` table in the corpus index beside `notes`. A request undone since it was pulled has another checksum and is copied again ([Q48](decision_log.md)). A corpus gets the folder and the table when it is opened ([Q49](decision_log.md)).
+- **Reported (7.3).** `medata notes report` begins with a section, `Spoken requests`, in three groups: `Undone or changed`, `Failed or abandoned`, `Recorded`. Each entry has a heading with its time, request, route and outcome; a line of JSON in the form of an example of the description file, with the dictated text as `say`, the values received as `expect` and the value abandoned at as `asks`; then the food and source matched, what was recorded, the line said, and what the record holds in the snapshot. Adding one to the script is pasting that line into `Requests.json` and giving it the sentence, where Siri brought it. A request whose record the snapshot has not got says so and stays in `Recorded` ([Q51](decision_log.md)).
 
 ### Settings
 

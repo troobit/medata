@@ -43,6 +43,7 @@ let package = Package(
                 .product(name: "Records", package: "MedataKit"),
                 .product(name: "RemoteEstimation", package: "MedataKit"),
                 .product(name: "Training", package: "MedataKit"),
+                .product(name: "Voice", package: "MedataKit"),
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),

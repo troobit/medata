@@ -2,9 +2,9 @@ import Foundation
 import GRDB
 import Platform
 
-/// What developer mode collects (training 9.1).
+/// What developer mode collects (training 9.1; voice 7.2).
 public enum CollectedKind: String, Sendable, CaseIterable {
-    case notes, logEntries, bundles, weighedRecords
+    case notes, logEntries, bundles, weighedRecords, spokenRequests
 }
 
 /// The store of one kind: what the Developer page counts, and what the platform's size, delete-all

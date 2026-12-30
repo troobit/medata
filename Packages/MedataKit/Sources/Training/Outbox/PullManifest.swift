@@ -56,6 +56,13 @@ public struct PullManifest: Sendable, Equatable, PullFile {
         public var sha256: String
     }
 
+    /// `developer/spoken/<id>.json`, a kept spoken request.
+    public struct Spoken: Sendable, Codable, Equatable {
+        public var id: UUID
+        public var bytes: Int
+        public var sha256: String
+    }
+
     public var format = 1
     /// Of this publish.
     public var id = UUID()
@@ -67,6 +74,8 @@ public struct PullManifest: Sendable, Equatable, PullFile {
     public var snapshot: File?
     public var notes: [Note] = []
     public var bundles: [Bundle] = []
+    /// Nil in a manifest that lists none: with developer mode off, or written by a build without them.
+    public var spoken: [Spoken]?
 
     public init(publishedAt: Date, developerMode: Bool, buildStamp: String) {
         self.publishedAt = publishedAt

@@ -5,6 +5,7 @@ import Records
 import Synchronization
 import Testing
 @testable import MedataKit
+import Training
 
 /// `RecordDeletion`, `FileSweep` and `SchemaCatalogue` (records 1.5, 10.8–10.11).
 @MainActor
@@ -17,6 +18,7 @@ final class RecordDeletionTests {
     private let developerMode: DeveloperMode
     private let collector = Collector()
     private let outbox = Outbox()
+    private let spoken: SpokenRequestStore
     private let deletion: RecordDeletion
     private let time = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -30,10 +32,15 @@ final class RecordDeletionTests {
         developerMode = DeveloperMode(defaults: try #require(UserDefaults(suiteName: suite)))
         developerMode.register(collector)
         let outbox = outbox
+        let spoken = SpokenRequestStore(storage: storage, developerMode: developerMode.reader)
+        self.spoken = spoken
         deletion = RecordDeletion(
             storage: storage, log: log, artefacts: artefacts, developerMode: developerMode,
             exportDirectory: directory.appending(path: "tmp/export", directoryHint: .isDirectory),
-            dropOutboxSnapshot: { outbox.drop() }
+            dropOutboxSnapshot: {
+                spoken.cleanUp()
+                outbox.drop()
+            }
         )
     }
 
@@ -179,6 +186,28 @@ final class RecordDeletionTests {
         await FileSweep(storage: storage, log: log, artefacts: artefacts).run()
 
         #expect(artefacts.mealsWithFiles() == [stored.id])
+    }
+
+    /// The request developer mode kept of a spoken record goes with the record (voice 7.2).
+    @Test(arguments: [true, false])
+    func deletingARecordRemovesItsKeptRequest(developerModeStaysOn: Bool) async throws {
+        developerMode.isOn = true
+        let (gone, kept) = (try insert(.intake), try insert(.insulin))
+        try insertReading()
+        func request(_ ref: RecordRef?) -> SpokenRequestRecord {
+            let request = SpokenRequestRecord(at: time, route: .siri, request: "dose", received: [:], record: ref, outcome: ref == nil ? .failed : .recorded)
+            spoken.keep(request)
+            return request
+        }
+        let (ofGone, ofReading) = (request(.event(gone.id)), request(.reading(1)))
+        let rest = [request(.event(kept.id)), request(nil)]
+        developerMode.isOn = developerModeStaysOn
+
+        try await deletion.delete(.rows(events: [gone.seq], readings: [1]))
+        await deletion.settled()
+
+        let left = Set(spoken.whole().map(\.id))
+        #expect(left == Set(rest.map(\.id)) && !left.contains(ofGone.id) && !left.contains(ofReading.id))
     }
 
     // MARK: Helpers

@@ -137,12 +137,12 @@ references:
 
 ## Kept requests and the report
 
-- [ ] 6. What developer mode keeps of a request <!-- id:bmes0wb -->
+- [x] 6. What developer mode keeps of a request <!-- id:bmes0wb -->
   - Made as `NoteStore` is (`Packages/MedataKit/Sources/Training/Notes/NoteStore.swift`): a JSON file each, no table.
   - Blocked-by: bmes0w6 (What voice wrote last, the write and undo)
   - Stream: 1
   - Requirements: [7.2](requirements.md#7.2), [8.2](requirements.md#8.2)
-  - [ ] 6.1. Write tests for `SpokenRequestStore` <!-- id:bmes0wc -->
+  - [x] 6.1. Write tests for `SpokenRequestStore` <!-- id:bmes0wc -->
     - `Packages/MedataKit/Tests/TrainingTests/SpokenRequestStoreTests.swift`.
     - Nothing is written with developer mode off; one file, `developer/spoken/<id>.json`, for each of recorded, failed and abandoned; `markUndone` keeps the file, sets the outcome and clears `record`; `cleanUp` removes the file whose event or reading is no longer stored and keeps an undone one; `deleteAll`; `summary()` counts and sizes; `whole()` lists each file with size and checksum.
     - `PullManifest` encodes and decodes with `spoken`, and one written without it still decodes. `RecordDeletionTests`: deleting a record removes its kept request, with developer mode on and off.
@@ -150,7 +150,7 @@ references:
     - `TrainingSchemaTests` passes unchanged.
     - Stream: 1
     - Requirements: [7.2](requirements.md#7.2), [8.2](requirements.md#8.2)
-  - [ ] 6.2. Implement `SpokenRequestStore` and its hooks <!-- id:bmes0wd -->
+  - [x] 6.2. Implement `SpokenRequestStore` and its hooks <!-- id:bmes0wd -->
     - `Packages/MedataKit/Sources/Training/Spoken/SpokenRequestStore.swift`: `SpokenRequestRecord` and the store, as the design declares, a `CollectedKindStore`.
     - `CollectedKind.spokenRequests`; `PullManifest.spoken` (optional when decoding) and `Outbox` filling it from `whole()`; `Medata/App/TrainingServices.swift` makes the store and lists it among `stores`, so the Developer page counts it and `Delete collected data` empties it; `cleanUp` runs at launch beside the notes' and from `RecordDeletion` after a deletion commits, through the closure it already takes for the outbox or one beside it.
     - `VoiceServices` takes the store: `record`, a failed write, `abandoned` and `undo` keep or mark a request. A failure to keep logs `voice.keep_failed` and changes nothing else.
@@ -159,17 +159,17 @@ references:
     - Stream: 1
     - Requirements: [7.2](requirements.md#7.2)
 
-- [ ] 7. The pull and the report on the Mac <!-- id:bmes0we -->
+- [x] 7. The pull and the report on the Mac <!-- id:bmes0we -->
   - `Tools/medata`; no new command.
   - Blocked-by: bmes0wb (What developer mode keeps of a request)
   - Stream: 1
   - Requirements: [7.2](requirements.md#7.2), [7.3](requirements.md#7.3)
-  - [ ] 7.1. Write tests for the pull and the report's section <!-- id:bmes0wf -->
+  - [x] 7.1. Write tests for the pull and the report's section <!-- id:bmes0wf -->
     - `Tools/medata/Tests/`: `PullTests` copies the kept requests a manifest lists, verifies each by checksum, and adds them to a `spoken` table of the corpus index; a second pull adds none.
     - `NotesReportTests`: the report begins with `# Spoken requests`, listing the undone and the changed first, then failed and abandoned, then the rest; `changed` is found by comparing the kept value, kind and time with the record in the pulled snapshot; each entry's printed form decodes as a `RequestCatalogue.Example`; with no kept requests the section says `None.` and the notes follow as before.
     - Stream: 1
     - Requirements: [7.2](requirements.md#7.2), [7.3](requirements.md#7.3)
-  - [ ] 7.2. Implement the copy and the section <!-- id:bmes0wg -->
+  - [x] 7.2. Implement the copy and the section <!-- id:bmes0wg -->
     - `Tools/medata/Sources/MedataTools/Corpus/` (`Pull.swift`, `CorpusIndex.swift`, `Corpus.swift`): copy `developer/spoken/*.json` as notes are copied, into `spoken/`, with a `spoken` table in the corpus index, which is the Mac's own file and no part of the phone's database.
     - `Derive/NotesReport.swift`: the section, before the notes.
     - Blocked-by: bmes0wf (Write tests for the pull and the report's section)
