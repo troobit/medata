@@ -36,7 +36,7 @@ The rule to know first: **screens are in the app, everything else is in a Swift 
 | `Dosing` | The dose calculation, scheduled doses, reminders |
 | `Estimation` | Photo to carbohydrate; the stored meal and its corrections |
 | `FoodLookup` | A food's carbohydrate from its description, from the quick adds and the food database |
-| `RemoteEstimation` | Sends a photo to a remote model, when the user has switched that on |
+| `RemoteEstimation` | Sends a photo to a remote model, when the user has switched that on; holds the food lookup's online sources and its place search |
 | `Training` | What developer mode collects, and the accuracy benchmark |
 | `MedataKit` | Work that spans modules: the full list of tables, recording a meal, deletion, export |
 | `Navigation` | Which tab, page or sheet is open, as plain state |
@@ -65,7 +65,7 @@ flowchart TD
 
 - `MedataKit`, the module, also depends on `Launchers` and `Tokens`, so the app links that one product and gets them all. The widgets link only `Launchers`, `LibreLinkUp`, `Platform`, `Tokens` and `WidgetShared`.
 - `Dosing` needs the current glucose but cannot import `Glucose`. `MedataKit` hands it over as a value ([`DoseSources.swift`](../Packages/MedataKit/Sources/MedataKit/DoseSources.swift)). Do the same when one module needs another's data.
-- The compiler enforces the arrows, through [`Package.swift`](../Packages/MedataKit/Package.swift). [SwiftLint](../.swiftlint.yml) enforces what it cannot: network requests only in `LibreLinkUp` and `RemoteEstimation`, colours only in `Tokens`, no location or device identifier anywhere. The [platform design](../specs/platform/design.md#package-modules) owns the table; a new dependency changes it there first.
+- The compiler enforces the arrows, through [`Package.swift`](../Packages/MedataKit/Package.swift). [SwiftLint](../.swiftlint.yml) enforces what it cannot: network requests only in `LibreLinkUp` and `RemoteEstimation`, colours only in `Tokens`, location only in `RemoteEstimation/PlaceSearch`, no device identifier anywhere. The [platform design](../specs/platform/design.md#package-modules) owns the table; a new dependency changes it there first.
 
 ## Two journeys
 
@@ -142,7 +142,7 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | The Graph's data | `Records/Graph.swift`, `Medata/Pages/Graph/` | [graph](agent-notes/records-graph.md) |
 | Deletion or export | `MedataKit/RecordDeletion.swift`, `MedataKit/ExportArchive.swift` | [deletion](agent-notes/records-deletion.md), [export](agent-notes/records-export.md) |
 | **Food lookup** | | |
-| A looked-up food: its sources and amounts | `FoodLookup/` | [lookup](agent-notes/lookup.md) |
+| A looked-up food: its sources and amounts | `FoodLookup/`; online, `RemoteEstimation/Lookup/`, `RemoteEstimation/PlaceSearch/` | [lookup](agent-notes/lookup.md) |
 | **Glucose** | | |
 | Current glucose, trend, duplicates; the hold window and target range | `WidgetShared/GlucoseRules.swift`, `Glucose/GlucoseIngestor.swift`; `Glucose/GlucoseSettings.swift` | [rules and ingestion](agent-notes/glucose-rules-ingestion.md) |
 | A source, or a new one | `Glucose/GlucoseSource.swift` | [selection](agent-notes/glucose-sources.md), [Health and LibreLinkUp](agent-notes/glucose-health-librelinkup.md), [sensor](agent-notes/glucose-sensor.md) |

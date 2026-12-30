@@ -44,12 +44,14 @@ passes() {
 fails_on colour_outside_tokens Medata/Pages/Fixture/ColourView.swift
 fails_on network_outside_clients Packages/MedataKit/Sources/Platform/NetworkUse.swift
 fails_on network_outside_clients Packages/MedataKit/Sources/Glucose/Source.swift
-fails_on device_identity_or_location Medata/App/DeviceIdentity.swift
+fails_on device_identity Medata/App/DeviceIdentity.swift
+fails_on location_outside_place_search Packages/MedataKit/Sources/RemoteEstimation/Lookup/Location.swift
 fails_on deprecated_scenekit Medata/Pages/Fixture/SceneKitUse.swift
 passes Medata/Pages/Fixture/CleanView.swift
 passes Packages/MedataKit/Sources/Tokens/Colours.swift
 passes Packages/MedataKit/Sources/LibreLinkUp/Client.swift
 passes Packages/MedataKit/Sources/RemoteEstimation/Client.swift
+passes Packages/MedataKit/Sources/RemoteEstimation/PlaceSearch/Finder.swift
 
 if ((failures > 0)); then
     echo "lint_test: $failures failed"

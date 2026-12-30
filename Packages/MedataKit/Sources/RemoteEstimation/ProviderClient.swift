@@ -20,6 +20,18 @@ public struct ProviderClient: RemoteEstimating {
         guard let body = try? Self.body(request, model: model.modelIdentifier, in: format) else {
             return RemoteReply(outcome: .invalid)
         }
+        return await post(body)
+    }
+
+    /// Carries a food's question to the model's provider, with web search allowed (lookup 3.3).
+    public func ask(_ request: FoodFigureRequest, of model: RemoteModel) async -> RemoteReply {
+        guard let object = try? format.body(request, model: model.modelIdentifier),
+              let body = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+        else { return RemoteReply(outcome: .invalid) }
+        return await post(body)
+    }
+
+    private func post(_ body: Data) async -> RemoteReply {
         var post = URLRequest(url: format.endpoint)
         post.httpMethod = "POST"
         post.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -74,6 +86,8 @@ protocol ProviderFormat: Sendable {
     /// With the key.
     var headers: [String: String] { get }
     func body(_ request: RemoteRequest, model: String) throws -> [String: Any]
+    /// The body of a food's question: text alone, with the provider's web search switched on.
+    func body(_ request: FoodFigureRequest, model: String) throws -> [String: Any]
     /// Reads the body of an answer with status 200.
     func reply(_ data: Data) -> RemoteReply
     func failure(_ data: Data) -> ProviderFailure
@@ -83,5 +97,9 @@ extension ProviderFormat {
     /// The answer's schema as JSON, for the body.
     static func schema() throws -> Any {
         try JSONSerialization.jsonObject(with: Data(RemoteAnswer.schema.utf8))
+    }
+
+    static func foodSchema() throws -> Any {
+        try JSONSerialization.jsonObject(with: Data(FoodFigureRequest.schema.utf8))
     }
 }

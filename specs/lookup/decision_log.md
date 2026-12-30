@@ -35,6 +35,11 @@
 | Q31 | 2026-12-31 | A quick add asked for with a count of zero or less is matched with its amount missing | The design's rule for every source. Rejected: one serving, which gives a figure the user did not ask for |
 | Q32 | 2026-12-31 | The place is searched for only where a question would be asked with it, one that no quick add answers | The position is read only where it can change an answer ([4.2](requirements.md#4.2)) |
 | Q33 | 2026-12-31 | Where estimates are all there is, those of one source are used: the place's before any other, then the list's order | The same order as published figures, so arrival decides nothing |
+| Q34 | 2026-12-31 | A FoodData Central branded food with the maker `NOT A BRANDED ITEM` has no maker and is left out | It is the service's placeholder, and a product with no maker is not given ([2.2](requirements.md#2.2)) |
+| Q35 | 2026-12-31 | A FoodData Central table food is cited by `ndbNumber`, else `foodCode`, else `fdcId` | The food database cites SR Legacy by its NDB number, so one table's entry reads the same in both |
+| Q36 | 2026-12-31 | An approximate position gives no place | The search looks within 50 m; an approximate position is out by kilometres and would give another place's figures |
+| Q37 | 2026-12-31 | A model is asked to name the page's publisher, not the place; a figure for a serving above the serving's own weight, and a page with no publisher, are left out | A third party's page must not pass the place check as the place's own figures; the rest are figures that cannot be right or have no one to name |
+| Q38 | 2026-12-31 | The label check's rows and report are a test-support target both runs use; the online run waits 12 seconds between rows | One report, so the two counts compare; Open Food Facts takes 10 searches a minute |
 
 ## Facts the design starts from
 

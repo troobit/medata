@@ -800,7 +800,7 @@ public struct MealStore: Sendable {
 
 ### Remote estimation
 
-`Estimation` builds the request, validates the answer, keeps time and records. `RemoteEstimation` only carries the request to a provider. `Estimation` reaches it through a protocol the app injects, so the module table holds.
+`Estimation` builds the request, validates the answer, keeps time and records. `RemoteEstimation` only carries the request to a provider. `Estimation` reaches it through a protocol the app injects, so the module table holds. The same provider client also carries the [food lookup's](../lookup/design.md#online) text request, which has no image and allows web search.
 
 ```swift
 public protocol RemoteEstimating: Sendable {

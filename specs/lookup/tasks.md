@@ -205,60 +205,60 @@ references:
 
 ## Online sources
 
-- [ ] 11. Lint, the location line and the platform design <!-- id:2vydp6c -->
+- [x] 11. Lint, the location line and the platform design <!-- id:2vydp6c -->
   - Design: Lint, and App target.
   - Stream: 2
   - Requirements: [4.2](requirements.md#4.2)
-  - [ ] 11.1. Write the lint fixtures <!-- id:2vydp6d -->
+  - [x] 11.1. Write the lint fixtures <!-- id:2vydp6d -->
     - `Config/scripts/tests/lint-fixtures/Packages/MedataKit/Sources/RemoteEstimation/PlaceSearch/Finder.swift` (imports CoreLocation and MapKit; passes) and `.../RemoteEstimation/Lookup/Location.swift` (imports CoreLocation; fails), and their expectations in `Config/scripts/tests/lint_test.sh`. The existing `identifierForVendor` fixture still fails.
     - `MedataTests/InfoPlistTests.swift`: `NSLocationWhenInUseUsageDescription` is the design's line.
     - Stream: 2
     - Requirements: [4.2](requirements.md#4.2)
-  - [ ] 11.2. Split the location rule and add the usage line <!-- id:2vydp6e -->
+  - [x] 11.2. Split the location rule and add the usage line <!-- id:2vydp6e -->
     - `.swiftlint.yml`: `device_identity` and `location_outside_place_search` as the design's table gives them. `Config/Medata-Info.plist`: the usage line.
     - `specs/platform/design.md`: the `FoodLookup` row of Package modules (depends on `Platform`, `Records`, `Estimation`; `RemoteEstimation` also on `FoodLookup`), the sentence on which modules may make requests and read location, `Settings/FoodLookup` in the page inventory, the Lint row and the Permissions row. `docs/agent-notes/platform-build.md`: the rule.
     - Blocked-by: 2vydp6d (Write the lint fixtures)
     - Stream: 2
     - Requirements: [4.2](requirements.md#4.2)
 
-- [ ] 12. Open Food Facts <!-- id:2vydp6f -->
+- [x] 12. Open Food Facts <!-- id:2vydp6f -->
   - Design: Online, Open Food Facts; and its Risks on the service's address and `User-Agent`.
   - Blocked-by: 2vydp5j (Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding`), 2vydp5v (A whole-word search in `FoodIndex`), 2vydp6c (Lint, the location line and the platform design)
   - Stream: 2
   - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
-  - [ ] 12.1. Write tests for `OpenFoodFactsSource` against a recorded reply <!-- id:2vydp6g -->
+  - [x] 12.1. Write tests for `OpenFoodFactsSource` against a recorded reply <!-- id:2vydp6g -->
     - `Packages/MedataKit/Tests/RemoteEstimationTests/Fixtures/openfoodfacts_search.json`: one reply of the search service for `muffin`, recorded once with `curl` where the network is reachable, otherwise written in the form the service documents. Say which in `docs/agent-notes/lookup.md` when that note is written. If the recorded reply's field names differ from the design's, the reply decides: use its names and correct the design's paragraph and Risk.
     - With the stub `URLProtocol` of `StubProtocol.swift`: the request is one GET whose address, query and headers hold the words, the place's words and `User-Agent` `Medata/<version>` and nothing else; a redirect is not followed; a product without a brand or a carbohydrate figure, or outside 0 to 100, is left out; with a place, one of another brand and shop is left out; one without protein or fat is kept without them; the source is `.publisher` with the brand, `label on Open Food Facts` and the product's page; any failure gives no foods.
     - Stream: 2
     - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
-  - [ ] 12.2. Implement `OpenFoodFactsSource` <!-- id:2vydp6h -->
+  - [x] 12.2. Implement `OpenFoodFactsSource` <!-- id:2vydp6h -->
     - `Packages/MedataKit/Sources/RemoteEstimation/Lookup/OpenFoodFactsSource.swift`: `init(version: String, configuration: URLSessionConfiguration = .ephemeral)`, `NoRedirects`, one try.
     - Blocked-by: 2vydp6g (Write tests for `OpenFoodFactsSource` against a recorded reply)
     - Stream: 2
     - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
 
-- [ ] 13. USDA FoodData Central <!-- id:2vydp6i -->
+- [x] 13. USDA FoodData Central <!-- id:2vydp6i -->
   - Design: Online, USDA FoodData Central; decision Q20.
   - Blocked-by: 2vydp5j (Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding`), 2vydp5v (A whole-word search in `FoodIndex`), 2vydp61 (Lookup settings and the FoodData Central key), 2vydp6c (Lint, the location line and the platform design)
   - Stream: 2
   - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
-  - [ ] 13.1. Write tests for `FoodDataCentralSource` against a recorded reply <!-- id:2vydp6j -->
+  - [x] 13.1. Write tests for `FoodDataCentralSource` against a recorded reply <!-- id:2vydp6j -->
     - `Tests/RemoteEstimationTests/Fixtures/fdc_search.json`: one reply of `foods/search` holding a Branded and an SR Legacy food, recorded once with `api_key=DEMO_KEY` where the network is reachable, otherwise written from the service's OpenAPI description; as for Open Food Facts, the recorded names decide.
     - With no key no request is made; the key is in the query and in no log line; `dataType` and `pageSize` are sent; carbohydrate is nutrient 205 less 291 where fibre is given and the name then ends `less fibre`; protein 203 and fat 204; a branded food is `.publisher` named by `brandOwner`, another `.table` with its data type and number; the page is the food's `food-details` address; with a place only foods whose brand or description holds its words are kept; a failure or a 429 gives no foods.
     - Stream: 2
     - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
-  - [ ] 13.2. Implement `FoodDataCentralSource` <!-- id:2vydp6k -->
+  - [x] 13.2. Implement `FoodDataCentralSource` <!-- id:2vydp6k -->
     - `Packages/MedataKit/Sources/RemoteEstimation/Lookup/FoodDataCentralSource.swift`: `init(key: @escaping @Sendable () -> String?, configuration:)`; the key is read at each call from the `CredentialStore`.
     - Blocked-by: 2vydp6j (Write tests for `FoodDataCentralSource` against a recorded reply)
     - Stream: 2
     - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
 
-- [ ] 14. The remote model as a source <!-- id:2vydp6l -->
+- [x] 14. The remote model as a source <!-- id:2vydp6l -->
   - Design: Online, The remote model; Risks on web search and on timing. No request is sent to a provider by any test or by this task.
   - Blocked-by: 2vydp5j (Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding`), 2vydp6c (Lint, the location line and the platform design)
   - Stream: 2
   - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
-  - [ ] 14.1. Write tests for `FoodFigureRequest`, `ProviderClient.ask` and `ModelFoodSource` <!-- id:2vydp6m -->
+  - [x] 14.1. Write tests for `FoodFigureRequest`, `ProviderClient.ask` and `ModelFoodSource` <!-- id:2vydp6m -->
     - `Tests/RemoteEstimationTests/`, with fixtures `anthropic_food_reply.json` and `openai_food_reply.json` written in the form each provider documents for a reply that used web search (a text or message item last, after the search items).
     - The body for each provider holds the model, the instructions, the food and place, the schema and the web search tool of the design's table, and no image; the headers are those of the photo request.
     - An answer with an `https` page is `.model`, named `<publisher>, read by <tag>`, with the page; with a null page it is `.estimate`, named `Estimate by <tag>`; carbohydrate missing, negative or above 100 per 100 g is left out; with a place, a publisher whose words are not the place's is left out; `per` of `serving` gives `.perServing`.
@@ -266,7 +266,7 @@ references:
     - The existing `ProviderClientTests` pass unedited: the photo request's bodies are the same bytes.
     - Stream: 2
     - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
-  - [ ] 14.2. Implement the text request and `ModelFoodSource` <!-- id:2vydp6n -->
+  - [x] 14.2. Implement the text request and `ModelFoodSource` <!-- id:2vydp6n -->
     - `Packages/MedataKit/Sources/RemoteEstimation/Lookup/FoodFigureRequest.swift` (the wording, its version, the schema, the answer's decoding) and `ModelFoodSource.swift` (`init(selected: @escaping @Sendable () -> (model: RemoteModel, key: String)?, configuration:)`).
     - `ProviderClient.swift`, `AnthropicFormat.swift`, `OpenAIFormat.swift`: `ask` and the second `body`; `reply` and `failure` are reused as they are.
     - `specs/estimation/design.md`: one sentence under Remote estimation that the provider client also carries the lookup's text request, linking the lookup design. `docs/agent-notes/estimation-remote.md`: the same.
@@ -274,28 +274,28 @@ references:
     - Stream: 2
     - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
 
-- [ ] 15. Finding the place <!-- id:2vydp6o -->
+- [x] 15. Finding the place <!-- id:2vydp6o -->
   - Design: Online, Finding the place. Reading the position and the map search are not tested here; only the choice of the nearest is.
   - Blocked-by: 2vydp5j (Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding`), 2vydp6c (Lint, the location line and the platform design)
   - Stream: 2
   - Requirements: [4.2](requirements.md#4.2)
-  - [ ] 15.1. Write tests for the nearest place <!-- id:2vydp6p -->
+  - [x] 15.1. Write tests for the nearest place <!-- id:2vydp6p -->
     - `Tests/RemoteEstimationTests/`: a pure function over a position and a list of names with coordinates gives the nearest name, nil for an empty list, and the first of two at the same distance.
     - Stream: 2
     - Requirements: [4.2](requirements.md#4.2)
-  - [ ] 15.2. Implement `PlaceFinder` <!-- id:2vydp6q -->
+  - [x] 15.2. Implement `PlaceFinder` <!-- id:2vydp6q -->
     - `Packages/MedataKit/Sources/RemoteEstimation/PlaceSearch/PlaceFinder.swift`: the three steps of the design, with the APIs it names; the position is a local of `place()` and is in no property or log line. `requestPermission()` holds the `CLServiceSession` and reports `granted`, `denied` or `undetermined` for the Settings page.
     - The module builds for macOS as well: `swift build --package-path Packages/MedataKit` passes.
     - Blocked-by: 2vydp6p (Write tests for the nearest place)
     - Stream: 2
     - Requirements: [4.2](requirements.md#4.2)
 
-- [ ] 16. The label check with the online sources <!-- id:2vydp6r -->
+- [x] 16. The label check with the online sources <!-- id:2vydp6r -->
   - Design: The label check, second row of its table. The task writes the test; it is run by a person with keys.
   - Blocked-by: 2vydp6a (The label check on the phone's sources), 2vydp6f (Open Food Facts), 2vydp6i (USDA FoodData Central), 2vydp6l (The remote model as a source)
   - Stream: 2
   - Requirements: [5.1](requirements.md#5.1), [3.3](requirements.md#3.3)
-  - [ ] 16.1. Write the online label check behind `MEDATA_LOOKUP_ONLINE` <!-- id:2vydp6s -->
+  - [x] 16.1. Write the online label check behind `MEDATA_LOOKUP_ONLINE` <!-- id:2vydp6s -->
     - `Tests/RemoteEstimationTests/OnlineLabelCheckTests.swift`, enabled only where `MEDATA_LOOKUP_ONLINE` is set; add `FoodLookup` and `Records` to the test target. It reads the same `label_check.json` and reuses the report of `LabelCheckTests`.
     - Sources: Open Food Facts always; FoodData Central where `MEDATA_FDC_KEY` is set; the model where `MEDATA_LOOKUP_PROVIDER`, `MEDATA_LOOKUP_MODEL` and `MEDATA_LOOKUP_KEY` are set. It prints for each row the source that answered and the seconds each source took, then the count within 10 g beside the phone-only count; with `complete` true it fails below 16.
     - Without the variable, `swift test` reports the test as skipped and makes no request: check that this is so.

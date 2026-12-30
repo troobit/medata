@@ -52,6 +52,8 @@
 	<string>Reads glucose from Apple Health.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Sends captures to the model host on your Mac.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Finds the shop, café or pub you are at when you look up a food.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Listens while you dictate a note.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

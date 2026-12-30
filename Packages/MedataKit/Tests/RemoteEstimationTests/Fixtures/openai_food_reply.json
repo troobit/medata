@@ -1,0 +1,39 @@
+{
+ "id": "resp_01",
+ "object": "response",
+ "status": "completed",
+ "model": "gpt-6.2-sol",
+ "output": [
+  {
+   "type": "web_search_call",
+   "id": "ws_01",
+   "status": "completed",
+   "action": {
+    "type": "search",
+    "query": "Wetherspoon sirloin steak mash nutrition"
+   }
+  },
+  {
+   "type": "reasoning",
+   "id": "rs_01",
+   "summary": []
+  },
+  {
+   "type": "message",
+   "id": "msg_01",
+   "status": "completed",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "output_text",
+     "text": "{\"foods\":[{\"name\":\"8oz sirloin steak with mash\",\"publisher\":\"Wetherspoon\",\"page\":\"https://www.jdwetherspoon.com/menus/steak\",\"carbohydrate\":62,\"protein\":51,\"fat\":34,\"per\":\"serving\",\"serving_grams\":null},{\"name\":\"Steak and mashed potato\",\"publisher\":\"unknown\",\"page\":null,\"carbohydrate\":12.5,\"protein\":null,\"fat\":null,\"per\":\"100 g\",\"serving_grams\":400}]}",
+     "annotations": []
+    }
+   ]
+  }
+ ],
+ "usage": {
+  "input_tokens": 5100,
+  "output_tokens": 300
+ }
+}

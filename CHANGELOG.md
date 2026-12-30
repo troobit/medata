@@ -5,6 +5,9 @@
 ### Added
 
 - The food lookup finds a described food in the quick adds and the food database, with the amount it is for, a pint of a drink included (lookup 1.3, 2.3, 3.1). No screen asks it yet.
+- The lookup's online sources, Open Food Facts, USDA FoodData Central and the remote model set up for remote estimation, and the search for the place the phone is at. Nothing asks them yet (lookup 2.2, 3.3, 4.2).
+- Location is read in one folder only, which lint enforces, and iOS has its usage line (platform 2.4).
+- The label check can also be run against the online sources, by a person with keys (lookup 5.1).
 - The food lookup's two switches, both off, and a Keychain place for a FoodData Central key; the switches are exported (lookup 4.1, 4.2).
 - The lookup service puts its sources in order, asks the user to choose between matches more than 10 g apart, and waits no more than 8 seconds for anything online (lookup 2.4, 3.1, 3.2).
 - A looked-up food can be kept in an event's `detail` with where and when each figure was found, with no table change (lookup 2.7).

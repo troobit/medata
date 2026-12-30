@@ -24,6 +24,17 @@ struct AnthropicFormat: ProviderFormat {
         ]
     }
 
+    func body(_ request: FoodFigureRequest, model: String) throws -> [String: Any] {
+        [
+            "model": model,
+            "max_tokens": 16000,
+            "system": request.instructions,
+            "messages": [["role": "user", "content": request.message]],
+            "output_config": ["effort": "low", "format": ["type": "json_schema", "schema": try Self.foodSchema()]],
+            "tools": [["type": "web_search_20260318", "name": "web_search", "max_uses": 2]],
+        ]
+    }
+
     private struct Message: Decodable {
         struct Block: Decodable {
             var type: String

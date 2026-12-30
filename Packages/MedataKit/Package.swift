@@ -77,11 +77,17 @@ let package = Package(
             name: "EstimationTests", dependencies: ["Estimation", "Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")],
             resources: [.copy("Fixtures")]
         ),
+        // The label check's rows and report, for its two runs; no product, so nothing links it.
+        .target(name: "LabelCheckReport", dependencies: ["FoodLookup"], path: "Tests/LabelCheckReport"),
         .testTarget(
-            name: "FoodLookupTests", dependencies: ["FoodLookup", "Estimation", "MedataKit", "Platform", "Records"],
+            name: "FoodLookupTests", dependencies: ["FoodLookup", "LabelCheckReport", "Estimation", "MedataKit", "Platform", "Records"],
             resources: [.copy("Fixtures")]
         ),
-        .testTarget(name: "RemoteEstimationTests", dependencies: ["RemoteEstimation", "Estimation", "Platform"]),
+        .testTarget(
+            name: "RemoteEstimationTests",
+            dependencies: ["RemoteEstimation", "FoodLookup", "LabelCheckReport", "Estimation", "Platform", "Records"],
+            resources: [.copy("Fixtures")]
+        ),
         .testTarget(
             name: "TrainingTests",
             dependencies: ["Training", "Estimation", "MedataKit", "Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")]

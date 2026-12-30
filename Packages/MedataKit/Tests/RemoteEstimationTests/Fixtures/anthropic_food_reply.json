@@ -1,0 +1,42 @@
+{
+ "id": "msg_01",
+ "type": "message",
+ "role": "assistant",
+ "model": "claude-sonnet-5-6",
+ "content": [
+  {
+   "type": "server_tool_use",
+   "id": "srvtoolu_01",
+   "name": "web_search",
+   "input": {
+    "query": "Wetherspoon sirloin steak mash nutrition"
+   }
+  },
+  {
+   "type": "web_search_tool_result",
+   "tool_use_id": "srvtoolu_01",
+   "content": [
+    {
+     "type": "web_search_result",
+     "url": "https://www.jdwetherspoon.com/menus/steak",
+     "title": "Steak",
+     "encrypted_content": "x",
+     "page_age": null
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "text": "{\"foods\":[{\"name\":\"8oz sirloin steak with mash\",\"publisher\":\"Wetherspoon\",\"page\":\"https://www.jdwetherspoon.com/menus/steak\",\"carbohydrate\":62,\"protein\":51,\"fat\":34,\"per\":\"serving\",\"serving_grams\":null},{\"name\":\"Steak and mashed potato\",\"publisher\":\"unknown\",\"page\":null,\"carbohydrate\":12.5,\"protein\":null,\"fat\":null,\"per\":\"100 g\",\"serving_grams\":400}]}"
+  }
+ ],
+ "stop_reason": "end_turn",
+ "stop_sequence": null,
+ "usage": {
+  "input_tokens": 5200,
+  "output_tokens": 310,
+  "server_tool_use": {
+   "web_search_requests": 1
+  }
+ }
+}

@@ -27,6 +27,21 @@ struct OpenAIFormat: ProviderFormat {
         ]
     }
 
+    func body(_ request: FoodFigureRequest, model: String) throws -> [String: Any] {
+        [
+            "model": model,
+            "store": false,
+            "max_output_tokens": 16000,
+            "reasoning": ["effort": "low"],
+            "input": [
+                ["role": "system", "content": request.instructions],
+                ["role": "user", "content": request.message],
+            ],
+            "text": ["format": ["type": "json_schema", "name": "food", "strict": true, "schema": try Self.foodSchema()]],
+            "tools": [["type": "web_search"]],
+        ]
+    }
+
     private struct Response: Decodable {
         struct Item: Decodable {
             struct Part: Decodable {

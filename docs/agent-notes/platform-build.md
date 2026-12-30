@@ -66,9 +66,10 @@ Numbers such as 9.5 below are criteria of that spec, and `Q` numbers rows of its
 
 ## Lint
 
-- `.swiftlint.yml` runs only the custom rules (`only_rules: [custom_rules]`), all errors: `colour_outside_tokens`, `network_outside_clients`, `device_identity_or_location`, `deprecated_scenekit`. SwiftLint's default style rules are off; several default to error level (identifier length, line length) and would fail builds for reasons the design does not give.
+- `.swiftlint.yml` runs only the custom rules (`only_rules: [custom_rules]`), all errors: `colour_outside_tokens`, `network_outside_clients`, `device_identity`, `location_outside_place_search`, `deprecated_scenekit`. SwiftLint's default style rules are off; several default to error level (identifier length, line length) and would fail builds for reasons the design does not give.
 - `excluded` in a custom rule is a regular expression searched anywhere in the file's path, so `/Sources/Tokens/` exempts both the real module and its fixture copy. Matches in comments and strings are ignored (`excluded_match_kinds`).
 - Colour rule: colour initialisers (`Color(`, `UIColor(` …), `#colorLiteral`, `Color.<system name>`, and implicit members such as `.red`, `.secondary` and `.systemGreen` (not after an identifier, `)` or `]`, so `rgb.red` is not matched). `clear` is not a colour (`.glassEffect(.clear)` is glass). Token use such as `Color.textSecondary` passes.
+- Location rule: `CoreLocation`, `CLLocation…`, `CLServiceSession` and MapKit's import and local search pass only in `Sources/RemoteEstimation/PlaceSearch/` (lookup 4.2).
 - Network rule: a regular expression cannot tell a remote URL from a file URL, so `Data(contentsOf:)` is flagged only when its URL is built inline with `URL(string:`.
 - Fixtures in `Config/scripts/tests/lint-fixtures/` mirror the linted paths. In a failing fixture each line the rule must flag ends `// expect`; `lint_test.sh` compares those line numbers with the lines SwiftLint reports, and checks that clean fixtures report nothing.
 - Xcode's script environment has no Homebrew on `PATH`; `lint.sh` adds `/opt/homebrew/bin`. A missing SwiftLint fails the build.
