@@ -1,0 +1,103 @@
+---
+references:
+    - specs/lookup/requirements.md
+    - specs/lookup/design.md
+    - specs/lookup/decision_log.md
+---
+# Food lookup — Follow-up tasks
+
+- [ ] 1. The interface: alcohol and a figure by volume <!-- id:bmop2uk -->
+  - Do this list after every task of `tasks.md` is checked off. Every numbered task ends with `make lint` and the tests of what it touched passing, and one commit in the form AGENTS.md gives. No `CREATE` statement changes. Nothing needs the phone, a person, a paid model call or the network while tests run.
+  - Read `specs/lookup/design.md` and decisions Q17, Q18 and Q25 to Q32 first.
+  - Stream: 1
+  - Requirements: [2.8](requirements.md#2.8), [1.3](requirements.md#1.3)
+  - [ ] 1.1. Write tests for `per100Millilitres` and `FoodMatch.alcohol` <!-- id:bmop2ul -->
+    - `Packages/MedataKit/Tests/FoodLookupTests/FoodMatchTests.swift`: `.per100Millilitres(2.7)` with 568 ml gives 15.336 g and nothing without `millilitres`; alcohol of 3.3 per 100 g over 574 g gives 18.942 g; no alcohol figure gives nil.
+    - Stream: 1
+    - Requirements: [2.8](requirements.md#2.8), [1.3](requirements.md#1.3)
+  - [ ] 1.2. Add `per100Millilitres`, `alcoholFigure` and `alcohol` <!-- id:bmop2um -->
+    - `Packages/MedataKit/Sources/FoodLookup/FoodLookup.swift`: exactly the change under "The change to `FoodLookup.swift`" in the design. Fix every `switch` over `NutrientFigure` the compiler reports, `MealText.working` included (`568 ml × 2.7 g per 100 ml = 15 g`, with its test in `MedataTests/MealTextTests.swift`).
+    - Blocked-by: bmop2ul (Write tests for `per100Millilitres` and `FoodMatch.alcohol`)
+    - Stream: 1
+    - Requirements: [2.8](requirements.md#2.8), [1.3](requirements.md#1.3)
+
+- [ ] 2. Alcohol and traces in the food database <!-- id:bmop2un -->
+  - Design: Traces, and Alcohol. Run the build with `MEDATA_DATA=/Users/r/repos/medata/data` where the checkout has no `data/` folder; change nothing in that folder.
+  - Stream: 1
+  - Requirements: [2.8](requirements.md#2.8), [2.9](requirements.md#2.9)
+  - [ ] 2.1. Write tests for `Food.alcohol`, `trace` and the build <!-- id:bmop2uo -->
+    - `Packages/MedataKit/Tests/EstimationTests/`: a food with `alcohol` and a carbohydrate with `trace` decode and encode to the same bytes; one with neither decodes.
+    - `Tools/medata/Tests/MedataToolsTests/FoodDatabaseBuildTests.swift`: a CoFID record with `Tr` for carbohydrate and alcohol above 0 gives 0 with `trace` true; one with `Tr` and no alcohol (a meat, a cheese) gives 0 without it, as does one with `0.0`; a record with `N` for carbohydrate is left out, as now; alcohol is read from column `X`, written where above 0, and `Tr` or `N` there gives none; `Lager, standard` (17-749) is marked `trace` and has alcohol 3.2; the `checks` table lists the foods marked `trace`, which are drinks only.
+    - Stream: 1
+    - Requirements: [2.8](requirements.md#2.8), [2.9](requirements.md#2.9)
+  - [ ] 2.2. Carry alcohol and `trace` through `Food`, `Sourced` and `food-db build` <!-- id:bmop2up -->
+    - `Packages/MedataKit/Sources/Estimation/Foods/FoodDatabase.swift`: `Food.alcohol: Sourced<Double>?`; `Sourced.trace: Bool?`, left out of the JSON where it is not true. `Tools/medata/Sources/MedataTools/SourceTables.swift`: column `X`; `Tr` stays 0 as it is read now, and `trace` is set only on the carbohydrate of a record whose alcohol is above 0. The photo estimate reads the value as it did.
+    - Build the database again as `docs/MODEL_TRAINING.md` says and commit `Medata/Resources/FoodDatabase.json`, the `EstimationTests` fixture and `Config/bundled.json`. Update `specs/estimation/design.md`, `specs/training/design.md` and `docs/agent-notes/estimation-input-foods-models.md` for the two fields.
+    - Blocked-by: bmop2uo (Write tests for `Food.alcohol`, `trace` and the build)
+    - Stream: 1
+    - Requirements: [2.8](requirements.md#2.8), [2.9](requirements.md#2.9)
+
+- [ ] 3. The database source: traces, alcohol and the named convention <!-- id:bmop2uq -->
+  - Design: Sources on the phone, and What carbohydrate means.
+  - Blocked-by: bmop2uk (The interface: alcohol and a figure by volume), bmop2un (Alcohol and traces in the food database)
+  - Stream: 1
+  - Requirements: [2.8](requirements.md#2.8), [2.9](requirements.md#2.9), [2.10](requirements.md#2.10)
+  - [ ] 3.1. Write tests for the database and quick-add sources <!-- id:bmop2ur -->
+    - `Packages/MedataKit/Tests/FoodLookupTests/`: a food whose carbohydrate is marked `trace` is not a match; one with 0.0, and a cheese whose table gives a trace, are matches with 0 g and their protein and fat; a pint of `guinness` holds 18.9 g of alcohol; a quick add with 2.2 standard drinks gives 22 g of alcohol for a serving; a database match's source name ends `as monosaccharide`; `lager` by the pint gives the four foods the table has a figure for.
+    - Stream: 1
+    - Requirements: [2.8](requirements.md#2.8), [2.9](requirements.md#2.9), [2.10](requirements.md#2.10)
+  - [ ] 3.2. Implement them in `FoodSources.swift` <!-- id:bmop2us -->
+    - `Packages/MedataKit/Sources/FoodLookup/FoodSources.swift`. Update the expectations of `tasks.md`'s tests that name a database source or count the lagers, and say so in the commit.
+    - Blocked-by: bmop2ur (Write tests for the database and quick-add sources)
+    - Stream: 1
+    - Requirements: [2.8](requirements.md#2.8), [2.9](requirements.md#2.9), [2.10](requirements.md#2.10)
+
+- [ ] 4. The wait as a setting <!-- id:bmop2ut -->
+  - Design: Settings, and The limit; decision Q18. In the form of the Developer page's `Model wait` (`Medata/Pages/Settings/Developer/DeveloperPage.swift`).
+  - Stream: 1
+  - Requirements: [3.2](requirements.md#3.2), [3.5](requirements.md#3.5)
+  - [ ] 4.1. Write tests for `LookupSettings.wait` and the service's limit <!-- id:bmop2uu -->
+    - `Packages/MedataKit/Tests/FoodLookupTests/`: `wait` is 8 on a fresh store; a stored value outside `LookupSettings.waits` reads as 8; with `wait` 30 and a source held, the phone's answer is returned at 30 seconds of the test clock and not at 8; a change to the store applies to the next call.
+    - `MedataUITests/SettingsTests.swift`: `OnlineWait` on the Food lookup page shows 8 seconds at first launch, with developer mode off, and keeps a chosen value.
+    - Stream: 1
+    - Requirements: [3.2](requirements.md#3.2), [3.5](requirements.md#3.5)
+  - [ ] 4.2. Add `wait` to `LookupSettings` and the picker to the Food lookup page <!-- id:bmop2uv -->
+    - `Packages/MedataKit/Sources/FoodLookup/LookupSettings.swift`: `wait` and `waits`. `FoodLookupService.swift`: the `limit` parameter goes and the wait is read with the switches at the start of each call; fix its callers. `Medata/Pages/Settings/FoodLookup/FoodLookupSettingsPage.swift`: the `Picker`, identifier `OnlineWait`, its label ending in the value chosen.
+    - Blocked-by: bmop2uu (Write tests for `LookupSettings.wait` and the service's limit)
+    - Stream: 1
+    - Requirements: [3.2](requirements.md#3.2), [3.5](requirements.md#3.5)
+
+- [ ] 5. The user's earlier records as a source <!-- id:bmop2uw -->
+  - Design: Kept with a record, and Earlier records; decision Q25. No new table, key or store.
+  - Blocked-by: bmop2uk (The interface: alcohol and a figure by volume)
+  - Stream: 1
+  - Requirements: [1.2](requirements.md#1.2), [2.7](requirements.md#2.7), [3.4](requirements.md#3.4)
+  - [ ] 5.1. Write tests for `asked` and `place` in the detail, the read and the source <!-- id:bmop2ux -->
+    - `Packages/MedataKit/Tests/FoodLookupTests/`: `detail(asked:place:)` writes `asked` as the question's words joined by spaces and `place` where there is one, and reads back; alcohol and a figure by volume go there and back.
+    - `Packages/MedataKit/Tests/RecordsTests/`: `EventLog.newestIntake(holding:in:)` gives the newest intake whose `detail` holds the text, none where no intake does, and never an event of another type; a `%` or `_` in the text is matched as itself.
+    - The service, against a temporary database: an intake with the same `asked` and `place` answers and no online source is called; a database entry answers with that food alone where the words match several; an online entry gives its figure, source and first `read`; an estimate, a quick add and another place's entry are passed over; the newest of two is used; after the event is deleted nothing is remembered.
+    - Stream: 1
+    - Requirements: [1.2](requirements.md#1.2), [2.7](requirements.md#2.7), [3.4](requirements.md#3.4)
+  - [ ] 5.2. Implement the read and the source <!-- id:bmop2uy -->
+    - `Packages/MedataKit/Sources/Records/EventLog.swift`: the one read, over events of type `intake`, newest first, `LIKE` with an escape. `Packages/MedataKit/Sources/FoodLookup/LookupDetail.swift`: `detail(asked:place:)` in place of the `detail` property; fix its callers. `FoodSources.swift` and `FoodLookupService.swift`: the source, second in step 1; the service takes the `EventLog` and a `DatabaseReader`, and `AppData` gives them.
+    - `docs/agent-notes/lookup.md` and `docs/FOOD_LOOKUP.md`: earlier records, traces, alcohol, the wait, and what carbohydrate means for each source.
+    - Blocked-by: bmop2ux (Write tests for `asked` and `place` in the detail, the read and the source)
+    - Stream: 1
+    - Requirements: [1.2](requirements.md#1.2), [2.7](requirements.md#2.7), [3.4](requirements.md#3.4)
+
+- [ ] 6. Online sources: the search's addresses, drinks by volume, optional FoodData Central <!-- id:bmop2uz -->
+  - Design: Online. The fixtures are recorded replies; no request is sent to a provider by any test or by this task.
+  - Blocked-by: bmop2uk (The interface: alcohol and a figure by volume)
+  - Stream: 1
+  - Requirements: [1.4](requirements.md#1.4), [2.2](requirements.md#2.2), [2.10](requirements.md#2.10), [3.3](requirements.md#3.3)
+  - [ ] 6.1. Write tests for the model's page, Open Food Facts' reading rules and the drink ceiling <!-- id:bmop2v0 -->
+    - `Packages/MedataKit/Tests/RemoteEstimationTests/`: `RemoteReply.searched` holds the addresses of each provider's recorded reply (add a search result block to the two food-reply fixtures in the form each provider documents); a page among them, compared by host and path, is `.model`, and one that is not, or none, is `.estimate`; Anthropic's tool holds `"allowed_callers": ["direct"]`; OpenAI's body holds `"include": ["web_search_call.action.sources"]`; the instructions ask for carbohydrate without fibre; the photo request's bodies are the same bytes as before.
+    - Open Food Facts, with rows added to its fixture: a product with no brand is kept and named by its own name; a serving with no unit is grams; a serving in `ml` gives `.per100Millilitres`, a pint of it is worked out from 568 ml and an amount in grams is missing; a drink above 20 g per 100 ml is left out for a question by volume and kept for one in grams.
+    - Stream: 1
+    - Requirements: [1.4](requirements.md#1.4), [2.2](requirements.md#2.2), [2.10](requirements.md#2.10)
+  - [ ] 6.2. Implement them <!-- id:bmop2v1 -->
+    - `Packages/MedataKit/Sources/Estimation/Remote/RemoteRunner.swift`: `RemoteReply.searched: [URL]`, empty by default. `AnthropicFormat.swift`, `OpenAIFormat.swift`: fill it in `reply(_:)`; the tool and the `include` in the text request's body only. `ModelFoodSource.swift`, `FoodFigureRequest.swift`, `OpenFoodFactsSource.swift`: the rules of the design.
+    - `docs/FOOD_LOOKUP.md` and `specs/lookup/prerequisites.md`: FoodData Central is optional; neither tells the user to get a key. `CHANGELOG.md`: lines under `[Unreleased]` for this list. Ends with `make lint && make test && make test-ui` passing.
+    - Blocked-by: bmop2v0 (Write tests for the model's page, Open Food Facts' reading rules and the drink ceiling)
+    - Stream: 1
+    - Requirements: [1.4](requirements.md#1.4), [2.2](requirements.md#2.2), [2.10](requirements.md#2.10), [3.3](requirements.md#3.3)

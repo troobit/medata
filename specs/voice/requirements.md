@@ -9,7 +9,7 @@ Voice records doses, food, glucose readings and activity from what the user says
 - A voice assistant of Medata's own; outside the app, Siri is the way in.
 - Working out or speaking a suggested dose.
 - Starting a photo estimate by describing the meal.
-- Working with Siri where Apple does not offer its custom app actions; dictation in the app does not depend on them.
+- Working with Siri where Apple does not offer its custom app actions; the user's own shortcuts and dictation in the app do not depend on them (10.5).
 - Languages other than English.
 - A Live Activity.
 - Building Medata for Android or the web; 10.4 keeps what voice does ready for them.
@@ -22,7 +22,7 @@ Voice records doses, food, glucose readings and activity from what the user says
 
 **Acceptance Criteria:**
 
-1. <a name="1.1"></a>WHEN the user asks Siri to add a bolus or basal dose of a stated number of units (`add 4 units bolus`), the system SHALL write one insulin event with those units and that kind, under the rules of [records 5](../records/requirements.md#5.1), without opening the app and without asking for confirmation.  
+1. <a name="1.1"></a>WHEN the user asks Siri to add a bolus or basal dose of a stated number of units (`add 4 units bolus`), the system SHALL write one insulin event with those units and that kind, under the rules of [records 5](../records/requirements.md#5.1), without opening the app. Medata SHALL add no confirmation of its own; one that Siri asks by its own rule is Siri's.  
 2. <a name="1.2"></a>IF the units are missing or are not a whole number from 1 to 60, or the kind is missing and 1.5 gives none, THEN Siri SHALL ask for that value alone and SHALL record nothing until it has it.  
 3. <a name="1.3"></a>WHEN the event is stored, Siri SHALL say and show what was recorded, with its units, kind and time (`4 units bolus, 14:05`). It SHALL NOT say so where the write failed; it SHALL then say that nothing was recorded.  
 4. <a name="1.4"></a>The units and kind recorded SHALL be those the user said, in every dose request of the script in 7.1.  
@@ -39,6 +39,8 @@ Voice records doses, food, glucose readings and activity from what the user says
 3. <a name="2.3"></a>WHERE the request states the carbohydrate itself (`add 40 grams of carbs`), the system SHALL record that figure and look nothing up.  
 4. <a name="2.4"></a>IF no source gives a figure, THEN Siri SHALL say so and ask for the carbohydrate in grams, and nothing SHALL be recorded until it is given.  
 5. <a name="2.5"></a>The intake SHALL hold the protein and fat the lookup gives ([lookup 2.6](../lookup/requirements.md#2.6)), in whole grams. A food with 0 g of carbohydrate SHALL be recorded with them ([records 3.2](../records/requirements.md#3.2)).  
+6. <a name="2.6"></a>WHERE the request states a drink's volume (`a pint of Guinness`, `half a pint of lager`, `200 ml of milk`), the volume SHALL be passed to the lookup as said ([lookup 1.3](../lookup/requirements.md#1.3)), and what Siri says and shows SHALL give the volume with the grams.  
+7. <a name="2.7"></a>WHERE the lookup's answer gives the food's alcohol ([lookup 2.8](../lookup/requirements.md#2.8)), the intake SHALL hold it in standard drinks ([records 3.2](../records/requirements.md#3.2)).  
 
 ### 3. Looking up a food
 
@@ -58,6 +60,7 @@ Voice records doses, food, glucose readings and activity from what the user says
 1. <a name="4.1"></a>WHEN the user asks Siri to record a glucose reading in mmol/L, the system SHALL write one glucose event under [records 6](../records/requirements.md#6.1), and Siri SHALL say and show it.  
 2. <a name="4.2"></a>WHEN the user asks Siri to record an activity, with or without its minutes, the system SHALL write one activity event under [records 7](../records/requirements.md#7.1), and Siri SHALL say and show it.  
 3. <a name="4.3"></a>WHERE a request of sections 1, 2 or 4 states a time not later than now (`twenty minutes ago`), the event SHALL have that time; otherwise the instant it is stored.  
+4. <a name="4.4"></a>WHERE one sentence to Siri holds several records, Siri SHALL say and show a line for each record that was stored, and none for one that was not.  
 
 ### 5. Changing what was just recorded
 
@@ -67,6 +70,7 @@ Voice records doses, food, glucose readings and activity from what the user says
 
 1. <a name="5.1"></a>The card Siri shows SHALL offer `Undo`, which removes the event, and `Adjust`, which opens it in Medata to be changed.  
 2. <a name="5.2"></a>WHEN the user asks Siri to undo the last record, the system SHALL remove the last event recorded by voice and Siri SHALL say which it was.  
+3. <a name="5.3"></a>`Undo` of a dose SHALL remove the dose and nothing else: a scheduled dose it had logged ([dosing 11.9](../dosing/requirements.md#11.9)) stays logged, its reminder is not renewed and its card does not come back.  
 
 ### 6. Dictating a record in the app
 
@@ -79,6 +83,7 @@ Voice records doses, food, glucose readings and activity from what the user says
 3. <a name="6.3"></a>The values SHALL be adjustable by the controls the sheet has, a food's amount by a dial whose change alters its carbohydrate in proportion.  
 4. <a name="6.4"></a>One sentence MAY hold several records (`a muffin and 4 units bolus`); the sheet SHALL list them and one tap SHALL save them all.  
 5. <a name="6.5"></a>WHERE part of what was said is not understood, the sheet SHALL show the words and leave that field empty.  
+6. <a name="6.6"></a>The sheet SHALL take a typed sentence as it takes a spoken one, under 6.2 to 6.5.  
 
 ### 7. Learning from daily use
 
@@ -116,6 +121,7 @@ Voice records doses, food, glucose readings and activity from what the user says
 **Acceptance Criteria:**
 
 1. <a name="10.1"></a>WHILE Medata is on screen, Siri SHALL take every request in this spec without the app's name.  
-2. <a name="10.2"></a>From anywhere else, a dose, a food and a meter reading SHALL each be recordable by a shortcut the user names and runs by saying that name, which asks only for what is missing (`quick dose`, `How many units?`, `4`). Settings SHALL show how to make each.  
+2. <a name="10.2"></a>From anywhere else, a dose, a food, a meter reading and an activity SHALL each be recordable by a shortcut the user names and runs by saying that name, which asks only for what is missing (`quick dose`, `How many units?`, `4`). Settings SHALL show how to make each.  
 3. <a name="10.3"></a>The system SHALL offer an action for the Action button, Lock Screen and Control Centre that opens the entry sheet already listening (section 6).  
 4. <a name="10.4"></a>What can be said, the values each request takes and what it records SHALL be described once, apart from any one assistant or platform, and Siri and dictation SHALL both follow that description.  
+5. <a name="10.5"></a>The user's shortcuts (10.2) and dictation (section 6) SHALL each record every kind of record where Siri's custom app actions are not offered.  
