@@ -34,6 +34,7 @@ Numbers such as 6.2 below are criteria of that spec, and `Q` numbers rows of its
 - `amount` on a row with no amount (an `Unknown food` with no food chosen) does nothing. A change that names a row or a food key that does not exist does nothing.
 - `corrected` is true for any removed estimate row, whoever set it last: only the user removes. Amounts are compared in whole grams, as the row caption compares them, so a stepper that returns to the estimate clears the marker despite rounding in the arithmetic.
 - The model tag and `corrected` compare amounts at `All`; the caption's `estimatedGrams` compares the amount shown, so under `½` every row shows its estimate.
+- `MealState.whole` is the one rounding to whole grams and `MealState.sum` the one sum of unrounded figures. Both are public: `MealText.whole` calls the first, and the food lookup uses both.
 - `MealState.Caption` holds values, not text; the app formats them.
 - A whole answer with 0 g gives 0 carbohydrate per gram, not a division by zero.
 - `Signals.of` reads the calibration signal from the estimate's recorded method rows, and the unknown-region signal from the current rows. A row named through `Not in the database` still has no food, so the signal stays.

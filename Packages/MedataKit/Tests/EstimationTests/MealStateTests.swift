@@ -33,6 +33,23 @@ struct MealStateTests {
         .remote(RemoteApplication(way: way, tag: "sonnet5.5", foods: foods, added: added))
     }
 
+    // MARK: rounding and sums, which a looked-up food shares (lookup 2.5)
+
+    @Test func gramsAreRoundedToTheNearestWholeNumberAndAHalfUp() {
+        #expect(MealState.whole(0.49) == 0)
+        #expect(MealState.whole(0.5) == 1)
+        #expect(MealState.whole(37.5) == 38)
+        #expect(MealState.whole(38.24) == 38)
+    }
+
+    @Test func aSumIsOfTheUnroundedValuesThereAre() {
+        #expect(MealState.sum([0.4, 0.4]).map(MealState.whole) == 1)
+        #expect(MealState.sum([nil, 2]) == 2)
+        #expect(MealState.sum([0, nil]) == 0)
+        #expect(MealState.sum([nil, nil]) == nil)
+        #expect(MealState.sum([]) == nil)
+    }
+
     // MARK: the estimate with no corrections
 
     @Test func theEstimatesRowsAndTotals() {

@@ -2,8 +2,8 @@ import Estimation
 import Foundation
 import Records
 
-/// What the review, meal detail and their rows read of a meal. Values are stored unrounded; this
-/// is the one place they are rounded: grams and cm³ to the nearest whole number, servings to the
+/// What the review, meal detail and their rows read of a meal. Values are stored unrounded; this is
+/// where they are rounded for show: grams and cm³ to the nearest whole number, servings to the
 /// nearest half unit (estimation 5.2, 9.4). The copy is `visual/pages/meal-review.md`'s.
 nonisolated enum MealText {
     static let corrected = "corrected"
@@ -90,7 +90,7 @@ nonisolated enum MealText {
     }
 
     static func whole(_ value: Double) -> Int {
-        Int(value.rounded())
+        MealState.whole(value)
     }
 }
 
