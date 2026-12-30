@@ -1,0 +1,31 @@
+# Voice: what a sentence means
+
+`Packages/MedataKit/Sources/Voice/` turns words into a record's values. It imports no AppIntents, Speech or SwiftUI, writes nothing but its own setting, and its tests run with `swift test --package-path Packages/MedataKit --filter VoiceTests`. The rules are the [voice design's](../../specs/voice/design.md#resolving); numbers such as 1.5 are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/voice/decision_log.md).
+
+## The path
+
+`SentenceParser.parse(text)` gives a `SpokenRequest` for each record of the sentence. `VoiceResolver.resolve(request)` gives `complete(Understood)` or `needs(Missing)`, the one value still to be asked for. A caller that has values and not a sentence, as Siri does, starts at the resolver.
+
+## The description
+
+- `Requests.json` holds the words for each kind, their mishearings and the examples. The parser reads the kind words and the first words of requests that record nothing (`undo`, `open`) from it; `FoodPhrase` and `SpokenTime` hold their own words. A new example is a parser test at once.
+- With the 1.5 switch on, a kind word the file lacks is recorded as a bolus. A word for basal therefore matters more than one for bolus (Q31).
+
+## The parser
+
+- `SpokenWords` cuts the text into words, each with its range in the text, so a food keeps the user's spelling. It reads number words by its own table: `NumberFormatter` reads `twenty four` as 2004.
+- Digits that are no single number (`4,5`, `14:05`) are a number that is `nan`. They are still counted, so `4,5 units` has unclear units and not 5.
+- The order matters: numbers, then lengths of time, then times, then the cut at `and`. Cutting first breaks `four and a half` and `an hour and ten minutes ago`.
+- Swift's `\d` in a `Regex` also matches `½`; use `[0-9]`.
+- A dose takes its units only where the part holds one number once the time is taken out (Q33).
+- `SpokenRequest` carries a time as words. `SpokenTime.parse` reads them in the resolver, also for words the parser could tell were a time and not which (`yesterday`), which is what makes them asked for.
+- `Parsed.parts` holds the single foods of `fish and chips`, for a caller to look up where the whole has no answer. The resolver looks up only the request it is given.
+
+## The resolver
+
+- It reads the clock once for each call, and the switch and the presets at each call.
+- `choosing` answers `whichFood`, `whichQuickAdd` or `amount`, and calls no lookup. `amount` takes the match it is for, which `Missing.amount(of:)` carried (Q32).
+- `FoodPhrase.parse` gives a stated carbohydrate of 0 for a figure that no record takes (`40.5 grams of carbs`), so the resolver asks for it and does not look up a food called `carbs`.
+- A count multiplies a quick add only where it has no unit, which is the only count the lookup matches a quick add for.
+- Empty text for a time, place or name is taken as not said.
+- `Understood` is not checked against every range: minutes out of range, or a food over 999 g, are refused by `HandEntry` when the draft is made.

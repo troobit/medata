@@ -72,8 +72,8 @@ struct RequestCatalogueTests {
         #expect(Set((kind.heardAs ?? [:]).keys).isSubset(of: options.keys))
     }
 
-    @Test func bolusIsKnownByItsMishearings() throws {
-        #expect(try value("kind", of: "dose").heardAs == ["bolus": ["bose", "bolas"]])
+    @Test func kindsAreKnownByTheirMishearings() throws {
+        #expect(try value("kind", of: "dose").heardAs == ["bolus": ["bose", "bolas"], "basal": ["basil"]])
     }
 
     @Test func questionsAreWordedAsAsked() throws {

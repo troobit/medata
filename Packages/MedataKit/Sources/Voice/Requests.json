@@ -12,9 +12,9 @@
           "description": "Bolus or basal, only where the person said which. Leave empty otherwise.",
           "options": {
             "bolus": ["bolus", "mealtime insulin", "rapid insulin", "correction"],
-            "basal": ["basal", "background insulin", "long-acting insulin"]
+            "basal": ["basal", "background insulin", "background", "long-acting insulin", "long-acting"]
           },
-          "heardAs": { "bolus": ["bose", "bolas"] } },
+          "heardAs": { "bolus": ["bose", "bolas"], "basal": ["basil"] } },
         { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?",
           "description": "When it was taken, in the person's words, such as twenty minutes ago. Leave empty for now." }
       ],

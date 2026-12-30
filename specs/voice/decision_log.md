@@ -32,6 +32,10 @@
 | Q28 | 2026-12-31 | A kept request is a file in a store made as the notes' store is; its report is a section of `medata notes report`, and the script is a suite of the app's UI test bundle | Developer mode's stores, the pull and the report already have this form. Rejected: storing a request as a `Note`, which has no values, record or outcome to sort by; a command and a test bundle of voice's own |
 | Q29 | 2026-12-31 | `Adjust` hands its record over through `EntryPrefill`; Speak is a `Destination` | `EntryPrefill` is how the app carries what an entry sheet opens with. The launcher intents are in a package that cannot see it, so Speak goes through the router as Capture and Log dose do |
 | Q30 | 2026-12-31 | An example that holds several records lists those after the first in `also` | The file's examples are listed by request, and one sentence can hold two kinds of record (6.4). Rejected: a list of examples apart from the requests, which the tests and the script would each have to read as well |
+| Q31 | 2026-12-31 | `background` and `long-acting` alone say basal, and `basil` is a mishearing of it | With the 1.5 switch on, a basal word that is not known is recorded as a bolus. Rejected: only the phrases with `insulin`, which leave out how the words are said after `units` |
+| Q32 | 2026-12-31 | An amount given for a match is handed to the resolver with that match | The match may have been chosen from several, and a second lookup with the amount would ask which again. Rejected: the amount alone, which needs the resolver to remember the match |
+| Q33 | 2026-12-31 | A dose with several numbers or both kinds leaves that value empty | It is then asked for; a guess could be the wrong dose. Rejected: the number next to `units`, which takes 5 from `4 or 5 units` |
+| Q34 | 2026-12-31 | An hour with no half of the day is the last one that has passed today, and a later one only where neither has | A record is of something past. Rejected: the 24-hour reading, which takes `half one` in the afternoon as 01:30 |
 
 ## Facts the design starts from
 

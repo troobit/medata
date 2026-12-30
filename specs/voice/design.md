@@ -57,7 +57,8 @@ Not used, and why:
 | `Requests.json` | The description: every request, its values, their ranges, the question asked for each, what it records, and example sentences | 10.4, 7.1 |
 | `RequestCatalogue.swift` | The description decoded, for the parser, the questions and the tests | 10.4 |
 | `SpokenRequest.swift` | `SpokenRequest`, `Missing`, `Understood` and the draft an `Understood` gives | 10.4, 1.1, 2.5, 4.1, 4.2 |
-| `SentenceParser.swift` | Text to requests: numbers, kinds, times, amounts, and the split of one sentence into several | 6.2, 6.4, 6.5, 4.3 |
+| `SentenceParser.swift` | Text to requests: kinds, times, amounts, and the split of one sentence into several | 6.2, 6.4, 6.5, 4.3 |
+| `SpokenWords.swift` | Text to words, with number words read | 6.2 |
 | `VoiceResolver.swift` | Fills a request in, looks a food up, and says what is missing | 1.2, 1.5, 2.1 to 2.5, 3.1, 4.3, 9.3 |
 | `VoiceSettings.swift` | The `Bolus when no kind is said` switch, and `VoiceJournal`, the list of what voice wrote last | 1.5, 5.2 |
 
@@ -125,8 +126,8 @@ Through Siri the record is written as soon as the request is complete (1.1). On 
   "values": [
     { "name": "units", "type": "whole number", "range": [1, 60], "required": true, "ask": "How many units?",
       "description": "The number of whole units of insulin, from 1 to 60. Leave empty where a fraction was said." },
-    { "name": "kind", "type": "one of", "options": { "bolus": ["bolus", "mealtime insulin", "rapid insulin", "correction"], "basal": ["basal", "background insulin", "long-acting insulin"] },
-      "required": true, "ask": "Bolus or basal?", "heardAs": { "bolus": ["bose", "bolas"] },
+    { "name": "kind", "type": "one of", "options": { "bolus": ["bolus", "mealtime insulin", "rapid insulin", "correction"], "basal": ["basal", "background insulin", "background", "long-acting insulin", "long-acting"] },
+      "required": true, "ask": "Bolus or basal?", "heardAs": { "bolus": ["bose", "bolas"], "basal": ["basil"] },
       "description": "Bolus or basal, only where the person said which. Leave empty otherwise." },
     { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?",
       "description": "When it was taken, in the person's words, such as twenty minutes ago. Leave empty for now." }
@@ -247,7 +248,7 @@ public enum Resolution: Equatable, Sendable {
 public struct VoiceResolver: Sendable {
     public init(lookup: (any FoodLookingUp)?, presets: Presets, settings: VoiceSettings.Store, now: @escaping @Sendable () -> Date, zone: @escaping @Sendable () -> TimeZone = { .current })
     public func resolve(_ request: SpokenRequest, choosing: Choice? = nil) async -> Resolution
-    public enum Choice: Equatable, Sendable { case food(FoodMatch), quickAdd(Preset), amount(FoodAmount) }
+    public enum Choice: Equatable, Sendable { case food(FoodMatch), quickAdd(Preset), amount(FoodAmount, of: FoodMatch) }
 }
 ```
 
@@ -272,7 +273,7 @@ public struct VoiceResolver: Sendable {
 
 - **Whole units (1.2).** The parser gives no units for `four and a half units`. Siri's `units` value is an `Int`, so a fraction can reach Medata only as a whole number Siri made of it; its description tells Siri to leave the value empty for a fraction, and the script holds that example ([Risks](#risks-and-assumptions)).
 - **A kind that is said always wins (1.5).** The switch is read only where `kind` is nil. It is read in `resolve`, which Siri, a shortcut and dictation all pass through, so the three cannot differ.
-- **Amounts.** `FoodPhrase.parse("two muffins")` gives the food `muffins` and `FoodAmount.count(2, of: nil)`; `150 grams of rice` gives `rice` and `.grams(150)`; `two slices of toast` gives `toast` and `.count(2, of: "slice")`; `a muffin` gives `muffin` and no amount, for which the lookup gives one usual serving with `isStated` false (2.2). A volume (`a glass of milk`, `200 ml of juice`) is passed as its count and unit, and the lookup answers it per 100 g with the amount missing, so the weight is asked for. Voice does no arithmetic on a food: the figures are `FoodMatch.carbohydrate`, `protein` and `fat`, rounded by `MealState.whole`, all the lookup's own ([lookup 2.5](../lookup/requirements.md#2.5), [2.6](../lookup/requirements.md#2.6)). A `.choice` can hold a match with no amount; once that one is chosen, its amount is the next thing missing.
+- **Amounts.** `FoodPhrase.parse("two muffins")` gives the food `muffins` and `FoodAmount.count(2, of: nil)`; `150 grams of rice` gives `rice` and `.grams(150)`; `two slices of toast` gives `toast` and `.count(2, of: "slice")`; `a muffin` gives `muffin` and no amount, for which the lookup gives one usual serving with `isStated` false (2.2). A volume (`a glass of milk`, `200 ml of juice`) is passed as its count and unit, and the lookup answers it per 100 g with the amount missing, so the weight is asked for. Voice does no arithmetic on a food: the figures are `FoodMatch.carbohydrate`, `protein` and `fat`, rounded by `MealState.whole`, all the lookup's own ([lookup 2.5](../lookup/requirements.md#2.5), [2.6](../lookup/requirements.md#2.6)). A `.choice` can hold a match with no amount; once that one is chosen, its amount is the next thing missing, and the answer is put with that match without a second lookup ([Q32](decision_log.md)): a weight for a figure per 100 g, a count for one per serving, anything else asked for again. An amount that is nothing or not clear (`one fifty grams of rice`) is no amount.
 - **A quick add (9.3).** The lookup's first source is the user's quick adds by name ([lookup 3.1](../lookup/requirements.md#3.1)), and its match carries the quick add's name as `food` ([lookup design](../lookup/design.md#the-interface)), so a quick add's name needs no rule of its own to be found. The record takes the preset's carbohydrate, protein, fat and alcohol and the mark `quick add`, as a tap on it gives ([records 4.3](../records/requirements.md#4.3)). Where a count was said (`two pints`), each value is multiplied by it.
 - **Rounding.** A glucose value is rounded to one decimal place, half away from zero, before its range is checked.
 
@@ -280,16 +281,18 @@ public struct VoiceResolver: Sendable {
 public enum SpokenTime {
     /// `now`, `twenty minutes ago`, `20 min ago`, `an hour ago`, `half an hour ago`, `at 14:05`, `at 2 pm`, `at half one`,
     /// and an ISO 8601 date and time, which Siri may give in place of the words. A clock time is today's, so one
-    /// later than now is returned as later and refused by the resolver. Nil where the words are none of these.
+    /// later than now is returned as later and refused by the resolver. An hour said without its half of the day
+    /// (`half one`) is the last one that has passed today. Nil where the words are none of these.
     public static func parse(_ words: String, now: Date, zone: TimeZone) -> Date?
 }
 
 public enum FoodPhrase {
+    /// `statedCarbohydrate` is 0, which no record takes, where the figure said is no whole number or is for each of several.
     public static func parse(_ phrase: String) -> (question: FoodQuestion, statedCarbohydrate: Int?)
 }
 ```
 
-Number words are read by Foundation's `NumberFormatter` in its `.spellOut` style, and an ISO time by `Date.ISO8601FormatStyle`; the phrases around them are voice's own.
+Number words are read by a table in `SpokenWords`: Foundation's `NumberFormatter` reads `twenty four` as 2004 and does not read `a hundred and fifty`. An ISO time is read by `Date.ISO8601FormatStyle`, in the phone's zone where it names none.
 
 ### Writing through Siri
 
@@ -487,6 +490,7 @@ public struct SentenceParser: Sendable {
     public struct Parsed: Equatable, Sendable {
         public var request: SpokenRequest?     // nil: these words are no request
         public var words: String
+        public var parts: [Parsed]            // the foods of a joined phrase one by one; empty for anything else
     }
 }
 ```
@@ -495,13 +499,13 @@ The parser is a fixed grammar, with no language model, so the same words always 
 
 | Step | Rule |
 | --- | --- |
-| 1 | Lower-case the text; turn number words into digits (`four` → `4`, `six point four` → `6.4`; `a` before a food is left alone). |
-| 2 | Cut the text at `and`, `then` and commas into parts. |
-| 3 | Read each part as the first of these it fits: a dose (a number with `unit`, `units` or `u`, or a kind word or one of its mishearings beside a number); a glucose reading (`glucose`, `blood sugar`, `reading` or `mmol` with a number); an activity (one of the seven kinds, with a number of `minutes` or `hours` if there is one); a stated carbohydrate (a number of grams `of carbs` or `of carbohydrate`); otherwise a food. |
-| 4 | Take a time phrase (`SpokenTime`) from the end of the part, and from a food a place after `from` or `at`. |
-| 5 | Join neighbouring food parts back with `and` (`fish and chips`). The joined phrase is looked up first; where the lookup has nothing for it, its parts are looked up singly. |
+| 1 | Read number words (`four` is 4, `six point four` is 6.4; `a` before a food is left alone) and times, so that neither is cut. A food keeps the text's own spelling. |
+| 2 | Cut the text at `and`, `then`, commas and stops into parts. A part that says only a time, only a kind (`12 units, basal`) or only an amount (`rice, 150 grams`) stays with its neighbour. |
+| 3 | Read each part as the first of these it fits: no request, where it begins as an example of a request that records nothing does (`undo`, `open`); a dose (`unit`, `units`, a number with `u`, a kind word, or one of its mishearings beside a number; `units of alcohol` is a food); a glucose reading (`glucose`, `blood sugar`, `reading` or `mmol`; `glucose tablets` and grams of glucose are foods); an activity (one of the seven kinds, with a number of `minutes` or `hours` if there is one); a stated carbohydrate (a number of grams `of carbs` or `of carbohydrate`); otherwise a food. |
+| 4 | Take a time phrase (`SpokenTime`) from anywhere in the part, and from a food a place after `from` or `at`. Words that say when and give no time (`yesterday`, `a few minutes ago`) are taken as the time, so that it is asked for (Q15). |
+| 5 | Join neighbouring food parts back with `and` (`fish and chips`). The joined phrase is looked up first; where the lookup has nothing for it, its `parts` are looked up singly. A food with an amount of its own, or with an article after one that has an amount (`two muffins and a banana`), is not joined: the first amount would count for both. |
 
-A number outside its range leaves that value nil, so its field is empty (6.5). `undo` and `save quick add` are requests to Siri and are not read from dictation, where the sheet has not written anything to undo.
+A number outside its range leaves that value nil, so its field is empty (6.5). So does a dose with two numbers (`4 or 5 units`) or two kinds: neither is guessed ([Q33](decision_log.md)). `undo` and `save quick add` are requests to Siri and are not read from dictation, where the sheet has not written anything to undo.
 
 ### What is kept of a request
 
@@ -626,7 +630,6 @@ Checked in the SDK of Xcode 27.3 (`AppIntents.swiftinterface`): the macro `@AppI
 - Risk: a tool run in the background is not handed `VoiceServices`, because the system ran it before `MedataApp.init` registered it | Verify: a shortcut run with the app not running | If wrong: the tool makes its own `DataAccess`, as it would at launch.
 - Risk: `Launchers`, linked by the widgets, puts tools in the widget extension's metadata and the system offers each launcher twice or refuses the extension | Verify: `extract.actionsdata` of both bundles, and Siri asked to `open the camera in Medata` on the phone | If wrong: the launcher tools move to the app target and the controls keep plain intents.
 - Risk: the Action button cannot be set to `SpeakIntent`'s App Shortcut once the app has tools | Verify: on the phone's Action button settings | If wrong: the user makes a one-action shortcut of `Speak` and sets the button to it; Voice settings gains that as a fourth set of steps.
-- Risk: `NumberFormatter`'s `.spellOut` style does not read the forms dictation gives (`six point four`, `a hundred and fifty`) | Verify: the parser's tests over the description's examples | If wrong: the parser reads number words by its own table.
 - Risk: two seconds of silence ends listening in the middle of a slow sentence | Verify: the phone checks, speaking the several-record examples | If wrong: the pause is lengthened, or listening ends only at a tap.
 - Assumption: Siri's custom actions stay as the preview has them. Apple says they may change, and a build given to outside testers or the App Store does not have them; dictation and the user's own shortcuts do not depend on them ([Non-Goals](requirements.md#non-goals)).
 - Assumption: Siri hears `Medata` well enough for Capture and Log dose by name. Alternative app names in the Info.plist are untried ([Facts](decision_log.md#facts-the-design-starts-from)) | Verify: `open the camera in Medata`, ten times | If wrong: `INAlternativeAppNames` is given the spellings Siri heard.

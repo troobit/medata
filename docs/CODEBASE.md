@@ -139,6 +139,8 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | The Records list | `Records/Timeline.swift`, `Medata/Pages/Records/` | [timeline](agent-notes/records-timeline.md) |
 | The Graph's data | `Records/Graph.swift`, `Medata/Pages/Graph/` | [graph](agent-notes/records-graph.md) |
 | Deletion or export | `MedataKit/RecordDeletion.swift`, `MedataKit/ExportArchive.swift` | [deletion](agent-notes/records-deletion.md), [export](agent-notes/records-export.md) |
+| **Voice** | | |
+| What a spoken sentence means | `Voice/SentenceParser.swift`, `Voice/VoiceResolver.swift` | [requests](agent-notes/voice-requests.md) |
 | **Glucose** | | |
 | Current glucose, trend, duplicates; the hold window and target range | `WidgetShared/GlucoseRules.swift`, `Glucose/GlucoseIngestor.swift`; `Glucose/GlucoseSettings.swift` | [rules and ingestion](agent-notes/glucose-rules-ingestion.md) |
 | A source, or a new one | `Glucose/GlucoseSource.swift` | [selection](agent-notes/glucose-sources.md), [Health and LibreLinkUp](agent-notes/glucose-health-librelinkup.md), [sensor](agent-notes/glucose-sensor.md) |

@@ -4,6 +4,7 @@
 
 ### Added
 
+- The `Voice` module reads a sentence into its records and says what each still needs: `SentenceParser` for the words, `VoiceResolver` for the food lookup, the quick adds, the time and the `Bolus when no kind is said` setting. Unclear units, kinds and times are left to be asked for. Nothing in the app calls it yet (voice 1.2, 1.5, 2.1 to 2.5, 4.3, 6.4, 6.5, 9.3).
 - `Requests.json` in the new package module `Voice` describes once what can be said to Medata: ten requests, the values each takes with their ranges and questions, and example sentences. Nothing in the app reads it yet (voice 10.4).
 - The Graph shows 3, 6 and 12 hours beside a day, a week and a month. The period's title is the menu that chooses, in place of the segmented control, and the chart has its row. Hours end at the present and move with it; a range opens on the reading the mark was dragged to. `Now` returns to the current period (records 11.15, Q24).
 - Rows of the same food show as one, with their grams and carbohydrate added up, one number on the photo and `N merged`. `Split` takes them apart and `Merge` joins them again. The sheets say `Merges with row N` beforehand, and lists of a meal's foods name each once (estimation 9.10, 10.15 to 10.19, Q73).
