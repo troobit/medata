@@ -200,6 +200,8 @@ struct BenchmarkTests {
         let inputSide = TestCapture.size.width
         var food: Int
         var small: Int
+        /// Half the second food's side, in pixels.
+        var reach = 3
 
         func scores(for input: LetterboxedImage) async throws -> ClassScores {
             let size = input.content
@@ -207,7 +209,7 @@ struct BenchmarkTests {
             var scores = [Float16](repeating: 0, count: FoodList.classCount * size.count)
             for y in 0..<size.height {
                 for x in 0..<size.width {
-                    let found = disc.reach(x: x, y: y) > 1 ? FoodList.background : (x - 80).magnitude < 3 && (y - 60).magnitude < 3 ? small : food
+                    let found = disc.reach(x: x, y: y) > 1 ? FoodList.background : (x - 80).magnitude < reach && (y - 60).magnitude < reach ? small : food
                     scores[found * size.count + y * size.width + x] = 10
                 }
             }
@@ -265,6 +267,25 @@ struct BenchmarkTests {
         let better = GivenModels(segmenter: TestSegmenter(identity: ModelIdentity(source: .bundled, version: "seg-2"), food: try #require(FoodList.index(of: "chips"))))
         let again = try await Replay(models: .success(better)).accuracyReport(in: test.corpus).rows("foods_missed")
         #expect(!again.contains { $0["food"] as? String == "chips" || $0["missed_as"] as? String == "unknown" })
+    }
+
+    /// A food weighed once is joined to every row of it (estimation 10.19).
+    @Test func aFoodOfSeveralRowsIsUnknownOnlyWhereEveryEstimatedRowOfItWas() async throws {
+        let models = TestModels(segmenterModel: TwoFoods(food: 0, small: FoodList.unknownFood, reach: 12))
+        let unknownIsRice = Correction(change: .food(row: 2, to: .listed("white_rice"), from: .allFoods))
+        // Rice, and `Unknown food` that the user called rice.
+        let both = try await capture(models: models)
+        #expect(try both.estimate.foods.map(\.food) == ["white_rice", nil])
+        try test.add(both, weighed: weighed(both, [("white_rice", 100, 30)]), corrections: [unknownIsRice])
+        #expect(try await Replay().accuracyReport(in: test.corpus).rows("foods_missed").isEmpty)
+        // The rice was paella, so the one estimated row of rice was `Unknown food`; the rice added was not estimated.
+        let one = try await capture(models: models)
+        try test.add(one, weighed: weighed(one, [("white_rice", 100, 30)]), corrections: [
+            Correction(change: .food(row: 1, to: .named("Paella"), from: .allFoods)), unknownIsRice,
+            Correction(change: .add(row: 3, food: "white_rice", grams: 50)),
+        ])
+        let rows = try await Replay().accuracyReport(in: test.corpus).rows("foods_missed")
+        #expect(rows.map { $0["food"] as? String } == ["white_rice"] && rows.map { $0["missed_as"] as? String } == ["unknown"])
     }
 
     // MARK: depth agreement

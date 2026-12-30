@@ -94,6 +94,7 @@ struct MealContent<Action: View, Footer: View>: View {
     /// The page's own rows after the foods: meal detail's capture line.
     @ViewBuilder var footer: () -> Footer
 
+    /// The part tapped on the photo, by its number; the shown row that holds it is the selected one.
     @State private var selection: Int?
     @State private var showsWorking = false
     @State private var changing: Int?
@@ -152,7 +153,7 @@ struct MealContent<Action: View, Footer: View>: View {
     @ViewBuilder
     private var rows: some View {
         Section {
-            OutlinedPhoto(image: photo, outlines: outlines, orientation: orientation, rows: state.rows, selection: $selection)
+            OutlinedPhoto(image: photo, outlines: outlines, orientation: orientation, rows: state.shown, selection: $selection)
                 // Leaves the first screen room for the total, the dose and `Record` (9.7).
                 .frame(height: Spacing.xxl * 6)
                 .listRowInsets(EdgeInsets())

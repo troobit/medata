@@ -104,11 +104,6 @@ nonisolated enum QuickAddName {
         return String(name.prefix(Presets.nameLimit))
     }
 
-    /// The names of the rows in the totals, in row order.
-    static func make(rows: [MealState.Row]) -> String {
-        make(rows.filter { !$0.removed }.map(\.name))
-    }
-
     /// The preset's range for carbohydrate (records 4.1); outside it the action is disabled.
     static func allows(_ total: Double?) -> Bool {
         total.map { (1...999).contains(MealText.whole($0)) } ?? false

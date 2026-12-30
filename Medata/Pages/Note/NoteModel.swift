@@ -63,9 +63,9 @@ import UIKit
 }
 
 extension Note.Displayed {
-    /// The estimate as the meal's page shows it: the corrections made so far, and none of the foods removed.
+    /// The estimate as the meal's page shows it: the corrections made so far, each food once, and none of those removed.
     init(_ state: MealState) {
-        self.init(total: state.totals.carbohydrate, foods: state.rows.filter { !$0.removed }.map {
+        self.init(total: state.totals.carbohydrate, foods: state.foods.map {
             Food(name: $0.name, grams: state.amount(of: $0), carbohydrate: state.carbohydrate(of: $0))
         })
     }
