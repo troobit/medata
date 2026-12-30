@@ -162,9 +162,37 @@ final class MealReviewTests: MealTestCase {
 
         app.collectionViews["MealReviewPage"].swipeUp()
         app.buttons["FoodStepper.2-Increment"].tap()
-        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'FoodRow.'")).allElementsBoundByIndex
-            .sorted { $0.frame.minY < $1.frame.minY }.map(\.identifier)
-        XCTAssertEqual(rows, ["FoodRow.1", "FoodRow.2", "FoodRow.3", "FoodRow.4"])
+        XCTAssertEqual(rows(in: app), ["FoodRow.1", "FoodRow.2", "FoodRow.3", "FoodRow.4"])
+    }
+
+    /// 9.3, 9.10: the discs of `plate` are above left (1), above right (2), below left (3) and below right (4).
+    @MainActor
+    func testTappingEitherPartOfAMergedRowSelectsItAndAfterSplitThePartTappedIsSelected() throws {
+        let app = try launch("plate")
+        capture(in: app)
+        let page = app.collectionViews["MealReviewPage"]
+        page.swipeUp()
+        choose("White rice", key: "white_rice", row: 2, in: app)
+        page.swipeDown()
+
+        let photo = app.descendants(matching: .any)["OutlinedPhoto"]
+        func tap(_ x: Double, _ y: Double) {
+            photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5 + x * 0.13, dy: 0.5 + y * 0.13 * 480 / 360)).tap()
+        }
+        expect(photo, value: "outlined 1 3 4, selected none")
+        tap(-1, -1)
+        expect(photo, value: "outlined 1 3 4, selected 1, 2 parts")
+        attachScreenshot(of: app, named: "Selected merged food")
+        tap(1, 1)
+        expect(photo, value: "outlined 1 3 4, selected 4")
+        tap(1, -1)
+        expect(photo, value: "outlined 1 3 4, selected 1, 2 parts")
+
+        page.swipeUp()
+        app.buttons["FoodSplit.1"].tap()
+        XCTAssertTrue(app.buttons["FoodMerge.2"].waitForExistence(timeout: 5))
+        page.swipeDown()
+        expect(photo, value: "outlined 1 2 3 4, selected 2")
     }
 
     @MainActor

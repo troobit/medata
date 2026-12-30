@@ -1203,7 +1203,7 @@ references:
     - Stream: 2
     - Requirements: [8.7](requirements.md#8.7), [10.14](requirements.md#10.14), [10.19](requirements.md#10.19)
 
-- [ ] 54. Merged rows on the review and meal detail, end to end <!-- id:b4jmfjf -->
+- [x] 54. Merged rows on the review and meal detail, end to end <!-- id:b4jmfjf -->
   - Sources: the Review and Meal detail rows of the design's Testing Strategy.
   - `MedataUITests/ChangeFoodTests.swift`, with `MEDATA_CAPTURE=plate`: chicken changed to white rice, whose entry has the value `Merges with row 1`, leaves rows 1, 3 and 4, row 1 with the sum and `2 merged`; `Split` gives rows 1 and 2 with their grams and `Merge` joins them; `Remove` and `Restore` act on both; `Add a food` of white rice opens the gram editor on row 1 with the whole amount.
   - `MedataUITests/MealReviewTests.swift`: the photo reads `outlined 1 3 4`; a tap on either disc selects row 1 and the value ends `, 2 parts`, a tap on another food does not, and after `Split` the part tapped is selected.

@@ -4,6 +4,7 @@
 
 ### Added
 
+- Rows of the same food show as one, with their grams and carbohydrate added up, one number on the photo and `N merged`. `Split` takes them apart and `Merge` joins them again. The sheets say `Merges with row N` beforehand, and lists of a meal's foods name each once (estimation 9.10, 10.15 to 10.19, Q73).
 - The app has an icon, `Medata/Resources/AppIcon.icon`; the `Medata` target names it in both its Debug and Release settings.
 - `make test-phone` tests the whole app on the phone in **Medata Trial**, a second copy that shares nothing with Medata: estimates of a stored capture with the bundled models, one the app's end cuts short, and a check of the log entries and bundles on the Mac. `CAMERA=off` leaves the camera out. `medata pull` takes `--app` (training 18.11, 18.12, Q92).
 - Depth Pro 2 L, a second reconstruction model, exports to Core ML from its publisher's weights: `export.py --published depth_pro_2_l`. The package is 1.34 GB and gives all 16 reference volumes within 0.01 % of its checkpoint on the CPU. In the phone runner it takes 8 to 11 s a photo and 1.18 GB (training 16.2, 16.3, Q91).
