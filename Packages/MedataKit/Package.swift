@@ -20,6 +20,7 @@ let package = Package(
         .library(name: "Estimation", targets: ["Estimation"]),
         .library(name: "FoodLookup", targets: ["FoodLookup"]),
         .library(name: "RemoteEstimation", targets: ["RemoteEstimation"]),
+        .library(name: "Voice", targets: ["Voice"]),
         .library(name: "Training", targets: ["Training"]),
         .library(name: "MedataKit", targets: ["MedataKit"]),
         // For the phone runner and the Mac's tool. The umbrella above leaves it out, so no build of Medata has it.
@@ -52,13 +53,15 @@ let package = Package(
         // The food lookup (specs/lookup). No network: an online source is given to it.
         .target(name: "FoodLookup", dependencies: ["Platform", "Records", "Estimation"]),
         .target(name: "RemoteEstimation", dependencies: ["Platform", "Estimation", "FoodLookup"]),
+        // What can be said, and how a sentence becomes a record (specs/voice). No AppIntents, Speech or SwiftUI.
+        .target(name: "Voice", dependencies: ["Platform", "Records", "FoodLookup"], resources: [.process("Requests.json")]),
         // No UIKit and no network: the Mac's `medata` tool links it (training design, Architecture).
         .target(name: "Training", dependencies: ["Platform", "Records", "Estimation", .product(name: "GRDB", package: "GRDB.swift")]),
         .target(
             name: "MedataKit",
             dependencies: [
                 "Platform", "Records", "Tokens", "Navigation", "Launchers", "WidgetShared", "LibreLinkUp", "Glucose", "Dosing",
-                "Estimation", "FoodLookup", "RemoteEstimation", "Training",
+                "Estimation", "FoodLookup", "RemoteEstimation", "Voice", "Training",
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
@@ -79,6 +82,7 @@ let package = Package(
         ),
         .testTarget(name: "FoodLookupTests", dependencies: ["FoodLookup"]),
         .testTarget(name: "RemoteEstimationTests", dependencies: ["RemoteEstimation", "Estimation", "Platform"]),
+        .testTarget(name: "VoiceTests", dependencies: ["Voice", "Records", "FoodLookup"]),
         .testTarget(
             name: "TrainingTests",
             dependencies: ["Training", "Estimation", "MedataKit", "Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")]

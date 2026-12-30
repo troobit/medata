@@ -1,0 +1,170 @@
+{
+  "requests": [
+    {
+      "request": "dose",
+      "records": "one insulin event: units, kind, the product name set for the kind",
+      "values": [
+        { "name": "units", "type": "whole number", "range": [1, 60], "required": true, "ask": "How many units?" },
+        {
+          "name": "kind", "type": "one of",
+          "options": {
+            "bolus": ["bolus", "mealtime insulin", "rapid insulin", "correction"],
+            "basal": ["basal", "background insulin", "long-acting insulin"]
+          },
+          "heardAs": { "bolus": ["bose", "bolas"] },
+          "required": true, "ask": "Bolus or basal?"
+        },
+        { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?" }
+      ],
+      "examples": [
+        { "say": "add 4 units bolus", "expect": { "units": 4, "kind": "bolus" } },
+        { "say": "12 units basal twenty minutes ago", "expect": { "units": 12, "kind": "basal", "time": "-20 min" } },
+        { "say": "add 4 units", "expect": { "units": 4 }, "asks": "kind" },
+        { "say": "four and a half units bolus", "expect": { "kind": "bolus" }, "asks": "units" },
+        { "say": "70 units bolus", "expect": { "kind": "bolus" }, "asks": "units" },
+        { "say": "6 units bose", "expect": { "units": 6, "kind": "bolus" } },
+        { "say": "add 3 units of rapid insulin", "expect": { "units": 3, "kind": "bolus" } },
+        { "say": "18 units of background insulin at 07:30", "expect": { "units": 18, "kind": "basal", "time": "07:30" } },
+        { "say": "4 bolus", "expect": { "units": 4, "kind": "bolus" } },
+        { "say": "basal 16", "expect": { "units": 16, "kind": "basal" } }
+      ]
+    },
+    {
+      "request": "food",
+      "records": "one intake event: the carbohydrate, protein and fat a source gives for the food and its amount",
+      "values": [
+        { "name": "food", "type": "words", "required": true, "ask": "What did you have?" },
+        { "name": "place", "type": "words", "required": false, "ask": "Where was it from?" },
+        { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?" }
+      ],
+      "examples": [
+        { "say": "record a muffin", "expect": { "food": "muffin" } },
+        { "say": "two muffins", "expect": { "food": "muffins", "count": 2 } },
+        { "say": "150 grams of rice", "expect": { "food": "rice", "grams": 150 } },
+        { "say": "two slices of toast", "expect": { "food": "toast", "count": 2, "unit": "slice" } },
+        { "say": "a glass of milk", "expect": { "food": "milk", "count": 1, "unit": "glass" } },
+        { "say": "a pint", "expect": { "food": "pint" } },
+        { "say": "fish and chips", "expect": { "food": "fish and chips" } },
+        { "say": "record a sausage roll from the bakery", "expect": { "food": "sausage roll", "place": "the bakery" } },
+        { "say": "a banana an hour ago", "expect": { "food": "banana", "time": "-60 min" } },
+        {
+          "say": "a muffin and 4 units bolus", "expect": { "food": "muffin" },
+          "also": [{ "request": "dose", "expect": { "units": 4, "kind": "bolus" } }]
+        }
+      ]
+    },
+    {
+      "request": "carbohydrate",
+      "records": "one intake event with the stated carbohydrate; nothing is looked up",
+      "values": [
+        { "name": "grams", "type": "whole number", "range": [1, 999], "required": true, "ask": "How many grams of carbohydrate?" },
+        { "name": "name", "type": "words", "required": false, "ask": "What should it be called?" },
+        { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?" }
+      ],
+      "examples": [
+        { "say": "add 40 grams of carbs", "expect": { "grams": 40 } },
+        { "say": "25 grams of carbohydrate", "expect": { "grams": 25 } },
+        { "say": "record thirty grams of carbs", "expect": { "grams": 30 } },
+        { "say": "add 15 grams of carbs ten minutes ago", "expect": { "grams": 15, "time": "-10 min" } },
+        { "say": "1200 grams of carbs", "expect": {}, "asks": "grams" }
+      ]
+    },
+    {
+      "request": "glucose",
+      "records": "one glucose reading in mmol/L, of the kind a meter gives",
+      "values": [
+        { "name": "value", "type": "number to one decimal place", "range": [1.0, 30.0], "required": true, "ask": "What was the reading?" },
+        { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?" }
+      ],
+      "examples": [
+        { "say": "glucose 6.4", "expect": { "value": 6.4 } },
+        { "say": "blood sugar 5.8", "expect": { "value": 5.8 } },
+        { "say": "record a reading of 7.2", "expect": { "value": 7.2 } },
+        { "say": "blood sugar six point four", "expect": { "value": 6.4 } },
+        { "say": "glucose 9.1 half an hour ago", "expect": { "value": 9.1, "time": "-30 min" } },
+        { "say": "glucose 45", "expect": {}, "asks": "value" }
+      ]
+    },
+    {
+      "request": "activity",
+      "records": "one activity event: its kind, and its minutes where they were said",
+      "values": [
+        {
+          "name": "kind", "type": "one of",
+          "options": {
+            "swim": ["swim", "swimming", "swam"],
+            "water polo": ["water polo", "polo"],
+            "cycle": ["cycle", "cycling", "cycled", "bike ride"],
+            "run": ["run", "running", "ran", "jog"],
+            "walk": ["walk", "walking", "walked"],
+            "gym": ["gym", "weights", "workout"],
+            "other": ["other", "exercise"]
+          },
+          "required": true, "ask": "Which activity?"
+        },
+        { "name": "minutes", "type": "whole number", "range": [1, 999], "required": false, "ask": "How many minutes?" },
+        { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?" }
+      ],
+      "examples": [
+        { "say": "record a swim", "expect": { "kind": "swim" } },
+        { "say": "30 minutes of cycling", "expect": { "kind": "cycle", "minutes": 30 } },
+        { "say": "water polo for 90 minutes", "expect": { "kind": "water polo", "minutes": 90 } },
+        { "say": "walked for 2 hours", "expect": { "kind": "walk", "minutes": 120 } },
+        { "say": "gym 45 minutes an hour ago", "expect": { "kind": "gym", "minutes": 45, "time": "-60 min" } },
+        { "say": "a run twenty minutes ago", "expect": { "kind": "run", "time": "-20 min" } }
+      ]
+    },
+    {
+      "request": "undo",
+      "records": "nothing; removes the last record that was spoken",
+      "values": [],
+      "examples": [
+        { "say": "undo the last record", "expect": {} },
+        { "say": "undo that", "expect": {} },
+        { "say": "undo", "expect": {} }
+      ]
+    },
+    {
+      "request": "save quick add",
+      "records": "one quick add holding the values of the last meal or intake",
+      "values": [
+        { "name": "name", "type": "words", "required": false, "ask": "What should it be called?" }
+      ],
+      "examples": [
+        { "say": "save that as a quick add", "expect": {} },
+        { "say": "save the last meal as a quick add", "expect": {} },
+        { "say": "save that as a quick add called porridge", "expect": { "name": "porridge" } }
+      ]
+    },
+    {
+      "request": "capture",
+      "records": "nothing; opens the camera to photograph a meal",
+      "values": [],
+      "examples": [
+        { "say": "capture", "expect": {} },
+        { "say": "capture a meal", "expect": {} },
+        { "say": "open capture", "expect": {} }
+      ]
+    },
+    {
+      "request": "log dose",
+      "records": "nothing; opens the insulin sheet",
+      "values": [],
+      "examples": [
+        { "say": "log dose", "expect": {} },
+        { "say": "log a dose", "expect": {} },
+        { "say": "open log dose", "expect": {} }
+      ]
+    },
+    {
+      "request": "speak",
+      "records": "nothing; opens the entry sheet listening",
+      "values": [],
+      "examples": [
+        { "say": "speak", "expect": {} },
+        { "say": "speak a record", "expect": {} },
+        { "say": "open speak", "expect": {} }
+      ]
+    }
+  ]
+}
