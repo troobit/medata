@@ -173,17 +173,17 @@ references:
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [2.2](requirements.md#2.2), [2.4](requirements.md#2.4), [2.7](requirements.md#2.7), [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
 
-- [ ] 9. A match kept in an event's detail <!-- id:2vydp67 -->
+- [x] 9. A match kept in an event's detail <!-- id:2vydp67 -->
   - Design: Kept with a record, and the `lookup` row of Data Models.
   - Blocked-by: 2vydp5i (Add `model`, `estimate` and `read` to `FoodSource`)
   - Stream: 1
   - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5), [2.7](requirements.md#2.7)
-  - [ ] 9.1. Write tests for `FoodMatch.detail` <!-- id:2vydp68 -->
+  - [x] 9.1. Write tests for `FoodMatch.detail` <!-- id:2vydp68 -->
     - `Tests/FoodLookupTests/`: a match of each kind of source, with and without an amount, goes to `Detail.Value` and back unchanged, with `name`, `page` and `read` of both sources; the keys are exactly those of Data Models; `read` is an ISO 8601 text; a value with an unknown kind gives nil.
     - A match by volume keeps `millilitres` and its density's source.
     - Stream: 1
     - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.7](requirements.md#2.7)
-  - [ ] 9.2. Implement `LookupDetail.swift` <!-- id:2vydp69 -->
+  - [x] 9.2. Implement `LookupDetail.swift` <!-- id:2vydp69 -->
     - `Packages/MedataKit/Sources/FoodLookup/LookupDetail.swift`.
     - Blocked-by: 2vydp68 (Write tests for `FoodMatch.detail`)
     - Stream: 1

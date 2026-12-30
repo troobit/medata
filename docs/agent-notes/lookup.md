@@ -23,3 +23,7 @@
 - The sources are trusted to leave out a food with no carbohydrate or one outside 0 to 100 per 100 g; the service does not check again.
 - Choices compare unrounded carbohydrate, with 1e-9 g of slack, so figures 10 g apart are not a choice through binary arithmetic.
 - Tests move a `TestClock` and hold sources at a `Gate` (`Tests/FoodLookupTests/Fakes.swift`).
+
+## Kept with a record (`LookupDetail.swift`)
+
+`FoodMatch.detail` is one food's object under `detail`'s `lookup` key; the asker assembles the array. It goes through a private `Codable` struct, so the keys are the struct's. `read` is kept to the second. Protein and fat are not in it, so a match read back has neither. A value with an unknown source kind, or half an amount, reads as nil. Nothing writes it yet.
