@@ -97,12 +97,12 @@ On the reference device, iOS 27.3.1, in the phone runner with the camera off, wh
 | Depth Pro 2 L, 32 bits | graphics processor | 5.6 s | Crashed in the first | 1.83 GB |
 | Depth Pro 2 L, someone else's 16-bit conversion | CPU | 1.4 to 1.9 s | 2.1 to 2.6 s | 0.64 GB |
 
-The 32-bit package of Depth Pro 2 L did 26 of 26 photos on the CPU, over five captures; a later load takes 3 to 5 ms. It has not been timed in the app. On the M5 Pro's CPU, with other work running, it takes 6 s a photo and 1.4 GB where that conversion takes 3 s and 0.9 GB. That conversion is also what the 17.3 % of Q91 was measured with.
+The 32-bit package of Depth Pro 2 L did 26 of 26 photos on the CPU, over five captures; a later load takes 3 to 5 ms. On the M5 Pro's CPU, with other work running, it takes 6 s a photo and 1.4 GB where that conversion takes 3 s and 0.9 GB. That conversion is also what the 17.3 % of Q91 was measured with.
 
 - Both models run on the CPU alone in the app (each wrapper's `configuration`), in `medata` (`ModelRole.units`) and in the export's check (`export.UNITS`). `medata parity` names each model's units.
 - A 16-bit completion package took 59 s at its first load with the Neural Engine allowed, and 0.1 s afterwards. Core ML keeps that work by the model's path and configuration ([WWDC 2023, 10049](https://developer.apple.com/videos/play/wwdc2023/10049/)), so a copy elsewhere, a new build, a system update or a full disk pays it again.
 - `MLModel.compileModel` makes the `.mlmodelc` that Xcode already puts in the build; the work for a device is left to the load.
 - **In the app itself**, on the CPU with the camera off, Depth Pro took 11.3 to 18.6 s and depth completion 1.6 to 2.0 s, and at least 1.54 GB was left of what iOS lets the app hold.
 - At the true scale, on 140 dishes of Nutrition5k on the Mac's CPU, the median volume error is 17.4 % for Depth Pro 2 L in 32 bits, 20.4 % for its 16-bit conversion and 30.7 % for Depth Pro (estimation Q72).
-- What the models leave the app with the camera on is not measured: estimation's device checks 9 and 15 decide. `--input-size` in steps of 512 makes Depth Pro smaller. At 1024 × 768 the published weights still show a food's shape, and at 512 × 384 they do not ([training-shape-trainer.md](training-shape-trainer.md)).
+- With Depth Pro 2 L in the app, 18 estimates with the camera off took 8 to 16 s and left at least 2.03 GB. One with the camera on took 22 s (reconstruction 19.3 s, completion 2.5 s) and left 1.45 GB. `--input-size` in steps of 512 makes Depth Pro smaller. At 1024 × 768 the published weights still show a food's shape, and at 512 × 384 they do not ([training-shape-trainer.md](training-shape-trainer.md)).
 - `medata parity --corpus <an empty corpus>` loads the packages in `Medata/Resources/` through the app's wrappers and their load checks. With the segmenter and both shape models there it takes 15 s on the Mac.

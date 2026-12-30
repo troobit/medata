@@ -78,7 +78,7 @@ flowchart TD
 7. **Record.** [`MealRecorder.recordMeal`](../Packages/MedataKit/Sources/MedataKit/MealRecorder.swift) writes the photo and other files, then the event, estimate and corrections in one transaction through [`MealStore`](../Packages/MedataKit/Sources/Estimation/Meal/MealStore.swift) and [`EventLog`](../Packages/MedataKit/Sources/Records/EventLog.swift).
 8. **After.** Records and Graph follow `EventLog.changes()` and redraw. If the meal is recent and suggests a dose, [`EntryServices.offerBolus`](../Medata/Pages/Entry/EntryServices.swift) opens the insulin sheet.
 
-The volume step has several methods for getting a food's shape, and uses the first in its [order](../Packages/MedataKit/Sources/Estimation/Volume/EstimateOrder.swift) that the capture allows. Three models are in a build, as `Config/bundled.json` lists: the segmenter and two *shape models*. The *depth-completion* model refines the depth sensor's reading; the *reconstruction* model works a shape out from the photo alone. The depth-completion model has run on a phone in the [phone runner](agent-notes/training-phone-runner.md) alone; the reconstruction model has not run on one.
+The volume step has several methods for getting a food's shape, and uses the first in its [order](../Packages/MedataKit/Sources/Estimation/Volume/EstimateOrder.swift) that the capture allows. Three models are in a build, as `Config/bundled.json` lists: the segmenter and two *shape models*. The *depth-completion* model refines the depth sensor's reading; the *reconstruction* model works a shape out from the photo alone. Both shape models run in the app on the phone ([what has been checked](CHECKING_ESTIMATES.md#what-is-known-so-far)).
 
 | What the phone gives | Methods that can supply the figure |
 | --- | --- |
@@ -161,6 +161,7 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | **Training, on the phone** | | |
 | What is kept of each attempt | `Training/Attempt/`, `Training/Bundles/`, `Training/Log/` | [attempts](agent-notes/training-attempts.md), [bundles](agent-notes/training-bundles.md), [tables and weighed records](agent-notes/training-record.md), [log lines](agent-notes/training-logging.md) |
 | Developer notes; handing files to the Mac | `Training/Notes/`, `Training/Outbox/` | [notes](agent-notes/training-notes.md), [outbox](agent-notes/training-outbox.md) |
+| Nothing yet: check an estimate on the phone or against a scale | [CHECKING_ESTIMATES.md](CHECKING_ESTIMATES.md) | [trial copy](agent-notes/training-trial-copy.md), [weighed records](agent-notes/training-record.md) |
 | How accuracy is scored | `Training/Benchmark/` | [benchmark](agent-notes/training-benchmark.md) |
 | **Training, on the Mac** | | |
 | A `medata` command | `Tools/medata/Sources/MedataTools/` | [the tool](agent-notes/training-medata-tool.md), [corpus and pull](agent-notes/training-corpus.md), [replay](agent-notes/training-replay.md), [benchmark](agent-notes/training-mac-benchmark.md), [derive](agent-notes/training-derive.md), [scale threshold](agent-notes/training-scale-threshold.md), [remote scoring](agent-notes/training-remote-score.md), [estimate order](agent-notes/training-order.md) |
