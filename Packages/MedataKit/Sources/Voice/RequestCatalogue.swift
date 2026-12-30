@@ -22,6 +22,8 @@ public struct RequestCatalogue: Decodable, Sendable {
     /// One request: what it is called, what it records, the values it takes and sentences that ask for it.
     public struct Described: Decodable, Sendable {
         public var request, records: String
+        /// What a tool that takes the request is called and described as; nil for a request that only opens a page.
+        public var title, description: String?
         public var values: [Value]
         public var examples: [Example]
     }
@@ -30,6 +32,8 @@ public struct RequestCatalogue: Decodable, Sendable {
     /// `time not later than now` or `words`.
     public struct Value: Decodable, Sendable {
         public var name, type: String
+        /// What the value is called and described as, to whatever fills it in.
+        public var title, description: String?
         /// The least and the greatest, both allowed.
         public var range: [Double]?
         /// For `one of`: each kind as it is recorded, with the words that mean it, itself among them.

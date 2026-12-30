@@ -147,7 +147,7 @@ Through Siri the record is written as soon as the request is complete (1.1). On 
 
 The ranges are those of `HandEntry`, and a package test fails if the file and `HandEntry` differ. The file is followed in three places, each held to it by a test ([Testing Strategy](#testing-strategy)):
 
-- **The tools.** A tool's title, description, value names, value descriptions, ranges, synonyms and questions are written in Swift, because the system reads them when the app is built. A test compares each with the file.
+- **The tools.** The file gives each request that has a recording tool, and each of its values, a `title` and a `description` ([Q71](decision_log.md)). A tool's title, description, value names, value descriptions, ranges and synonyms are written in Swift, because the system reads them when the app is built, and a test compares each with the file. A tool's questions are read from the file as it runs ([Q72](decision_log.md)).
 - **The parser.** It reads its kind words, mishearings and questions from `RequestCatalogue` at run time.
 - **The script.** Every example is a line of the parser's test and of the script run against Siri (7.1).
 
@@ -156,8 +156,8 @@ public struct RequestCatalogue: Decodable, Sendable {
     public static let bundled: RequestCatalogue           // Requests.json, decoded once
     public var requests: [Described]
     public func described(_ name: String) -> Described?
-    public struct Described: Decodable, Sendable { public var request, records: String; public var values: [Value]; public var examples: [Example] }
-    public struct Value: Decodable, Sendable { public var name, type: String; public var range: [Double]?; public var options, heardAs: [String: [String]]?; public var required: Bool; public var ask: String }
+    public struct Described: Decodable, Sendable { public var request, records: String; public var title, description: String?; public var values: [Value]; public var examples: [Example] }
+    public struct Value: Decodable, Sendable { public var name, type: String; public var title, description: String?; public var range: [Double]?; public var options, heardAs: [String: [String]]?; public var required: Bool; public var ask: String }
     public struct Example: Decodable, Sendable { public var say: String; public var expect: [String: Detail.Value]; public var asks: String? }
 }
 ```

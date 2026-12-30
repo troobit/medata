@@ -174,6 +174,11 @@ nonisolated enum QuickAddError: Error {
         return preset
     }
 
+    /// `Yes` to the question a dose left, as the app's own alert answers it (dosing 11.10).
+    func confirm(_ question: ScheduleQuestion) {
+        open()?.entry.confirm(question)
+    }
+
     /// Keeps a request the user left at a question, with the value that was asked for. Nothing was recorded.
     func abandoned(_ request: SpokenRequest, heard: Heard, at missing: Missing?) {
         guard let source = open() else { return }

@@ -2,11 +2,18 @@
   "requests": [
     {
       "request": "dose",
+      "title": "Add insulin dose",
+      "description": "Records an insulin dose the person has taken. The number of units and the kind are only ever the ones the person said.",
       "records": "one insulin event: units, kind, the product name set for the kind",
       "values": [
-        { "name": "units", "type": "whole number", "range": [1, 60], "required": true, "ask": "How many units?" },
         {
-          "name": "kind", "type": "one of",
+          "name": "units", "type": "whole number", "range": [1, 60], "title": "Units",
+          "description": "The number of whole units of insulin, from 1 to 60. Leave empty where a fraction was said.",
+          "required": true, "ask": "How many units?"
+        },
+        {
+          "name": "kind", "type": "one of", "title": "Kind",
+          "description": "Bolus or basal, only where the person said which. Leave empty otherwise.",
           "options": {
             "bolus": ["bolus", "mealtime insulin", "rapid insulin", "correction"],
             "basal": ["basal", "background insulin", "long-acting insulin"]
@@ -14,7 +21,7 @@
           "heardAs": { "bolus": ["bose", "bolas"] },
           "required": true, "ask": "Bolus or basal?"
         },
-        { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?" }
+        { "name": "time", "type": "time not later than now", "title": "Time", "description": "When it was taken, in the person's words, such as twenty minutes ago. Leave empty for now.", "required": false, "ask": "When was it?" }
       ],
       "examples": [
         { "say": "add 4 units bolus", "expect": { "units": 4, "kind": "bolus" } },
@@ -31,11 +38,21 @@
     },
     {
       "request": "food",
+      "title": "Record food",
+      "description": "Records a food or drink the person has had. Its carbohydrate is looked up from the person's own quick adds and from food tables, never guessed.",
       "records": "one intake event: the carbohydrate, protein and fat a source gives for the food and its amount",
       "values": [
-        { "name": "food", "type": "words", "required": true, "ask": "What did you have?" },
-        { "name": "place", "type": "words", "required": false, "ask": "Where was it from?" },
-        { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?" }
+        {
+          "name": "food", "type": "words", "title": "Food",
+          "description": "The food or drink with its amount, in the person's own words, such as two slices of toast. Add no weight, count or figure they did not say.",
+          "required": true, "ask": "What did you have?"
+        },
+        {
+          "name": "place", "type": "words", "title": "Place",
+          "description": "The restaurant, cafe or shop it came from, only where the person named one. Leave empty otherwise.",
+          "required": false, "ask": "Where was it from?"
+        },
+        { "name": "time", "type": "time not later than now", "title": "Time", "description": "When it was eaten, in the person's words, such as an hour ago. Leave empty for now.", "required": false, "ask": "When was it?" }
       ],
       "examples": [
         { "say": "record a muffin", "expect": { "food": "muffin" } },
@@ -55,11 +72,21 @@
     },
     {
       "request": "carbohydrate",
+      "title": "Add carbohydrate",
+      "description": "Records an amount of carbohydrate the person states in grams. Nothing is looked up.",
       "records": "one intake event with the stated carbohydrate; nothing is looked up",
       "values": [
-        { "name": "grams", "type": "whole number", "range": [1, 999], "required": true, "ask": "How many grams of carbohydrate?" },
-        { "name": "name", "type": "words", "required": false, "ask": "What should it be called?" },
-        { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?" }
+        {
+          "name": "grams", "type": "whole number", "range": [1, 999], "title": "Grams",
+          "description": "The grams of carbohydrate the person stated, from 1 to 999. Never work it out from a food.",
+          "required": true, "ask": "How many grams of carbohydrate?"
+        },
+        {
+          "name": "name", "type": "words", "title": "Name",
+          "description": "What the food is called, where the person said. Leave empty otherwise.",
+          "required": false, "ask": "What should it be called?"
+        },
+        { "name": "time", "type": "time not later than now", "title": "Time", "description": "When it was eaten, in the person's words, such as an hour ago. Leave empty for now.", "required": false, "ask": "When was it?" }
       ],
       "examples": [
         { "say": "add 40 grams of carbs", "expect": { "grams": 40 } },
@@ -71,10 +98,16 @@
     },
     {
       "request": "glucose",
+      "title": "Record glucose",
+      "description": "Records a blood glucose reading from a meter, in mmol/L.",
       "records": "one glucose reading in mmol/L, of the kind a meter gives",
       "values": [
-        { "name": "value", "type": "number to one decimal place", "range": [1.0, 30.0], "required": true, "ask": "What was the reading?" },
-        { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?" }
+        {
+          "name": "value", "type": "number to one decimal place", "range": [1.0, 30.0], "title": "Value",
+          "description": "The reading in mmol/L, from 1.0 to 30.0, as the person said it.",
+          "required": true, "ask": "What was the reading?"
+        },
+        { "name": "time", "type": "time not later than now", "title": "Time", "description": "When the reading was taken, in the person's words, such as ten minutes ago. Leave empty for now.", "required": false, "ask": "When was it?" }
       ],
       "examples": [
         { "say": "glucose 6.4", "expect": { "value": 6.4 } },
@@ -87,10 +120,13 @@
     },
     {
       "request": "activity",
+      "title": "Record activity",
+      "description": "Records exercise the person has done: its kind, and how long it lasted where they said.",
       "records": "one activity event: its kind, and its minutes where they were said",
       "values": [
         {
-          "name": "kind", "type": "one of",
+          "name": "kind", "type": "one of", "title": "Kind",
+          "description": "The kind of exercise the person named.",
           "options": {
             "swim": ["swim", "swimming", "swam"],
             "water polo": ["water polo", "polo"],
@@ -102,8 +138,12 @@
           },
           "required": true, "ask": "Which activity?"
         },
-        { "name": "minutes", "type": "whole number", "range": [1, 999], "required": false, "ask": "How many minutes?" },
-        { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?" }
+        {
+          "name": "minutes", "type": "whole number", "range": [1, 999], "title": "Minutes",
+          "description": "How long it lasted in minutes, from 1 to 999, only where the person said. Leave empty otherwise.",
+          "required": false, "ask": "How many minutes?"
+        },
+        { "name": "time", "type": "time not later than now", "title": "Time", "description": "When it ended, in the person's words, such as an hour ago. Leave empty for now.", "required": false, "ask": "When was it?" }
       ],
       "examples": [
         { "say": "record a swim", "expect": { "kind": "swim" } },
@@ -116,6 +156,8 @@
     },
     {
       "request": "undo",
+      "title": "Undo last record",
+      "description": "Removes the last record that was made by voice.",
       "records": "nothing; removes the last record that was spoken",
       "values": [],
       "examples": [
@@ -126,9 +168,15 @@
     },
     {
       "request": "save quick add",
+      "title": "Save quick add",
+      "description": "Saves the last meal or intake recorded as a quick add, so it can be recorded again by its name.",
       "records": "one quick add holding the values of the last meal or intake",
       "values": [
-        { "name": "name", "type": "words", "required": false, "ask": "What should it be called?" }
+        {
+          "name": "name", "type": "words", "title": "Name",
+          "description": "The name for the quick add, where the person gave one. Leave empty otherwise.",
+          "required": false, "ask": "What should it be called?"
+        }
       ],
       "examples": [
         { "say": "save that as a quick add", "expect": {} },

@@ -1,6 +1,6 @@
 # Voice: writing, the line and undo
 
-`VoiceServices` (`Medata/App/Voice/VoiceServices.swift`) is what a spoken request is written, read back and undone through, and what saves a quick add from a record, and `VoiceJournal` (`Packages/MedataKit/Sources/Voice/VoiceSettings.swift`) is the list of what voice wrote last. The entry sheet's dictation gives it the records it saves ([voice-dictation.md](voice-dictation.md)); no tool calls it yet. Spec: [specs/voice](../../specs/voice/design.md#writing-through-siri); reading and resolving a request are in [voice-requests.md](voice-requests.md), and what developer mode keeps of each request in [voice-kept-requests.md](voice-kept-requests.md).
+`VoiceServices` (`Medata/App/Voice/VoiceServices.swift`) is what a spoken request is written, read back and undone through, and what saves a quick add from a record, and `VoiceJournal` (`Packages/MedataKit/Sources/Voice/VoiceSettings.swift`) is the list of what voice wrote last. The entry sheet's dictation gives it the records it saves ([voice-dictation.md](voice-dictation.md)), and the tools write through it ([voice-tools.md](voice-tools.md)). Spec: [specs/voice](../../specs/voice/design.md#writing-through-siri); reading and resolving a request are in [voice-requests.md](voice-requests.md), and what developer mode keeps of each request in [voice-kept-requests.md](voice-kept-requests.md).
 
 Numbers such as 5.2 below are criteria of the voice spec, and `Q` numbers rows of its [decision log](../../specs/voice/decision_log.md).
 
@@ -23,10 +23,10 @@ Numbers such as 5.2 below are criteria of the voice spec, and `Q` numbers rows o
 4. The request is kept, as `recorded` or, where the write threw, as `failed`.
 
 - **The saver returns no identity.** The stored dose is read back by `EntryServices.stored(_:)` as the newest insulin event at the draft's instant with those units and that kind (Q41). Two doses alike written in the same millisecond would give the later one, which is the one just written.
-- **The question is returned, not asked.** `EntryServices.ask` is not called; the caller asks it and confirms through `ScheduledDoseStore.confirm`.
+- **The question is returned, not asked.** `EntryServices.ask` is not called; the tool asks it and confirms through `confirm(_:)`, which is `EntryServices.confirm`.
 - **A throw has written nothing and noted nothing in the journal.** Each write is one transaction, and the journal is written after it.
 - **`Heard`** carries the route (`siri` or `dictation`) and the values as they arrived, or the dictated text under `text`. The route is in the log line, and both are in the kept request.
-- **`abandoned(_:heard:at:)`** keeps a request left at a question. Nothing calls it yet.
+- **`abandoned(_:heard:at:)`** keeps a request left at a question. The tools' loop calls it where a question throws.
 
 ## The line
 
@@ -49,7 +49,7 @@ The line is worded from the stored row, in the phone's zone:
 
 ## A quick add from a record
 
-`saveQuickAdd(from:name:)` saves a quick add from a stored meal or intake and returns it as stored (9.1, 9.2). Nothing calls it yet; the Records action makes the same preset through `QuickAddName` and saves it from the alert.
+`saveQuickAdd(from:name:)` saves a quick add from a stored meal or intake and returns it as stored (9.1, 9.2). `QuickAddSaving.run` calls it for `SaveQuickAddIntent` ([voice-tools.md](voice-tools.md)); the Records action makes the same preset through `QuickAddName` and saves it from the alert.
 
 - `ref` nil takes the newest of the latest meal and the latest intake, by time. A reading, another event type, or a record no longer stored throws `QuickAddError.noRecord` (Q68).
 - The name is the one given, or else `QuickAddName.name(of:)`: an intake's `food` key, or `QuickAddName.make` of the names under a meal event's `foods` key. With neither it throws `QuickAddError.needsName`. A name given is used even where the record has its own.

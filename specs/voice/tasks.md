@@ -289,19 +289,19 @@ references:
     - Stream: 1
     - Requirements: [8.1](requirements.md#8.1), [10.3](requirements.md#10.3)
 
-- [ ] 13. The recording tools <!-- id:bmes0wy -->
+- [x] 13. The recording tools <!-- id:bmes0wy -->
   - `Medata/App/Voice/RecordingTools.swift`. The system is not needed to test them: each tool's work is a static `run(_:through:)`.
   - Blocked-by: bmes0wv (Speak, and the launchers as tools), bmes0ws (`Save as quick-add` on any meal or intake), bmes0wb (What developer mode keeps of a request)
   - Stream: 1
   - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [5.2](requirements.md#5.2), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.4](requirements.md#10.4)
-  - [ ] 13.1. Write tests for the tools <!-- id:bmes0wz -->
+  - [x] 13.1. Write tests for the tools <!-- id:bmes0wz -->
     - `MedataTests/RecordingToolTests.swift`.
     - Metadata, read from the test host's `Metadata.appintents/extract.actionsdata`: for each recording request of `Requests.json` there is a tool whose title, description, value names, value descriptions and questions equal the file's, with ranges and synonyms equal too; every recording tool is `.background`; `RecordFoodIntent` has no value but `food`, `place` and `time`; each has a parameter summary.
     - `run`, on `EntryFixture`: values in, the record and its line out, for a dose, a stated carbohydrate, a glucose reading and an activity; a dose with no kind takes bolus with the switch on and reports the kind missing with it off; a food reports the carbohydrate missing, as the app has no lookup, and with the fake lookup records the food with its protein and fat; a quick add's name records its values; a said time is the record's time; `UndoLastRecordIntent` gives `Removed: 4 units bolus, 14:05` and `Nothing to undo.`; `SaveQuickAddIntent` gives `Saved: Muffin, 48 g carbohydrate` and reports the name missing.
     - A write that throws gives `Nothing was recorded.`.
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [2.1](requirements.md#2.1), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [5.2](requirements.md#5.2), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [10.4](requirements.md#10.4)
-  - [ ] 13.2. Implement the seven tools <!-- id:bmes0x0 -->
+  - [x] 13.2. Implement the seven tools <!-- id:bmes0x0 -->
     - `AddInsulinDoseIntent`, `RecordFoodIntent`, `AddCarbohydrateIntent`, `RecordGlucoseIntent`, `RecordActivityIntent`, `UndoLastRecordIntent`, `SaveQuickAddIntent`, with the values of the design's table, `InsulinKindSpoken` and `ActivityKindSpoken` as `nonisolated enum`s, and wording copied from `Requests.json`.
     - `perform` reads the values and calls `run`; `run` is the design's loop. `run` returns what is missing as a value; `perform` turns it into the question of the design's table (`requestValue`, `requestChoice`, or `.result(opensIntent: AddCarbohydrateIntent(name:), dialog:)` for a food no source has) and into `requestChoice` for a `ScheduleQuestion`, confirmed through `ScheduledDoseStore.confirm`.
     - A value type the build refuses on a tool takes the design's fallback for that risk at once: an optional `AppEnum` becomes a third case `not said`, an optional `String` an empty default, the glucose `Double` a `String` read by the parser's number rule. Record which in the note of task 16.2.

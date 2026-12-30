@@ -2,6 +2,8 @@
 
 The `Voice` module of `MedataKit` (`Packages/MedataKit/Sources/Voice/`) holds the part of voice that is neither Apple's nor interface. It depends on `Platform`, `Records` and `FoodLookup`, imports no AppIntents, Speech or SwiftUI, and its tests run with `swift test --package-path Packages/MedataKit --filter VoiceTests`. Spec: [specs/voice](../../specs/voice/design.md).
 
+`Requests.json` also gives each request that has a tool, and each of its values, a `title` and a `description`: what the tool and the value are called and described as to whatever fills them in ([voice-tools.md](voice-tools.md)).
+
 ## The description
 
 `Requests.json` is the one description of what can be said (voice 10.4): ten requests, the values each takes, their ranges, the question asked for each value, what the request records, and example sentences. `RequestCatalogue.bundled` is the file decoded once; it traps if the resource is missing or does not decode, which `RequestCatalogueTests` would show first.

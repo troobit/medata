@@ -117,7 +117,7 @@ struct FoodRows: View {
     }
 
     /// `Blueberry muffin, 110 g: 52 g`, with no weight or figure where the match has none.
-    static func title(_ match: FoodMatch) -> String {
+    nonisolated static func title(_ match: FoodMatch) -> String {
         let weight = match.amount?.grams.map { ", \(MealText.grams($0))" } ?? ""
         let carbohydrate = match.carbohydrate.map { ": \(MealText.grams($0))" } ?? ""
         return "\(match.food)\(weight)\(carbohydrate)"
