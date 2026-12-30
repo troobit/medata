@@ -79,9 +79,9 @@ Take the possible faults in this order:
 
 1. **Wrong food: read the names.** `Boiled potato` was right; `Biscuits` was wrong, and holds nearly four times the carbohydrate for its weight.
 2. **Wrong weight: put the right name on every part and compare the grams.** 196 g against 355 g is 45 % too light. The wrong food hid this: 80 g looks closer to 62 g than 34 g does.
-3. **Volume or density: compare the volume with one measured another way,** such as the water the food displaces. If the volume is right, the density is wrong.
+3. **Volume or density: compare the volume with one measured another way,** such as the water the food displaces. The app measures from above, so it counts the gap under a round food's sides too: its volume should be somewhat more than the water's.
 
-Here the density is the first suspect. Solid potato is about 1.08 g/cm³ (approximate, not from a source checked here), so 355 g should fill about 330 cm³, close to the 332 cm³ measured. One plate cannot settle it: a wrong volume and a wrong density can give the same grams. Several plates of different foods and shapes tell them apart.
+Here both are suspects. A solid potato is about 1.08 g/cm³ (approximate, not from a source checked here), so 355 g of potato is about 330 cm³ of water displaced. The app's 332 cm³ is no more than that, though it should be: the volume may be too small. The density of 0.59 is too low either way, since it would need about 600 cm³ to make 355 g. One plate cannot say how much each is out, because a wrong volume and a wrong density can give the same grams. Several plates of different foods and shapes tell them apart.
 
 ## What is known so far
 
