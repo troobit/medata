@@ -321,11 +321,11 @@ references:
     - Stream: 1
     - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5)
 
-- [ ] 18. Notes, the guide and the change log <!-- id:2vydp6w -->
+- [x] 18. Notes, the guide and the change log <!-- id:2vydp6w -->
   - Blocked-by: 2vydp64 (The lookup service), 2vydp67 (A match kept in an event's detail), 2vydp6f (Open Food Facts), 2vydp6i (USDA FoodData Central), 2vydp6l (The remote model as a source), 2vydp6o (Finding the place), 2vydp6t (The working and the answer row), 2vydp5u (Bring the estimation and training designs and notes in line)
   - Stream: 1
   - Requirements: [2.2](requirements.md#2.2), [3.3](requirements.md#3.3)
-  - [ ] 18.1. Write the lookup's notes and guide <!-- id:2vydp6x -->
+  - [x] 18.1. Write the lookup's notes and guide <!-- id:2vydp6x -->
     - `docs/agent-notes/lookup.md`: how a call runs, the order of sources, the choice rule, the limit, what each online source sends, how each fixture was made, and what is not obvious. Link it from `docs/CODEBASE.md`: a `FoodLookup` row in the modules table and the arrows of the diagram, the module count, a Lookup group in To change something, and the sentence on what lint enforces.
     - `docs/FOOD_LOOKUP.md`, for a person: how the lookup finds a figure, in plain words; how to add a serving (a row of `servings.csv` and the build); how to add an online source (a conformer of `OnlineFoodSource` in `RemoteEstimation/Lookup/`, its fixture and test, one line in `AppData`); how to run the online label check. Link it from `docs/CODEBASE.md` and `docs/QUICKSTART.md`.
     - `docs/agent-notes/platform-settings.md`: the Food lookup row and page. `CHANGELOG.md`: lines under `[Unreleased]`, Added, for the lookup, the servings and the 0 g intake.

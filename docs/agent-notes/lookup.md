@@ -1,6 +1,6 @@
 # Food lookup
 
-Turns a described food into its carbohydrate, with where the figure is from. Sources are in `Packages/MedataKit/Sources/FoodLookup/`, tests in `Tests/FoodLookupTests/`, which run on the Mac. The rules are the [lookup requirements](../../specs/lookup/requirements.md); numbers such as 2.4 are its criteria and `Q` numbers rows of its [decision log](../../specs/lookup/decision_log.md). The online sources are in `RemoteEstimation/Lookup/`, tested in `OnlineSourceTests` and `ModelFoodSourceTests` in `Tests/RemoteEstimationTests/`. Neither they nor `FoodLookupService` nor a page is in the app; the export has the two switches.
+Turns a described food into its carbohydrate, with where the figure is from. Sources are in `Packages/MedataKit/Sources/FoodLookup/`, tests in `Tests/FoodLookupTests/`, which run on the Mac. The rules are the [lookup requirements](../../specs/lookup/requirements.md); numbers such as 2.4 are its criteria and `Q` numbers rows of its [decision log](../../specs/lookup/decision_log.md). The online sources are in `RemoteEstimation/Lookup/`, tested in `OnlineSourceTests` and `ModelFoodSourceTests` in `Tests/RemoteEstimationTests/`. No page asks the lookup; the export has its two switches. For a person, the same in plain words is [FOOD_LOOKUP.md](../FOOD_LOOKUP.md).
 
 ## A call
 
@@ -9,6 +9,9 @@ Turns a described food into its carbohydrate, with where the figure is from. Sou
 - A call returns as soon as no reply still to come can change an answer (Q31), so a held source late in the list delays nothing.
 - With a place named and a food the phone lacks, each source gets two requests, one with the place and one without.
 - Sources get the words as said (Q30). `FoodIndex.words` is for comparing only.
+
+- The order is quick adds, the place's own figures online, the food database, any figure online, and last a model's own estimate. Online, the order is that of the list the service is given: Open Food Facts, FoodData Central, the model.
+- Several matches of the source that answers are one answer, the first, only where every one has a carbohydrate and they lie within 10 g before rounding. Otherwise all of them are a choice, best first.
 
 ## Amounts
 
@@ -20,6 +23,7 @@ Turns a described food into its carbohydrate, with where the figure is from. Sou
 ## Online sources
 
 - `DatabaseRequest` carries the request of both databases: one try, no redirect, and one `event=online_failed source= code=` line where it fails. A request cancelled because its answer was not needed writes no line.
+- What is sent is the food's words and the place's, and nothing of the amount. Open Food Facts gets them with `Medata/<version>` as `User-Agent`, FoodData Central with the user's key in the address, the model in a fixed text with the user's key in a header.
 - `holds` compares a name, a brand or a shop with the words asked for by `FoodIndex.words`. A place found as `Tesco Express` is not the brand `Tesco`: every word of the place has to be in the brand's name.
 - **Open Food Facts.** A product's fields are read one by one, so one in an unexpected form (a figure written as text, a null) loses that product and not the reply. A place matches a product's shops as well as its brands, so a Warburtons muffin sold at Tesco is one of Tesco's foods. `carbohydrates_100g` of an American packet has the fibre in it; nothing in the fields asked for tells.
 - **FoodData Central.** The search is a `POST`: as a `GET` it answers 400 to a `dataType` with brackets. `foodNutrients` is for 100 g whatever `servingSize` is. Survey and SR Legacy foods come with no serving, so they need an amount in grams.
@@ -30,6 +34,13 @@ Turns a described food into its carbohydrate, with where the figure is from. Sou
 - **The place.** `PlaceFinder` (`RemoteEstimation/PlaceSearch/`) takes the first position Core Location gives and asks Apple's map search for places within 50 m; `nearest` picks among them and is the part under test. `place()` has no limit of its own: the service's 8 seconds end it, and `event=place_search_failed code=no_position` then says that no position came. The other codes are `map_search` and `nothing_near`.
 - `CLServiceSession` is absent on macOS, so `requestPermission()` asks for nothing there and gives `permission`. The session is held for as long as the finder is.
 - `Fixtures/openfoodfacts_search.json` and `fdc_search.json` are replies of the two services for `muffin`, recorded on 31 December 2026 and cut to a few products. `anthropic_food_reply.json` and `openai_food_reply.json` are written from the providers' documentation of a reply that used web search; no reply of either has been recorded.
+
+## Shown
+
+`FoodAnswerRow` (`Medata/Shared/Components/`) shows one match and opens its working beneath itself. No page places it. The words are `MealText.amount(_:)` and `working(_:)`, tested in `FoodWorkingTests` in `MealTextTests.swift`.
+
+- A figure is shown to at most three decimals, so a density of 0.95519… reads `0.955`. The grams of a volume are shown whole, and the carbohydrate is still worked out from all their decimals.
+- The last line of `working` is always the source of the carbohydrate; the row makes that one a link.
 
 ## Kept with a record
 

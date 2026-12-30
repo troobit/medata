@@ -4,6 +4,8 @@
 
 ### Added
 
+- `FoodAnswerRow` shows a looked-up food with its amount, carbohydrate and source, and on a tap how the carbohydrate is worked out (`80 g × 47.8 g per 100 g = 38 g`), with a link to the page it was read on. No page shows it yet (lookup 2.1, 2.2, 2.5).
+- `docs/FOOD_LOOKUP.md` says how the food lookup finds a figure, how to add a serving or an online source, and how to check it against labels.
 - The food lookup's online sources: Open Food Facts, USDA FoodData Central with the user's own key, and the remote model set up for remote estimation, which gives the page it read or is named as an estimate. `PlaceFinder` finds the shop, café or pub the phone is at; the position is not stored, and lint allows reading it in that one folder. None of them is in the app yet (lookup 2.2, 3.3, 4.1, 4.2).
 - `OnlineLabelCheckTests` checks the lookup with its online sources against the labels of foods, run by hand with keys (lookup 5.1).
 - The food lookup on the phone: `FoodLookupService` answers a described food from the quick adds, then the food database, with the grams, where each figure is from and when it was read, or with a choice where several differ by more than 10 g. A volume of a drink is turned into grams by its density. It takes online sources, asked for at most 8 seconds and only while a switch that is off by default is on; none is in the app yet (lookup 1 to 4).
