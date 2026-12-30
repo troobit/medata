@@ -1,5 +1,6 @@
 import Foundation
 import Platform
+import Records
 
 /// What the user has set for voice. Kept in `UserDefaults` as one JSON value, so a change touches no record.
 public struct VoiceSettings: Codable, Sendable, Equatable {
@@ -43,5 +44,44 @@ public struct VoiceSettings: Codable, Sendable, Equatable {
             // A value of booleans always encodes.
             return (try? encoder.encode(settings)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
         }
+    }
+}
+
+/// The records voice wrote last, by any route, newest first (voice 5.2): what `undo` works back through. One JSON
+/// array of record references in `UserDefaults`, since a reading has no field in which to say that voice wrote it.
+public struct VoiceJournal: Sendable {
+    static let key = "voice.recorded"
+
+    /// How far back undoing by voice reaches; an older record is deleted in Records.
+    public static let limit = 20
+
+    /// `UserDefaults` is documented as thread-safe but is not declared `Sendable`.
+    private nonisolated(unsafe) let defaults: UserDefaults
+
+    public init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    /// Puts the record first. The oldest goes where there are then more than `limit`.
+    public func add(_ ref: RecordRef) {
+        write([ref] + newestFirst().filter { $0 != ref })
+    }
+
+    public func remove(_ ref: RecordRef) {
+        write(newestFirst().filter { $0 != ref })
+    }
+
+    /// Empty where nothing is stored or it cannot be read.
+    public func newestFirst() -> [RecordRef] {
+        guard let text = defaults.string(forKey: Self.key),
+            let stored = try? JSONDecoder().decode([RecordRef].self, from: Data(text.utf8))
+        else { return [] }
+        return stored
+    }
+
+    private func write(_ refs: [RecordRef]) {
+        // An array of identities always encodes.
+        guard let data = try? JSONEncoder().encode(Array(refs.prefix(Self.limit))) else { return }
+        defaults.set(String(decoding: data, as: UTF8.self), forKey: Self.key)
     }
 }

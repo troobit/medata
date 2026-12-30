@@ -47,6 +47,11 @@ struct MedataApp: App {
 
         let router = Self.router
         AppDependencyManager.shared.add(dependency: router)
+        // What the recording tools work through. It opens the database itself, as a tool can run in a launch with no scene.
+        let voice = VoiceServices(router: router, prefill: prefill) {
+            access.open().map { VoiceServices.Source(entry: Self.entry(over: $0), deletion: $0.deletion, voice: $0.voice) }
+        }
+        AppDependencyManager.shared.add(dependency: voice)
         // Registered whether or not the database opened. Where it still does not when the user answers a
         // reminder, `Log` writes nothing and leaves the reminders to come (dosing 12.5).
         reminderDelegate = ReminderDelegate { [prefill] in
@@ -74,10 +79,7 @@ struct MedataApp: App {
             Group {
                 if let data = access.data {
                     RootTabs(
-                        entry: EntryServices(
-                            database: data.storage.database, log: data.eventLog, presets: Presets(), dose: data.dose, schedules: data.schedules, now: AppData.now,
-                            product: { InsulinSettingsStore().read().product(for: $0) }
-                        ),
+                        entry: Self.entry(over: data),
                         deletion: data.deletion, export: data.export, capture: data.capture
                     )
                         .modifier(NoteAffordance())
@@ -119,6 +121,14 @@ struct MedataApp: App {
             .onAppIntentExecution(LogDoseIntent.self) { _ in Self.router.open(LogDoseIntent.launcher.destination) }
             .preferredColorScheme(.dark)
         }
+    }
+
+    /// What the entry sheet and voice both write through.
+    private static func entry(over data: AppData) -> EntryServices {
+        EntryServices(
+            database: data.storage.database, log: data.eventLog, presets: Presets(), dose: data.dose, schedules: data.schedules, now: AppData.now,
+            product: { InsulinSettingsStore().read().product(for: $0) }
+        )
     }
 
     /// A Debug build given `MEDATA_RESET_DEFAULTS` starts with no stored settings, as on a first

@@ -1,4 +1,5 @@
 import Estimation
+import FoodLookup
 import Foundation
 import Records
 
@@ -87,6 +88,15 @@ nonisolated enum MealText {
         case .unknownRegion: "Unknown region · not in total"
         case .withoutMeasurements: "Made without measurements"
         }
+    }
+
+    /// The line said of a looked-up food (voice 2.1, 2.2): `Muffin, 160 g: 76 g carbohydrate, CoFID 2021`, and
+    /// `Muffin, 100 g (usual serving): 48 g carbohydrate, CoFID 2021` where no amount was said. A match whose
+    /// source gives no weight is said without one. `carbohydrate` is the stored figure.
+    static func spoken(_ match: FoodMatch, carbohydrate: Int) -> String {
+        let weight = match.amount?.grams.map { ", \(grams($0))" } ?? ""
+        let usual = match.amount?.isStated == false ? " (usual serving)" : ""
+        return "\(match.food)\(weight)\(usual): \(carbohydrate) g carbohydrate, \(match.source.name)"
     }
 
     static func whole(_ value: Double) -> Int {

@@ -1,4 +1,5 @@
 @testable import Estimation
+import FoodLookup
 import Foundation
 @testable import Medata
 import Records
@@ -93,5 +94,30 @@ struct MealTextTests {
         #expect(QuickAddName.allows(0.6))
         #expect(QuickAddName.allows(999.4))
         #expect(!QuickAddName.allows(999.6))
+    }
+
+    // MARK: The line said of a looked-up food (voice 2.1, 2.2)
+
+    private func muffin(grams: Double?, stated: Bool) -> FoodMatch {
+        let table = FoodSource(kind: .table, name: "CoFID 2021")
+        return FoodMatch(
+            food: "Muffin", figure: grams == nil ? .perServing(48) : .per100Grams(47.5), source: table,
+            amount: MatchedAmount(grams: grams, isStated: stated, source: stated ? nil : table)
+        )
+    }
+
+    @Test func aFoodWithItsAmountSaidIsSpokenWithItsWeightItsCarbohydrateAndItsSource() {
+        #expect(MealText.spoken(muffin(grams: 160, stated: true), carbohydrate: 76) == "Muffin, 160 g: 76 g carbohydrate, CoFID 2021")
+    }
+
+    @Test func aFoodWithNoAmountSaidIsSpokenAsItsUsualServing() {
+        #expect(
+            MealText.spoken(muffin(grams: 100, stated: false), carbohydrate: 48) == "Muffin, 100 g (usual serving): 48 g carbohydrate, CoFID 2021"
+        )
+    }
+
+    @Test func aFoodWhoseSourceGivesNoWeightIsSpokenWithoutOne() {
+        #expect(MealText.spoken(muffin(grams: nil, stated: false), carbohydrate: 48) == "Muffin (usual serving): 48 g carbohydrate, CoFID 2021")
+        #expect(MealText.spoken(muffin(grams: nil, stated: true), carbohydrate: 96) == "Muffin: 96 g carbohydrate, CoFID 2021")
     }
 }

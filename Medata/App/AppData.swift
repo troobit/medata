@@ -9,6 +9,7 @@ import Records
 import Training
 import UIKit
 import UserNotifications
+import Voice
 import WidgetKit
 import WidgetShared
 
@@ -69,6 +70,9 @@ struct AppData {
     /// The capture page's state, and the estimator over the build's models, food database and
     /// estimate order, each decoded here once (estimation design, Capture surface).
     let capture: CaptureModel
+    /// The voice switch, the list of what voice wrote last, and the resolver of a spoken request, which has
+    /// no lookup (voice design, Writing through Siri).
+    let voice: VoiceData
 
     /// Throws where the database cannot be opened, having made nothing over it.
     init(developerMode: DeveloperMode) throws {
@@ -109,7 +113,7 @@ struct AppData {
         insulinSettings = InsulinSettingsModel(schedules: schedules, reminders: reminders)
         let export = ExportArchive(storage: storage, artefacts: artefacts, settings: {
             Presets().exportSettings() + GlucoseSettings(defaults: .standard).exportSettings() + InsulinSettingsStore().exportSettings()
-                + schedules.exportSettings()
+                + schedules.exportSettings() + VoiceSettings.Store().exportSettings()
         })
         // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
         export.sweep()
@@ -155,6 +159,11 @@ struct AppData {
         }
         homeDosing = HomeDosing(schedules: schedules, glucose: glucose)
         sources = Self.startSources(storage: storage, eventLog: eventLog, glucose: glucose, container: container)
+        let voiceSettings = VoiceSettings.Store()
+        voice = VoiceData(
+            settings: voiceSettings, journal: VoiceJournal(),
+            resolver: VoiceResolver(lookup: nil, presets: Presets(), settings: voiceSettings, now: Self.now)
+        )
         // At every launch, one in the background included (dosing 12.6).
         Task { await reminders.run() }
     }

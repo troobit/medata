@@ -285,8 +285,11 @@ Number words are read by a table of voice's own, `SpokenWords` ([Q33](decision_l
 
 ```swift
 /// What the tools work through. `MedataApp.init` registers one with `AppDependencyManager`, beside the router.
+/// `VoiceData` is `AppData`'s `voice` member: the `VoiceSettings.Store`, the `VoiceJournal` and the `VoiceResolver`.
 @Observable final class VoiceServices {            // main-actor, as the app target's types are
-    init(access: DataAccess, router: AppRouter, prefill: EntryPrefill)
+    /// `open` gives the app's data, opening the database where it is not open yet; nil where it cannot be.
+    init(router: AppRouter, prefill: EntryPrefill, open: @escaping () -> Source?)
+    struct Source { var entry: EntryServices; var deletion: RecordDeletion; var voice: VoiceData }
 
     /// The resolver over the app's lookup and presets. Throws where the database cannot be opened.
     func resolver() throws -> VoiceResolver
@@ -310,7 +313,7 @@ struct Recorded: Equatable {
 }
 
 struct Heard: Equatable {
-    var route: SpokenRequestRecord.Route       // .siri or .dictation
+    var route: Route                           // .siri or .dictation; a kept request stores it as `SpokenRequestRecord.Route`
     var received: [String: Detail.Value]       // the values or the text, as they arrived
 }
 ```
@@ -318,7 +321,7 @@ struct Heard: Equatable {
 `record` holds no rule of its own:
 
 1. `understood.draft(product:now:)`, with the product name the insulin settings give and the app's clock.
-2. A dose is stored by `InsulinDoseSaver.save(_:opening: nil, adjust: nil)`, as the insulin form stores one: no calculation snapshot ([dosing 9.3](../dosing/requirements.md#9.3)), and the scheduled dose it logs, if any ([dosing 11.9](../dosing/requirements.md#11.9)). Anything else is stored by `EntryServices.write(_:replacing: nil)`, as the other forms store theirs.
+2. A dose is stored by `InsulinDoseSaver.save(_:opening: nil, adjust: nil)`, as the insulin form stores one: no calculation snapshot ([dosing 9.3](../dosing/requirements.md#9.3)), and the scheduled dose it logs, if any ([dosing 11.9](../dosing/requirements.md#11.9)). The saver returns no identity, so the stored dose is read back as the newest insulin event of that instant, units and kind ([Q41](decision_log.md)). Anything else is stored by `EntryServices.write(_:replacing: nil)`, as the other forms store theirs.
 3. `VoiceJournal.add`, and the kept request while developer mode is on.
 4. The stored event or reading is read and worded.
 
@@ -337,10 +340,11 @@ The line comes from two functions beside the texts they share words with:
 | Glucose | `EventText.spoken(_ reading: Reading, zone:)` | `6.4 mmol/L, 14:05` |
 | Intake from a food, amount said | `MealText.spoken(_ match: FoodMatch, carbohydrate: Int)` | `Muffin, 160 g: 76 g carbohydrate, CoFID 2021` |
 | Intake from a food, usual serving | the same | `Muffin, 100 g (usual serving): 48 g carbohydrate, CoFID 2021` |
+| Intake from a food whose source gives no weight | the same | `Muffin (usual serving): 48 g carbohydrate, CoFID 2021`; `Muffin: 96 g carbohydrate, CoFID 2021` where a count was said ([Q44](decision_log.md)) |
 
 One unit is said as `1 unit bolus` ([Q39](decision_log.md)). A stated intake's line does not say a name given with it. An event of any other type is worded by its `valueLine` and its time.
 
-A food's line states its carbohydrate alone; its protein and fat are stored and not said. Its match is read from the record's `lookup` key, its grams are worded by `MealText.grams`, and its source is `FoodSource.name`. Times are `EventText.time`. A record whose time was said ends with that time in every case.
+A food's line states its carbohydrate alone; its protein and fat are stored and not said. Its match is the one the request holds as it is recorded, its carbohydrate is the stored row's, its grams are worded by `MealText.grams`, and its source is `FoodSource.name`. A food read again later, as undo reads it, is worded as a plain intake ([Q43](decision_log.md)). Times are `EventText.time`. A record whose time was said ends with that time in every case: `record` adds it to a food's line and to a quick add's, which hold none.
 
 ### Which records voice wrote
 
@@ -413,7 +417,7 @@ Every recording tool's `perform` is the same loop:
 
 `UndoLastRecordIntent` calls `undoLast` and says `Removed: 4 units bolus, 14:05`, or `Nothing to undo.` (5.2). `SaveQuickAddIntent` calls `saveQuickAdd(from: nil, name:)`, asks `What should it be called?` on `needsName`, and says `Saved: Muffin, 48 g carbohydrate` (9.2).
 
-A tool's `perform` only reads its values and calls a static `run(_:through:)` that takes the `VoiceServices`, because a dependency can be read only while the system runs the tool; the tests call `run`. A tool can run in a launch that has no scene. `VoiceServices` opens the database through `DataAccess.open`, as a background refresh does. Where the phone has not been unlocked since it restarted, the database cannot be opened, the tool says `Nothing was recorded.`, and nothing is written.
+A tool's `perform` only reads its values and calls a static `run(_:through:)` that takes the `VoiceServices`, because a dependency can be read only while the system runs the tool; the tests call `run`. A tool can run in a launch that has no scene. `VoiceServices` opens the database through the closure it is given, which calls `DataAccess.open` as a background refresh does ([Q42](decision_log.md)); the `EntryServices` it writes through is made by the one function that makes the entry sheet's. Where the phone has not been unlocked since it restarted, the database cannot be opened, the tool says `Nothing was recorded.`, and nothing is written.
 
 ### Siri without the app's name
 

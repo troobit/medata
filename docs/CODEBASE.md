@@ -150,6 +150,9 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | Insulin settings | `Dosing/InsulinSettings.swift` | [insulin settings](agent-notes/dosing-insulin-settings.md) |
 | Scheduled doses, reminders | `Dosing/ScheduledDoses.swift`, `Dosing/Reminders.swift` | [schedules](agent-notes/dosing-schedules.md), [reminders](agent-notes/dosing-reminders.md) |
 | Dosing on Home | `Dosing/HomeDosing.swift` | [Home](agent-notes/dosing-home.md) |
+| **Voice** | | |
+| What can be said, reading a sentence, resolving a request | `Voice/Requests.json`, `Voice/SentenceParser.swift`, `Voice/VoiceResolver.swift` | [requests](agent-notes/voice-requests.md) |
+| Writing a spoken record, its line, undo | `Medata/App/Voice/VoiceServices.swift`, `Voice/VoiceSettings.swift` | [services](agent-notes/voice-services.md) |
 | **Estimation** | | |
 | The camera page | `Medata/Pages/Capture/`, `Estimation/Capture/` | [capture surface](agent-notes/estimation-capture-surface.md) |
 | Finding foods; the food list and models | `Estimation/Segmentation/`, `Estimation/Foods/` | [input, foods, models](agent-notes/estimation-input-foods-models.md) |

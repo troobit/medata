@@ -77,4 +77,4 @@ Each example is a sentence (`say`), the values it should give (`expect`), and wh
 | Activity | `Walk, 30 min, 14:05`; `Swim, 14:05` |
 | Reading | `6.4 mmol/L, 14:05` |
 
-A preset tapped in the app is marked `quick add` and has no `food`, so it reads as a plain intake. An intake from a looked-up food has a line of its own, `MealText.spoken`, which is not written yet. Any other event type is its `valueLine` and its time. Nothing in the app calls `draft` or `spoken` yet.
+A preset tapped in the app is marked `quick add` and has no `food`, so it reads as a plain intake. An intake from a looked-up food has a line of its own, `MealText.spoken`, in the app. Any other event type is its `valueLine` and its time. `VoiceServices` is what calls `draft` and `spoken` ([voice-services.md](voice-services.md)).
