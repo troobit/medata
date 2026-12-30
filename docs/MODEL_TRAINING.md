@@ -19,8 +19,8 @@ The calibration factor corrects a method that measures a food too large or too s
 | Part | Gives | Made by | In the app |
 | --- | --- | --- | --- |
 | Segmenter, the food model | For each pixel, a score for each of 104 classes: 101 foods, background, unknown food and unsupported liquid. The highest score wins | Training | Yes |
-| Reconstruction model | The shape of the food from the top-down photo alone | Published weights, or training | Yes, as published. Run in the app on the phone, [with the camera off](#the-shape-models) |
-| Depth-completion model | The surface of the food from the photo and the phone's depth reading together | Published weights, or training | Yes, as published. Run in the app on the phone, with the camera off |
+| Reconstruction model | The shape of the food from the top-down photo alone | Published weights, or training | Yes, as published ([figures on the phone](#the-shape-models)) |
+| Depth-completion model | The surface of the food from the photo and the phone's depth reading together | Published weights, or training | Yes, as published |
 | Food database | Each food's density, composition and servings, and its calibration factors | Built from source tables | Yes |
 
 The last two models are called the *shape models*. How the app uses all this is in the [estimation design](../specs/estimation/design.md#data-flow-of-one-capture).
@@ -248,7 +248,7 @@ caffeinate -is uv run --project Tools Tools/segmenter/train.py \
 ```
 
 - **Time.** The run took 9 hours 50 minutes to train, 47 to 57 minutes a pass, and 9 minutes to score.
-- **Keep the Mac awake:** on mains power with the lid open. `caffeinate` holds off idle sleep, not a closed lid. Do other heavy work on another day: a second job on the GPU slows both.
+- **Keep the Mac awake:** on mains power with the lid open, and a charger that [keeps up](#a-run-that-slows-to-nothing). `caffeinate` holds off idle sleep, not a closed lid. Do other heavy work on another day: a second job on the GPU slows both.
 - **Train from a clean commit, in a checkout nobody edits.** Python helpers that start late read the code as it then is on disk, and the lineage records the commit but not uncommitted changes. A worktree does it: `git worktree add --detach .worktrees/train`, with `MEDATA_DATA` still the main checkout's folder.
 - **To close the terminal meanwhile,** put `nohup` before the command and `> /dev/null 2>&1 &` after it. Everything is in `train.log` as well.
 
@@ -325,13 +325,22 @@ Every setting but `--device` and `--workers` must be what it was; the tool names
 
 #### A run that slows to nothing
 
-The run `r19_dlv3plus_641_foods101_seed1` is an example. It ran at 10 images a second for four hours, fell to under 1 within four minutes in its third pass, and after each restart was as slow or ended with:
+The run `r19_dlv3plus_641_foods101_seed1` is an example. It ran at 10 images a second for four hours, fell to under 1 within four minutes in its third pass, and after each restart soon after was as slow or ended with:
 
 ```text
 torch.OutOfMemoryError: MPS command buffer execution failed: Insufficient Memory …
 ```
 
-What else held the memory was not recorded. Look at Memory Pressure in Activity Monitor, close what is large (other training, simulators, local language models), restart the Mac if it stays high, then resume. The last complete pass is safe. A smaller `--batch-size` also needs less memory, but that is a new run, not a resume.
+Resumed later from its last complete pass, it ran at 7 to 9 images a second. What else held the memory was not recorded. Look at Memory Pressure in Activity Monitor, close what is large (other training, simulators, local language models), restart the Mac if it stays high, then resume. The last complete pass is safe. A smaller `--batch-size` also needs less memory, but that is a new run, not a resume.
+
+**A smaller drop, by a tenth or so, can have other causes.** One to check is power: a charger too weak for the Mac lets the battery drain during a run, though it is plugged in.
+
+```sh
+pmset -g batt                                       # the battery's charge, and whether it is charging
+system_profiler SPPowerDataType | grep -i wattage   # what the charger gives, in watts
+```
+
+Run the first again after half an hour: a charge that falls on `AC Power` means the charger does not keep up. In one afternoon `r19` went from 8.7 to 7.9 images a second while the battery fell to 15 %. Other work ran on the Mac too, so the cause is not proven.
 
 ### Judge the run
 
@@ -468,7 +477,7 @@ The reconstruction and depth-completion models take the same steps with `Tools/s
 | Reconstruction, in the app | `depth_pro_2_l` (Depth Pro 2 L) | 1.34 GB | 2.5 s, 8 to 11 s, 1.18 GB | 16 of 16 images |
 | Reconstruction, not in the app | `depth_pro` (Depth Pro) | 1.9 GB | 5 to 7 s, 11 to 16 s, 1.65 GB | 2 of 16 images |
 
-The phone figures are from the [phone runner](#try-a-model-on-the-phone). In the app itself depth completion took 1.6 to 2.0 s; Depth Pro 2 L has not been timed there. All are with the camera off; nothing has been measured with it on.
+The phone figures are from the [phone runner](#try-a-model-on-the-phone). They are with the camera off. In the app itself, with the camera on, one estimate took 22 s: 19.3 s for Depth Pro 2 L and 2.5 s for depth completion, with 1.4 GB of memory left. With the camera off, 18 estimates took 8 to 16 s each. What has been checked, and how sure it is, is in [CHECKING_ESTIMATES.md](CHECKING_ESTIMATES.md#what-is-known-so-far).
 
 **Why Depth Pro 2 L:** on 140 dishes of Nutrition5k, sized by the measured distance, its volumes are a median 17.4 % out and Depth Pro's 30.7 %. On four photos from the phone it was the further out, 31 % against 19 %, which is too few to settle it ([estimation Q72](../specs/estimation/decision_log.md)).
 
@@ -633,7 +642,7 @@ medata benchmark --out <file>      # score every method on the weighed captures
 medata compare --candidate-segmenter <run>/export/Segmenter.mlpackage --out <file>   # beside what the app carries
 ```
 
-Here `medata` is short for `swift run --package-path Tools/medata medata`, and an attempt is the identifier of one capture. If `corpus init` says `not empty`, the folder holds something else: set `MEDATA_CORPUS` to a new one. How to set the phone up is in [QUICKSTART.md](QUICKSTART.md#collect-captures-for-the-mac).
+Here `medata` is short for `swift run --package-path Tools/medata medata`, and an attempt is the identifier of one capture. If `corpus init` says `not empty`, the folder holds something else: set `MEDATA_CORPUS` to a new one. How to weigh a plate, step by step, and how to read the result is in [CHECKING_ESTIMATES.md](CHECKING_ESTIMATES.md).
 
 `replay` and `benchmark` also run models on the captures. `--bundled` gives every model the app carries, each run where the capture was made with another version or without it, and `--segmenter`, `--reconstruction` and `--depth-completion` name others:
 
@@ -641,7 +650,7 @@ Here `medata` is short for `swift run --package-path Tools/medata medata`, and a
 medata replay <attempt> --bundled --wait 120
 ```
 
-`compare` takes `--candidate-…` and `--incumbent-…` for `segmenter`, `reconstruction`, `depth-completion`, `food-database` and `calibration`. It says `worse`, `not worse` or, with fewer than two scored meals, `not measured`. Its verdict stops nothing from being bundled, and rests on as few meals as it has: read the count beside it. No meals have been weighed with this app, so the bundled models have not been judged this way.
+`compare` takes `--candidate-…` and `--incumbent-…` for `segmenter`, `reconstruction`, `depth-completion`, `food-database` and `calibration`. It says `worse`, `not worse` or, with fewer than two scored meals, `not measured`. Its verdict stops nothing from being bundled, and rests on as few meals as it has: read the count beside it. No meal with a `Weighed mass` record has been scored, so the bundled models have not been judged this way.
 
 Two more commands judge the remote models. With a model named, each makes calls that are paid for, using the key in `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`:
 
@@ -659,4 +668,4 @@ swift run --package-path Tools/medata medata order build [--previous <estimate-o
 uv run --project Tools Tools/bundle.py order <file>
 ```
 
-No order file is in the app, because no weighed meals have been collected to make one from. Notes: [estimate order](agent-notes/training-order.md).
+No order file is in the app, because there are too few weighed meals to make one from. Notes: [estimate order](agent-notes/training-order.md).
