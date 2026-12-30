@@ -11,6 +11,8 @@ Voice records doses, food, glucose readings and activity from what the user says
 - Starting a photo estimate by describing the meal.
 - Working with Siri where Apple does not offer its custom app actions; dictation in the app does not depend on them.
 - Languages other than English.
+- A Live Activity.
+- Building Medata for Android or the web; 10.2 keeps what voice does ready for them.
 
 ## Requirements
 
@@ -20,7 +22,7 @@ Voice records doses, food, glucose readings and activity from what the user says
 
 **Acceptance Criteria:**
 
-1. <a name="1.1"></a>WHEN the user asks Siri to add a bolus or basal dose of a stated number of units in Medata (`add 4 units bolus in Medata`), the system SHALL write one insulin event with those units and that kind, under the rules of [records 5](../records/requirements.md#5.1), without opening the app and without asking for confirmation.  
+1. <a name="1.1"></a>WHEN the user asks Siri to add a bolus or basal dose of a stated number of units (`add 4 units bolus`), the system SHALL write one insulin event with those units and that kind, under the rules of [records 5](../records/requirements.md#5.1), without opening the app and without asking for confirmation.  
 2. <a name="1.2"></a>IF the units or the kind is missing, or the units are not a whole number from 1 to 60, THEN Siri SHALL ask for that value alone and SHALL record nothing until it has it.  
 3. <a name="1.3"></a>WHEN the event is stored, Siri SHALL say and show what was recorded, with its units, kind and time (`4 units bolus, 14:05`). It SHALL NOT say so where the write failed; it SHALL then say that nothing was recorded.  
 4. <a name="1.4"></a>The units and kind recorded SHALL be those the user said, in every dose request of the script in 7.1.  
@@ -31,7 +33,7 @@ Voice records doses, food, glucose readings and activity from what the user says
 
 **Acceptance Criteria:**
 
-1. <a name="2.1"></a>WHEN the user asks Siri to record a food in Medata (`record a muffin in Medata`), the system SHALL look up its carbohydrate as section 3 says, SHALL write one intake event, and Siri SHALL say and show the food, its amount, its carbohydrate and where the figure came from (`Muffin, 80 g: 38 g carbohydrate, food database`).  
+1. <a name="2.1"></a>WHEN the user asks Siri to record a food (`record a muffin`), the system SHALL look up its carbohydrate as section 3 says, SHALL write one intake event, and Siri SHALL say and show the food, its amount, its carbohydrate and where the figure came from (`Muffin, 80 g: 38 g carbohydrate, food database`).  
 2. <a name="2.2"></a>WHERE the request states an amount (`two muffins`, `150 grams of rice`), the figure SHALL be for that amount; otherwise it SHALL be for one usual portion, shown as assumed.  
 3. <a name="2.3"></a>WHERE the request states the carbohydrate itself (`add 40 grams of carbs`), the system SHALL record that figure and look nothing up.  
 4. <a name="2.4"></a>IF no source gives a figure, THEN Siri SHALL say so and ask for the carbohydrate in grams, and nothing SHALL be recorded until it is given.  
@@ -55,8 +57,8 @@ Voice records doses, food, glucose readings and activity from what the user says
 
 **Acceptance Criteria:**
 
-1. <a name="4.1"></a>WHEN the user asks Siri to record a glucose reading in mmol/L in Medata, the system SHALL write one glucose event under [records 6](../records/requirements.md#6.1), and Siri SHALL say and show it.  
-2. <a name="4.2"></a>WHEN the user asks Siri to record an activity in Medata, with or without its minutes, the system SHALL write one activity event under [records 7](../records/requirements.md#7.1), and Siri SHALL say and show it.  
+1. <a name="4.1"></a>WHEN the user asks Siri to record a glucose reading in mmol/L, the system SHALL write one glucose event under [records 6](../records/requirements.md#6.1), and Siri SHALL say and show it.  
+2. <a name="4.2"></a>WHEN the user asks Siri to record an activity, with or without its minutes, the system SHALL write one activity event under [records 7](../records/requirements.md#7.1), and Siri SHALL say and show it.  
 3. <a name="4.3"></a>WHERE a request of sections 1, 2 or 4 states a time not later than now (`twenty minutes ago`), the event SHALL have that time; otherwise the instant it is stored.  
 
 ### 5. Changing what was just recorded
@@ -66,7 +68,7 @@ Voice records doses, food, glucose readings and activity from what the user says
 **Acceptance Criteria:**
 
 1. <a name="5.1"></a>The card Siri shows SHALL offer `Undo`, which removes the event, and `Adjust`, which opens it in Medata to be changed.  
-2. <a name="5.2"></a>WHEN the user asks Siri to undo the last record in Medata, the system SHALL remove the last event recorded by voice and Siri SHALL say which it was.  
+2. <a name="5.2"></a>WHEN the user asks Siri to undo the last record, the system SHALL remove the last event recorded by voice and Siri SHALL say which it was.  
 
 ### 6. Dictating a record in the app
 
@@ -106,5 +108,14 @@ Voice records doses, food, glucose readings and activity from what the user says
 **Acceptance Criteria:**
 
 1. <a name="9.1"></a>Every meal and intake SHALL offer `Save as quick-add`, on the card Siri shows and at any later time from Records. The name SHALL be filled in where the record has one, and one tap SHALL save it.  
-2. <a name="9.2"></a>WHEN the user asks Siri to save the last meal or intake as a quick add in Medata, the system SHALL create it, and Siri SHALL say its name and carbohydrate.  
-3. <a name="9.3"></a>WHEN the user says a quick add's name, to Siri or on the entry sheet, the record SHALL hold that quick add's values, as a tap on it gives ([records 4.3](../records/requirements.md#4.3)). WHERE several share the name, the user SHALL be asked which.  
+2. <a name="9.2"></a>WHEN the user asks Siri to save the last meal or intake as a quick add, the system SHALL create it, and Siri SHALL say its name and carbohydrate.  
+3. <a name="9.3"></a>WHEN the user says a quick add's name, to Siri or on the entry sheet, the record SHALL hold that quick add's values, as a tap on it gives ([records 4.3](../records/requirements.md#4.3)). WHERE several share the name, the user SHALL be asked which.
+
+### 10. Speaking without naming the app
+
+**User Story:** As a user, I want to say only what I am recording, so that speaking a record is as short as it can be.
+
+**Acceptance Criteria:**
+
+1. <a name="10.1"></a>Every request in this spec SHALL reach Medata without the user naming it, whatever app is showing.  
+2. <a name="10.2"></a>What can be said, the values each request takes and what it records SHALL be described once, apart from any one assistant or platform, and Siri and dictation SHALL both follow that description.  
