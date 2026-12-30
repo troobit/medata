@@ -1118,3 +1118,99 @@ references:
   - Not measured: its time and memory in the app itself or with the camera on.
   - Stream: 1
   - Requirements: [4.14](requirements.md#4.14), [14.4](requirements.md#14.4), [14.6](requirements.md#14.6)
+
+## Rows of the same food
+
+- [ ] 50. Rows of one food merge in the meal's state and store <!-- id:b4jmfj5 -->
+  - Sources: Q73; the design's Merged rows, its change table and derived values, Recording a meal, and the `Merged rows`, `Shortlist` and `MealStore` rows of its Testing Strategy.
+  - No `CREATE` statement changes, so an install keeps the phone's records.
+  - Stream: 1
+  - Requirements: [3.3](requirements.md#3.3), [10.1](requirements.md#10.1), [10.4](requirements.md#10.4), [10.15](requirements.md#10.15), [10.16](requirements.md#10.16), [10.17](requirements.md#10.17), [10.18](requirements.md#10.18), [10.19](requirements.md#10.19), [11.5](requirements.md#11.5), [12.11](requirements.md#12.11)
+  - [ ] 50.1. Write tests for merging, splitting and writing several corrections at once <!-- id:b4jmfj3 -->
+    - `Packages/MedataKit/Tests/EstimationTests/MealStateTests.swift`: the `Merged rows` row of the Testing Strategy; `split` and `merge` in the property test and in the Codable round trip.
+    - `Packages/MedataKit/Tests/EstimationTests/ShortlistTests.swift`: a merged row takes its lowest-numbered estimated part's shortlist, and an added first part is passed over.
+    - `Packages/MedataKit/Tests/EstimationTests/MealStoreTests.swift`: `split` and `merge` read back with no `row`; two corrections appended, the second with the first's `id`, leave neither and the event as it was; the event's `foods` names a food once, merged and split; an editor given several corrections writes them in one call.
+    - `Tools/medata/Tests/MedataToolsTests/DeriveTests.swift`: a food weighed once whose two regions were merged gives one line with both regions' volumes, also with `split` and `merge` among the corrections.
+    - Stream: 1
+    - Requirements: [3.3](requirements.md#3.3), [10.1](requirements.md#10.1), [10.4](requirements.md#10.4), [10.15](requirements.md#10.15), [10.16](requirements.md#10.16), [10.17](requirements.md#10.17), [10.18](requirements.md#10.18), [10.19](requirements.md#10.19), [11.5](requirements.md#11.5), [12.11](requirements.md#12.11)
+  - [ ] 50.2. Merge the rows, and write an action's corrections in one transaction <!-- id:b4jmfj4 -->
+    - `Packages/MedataKit/Sources/Estimation/Meal/Correction.swift`: `Change.split` and `.merge`. `Packages/MedataKit/Sources/Estimation/Meal/MealState.swift`: `isTyped`, `isSplit`, `weighedAs`, `SameFood`, `ShownRow`, `shown`, `foods`, `foodNames`, `amounts`, `merges(changing:)`, and the caption and figures of a shown row. The fold over single rows stays as it is.
+    - `Packages/MedataKit/Sources/Estimation/Meal/MealStore.swift`: `append(_: [Correction], to:)`, the new kinds, and the event's names from `foodNames`. `MealEditor.apply` and `state(with:)` take a list; `Shortlist.make` takes a shown row.
+    - The two cases in `Derive/NamedFoods.swift` and `Remote/RemoteScore.swift` of `Tools/medata/Sources/MedataTools`, which pass over them.
+    - The app's callers in `Medata/Shared/Components/MealContent.swift`, `Medata/Pages/Capture/MealReview/MealReviewPage.swift` and `Medata/Pages/MealDetail/MealDetailPage.swift` pass lists of one, so that the app builds.
+    - Update `docs/agent-notes/estimation-meal-record.md`.
+    - Blocked-by: b4jmfj3 (Write tests for merging, splitting and writing several corrections at once)
+    - Stream: 1
+    - Requirements: [3.3](requirements.md#3.3), [10.1](requirements.md#10.1), [10.4](requirements.md#10.4), [10.15](requirements.md#10.15), [10.16](requirements.md#10.16), [10.17](requirements.md#10.17), [10.18](requirements.md#10.18), [10.19](requirements.md#10.19), [11.5](requirements.md#11.5), [12.11](requirements.md#12.11)
+
+- [ ] 51. The photo shows a merged row's areas as one food <!-- id:b4jmfjc -->
+  - Sources: the design's Outlines and The photo of merged rows, and the `Outlines` row of its Testing Strategy.
+  - The UI test of the photo is in task 54.
+  - Blocked-by: b4jmfj5 (Rows of one food merge in the meal's state and store)
+  - Stream: 2
+  - Requirements: [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.10](requirements.md#9.10)
+  - [ ] 51.1. Write tests for outlines over several foods and for the tap <!-- id:b4jmfj6 -->
+    - `Packages/MedataKit/Tests/EstimationTests/OtherFoodsTests.swift`, beside the outline tests: the `Outlines` row of the Testing Strategy.
+    - A new `MedataTests/OutlinedPhotoTests.swift`: a merged row has the areas of all its parts and a single row its own; a point gives the part under it, one inside a remote model's outline that row, and one on neither nothing; a selected part gives its shown row before and after `split`; the accessibility value names each shown row once.
+    - Blocked-by: b4jmfj5 (Rows of one food merge in the meal's state and store)
+    - Stream: 2
+    - Requirements: [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.10](requirements.md#9.10)
+  - [ ] 51.2. Trace, number, select and dim by shown row <!-- id:b4jmfj7 -->
+    - `Packages/MedataKit/Sources/Estimation/Segmentation/Outlines.swift`: `areas(of:in:)` over a set of classes; the form with one class calls it.
+    - `Medata/Shared/Components/OutlinedPhoto.swift`: it takes shown rows, traces merged rows when the parts change, and follows the table of The photo of merged rows. `MealContent.swift` passes `state.shown` and keeps the tapped part's number as the selection.
+    - Blocked-by: b4jmfj6 (Write tests for outlines over several foods and for the tap)
+    - Stream: 2
+    - Requirements: [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.10](requirements.md#9.10)
+
+- [ ] 52. The food rows and both sheets show, split and join merged rows <!-- id:b4jmfjd -->
+  - Sources: the 9.4, 10.3, 10.12, 10.15 and 10.16 rows of the design's Meal review and meal detail, and its Error Handling.
+  - The UI tests are in task 54.
+  - Blocked-by: b4jmfj5 (Rows of one food merge in the meal's state and store)
+  - Stream: 1
+  - Requirements: [9.4](requirements.md#9.4), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.8](requirements.md#10.8), [10.10](requirements.md#10.10), [10.12](requirements.md#10.12), [10.15](requirements.md#10.15), [10.16](requirements.md#10.16), [10.17](requirements.md#10.17), [10.18](requirements.md#10.18)
+  - [ ] 52.1. Write tests for the gram editor and the copy of a merged row <!-- id:b4jmfj8 -->
+    - `MedataTests/GramEditingTests.swift`: the editor on a merged row opens with the sum; what is typed is one amount for each part, in the proportions of the state it was opened in, also after a `0` or a `1` was typed on the way; an unchanged field gives none.
+    - `MedataTests/MealTextTests.swift`: `2 merged` and `Merges with row 1`.
+    - Blocked-by: b4jmfj5 (Rows of one food merge in the meal's state and store)
+    - Stream: 1
+    - Requirements: [9.4](requirements.md#9.4), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.8](requirements.md#10.8), [10.10](requirements.md#10.10), [10.12](requirements.md#10.12), [10.15](requirements.md#10.15), [10.16](requirements.md#10.16), [10.17](requirements.md#10.17), [10.18](requirements.md#10.18)
+  - [ ] 52.2. Show merged rows on both pages, and `Merges with row N` in both sheets <!-- id:b4jmfj9 -->
+    - `Medata/Shared/Components/MealContent.swift`: one `FoodRow` for each shown row, each action as one change for each part, `Split` and `Merge`, `Couldn't save` beneath the shown row that holds the part, and the editor on the merged row after `Add a food`.
+    - `Medata/Shared/Components/FoodRow.swift`, `GramEditing.swift` and `Medata/Shared/Formatters/MealText.swift`; the identifiers `FoodSplit.<n>` and `FoodMerge.<n>`.
+    - `Medata/Pages/ChangeFood/ChangeFoodSheet.swift`: `Merges with row N` in the shortlist, the foods and `Not in the database`, and in `AddFoodSheet`; no `Keep` on a merged row.
+    - `specs/platform/visual/pages/meal-review.md`, in its Copy table: `2 merged`, `Split`, `Merge` and `Merges with row 1`.
+    - Blocked-by: b4jmfj8 (Write tests for the gram editor and the copy of a merged row)
+    - Stream: 1
+    - Requirements: [9.4](requirements.md#9.4), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.8](requirements.md#10.8), [10.10](requirements.md#10.10), [10.12](requirements.md#10.12), [10.15](requirements.md#10.15), [10.16](requirements.md#10.16), [10.17](requirements.md#10.17), [10.18](requirements.md#10.18)
+
+- [ ] 53. A food is listed and weighed once <!-- id:b4jmfje -->
+  - Sources: the 10.14 and 10.19 rows of the design's Meal review and meal detail, and the paragraph on readers of corrections under its Tables.
+  - Blocked-by: b4jmfj5 (Rows of one food merge in the meal's state and store)
+  - Stream: 2
+  - Requirements: [8.7](requirements.md#8.7), [10.14](requirements.md#10.14), [10.19](requirements.md#10.19)
+  - [ ] 53.1. Write tests for lists of foods and a food weighed once <!-- id:b4jmfja -->
+    - `MedataTests/MealTextTests.swift`, `WeighedMassTests.swift` and `NoteTests.swift`: a food on two rows, merged and then split, is once in the quick-add name, in the weighed-mass sheet and in a note's foods; a typed name is weighed as itself.
+    - `Tools/medata/Tests/MedataToolsTests/BenchmarkTests.swift`: a food weighed once whose rows were `Unknown food` and the food itself is not missed where the replay detects it, and is `unknown` where every row was `Unknown food`.
+    - Blocked-by: b4jmfj5 (Rows of one food merge in the meal's state and store)
+    - Stream: 2
+    - Requirements: [8.7](requirements.md#8.7), [10.14](requirements.md#10.14), [10.19](requirements.md#10.19)
+  - [ ] 53.2. Take every list of foods from `MealState.foods` <!-- id:b4jmfjb -->
+    - `QuickAddName` in `Medata/Shared/Formatters/MealText.swift` and its caller `MealReviewPage.swift`; `Medata/Pages/Note/NoteModel.swift`; `Medata/Pages/WeighedMass/WeighedMassModel.swift`, by `weighedAs` in place of its reading of the corrections.
+    - `Tools/medata/Sources/MedataTools/Benchmark/FoodsMissed.swift`: a weighed food is joined to every row of it.
+    - Training 13.1 in `specs/training/requirements.md`: the sheet lists each of the meal's displayed foods once ([10.19](requirements.md#10.19)). In `specs/training/design.md`, the `Weighed mass` row says the same, and the `Foods missed` row that a food is `unknown` when every estimated row of it was `Unknown food`.
+    - Update `docs/agent-notes/training-record.md` and `training-mac-benchmark.md`.
+    - Blocked-by: b4jmfja (Write tests for lists of foods and a food weighed once)
+    - Stream: 2
+    - Requirements: [8.7](requirements.md#8.7), [10.14](requirements.md#10.14), [10.19](requirements.md#10.19)
+
+- [ ] 54. Merged rows on the review and meal detail, end to end <!-- id:b4jmfjf -->
+  - Sources: the Review and Meal detail rows of the design's Testing Strategy.
+  - `MedataUITests/ChangeFoodTests.swift`, with `MEDATA_CAPTURE=plate`: chicken changed to white rice, whose entry has the value `Merges with row 1`, leaves rows 1, 3 and 4, row 1 with the sum and `2 merged`; `Split` gives rows 1 and 2 with their grams and `Merge` joins them; `Remove` and `Restore` act on both; `Add a food` of white rice opens the gram editor on row 1 with the whole amount.
+  - `MedataUITests/MealReviewTests.swift`: the photo reads `outlined 1 3 4`; a tap on either disc selects row 1, a tap on another food does not, and after `Split` the part tapped is selected.
+  - `MedataUITests/MealDetailTests.swift`: an amount on a merged row writes two corrections and changes the Records row; `Split` alone does not show `corrected`; with `MEDATA_REFUSE_INSERTS=meal_correction` a merged row's amount changes nothing and shows `CouldntSave.1`.
+  - `MedataUITests/WeighedMassTests.swift`: a merged food has one field.
+  - Update `docs/agent-notes/estimation-review-detail.md`, its identifiers and the photo's value included, and add the line to `CHANGELOG.md`.
+  - Ends with `make lint`, `make test` and `make test-ui` passing.
+  - Blocked-by: b4jmfjc (The photo shows a merged row's areas as one food), b4jmfjd (The food rows and both sheets show, split and join merged rows), b4jmfje (A food is listed and weighed once)
+  - Stream: 1
+  - Requirements: [9.3](requirements.md#9.3), [9.10](requirements.md#9.10), [10.1](requirements.md#10.1), [10.12](requirements.md#10.12), [10.15](requirements.md#10.15), [10.16](requirements.md#10.16), [10.17](requirements.md#10.17), [10.18](requirements.md#10.18), [10.19](requirements.md#10.19), [11.2](requirements.md#11.2), [11.3](requirements.md#11.3)

@@ -251,7 +251,7 @@ The masks after step 3 are the `FoodMask`s: one 8-bit class index per pixel, at 
 
 **Other foods (3.8).** For each detected food from the list, `OtherFoods.rank` takes the softmax of the scores at every fourth pixel of the food's top-down area in both axes, averages each class of the same kind (solid or liquid) other than the food itself, and keeps the five highest, ties to the lower index, each with its mean in thousandths. Classes of the other kind, background and the two special classes are left out before ranking, not after. The call is wrapped: a failure logs `others.failed` and gives an empty list.
 
-**Outlines.** `Outlines.areas(of:in:)` traces each connected area of a food in a mask as a closed path and gives the point inside it farthest from its edge, where the numbered badge sits (9.2). `OutlinedPhoto` draws them with `Canvas`. A tap is resolved by reading the mask's class under the touch (9.3).
+**Outlines.** `Outlines.areas(of:in:)` takes one class or a set of classes, traces each connected area of their pixels together in a mask as a closed path, and gives the point inside it farthest from its edge, where the numbered badge sits (9.2). Over the classes of a merged row's parts, parts that touch are one area with one badge (9.10). `OutlinedPhoto` draws the areas with `Canvas` ([The photo of merged rows](#the-photo-of-merged-rows)).
 
 ### The volume step
 
@@ -651,6 +651,7 @@ public enum Change: Sendable, Codable {
     case keepEstimate(row: Int)                                 // `Keep <estimated name>` (10.2)
     case add(row: Int, food: String, grams: Double)             // 10.12
     case portion(Fraction)                                      // .all | .threeQuarters | .half | .quarter (10.9)
+    case split(rows: [Int]), merge(rows: [Int])                 // 10.17
     case remote(RemoteApplication)                              // one correction for a whole answer (12.4)
 }
 public enum FoodChoice: Sendable, Codable { case listed(String), named(String) }   // named: `Not in the database`
@@ -667,6 +668,8 @@ Each row of `MealState` holds:
 | `amountIsUsers` | The user set the amount (10.5 keeps it) |
 | `carbohydratePerGram`, `fatPerGram` | What amount is multiplied by; absent where the row has no value |
 | `removed`, `added` | 10.10, 10.12 |
+| `isTyped` | The name was typed (`Not in the database`), so `food` gives only the figures and is not what the food is. Held with the name, so whatever sets the name sets it |
+| `isSplit` | The row was split from the others of its food (10.17). A change of the row's food clears it, whoever makes the change |
 | `setBy` | `.estimate`, `.user` or `.model(tag)`: who last set the row's name or amount |
 
 The state also holds the fraction in effect. A row's amount is `amountAtAll × fraction`; its carbohydrate and fat are amount × the per-gram value (10.8, 5.8).
@@ -680,6 +683,7 @@ The state also holds the fraction in effect. A row's amount is `amountAtAll × f
 | `keepEstimate` | Name, food, amount and per-gram values return to `estimated`; `setBy` is the estimate. The correction stays in the list. | 10.2 |
 | `add` | A row after every existing one, at one serving or 100 g. | 10.12 |
 | `portion` | Replaces the fraction. | 10.9 |
+| `split`, `merge` | Sets or clears `isSplit` on the rows named; nothing else changes, `setBy` included. | 10.17, 11.5 |
 | `remote` | Each numbered row takes the answer's name, closest food, grams and carbohydrate; its per-gram carbohydrate is the answer's carbohydrate ÷ grams and its per-gram fat the closest food's, or absent. Each further food becomes an added row holding the answer's outline. `setBy` is the model. | 12.4, 12.5, 5.8 |
 
 Derived from the state, each by one function:
@@ -688,33 +692,85 @@ Derived from the state, each by one function:
 | --- | --- | --- |
 | `totals` | Sum of carbohydrate, of mass and of fat over rows not removed that have the value; each absent when no row has it | 5.7, 5.8 |
 | `estimatedTotal` | The same function over the estimate with no corrections | 11.1 |
-| `corrected` | The fraction is not `All`, or some row has `setBy == .user` and differs from `estimated` in name, amount or `removed`, or an added row by the user is not removed | 11.5 |
+| `corrected` | Over the single rows, so `split` and `merge` do not count: the fraction is not `All`, or some row has `setBy == .user` and differs from `estimated` in name, amount or `removed`, or an added row by the user is not removed | 11.5 |
 | `modelTag` | The tag of the first row with `setBy == .model` whose name, whole grams and whole grams of carbohydrate do not all equal the on-device row's | 11.5, 12.11 |
-| Row caption | `estimated N g` when the row's whole grams differ from the estimate's; `added`; the tag after the name under the `modelTag` test for that row | 10.8, 10.12, 12.11 |
+| `shown` | The rows as the pages show them, those of one food merged ([Merged rows](#merged-rows)) | 10.15 |
+| `foods` | The rows not removed, one entry for each food whether its rows are merged or split; `foodNames` is their names | 10.19 |
+| Row caption | Of a shown row: `N merged`, or `added` on an added row that is not merged; `estimated N g` when the row's whole grams differ from the whole grams of its parts' estimates added up, over the parts that have one; after the name, the tag of the lowest-numbered part that has one under the `modelTag` test | 10.8, 10.12, 10.15, 10.18, 12.11 |
 
 A change followed by its opposite gives the earlier state, because the fold stores no totals (11.3).
 
-`MealEditor` is the one `@Observable` model behind both pages. It holds a `MealState` and applies a `Correction` through `apply(_:)`. On the review it appends to the draft; on meal detail it calls `MealStore.append` first and updates its state when the write returns (10.1, 11.2).
+#### Merged rows
 
-**Shortlist (10.3, 10.4).** `Shortlist.make(for row:, db:) -> (heading: Heading?, foods: [Food])` takes, first, the foods the user chose in `food` corrections on recorded meals for rows with the same estimated food, most recent first, and then the row's other foods (3.8) in rank order; it drops repeats, the row's current food and foods of the other kind, and keeps five. The heading is `Recent` when every entry came from the first source, otherwise `Suggested`; an empty shortlist has no section. A further food the user chose is offered under `Recent` like any other. `All foods` lists the database's foods of the row's kind through `.searchable`, and an `Unknown food` row's lists both kinds. `FoodIndex` holds them sorted by name, once for the app: `foods(_ kind:, matching text:)` splits what is typed into words at spaces and punctuation and matches each anywhere in the name, without case or accents. `Add a food` is the same list of the solid foods.
+The fold and the totals work on single rows. `MealState.shown` groups the rows for display, and nothing of a merge is stored (10.19).
+
+```swift
+extension MealState {
+    /// A row of the page: one row, or those of one food.
+    public struct ShownRow: Sendable, Equatable, Identifiable {
+        public let parts: [Row]          // in numbered order, never empty
+        public let offersMerge: Bool     // its food's rows are split (10.17)
+        public var number: Int           // the first part's, and its id
+        public var isMerged: Bool        // more than one part
+    }
+    public var shown: [ShownRow]
+    public var foods: [ShownRow]                                                  // as if nothing were split
+    public func amounts(_ grams: Double, of row: ShownRow) -> [Change]             // 10.18
+    public func merges(changing row: ShownRow?) -> [SameFood: Int]                 // 10.16; nil for `Add a food`
+}
+```
+
+**The same food (10.15).** `SameFood` is a name and a database food. For a typed name the database food is left out, so one typed name is one food whatever its rows were before. A food from the database has the database's name, so its identifier decides. A food a remote model gave whole has the model's own name, and its `food` is only the closest of the food list; two such rows are one food where both are equal, so `sourdough` and `garlic bread`, both closest to bread, stay two rows. `Unknown food` with no food chosen has no `SameFood`.
+
+**Grouping.** Rows not removed are grouped by `SameFood`, and removed rows apart from them by the same rule. A group with two or more rows marked `isSplit` shows every row by itself, each with `Merge` where the row is not removed; any other group is one shown row. So a further row of a split food stays apart beside the others, and one split row left alone merges with the next of its food (10.17). Shown rows are in the order of their numbers. `split` names the parts of the merged row; `merge` names every row not removed of the food.
+
+**What a merged row shows.** Its name and food are the first part's. Its amount, carbohydrate and volume are each the sum over the parts that have the value, absent where none has. `foodKind` is that of the first part that has one.
+
+**Acting on it (10.18).** `food`, `remove` and `restore` are one change for each part, in numbered order. An amount goes to the parts that have one: with the total clamped to 0 to 9,999 g, each takes the total × its grams ÷ the sum of their grams, or an equal share where that sum is 0, and the last takes what is left. The shares are not rounded, so the parts add up to the grams entered and keep their proportions through repeated steps; after `Split` each row rounds its own grams for display.
+
+**Seen beforehand (10.16).** `merges(changing:)` gives, for each food of the rows not removed other than the parts of `row`, the number of the shown row a choice of it would join. It leaves out the food of `row` itself and each food whose rows are split.
+
+`MealEditor` is the one `@Observable` model behind both pages. It holds a `MealState` and applies the corrections of one action through `apply(_: [Correction])`; an action on a row that is not merged is a list of one. On the review it appends them to the draft; on meal detail it calls `MealStore.append` with all of them first and updates its state when the write returns (10.1, 11.2). `state(with: [Change])` is the state with further changes that are not applied.
+
+**Shortlist (10.3, 10.4).** `Shortlist.make(for row:, db:) -> (heading: Heading?, foods: [Food])` takes a shown row and works from its lowest-numbered part that was estimated. It takes, first, the foods the user chose in `food` corrections on recorded meals for rows with the same estimated food, most recent first, and then the row's other foods (3.8) in rank order; it drops repeats, the row's current food and foods of the other kind, and keeps five. The heading is `Recent` when every entry came from the first source, otherwise `Suggested`; an empty shortlist has no section. A further food the user chose is offered under `Recent` like any other. `All foods` lists the database's foods of the row's kind through `.searchable`, and an `Unknown food` row's lists both kinds. `FoodIndex` holds them sorted by name, once for the app: `foods(_ kind:, matching text:)` splits what is typed into words at spaces and punctuation and matches each anywhere in the name, without case or accents. `Add a food` is the same list of the solid foods.
 
 ### Meal review and meal detail
 
 | Criterion | Mechanism |
 | --- | --- |
 | 9.1, 11.1 | Both pages are a `List` of the same shared elements: `OutlinedPhoto`, `TotalBlock` (total, markers, dosing's suggested-dose pill, mass line), `SignalRow`s, `FoodRow`s, `Add a food`. The review adds `SaveButton`; meal detail adds the `estimated N g` line and the capture line. `TotalBlock` draws nothing for an absent total. |
-| 9.2, 9.3 | `OutlinedPhoto` strokes each area's path and draws its badge. A food with no volume has no path. Selection is view state: the selected food's areas stay clear and a dimming layer covers the rest. Foods a remote model added draw the outline held in their correction. |
-| 9.4, 10.8 | `FoodRow` shows the number, name, amount, carbohydrate, a `Stepper` and, on tapping the amount, the shared number field for whole grams, which the list scrolls to its middle, clear of the number pad and its `Done`. The page holds the open editor (`GramEditing`: the row and what is typed) and shows the state with the typed amount applied, so the row, the totals and `Record N g` follow the typing. Closing the editor applies what was typed as one `amount` correction, or none where the whole grams are unchanged. It closes on `Done` and before `Record`, any other change, another row's editor, `Save as quick-add`, `Use <model tag>` and leaving meal detail, for another page or for another app (10.1). The stepper sends `amount` with the row's amount plus or minus the serving step in grams, or 10 g. Rows are ordered by number. |
+| 9.2, 9.3 | `OutlinedPhoto` strokes each area's path and draws its badge. A food with no volume has no path. Selection is view state: the selected row's areas stay clear and a dimming layer covers the rest. Foods a remote model added draw the outline held in their correction. |
+| 9.10 | [The photo of merged rows](#the-photo-of-merged-rows) |
+| 9.4, 10.8 | `FoodRow` shows the number, name, amount, carbohydrate, a `Stepper` and, on tapping the amount, the shared number field for whole grams, which the list scrolls to its middle, clear of the number pad and its `Done`. The page holds the open editor (`GramEditing`: the shown row, the state it was opened in and what is typed) and shows the state with the typed amount applied, so the row, the totals and `Record N g` follow the typing. Closing the editor applies what was typed as the `amount` changes of `MealState.amounts`, worked out from the state it was opened in, or none where the whole grams are unchanged; on a merged row the editor so holds the sum, and typing `1` on the way to `150` does not lose the parts' proportions. It closes on `Done` and before `Record`, any other change, another row's editor, `Save as quick-add`, `Use <model tag>` and leaving meal detail, for another page or for another app (10.1). The stepper sends the same changes for the row's amount plus or minus the serving step in grams, or 10 g. Rows are ordered by number. |
+| 10.12 | `Add a food` applies `add` with `nextRowNumber` and opens the editor on the shown row that holds that number: the new row, or the merged row with the whole amount, the new part counted. |
+| 10.15, 10.17 | `MealContent` makes one `FoodRow` for each of `MealState.shown`. `Split` and `Merge` are buttons of the row beneath its name, beside the caption, on rows not removed. Each closes the gram editor first, like any other change. |
+| 10.16 | Both sheets are given `MealState.merges(changing:)` as they open. `Merges with row N` stands beneath the food's name in the shortlist and in the list of foods, searched or not, and beneath `Not in the database` while the text typed is the typed name of another row. The add-food sheet of `Weighed mass` is given none. |
 | 9.5 | `SaveButton` with the label `Record N g`, or `Record`, and the write below. On success the page sends `recorded` to the flow, the cover closes, and the meal's identifier is passed to the closure the app shell supplies; whether the insulin sheet opens is [dosing 8.6](../dosing/requirements.md#8.6). |
 | 9.6, 9.9 | The draft lives in the flow's `review` state, in memory only. The page reads nothing from `CaptureSession`, so `Record`, `Retake` and `Discard` do not depend on the camera. |
 | 9.7 | Signals and food rows come after `SaveButton` in scroll order, and the photo takes the height the first screen has left. |
 | 9.8 | The stepper is on the row; choosing a shortlist entry closes the sheet; `Portion eaten` is an inline `Picker` in the page's `Menu`. |
-| 10.3 | Tapping a row presents `ChangeFoodSheet` with `.pageSheet`. While its search field holds a word, the list has `Not in the database` and then the foods found, so that they are above the keyboard; the shortlist, `Keep` and `Remove` return when the search is cleared. |
+| 10.3 | Tapping a row presents `ChangeFoodSheet` with `.pageSheet`, for the shown row. `Keep` is left out for a merged row (10.18). While its search field holds a word, the list has `Not in the database` and then the foods found, so that they are above the keyboard; the shortlist, `Keep` and `Remove` return when the search is cleared. |
 | 10.13, 11.2 | The menus hold the entries the requirements list. `Weighed mass` is a slot the training spec fills. |
-| 10.14 | `Save as quick-add` shows an alert with one text field, filled by `QuickAddName.make(rows:)`, which gives at most 40 characters, and calls the Records preset store. The alert's `Save` is disabled while `Presets.validated` refuses the name, as in the preset editor. The menu entry is disabled when the total is absent or outside 1 to 999 g. |
+| 10.14 | `Save as quick-add` shows an alert with one text field, filled by `QuickAddName.make(_:)` from `MealState.foodNames`, which gives at most 40 characters, and calls the Records preset store. The alert's `Save` is disabled while `Presets.validated` refuses the name, as in the preset editor. The menu entry is disabled when the total is absent or outside 1 to 999 g. |
 | 11.2 | `Delete` calls `RecordDeletion.delete` for the meal's event and pops the page. |
 | 11.3 | Both pages, the Records row and the Graph row read the meal through database observation ([records 1.4](../records/requirements.md#1.4)). |
 | 6.5 | The pages pass the tier to dosing's pill and use it nowhere else. |
+| 10.19 | The event's food names, `Save as quick-add`, a note's foods and the weighed-mass sheet read `MealState.foods`. |
+
+#### The photo of merged rows
+
+`PhotoOutlines` traces each food by itself once, as the page is made. `OutlinedPhoto` takes `MealState.shown`, and when the parts of its rows change it traces each merged row over the classes of its parts, keeping the result until they change again. A single row uses its food's own areas, so `Split` brings back each part's outline and number.
+
+| Matter | Rule |
+| --- | --- |
+| Number | Each area's badge has the shown row's number |
+| A part a remote model outlined | Its outline is a polygon and has no pixels in the mask. A row with such a part strokes the union (`Path.union`) of its areas and polygons, so parts that touch have no line between them; each keeps its badge |
+| Tap | The mask's class under the touch gives the part. Where the mask has no food there, the last polygon that contains the point does. No part clears the selection |
+| Selection | The number of the part tapped. The shown row that holds it is the selected one, so a row stays selected as it merges, and after `Split` the part that was tapped is |
+| Dimming | One path filled by the even-odd rule: the photo, the selected row's areas, and the areas of other foods whose badge lies inside those, so a food enclosed by the selected row is dimmed |
+| Removed | A removed shown row is drawn dimmed, as its row is |
+
+The photo's accessibility value is `outlined 1 3 4, selected 1`: the number of each shown row that has an outline, once each and in order, and the selected row's number or `none`. A `FoodRow`'s identifiers end in the shown row's number, and `FoodSplit.<n>` and `FoodMerge.<n>` are the two buttons. The caption is part of the label of `FoodRow.<n>`, and `Merges with row N` is the accessibility value of the food's button, whose label stays the food's name.
 
 ### Recording a meal
 
@@ -729,13 +785,13 @@ Before step 1 nothing about the estimate is on disk (8.5). A meal is deleted onl
 ```swift
 public struct MealStore: Sendable {
     public func insert(_ draft: MealDraft, event: UUID, _ db: Database) throws
-    public func append(_ correction: Correction, to meal: UUID) throws     // one transaction; also updates the event's summary
+    public func append(_ corrections: [Correction], to meal: UUID) throws  // all in one transaction; also updates the event's summary
     public func meal(_ id: UUID) throws -> RecordedMeal?                   // estimate, corrections, remote record
     public func observe(_ id: UUID) -> AsyncStream<RecordedMeal?>
 }
 ```
 
-`insert` and `append` also write the meal's row summary to its event, through `EventLog.insert` and `update`: the displayed total, or NULL, as `value`, and the plate mass, the current food names in row order, `corrected`, the model tag and the tier as `detail` keys, computed from `MealState`. The Records row, the Graph and dosing read the event; none of them folds corrections (8.7, 11.5).
+`insert` and `append` also write the meal's row summary to its event, through `EventLog.insert` and `update`: the displayed total, or NULL, as `value`, and the plate mass, `MealState.foodNames`, `corrected`, the model tag and the tier as `detail` keys, computed from `MealState`. The Records row, the Graph and dosing read the event; none of them folds corrections (8.7, 11.5).
 
 **Observers.** `AttemptObserver` has five calls. The capture flow awaits `attemptStarted(_ input: CaptureInput, context: AttemptContext)` before anything of the estimate runs, the model host's request included, and sends one of `attemptFinished(_ record: AttemptRecord)`, after the result is on screen, and `attemptCancelled(attempt:)`, from the estimate's task once it is cancelled. `started(_ stage: String, attempt:)` is synchronous and comes before each stage runs, from `Estimator.run(_:onStage:)`, and before the remote request, as `remote`. `mealRecorded(attempt:)` follows `Record`. `AttemptRecord`, the one value training's recorder and replay take ([training design](../training/design.md)), holds the `CaptureInput`, the `ModelOutputs`, the `EstimateOutcome`, `choosable` (the methods, and the blends of the order, that could have been chosen), each stage's duration, the remote record, the least memory left to the app, and `context`: the food database's bytes and edition, the estimate order used, the food-list version and the build stamp. `Estimator.context` is that value for the next attempt. Training's collectors conform; a throw from one is logged and dropped (product rule 14).
 
@@ -811,10 +867,12 @@ The `Estimation` schema function creates these. Every table's `event` column ref
 | `meal_food` | `event`, `number`, `origin` (`device` or `remote`), `food` (list key or `NULL`), `name`, `kind`, `volume` (measured, chosen method), `mass`, `carbohydrate`, `protein`, `fat`, `fibre`, `energy`, `density`, `composition` (JSON: the density and per-100 g values used, each with its source), `note` |
 | `meal_food_method` | `event`, `number`, `method`, `volume`, `factor`, `status`, `device_verified`: one row per food per method worked out |
 | `meal_food_other` | `event`, `number`, `rank`, `food`, `thousandths` |
-| `meal_correction` | `id`, `event`, `sequence`, `at`, `author`, `kind`, `row`, `payload` (JSON of the `Change`) |
+| `meal_correction` | `id`, `event`, `sequence`, `at`, `author`, `kind`, `row` (`NULL` for `portion`, `remote`, `split` and `merge`), `payload` (JSON of the `Change`) |
 | `meal_remote` | `event` (key), `provider`, `model_identifier`, `tag`, `wording_version`, `sent_at`, `duration_ms`, `input_tokens`, `output_tokens`, `answer` (the answer text), `outcome`, `applied` (`order`, `user` or `NULL`), `way` (`whole`, `named` or `NULL`), `reason` |
 
 `meal`, `meal_model`, `meal_factor`, `meal_food`, `meal_food_method` and `meal_food_other` are written once by `insert` and have no update statement in the module (8.6). `meal_correction` is insert-only. `meal_remote` is written once; `applied` is part of that write for a review, and no later path changes it.
+
+Because an action on a merged row is one correction for each part, whatever reads corrections row by row reads it as it reads any other: `recentChoices`, and `derive` and `remote-score` on the Mac, which pass over `split` and `merge`. The weighed-mass sheet lists each food once, under the row's `weighedAs`: the typed name, or else its database food, or else its name. `derive` joins the food's grams to the volume of all of the food's regions, and `benchmark` joins them to all of its rows, so a food weighed once is one sample and one line. In the benchmark's table of foods missed, a food counts as `unknown` only where every estimated row of it was `Unknown food`.
 
 Methods, models and confidence factors are rows, so their number is not fixed by the schema.
 
@@ -848,7 +906,7 @@ A page asks `ArtefactStore.url(meal:name:)`: with no photo `OutlinedPhoto` shows
 | `OtherFoods` throws | Empty list; the estimate proceeds (3.8) |
 | An artefact write fails | Logged; the meal is recorded without it (8.4) |
 | The `Record` transaction fails | Artefacts removed; the review stays open with `Couldn't save` |
-| A correction's write fails in meal detail | The state is not changed and the page shows `Couldn't save` beneath the row; beneath `Add a food` where the food could not be added, and beneath the total for `Portion eaten` |
+| A correction's write fails in meal detail | The state is not changed and the page shows `Couldn't save` beneath the row, and none of an action's corrections is stored; beneath the shown row that holds the first row named, for a merged row, `Split` and `Merge`; beneath `Add a food` where the food could not be added, and beneath the total for `Portion eaten` |
 | Remote timeout, failure or invalid answer | The on-device result shows with no error; the outcome is in the remote record (12.7) |
 | An observer throws | Logged and dropped |
 | The segmenter, the food database, or a shape model that is present fails its load checks, or the build has no segmenter or no food database | The capture surface shows the `error` pair on opening and the shutter is disabled. A build with no reconstruction model, no depth-completion model or neither is not a failure |
@@ -866,7 +924,7 @@ A page asks `ArtefactStore.url(meal:name:)`: with no photo `OutlinedPhoto` shows
 - Risk: the tracked camera positions are not accurate enough at 25 to 50 cm for `stereo` and for the oblique carve, so points are misplaced and the carve removes real food | Verify: on the first 2-view captures with a card, replay reports the distance between the top-down card's corners projected into the oblique photo and the card seen there, and the spread of the `stereo` factor against the `card` factor | If wrong: the oblique outline is grown by the measured projection error before the carve, and `stereo` stays below `card` in the order.
 - Risk: `StereoPoints` places fewer than 20 points on plain or glossy food | Verify: the count recorded on every 2-view meal, reported by the benchmark | If wrong: the search is replaced by a learned matcher behind the same function, whose output is recorded in the same blob.
 - Risk: no single-photo model gives a usable shape at plate distance without training. On 13 captures from the `research` corpus the three published models tried, each sized by the sensor, gave a median volume 40 to 80 % away from the sensor's, against 7 % for the depth-completion model (Q42) | Verify: reconstruction evaluation on corpus captures with depth ([training 16.4](../training/requirements.md#16.4)) | If wrong: `scaled`, `card`, `stereo` and `own` stay recorded and unchosen on phones with depth, and a phone without depth is served only as well as the model allows until a trained one replaces it.
-- Risk: a shape model exceeds 30 seconds or the app's memory on the reference device; the reconstruction model is the likelier of the two, being the larger network. On the CPU, with the camera off, Depth Pro 2 L takes 8 to 11 s and at most 1.18 GB in the phone runner, and depth completion 1.6 to 2.0 s in the app; Depth Pro 2 L in the app, and either with the camera on, have not been measured | Verify: device checks 9 and 15, as soon as the package exists | If wrong: the export's input size is reduced ([training 16.2](../training/requirements.md#16.2)); if it still cannot run, the build carries no reconstruction model and the rules for that case apply.
+- Risk: a shape model exceeds 30 seconds or the app's memory on the reference device; the reconstruction model is the likelier of the two, being the larger network. On the CPU, with the camera off, Depth Pro 2 L takes 8 to 11 s and at most 1.18 GB in the phone runner, and depth completion 1.6 to 2.0 s in the app. In the app the whole estimate takes 8 to 16 s with the camera off (18 estimates). With the camera on, one estimate took 22 s, of which Depth Pro 2 L was 19.3 s, and left 1.45 GB | Verify: device checks 9 and 15, as soon as the package exists | If wrong: the export's input size is reduced ([training 16.2](../training/requirements.md#16.2)); if it still cannot run, the build carries no reconstruction model and the rules for that case apply.
 - Risk: summing from the pixels over-reads a tall food seen from the side, because its wall adds points beyond its footprint; a simulated box 10 cm off the axis read 5 to 6 % high | Verify: device check 19, with the box off-centre | If wrong: a cell's height is taken from the points nearest the plane's normal through it.
 - Risk: the `card` factor reads the reconstruction at the card's pixels, which are blanked grey before any model sees the photo | Verify: replay of the first 2-view captures with a card and depth, comparing the `card` factor with the `scaled` one | If wrong: the factor is read from the surface pixels beside the card instead.
 - Risk: Vision's rectangle detector misses a card on a patterned table, or returns a plate mat | Verify: device check 16 | If wrong: `CardPose`'s checks already reject a wrong rectangle; a missed card leaves `card` not worked out, and its face unblanked in the photo, which check 16 counts.
@@ -886,10 +944,12 @@ Package tests use Swift Testing and run on macOS with `swift test`. Fixtures are
 | `OtherFoods` | Five at most, same kind only, the food itself excluded, background never ranked; a thrown error gives an empty list and an estimate. |
 | `FoodDatabase` | Every food-list entry present with every value and source; the further foods after them, by name, each with a density and a source for it, no id twice, and none for a class number past the food list; every composition source names a record; energy of the food list's foods is within 3 % or 4 kJ of 17 × protein + 37 × fat + 16 × carbohydrate, as CoFID works it out, beer and wine apart for their alcohol; a file for another food list fails to load. |
 | `Estimator.estimate` | Run twice on one fixture, the encoded outcomes are byte-equal; a recorded phone fixture gives the recorded total to 1 g; an `Unknown food` capture gives one row with volume and no mass; a fixture whose `FixedVolumes` names an unfamiliar method and five methods is recorded whole; with depth and neither shape model, a 1-view and a 2-view capture each give an estimate by `depth` that records the segmenter alone, and without usable depth each is refused `noSurface`. |
-| `MealState` | Each row of the change table; the fraction replaces and never compounds; an amount set under `½` shows as set; a change then its opposite restores the totals; `corrected` and `modelTag` for each case of 11.5 and 12.11; totals absent when no row has a value. A property test applies seeded random corrections and checks that the estimate's values never change and no amount is below zero. |
-| `Shortlist` | Recent before suggested, most recent first, five at most, same kind, the heading rule, the empty case. |
+| `MealState` | Each row of the change table; the fraction replaces and never compounds; an amount set under `½` shows as set; a change then its opposite restores the totals; `corrected` and `modelTag` for each case of 11.5 and 12.11; totals absent when no row has a value. A property test applies seeded random corrections, `split` and `merge` among them, and checks that the estimate's values never change, no amount is below zero, every row is in exactly one shown row, the shown amounts add up to those of the rows, and the totals are the same with every `split` and `merge` left out. |
+| Merged rows | Two rows merge by a change of food, `add`, `restore`, a named and a whole answer, and one typed name over two different foods; two names with one closest food do not, nor do a typed and a listed food of one name, `Unknown food` rows, or a removed row with one that is not. The number, name, sums and caption, with a part that has no amount. `split` then `merge`; a split row changed to another food and back; a further row of a split food. A change of food takes each part from its own volume. An amount shared in proportion, equally from 0 g, under a fraction, over a part with no amount, and adding up. `merges(changing:)` agrees with what the choice then does. `split` alone is not `corrected`. |
+| `Outlines` | Two classes that touch traced together are one area with one badge; apart they are two; one class gives what it gives by itself. |
+| `Shortlist` | Recent before suggested, most recent first, five at most, same kind, the heading rule, the empty case; a merged row takes its lowest-numbered estimated part's. |
 | `FoodIndex` | Every food of the kind by name for an empty search; words in any order and in any case; names that begin with the first word before the rest; no food of the other kind. |
-| `MealStore` | Insert then read gives an equal value; a failed transaction leaves no row; deleting the event leaves no row in any table; no update statement exists for the as-estimated tables (a test scans the module's SQL). |
+| `MealStore` | Insert then read gives an equal value, `split` and `merge` included; two corrections appended of which the second fails leave neither, and the event as it was; the event names a food once, merged or split; a failed transaction leaves no row; deleting the event leaves no row in any table; no update statement exists for the as-estimated tables (a test scans the module's SQL). |
 | `DepthUse` | Coverage counts only highest-confidence pixels; 0.30 is usable and just under is not; no sensor, no depth map and `Depth sensor off` each give not usable. |
 | `RestingSurface` | A tilted plane is recovered to 0.1 mm and 0.1°; a plate on a table gives the plate, not the table; a ring with four empty sectors falls to the outer ring and reports `surrounding`; neither ring sufficient gives `noSurface`; a residual of 20 mm passes and just above refuses; outliers on 20 % of the ring do not move the plane by 1 mm. |
 | Scale | `scaled` recovers a known factor from a reconstruction shrunk by it; `CardPose` recovers a card's plane at 25, 35 and 50 cm and at 20° of tilt to 1 mm, and rejects a square, a tilted card and one cut by the frame; `stereo` recovers a known factor from 20 points and is not worked out from 19. |
@@ -912,8 +972,8 @@ App tests run on the simulator with a Debug stub build.
 
 | Area | Tests |
 | --- | --- |
-| Review (UI test) | The four jobs of 9.8 within their interaction counts; `Record` closes the cover and the meal is in Records; `Retake` and `Discard` leave no row and no file; a throwing write keeps the review open; grams typed with no `Done` are what `Record` shows and writes, and stay when another row's editor opens; `Save as quick-add` cannot be saved with an empty name or one of 41 characters. |
-| Meal detail (UI test) | Each correction changes the Records row without a reload; remove then restore returns the total; grams typed with no `Done` are written on leaving the page and on leaving the app; a food that cannot be added shows `Couldn't save` beneath `Add a food`; `Delete` removes the meal's directory. |
+| Review (UI test) | The four jobs of 9.8 within their interaction counts; `Record` closes the cover and the meal is in Records; `Retake` and `Discard` leave no row and no file; a throwing write keeps the review open; grams typed with no `Done` are what `Record` shows and writes, and stay when another row's editor opens; `Save as quick-add` cannot be saved with an empty name or one of 41 characters; choosing a food marked `Merges with row 1` leaves one row with the sum, tapping either area selects it, and `Split` and `Merge` take it apart and join it; `Add a food` of a food already there opens the editor on the merged row. |
+| Meal detail (UI test) | Each correction changes the Records row without a reload; remove then restore returns the total; grams typed with no `Done` are written on leaving the page and on leaving the app; a food that cannot be added shows `Couldn't save` beneath `Add a food`; a merged row's amount writes a correction for each part, and one that cannot be written changes nothing and shows `Couldn't save` beneath the merged row; `Delete` removes the meal's directory. |
 | Layout | At the reference device's size, the review with four foods and every signal shows the photo, total, pill, mass line and `Record` without scrolling (9.7). |
 | Settings (UI test) | The path set in Settings shows on the capture surface and survives a relaunch; a method dragged to the top of `Estimate order` is the chosen method of the next stub capture, and `Reset` restores the default; the timeout steps from 5 to 60; the key notice shows and clears; `Model wait` shows only with developer mode on, starts at 30 seconds, and keeps the value chosen over a relaunch. |
 | Stub meal | A stub capture is recorded with the stub flag and shows `Placeholder estimate` in meal detail only. |
