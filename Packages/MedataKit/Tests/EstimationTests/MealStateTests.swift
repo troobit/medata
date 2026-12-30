@@ -186,7 +186,9 @@ struct MealStateTests {
         let rice = try #require(database.food("white_rice"))
         let milk = try #require(database.food("milk"))
         #expect(MealState.startingGrams(of: rice) == 50)
-        #expect(MealState.startingGrams(of: milk) == 100)
+        // A glass; water has no unit.
+        #expect(MealState.startingGrams(of: milk) == 200)
+        #expect(MealState.startingGrams(of: try #require(database.food("water"))) == 100)
         #expect(state().nextRowNumber == 4)
 
         let state = state(.add(row: 4, food: "pasta", grams: 50))

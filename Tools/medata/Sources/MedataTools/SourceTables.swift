@@ -17,15 +17,14 @@ struct SourceTables {
         groups = try Self.rows(of: "groups.csv", in: folder).map(GroupRow.init)
         try Self.checkFoods(composition.map(\.food), in: "composition.csv", needsAll: true)
         try Self.checkFoods(densities.map(\.food), in: "densities.csv", needsAll: true)
-        try Self.checkFoods(servings.map(\.food), in: "servings.csv", needsAll: false)
         try Self.checkFoods(groups.flatMap(\.like), in: "groups.csv", needsAll: false)
     }
 
     /// 7.11: the foods a file names are the estimator's; all of them where it `needsAll`.
-    static func checkFoods(_ foods: [String], in file: String, needsAll: Bool) throws {
+    static func checkFoods(_ foods: [String], in file: String, needsAll: Bool, further: [String] = []) throws {
         let list = FoodList.foods.map(\.key)
         let absent = needsAll ? list.filter { !foods.contains($0) } : []
-        let extra = Set(foods).subtracting(list).sorted()
+        let extra = Set(foods).subtracting(list).subtracting(further).sorted()
         guard !absent.isEmpty || !extra.isEmpty else { return }
         let parts = [("no", absent), ("not in the list:", extra)].filter { !$0.1.isEmpty }.map { "\($0.0) \($0.1.joined(separator: ", "))" }
         throw Refusal("\(file): its foods are not the food list's: \(parts.joined(separator: "; "))")
@@ -248,20 +247,50 @@ struct CoFIDRecord {
     }
 }
 
-/// A food's household serving (estimation 5.6).
+/// A food's household unit, its usual serving, or both (estimation 5.6, lookup 2.1).
 struct ServingRow {
+    /// A weight and where it is published. FoodData Central's is read from the dataset, so its row states none.
+    struct Weight {
+        var dataset: String
+        var record: String?
+        var grams: Double?
+    }
+
+    struct Unit {
+        var unit: String
+        var plural: String
+        var step: Double
+        var weight: Weight
+    }
+
     var food: String
-    var dataset: String
-    var record: String?
-    var serving: Serving
+    var unit: Unit?
+    var usual: Weight?
 
     init(_ row: SourceTables.Row) throws {
         food = try row.text("food")
-        dataset = try row.text("dataset")
-        record = row.cells["record"]
-        guard let grams = try row.number("grams_per_unit"), let step = try row.number("step") else {
-            throw Refusal("\(row.table): \(food) has no grams_per_unit or no step")
+        /// Nothing for FoodData Central, and the row's weight above 0 for any other.
+        func grams(_ column: String, of dataset: String) throws -> Double? {
+            let stated = try row.number(column)
+            guard dataset != "usda_fdc" else {
+                guard stated == nil else { throw Refusal("\(row.table): \(row.cells["food"] ?? "a row"): the weight of a usda_fdc row is the dataset's") }
+                return nil
+            }
+            _ = try row.text(column)
+            guard let stated, stated > 0 else { throw Refusal("\(row.table): \(row.cells["food"] ?? "a row"): \(column) is not above 0") }
+            return stated
         }
-        serving = try Serving(unit: row.text("unit"), plural: row.text("plural"), gramsPerUnit: grams, step: step)
+        if ["unit", "plural", "grams_per_unit", "step", "dataset", "record"].contains(where: { row.cells[$0] != nil }) {
+            let name = try row.text("unit")
+            let dataset = try row.text("dataset")
+            let weight = try Weight(dataset: dataset, record: row.cells["record"], grams: grams("grams_per_unit", of: dataset))
+            _ = try row.text("step")
+            unit = try Unit(unit: name, plural: row.text("plural"), step: row.number("step") ?? 0, weight: weight)
+        }
+        if ["usual_grams", "usual_dataset", "usual_record"].contains(where: { row.cells[$0] != nil }) {
+            let dataset = try row.text("usual_dataset")
+            usual = try Weight(dataset: dataset, record: row.text("usual_record"), grams: grams("usual_grams", of: dataset))
+        }
+        guard unit != nil || usual != nil else { throw Refusal("\(row.table): \(food) has neither a unit nor a usual serving") }
     }
 }

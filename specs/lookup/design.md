@@ -119,7 +119,7 @@ A match with a nil `amount` has a nil `carbohydrate`; its `figure` is then the c
 | --- | --- | --- | --- |
 | A quick add | `.quickAdd` | `Quick add` | none |
 | The food database | `.table` | The table and its record, as the database stores it: `CoFID 2021, 11-862` | none |
-| A serving's weight | `.table` | The table and its record, as the database stores it: `Irish Food Portion Sizes Database 2013, Muffins` | none |
+| A serving's weight | `.table` | The table and its record, as the database stores it: `Irish Food Portion Sizes Database First edition, 2013, Muffins` | none |
 | A drink's density | `.table` | The density's source, as the database stores it: `CoFID 2021, 12-313` for milk, `density of Beer` for a stout | none |
 | A packet's figures, the place's or any other | `.publisher` | The maker, and where it was read: `Tesco, label on Open Food Facts`; `McDonald's, label on USDA FoodData Central` | The product's page in that database |
 | An online table's food | `.table` | The table and its entry: `USDA FoodData Central, SR Legacy 21357` | The food's page in that database |
@@ -198,7 +198,7 @@ A weight is taken from these, the first that has the food; the first two are the
 | 2 | BDA Food Fact Sheet: Portion sizes (British Dietetic Association, April 2021) | Named pieces, spoons and handfuls | typed from the sheet |
 | 3 | USDA FoodData Central, SR Legacy 2018-04 and Foundation Foods 2026-10-29 | A named piece from the record's `foodPortions` (`1 muffin = 57 g`) | `data/usda_fdc/` |
 
-For a USDA row the build reads the weight from the dataset file by the record's number and refuses a row whose record or portion is not there. For the two printed sources the row carries the weight, and the build refuses a row with no record, as it reports one today.
+For a USDA row the build reads the weight from the dataset file by the record's number and refuses a row whose record or portion is not there. For the two printed sources the row carries the weight. The build refuses a usual serving with no record, and a further food's unit with none; a food-list unit with no record is reported, and its source is the table's name alone.
 
 A food with no row has no serving and no usual serving. It is answered per 100 g with the amount missing (2.3), or in full where the user says grams. Rows are added for the foods of the accuracy check first; a new row changes the file and no code. The meal review gains the same servings, since it reads the same field.
 

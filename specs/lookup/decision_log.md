@@ -27,8 +27,10 @@
 | Q23 | 2026-12-31 | A food whose name is exactly the words asked for is the match, alone; with a volume only drinks are matches | `milk` otherwise matches 121 foods and every answer is a choice. Rejected: a table of other names for foods (Q8) |
 | Q24 | 2026-12-31 | `MatchedAmount` gains `millilitres` | The working of a volume shows the millilitres and the density, and the record keeps them; the density is grams ÷ millilitres, so one field is enough |
 | Q25 | 2026-12-31 | An intake of 0 g of carbohydrate needs protein or fat above 0 g, or alcohol; protein and fat of 0 g do not count | A record of 0 g of everything holds no figure, and a slip of the hand on an empty form would make one. Rejected: allowing it wherever a protein or fat field is filled, a 0 included |
+| Q26 | 2026-12-31 | A food-list unit whose source names no record stays, its source the table's name alone, and the build reports it; a usual serving, and a further food's unit, is refused without a record | Six units of the food list (`chips`, `white_fish`, `salad_leaves`, `broccoli`, `lentils`, `cereal`) have no record to cite, and dropping them would change how the meal review steps them. The table is a published source ([2.2](requirements.md#2.2)). Rejected: refusing every row with no record; citing a record that was not read |
+| Q27 | 2026-12-31 | A usual serving from the Irish database is also given to the CoFID foods its row plainly names: each rice pudding, the plain muesli, the plain and unfortified cornflakes, the sweet pancakes; and cola, diet cola and lemonade have a can of 330 g | A food the database clearly describes needs no amount said; a food with no clear match has no row |
 
 ## Facts the design starts from
 
-- The food database has 2,289 foods, of which 57 have a usual serving. It has six muffins and no serving for any of them.
+- The food database has 2,289 foods, of which 64 have a serving and 37 a usual serving. It has six muffins, two of them with a serving.
 - To be checked as sources of servings: the measures published with Australia's AUSNUT survey foods and with the USDA's FoodData Central. As sources of packet and venue figures: Open Food Facts, and chains' own nutrition pages.

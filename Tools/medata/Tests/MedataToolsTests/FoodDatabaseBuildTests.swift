@@ -223,8 +223,83 @@ struct FoodDatabaseBuildTests {
 
     @Test func aFoodWithNoServingHasNone() throws {
         let database = try fixture.build().database
-        #expect(database.food("white_bread")?.serving == Serving(unit: "slice", plural: "slices", gramsPerUnit: 36, step: 0.5))
-        #expect(database.food("wine")?.serving == nil)
+        #expect(database.food("white_bread")?.serving == Serving(unit: "slice", plural: "slices", gramsPerUnit: 36, step: 0.5, source: "Tables 1, Bread"))
+        #expect(database.food("white_bread")?.usual == nil)
+        #expect(database.food("wine")?.serving == nil && database.food("wine")?.usual == nil)
+    }
+
+    @Test func aRowsUsualServingIsKeptWithItsSourceBesideItsUnit() throws {
+        fixture.servings = ["white_rice,spoon,spoons,50,1,tables,Rice,180,tables,A plate"]
+        let rice = try #require(try fixture.build().database.food("white_rice"))
+        #expect(rice.serving == Serving(unit: "spoon", plural: "spoons", gramsPerUnit: 50, step: 1, source: "Tables 1, Rice"))
+        #expect(rice.usual == Sourced(value: 180, source: "Tables 1, A plate"))
+    }
+
+    @Test func aRowWithTheUsualColumnsAloneGivesNoUnit() throws {
+        fixture.servings = ["wine,,,,,,,125,tables,A glass"]
+        let wine = try #require(try fixture.build().database.food("wine"))
+        #expect(wine.serving == nil)
+        #expect(wine.usual == Sourced(value: 125, source: "Tables 1, A glass"))
+    }
+
+    @Test func aFurtherFoodTakesARowByItsIdAndAnUnknownIdIsRefused() throws {
+        fixture.servings = ["cofid_15_1,naan,naans,120,0.5,tables,Naan,150,tables,Naan bread"]
+        let naan = try #require(try furtherBuild().database.food("cofid_15_1"))
+        #expect(naan.serving == Serving(unit: "naan", plural: "naans", gramsPerUnit: 120, step: 0.5, source: "Tables 1, Naan"))
+        #expect(naan.usual == Sourced(value: 150, source: "Tables 1, Naan bread"))
+        fixture.servings = ["cofid_99_1,,,,,,,150,tables,Naan bread"]
+        #expect(throws: Refusal("servings.csv: its foods are not the food list's: not in the list: cofid_99_1")) { try furtherBuild() }
+    }
+
+    @Test(arguments: [
+        ("white_rice,,,,,,,180,tables,", "servings.csv: white_rice has no usual_record"),
+        ("white_rice,,,,,,,180,,A plate", "servings.csv: white_rice has no usual_dataset"),
+        ("white_rice,,,,,,,0,tables,A plate", "servings.csv: white_rice: usual_grams is not above 0"),
+        ("white_rice,spoon,spoons,0,1,tables,Rice", "servings.csv: white_rice: grams_per_unit is not above 0"),
+        ("white_rice,spoon,spoons,,1,tables,Rice", "servings.csv: white_rice has no grams_per_unit"),
+        ("white_rice,,,50,1,tables,Rice", "servings.csv: white_rice has no unit"),
+        ("white_rice", "servings.csv: white_rice has neither a unit nor a usual serving"),
+        ("cofid_15_1,naan,naans,120,0.5,tables,", "servings.csv: cofid_15_1 has no record"),
+    ])
+    func aServingRowThatLacksAPartIsRefused(row: String, reason: String) throws {
+        fixture.servings = [row]
+        #expect(throws: Refusal(reason)) { try furtherBuild() }
+    }
+
+    @Test func aFoodDataCentralRowTakesItsWeightFromTheDataset() throws {
+        try describeFoodDataCentral()
+        fixture.servings = [
+            "white_rice,muffin,muffins,,0.5,usda_fdc,SR Legacy 20,,usda_fdc,SR Legacy 20",
+            "brown_rice,cup,cups,,1,usda_fdc,Foundation Foods 30",
+        ]
+        let database = try fixture.build().database
+        #expect(database.food("white_rice")?.serving == Serving(unit: "muffin", plural: "muffins", gramsPerUnit: 57, step: 0.5, source: "USDA SR Legacy, 20"))
+        #expect(database.food("white_rice")?.usual == Sourced(value: 57, source: "USDA SR Legacy, 20"))
+        // The portion's weight is for its amount: 2 cups of 300 g.
+        #expect(database.food("brown_rice")?.serving?.gramsPerUnit == 150)
+    }
+
+    @Test(arguments: [
+        ("white_rice,muffin,muffins,,0.5,usda_fdc,SR Legacy 99", "servings.csv: white_rice: usda_fdc holds no muffin for SR Legacy 99"),
+        ("white_rice,scone,scones,,0.5,usda_fdc,SR Legacy 20", "servings.csv: white_rice: usda_fdc holds no scone for SR Legacy 20"),
+        ("white_rice,muffin,muffins,57,0.5,usda_fdc,SR Legacy 20", "servings.csv: white_rice: the weight of a usda_fdc row is the dataset's"),
+        ("white_rice,,,,,,,,usda_fdc,SR Legacy 20", "servings.csv: white_rice has no unit"),
+    ])
+    func aFoodDataCentralRowWhoseRecordOrPortionIsAbsentIsRefused(row: String, reason: String) throws {
+        try describeFoodDataCentral()
+        fixture.servings = [row]
+        #expect(throws: Refusal(reason)) { try fixture.build() }
+    }
+
+    private func describeFoodDataCentral() throws {
+        try fixture.describe("usda_fdc", name: "USDA FoodData Central", files: [
+            "foundation.json": Data(#"""
+            {"FoundationFoods": [{"ndbNumber": 30, "foodPortions": [{"amount": 2, "gramWeight": 300, "measureUnit": {"name": "cup"}}]}]}
+            """#.utf8),
+            "legacy.json": Data(#"""
+            {"SRLegacyFoods": [{"ndbNumber": 20, "foodPortions": [{"amount": 1, "gramWeight": 57, "modifier": "muffin", "measureUnit": {"name": "undetermined"}}]}]}
+            """#.utf8),
+        ])
     }
 
     // MARK: What is printed
@@ -382,6 +457,9 @@ struct FoodDatabaseBuildTests {
     private func committed() throws -> FoodDatabaseBuild {
         let sources = fixture.data.appending(path: "sources")
         try FileManager.default.copyItem(at: Datasets.tools.appending(path: "food_db/sources"), to: sources)
+        let servings = sources.appending(path: "servings.csv")
+        let listRows = try String(contentsOf: servings, encoding: .utf8).split(separator: "\n").filter { !$0.hasPrefix("cofid_") }
+        try Data(listRows.joined(separator: "\n").appending("\n").utf8).write(to: servings)
         let groups = sources.appending(path: "groups.csv")
         try Data(String(contentsOf: groups, encoding: .utf8).prefix { $0 != "\n" }.utf8).write(to: groups)
         return try FoodDatabaseBuild(sources: sources, calibration: nil, datasets: Datasets(data: fixture.data.appending(path: "none")))
@@ -420,7 +498,8 @@ struct FoodDatabaseBuildTests {
             for value in try [food.energy, food.carbohydrate, food.protein, food.fat, #require(food.fibre)] {
                 #expect(value.source.wholeMatch(of: /(CoFID 2021|Australian Food Composition Database Release 3|USDA SR Legacy), .+/) != nil, "\(food.id): \(value.source)")
             }
-            #expect(food.serving == nil || food.kind == .solid, "\(food.id)")
+            // Milk is the one drink of the list with a unit: a glass.
+            #expect(food.serving == nil || food.kind == .solid || food.id == "milk", "\(food.id)")
         }
         #expect(database.food("mixed_vegetables")?.fibre == Sourced(value: 4.4, source: "USDA SR Legacy, 11584"))
         #expect(database.food("cordon_bleu")?.carbohydrate.source == "CoFID 2021, 938.6 g of 19-641 with 113 g of 19-496 with 84 g of 12-493")
@@ -559,7 +638,7 @@ private final class SourceFixture {
     func build() throws -> FoodDatabaseBuild {
         let headers = [
             "composition": "food,grams,dataset,record,form,convention,energy_kj,carbohydrate_g,protein_g,fat_g,fibre_g,starch_g,disaccharides_g,monosaccharides_g",
-            "densities": "food,density,grams,millilitres,dataset,record", "servings": "food,unit,plural,grams_per_unit,step,dataset,record",
+            "densities": "food,density,grams,millilitres,dataset,record", "servings": "food,unit,plural,grams_per_unit,step,dataset,record,usual_grams,usual_dataset,usual_record",
             "groups": "group,words,kind,like,density,grams,millilitres,dataset,record,note",
         ]
         for (name, rows) in ["composition": composition, "densities": densities, "servings": servings, "groups": groups] {

@@ -7,7 +7,7 @@ import Testing
 /// What the review and meal detail read of a meal (estimation 5.2, 9.1, 9.4, 9.5, 10.14, 11.1).
 @MainActor
 struct MealTextTests {
-    private let potato = Serving(unit: "potato", plural: "potatoes", gramsPerUnit: 90, step: 0.5)
+    private let potato = Serving(unit: "potato", plural: "potatoes", gramsPerUnit: 90, step: 0.5, source: "a table")
 
     @Test func gramsAndVolumeAreRoundedToTheNearestWholeNumber() {
         #expect(MealText.grams(179.5) == "180 g")

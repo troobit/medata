@@ -90,6 +90,20 @@ struct Datasets {
         return try Workbook(data.appending(path: dataset.files[0].path)).rows(of: "1.3 Proximates").compactMap(CoFIDRecord.init)
     }
 
+    /// The grams of one `unit` of a FoodData Central record, as its `foodPortions` give it, or
+    /// nothing where the record or the portion is not there.
+    func portion(_ unit: String, of record: String, in dataset: Description) throws -> Double? {
+        guard let content = try content(of: dataset) else { return nil }
+        for file in content {
+            guard let food = try FoodDataCentral.foods(in: file).first(where: { $0.record == record }) else { continue }
+            let portion = food.food.foodPortions?.first { portion in
+                [portion.modifier, portion.measureUnit?.name].contains { $0?.caseInsensitiveCompare(unit) == .orderedSame }
+            }
+            return portion.map { $0.gramWeight / ($0.amount ?? 1) }
+        }
+        return nil
+    }
+
     /// What a dataset says of the records cited from it.
     enum Lookup {
         case absent
@@ -114,7 +128,7 @@ struct Datasets {
             holds = try Workbook(data.appending(path: dataset.files[0].path)).firstColumn(of: "Sheet1").contains
         case "usda_hg72", "fao_infoods_density", "iuna_portion_sizes":
             let text = content.compactMap { PDFDocument(data: $0)?.string }.joined(separator: " ").singleSpaced
-            holds = { text.contains($0.singleSpaced) }
+            holds = { text.withoutFootnotes.contains($0.singleSpaced) }
         default:
             return .unread
         }
@@ -125,15 +139,32 @@ struct Datasets {
 /// One of FoodData Central's two files. A record is cited by its table and number, as `SR Legacy 11584`.
 private struct FoodDataCentral: Decodable {
     struct Food: Decodable {
+        struct Portion: Decodable {
+            struct MeasureUnit: Decodable {
+                var name: String?
+            }
+
+            var amount: Double?
+            var gramWeight: Double
+            var modifier: String?
+            var measureUnit: MeasureUnit?
+        }
+
         var ndbNumber: Int
+        var foodPortions: [Portion]?
     }
 
     var FoundationFoods: [Food]?
     var SRLegacyFoods: [Food]?
 
-    static func records(in file: Data) throws -> [String] {
+    static func foods(in file: Data) throws -> [(record: String, food: Food)] {
         let foods = try JSONDecoder().decode(Self.self, from: file)
-        return (foods.FoundationFoods ?? []).map { "Foundation Foods \($0.ndbNumber)" } + (foods.SRLegacyFoods ?? []).map { "SR Legacy \($0.ndbNumber)" }
+        return (foods.FoundationFoods ?? []).map { ("Foundation Foods \($0.ndbNumber)", $0) }
+            + (foods.SRLegacyFoods ?? []).map { ("SR Legacy \($0.ndbNumber)", $0) }
+    }
+
+    static func records(in file: Data) throws -> [String] {
+        try foods(in: file).map(\.record)
     }
 }
 
@@ -192,5 +223,10 @@ extension String {
     /// Every run of white space as one space, so that a line's end in a PDF divides no name.
     fileprivate var singleSpaced: String {
         split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// The text without the footnote's number that follows a weight in a PDF's brackets, as in `200g1]`.
+    fileprivate var withoutFootnotes: String {
+        replacing(/(\dg) ?\d\]/) { "\($0.output.1)]" }
     }
 }

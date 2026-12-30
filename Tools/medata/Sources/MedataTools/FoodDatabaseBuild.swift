@@ -50,11 +50,14 @@ struct FoodDatabaseBuild {
             return food
         }
         let further = try Self.further(than: listed, from: tables, named: named, datasets: datasets)
+        // Which further foods there are is known only now.
+        try SourceTables.checkFoods(tables.servings.map(\.food), in: "servings.csv", needsAll: false, further: further.foods.map(\.id))
+        let foods = try (listed + FoodIndex(further.foods).foods()).map { try Self.served($0, from: tables, named: named, datasets: datasets) }
         database = FoodDatabase(
             edition: "", foodListVersion: FoodList.version,
             sources: descriptions.map { SourceTable(dataset: $0.id, version: $0.version) }, calibration: calibration?.lineage,
             licence: [try datasets.licenceRecord(descriptions, with: calibration?.licence)],
-            foods: listed + FoodIndex(further.foods).foods()
+            foods: foods
         )
         database.edition = try database.ownEdition()
         file = try database.file()
@@ -68,7 +71,8 @@ struct FoodDatabaseBuild {
     private static func cited(by tables: SourceTables) -> [String: Set<String>] {
         var cited: [String: Set<String>] = [:]
         let named = tables.composition.map { ($0.dataset, Optional($0.record)) } + tables.densities.map { ($0.dataset, $0.record) }
-            + tables.servings.map { ($0.dataset, $0.record) } + tables.groups.compactMap { row in row.dataset.map { ($0, row.record) } }
+            + tables.servings.flatMap { [$0.unit?.weight, $0.usual].compactMap(\.self) }.map { ($0.dataset, $0.record) }
+            + tables.groups.compactMap { row in row.dataset.map { ($0, row.record) } }
         for (dataset, record) in named { cited[dataset, default: []].formUnion(record.map { [$0] } ?? []) }
         return cited
     }
@@ -92,8 +96,37 @@ struct FoodDatabaseBuild {
             id: entry.key, name: words.prefix(1).uppercased() + words.dropFirst(), kind: entry.kind,
             density: Sourced(value: density.density, source: source(density.record, of: table)), energy: value(.energy),
             carbohydrate: value(.carbohydrate), protein: value(.protein), fat: value(.fat), fibre: value(.fibre),
-            serving: tables.servings.first { $0.food == entry.key }?.serving, calibration: [:]
+            serving: nil, calibration: [:]
         )
+    }
+
+    /// The food with the unit and the usual serving of its row of `servings.csv`, each with its source.
+    private static func served(
+        _ food: Food, from tables: SourceTables, named: [String: Datasets.Description], datasets: Datasets
+    ) throws -> Food {
+        guard let row = tables.servings.first(where: { $0.food == food.id }) else { return food }
+        func weighed(_ weight: ServingRow.Weight) throws -> Sourced<Double> {
+            guard let table = named[weight.dataset] else { throw Refusal("\(weight.dataset): no description") }
+            var grams = weight.grams
+            // The row of a FoodData Central record names the portion by its unit.
+            if weight.dataset == "usda_fdc" {
+                guard let unit = row.unit?.unit else { throw Refusal("servings.csv: \(food.id) has no unit") }
+                grams = try weight.record.flatMap { try datasets.portion(unit, of: $0, in: table) }
+                guard grams != nil else { throw Refusal("servings.csv: \(food.id): usda_fdc holds no \(unit) for \(weight.record ?? "no record")") }
+            }
+            return Sourced(value: grams ?? 0, source: source(weight.record, of: table))
+        }
+        var served = food
+        if let unit = row.unit {
+            // A further food's weight is of no use without the record it is in.
+            if !FoodList.foods.contains(where: { $0.key == food.id }), unit.weight.record == nil {
+                throw Refusal("servings.csv: \(food.id) has no record")
+            }
+            let weight = try weighed(unit.weight)
+            served.serving = Serving(unit: unit.unit, plural: unit.plural, gramsPerUnit: weight.value, step: unit.step, source: weight.source)
+        }
+        served.usual = try row.usual.map(weighed)
+        return served
     }
 
     private struct Composition {
@@ -216,7 +249,7 @@ struct FoodDatabaseBuild {
             tables.composition.first { $0.food == entry.key && $0.grams == nil && !$0.isServedForm }.map { "\(entry.key) (\($0.form))" }
         }
         let recordless = tables.densities.filter { $0.record == nil }.map { "density of \($0.food)" }
-            + tables.servings.filter { $0.record == nil }.map { "serving of \($0.food)" }
+            + tables.servings.filter { $0.unit != nil && $0.unit?.weight.record == nil }.map { "serving of \($0.food)" }
         let checks = [
             ("datasets absent", absent), ("datasets whose records were not looked up", unread), ("records the dataset does not hold", missing),
             ("values whose row names no record", recordless), ("not a served form", unserved),

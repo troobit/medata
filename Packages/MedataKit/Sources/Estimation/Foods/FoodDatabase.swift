@@ -96,13 +96,15 @@ public struct Food: Sendable, Codable, Equatable, Identifiable {
     public var fibre: Sourced<Double>?
     /// A household serving, for a food that has one (5.6).
     public var serving: Serving?
+    /// The weight usually eaten at once, in grams (lookup 2.1, 2.3).
+    public var usual: Sourced<Double>?
     /// By method name.
     public var calibration: [String: CalibrationFactor]
 
     public init(
         id: String, name: String, kind: FoodKind, density: Sourced<Double>, energy: Sourced<Double>,
         carbohydrate: Sourced<Double>, protein: Sourced<Double>, fat: Sourced<Double>, fibre: Sourced<Double>?,
-        serving: Serving?, calibration: [String: CalibrationFactor]
+        serving: Serving?, usual: Sourced<Double>? = nil, calibration: [String: CalibrationFactor]
     ) {
         self.id = id
         self.name = name
@@ -114,6 +116,7 @@ public struct Food: Sendable, Codable, Equatable, Identifiable {
         self.fat = fat
         self.fibre = fibre
         self.serving = serving
+        self.usual = usual
         self.calibration = calibration
     }
 }
@@ -138,16 +141,19 @@ public struct Serving: Sendable, Codable, Equatable {
     public var plural: String
     public var gramsPerUnit: Double
     public var step: Double
+    /// The table and its record, as `Sourced.source` is written.
+    public var source: String
 
-    public init(unit: String, plural: String, gramsPerUnit: Double, step: Double) {
+    public init(unit: String, plural: String, gramsPerUnit: Double, step: Double, source: String) {
         self.unit = unit
         self.plural = plural
         self.gramsPerUnit = gramsPerUnit
         self.step = step
+        self.source = source
     }
 
     enum CodingKeys: String, CodingKey {
-        case unit, plural, step
+        case unit, plural, step, source
         case gramsPerUnit = "grams_per_unit"
     }
 }
