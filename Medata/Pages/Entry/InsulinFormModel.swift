@@ -26,11 +26,12 @@ final class InsulinFormModel {
     /// Reads the sources and fills a new dose in, once. A form the user has already changed keeps
     /// what it holds, and one whose sources cannot be read stays empty.
     func fill() async {
-        guard form.editing == nil, context == nil, let context = await services.insulinContext(for: prefill) else { return }
+        // A dictated dose keeps the units said and names no other source (voice 6.2).
+        guard form.editing == nil, !form.isSpoken, context == nil, let context = await services.insulinContext(for: prefill) else { return }
         self.context = context
         let kind = context.initialKind
         form.open { $0 = InsulinFields(units: InsulinFields.units(chosen(for: kind)?.units), kind: kind) }
-        opening = chosen(for: form.fields.kind)
+        opening = form.fields.kind.flatMap(chosen)
     }
 
     /// A switch of kind. The value and its source are chosen again until the user has changed the
@@ -66,10 +67,14 @@ final class InsulinFormModel {
         }
         var adjust: Occurrence?
         if case .adjust(let occurrence) = prefill { adjust = occurrence }
-        let outcome = try await form.save { fields, time in
-            guard let units = fields.units.scaled else { throw EntryError.outOfRange }
-            return try await InsulinDoseSaver(schedules: services.schedules)
-                .save(NewInsulinDose(units: units, kind: fields.kind, time: time), opening: opening, adjust: adjust)
+        let (outcome, dose) = try await form.save { fields, time in
+            guard let units = fields.units.scaled, let kind = fields.kind else { throw EntryError.outOfRange }
+            let dose = NewInsulinDose(units: units, kind: kind, time: time)
+            return (try await InsulinDoseSaver(schedules: services.schedules).save(dose, opening: opening, adjust: adjust), dose)
+        }
+        // The dose is stored by now; a failure to read it back leaves it unnoted, and is no failed save.
+        if form.isSpoken, let stored = try? await services.stored(dose) {
+            form.noteSpoken(.event(stored))
         }
         if case .ask(let question) = outcome {
             services.ask(question)

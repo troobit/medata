@@ -95,6 +95,19 @@ nonisolated enum VoiceFailure: Error {
         }
     }
 
+    /// Notes a record the entry sheet saved from dictation, as `record` notes one it wrote: it joins the list
+    /// undo works back through, and its request is kept while developer mode is on.
+    func noted(_ record: Record, heard: Heard) {
+        guard let source = open() else { return }
+        log.info("voice.request", .code(record.request), .named("route", .code(heard.route.rawValue)))
+        source.voice.journal.add(record.ref)
+        source.kept.keep(SpokenRequestRecord(
+            at: source.entry.now(), route: heard.route, request: record.request, received: heard.received, recorded: record.stored,
+            line: Self.line(of: record, said: nil), record: record.ref, outcome: .recorded
+        ))
+        log.info("voice.recorded", .code(record.request))
+    }
+
     /// Removes the newest record voice wrote that is still stored. Nil where there is none.
     func undoLast() async throws -> Recorded? {
         for ref in try source().voice.journal.newestFirst() {
@@ -155,13 +168,7 @@ nonisolated enum VoiceFailure: Error {
         case (.dose(let units, let kind, _), .event(let draft)):
             let dose = NewInsulinDose(units: units, kind: kind, time: draft.time)
             let outcome = try await InsulinDoseSaver(schedules: entry.schedules).save(dose, opening: nil, adjust: nil)
-            // The saver gives no identity, so the dose is read back: the newest of that instant, units and kind.
-            let log = entry.log
-            let stored = try await entry.database.read { db in
-                try log.events(in: [RecordStream(rawValue: EventType.insulin.rawValue)], from: dose.time, to: dose.time + 0.001, in: db)
-                    .last { $0.value == Double(units) && $0.kind == kind.rawValue }
-            }
-            guard let stored else { throw VoiceFailure.notStored }
+            guard let stored = try await entry.stored(dose) else { throw VoiceFailure.notStored }
             if case .ask(let question) = outcome { return (.event(stored), question) }
             return (.event(stored), nil)
         case (_, .event(let draft)):
@@ -190,6 +197,16 @@ nonisolated enum VoiceFailure: Error {
 }
 
 private extension Record {
+    /// The request that gives such a record, by its name in the description.
+    nonisolated var request: String {
+        switch self {
+        case .reading: "glucose"
+        case .event(let event) where event.type == .insulin: "dose"
+        case .event(let event) where event.type == .intake: event.detail[IntakeKey.spoken] == nil ? "carbohydrate" : "food"
+        case .event(let event): event.type.rawValue
+        }
+    }
+
     nonisolated var ref: RecordRef {
         switch self {
         case .event(let event): .event(event.id)

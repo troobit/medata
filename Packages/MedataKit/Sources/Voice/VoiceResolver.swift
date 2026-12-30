@@ -38,12 +38,8 @@ public struct VoiceResolver: Sendable {
 
     /// The first row of the design's table that applies gives the result.
     public func resolve(_ request: SpokenRequest, choosing: Choice? = nil) async -> Resolution {
-        var time: Date?
-        if let said = request.time {
-            let now = now()
-            guard let read = SpokenTime.parse(said, now: now, zone: zone()), read <= now else { return .needs(.time(said: said)) }
-            time = read
-        }
+        let time = time(of: request)
+        if let said = request.time, time == nil { return .needs(.time(said: said)) }
 
         switch request {
         case .dose(let units, let kind, _):
@@ -62,6 +58,15 @@ public struct VoiceResolver: Sendable {
             guard let kind else { return .needs(.activityKind) }
             return .complete(.activity(kind: kind, minutes: minutes, time: time))
         }
+    }
+
+    /// The instant of the time the request states. Nil where none was said, and where what was said is not
+    /// understood or is later than now, which `resolve` reports as `needs(.time)` (4.3).
+    public func time(of request: SpokenRequest) -> Date? {
+        guard let said = request.time else { return nil }
+        let now = now()
+        guard let read = SpokenTime.parse(said, now: now, zone: zone()), read <= now else { return nil }
+        return read
     }
 
     // MARK: Private
@@ -97,11 +102,7 @@ public struct VoiceResolver: Sendable {
             if named.count > 1 { return .needs(.whichQuickAdd(named)) }
             if let preset = named.first { return .complete(.intake(quickAdd(preset, question, phrase, time))) }
         }
-        guard let carbohydrate = match.carbohydrate else { return .needs(.amount(of: match)) }
-        let intake = SpokenIntake(
-            carbs: Self.whole(carbohydrate), protein: match.protein.map(Self.whole), fat: match.fat.map(Self.whole),
-            name: match.food, match: match, spoken: phrase, time: time
-        )
+        guard let intake = SpokenIntake(of: match, spoken: phrase, time: time) else { return .needs(.amount(of: match)) }
         return .complete(.intake(intake))
     }
 
@@ -116,8 +117,7 @@ public struct VoiceResolver: Sendable {
         )
     }
 
-    /// Whole grams, half away from zero, as `MealState.whole` rounds.
     private static func whole(_ value: Double) -> Int {
-        Int(value.rounded())
+        SpokenIntake.whole(value)
     }
 }

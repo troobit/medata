@@ -25,6 +25,10 @@ struct EntryConfiguration {
     var insulin: InsulinPrefill?
     /// The record to change (8.1). The page then shows that record's form and nothing else.
     var editing: Record?
+    /// A dictated record, which the form opens on in place of its usual opening value (voice 6.2).
+    var spoken: SpokenEntryModel.Item?
+    /// The sentence the dictated record came from.
+    var heard: String?
 
     init(mode: EntryMode, time: Date? = nil) {
         self.mode = mode
@@ -45,6 +49,21 @@ struct EntryConfiguration {
         case .glucose, .activity:
             break
         }
+    }
+
+    /// The form of a dictated record, in the mode it belongs to and at the time said of it. Nil for words that
+    /// are no request.
+    init?(spoken item: SpokenEntryModel.Item, heard: String) {
+        switch item.request {
+        case .dose: mode = .insulin
+        case .food, .carbohydrate: mode = .carbohydrate
+        case .glucose: mode = .glucose
+        case .activity: mode = .activity
+        case nil: return nil
+        }
+        time = item.time
+        spoken = item
+        self.heard = heard
     }
 
     /// The editor of a stored record, on the form of its type. Nil for a record with no form.

@@ -32,8 +32,8 @@ nonisolated struct DebugSources {
         credentials = MemoryCredentials()
     }
 
-    /// Stores the settings `MEDATA_GLUCOSE_SETTINGS` and `MEDATA_INSULIN_SETTINGS` and the scheduled
-    /// doses `MEDATA_SCHEDULES` give as JSON, so a UI test can start at a bound without stepping to it,
+    /// Stores the settings `MEDATA_GLUCOSE_SETTINGS`, `MEDATA_INSULIN_SETTINGS` and `MEDATA_VOICE_SETTINGS` and the
+    /// scheduled doses `MEDATA_SCHEDULES` give as JSON, so a UI test can start at a bound without stepping to it,
     /// with a ratio, or with a dose due.
     static func storeSettingsIfAsked() {
         let environment = ProcessInfo.processInfo.environment
@@ -46,6 +46,10 @@ nonisolated struct DebugSources {
         }
         if let json = environment["MEDATA_SCHEDULES"] {
             UserDefaults.standard.set(json, forKey: "dosing.schedules")
+        }
+        if let json = environment["MEDATA_VOICE_SETTINGS"] {
+            // The text as `VoiceSettings.Store` keeps it.
+            UserDefaults.standard.set(json, forKey: "voice.settings")
         }
     }
 

@@ -1,6 +1,6 @@
 # Voice: writing, the line and undo
 
-`VoiceServices` (`Medata/App/Voice/VoiceServices.swift`) is what a spoken request is written, read back and undone through, and `VoiceJournal` (`Packages/MedataKit/Sources/Voice/VoiceSettings.swift`) is the list of what voice wrote last. Nothing on screen and no tool calls them yet. Spec: [specs/voice](../../specs/voice/design.md#writing-through-siri); reading and resolving a request are in [voice-requests.md](voice-requests.md), and what developer mode keeps of each request in [voice-kept-requests.md](voice-kept-requests.md).
+`VoiceServices` (`Medata/App/Voice/VoiceServices.swift`) is what a spoken request is written, read back and undone through, and `VoiceJournal` (`Packages/MedataKit/Sources/Voice/VoiceSettings.swift`) is the list of what voice wrote last. The entry sheet's dictation gives it the records it saves ([voice-dictation.md](voice-dictation.md)); no tool calls it yet. Spec: [specs/voice](../../specs/voice/design.md#writing-through-siri); reading and resolving a request are in [voice-requests.md](voice-requests.md), and what developer mode keeps of each request in [voice-kept-requests.md](voice-kept-requests.md).
 
 Numbers such as 5.2 below are criteria of the voice spec, and `Q` numbers rows of its [decision log](../../specs/voice/decision_log.md).
 
@@ -9,7 +9,8 @@ Numbers such as 5.2 below are criteria of the voice spec, and `Q` numbers rows o
 - `MedataApp.init` makes one and registers it with `AppDependencyManager`, beside the router, whether or not the database opened.
 - It is given a closure, not the data: each call runs it, and it calls `DataAccess.open`, so a call made before the first unlock after a restart throws `VoiceFailure.noData` and the next one tries again (Q42).
 - The closure gives a `VoiceServices.Source`: the `EntryServices` the entry sheet writes through, `RecordDeletion`, `AppData.voice`, and the `SpokenRequestStore` of `TrainingServices`. `MedataApp.entry(over:)` makes the `EntryServices` for the sheet and for voice, so the two cannot write differently.
-- `AppData.voice` is a `VoiceData`: the `VoiceSettings.Store`, the `VoiceJournal` and one `VoiceResolver` over the app's presets and clock. Its lookup is nil, so every spoken food resolves to `needs(.carbohydrate)` (2.4).
+- `AppData.voice` is a `VoiceData`: the `VoiceSettings.Store`, the `VoiceJournal` and one `VoiceResolver` over the app's presets and clock. Its lookup is nil, so every spoken food resolves to `needs(.carbohydrate)` (2.4). The entry sheet's microphone uses the same resolver. A Debug build given `MEDATA_LOOKUP` has a lookup of fixed answers.
+- `MedataApp` puts the one `VoiceServices` in the environment, and `RootTabs` sets the entry sheet's `afterSpokenSave` to its `noted`.
 - The router and `EntryPrefill` it takes are held for the hand-over to the Records editor and are not read yet.
 
 ## record
@@ -21,7 +22,7 @@ Numbers such as 5.2 below are criteria of the voice spec, and `Q` numbers rows o
 3. The record is added to the journal and its line is worded.
 4. The request is kept, as `recorded` or, where the write threw, as `failed`.
 
-- **The saver returns no identity.** The stored dose is read back as the newest insulin event at the draft's instant with those units and that kind (Q41). Two doses alike written in the same millisecond would give the later one, which is the one just written.
+- **The saver returns no identity.** The stored dose is read back by `EntryServices.stored(_:)` as the newest insulin event at the draft's instant with those units and that kind (Q41). Two doses alike written in the same millisecond would give the later one, which is the one just written.
 - **The question is returned, not asked.** `EntryServices.ask` is not called; the caller asks it and confirms through `ScheduledDoseStore.confirm`.
 - **A throw has written nothing and noted nothing in the journal.** Each write is one transaction, and the journal is written after it.
 - **`Heard`** carries the route (`siri` or `dictation`) and the values as they arrived, or the dictated text under `text`. The route is in the log line, and both are in the kept request.
@@ -40,6 +41,7 @@ The line is worded from the stored row, in the phone's zone:
 
 - `VoiceJournal` is one JSON array of `RecordRef` under the `UserDefaults` key `voice.recorded`, newest first, at most twenty. `add` of a record already listed moves it to the front. A stored value that cannot be read is an empty list.
 - `RecordRef` (`event(UUID)`, `reading(Int64)`) is in `Records/Event.swift`. `EventLog.reading(_:in:)` reads a reading by its `seq`, as `event(_:in:)` reads an event by its identity.
+- `noted(_:heard:)` is for a record the entry sheet saved from dictation: it adds the record to the journal and keeps its request as `recorded`, with the route `dictation`, the whole sentence under `text`, the stored value, kind and time, and the plain line of the stored row. The request's name is read from the record (an intake holding `spoken` is `food`, any other `carbohydrate`), and it has no `matched` (Q59). Undo by voice therefore reaches dictated records (Q18).
 - `undo(_:)` reads the record, marks its kept request undone, deletes it with `RecordDeletion.delete(.rows(…))` of its `seq`, as a swipe in Records does, takes it off the journal and returns its line as it was. A record that is no longer stored gives nil and leaves the journal too.
 - `undoLast()` tries each journal entry from the newest and returns the first that was still stored, so it passes over records deleted in Records and drops their entries. Said twice it removes two.
 - A deletion that throws leaves the record, its journal entry and its kept request as they were.

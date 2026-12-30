@@ -1,5 +1,6 @@
 import Dosing
 import Estimation
+import FoodLookup
 import Foundation
 import Glucose
 import LibreLinkUp
@@ -71,7 +72,7 @@ struct AppData {
     /// estimate order, each decoded here once (estimation design, Capture surface).
     let capture: CaptureModel
     /// The voice switch, the list of what voice wrote last, and the resolver of a spoken request, which has
-    /// no lookup (voice design, Writing through Siri).
+    /// no lookup (voice design, Writing through Siri). Siri's tools and the entry sheet's microphone share it.
     let voice: VoiceData
 
     /// Throws where the database cannot be opened, having made nothing over it.
@@ -168,7 +169,7 @@ struct AppData {
         let voiceSettings = VoiceSettings.Store()
         voice = VoiceData(
             settings: voiceSettings, journal: VoiceJournal(),
-            resolver: VoiceResolver(lookup: nil, presets: Presets(), settings: voiceSettings, now: Self.now)
+            resolver: VoiceResolver(lookup: Self.lookup, presets: Presets(), settings: voiceSettings, now: Self.now)
         )
         // At every launch, one in the background included (dosing 12.6).
         Task { await reminders.run() }
@@ -207,6 +208,14 @@ struct AppData {
         )
         sources.launch()
         return sources
+    }
+
+    /// The food lookup voice asks. The app has none; a Debug build can be given one with fixed answers.
+    private static var lookup: (any FoodLookingUp)? {
+        #if DEBUG
+        if let lookup = DebugVoice.lookupIfAsked() { return lookup }
+        #endif
+        return nil
     }
 
     /// The present moment for what is recorded and dosed. A Debug build can be given another to start from.

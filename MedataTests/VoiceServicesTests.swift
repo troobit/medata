@@ -388,6 +388,44 @@ final class VoiceServicesTests {
         #expect(try requests().contains { $0.matched?.grams == 100 && $0.matched?.amountSaid == false })
     }
 
+    /// What `EntryServices.afterSpokenSave` is given by the shell (6.2): the record joins the list undo works
+    /// back through, and its request is kept with the route `dictation`.
+    @Test func aRecordSavedFromDictationIsNotedAsVoicesAndCanBeUndone() async throws {
+        var entry = fixture.services
+        entry.afterSpokenSave = { [voice] in voice.noted($0, heard: $1) }
+        let item = SpokenEntryModel.Item(
+            id: UUID(), request: .dose(units: 4, kind: .bolus, time: nil), resolution: .complete(.dose(units: 4, kind: .bolus, time: nil)),
+            words: "4 units bolus"
+        )
+        let configuration = try #require(EntryConfiguration(spoken: item, heard: "4 units bolus"))
+        try await InsulinFormModel(configuration: configuration, services: entry).save()
+        let dose = try #require(try fixture.events(.insulin).first)
+        #expect(journal.newestFirst() == [.event(dose.id)])
+        #expect(defaults.string(forKey: "voice.recorded")?.contains(dose.id.uuidString) == true)
+
+        let kept = try #require(try requests().first)
+        #expect(kept.route == .dictation && kept.request == "dose" && kept.received == ["text": .string("4 units bolus")])
+        #expect(kept.recorded == .init(value: 4, kind: "bolus", time: start) && kept.record == .event(dose.id) && kept.outcome == .recorded)
+        #expect(kept.line == EventText.spoken(dose))
+
+        // A dictated food is named `food`, and a reading is noted by its row.
+        let muffin = SpokenEntryModel.Item(
+            id: UUID(), request: .food(phrase: "a muffin", place: nil, time: nil),
+            resolution: .complete(.intake(SpokenIntake(carbs: 48, name: "Muffin", match: Self.muffin(grams: 100, stated: false), spoken: "a muffin"))),
+            words: "a muffin"
+        )
+        let amount = EntryFormModel<CarbohydrateAmount>(
+            configuration: try #require(EntryConfiguration(spoken: muffin, heard: "a muffin")), services: entry
+        )
+        guard case .event(let intake) = try await amount.save() else { throw VoiceFailure.notStored }
+        #expect(journal.newestFirst() == [.event(intake.id), .event(dose.id)])
+        #expect(try requests().contains { $0.request == "food" && $0.record == .event(intake.id) })
+
+        // Undo by voice reaches it (Q18).
+        #expect(try await voice.undoLast()?.ref == .event(intake.id))
+        #expect(try fixture.events(.intake).isEmpty)
+    }
+
     @Test func aWriteThatThrowsKeepsTheRequestAsFailed() async throws {
         try fixture.breakWrites()
         let heard = Heard(route: .siri, received: ["units": .number(4), "kind": .string("bolus")])

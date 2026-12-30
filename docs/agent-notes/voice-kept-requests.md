@@ -28,6 +28,7 @@ With developer mode on, each spoken request that reaches Medata is kept as a fil
 ## What VoiceServices keeps
 
 - `record` makes the request as `failed` and a `defer` keeps it, so a write that throws keeps it so; after the write it holds the stored values, the line, the record and `recorded`. With no database (`VoiceFailure.noData`) there is no store and nothing is kept.
+- `noted` keeps a record the entry sheet saved from dictation, as `recorded` with the route `dictation`: the whole sentence under `text`, the stored value, kind and time, and no `matched` (Q59). A sentence of several records gives one kept request for each, all with that sentence. A dictated sentence that is never saved keeps nothing.
 - `abandoned(_:heard:at:)` keeps the request with the name of the value asked for. Nothing calls it yet.
 - `undo` marks the request before it deletes the record. The deletion's clean-up runs in the background once the deletion commits and would otherwise remove the request with its record. Where the deletion throws, `putBack` restores the request (Q45).
 - A record deleted in Records loses its request at that deletion's clean-up.

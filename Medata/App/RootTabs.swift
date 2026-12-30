@@ -10,6 +10,7 @@ struct RootTabs: View {
     @Environment(AppRouter.self) private var router
     @Environment(GlucoseService.self) private var glucose
     @Environment(EntryPrefill.self) private var prefill
+    @Environment(VoiceServices.self) private var voice
     /// What the entry sheet writes through.
     let entry: EntryServices
     /// What Records deletes through.
@@ -112,11 +113,13 @@ struct RootTabs: View {
     }
 
     /// What the entry sheet does on a save, beside its write: a new intake can open the insulin mode,
-    /// and an insulin dose can leave a question.
+    /// an insulin dose can leave a question, and a dictated record is noted as voice's.
     private var entryServices: EntryServices {
         var services = entry
         services.afterCarbohydrateSave = { [entry, router] in await entry.offerBolus(for: $0.id, through: router) }
         services.ask = { question = $0 }
+        // A record saved from dictation is one voice wrote (voice 5.2, 7.2).
+        services.afterSpokenSave = { [voice] in voice.noted($0, heard: $1) }
         return services
     }
 

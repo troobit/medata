@@ -1,8 +1,11 @@
 import Platform
 import SwiftUI
 
-/// `Dictate`, which becomes `Stop` while the microphone is open, or why there is no dictation (10.6).
+/// `Dictate`, which becomes `Stop` while the microphone is open, or why there is no dictation (training 10.6).
+/// The note sheet and the entry sheet both show it (voice 6.1).
 struct DictationControl: View {
+    /// The button's identifier, for the page it is on.
+    var identifier = "NoteDictate"
     let state: Dictation.State
     let start: () -> Void
     let stop: () -> Void
@@ -11,12 +14,12 @@ struct DictationControl: View {
         switch state {
         case .idle:
             Button("Dictate", systemImage: "microphone", action: start)
-                .accessibilityIdentifier("NoteDictate")
+                .accessibilityIdentifier(identifier)
         case .preparing:
             ProgressView()
         case .listening:
             Button("Stop", systemImage: "stop.fill", action: stop)
-                .accessibilityIdentifier("NoteDictate")
+                .accessibilityIdentifier(identifier)
         case .unavailable(let obstacle):
             PermissionNotice(obstacle.access, receivedData: false, deniedLine: obstacle.line, noDataLine: obstacle.line)
         }

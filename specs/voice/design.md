@@ -205,6 +205,9 @@ public struct SpokenIntake: Equatable, Sendable {
     public var match: FoodMatch?               // nil for a stated figure or a quick add
     public var spoken: String?                 // the words of the food, as received (3.2)
     public var time: Date?
+
+    /// An intake of a looked-up food: the match's figures in whole grams. Nil where the match has no amount.
+    public init?(of match: FoodMatch, spoken: String?, time: Date?)
 }
 ```
 
@@ -232,6 +235,8 @@ public enum Resolution: Equatable, Sendable {
 public struct VoiceResolver: Sendable {
     public init(lookup: (any FoodLookingUp)?, presets: Presets, settings: VoiceSettings.Store, now: @escaping @Sendable () -> Date, zone: @escaping @Sendable () -> TimeZone = { .current })
     public func resolve(_ request: SpokenRequest, choosing: Choice? = nil) async -> Resolution
+    /// The instant of the time a request states; nil where none was said or it cannot be the record's.
+    public func time(of request: SpokenRequest) -> Date?
     public enum Choice: Equatable, Sendable { case food(FoodMatch), quickAdd(Preset), amount(FoodAmount) }
 }
 ```
@@ -445,6 +450,7 @@ The entry sheet's toolbar has `DictationControl` in every mode of a new entry, w
 
 ```swift
 @Observable final class SpokenEntryModel {
+    static let pause = Duration.seconds(2)
     enum State: Equatable {
         case idle
         case listening(heard: String)
@@ -453,25 +459,30 @@ The entry sheet's toolbar has `DictationControl` in every mode of a new entry, w
     }
     struct Item: Identifiable, Equatable {
         let id: UUID
-        var request: SpokenRequest
-        var resolution: Resolution
+        var request: SpokenRequest?            // nil: these words are no request
+        var resolution: Resolution?            // nil with no request
         var words: String                      // the part of the sentence this item came from
+        var timeNotTaken: String?              // a time said that is later than now
+        var time: Date?                        // the time said, whatever else the record still lacks
     }
     private(set) var state: State
     let dictation: Dictation                   // its own state gives `preparing` and `unavailable`
     init(dictation: Dictation, parser: SentenceParser, resolver: VoiceResolver)
     func toggle()                              // start, or stop and understand
     func choose(_ choice: VoiceResolver.Choice, for item: UUID) async
+    func clear()                               // forgets what was heard
 }
 ```
 
-- **Hearing (6.1).** `Dictation`, `SpeechTranscription` and `DictationControl` are the note sheet's, in `Shared/Dictation/`. Speech is turned into text by `SpeechAnalyzer` on the phone; the microphone's buffers go straight to it and none is written to a file. The first use asks for the microphone and for speech recognition, and the system fetches the language asset if the phone lacks it. Where either is refused, the control says why, as it does on the note sheet, and typing works as before.
-- **Stopping.** Listening ends at a second tap on the control, or two seconds after the last word heard, so that a record can be spoken with no touch but the save. `Dictation.start(pause:heard:)` takes the pause; the note sheet gives none and listens until its `Stop`. The words heard so far show at the top of the sheet while it listens.
+`EntryServices.spoken` makes one for each opening of the sheet, over the app's one `VoiceResolver`; the page asks for it as it appears, and never for the editor.
+
+- **Hearing (6.1).** `Dictation`, `SpeechTranscription` and `DictationControl` are the note sheet's, in `Shared/Dictation/`. Speech is turned into text by `SpeechAnalyzer` on the phone; the microphone's buffers go straight to it and none is written to a file. The first use asks for the microphone and for speech recognition, and the system fetches the language asset if the phone lacks it. Where either is refused, the control says why, as it does on the note sheet, and typing works as before: the notice takes the place of the sentence above the form, and the microphone leaves the toolbar ([Q60](decision_log.md)).
+- **Stopping.** Listening ends at a second tap on the control, or two seconds after the last word heard, so that a record can be spoken with no touch but the save. `Dictation.start(pause:heard:)` takes the pause; the note sheet gives none and listens until its `Stop`. The words heard so far show at the top of the sheet while it listens, and `Listening…` before the first. A tap on the control with a record showing listens again, and what was understood before goes.
 - **Understanding.** `SentenceParser.parse` gives the requests, and each is resolved as a Siri request is.
-- **One record (6.2).** The sheet moves to the record's mode with its fields filled: `EntryConfiguration` carries the `Understood` value, and the form's model opens on it in place of its usual opening value. The insulin form names its source as `U` and the dose has no calculation snapshot. The save control is the form's own, labelled as ever (`Save 4 U bolus`), and nothing is written until it is tapped. The write is the form's own, through `EntryServices`; the intake's draft takes the voice keys of [Data Models](#data-models), and `EntryServices.afterSpokenSave`, a closure the shell supplies as it does `afterCarbohydrateSave`, notes the record in `VoiceJournal` and keeps the request.
-- **Several records (6.4).** The sheet shows one list with a section for each record, each holding the rows of that record's form, and one `SaveButton` labelled `Save 2 records`. It runs each form's save in the order said. Where a write throws, the records already written leave the list, the rest stay with `Couldn't save`, and a second tap writes only those.
-- **Adjusting (6.3).** Every value is in the form's own control. A looked-up food adds two rows to the amount form: the lookup's `FoodAnswerRow`, and, where the match has a weight, its grams on a dial, a `Picker` in the `.wheel` style holding every 5 g from 5 to 1,000 and the matched weight itself. The app has no dial: a food row's `Stepper` counts servings, and a number field is typed. A change of amount puts the new grams in the match's amount, marked as stated, and the carbohydrate is `MealState.whole` of that match's, so the figure and the working always agree. The match's protein and fat fill the form's own protein and fat fields, and follow the amount in the same way (2.5). Typing in a field breaks that tie for it.
-- **What was not understood (6.5).** The sentence heard stays at the top of the sheet. A value that `resolve` reports as `needs` is an empty field, and the form's save control is disabled as it is for any empty field: an unsaid kind with the switch off leaves the kind unselected; `.whichFood` and `.whichQuickAdd` show the matches as a picker row with none chosen and the carbohydrate empty; `.amount` shows the food's carbohydrate per 100 g and the dial with nothing chosen; `.carbohydrate` shows the food's words and an empty carbohydrate field. A time not understood leaves the time row at the present, with the words shown. A part of the sentence that is no request at all is a row holding its words alone, which the save leaves out.
+- **One record (6.2).** The sheet moves to the record's mode with its fields filled: `EntryConfiguration` carries the item, and the form's model opens on it in place of its usual opening value, at the time said. The insulin form names its source as `U` and the dose has no calculation snapshot. The number pad waits for a tap, so the whole record can be read ([Q58](decision_log.md)). The save control is the form's own, labelled as ever (`Save 4 U bolus`), and nothing is written until it is tapped. The write is the form's own, through `EntryServices`: an intake's draft is `Understood.draft` of the form's figures with the name, mark, match and words dictated, so it holds the voice keys of [Data Models](#data-models) ([Q56](decision_log.md)). `EntryServices.afterSpokenSave: (Record, Heard) -> Void`, a closure the shell supplies as it does `afterCarbohydrateSave`, calls `VoiceServices.noted`, which adds the record to `VoiceJournal` and keeps the request with the route `dictation` ([Q59](decision_log.md)). A dose is read back for it as Siri's is ([Q41](decision_log.md)). A mode chosen from the mode menu is typed in, and what was dictated goes ([Q61](decision_log.md)).
+- **Several records (6.4).** The sheet shows one list with a section for each record, headed by its words and holding the rows of that record's form and its time, and one `SaveButton` labelled `Save 2 records`. It runs each form's save in the order said, and is disabled while any record has an empty field. Where a write throws, the records already written leave the list, the rest stay with `Couldn't save`, and a second tap writes only those. The intakes go to `afterCarbohydrateSave` once the last record is written ([Q55](decision_log.md)).
+- **Adjusting (6.3).** Every value is in the form's own control. A looked-up food adds two rows to the amount form: the lookup's `FoodAnswerRow`, and, where the match has a weight, its grams on a dial, a `Picker` in the `.wheel` style holding every 5 g from 5 to 1,000 and the matched weight itself. The app has no dial: a food row's `Stepper` counts servings, and a number field is typed. A change of amount puts the new grams in the match's amount, marked as stated, with its servings in the same proportion, and the carbohydrate is `MealState.whole` of that match's, so the figure and the working always agree ([Q57](decision_log.md)). The match's protein and fat fill the form's own protein and fat fields, and follow the amount in the same way (2.5). Typing in a field breaks that tie for it: a field follows only while it still holds the figure it was given ([Q56](decision_log.md)). Until the lookup's `FoodAnswerRow` is on this branch, the first row is the food's name over its source, with `usual serving` where the amount was not said.
+- **What was not understood (6.5).** The sentence heard stays at the top of the sheet. A value that `resolve` reports as `needs` is an empty field, and the form's save control is disabled as it is for any empty field: an unsaid kind with the switch off leaves the kind unselected; `.whichFood` and `.whichQuickAdd` show the matches under `Which one?`, one row each with none chosen, and the carbohydrate empty; `.amount` shows the food's carbohydrate in 100 g and the dial with nothing chosen; `.carbohydrate` shows the food's words over `No source has it` and an empty carbohydrate field. A time later than now leaves the time row at the present, with the words shown beneath it (`“at 23:00” is not a time before now`), and the record's other values still fill the form ([Q54](decision_log.md)); words that are no time are not read as one by the parser, and stay in the food. A record that lacks a value keeps the time said of it ([Q53](decision_log.md)). A part of the sentence that is no request at all is a section holding its words and `Not understood`, which the save leaves out; where no part is a request, the form stays as it was under the sentence and `Not understood`.
 - **A quick add's name (9.3)** is a food phrase like any other: the amount form opens with the preset's values and saves an intake marked `quick add`.
 - **Speak (10.3).** The entry page reads the router's `listens` once and clears it; the model then starts as if the control had been tapped.
 - **After the save.** A dictated intake is handed to `afterCarbohydrateSave` as a typed one is, so the insulin sheet opens where [dosing 8.6](../dosing/requirements.md#8.6) says.
@@ -652,7 +663,8 @@ App tests run on the simulator, in a Debug stub build.
 | Tool metadata (unit) | For each request of the file there is a tool whose title, description, value names, descriptions, ranges, synonyms and questions equal the file's; every recording tool is `.background`, and the launchers `.foreground`; the card intents are not discoverable; `RecordFoodIntent` has no value but `food`, `place` and `time` | 10.4, 1.1, 8.1 |
 | `VoiceServices` (unit) | Against a database in a temporary directory, through each tool's `run`: each kind writes one row equal to what the entry sheet writes; the product name is the kind's; a dose within a schedule's window logs it; the line equals the stored row's; a write that throws gives no line, no journal entry and a kept request marked `failed`. `undoLast` removes the newest and returns its line, twice removes two, skips a record deleted meanwhile, returns nil with none left, and leaves a scheduled dose the undone dose logged as logged ([Q26](decision_log.md)). A quick add from an intake with a name, carrying its protein and fat; from one of 0 g of carbohydrate; without a name (`needsName`); from a meal's displayed total; the last meal or intake is the one with the latest time | sections 1, 2, 4; 5.2, 9.2 |
 | `MealText.spoken` (unit) | The two food rows of the lines table | 2.1, 2.2 |
-| Dictation (UI) | With a `Transcriber` that gives fixed text (`MEDATA_DICTATION`): the control is there with developer mode off; one dose fills the insulin form and writes nothing until `EntrySave`; no kind with the switch off leaves the kind unselected and the save disabled, and with it on shows bolus; a food shows its row, its dial and its protein and fat, and a turn of the dial changes the three figures in proportion; two records list and one tap writes both; words not understood are shown; a quick add's name opens its values | 6.1 to 6.5, 1.5, 2.5, 9.3 |
+| Dictated forms (unit) | Each form opened on an item: the units and kind said and no others, a kind not said unselected, the time said kept, a food's three figures following a change of weight and a typed field keeping its figure, the draft equal to `Understood.draft`'s; the list saved in order, and only the rest after a write that throws | 6.2 to 6.5, 1.4, 2.5 |
+| Dictation (UI) | With a `Transcriber` that gives fixed text (`MEDATA_DICTATION`), fixed lookup answers (`MEDATA_LOOKUP`) and the switch as `MEDATA_VOICE_SETTINGS` stores it: the control is there with developer mode off; one dose fills the insulin form and writes nothing until `EntrySave`; no kind with the switch off leaves the kind unselected and the save disabled, and with it on shows bolus; a food shows its row, its dial and its protein and fat, and a turn of the dial changes the three figures in proportion; two records list and one tap writes both; words not understood are shown; a quick add's name opens its values | 6.1 to 6.5, 1.5, 2.5, 9.3 |
 | Speak (UI) | The link, the quick action and the control's intent each open the entry sheet listening, from a cold start and a warm one | 10.3 |
 | Settings (UI) | The Voice row; the switch is off at first and stays as set across a launch; the three sets of steps open | 1.5, 10.2 |
 | Records (UI) | `Save as quick-add` on an intake's and a meal's row opens with the name filled and one tap saves it; `Adjust`'s hand-over opens the editor on the record | 5.1, 9.1 |

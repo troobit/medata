@@ -81,6 +81,11 @@ nonisolated protocol Transcriber: Sendable {
         }
     }
 
+    /// Returns once the transcription begun by `start` has ended, however it did.
+    func ended() async {
+        await transcribing?.value
+    }
+
     /// Drops what has not been heard yet, as the sheet closes.
     func cancel() {
         pausing?.cancel()

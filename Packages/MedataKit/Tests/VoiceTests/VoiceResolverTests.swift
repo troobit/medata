@@ -93,6 +93,28 @@ final class VoiceResolverTests {
         #expect(await lookup.asked.isEmpty)
     }
 
+    /// What the entry sheet reads, so that a request still missing a value keeps the time said of it.
+    @Test func theTimeOfARequestIsReadWhateverElseItLacks() {
+        let resolver = resolver()
+        #expect(resolver.time(of: .dose(units: 4, kind: nil, time: "20 minutes ago")) == Clock.ago(minutes: 20))
+        #expect(resolver.time(of: .dose(units: 4, kind: nil, time: nil)) == nil)
+        #expect(resolver.time(of: .dose(units: 4, kind: nil, time: "at 23:15")) == nil)
+        #expect(resolver.time(of: .food(phrase: "a muffin", place: nil, time: "yesterday")) == nil)
+    }
+
+    @Test func anIntakeOfAMatchHoldsItsFiguresInWholeGramsAndNoneWithoutAnAmount() throws {
+        let table = FoodSource(kind: .table, name: "CoFID 2021")
+        var match = FoodMatch(
+            food: "Muffin", figure: .per100Grams(47.5), protein: .per100Grams(6.3), source: table,
+            amount: MatchedAmount(grams: 150, isStated: true, source: nil)
+        )
+        let intake = try #require(SpokenIntake(of: match, spoken: "150 g of muffin", time: nil))
+        // 71.25 g, 9.45 g, and no fat where the source gives none.
+        #expect(intake == SpokenIntake(carbs: 71, protein: 9, fat: nil, name: "Muffin", match: match, spoken: "150 g of muffin"))
+        match.amount = nil
+        #expect(SpokenIntake(of: match, spoken: nil, time: nil) == nil)
+    }
+
     @Test func aTimeSaidIsTheRecordsTime() async throws {
         let resolver = resolver(FakeLookup(.match(.food("Muffin", carbs: 48, grams: 100))))
         let then = Clock.ago(minutes: 20)

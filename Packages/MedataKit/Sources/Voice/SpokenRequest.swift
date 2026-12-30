@@ -106,6 +106,21 @@ public struct SpokenIntake: Equatable, Sendable {
         self.spoken = spoken
         self.time = time
     }
+
+    /// An intake of a looked-up food: the match's carbohydrate, protein and fat, each in whole grams, under the
+    /// food's name. Nil where the match has no amount, so no figure. Voice does no other arithmetic on a food.
+    public init?(of match: FoodMatch, spoken: String?, time: Date?) {
+        guard let carbohydrate = match.carbohydrate else { return nil }
+        self.init(
+            carbs: Self.whole(carbohydrate), protein: match.protein.map(Self.whole), fat: match.fat.map(Self.whole),
+            name: match.food, match: match, spoken: spoken, time: time
+        )
+    }
+
+    /// Whole grams, half away from zero, as `MealState.whole` rounds.
+    static func whole(_ value: Double) -> Int {
+        Int(value.rounded())
+    }
 }
 
 /// A number as said, brought to the value a record takes, or nil where no record takes it. The ranges are `HandEntry`'s.
