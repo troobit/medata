@@ -280,6 +280,7 @@
 - Remote answers applied whole or by name, held behind `Use <model tag>` until the order places them.
 - Training rules for the pooled calibration fit, the measured bound, replay parity and the report of what estimates missed.
 - A ledger of sources for estimation and training in `docs/references.md`.
+- Settings has a `Voice` row. Its page holds the `Bolus when no kind is said` switch, off at first and kept in `voice.settings`, and `Quick dose`, `Quick food` and `Quick reading`, each opening the steps to make that shortcut in the Shortcuts app: the action to add, the value to set to `Ask Each Time`, and to name it.
 
 ### Changed
 

@@ -55,6 +55,23 @@ If the microphone or speech recognition is refused, or the phone has no English 
 
 A record saved from dictation is edited and deleted in Records like any other. With developer mode on, the sentence is kept with what was recorded ([kept requests](agent-notes/voice-kept-requests.md)).
 
+## Voice settings
+
+**Settings > Voice** is one list of two sections.
+
+- **`Bolus when no kind is said`**, a switch, off until you turn it on. Beneath it: `While on, a spoken dose with no kind is recorded as a bolus. A kind that is said is always the one recorded.` With it on, `4 units` dictated on the entry sheet shows `Bolus` selected; `4 units basal` is basal either way.
+- **`Shortcuts`**: three rows, `Quick dose`, `Quick food` and `Quick reading`, over `A shortcut records from anywhere, with Medata closed. Each of these shows how to make one.` Each row opens a page with that title and five numbered steps:
+
+  1. `Open the Shortcuts app and tap + to make a new shortcut.`
+  2. `Search the actions for Medata and add “Add insulin dose”.` (`Record food`, `Record glucose`)
+  3. `In the action, tap Units and choose Ask Each Time.` (`Food`, `Value`)
+  4. `Name the shortcut with the words you will say, such as “Quick dose”.`
+  5. `Say that name to Siri. It asks for that value alone: “How many units?”, “4”.` (`“What did you have?”, “a muffin”`; `“What was the reading?”, “6.4”`)
+
+  The dose's page ends with what happens to the kind: `With no kind set in the action, the dose follows “Bolus when no kind is said”: a bolus while it is on, and asked for while it is off.`
+
+This build has none of the three actions, so the steps cannot be followed in the Shortcuts app with it: step 2 finds nothing to add.
+
 ## Trying it in the simulator
 
 The simulator transcribes no speech. A Debug build hears a fixed sentence from `MEDATA_DICTATION` and looks foods up in `MEDATA_LOOKUP` ([the variables](agent-notes/voice-dictation.md#debug-variables)). `MedataUITests/DictationTests` shows both in use.

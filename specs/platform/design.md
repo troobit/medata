@@ -74,6 +74,7 @@ Rules the table encodes:
 | `Settings/Capture` | Capture settings | pushed | estimation |
 | `Settings/Insulin` | Insulin settings | pushed | dosing |
 | `Settings/RemoteEstimation` | Remote estimation settings | pushed | estimation |
+| `Settings/Voice` | Voice settings | pushed | voice |
 | `Settings/About` | About | pushed | platform |
 | `Settings/Developer` | Developer | pushed | platform |
 | `Settings/EstimationLog` | Estimation log | pushed | training |
