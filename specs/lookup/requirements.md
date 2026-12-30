@@ -1,0 +1,61 @@
+# Food lookup — Requirements
+
+## Introduction
+
+The food lookup gives the carbohydrate of a food from its description: what it is and, where known, how much and where it was bought. Voice uses it for a spoken food, and it is made so that a photo estimate can use it where the photo gives no size. Its figures feed the dose arithmetic, so each comes from a named source and a wrong match gives a wrong suggested dose.
+
+## Non-Goals
+
+- Changing how a photo is estimated; that is a change to [estimation](../estimation/) when it is wanted.
+- Recognising a food from a picture.
+- Reading barcodes or labels.
+- A figure made up by a language model.
+
+## Requirements
+
+### 1. Asking
+
+**User Story:** As a user, I want to describe a food in my own words, so that I need not search a list.
+
+**Acceptance Criteria:**
+
+1. <a name="1.1"></a>The lookup SHALL take one or more foods, each with an optional amount, in grams, in household measures or as a count (`two muffins`), and an optional place, and SHALL give one answer for each food.  
+2. <a name="1.2"></a>It SHALL give the same answer to the same question whichever part of Medata asks.  
+
+### 2. Answering
+
+**User Story:** As a user, I want the figure and where it came from, so that I can judge whether to rely on it.
+
+**Acceptance Criteria:**
+
+1. <a name="2.1"></a>An answer SHALL hold the food matched, its grams, its carbohydrate, and whether the grams were stated by the user or are a usual serving.  
+2. <a name="2.2"></a>Each figure, the serving's grams included, SHALL name its source: a published food table, the maker's or seller's own nutrition figures, or the user's quick add. A figure with no such source SHALL NOT be given.  
+3. <a name="2.3"></a>WHERE the food has no usual serving in any source and the user stated no amount, the answer SHALL give carbohydrate per 100 g and say that the amount is missing.  
+4. <a name="2.4"></a>WHERE several foods match and their carbohydrate for the amount differs by more than 10 g, the answer SHALL hold each of them, best match first, for the user to choose from.  
+5. <a name="2.5"></a>Medata SHALL work the carbohydrate out itself from the source's figure: grams times carbohydrate per 100 g, or the number of servings times carbohydrate per serving. It SHALL round only the result, a total of several foods SHALL be the sum of their unrounded figures, and the working SHALL be shown on a tap (`80 g × 47.8 g per 100 g = 38 g`).  
+
+### 3. Sources
+
+**User Story:** As a user, I want the closest reliable source used first, so that a pub's own steak and mash beats an average one.
+
+**Acceptance Criteria:**
+
+1. <a name="3.1"></a>The lookup SHALL use the first of these that has the food: the user's quick adds by name; the named place's own published figures; the food database on the phone; other published figures online.  
+2. <a name="3.2"></a>It SHALL work with no network from what is on the phone, and SHALL give that where no online answer comes within 8 seconds.  
+
+### 4. What leaves the phone
+
+**User Story:** As a user, I want to decide what is sent, so that looking up a food costs me no privacy I did not offer.
+
+**Acceptance Criteria:**
+
+1. <a name="4.1"></a>Online lookup SHALL be a switch in Settings, off by default. It SHALL send the food, its amount and any place the user named, and nothing else except as 4.2 says.  
+2. <a name="4.2"></a>WHERE a second switch, off by default, is on, it SHALL also use the phone's location to find which shop, café or pub the user is at. Location SHALL be read only for a lookup and SHALL NOT be stored.  
+
+### 5. Accuracy
+
+**User Story:** As a user, I want the lookup tested on what I eat, so that I know how far to trust it.
+
+**Acceptance Criteria:**
+
+1. <a name="5.1"></a>For at least 16 of 20 foods the user commonly eats, the carbohydrate found SHALL be within 10 g of the figure on the food's label.  

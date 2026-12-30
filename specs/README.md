@@ -17,9 +17,11 @@ Each folder is one spec. Read them in this order; each builds on the ones above 
 | [glucose/](glucose/) | Glucose sources (Apple Health, LibreLinkUp, the Libre sensor), ingestion and deduplication, current glucose and trend, Home, the glucose widgets. |
 | [dosing/](dosing/) | The dose calculation and its working, the suggested dose, the insulin sheet's opening value, insulin settings, scheduled doses and their reminders, and the Home line asking what was eaten for a low. |
 | [estimation/](estimation/) | The capture surface, the on-device estimate (segmenter, reconstruction, scale, food database, confidence, refusals), the meal record, review and corrections, meal detail, remote estimation. |
+| [lookup/](lookup/) | Draft, not built. The carbohydrate of a food from its description, amount and place, from named sources. |
+| [voice/](voice/) | Draft, not built. Recording by voice: Siri, the user's own shortcuts and dictation on the entry sheet. |
 | [training/](training/) | Everything that produces or judges what the estimator ships: datasets, training, export, calibration, the weighed benchmark, the model host, the phone runner, the trial copy, and the developer field loop. Mac and developer mode only. |
 
-Every spec folder holds the same files:
+Every spec folder holds the same files; a draft has only its requirements and decision log:
 
 | File | Answers |
 | --- | --- |
@@ -73,6 +75,8 @@ A spec is closed when it has no open task, its build is merged into `integration
 | dosing | none | not recorded |
 | estimation | none | not recorded |
 | training | none | not recorded |
+| lookup | draft: no tasks yet | not recorded |
+| voice | draft: no tasks yet | not recorded |
 
 ## Scope
 
