@@ -13,3 +13,13 @@
 ## Settings
 
 `LookupSettings.Store` keeps both switches, off until set, as one JSON value under `lookup.settings`, and gives it to the export from `AppData`'s closure. The FoodData Central key is `CredentialKey.foodDataCentral` in the Keychain and is not exported.
+
+## The service (`FoodLookupService.swift`)
+
+- Steps, the first with any match answering: quick adds, the place's published online figures, the database, published online figures with no place, a model's estimate. Among online sources the list's order decides, not arrival.
+- A source is asked only where it can change the answer: with the place where no quick add matched, without it where the database had nothing either. The place is searched for only where something would be asked with it.
+- The limit is one timer over the place search and every request. Each runs in an unstructured task that yields into one `AsyncStream`, so a source that ignores cancellation cannot hold the call past the limit, as a task group would.
+- An online food whose figure is for a serving takes a number of servings only. Grams or a named unit leave the amount missing: `FoodMatch` would otherwise count them as one serving.
+- The sources are trusted to leave out a food with no carbohydrate or one outside 0 to 100 per 100 g; the service does not check again.
+- Choices compare unrounded carbohydrate, with 1e-9 g of slack, so figures 10 g apart are not a choice through binary arithmetic.
+- Tests move a `TestClock` and hold sources at a `Gate` (`Tests/FoodLookupTests/Fakes.swift`).

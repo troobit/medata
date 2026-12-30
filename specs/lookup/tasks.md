@@ -153,12 +153,12 @@ references:
     - Stream: 1
     - Requirements: [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
 
-- [ ] 8. The lookup service <!-- id:2vydp64 -->
+- [x] 8. The lookup service <!-- id:2vydp64 -->
   - Design: The service.
   - Blocked-by: 2vydp5y (The sources on the phone), 2vydp61 (Lookup settings and the FoodData Central key), 2vydp5j (Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding`)
   - Stream: 1
   - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [2.2](requirements.md#2.2), [2.4](requirements.md#2.4), [2.7](requirements.md#2.7), [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
-  - [ ] 8.1. Write tests for `FoodLookupService` <!-- id:2vydp65 -->
+  - [x] 8.1. Write tests for `FoodLookupService` <!-- id:2vydp65 -->
     - `Tests/FoodLookupTests/`, with fake `OnlineFoodSource`s and a fake `PlaceFinding` that record their calls, a test clock and an injected `now`.
     - Order: the first step with the food answers; a place's online food comes before the database and the database answers where the place has none; among online sources the first in the list answers whatever order they return in; adding a source at the end changes no answer; an `.estimate` food is given only where nothing else has the food and never where the database has it; one answer for each question, in order.
     - Choice: 10 g apart gives the first, 10.1 g a choice of all best first, a missing amount a choice, nothing `.none`; protein and fat play no part.
@@ -167,7 +167,7 @@ references:
     - Every match's `source.read` and `amount.source.read` equal the injected `now`; the same questions twice give equal answers.
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [2.2](requirements.md#2.2), [2.4](requirements.md#2.4), [2.7](requirements.md#2.7), [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
-  - [ ] 8.2. Implement `FoodLookupService` <!-- id:2vydp66 -->
+  - [x] 8.2. Implement `FoodLookupService` <!-- id:2vydp66 -->
     - `Packages/MedataKit/Sources/FoodLookup/FoodLookupService.swift`, beside the protocols. Log lines in the category `lookup` as the design's Error Handling gives them, with no food, place or figure in any.
     - Blocked-by: 2vydp65 (Write tests for `FoodLookupService`)
     - Stream: 1
