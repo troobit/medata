@@ -140,6 +140,61 @@ final class MealDetailTests: MealTestCase {
         XCTAssertEqual(try database().rows(in: "meal_correction"), 0)
     }
 
+    /// 10.18, 10.19: an amount on a merged row is one correction for each part, all written or none.
+    @MainActor
+    func testAMergedRowsAmountIsWrittenForEachPartAndAWriteThatFailsChangesNothing() throws {
+        var app = try launch("plate")
+        capture(in: app)
+        app.collectionViews["MealReviewPage"].swipeUp()
+        choose("White rice", key: "white_rice", row: 2, in: app)
+        app.collectionViews["MealReviewPage"].swipeDown()
+        recordAndOpenDetail(in: app)
+        app.collectionViews["MealDetailPage"].swipeUp()
+        setGrams("180", row: 1, in: app)
+        expect(app.buttons["FoodAmount.1"], toMatch: "^.* · 180 g$")
+        XCTAssertEqual(try database().text("SELECT group_concat(kind || row) FROM meal_correction WHERE kind = 'amount'"), "amount1,amount2")
+        app.navigationBars.buttons.firstMatch.tap()
+        // The milk's grams are in the plate mass too.
+        expect(app.descendants(matching: .any)["RecordRow.meal"], toMatch: "^\\d+ g carbs · .*, corrected, .*$")
+        let recorded = app.descendants(matching: .any)["RecordRow.meal"].label
+        app.terminate()
+
+        app = try launch("plate", refusing: "meal_correction")
+        app.buttons["CaptureClose"].tap()
+        openDetail(in: app)
+        app.collectionViews["MealDetailPage"].swipeUp()
+        app.buttons["FoodStepper.1-Increment"].tap()
+        let failure = app.staticTexts["CouldntSave.1"]
+        XCTAssertTrue(failure.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(failure.frame.minY, app.buttons["FoodRow.1"].frame.minY)
+        XCTAssertLessThan(failure.frame.minY, app.buttons["FoodRow.3"].frame.minY)
+        expect(app.buttons["FoodAmount.1"], toMatch: "^.* · 180 g$")
+        XCTAssertEqual(try database().rows(in: "meal_correction"), 3)
+        app.navigationBars.buttons.firstMatch.tap()
+        expect(app.descendants(matching: .any)["RecordRow.meal"], toMatch: NSRegularExpression.escapedPattern(for: recorded))
+    }
+
+    /// 10.15, 11.5: a remote model gave the four foods one name, so nothing here is the user's correction but `Split`.
+    @MainActor
+    func testSplitIsWrittenAndDoesNotMarkTheMealCorrected() throws {
+        let app = try launch("plate,remote-on,remote-first")
+        capture(in: app)
+        recordAndOpenDetail(in: app)
+        app.collectionViews["MealDetailPage"].swipeUp()
+        expect(app.buttons["FoodRow.1"], toMatch: "(?s).*Basmati rice.*4 merged.*")
+        XCTAssertEqual(rows(in: app), ["FoodRow.1", "FoodRow.5"])
+        app.buttons["FoodSplit.1"].tap()
+        XCTAssertTrue(app.buttons["FoodMerge.4"].waitForExistence(timeout: 5))
+        XCTAssertEqual(try database().text("SELECT kind FROM meal_correction ORDER BY sequence DESC"), "split")
+        app.collectionViews["MealDetailPage"].swipeDown()
+        XCTAssertTrue(app.staticTexts["MealTotal"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["CorrectedMarker"].exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        let row = app.descendants(matching: .any)["RecordRow.meal"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertFalse(row.label.contains("corrected"), row.label)
+    }
+
     @MainActor
     func testAFoodThatCannotBeAddedLeavesTheMealAsItWasAndShowsCouldntSaveBeneathAddAFood() throws {
         let app = try launch(refusing: "meal_correction")

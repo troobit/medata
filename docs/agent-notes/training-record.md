@@ -46,7 +46,8 @@ What training keeps in the database: a row for each attempt (one capture and wha
 
 - The sheet gives its page a `WeighedRecord`. The review keeps it and shows it when the sheet is opened again; meal detail stores it with `MealServices.save(_:)` and reads it back with `weighedRecord(_:)`.
 - With a record, the sheet lists the record's foods and not the meal's. A food added to the meal after it was weighed is added in the sheet by hand.
-- A row is weighed as `MealState.Row.food`, its food in the database, and shown by that food's name (Q65). `Not in the database` changes only a row's shown name and leaves `food` as it was, so the model looks for that choice in the editor's corrections. Such a food has grams and no carbohydrate, and its meal is complete with no score ([training-benchmark.md](training-benchmark.md)).
+- With none, it lists `MealState.foods`, so a food on several rows has one field, merged or split. Two foods a remote model gave whole with different names and one closest food are two foods there, and so two fields of that closest food.
+- A food is weighed as its rows' `weighedAs`: its key in the database, shown by that food's name (Q65), or its shown name where it was typed (`Not in the database`) or has no key. A typed name has grams and no carbohydrate, and its meal is complete with no score ([training-benchmark.md](training-benchmark.md)).
 - Saving works every carbohydrate out again by the build's database, the untouched foods' as well, so one record never holds two editions.
 - A field never holds 0: `NumberEntry` has a maximum and no minimum, so `WeighedFood.grams` empties itself at 0.
 - `AddFoodSheet(kind: nil)` lists drinks as well. On the meal page it lists solid foods only (estimation 10.12).

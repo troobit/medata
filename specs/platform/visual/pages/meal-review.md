@@ -21,6 +21,8 @@ The suggested dose is one pill ([dosing 6.3](../../../dosing/requirements.md#6.3
 | Record | `Record 47 g`, or `Record` with no total |
 | Food row amount | `≈ 2 potatoes · 180 g`, with `estimated 160 g` where it differs |
 | Added food | `added` |
+| Merged row | `2 merged`, with `Split`; once split, `Merge` on each row |
+| Food in a sheet that would merge | `Merges with row 1`, beneath its name |
 | Unknown food | `Unknown food`, with its volume, `90 cm³` |
 | Change-food sheet | `Recent` or `Suggested`; `Not in the database`, `Keep <estimated name>`, `Remove`; `All foods`. While searching: `Not in the database`, then the foods found |
 | Removed food | `Restore` |

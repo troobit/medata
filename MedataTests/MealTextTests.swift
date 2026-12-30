@@ -1,10 +1,11 @@
-import Estimation
+@testable import Estimation
 import Foundation
 @testable import Medata
 import Records
 import Testing
 
 /// What the review and meal detail read of a meal (estimation 5.2, 9.1, 9.4, 9.5, 10.14, 11.1).
+@MainActor
 struct MealTextTests {
     private let potato = Serving(unit: "potato", plural: "potatoes", gramsPerUnit: 90, step: 0.5)
 
@@ -26,6 +27,17 @@ struct MealTextTests {
 
     @Test func aFoodWithNoServingShowsGramsAlone() {
         #expect(MealText.amount(180.4, serving: nil) == "180 g")
+    }
+
+    @Test func aMergedRowSaysHowManyPartsItHasAndAFoodWhichRowItMergesWith() {
+        #expect(MealText.merged(2) == "2 merged")
+        #expect(MealText.merges(with: 1) == "Merges with row 1")
+    }
+
+    @Test func aRowsCaptionsAreALineEach() {
+        #expect(MealText.captions(.init(estimatedGrams: nil, added: false, tag: nil, merged: nil)).isEmpty)
+        #expect(MealText.captions(.init(estimatedGrams: 160, added: true, tag: nil, merged: nil)) == ["added", "estimated 160 g"])
+        #expect(MealText.captions(.init(estimatedGrams: 160, added: false, tag: nil, merged: 2)) == ["2 merged", "estimated 160 g"])
     }
 
     @Test func theRecordLabelFollowsTheTotalAndIsRecordAloneWithNone() {
@@ -50,6 +62,18 @@ struct MealTextTests {
         #expect(QuickAddName.make(["White rice", "Chicken"]) == "White rice + Chicken")
         #expect(QuickAddName.make(["White rice", "Chicken", "Peas", "Milk"]) == "White rice + Chicken +2")
         #expect(QuickAddName.make([]).isEmpty)
+    }
+
+    @Test func aFoodOnTwoRowsIsOnceInTheQuickAddNameMergedAndSplit() throws {
+        let database = try #require(AppModels.foodDatabase)
+        for further in [[], [Change.split(rows: [1, 2])]] {
+            let changes = [Change.food(row: 2, to: .listed("white_rice"), from: .allFoods)] + further
+            let state = MealState(
+                estimate: .fixture(["white_rice", "chicken", "pasta"], database: database), corrections: changes.map { Correction(change: $0) },
+                database: database
+            )
+            #expect(QuickAddName.make(state.foodNames) == "White rice + Pasta")
+        }
     }
 
     @Test func eachNameIsCutAtItsFirstComma() {

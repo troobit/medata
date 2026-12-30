@@ -153,4 +153,16 @@ struct OtherFoodsTests {
         grid.fill(x: 1..<2, y: 1..<3, 0)
         #expect(Outlines.areas(of: 2, in: grid.mask).isEmpty)
     }
+    @Test func classesTracedTogetherAreOneAreaWhereTheyTouchAndTwoWhereTheyAreApart() {
+        var grid = Grid(width: 8, height: 8)
+        grid.fill(x: 1..<3, y: 1..<3, 0)
+        grid.fill(x: 3..<5, y: 1..<3, 2)
+        let touching = Outlines.areas(of: [0, 2], in: grid.mask)
+        #expect(touching.map(\.path) == [[PixelPoint(x: 1, y: 1), PixelPoint(x: 5, y: 1), PixelPoint(x: 5, y: 3), PixelPoint(x: 1, y: 3)]])
+
+        grid.fill(x: 3..<4, y: 1..<3, 1)
+        #expect(Outlines.areas(of: [0, 2], in: grid.mask) == Outlines.areas(of: 0, in: grid.mask) + Outlines.areas(of: 2, in: grid.mask))
+        #expect(Outlines.areas(of: [0], in: grid.mask) == Outlines.areas(of: 0, in: grid.mask))
+        #expect(Outlines.areas(of: [], in: grid.mask).isEmpty)
+    }
 }

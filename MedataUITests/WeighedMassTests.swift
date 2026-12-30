@@ -55,6 +55,23 @@ final class WeighedMassTests: MealTestCase {
         XCTAssertEqual(field("white_rice", in: app).value as? String, "200")
     }
 
+    /// 13.1, estimation 10.19.
+    @MainActor
+    func testAFoodOnTwoRowsHasOneFieldMergedOrSplit() throws {
+        let app = try launch("plate", arguments: Self.developer)
+        capture(in: app)
+        app.collectionViews["MealReviewPage"].swipeUp()
+        choose("White rice", key: "white_rice", row: 2, in: app)
+        for isSplit in [false, true] {
+            if isSplit { app.buttons["FoodSplit.1"].tap() }
+            open(in: app)
+            let fields = app.textFields.matching(NSPredicate(format: "identifier BEGINSWITH 'WeighedFood.'"))
+            XCTAssertEqual(fields.allElementsBoundByIndex.map(\.identifier), ["WeighedFood.white_rice", "WeighedFood.milk", "WeighedFood.Unknown food"])
+            app.buttons["WeighedMassClose"].tap()
+            expectGone(app.collectionViews["WeighedMassSheet"])
+        }
+    }
+
     @MainActor
     func testAFoodIsRemovedAndADrinkAndAFoodOutsideTheFoodListAreAdded() throws {
         let app = try launch(arguments: Self.developer)

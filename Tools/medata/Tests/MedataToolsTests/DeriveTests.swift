@@ -289,6 +289,17 @@ struct DeriveTests {
         #expect(found["egg"]?.volumes == [:])
     }
 
+    /// The weighed-mass sheet lists a food once, merged or split.
+    @Test func aFoodOfTwoRegionsWeighedOnceIsOneSampleOfBoth() async throws {
+        let capture = try await capture([Self.rice, Self.chips])
+        let corrections = [Self.relabel(2, "white_rice"), Correction(change: .split(rows: [1, 2])), Correction(change: .merge(rows: [1, 2]))]
+        try await record(capture, weighed: [("white_rice", 180)], corrections: corrections)
+        try await derive()
+        let volumes = try measured(1, capture).merging(measured(2, capture), uniquingKeysWith: +)
+        #expect(try samples().map(\.grams) == [180])
+        #expect(try samples().map(\.volumes) == [volumes])
+    }
+
     /// Nothing says which of the two the grams are of.
     @Test func aFoodInTwoRowsOfWhichOneWasWeighedIsNoSample() async throws {
         let capture = try await capture([Self.rice, Self.chips])

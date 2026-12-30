@@ -30,6 +30,21 @@ nonisolated enum MealText {
         "estimated \(grams) g"
     }
 
+    /// `2 merged`: how many parts a merged row has (10.15).
+    static func merged(_ parts: Int) -> String {
+        "\(parts) merged"
+    }
+
+    /// `Merges with row 1`, on a food in a sheet whose choice would merge with that row (10.16).
+    static func merges(with row: Int) -> String {
+        "Merges with row \(row)"
+    }
+
+    /// The lines beneath a food row's name, as `2 merged` and `estimated 160 g`.
+    static func captions(_ caption: MealState.Caption) -> [String] {
+        [caption.merged.map(merged), caption.added ? added : nil, caption.estimatedGrams.map(estimated)].compactMap(\.self)
+    }
+
     /// `≈ 214 g on plate`, followed by ` · 12 g fat` with a fat total (9.1).
     static func massLine(plate: Double, fat: Double?) -> String {
         "≈ \(grams(plate)) on plate" + (fat.map { " · \(grams($0)) fat" } ?? "")
@@ -87,11 +102,6 @@ nonisolated enum QuickAddName {
         let cut = names.map { String($0.prefix { $0 != "," }).trimmingCharacters(in: .whitespaces) }
         let name = cut.prefix(2).joined(separator: " + ") + (cut.count > 2 ? " +\(cut.count - 2)" : "")
         return String(name.prefix(Presets.nameLimit))
-    }
-
-    /// The names of the rows in the totals, in row order.
-    static func make(rows: [MealState.Row]) -> String {
-        make(rows.filter { !$0.removed }.map(\.name))
     }
 
     /// The preset's range for carbohydrate (records 4.1); outside it the action is disabled.

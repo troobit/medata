@@ -371,7 +371,7 @@ extension Change {
     var row: Int? {
         switch self {
         case .food(let row, _, _), .amount(let row, _), .remove(let row), .restore(let row), .keepEstimate(let row), .add(let row, _, _): row
-        case .portion, .remote: nil
+        case .portion, .split, .merge, .remote: nil
         }
     }
 }

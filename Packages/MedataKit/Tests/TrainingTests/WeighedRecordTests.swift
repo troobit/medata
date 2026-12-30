@@ -163,7 +163,7 @@ struct WeighedRecordTests {
         try await database.recorder.recordMeal(TestAttempt.draft(meal), extras: extras(entry: entry(), weighed: weighed))
         let before = try database.row("weighed_record")
 
-        try database.meals.append(Correction(at: enteredAt, change: .amount(row: 1, grams: 999)), to: meal)
+        try database.meals.append([Correction(at: enteredAt, change: .amount(row: 1, grams: 999))], to: meal)
 
         #expect(try database.meals.meal(meal)?.corrections.count == 1)
         #expect(try database.row("weighed_record") == before)

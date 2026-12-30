@@ -16,16 +16,17 @@ enum FailedCorrection: Equatable {
 }
 
 extension MealEditor {
-    /// Applies a correction by the user. A write that throws leaves the state as it was, and
-    /// `failed` then says where `Couldn't save` shows.
+    /// Applies an action of the user, one change for each part of a merged row (10.18). A write that
+    /// throws leaves the state as it was, and `failed` then says where `Couldn't save` shows.
     @discardableResult
-    func apply(_ change: Change, failed: Binding<FailedCorrection?>) -> Bool {
+    func apply(_ changes: [Change], failed: Binding<FailedCorrection?>) -> Bool {
+        guard let first = changes.first else { return true }
         do {
-            try apply(Correction(change: change))
+            try apply(changes.map { Correction(change: $0) })
             failed.wrappedValue = nil
             return true
         } catch {
-            failed.wrappedValue = change.failure
+            failed.wrappedValue = first.failure
             return false
         }
     }
@@ -33,13 +34,13 @@ extension MealEditor {
     /// Closes the gram editor and applies what was typed in it. False where that could not be written.
     @discardableResult
     func close(_ editing: Binding<GramEditing?>, failed: Binding<FailedCorrection?>) -> Bool {
-        editing.wrappedValue.close().map { apply($0, failed: failed) } ?? true
+        apply(editing.wrappedValue.close(), failed: failed)
     }
 
-    /// Applies a correction after what was typed in the gram editor. Where the typed grams could not
-    /// be written the correction is not made either, so `Couldn't save` stays beneath their row.
-    func apply(_ change: Change, closing editing: Binding<GramEditing?>, failed: Binding<FailedCorrection?>) {
-        if close(editing, failed: failed) { apply(change, failed: failed) }
+    /// Applies an action after what was typed in the gram editor. Where the typed grams could not
+    /// be written the action is not made either, so `Couldn't save` stays beneath their row.
+    func apply(_ changes: [Change], closing editing: Binding<GramEditing?>, failed: Binding<FailedCorrection?>) {
+        if close(editing, failed: failed) { apply(changes, failed: failed) }
     }
 }
 
@@ -48,6 +49,7 @@ private extension Change {
     var failure: FailedCorrection {
         switch self {
         case .food(let row, _, _), .amount(let row, _), .remove(let row), .restore(let row), .keepEstimate(let row): .row(row)
+        case .split(let rows), .merge(let rows): rows.first.map(FailedCorrection.row) ?? .meal
         case .add: .add
         case .portion, .remote: .meal
         }
@@ -62,7 +64,7 @@ struct PortionPicker: View {
 
     var body: some View {
         Picker("Portion eaten", selection: Binding(
-            get: { editor.state.fraction }, set: { editor.apply(.portion($0), closing: $editing, failed: $failed) }
+            get: { editor.state.fraction }, set: { editor.apply([.portion($0)], closing: $editing, failed: $failed) }
         )) {
             ForEach(Fraction.allCases, id: \.self) { Text(MealText.fraction($0)).tag($0) }
         }
@@ -92,6 +94,7 @@ struct MealContent<Action: View, Footer: View>: View {
     /// The page's own rows after the foods: meal detail's capture line.
     @ViewBuilder var footer: () -> Footer
 
+    /// The part tapped on the photo, by its number; the shown row that holds it is the selected one.
     @State private var selection: Int?
     @State private var showsWorking = false
     @State private var changing: Int?
@@ -99,7 +102,7 @@ struct MealContent<Action: View, Footer: View>: View {
     @State private var showsAdd = false
 
     /// The meal with what is being typed counted.
-    private var state: MealState { editor.state(with: editing?.change) }
+    private var state: MealState { editor.state(with: editing?.changes ?? []) }
     private var tier: ConfidenceTier? { state.estimate.tier.flatMap { ConfidenceTier(rawValue: $0.rawValue) } }
     private var markers: MealMarkers { MealMarkers(corrected: state.corrected, tag: state.modelTag) }
     private var totalGrams: Int? { state.totals.carbohydrate.map(MealText.whole) }
@@ -138,19 +141,19 @@ struct MealContent<Action: View, Footer: View>: View {
             }
         }
         .pageSheet(ChangeFoodSheet.sheetName, isPresented: $showsChange) { [changing] in
-            if let row = state.rows.first(where: { $0.number == changing }) {
+            if let changing, let row = state.shown(holding: changing) {
                 changeSheet(for: row)
             }
         }
         .pageSheet(AddFoodSheet.sheetName, isPresented: $showsAdd) {
-            AddFoodSheet(foods: services.foodIndex, add: add)
+            AddFoodSheet(foods: services.foodIndex, merges: state.merges(changing: nil), add: add)
         }
     }
 
     @ViewBuilder
     private var rows: some View {
         Section {
-            OutlinedPhoto(image: photo, outlines: outlines, orientation: orientation, rows: state.rows, selection: $selection)
+            OutlinedPhoto(image: photo, outlines: outlines, orientation: orientation, rows: state.shown, selection: $selection)
                 // Leaves the first screen room for the total, the dose and `Record` (9.7).
                 .frame(height: Spacing.xxl * 6)
                 .listRowInsets(EdgeInsets())
@@ -165,7 +168,7 @@ struct MealContent<Action: View, Footer: View>: View {
             }
         }
         Section {
-            ForEach(state.rows) { row in
+            ForEach(state.shown) { row in
                 foodRow(row)
             }
             Button("Add a food", systemImage: "plus") {
@@ -196,7 +199,7 @@ struct MealContent<Action: View, Footer: View>: View {
     }
 
     @ViewBuilder
-    private func foodRow(_ row: MealState.Row) -> some View {
+    private func foodRow(_ row: MealState.ShownRow) -> some View {
         FoodRow(row: row, state: state, database: services.foods) {
             closeGrams()
             changing = row.number
@@ -205,14 +208,20 @@ struct MealContent<Action: View, Footer: View>: View {
             edit(row.number)
         } setAmount: { amount in
             if state.amount(of: row).map(MealText.whole) != MealText.whole(amount) {
-                apply(.amount(row: row.number, grams: amount))
+                apply(state.amounts(amount, of: row))
             }
         } restore: {
-            apply(.restore(row: row.number))
+            apply(row.parts.map { .restore(row: $0.number) })
+        } split: {
+            apply([.split(rows: row.parts.map(\.number))])
+        } merge: {
+            // Every row of the food that is not removed (10.17).
+            let food = state.foods.first { $0.parts.contains { $0.number == row.number } }
+            apply([.merge(rows: food?.parts.map(\.number) ?? [])])
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if !row.removed {
-                Button("Remove", role: .destructive) { apply(.remove(row: row.number)) }
+                Button("Remove", role: .destructive) { remove(row) }
             }
         }
         if let open = editing, open.row == row.number {
@@ -224,7 +233,7 @@ struct MealContent<Action: View, Footer: View>: View {
             .accessibilityIdentifier("GramEditor")
             .id(Self.gramEditor)
         }
-        if failed == .row(row.number) { couldntSave("\(row.number)") }
+        if case .row(let number) = failed, row.parts.contains(where: { $0.number == number }) { couldntSave("\(row.number)") }
     }
 
     private func couldntSave(_ name: String) -> some View {
@@ -234,15 +243,20 @@ struct MealContent<Action: View, Footer: View>: View {
             .accessibilityIdentifier("CouldntSave.\(name)")
     }
 
-    /// Applies a change after what was typed in the gram editor.
-    private func apply(_ change: Change) {
-        editor.apply(change, closing: $editing, failed: $failed)
+    /// Applies an action after what was typed in the gram editor.
+    private func apply(_ changes: [Change]) {
+        editor.apply(changes, closing: $editing, failed: $failed)
+    }
+
+    private func remove(_ row: MealState.ShownRow) {
+        apply(row.parts.map { .remove(row: $0.number) })
     }
 
     private func closeGrams() {
         editor.close($editing, failed: $failed)
     }
 
+    /// Opens the gram editor on the shown row that holds a row.
     private func edit(_ row: Int) {
         closeGrams()
         editing = GramEditing(row: row, in: state)
@@ -257,26 +271,31 @@ struct MealContent<Action: View, Footer: View>: View {
         }
     }
 
-    private func changeSheet(for row: MealState.Row) -> some View {
-        // A row a remote model made without measurements has no estimate to return to (12.8).
-        let revertible = state.estimate.foods.first { $0.number == row.number }?.origin == .device
-        return ChangeFoodSheet(
+    private func changeSheet(for row: MealState.ShownRow) -> some View {
+        ChangeFoodSheet(
             row: row, shortlist: Shortlist.make(for: row, in: state.estimate, store: services.store, db: services.foods),
-            foods: services.foodIndex,
-            offersKeep: revertible && row.estimated.map { $0 != row.current } == true
+            foods: services.foodIndex, merges: state.merges(changing: row), estimated: valuesToKeep(row)
         ) { choice, source in
-            apply(.food(row: row.number, to: choice, from: source))
+            apply(row.parts.map { .food(row: $0.number, to: choice, from: source) })
         } remove: {
-            apply(.remove(row: row.number))
+            remove(row)
         } keep: {
-            apply(.keepEstimate(row: row.number))
+            apply([.keepEstimate(row: row.number)])
         }
     }
 
-    /// The food joins as a new row at one serving or 100 g, with the gram editor open (10.12).
+    /// What `Keep` returns a changed row to, where it is not merged (10.2). A row a remote model
+    /// made without measurements has no estimate to return to (12.8).
+    private func valuesToKeep(_ row: MealState.ShownRow) -> MealState.Values? {
+        guard !row.isMerged, let estimated = row.parts[0].estimated, estimated != row.parts[0].current else { return nil }
+        return estimated
+    }
+
+    /// The food joins as a new row at one serving or 100 g, with the gram editor open on the row that
+    /// shows it (10.12).
     private func add(_ food: Food) {
         let number = state.nextRowNumber
-        apply(.add(row: number, food: food.id, grams: MealState.startingGrams(of: food)))
+        apply([.add(row: number, food: food.id, grams: MealState.startingGrams(of: food))])
         if state.rows.contains(where: { $0.number == number }) { edit(number) }
     }
 }

@@ -81,8 +81,8 @@ struct NamedFoods {
         case .remote(let application):
             if case .model(let identifier) = correction.author { take(application.foods, from: identifier) }
             for answer in application.foods { apply(answer, way: application.way) }
-        // Neither names the food of a region. A food added by hand has none.
-        case .amount, .portion, .add: break
+        // None names the food of a region. A food added by hand has none.
+        case .amount, .portion, .add, .split, .merge: break
         }
     }
 

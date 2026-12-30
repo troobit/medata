@@ -50,7 +50,7 @@ struct MealReviewPage: View {
     }
 
     /// The meal with what is being typed counted.
-    private var state: MealState { editor.state(with: editing?.change) }
+    private var state: MealState { editor.state(with: editing?.changes ?? []) }
 
     var body: some View {
         MealContent(
@@ -84,7 +84,7 @@ struct MealReviewPage: View {
             PortionPicker(editor: editor, editing: $editing, failed: $failed)
             Button("Save as quick-add") {
                 closeGrams()
-                quickAddName = QuickAddName.make(rows: editor.state.rows)
+                quickAddName = QuickAddName.make(editor.state.foodNames)
                 namesQuickAdd = true
             }
             .disabled(!QuickAddName.allows(state.totals.carbohydrate))

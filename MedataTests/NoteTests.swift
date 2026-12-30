@@ -137,14 +137,28 @@ struct NoteTests {
         let foods = try #require(AppModels.foodDatabase)
         let editor = MealEditor(estimate: draft.estimate, corrections: draft.corrections, database: foods)
         let row = try #require(editor.state.rows.first)
-        try editor.apply(Correction(change: .amount(row: row.number, grams: 80)))
+        try editor.apply([Correction(change: .amount(row: row.number, grams: 80))])
         let shown = Note.Displayed(editor.state)
         #expect(shown.foods.first?.name == row.name)
         #expect(shown.foods.first?.grams == 80)
         #expect(shown.total == editor.state.totals.carbohydrate)
         #expect(shown.foods.map(\.carbohydrate) == [shown.total])
-        try editor.apply(Correction(change: .remove(row: row.number)))
+        try editor.apply([Correction(change: .remove(row: row.number))])
         #expect(Note.Displayed(editor.state) == Note.Displayed(total: nil, foods: []))
+    }
+
+    @Test func aFoodOnTwoRowsIsOnceInTheNoteWithTheSumMergedAndSplit() throws {
+        let database = try #require(AppModels.foodDatabase)
+        let changes = [Change.food(row: 2, to: .listed("white_rice"), from: .allFoods), .amount(row: 1, grams: 80), .amount(row: 2, grams: 40)]
+        for further in [[], [Change.split(rows: [1, 2])]] {
+            let state = MealState(
+                estimate: .fixture(["white_rice", "chicken", "pasta"], database: database),
+                corrections: (changes + further).map { Correction(change: $0) }, database: database
+            )
+            let shown = Note.Displayed(state)
+            #expect(shown.foods.map(\.name) == ["White rice", "Pasta"] && shown.foods.map(\.grams) == [120, 80])
+            #expect(shown.total == state.totals.carbohydrate)
+        }
     }
 
     private func capture(refusing refusal: RefusalReason? = nil) throws -> CaptureModel {

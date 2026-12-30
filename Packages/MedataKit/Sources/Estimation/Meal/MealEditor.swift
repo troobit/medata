@@ -8,8 +8,8 @@ public final class MealEditor {
     public private(set) var state: MealState
     public private(set) var corrections: [Correction]
     private let database: FoodDatabase
-    /// On meal detail, the write each correction goes through first (10.1).
-    private let write: ((Correction) throws -> Void)?
+    /// On meal detail, the write the corrections go through first (10.1).
+    private let write: (([Correction]) throws -> Void)?
 
     public init(estimate: Estimate, corrections: [Correction] = [], database: FoodDatabase) {
         self.corrections = corrections
@@ -42,19 +42,19 @@ public final class MealEditor {
         state = MealState(estimate: meal.estimate, corrections: meal.corrections, database: database)
     }
 
-    /// The state as it would be after one more change by the user, which is not applied: what a page
+    /// The state as it would be after further changes by the user, which are not applied: what a page
     /// shows while grams are being typed (10.8).
-    public func state(with change: Change?) -> MealState {
-        guard let change else { return state }
-        return MealState(estimate: state.estimate, corrections: corrections + [Correction(change: change)], database: database)
+    public func state(with changes: [Change]) -> MealState {
+        guard !changes.isEmpty else { return state }
+        return MealState(estimate: state.estimate, corrections: corrections + changes.map { Correction(change: $0) }, database: database)
     }
 
-    /// Appends a correction; the state is folded again from the estimate, so nothing is updated
-    /// in place. On meal detail the correction is written first, and a write that throws leaves
-    /// the state as it was.
-    public func apply(_ correction: Correction) throws {
-        try write?(correction)
-        corrections.append(correction)
+    /// Appends the corrections of one action, one for each part of a merged row (10.18); the state
+    /// is folded again from the estimate, so nothing is updated in place. On meal detail they are
+    /// written first, together, and a write that throws leaves the state as it was.
+    public func apply(_ added: [Correction]) throws {
+        try write?(added)
+        corrections += added
         state = MealState(estimate: state.estimate, corrections: corrections, database: database)
     }
 }

@@ -249,16 +249,110 @@ final class ChangeFoodTests: MealTestCase {
         XCTAssertGreaterThan(grams(record(in: app).label), before)
     }
 
-    /// Opens a row's sheet and chooses a food from `All foods` through the search.
+    /// 10.15 to 10.18, on the review of four foods.
     @MainActor
-    private func choose(_ name: String, key: String, row: Int, in app: XCUIApplication) {
-        app.buttons["FoodRow.\(row)"].tap()
+    func testTwoRowsOfOneFoodMergeWithTheirSumAndSplitAndMergeTakeThemApartAndJoinThem() throws {
+        let app = try launch("plate")
+        capture(in: app)
+        app.collectionViews["MealReviewPage"].swipeUp()
+        let rice = grams(app.buttons["FoodAmount.1"].label)
+
+        app.buttons["FoodRow.2"].tap()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
-        search.typeText(name)
-        XCTAssertTrue(app.buttons["Food.\(key)"].waitForExistence(timeout: 5))
-        app.buttons["Food.\(key)"].tap()
+        search.typeText("White rice")
+        let food = app.buttons["Food.white_rice"]
+        expect(food, value: "Merges with row 1")
+        XCTAssertEqual(food.label, "White rice")
+        food.tap()
         expectGone(app.collectionViews["ChangeFoodSheet"])
+
+        expectGone(app.buttons["FoodRow.2"])
+        XCTAssertEqual(rows(in: app), ["FoodRow.1", "FoodRow.3", "FoodRow.4"])
+        XCTAssertTrue(app.buttons["FoodRow.1"].isHittable, "the merged row is still on the screen")
+        expect(app.buttons["FoodRow.1"], toMatch: "(?s).*White rice.*2 merged.*")
+        let sum = grams(app.buttons["FoodAmount.1"].label)
+        XCTAssertGreaterThan(sum, rice)
+
+        app.buttons["FoodSplit.1"].tap()
+        XCTAssertTrue(app.buttons["FoodRow.2"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["FoodSplit.1"].exists)
+        XCTAssertEqual(grams(app.buttons["FoodAmount.1"].label), rice)
+        // Each amount is rounded by itself.
+        XCTAssertEqual(rice + grams(app.buttons["FoodAmount.2"].label), sum, accuracy: 1)
+        app.buttons["FoodMerge.2"].tap()
+        expectGone(app.buttons["FoodRow.2"])
+        XCTAssertEqual(grams(app.buttons["FoodAmount.1"].label), sum)
+
+        app.buttons["FoodRow.1"].swipeLeft()
+        XCTAssertTrue(app.buttons["Remove"].waitForExistence(timeout: 5))
+        app.buttons["Remove"].tap()
+        XCTAssertTrue(app.buttons["FoodRestore.1"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["FoodRow.2"].exists)
+        app.buttons["FoodRestore.1"].tap()
+        XCTAssertTrue(app.buttons["FoodSplit.1"].waitForExistence(timeout: 5))
+        XCTAssertEqual(grams(app.buttons["FoodAmount.1"].label), sum)
+    }
+
+    /// 10.16: the food to go back to can be one the meal now has on another row.
+    @MainActor
+    func testKeepSaysWhichRowItWouldMergeWith() throws {
+        let app = try launch("plate")
+        capture(in: app)
+        app.collectionViews["MealReviewPage"].swipeUp()
+        choose("Cereal", key: "cereal", row: 2, in: app)
+        choose("Chicken", key: "chicken", row: 1, in: app)
+        app.buttons["FoodRow.2"].tap()
+        let keep = sheetButton("KeepEstimate", in: app)
+        XCTAssertEqual(keep.label, "Keep Chicken")
+        expect(keep, value: "Merges with row 1")
+        keep.tap()
+        expect(app.buttons["FoodRow.1"], toMatch: "(?s).*Chicken.*2 merged.*")
+    }
+
+    /// 10.12: the editor opens on the row the food joined, with the whole amount.
+    @MainActor
+    func testAddingAFoodTheMealHasOpensTheGramEditorOnTheMergedRow() throws {
+        let app = try launch("plate")
+        capture(in: app)
+        app.collectionViews["MealReviewPage"].swipeUp()
+        let before = grams(app.buttons["FoodAmount.1"].label)
+        app.buttons["AddFood"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("White rice")
+        expect(app.buttons["Food.white_rice"], value: "Merges with row 1")
+        app.buttons["Food.white_rice"].tap()
+
+        expectGone(app.collectionViews["AddFoodSheet"])
+        expectEditorAboveTheNumberPad(in: app)
+        XCTAssertFalse(app.buttons["FoodRow.5"].exists)
+        // One serving of rice is 50 g.
+        let whole = grams(app.buttons["FoodAmount.1"].label)
+        XCTAssertEqual(whole, before + 50, accuracy: 1)
+        XCTAssertEqual(app.textFields["GramEditor"].value as? String, "\(whole)")
+        XCTAssertLessThan(app.buttons["FoodAmount.1"].frame.minY, app.textFields["GramEditor"].frame.minY)
+        XCTAssertLessThan(app.textFields["GramEditor"].frame.minY, app.buttons["FoodAmount.2"].frame.minY)
+        type("200", in: app)
+        app.buttons["NumberFieldDone"].tap()
+        expect(app.buttons["FoodAmount.1"], toMatch: "^.* · 200 g$")
+    }
+
+    /// At the standard text size, beside the amount and on a merged row too.
+    @MainActor
+    func testARowsCarbohydrateIsOnOneLine() throws {
+        let app = try launch("plate")
+        capture(in: app)
+        app.collectionViews["MealReviewPage"].swipeUp()
+        choose("White rice", key: "white_rice", row: 2, in: app)
+        XCTAssertTrue(app.buttons["FoodSplit.1"].waitForExistence(timeout: 5))
+        for row in [1, 3] {
+            let carbohydrate = app.staticTexts["FoodCarbs.\(row)"]
+            XCTAssertTrue(carbohydrate.exists, "row \(row)")
+            // Two lines of the caption's type are over 30 points high.
+            XCTAssertLessThan(carbohydrate.frame.height, 25, "row \(row): \(carbohydrate.label)")
+        }
     }
 }

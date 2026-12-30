@@ -193,6 +193,26 @@ class MealTestCase: XCTestCase {
         app.buttons["NumberFieldDone"].tap()
     }
 
+    /// Opens a row's sheet and chooses a food from `All foods` through the search.
+    @MainActor
+    func choose(_ name: String, key: String, row: Int, in app: XCUIApplication) {
+        app.buttons["FoodRow.\(row)"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText(name)
+        XCTAssertTrue(app.buttons["Food.\(key)"].waitForExistence(timeout: 5))
+        app.buttons["Food.\(key)"].tap()
+        expectGone(app.collectionViews["ChangeFoodSheet"])
+    }
+
+    /// The food rows on the screen, from the top.
+    @MainActor
+    func rows(in app: XCUIApplication) -> [String] {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'FoodRow.'")).allElementsBoundByIndex
+            .sorted { $0.frame.minY < $1.frame.minY }.map(\.identifier)
+    }
+
     func database() throws -> AppDatabase {
         try AppDatabase(directory: directory)
     }
