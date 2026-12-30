@@ -39,6 +39,12 @@ Numbers such as 9.8 below are criteria of that spec, and `Q` numbers rows of its
 - `.ignoresSafeArea()` on the representable lets the collection view run under the bars; the large title collapses and the tab bar insets work as for a `List`.
 - The swipe is the list configuration's `trailingSwipeActionsConfigurationProvider`, not `.swipeActions`; see [records-deletion.md](records-deletion.md).
 
+## Save as quick-add
+
+- The leading swipe of a meal's or an intake's row (voice 9.1). `TimelineList` offers it where `Preset(event)` (in `MealText.swift`) gives a preset, and hands that to the page, which presents `quickAddAlert`.
+- `Preset(event)` reads the event alone. A meal's `value` and `foods` are the summary `MealStore` writes with each correction, so they are what meal detail shows; `event.foodNames` reads the names.
+- An alert's button keeps the action it was given while `disabled` stays the same. An action that captured the preset at render saved `S` where `Stout` had been typed, so `quickAddAlert` reads its binding at the tap. `testAChangedNameIsTheOneSaved` holds this.
+
 ## The page
 
 - The editor is `EntryPage` in `.pageSheet("RecordEditor")`, with its own `NavigationStack` and `CloseButton` (`EntryClose`). The form reports unsaved input to the router for `.pageSheet("RecordEditor")`.
@@ -49,7 +55,7 @@ Numbers such as 9.8 below are criteria of that spec, and `Q` numbers rows of its
 
 ## UI tests and the debug seed
 
-- A Debug build given `MEDATA_SEED` (`timeline` or `long`) writes `DebugSeed`'s records at launch when nothing is stored. `RecordsTests` gives each test its own `MEDATA_DIRECTORY` under `/tmp`, which the simulator's app can write to.
+- A Debug build given `MEDATA_SEED` (`timeline` or `long`) writes `DebugSeed`'s records at launch when nothing is stored. In `timeline` the meal has food names and the 30 g intake the name `Muffin`; the quick add has none. `RecordsTests` gives each test its own `MEDATA_DIRECTORY` under `/tmp`, which the simulator's app can write to.
 - A relaunch that must keep the filter passes neither `MEDATA_SEED` nor `MEDATA_RESET_DEFAULTS`.
 - The scroll test finds rows by their own label, takes the frames of two rows in the middle of the screen, writes an intake through the entry link and a preset tap, and compares the frames. It then scrolls to the top to show the record did arrive.
 - A menu item tapped while the menu is still opening can land on another item; the filter helper waits for the item's frame to stop changing.

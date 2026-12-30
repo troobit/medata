@@ -31,8 +31,8 @@ struct MealReviewPage: View {
     /// What was weighed, which `Record` writes with the meal (training 13.4).
     @State private var weighed: WeighedRecord?
     @State private var showsWeighedMass = false
-    @State private var namesQuickAdd = false
-    @State private var quickAddName = ""
+    /// The quick add whose name is being asked for (10.14).
+    @State private var quickAdd: Preset?
 
     init(
         draft: MealDraft, services: MealServices, logEntry: EstimationLogEntry?, send: @escaping (CaptureFlow.Event) -> Void,
@@ -71,12 +71,7 @@ struct MealReviewPage: View {
         .pageSheet(WeighedMassSheet.sheetName, isPresented: $showsWeighedMass) {
             WeighedMassSheet(meal: draft.input.attempt, editor: editor, saved: weighed, services: services) { weighed = $0 }
         }
-        .alert("Save as quick-add", isPresented: $namesQuickAdd) {
-            TextField("Name", text: $quickAddName)
-            Button("Save", action: saveQuickAdd)
-                .disabled(quickAdd == nil)
-            Button("Cancel", role: .cancel) {}
-        }
+        .quickAddAlert($quickAdd) { try? services.presets.save($0) }
     }
 
     private var menu: some View {
@@ -84,8 +79,10 @@ struct MealReviewPage: View {
             PortionPicker(editor: editor, editing: $editing, failed: $failed)
             Button("Save as quick-add") {
                 closeGrams()
-                quickAddName = QuickAddName.make(editor.state.foodNames)
-                namesQuickAdd = true
+                // The name and the total, with no macros (records 4.7).
+                quickAdd = editor.state.totals.carbohydrate.map {
+                    Preset(name: QuickAddName.make(editor.state.foodNames), carbs: MealText.whole($0))
+                }
             }
             .disabled(!QuickAddName.allows(state.totals.carbohydrate))
             Button("Retake") { send(.retake) }
@@ -130,15 +127,5 @@ struct MealReviewPage: View {
         ))
         send(.recorded)
         recorded(meal)
-    }
-
-    /// The preset of records 4.7: the name and the total, with no macros. Nil while a preset may not have them.
-    private var quickAdd: Preset? {
-        editor.state.totals.carbohydrate.flatMap { try? Presets.validated(Preset(name: quickAddName, carbs: MealText.whole($0))) }
-    }
-
-    private func saveQuickAdd() {
-        guard let quickAdd else { return }
-        try? services.presets.save(quickAdd)
     }
 }

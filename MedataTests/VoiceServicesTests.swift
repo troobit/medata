@@ -1,4 +1,5 @@
 @testable import Dosing
+@testable import Estimation
 import FoodLookup
 import Foundation
 import GRDB
@@ -311,6 +312,107 @@ struct VoiceServicesTests {
         await #expect(throws: (any Error).self) { try await fixture.voice().undoLast() }
         #expect(try fixture.events(.insulin).count == 1)
         #expect(fixture.journal.newestFirst() == [dose.ref])
+    }
+
+    // MARK: A quick add from a record (9.1, 9.2)
+
+    /// The presets saved since the store's own three.
+    private func saved() -> [Preset] {
+        let starting = Set(Presets.starting.map(\.id))
+        return fixture.presets.all().filter { !starting.contains($0.id) }
+    }
+
+    @discardableResult
+    private func intake(_ carbs: Double, _ detail: Detail = [:], minutes: Double = 0) throws -> Event {
+        try fixture.insert(EventDraft(type: .intake, time: start + minutes * 60, value: carbs, mark: "manual", detail: detail))
+    }
+
+    /// A meal's event as `MealStore` writes it: each food is 20 g of carbohydrate until it is corrected.
+    @discardableResult
+    private func meal(_ foods: [String?], corrections: [Change] = [], minutes: Double = 0) throws -> Event {
+        let database = try #require(AppModels.foodDatabase)
+        let state = MealState(
+            estimate: .fixture(foods, database: database), corrections: corrections.map { Correction(change: $0) }, database: database
+        )
+        var draft = EventDraft(type: .meal, time: start + minutes * 60)
+        MealStore.summarise(state, value: &draft.value, detail: &draft.detail)
+        return try fixture.insert(draft)
+    }
+
+    @Test func aQuickAddFromAnIntakeHasItsNameAndEveryFigure() async throws {
+        let detail: Detail = [
+            "food": .string("Muffin"), "spoken": .string("a muffin"), "protein_g": .number(6), "fat_g": .number(13), "alcohol_std": .number(1.5),
+        ]
+        let event = try intake(48, detail)
+        let quickAdd = try await fixture.voice().saveQuickAdd(from: .event(event.id), name: nil)
+        #expect(quickAdd == Preset(id: quickAdd.id, name: "Muffin", carbs: 48, protein: 6, fat: 13, alcohol: 1.5))
+        #expect(saved() == [quickAdd])
+        #expect(quickAdd.id != event.id, "it names no record")
+
+        try await fixture.deletion.delete(.rows(events: [event.seq], readings: []))
+        #expect(saved() == [quickAdd])
+    }
+
+    @Test func aQuickAddMayHoldNoCarbohydrate() async throws {
+        let event = try intake(0, ["food": .string("Cheddar"), "fat_g": .number(35)])
+        let quickAdd = try await fixture.voice().saveQuickAdd(from: .event(event.id), name: nil)
+        #expect(quickAdd.carbs == 0 && quickAdd.fat == 35 && quickAdd.protein == nil)
+        #expect(saved() == [quickAdd])
+    }
+
+    @Test func anIntakeWithNoNameNeedsOne() async throws {
+        let event = try intake(40)
+        await #expect(throws: QuickAddError.needsName) { try await fixture.voice().saveQuickAdd(from: .event(event.id), name: nil) }
+        #expect(saved().isEmpty)
+        let quickAdd = try await fixture.voice().saveQuickAdd(from: .event(event.id), name: " Toast ")
+        #expect(saved() == [quickAdd])
+        #expect(quickAdd.name == "Toast" && quickAdd.carbs == 40)
+    }
+
+    @Test(arguments: ["", "  ", String(repeating: "a", count: 41)]) func aNameNoPresetMayHaveSavesNothing(name: String) async throws {
+        let event = try intake(48, ["food": .string("Muffin")])
+        await #expect(throws: QuickAddError.needsName) { try await fixture.voice().saveQuickAdd(from: .event(event.id), name: name) }
+        #expect(saved().isEmpty)
+    }
+
+    /// A table's name for a food can be longer than a preset's.
+    @Test func aRecordsOwnLongNameIsCut() async throws {
+        let event = try intake(48, ["food": .string(String(repeating: "a", count: 60))])
+        #expect(try await fixture.voice().saveQuickAdd(from: .event(event.id), name: nil).name == String(repeating: "a", count: 40))
+    }
+
+    @Test func aQuickAddFromAMealHasItsDisplayedTotalAndNoMacros() async throws {
+        let foods = ["white_rice", "chicken", "pasta"]
+        let whole = try await fixture.voice().saveQuickAdd(from: .event(try meal(foods).id), name: nil)
+        #expect(whole.carbs == 60)
+        let names = try foods.map { try #require(AppModels.foodDatabase?.food($0)).name }
+        #expect(whole.name == QuickAddName.make(names))
+
+        let corrected = try meal(foods, corrections: [.remove(row: 3)])
+        let quickAdd = try await fixture.voice().saveQuickAdd(from: .event(corrected.id), name: nil)
+        #expect(quickAdd == Preset(id: quickAdd.id, name: QuickAddName.make(Array(names.prefix(2))), carbs: 40))
+    }
+
+    @Test func theLastMealOrIntakeIsTheOneWithTheLatestTime() async throws {
+        let voice = fixture.voice()
+        await #expect(throws: QuickAddError.noRecord) { try await voice.saveQuickAdd(from: nil, name: nil) }
+        try intake(48, ["food": .string("Muffin")], minutes: -10)
+        try meal(["white_rice"], minutes: -30)
+        try fixture.insert(EventDraft(type: .insulin, time: start, value: 9, kind: "bolus", mark: "manual"))
+        #expect(try await voice.saveQuickAdd(from: nil, name: nil).carbs == 48)
+        try meal(["white_rice"], minutes: -5)
+        #expect(try await voice.saveQuickAdd(from: nil, name: nil).carbs == 20)
+    }
+
+    /// The units of a dose, a reading and a meal with no total are never taken for carbohydrate.
+    @Test func onlyAMealOrIntakeWithAFigureIsAQuickAdd() async throws {
+        let voice = fixture.voice()
+        let dose = try fixture.insert(EventDraft(type: .insulin, time: start, value: 9, kind: "bolus", mark: "manual"))
+        let walk = try fixture.insert(EventDraft(type: .activity, time: start, value: 30, kind: "walk", mark: "manual"))
+        for ref in [.event(dose.id), .event(walk.id), .reading(1), .event(UUID()), .event(try meal([nil]).id)] as [RecordRef] {
+            await #expect(throws: QuickAddError.noRecord) { try await voice.saveQuickAdd(from: ref, name: "Toast") }
+        }
+        #expect(saved().isEmpty)
     }
 
     // MARK: What developer mode keeps of a request (7.2)

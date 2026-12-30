@@ -752,7 +752,7 @@ extension MealState {
 | 9.8 | The stepper is on the row; choosing a shortlist entry closes the sheet; `Portion eaten` is an inline `Picker` in the page's `Menu`. |
 | 10.3 | Tapping a row presents `ChangeFoodSheet` with `.pageSheet`, for the shown row. `Keep` is left out for a merged row (10.18). While its search field holds a word, the list has `Not in the database` and then the foods found, so that they are above the keyboard; the shortlist, `Keep` and `Remove` return when the search is cleared. |
 | 10.13, 11.2 | The menus hold the entries the requirements list. `Weighed mass` is a slot the training spec fills. |
-| 10.14 | `Save as quick-add` shows an alert with one text field, filled by `QuickAddName.make(_:)` from `MealState.foodNames`, which gives at most 40 characters, and calls the Records preset store. The alert's `Save` is disabled while `Presets.validated` refuses the name, as in the preset editor. The menu entry is disabled when the total is absent or outside 1 to 999 g. |
+| 10.14 | `Save as quick-add` shows `quickAddAlert`, the alert Records also uses ([voice 9.1](../voice/requirements.md#9.1)), with one text field, filled by `QuickAddName.make(_:)` from `MealState.foodNames`, which gives at most 40 characters, and calls the Records preset store. The alert's `Save` is disabled while `Presets.validated` refuses the name, as in the preset editor. The menu entry is disabled when the total is absent or outside 1 to 999 g. |
 | 11.2 | `Delete` calls `RecordDeletion.delete` for the meal's event and pops the page. |
 | 11.3 | Both pages, the Records row and the Graph row read the meal through database observation ([records 1.4](../records/requirements.md#1.4)). |
 | 6.5 | The pages pass the tier to dosing's pill and use it nowhere else. |

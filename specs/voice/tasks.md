@@ -249,20 +249,20 @@ references:
 
 ## Quick adds from a record
 
-- [ ] 11. `Save as quick-add` on any meal or intake <!-- id:bmes0ws -->
+- [x] 11. `Save as quick-add` on any meal or intake <!-- id:bmes0ws -->
   - The meal review's alert and `QuickAddName` (estimation 10.14) are reused; `Presets.save` stores it.
   - Blocked-by: bmes0w6 (What voice wrote last, the write and undo)
   - Stream: 1
   - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2)
-  - [ ] 11.1. Write tests for a quick add from a record <!-- id:bmes0wt -->
+  - [x] 11.1. Write tests for a quick add from a record <!-- id:bmes0wt -->
     - `MedataTests/VoiceServicesTests.swift`, `saveQuickAdd(from:name:)`: from an intake with a `food` key the preset has that name and the intake's carbohydrate, protein, fat and alcohol; from an intake of 0 g of carbohydrate with fat; from one with no name it throws `needsName`, and with a name given saves under it; from a meal it takes the displayed total, no macros, and `QuickAddName.make` of its foods; `ref` nil takes the stored meal or intake with the latest time; a name over 40 characters throws and saves nothing; the preset names no record.
     - `MedataUITests/RecordsTests.swift`: the row action `Save as quick-add` on an intake's and on a meal's row presents the alert with the name filled, one tap on `Save` adds the preset, and `Save` is disabled for an empty name. `MealReviewTests` pass as they are.
     - Stream: 1
     - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2)
-  - [ ] 11.2. Implement `QuickAddAlert`, the Records action and `saveQuickAdd` <!-- id:bmes0wu -->
+  - [x] 11.2. Implement `QuickAddAlert`, the Records action and `saveQuickAdd` <!-- id:bmes0wu -->
     - `Medata/Shared/Components/QuickAddAlert.swift`: the alert of `MealReviewPage`, as a view modifier both pages use; the meal review keeps its behaviour.
     - `Medata/Pages/Records/`: a leading swipe action `Save as quick-add` on a meal's or intake's row, offered where `Delete` is.
-    - `VoiceServices.saveQuickAdd(from:name:)`, with a meal's foods read as meal detail reads them, through `MealServices`.
+    - `VoiceServices.saveQuickAdd(from:name:)`, with a meal's total and foods read from its event ([Q50](decision_log.md)).
     - Blocked-by: bmes0wt (Write tests for a quick add from a record)
     - Stream: 1
     - Requirements: [9.1](requirements.md#9.1), [9.2](requirements.md#9.2)

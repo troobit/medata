@@ -24,7 +24,7 @@ Each row is something the app or its tools already have, and what voice takes fr
 | The entry sheet's forms, `EntryFormModel`, `EntryForm`, `SaveButton` | `Medata/Pages/Entry/`, `Medata/Shared/Components/` | Where a dictated record is shown, adjusted and saved | A form can open on a dictated record; each form's rows are a view of their own, which the list of several records shows too; the amount form gains the food rows |
 | `Dictation`, `Transcriber`, `SpeechTranscription`, `DictationControl`, `DictationObstacle` | `Medata/Shared/Dictation/` | All of hearing: access, the language asset, on-phone transcription, the control and its denied states | They are in `Shared/`, as two pages use them; `Dictation.start` takes an optional pause that ends it |
 | `Presets`, `Preset` | `Records/Presets.swift` | Quick adds: read by name, saved from a record | None |
-| `Save as quick-add` and `QuickAddName` | `MealReviewPage.swift`, `Shared/Formatters/MealText.swift` ([estimation 10.14](../estimation/requirements.md#10.14)) | The alert that asks only for a name, and a meal's name | The alert is a shared view, `QuickAddAlert`, so Records can present it |
+| `Save as quick-add` and `QuickAddName` | `MealReviewPage.swift`, `Shared/Formatters/MealText.swift` ([estimation 10.14](../estimation/requirements.md#10.14)) | The alert that asks only for a name, and a meal's name | The alert is a shared view modifier, `quickAddAlert`, so Records can present it |
 | `EventText` | `Records/EventText.swift` | `time`, `activityKind` and the number formats of the lines Siri says | Gains `spoken(_:)` for an event and for a reading |
 | `MealText` | `Medata/Shared/Formatters/MealText.swift` | `grams` and the lookup's `working(_:)` | Gains `spoken(_:)` for a food |
 | `FoodLookingUp`, `FoodMatch`, `FoodMatch.detail`, `FoodAnswerRow`, `MealState.whole` | [lookup design](../lookup/design.md) | A food's figures, their rounding, how a match is kept with a record, and its row | None |
@@ -310,7 +310,7 @@ final class VoiceServices {                        // main-actor, as the app tar
     /// Nil where voice has written nothing that is still stored.
     func undoLast() async throws -> Recorded?
     func undo(_ ref: RecordRef) async throws -> Recorded?
-    /// `ref` nil: the stored meal or intake with the latest time. Throws `QuickAddError.needsName` where the record has no name and none is given.
+    /// `ref` nil: the stored meal or intake with the latest time. Throws `QuickAddError.needsName` where the record has no name and none is given, or the one given is no preset's.
     func saveQuickAdd(from ref: RecordRef?, name: String?) async throws -> Preset
     func abandoned(_ request: SpokenRequest, heard: Heard, at missing: Missing?)
 }
@@ -339,7 +339,7 @@ struct Heard: Equatable {
 
 - **The line is the stored record's (1.3, 1.4).** It is worded from the row the write stored and returned, not from what was asked for, and a throw from the write gives no line. Nothing after the write can throw, so a stored dose is never said not to be ([Q36](decision_log.md)).
 - **Undo** is `RecordDeletion.delete(.rows(…))` with the record's `seq`, as a swipe in Records, so everything that belongs to the record goes with it. It returns the line of the record removed, read before the delete (5.2). A reading that is not marked `manual` is left alone: a new database numbers its readings from 1 again, and the list of what voice wrote outlives the old one. A scheduled dose the undone dose had logged stays logged, as after any deletion ([dosing 11.11](../dosing/requirements.md#11.11), [Q26](decision_log.md)).
-- **A quick add from a record (9.1, 9.2)** is `Presets.save` of a `Preset` holding an intake's carbohydrate, protein, fat and alcohol, or a meal's displayed total with no macros ([records 4.7](../records/requirements.md#4.7)). The name is the one given, or the record's own: an intake's `food` key, or for a meal `QuickAddName.make` of its foods, as the meal review fills it in. The preset names no record.
+- **A quick add from a record (9.1, 9.2)** is `Presets.save` of a `Preset` holding an intake's carbohydrate, protein, fat and alcohol, or a meal's displayed total with no macros ([records 4.7](../records/requirements.md#4.7)). `Preset(_ event:)`, beside `QuickAddName`, makes it for `saveQuickAdd` and for Records alike, from the event alone: a meal's event holds its displayed total and its foods' names ([Q50](decision_log.md)). The name is the one given, or the record's own: an intake's `food` key, cut at 40 characters, or for a meal `QuickAddName.make` of its foods, as the meal review fills it in. The preset names no record. `saveQuickAdd` throws `needsName` also for a name no preset may have, and `noRecord` where there is no such meal or intake or its total is none a preset may hold.
 
 The line comes from two functions beside the texts they share words with:
 
@@ -446,7 +446,7 @@ The card is what Siri shows beside what it says. The result of a recording tool 
 
 The three button intents and the card intent are not tools and have `isDiscoverable` false, so they appear nowhere but on the card.
 
-In Records, a meal's or an intake's row has the action `Save as quick-add`, which presents `QuickAddAlert`: the meal review's alert, with the name filled in where the record has one and `Save` disabled while the name is not one a preset may have (9.1).
+In Records, a swipe to the right on a meal's or an intake's row reveals `Save as quick-add`, outside `Select` as the swipe to the left that reveals `Delete` is. It presents `quickAddAlert`, the view modifier the meal review uses too, with the name filled in where the record has one and `Save` disabled while the name is not one a preset may have (9.1). A meal whose total is absent or outside 1 to 999 g has no such action, as the review's is then disabled ([Q51](decision_log.md)).
 
 ### Dictation on the entry sheet
 

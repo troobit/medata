@@ -51,6 +51,8 @@
 | Q47 | 2026-12-31 | The wheel keeps its own position, and the figures follow it | The figures are worked out a moment after a turn; a wheel bound to them is set back while it is turning again and stops at a weight the user did not pick. Rejected: the wheel bound to the item's amount |
 | Q48 | 2026-12-31 | A turn of the wheel reaches the form by a direct call, not by SwiftUI's `onChange` | A turning wheel sets several weights in one frame and `onChange` can miss the last, which saves the figures of a weight the wheel passed. Rejected: working the figures out only at the save, which leaves a wrong figure and suggested dose on screen |
 | Q49 | 2026-12-31 | The steps for a shortcut are text, with the dose's saying what an empty kind does | The wording is five lines of the page. Rejected: a button that opens the Shortcuts app, which is one more thing on the page and does none of the steps |
+| Q50 | 2026-12-31 | A quick add from a meal is made from the meal's event, whose `value` and `foods` the meal store keeps equal to what meal detail shows | One function then serves Records, Siri and the card, also where the food database did not load. Rejected: reading the meal through `MealServices` and working its total out again |
+| Q51 | 2026-12-31 | In Records, `Save as quick-add` is a swipe to the right, and is absent on a meal whose total no preset may hold | A row has no other actions but the swipe that deletes, and saving stays apart from it. A swipe's action cannot be shown disabled. Rejected: beside `Delete`, where a slip deletes the record; a menu on a long press, which nothing on the page hints at |
 
 ## Facts the design starts from
 

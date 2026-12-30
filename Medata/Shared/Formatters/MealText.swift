@@ -139,3 +139,24 @@ nonisolated enum QuickAddName {
         total.map { (1...999).contains(MealText.whole($0)) } ?? false
     }
 }
+
+extension Preset {
+    /// The quick add a stored meal or intake makes (voice 9.1): an intake's figures, or the total a meal
+    /// displays with no macros (records 4.7). Its name is the record's own, cut at the longest a preset
+    /// may have, and empty where it has none. Nil for any other event, and for a meal whose total no preset may hold.
+    nonisolated init?(_ event: Event) {
+        guard let value = event.value else { return nil }
+        let carbs = MealText.whole(value)
+        switch event.type {
+        case .intake:
+            self.init(
+                name: String((event.food ?? "").prefix(Presets.nameLimit)), carbs: carbs,
+                protein: event.protein, fat: event.fat, alcohol: event.alcohol
+            )
+        case .meal where QuickAddName.allows(value):
+            self.init(name: QuickAddName.make(event.foodNames), carbs: carbs)
+        default:
+            return nil
+        }
+    }
+}

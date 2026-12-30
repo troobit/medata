@@ -337,7 +337,86 @@ final class RecordsTests: XCTestCase {
         XCTAssertEqual(rowCount(in: app), 10)
     }
 
+    // MARK: Save as quick-add (voice 9.1)
+
+    @MainActor
+    func testAnIntakesQuickAddHasItsNameAndOneTapSavesIt() throws {
+        let app = launch(seed: "timeline")
+        saveAsQuickAdd(row("intake", "30 g, manual, 25 Aug 2026, 14:00", in: app), in: app)
+        XCTAssertEqual(app.alerts.textFields.firstMatch.value as? String, "Muffin")
+        app.alerts.buttons["Save"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+        try expectPreset("Muffin", "30 g", in: app)
+    }
+
+    /// The name saved is the one in the field as `Save` is tapped, not one it held before.
+    @MainActor
+    func testAChangedNameIsTheOneSaved() throws {
+        let app = launch(seed: "timeline")
+        saveAsQuickAdd(row("intake", "30 g, manual, 25 Aug 2026, 14:00", in: app), in: app)
+        app.alerts.textFields.firstMatch.typeText(" bran")
+        app.alerts.buttons["Save"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+        try expectPreset("Muffin bran", "30 g", in: app)
+        XCTAssertFalse(app.buttons["Preset.Muffin"].exists)
+    }
+
+    @MainActor
+    func testAMealsQuickAddHasItsFoodsNamesAndTotal() throws {
+        let app = launch(seed: "timeline")
+        saveAsQuickAdd(row("meal", in: app), in: app)
+        XCTAssertEqual(app.alerts.textFields.firstMatch.value as? String, "White rice + Chicken")
+        app.alerts.buttons["Save"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+        try expectPreset("White rice + Chicken", "47 g", in: app)
+    }
+
+    @MainActor
+    func testARecordWithNoNameNeedsOne() throws {
+        let app = launch(seed: "timeline")
+        saveAsQuickAdd(row("intake", "17 g · 2.2 std, quick add, 25 Aug 2026, 13:50", in: app), in: app)
+        let save = app.alerts.buttons["Save"]
+        XCTAssertFalse(save.isEnabled, "an empty name")
+        app.alerts.textFields.firstMatch.typeText("Stout")
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+        try expectPreset("Stout", "17 g · 2.2 std", in: app)
+    }
+
+    @MainActor
+    func testADoseAndARowInSelectOfferNoQuickAdd() {
+        let app = launch(seed: "timeline")
+        app.buttons["Select"].tap()
+        row("intake", "30 g, manual, 25 Aug 2026, 14:00", in: app).swipeRight()
+        XCTAssertFalse(app.buttons["Save as quick-add"].waitForExistence(timeout: 2))
+        app.buttons["RecordsSelect"].tap()
+
+        // The drag ends inside the dose's row, which takes it as a tap, so this is last.
+        row("insulin", "12 U, Bolus, 25 Aug 2026, 13:40", in: app).swipeRight()
+        XCTAssertFalse(app.buttons["Save as quick-add"].waitForExistence(timeout: 2))
+    }
+
     // MARK: Helpers
+
+    /// Swipes the row to its action and taps it, which asks for the name.
+    @MainActor
+    private func saveAsQuickAdd(_ row: XCUIElement, in app: XCUIApplication) {
+        row.swipeRight()
+        let action = app.buttons["Save as quick-add"]
+        XCTAssertTrue(action.waitForExistence(timeout: 5))
+        action.tap()
+        XCTAssertTrue(app.alerts["Save as quick-add"].waitForExistence(timeout: 5))
+    }
+
+    /// The preset list has this quick add with these figures.
+    @MainActor
+    private func expectPreset(_ name: String, _ figures: String, in app: XCUIApplication) throws {
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "medata://entry/carbohydrate")))
+        let preset = app.buttons["Preset.\(name)"]
+        XCTAssertTrue(preset.waitForExistence(timeout: 10))
+        XCTAssertTrue(preset.label.contains(figures), preset.label)
+    }
 
     /// Launches on the Records tab. A first launch clears the stored settings, the filter with them.
     @MainActor

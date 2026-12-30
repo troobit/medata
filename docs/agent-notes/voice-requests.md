@@ -48,6 +48,7 @@
 - With developer mode on, `record`, `abandoned` and `undo` keep or mark a copy of the request: [voice-kept-requests.md](voice-kept-requests.md).
 - `VoiceJournal` is in `UserDefaults`, so it outlives an erased database, whose new `reading.seq` start at 1 again. Undo therefore passes over a reading that is not marked `manual`, which could be a sensor's.
 - `undo` removes the journal entry whether or not the record was still there, but not where the deletion throws. `undoLast` is `undo` down the journal until one gives a record.
+- `saveQuickAdd(from:name:)` saves a meal or an intake as a preset; no Siri tool uses it yet. With no record named it takes the meal or intake with the latest time, typed and photographed ones included. `needsName` means the name is to be asked for, and also covers a name given that is empty or over 40 characters.
 - The line of an undone food is `48 g carbohydrate, 14:05`, with no name: the record holds no `lookup` key to word the match from.
 - Tests: `EntryFixture.voice(lookup:log:)` gives a `VoiceServices` over the test's database. `Log`'s `observer` lets the suite check that no value, food or word is logged.
 

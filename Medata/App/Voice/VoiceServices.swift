@@ -42,6 +42,13 @@ enum VoiceError: Error {
     case noData
 }
 
+enum QuickAddError: Error {
+    /// The record has no name and none was given, or the one given is no preset's: it is asked for.
+    case needsName
+    /// Nothing is stored that can be a quick add.
+    case noRecord
+}
+
 /// What Siri's tools work through. It holds no rule of its own: a record is written by what the entry
 /// sheet writes through, and removed by what Records deletes through. Made once, in `MedataApp.init`.
 final class VoiceServices {
@@ -181,6 +188,19 @@ final class VoiceServices {
         }
     }
 
+    // MARK: Quick adds
+
+    /// Saves a meal or an intake as a quick add, under `name` or the record's own (9.1, 9.2). `ref` nil is
+    /// the meal or intake with the latest time, however it was recorded.
+    func saveQuickAdd(from ref: RecordRef?, name: String?) async throws -> Preset {
+        let entry = try parts().entry
+        guard let event = try await entry.food(ref), var quickAdd = Preset(event) else { throw QuickAddError.noRecord }
+        if let name { quickAdd.name = name }
+        guard let valid = try? Presets.validated(quickAdd) else { throw QuickAddError.needsName }
+        try entry.presets.save(valid)
+        return valid
+    }
+
     private func parts() throws -> Parts {
         guard let parts = open() else { throw VoiceError.noData }
         return parts
@@ -196,6 +216,22 @@ extension EntryServices {
             switch ref {
             case .event(let id): try log.event(id, in: db).map(Record.event)
             case .reading(let seq): try log.reading(seq, in: db).flatMap { $0.isEditable ? .reading($0) : nil }
+            }
+        }
+    }
+}
+
+extension EntryServices {
+    /// The stored event `ref` names, or for nil the meal or intake with the latest time.
+    fileprivate func food(_ ref: RecordRef?) async throws -> Event? {
+        let log = log
+        return try await database.read { db in
+            switch ref {
+            case .event(let id): try log.event(id, in: db)
+            case .reading: nil
+            case nil:
+                try [RecordStream.meal, .intake].compactMap { try log.latest(in: $0, before: .distantFuture, in: db) }
+                    .max { ($0.time, $0.seq) < ($1.time, $1.seq) }
             }
         }
     }

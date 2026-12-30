@@ -8,7 +8,8 @@ import WidgetShared
 
 /// Records (records 9): one timeline of everything recorded, newest first, with `cgm` readings
 /// collapsed into runs and a filter by type. The list is `TimelineList`. It is also where records
-/// are deleted (records 10): by a row's swipe, by marking rows in `Select`, by date, or all.
+/// are deleted (records 10): by a row's swipe, by marking rows in `Select`, by date, or all. A swipe the
+/// other way saves a meal or an intake as a quick add (voice 9.1).
 struct RecordsPage: View {
     static let editorSheet = "RecordEditor"
 
@@ -24,6 +25,8 @@ struct RecordsPage: View {
     @State private var edited: Record?
     @State private var showsEditor = false
     @State private var showsDeleteByDate = false
+    /// The quick add whose name is being asked for.
+    @State private var quickAdd: Preset?
     /// The deletion waiting for its confirmation, with the count the confirmation names.
     @State private var confirming: (scope: DeletionScope, count: Int)?
 
@@ -62,6 +65,7 @@ struct RecordsPage: View {
             Button("Cancel", role: .cancel) {}
         }
         .alert("Delete failed", isPresented: Binding(get: { model.deleteFailed }, set: { model.deleteFailed = $0 })) {}
+        .quickAddAlert($quickAdd) { try? services.presets.save($0) }
         .task { await model.observe() }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in reload() }
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in reload() }
@@ -76,7 +80,8 @@ struct RecordsPage: View {
             TimelineList(
                 rows: model.rows, reachedEnd: { Task { await model.loadMore() } },
                 // A single record's row is deleted from its swipe with no confirmation (10.1).
-                delete: model.isSelecting ? nil : { delete($0.scope) }
+                delete: model.isSelecting ? nil : { delete($0.scope) },
+                saveAsQuickAdd: model.isSelecting ? nil : { quickAdd = $0 }
             ) { row in
                 TimelineRowView(row: row, model: model, glucose: glucose, edit: edit, open: { meals.append($0) })
             }

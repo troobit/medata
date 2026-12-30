@@ -4,6 +4,7 @@
 
 ### Added
 
+- A swipe to the right on a meal or an intake in Records offers `Save as quick-add`, with the name filled in where the record has one. An intake's quick add has its protein, fat and alcohol too, a meal's its total alone (voice 9.1, Q50, Q51).
 - Settings has a `Voice` page: the switch `Bolus when no kind is said`, off until turned on, and the steps to make a shortcut for a dose, a food and a reading. The app does not have the actions the steps name yet (voice 1.5, 10.2, Q49).
 - The entry sheet has a microphone, with or without developer mode. A sentence such as `4 units bolus` or `a muffin and 4 units bolus` opens the form of its record, or a list of several with one save; what was not understood is left empty, and nothing is stored until the save. A food needs its carbohydrate typed, as the app has no food lookup. `docs/VOICE.md` says how to use it (voice 6).
 - With developer mode on, each spoken request is kept with what was received, matched, recorded and said, and whether it failed, was abandoned or was undone. Deleting its record removes it, the Developer page counts `Spoken requests`, and `medata pull` copies them. `medata notes report` begins with them, those undone or changed first, each as an example for `Requests.json`. The app has no way to speak a request yet (voice 7.2, 7.3, Q38 to Q40).

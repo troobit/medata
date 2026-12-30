@@ -35,6 +35,14 @@ This build has no food lookup, so a food you name shows as `No figure found` and
 
 Where a food's figures are known, the form shows its name, where the figures come from, and a wheel with its weight in steps of 5 g. `usual serving` beside the source means that you said no amount. Turning the wheel changes the carbohydrate, protein and fat with it; a figure you have typed over stays as you typed it. Several foods that fit are listed under `Which one?` with none chosen.
 
+## Keep a food as a quick add
+
+Any meal or carbohydrate entry in **Records** can become a quick add, however it was recorded and however old it is. Swipe its row to the right, tap `Save as quick-add`, and tap `Save`.
+
+The name is filled in where the record has one: the food you dictated, or the first two foods of a photographed meal. Otherwise you type it; `Save` waits for a name of 1 to 40 characters. The quick add takes an entry's carbohydrate, protein, fat and alcohol, or a meal's carbohydrate alone, and is then in the list the carbohydrate entry opens on. Changing or deleting the record later leaves it as it is.
+
+A meal with no carbohydrate total has nothing to save, so its row has no such action.
+
 ## A dose with no kind
 
 **Settings > Voice** has the switch `Bolus when no kind is said`, off until you turn it on. While it is on, `4 units` is taken as 4 units of bolus. A kind you say is always the one used: `4 units basal` is basal with the switch on or off.

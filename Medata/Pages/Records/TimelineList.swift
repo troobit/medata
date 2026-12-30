@@ -15,6 +15,8 @@ struct TimelineList<RowContent: View>: UIViewRepresentable {
     let reachedEnd: () -> Void
     /// Deletes a single record's row from its swipe; nil while no swipe is offered.
     let delete: ((TimelineRow) -> Void)?
+    /// Given the quick add a meal's or intake's row makes, from its swipe the other way; nil while no swipe is offered.
+    let saveAsQuickAdd: ((Preset) -> Void)?
     @ViewBuilder let content: (TimelineRow) -> RowContent
 
     func makeCoordinator() -> Coordinator {
@@ -25,6 +27,9 @@ struct TimelineList<RowContent: View>: UIViewRepresentable {
         var configuration = UICollectionLayoutListConfiguration(appearance: .plain)
         configuration.trailingSwipeActionsConfigurationProvider = { [coordinator = context.coordinator] indexPath in
             coordinator.swipeActions(at: indexPath)
+        }
+        configuration.leadingSwipeActionsConfigurationProvider = { [coordinator = context.coordinator] indexPath in
+            coordinator.quickAddAction(at: indexPath)
         }
         let layout = UICollectionViewCompositionalLayout.list(using: configuration)
         let view = UICollectionView(frame: .zero, collectionViewLayout: layout)
@@ -87,6 +92,21 @@ struct TimelineList<RowContent: View>: UIViewRepresentable {
             if case .run = row { return nil }
             let action = UIContextualAction(style: .destructive, title: "Delete") { _, _, done in
                 delete(row)
+                done(true)
+            }
+            let actions = UISwipeActionsConfiguration(actions: [action])
+            actions.performsFirstActionWithFullSwipe = false
+            return actions
+        }
+
+        /// A swipe the other way reveals `Save as quick-add` on a meal's or an intake's row (voice 9.1).
+        func quickAddAction(at indexPath: IndexPath) -> UISwipeActionsConfiguration? {
+            guard
+                let save = list.saveAsQuickAdd, let id = source?.itemIdentifier(for: indexPath), case .record(let event) = shown[id],
+                let quickAdd = Preset(event)
+            else { return nil }
+            let action = UIContextualAction(style: .normal, title: "Save as quick-add") { _, _, done in
+                save(quickAdd)
                 done(true)
             }
             let actions = UISwipeActionsConfiguration(actions: [action])

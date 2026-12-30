@@ -225,7 +225,7 @@ public struct Presets: Sendable {
 | Time row | The preset list shows the time picker only where `configuration.time` is set. | 4.3 |
 | Editing | `Edit` on the preset list turns a tap into opening `Entry/PresetEditor`, which is `CarbohydrateAmountForm` with a name field; `+` opens it empty; swipe deletes. | 4.4 |
 | No link to events or meals | An intake holds a copy of the preset's values and no preset id. A stored preset has no field for a meal. | 4.5, 4.7 |
-| From a meal | Estimation calls `Presets.save` with a new id, the name and the meal's displayed total ([estimation 10.14](../estimation/requirements.md#10.14)). | 4.7 |
+| From a meal | The meal review and, for a stored meal, Records and voice call `Presets.save` with a new id, the name and the meal's displayed total ([estimation 10.14](../estimation/requirements.md#10.14), [voice 9.1](../voice/requirements.md#9.1)). | 4.7 |
 | Storage | The presets are one JSON array under the `UserDefaults` key `records.presets`, not a database table. | 4.1 |
 | Starting presets | `Presets.starting` holds the three presets of 4.6 as constants. `all()` writes them to `records.presets` when the key is absent, and never otherwise, so a deleted one stays deleted and deleting all three leaves an empty array. | 4.6 |
 
@@ -301,7 +301,7 @@ Every deletion in the app, of one record or of all, is `RecordDeletion.delete`; 
 
 | Topic | Design | Criteria |
 | --- | --- | --- |
-| Swipe | The list configuration's trailing swipe actions, with `performsFirstActionWithFullSwipe` false: a destructive `Delete` on `record` and `reading` rows; none on `run` rows. The tap deletes `.rows` holding that one `seq`. | 10.1 |
+| Swipe | The list configuration's trailing swipe actions, with `performsFirstActionWithFullSwipe` false: a destructive `Delete` on `record` and `reading` rows; none on `run` rows. The tap deletes `.rows` holding that one `seq`. The leading swipe actions hold `Save as quick-add` on a meal's or an intake's row ([voice design](../voice/design.md#the-card)). | 10.1 |
 | Marks | `RecordsModel.marks` is `[RecordStream: Set<Int64>]`; the stream says which table a `seq` is in. Marking a run inserts the `seq`s it holds at that moment. `Select All` reads the `seq`s of each listed stream from its index. Switching a stream off removes its entry. `Delete (n)` shows the total and deletes `.rows` of the union. | 10.2, 10.3 |
 | Date count | `DeleteByDate` turns the two dates into `[start of the first day, start of the day after the last)` with the Medata calendar, reads `highWater`, and shows `count(.dates(from:to:upTo:))`. Each date change cancels the count in flight. | 10.4, 10.12 |
 | All | `Delete All Records…` reads `highWater` and shows `count(.all(upTo:))`. | 10.5 |

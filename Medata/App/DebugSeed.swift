@@ -19,8 +19,8 @@ enum DebugSeed {
         switch name {
         case "timeline":
             events = [
-                EventDraft(type: .meal, time: at(14, 32), value: 47, detail: ["plate_g": .number(214)]),
-                EventDraft(type: .intake, time: at(14, 0), value: 30, mark: "manual"),
+                EventDraft(type: .meal, time: at(14, 32), value: 47, detail: ["plate_g": .number(214), "foods": .array([.string("White rice, boiled"), .string("Chicken")])]),
+                EventDraft(type: .intake, time: at(14, 0), value: 30, mark: "manual", detail: ["food": .string("Muffin"), "protein_g": .number(6), "fat_g": .number(13)]),
                 EventDraft(type: .intake, time: at(13, 50), value: 17, mark: "quick add", detail: ["alcohol_std": .number(2.2)]),
                 EventDraft(type: .insulin, time: at(13, 40), value: 12, kind: "bolus", mark: "manual"),
                 EventDraft(type: .activity, time: at(10, 50), value: 45, kind: "walk", mark: "manual"),

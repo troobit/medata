@@ -127,11 +127,13 @@ public struct MealStore: Sendable {
         let totals = state.totals
         value = totals.carbohydrate?.rounded()
         detail["plate_g"] = totals.plateMass.map { .number($0.rounded()) }
-        detail["foods"] = .array(state.foodNames.map { .string($0) })
+        detail[Self.foodsKey] = .array(state.foodNames.map { .string($0) })
         detail["corrected"] = .bool(state.corrected)
         detail["tag"] = state.modelTag.map { .string($0) }
         detail["tier"] = (state.estimate.tier?.rawValue).map { .string($0) }
     }
+
+    fileprivate static let foodsKey = "foods"
 
     // MARK: Rows out
 
@@ -329,6 +331,14 @@ public struct MealStore: Sendable {
         } catch {
             throw MealStoreError.unreadable(column)
         }
+    }
+}
+
+extension Event {
+    /// The names of a meal's foods, as its summary holds them; none for any other event.
+    public var foodNames: [String] {
+        guard case .array(let foods) = detail[MealStore.foodsKey] else { return [] }
+        return foods.compactMap { if case .string(let name) = $0 { name } else { nil } }
     }
 }
 
