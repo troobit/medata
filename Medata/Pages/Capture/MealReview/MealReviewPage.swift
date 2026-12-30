@@ -50,7 +50,7 @@ struct MealReviewPage: View {
     }
 
     /// The meal with what is being typed counted.
-    private var state: MealState { editor.state(with: [editing?.change].compactMap(\.self)) }
+    private var state: MealState { editor.state(with: editing?.changes ?? []) }
 
     var body: some View {
         MealContent(

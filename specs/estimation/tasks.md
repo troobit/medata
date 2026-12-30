@@ -1162,19 +1162,19 @@ references:
     - Stream: 2
     - Requirements: [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.10](requirements.md#9.10)
 
-- [ ] 52. The food rows and both sheets show, split and join merged rows <!-- id:b4jmfjd -->
+- [x] 52. The food rows and both sheets show, split and join merged rows <!-- id:b4jmfjd -->
   - Sources: the 9.4, 10.3, 10.12, 10.15 and 10.16 rows of the design's Meal review and meal detail, and its Error Handling.
   - The UI tests are in task 54.
   - Blocked-by: b4jmfj5 (Rows of one food merge in the meal's state and store)
   - Stream: 1
   - Requirements: [9.4](requirements.md#9.4), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.8](requirements.md#10.8), [10.10](requirements.md#10.10), [10.12](requirements.md#10.12), [10.15](requirements.md#10.15), [10.16](requirements.md#10.16), [10.17](requirements.md#10.17), [10.18](requirements.md#10.18)
-  - [ ] 52.1. Write tests for the gram editor and the copy of a merged row <!-- id:b4jmfj8 -->
+  - [x] 52.1. Write tests for the gram editor and the copy of a merged row <!-- id:b4jmfj8 -->
     - `MedataTests/GramEditingTests.swift`: the editor on a merged row opens with the sum; what is typed is one amount for each part, in the proportions of the state it was opened in, also after a `0` or a `1` was typed on the way; an unchanged field gives none.
     - `MedataTests/MealTextTests.swift`: `2 merged` and `Merges with row 1`.
     - Blocked-by: b4jmfj5 (Rows of one food merge in the meal's state and store)
     - Stream: 1
     - Requirements: [9.4](requirements.md#9.4), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.8](requirements.md#10.8), [10.10](requirements.md#10.10), [10.12](requirements.md#10.12), [10.15](requirements.md#10.15), [10.16](requirements.md#10.16), [10.17](requirements.md#10.17), [10.18](requirements.md#10.18)
-  - [ ] 52.2. Show merged rows on both pages, and `Merges with row N` in both sheets <!-- id:b4jmfj9 -->
+  - [x] 52.2. Show merged rows on both pages, and `Merges with row N` in both sheets <!-- id:b4jmfj9 -->
     - `Medata/Shared/Components/MealContent.swift`: one `FoodRow` for each shown row, each action as one change for each part, `Split` and `Merge`, `Couldn't save` beneath the shown row that holds the part, and the editor on the merged row after `Add a food`.
     - `Medata/Shared/Components/FoodRow.swift`, `GramEditing.swift` and `Medata/Shared/Formatters/MealText.swift`; the identifiers `FoodSplit.<n>` and `FoodMerge.<n>`.
     - `Medata/Pages/ChangeFood/ChangeFoodSheet.swift`: `Merges with row N` in the shortlist, the foods and `Not in the database`, and in `AddFoodSheet`; no `Keep` on a merged row.

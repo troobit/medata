@@ -2,6 +2,30 @@ import Estimation
 import SwiftUI
 import Tokens
 
+/// A food in a sheet's list, with the row its choice would merge with beneath its name (estimation 10.16).
+private struct FoodButton: View {
+    let name: String
+    /// The number of that row, where there is one.
+    let mergesWith: Int?
+    let action: () -> Void
+
+    var body: some View {
+        let merges = mergesWith.map(MealText.merges)
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text(name)
+                if let merges {
+                    Text(merges)
+                        .font(.metadata)
+                        .foregroundStyle(Color.textSecondary)
+                }
+            }
+        }
+        .accessibilityLabel(name)
+        .accessibilityValue(merges ?? "")
+    }
+}
+
 /// A list of foods with search (estimation 10.3, 10.12). The change-food sheet and `Add a food`
 /// show it, and so can any page that asks for a food from the database.
 struct FoodSearch<Header: View>: View {
@@ -10,6 +34,8 @@ struct FoodSearch<Header: View>: View {
     let kind: FoodKind?
     /// The heading of the foods, where the list has other sections.
     var title: String?
+    /// The row each food would merge with.
+    let merges: [MealState.SameFood: Int]
     @Binding var search: String
     let choose: (Food) -> Void
     @ViewBuilder var header: () -> Header
@@ -19,7 +45,7 @@ struct FoodSearch<Header: View>: View {
             header()
             Section(title ?? "") {
                 ForEach(foods.foods(kind, matching: search)) { food in
-                    Button(food.name) { choose(food) }
+                    FoodButton(name: food.name, mergesWith: merges[.init(food)]) { choose(food) }
                         .accessibilityIdentifier("Food.\(food.id)")
                 }
             }
@@ -36,11 +62,13 @@ struct FoodSearch<Header: View>: View {
 struct ChangeFoodSheet: View {
     static let sheetName = "changeFood"
 
-    let row: MealState.Row
+    let row: MealState.ShownRow
     let shortlist: Shortlist
     let foods: FoodIndex
-    /// Whether the row was changed and has an estimate to return to (10.2, 12.8).
-    let offersKeep: Bool
+    /// The row each food would merge with (10.16).
+    let merges: [MealState.SameFood: Int]
+    /// The name `Keep` returns the row to; nil where it is not offered.
+    let estimatedName: String?
     let choose: (FoodChoice, ChoiceSource) -> Void
     let remove: () -> Void
     let keep: () -> Void
@@ -50,13 +78,13 @@ struct ChangeFoodSheet: View {
 
     var body: some View {
         NavigationStack {
-            FoodSearch(foods: foods, kind: row.foodKind, title: "All foods", search: $search) { food in
+            FoodSearch(foods: foods, kind: row.foodKind, title: "All foods", merges: merges, search: $search) { food in
                 close { choose(.listed(food.id), .allFoods) }
             } header: {
                 if typed.isEmpty, let heading = shortlist.heading {
                     Section(heading == .recent ? "Recent" : "Suggested") {
                         ForEach(Array(shortlist.foods.enumerated()), id: \.element.id) { position, food in
-                            Button(food.name) {
+                            FoodButton(name: food.name, mergesWith: merges[.init(food)]) {
                                 close { choose(.listed(food.id), .shortlist(position: position + 1, heading: heading)) }
                             }
                             .accessibilityIdentifier("Shortlist.\(position + 1)")
@@ -65,12 +93,12 @@ struct ChangeFoodSheet: View {
                 }
                 Section {
                     // Names the food with the text typed in the search field (10.7).
-                    Button("Not in the database") { close { choose(.named(typed), .allFoods) } }
+                    FoodButton(name: "Not in the database", mergesWith: merges[.init(typed: typed)]) { close { choose(.named(typed), .allFoods) } }
                         .disabled(typed.isEmpty)
                         .accessibilityIdentifier("NotInDatabase")
                     if typed.isEmpty {
-                        if offersKeep, let estimated = row.estimated {
-                            Button("Keep \(estimated.name)") { close(keep) }
+                        if let estimatedName {
+                            Button("Keep \(estimatedName)") { close(keep) }
                                 .accessibilityIdentifier("KeepEstimate")
                         }
                         Button("Remove", role: .destructive) { close(remove) }
@@ -109,6 +137,8 @@ struct AddFoodSheet: View {
     let foods: FoodIndex
     /// The kind of food offered, or both.
     var kind: FoodKind? = .solid
+    /// The row each food would merge with, where the page has rows (10.16).
+    var merges: [MealState.SameFood: Int] = [:]
     let add: (Food) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -116,7 +146,7 @@ struct AddFoodSheet: View {
 
     var body: some View {
         NavigationStack {
-            FoodSearch(foods: foods, kind: kind, search: $search) { food in
+            FoodSearch(foods: foods, kind: kind, merges: merges, search: $search) { food in
                 add(food)
                 dismiss()
             } header: {

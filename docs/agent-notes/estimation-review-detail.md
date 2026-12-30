@@ -25,8 +25,10 @@ Numbers such as 11.3 below are criteria of that spec, and `Q` numbers rows of it
 ## Rows
 
 - A `FoodRow` holds three controls: the name (opens the sheet), the amount (opens the gram editor) and the stepper. They work separately because the row's button style is `.borderless`.
+- `MealContent` makes one `FoodRow` for each `MealState.ShownRow`. An action on it goes to `MealEditor.apply(_:closing:failed:)` as one change for each part, and `Couldn't save` shows beneath the shown row that holds the row the first change names.
+- A caption's words are a line each: joined on one line, `2 merged · estimated 148 g` takes the width the amount needs, and `spoons` breaks inside the word. From xxLarge text the amount stands beneath the name.
 - A stepper that leaves the whole grams as they are writes no correction, so at 0 g it adds nothing. The gram editor writes none where the field is untouched, empty or back at the grams it opened with.
-- `Keep <estimated name>` shows when the row's current values differ from its estimated ones and the estimate's row came from the device.
+- `Keep <estimated name>` shows when the row is not merged, its current values differ from its estimated ones and the estimate's row came from the device.
 - `Not in the database` is disabled until something is typed in the search field.
 - `FoodSearch` is the list of both sheets. The change-food sheet's `header` holds the shortlist and the actions; while something is typed only `Not in the database` is left of it, because five shortlist foods and the actions fill the screen down to the keyboard. XCTest scrolls to a button before it taps it, so a UI test that taps a food by its element passes with the food under the keyboard; `testWhileSearchingTheFoodsFoundAreAboveTheKeyboard…` compares frames and taps a point of the screen.
 - Rounding and copy are in `MealText`; `QuickAddName` is beside it. `Save as quick-add` stores the name and the total only, with no macros (records 4.7). `QuickAddName` cuts the name to `Presets.nameLimit`, and the alert's `Save` is disabled while `Presets.validated` refuses the preset, so a save cannot fail unseen.
@@ -35,6 +37,7 @@ Numbers such as 11.3 below are criteria of that spec, and `Q` numbers rows of it
 
 - It is a `NumberField` row beneath the food's row. `Add a food` opens it on the new row.
 - The page holds it (`GramEditing?`), not the row: a list lets go of a row that leaves the screen, and leaving the page does not take the number pad from the field first, so a field that stored its own number would lose it.
+- `GramEditing` keeps the state it was opened in and shares what is typed among the parts from that, so a `0` or `1` typed on the way does not lose their proportions.
 - What is typed is in no correction until the editor closes. The rows, the totals, the dose and `Record`'s label read `MealEditor.state(with:)`, which counts it. `MealEditor.state` and `corrections` do not have it.
 - `MealEditor.close(_:failed:)` closes the editor and applies what was typed. It runs before anything that changes the meal, reads its corrections, or opens a sheet or another row's editor, and as meal detail disappears or goes to the background with the app; `apply(_:closing:failed:)` is that and a change. An entry a page adds has to call it too, as `Weighed mass` does ([training-record.md](training-record.md)). `Retake`, `Discard` and `Delete` drop what was typed.
 - Where the typed grams could not be written, the change after them is not made, so `Couldn't save` stays beneath their row.
