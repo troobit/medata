@@ -1,10 +1,13 @@
+import Estimation
 import Foundation
+import Platform
+import Records
 
 /// One online source of figures. A further source is a further conformer, added to the list `AppData` gives the
 /// service; no other source changes (3.3).
 public protocol OnlineFoodSource: Sendable {
-    /// Foods whose name holds the words; with a place, only that place's own. Empty on any failure,
-    /// and where the source is not set up.
+    /// Foods whose name holds the words, compared by `FoodIndex.words`; with a place, only that place's own.
+    /// The words of both are as the user said them. Empty on any failure, and where the source is not set up.
     func foods(named words: [String], place: [String]?) async -> [OnlineFood]
 }
 
@@ -38,4 +41,194 @@ public struct OnlineFood: Sendable, Equatable {
 public protocol PlaceFinding: Sendable {
     /// The shop, café or pub the phone is at, or nil.
     func place() async -> String?
+}
+
+/// The one lookup, whichever part of Medata asks (1.2).
+public struct FoodLookupService: FoodLookingUp {
+    private let presets: Presets
+    private let index: FoodIndex
+    private let settings: LookupSettings.Store
+    private let online: [any OnlineFoodSource]
+    private let places: (any PlaceFinding)?
+    private let limit: Duration
+    private let clock: any Clock<Duration>
+    private let now: @Sendable () -> Date
+    private let log: Log
+
+    /// `online` is in the order its answers are preferred: the databases, then the model.
+    public init(
+        presets: Presets, index: FoodIndex, settings: LookupSettings.Store,
+        online: [any OnlineFoodSource], places: (any PlaceFinding)?,
+        limit: Duration = .seconds(8), clock: any Clock<Duration> = ContinuousClock(),
+        now: @escaping @Sendable () -> Date = Date.init, log: Log = Log(category: "lookup")
+    ) {
+        self.presets = presets
+        self.index = index
+        self.settings = settings
+        self.online = online
+        self.places = places
+        self.limit = limit
+        self.clock = clock
+        self.now = now
+        self.log = log
+    }
+
+    public func answers(to questions: [FoodQuestion], at place: String?) async -> [FoodAnswer] {
+        let start = ContinuousClock.now
+        let read = now()
+        let settings = settings.read()
+        let quickAdds = QuickAddSource(presets: presets)
+        let database = DatabaseSource(index: index)
+        var call = Call(
+            questions: questions.map { .init(question: $0, quickAdds: quickAdds.matches($0), foods: database.matches($0)) },
+            sources: settings.online ? online.count : 0
+        )
+        let timedOut = call.isWaiting ? await ask(&call, at: place, useLocation: settings.useLocation) : false
+        let answers = questions.indices.map { Self.answer((call.matches(for: $0) ?? []).map { $0.read(at: read) }) }
+        log.info(
+            "lookup", .ms(since: start), .named("questions", .count(questions.count)), .named("online", .count(settings.online ? 1 : 0)),
+            .named("timed_out", .count(timedOut ? 1 : 0))
+        )
+        return answers
+    }
+
+    /// One answer from the matches of the source that has the food (2.4).
+    private static func answer(_ matches: [FoodMatch]) -> FoodAnswer {
+        guard let first = matches.first else { return .none }
+        let carbohydrate = matches.compactMap(\.carbohydrate)
+        let agree = carbohydrate.count == matches.count && (carbohydrate.max() ?? 0) - (carbohydrate.min() ?? 0) <= 10
+        return matches.count == 1 || agree ? .match(first) : .choice(matches)
+    }
+
+    /// Asks the online sources, all at once, until every question has its answer or the limit passes, and says
+    /// whether it passed. What has not answered is then cancelled and not waited for, whether or not it stops.
+    private func ask(_ call: inout Call, at named: String?, useLocation: Bool) async -> Bool {
+        enum Event: Sendable {
+            case place(String?), foods(Call.Request, [OnlineFood]), limit
+        }
+        let (events, continuation) = AsyncStream<Event>.makeStream()
+        var tasks = [Task { [clock, limit] in
+            if (try? await clock.sleep(for: limit)) != nil { continuation.yield(.limit) }
+        }]
+        defer {
+            tasks.forEach { $0.cancel() }
+            call.isClosed = true
+        }
+        func send(at place: String?) {
+            tasks += call.requests(atPlace: place != nil).map { request in
+                let (source, words) = (online[request.source], Self.words(call.questions[request.question].question.food))
+                return Task { continuation.yield(.foods(request, await source.foods(named: words, place: place.map(Self.words)))) }
+            }
+        }
+
+        send(at: nil)
+        if let named, Self.isName(named) {
+            send(at: named)
+        } else if useLocation, let places {
+            tasks.append(Task { continuation.yield(.place(await places.place())) })
+        } else {
+            call.hasPlace = false
+        }
+        var arriving = events.makeAsyncIterator()
+        while call.isWaiting, let event = await arriving.next() {
+            switch event {
+            case .place(let found):
+                if let found, Self.isName(found) { send(at: found) } else { call.hasPlace = false }
+            case .foods(let request, let foods):
+                call.replies[request] = foods
+            case .limit:
+                return true
+            }
+        }
+        return false
+    }
+
+    /// As the user said them: a source searches with these, since `FoodIndex.words` are for comparing (`py` for `pie`).
+    private static func words(_ text: String) -> [String] {
+        text.split(whereSeparator: \.isWhitespace).map(String.init)
+    }
+
+    private static func isName(_ place: String) -> Bool {
+        !FoodIndex.words(place).isEmpty
+    }
+}
+
+/// One call: its questions with what the phone has for each, and what the online sources have replied so far.
+private struct Call {
+    struct Asked {
+        var question: FoodQuestion
+        var quickAdds: [FoodMatch]
+        var foods: [FoodMatch]
+    }
+
+    struct Request: Hashable {
+        var question: Int
+        var source: Int
+        var atPlace: Bool
+    }
+
+    let questions: [Asked]
+    /// How many online sources are asked, none while the switch is off.
+    let sources: Int
+    /// False once it is known that there is none.
+    var hasPlace = true
+    var replies: [Request: [OnlineFood]] = [:]
+    /// Nothing more is waited for: a source that has not replied has no foods.
+    var isClosed = false
+
+    /// Whether a reply still to come can change an answer.
+    var isWaiting: Bool { questions.indices.contains { matches(for: $0) == nil } }
+
+    /// The requests that can change an answer: about a place where no quick add has the food, and about
+    /// anywhere where the food database lacks it too.
+    func requests(atPlace: Bool) -> [Request] {
+        questions.indices.filter { index in
+            let asked = questions[index]
+            return asked.quickAdds.isEmpty && (atPlace || asked.foods.isEmpty) && !FoodIndex.words(asked.question.food).isEmpty
+        }.flatMap { question in (0..<sources).map { Request(question: question, source: $0, atPlace: atPlace) } }
+    }
+
+    /// The matches of the first step that has the food (3.1), or nil while a reply that comes before them is awaited.
+    func matches(for index: Int) -> [FoodMatch]? {
+        let asked = questions[index]
+        if !asked.quickAdds.isEmpty || FoodIndex.words(asked.question.food).isEmpty { return asked.quickAdds }
+        guard let atPlace = published(index, atPlace: true) else { return nil }
+        if !atPlace.isEmpty { return atPlace }
+        if !asked.foods.isEmpty { return asked.foods }
+        guard let anywhere = published(index, atPlace: false) else { return nil }
+        if !anywhere.isEmpty { return anywhere }
+        // Every source has replied and none has a published figure, so a model's own estimate is given (2.2).
+        let requests = [true, false].flatMap { atPlace in (0..<sources).map { Request(question: index, source: $0, atPlace: atPlace) } }
+        return matches(index, requests.lazy.compactMap { replies[$0] }.first { !$0.isEmpty } ?? [])
+    }
+
+    /// The foods of the first source, in the order of the list, that has one with a published figure.
+    private func published(_ index: Int, atPlace: Bool) -> [FoodMatch]? {
+        if atPlace && !hasPlace { return [] }
+        for source in 0..<sources {
+            guard let foods = replies[Request(question: index, source: source, atPlace: atPlace)] ?? (isClosed ? [] : nil) else { return nil }
+            let published = foods.filter { $0.source.kind != .estimate }
+            if !published.isEmpty { return matches(index, published) }
+        }
+        return []
+    }
+
+    private func matches(_ index: Int, _ foods: [OnlineFood]) -> [FoodMatch] {
+        foods.map {
+            FoodMatch(
+                food: $0.name, figure: $0.figure, protein: $0.protein, fat: $0.fat, source: $0.source,
+                amount: amount(questions[index].question.amount, of: $0)
+            )
+        }
+    }
+}
+
+private extension FoodMatch {
+    /// The match with the time its figures were looked up on both its sources (2.7).
+    func read(at time: Date) -> FoodMatch {
+        var match = self
+        match.source.read = time
+        match.amount?.source?.read = time
+        return match
+    }
 }

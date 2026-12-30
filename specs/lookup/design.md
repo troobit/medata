@@ -233,6 +233,8 @@ struct DatabaseSource: PhoneSource { init(index: FoodIndex) }
 
 /// The amount a food is worked out for, or nil where it is missing (2.3).
 func amount(_ asked: FoodAmount?, of food: Food) -> MatchedAmount?
+/// The same for an online food, whose one serving is the source's own.
+func amount(_ asked: FoodAmount?, of food: OnlineFood) -> MatchedAmount?
 ```
 
 | Source | Has the food where | Figure and amount | Protein and fat (2.6) | Criteria |
@@ -283,8 +285,8 @@ The lookup carries carbohydrate, protein and fat. The food database holds no alc
 /// One online source of figures. A further source is a further conformer, added to the list `AppData` gives the
 /// service; no other source changes (3.3).
 public protocol OnlineFoodSource: Sendable {
-    /// Foods whose name holds the words; with a place, only that place's own. Empty on any failure,
-    /// and where the source is not set up.
+    /// Foods whose name holds the words, compared by `FoodIndex.words`; with a place, only that place's own.
+    /// The words of both are as the user said them. Empty on any failure, and where the source is not set up.
     func foods(named words: [String], place: [String]?) async -> [OnlineFood]
 }
 
@@ -310,7 +312,7 @@ public struct FoodLookupService: FoodLookingUp {
         presets: Presets, index: FoodIndex, settings: LookupSettings.Store,
         online: [any OnlineFoodSource], places: (any PlaceFinding)?,
         limit: Duration = .seconds(8), clock: any Clock<Duration> = ContinuousClock(),
-        now: @escaping @Sendable () -> Date = Date.init
+        now: @escaping @Sendable () -> Date = Date.init, log: Log = Log(category: "lookup")
     )
     public func answers(to questions: [FoodQuestion], at place: String?) async -> [FoodAnswer]
 }
@@ -327,9 +329,15 @@ For each question it takes the matches of the first step, in the order of 3.1, t
 
 Within steps 2 and 4 the sources are taken in the order of the list, and the first that returns a food with a source other than `.estimate` answers: Open Food Facts, then FoodData Central, then the model (3.3). A model's estimate is set aside and used only where steps 1 to 4 have nothing (2.2).
 
-The online sources are asked at the same time, for all questions, and only where they can change the answer: with the place where step 1 found nothing, and without it where step 3 also found nothing. The order above, not the order of arrival, decides which is used. A café's or pub's dish is usually answered by the model, from the place's own nutrition page; where the user has set up no model, by the food database's average, until they keep the dish as a quick add.
+The online sources are asked at the same time, for all questions, and only where they can change the answer: with the place where step 1 found nothing, and without it where step 3 also found nothing. Requests without a place do not wait for the place to be found. The order above, not the order of arrival, decides which is used. Once every question is answered by a source that no reply still to come is preferred to, the call returns, and what has not replied is cancelled (Q31). A source is given the words as the user said them, divided at white space, and compares names by `FoodIndex.words`, whose words (`py` for `pie`) find nothing in a search (Q30). A café's or pub's dish is usually answered by the model, from the place's own nutrition page; where the user has set up no model, by the food database's average, until they keep the dish as a quick add.
 
-An online food becomes a match as a database food does: its figures as given, the amount from `amount` with the source's serving as the usual serving, and both sources the food's `source` with `read` set.
+An online food becomes a match as a database food does: its figures as given, the amount from `amount`, and both sources the food's `source` with `read` set. The source's serving is its usual serving, and it has no other unit and no density:
+
+| The question's amount | A figure per 100 g | A figure for a serving |
+| --- | --- | --- |
+| None, or a count with no unit | The count × the serving's grams; missing where the source states none | The count of servings, with their grams where the source states them |
+| Grams | Those grams | The grams ÷ the serving's grams, as the count of servings; missing where the source states no weight (Q32) |
+| A count of a unit, a volume included | Missing | Missing |
 
 **One answer or several (2.4).** From the matches of the step and source that answered:
 
@@ -459,7 +467,7 @@ extension FoodMatch {
 }
 ```
 
-An asker that records an answer stores each match under the key `lookup` of the event's `detail`, an array with one object for each food, so the working can be shown again from the record. Each object keeps where its figures came from: the source's name, which holds a table's entry, its page where it has one, and when it was read, for the carbohydrate's source and for the serving's, the phone's sources included (2.7). The key holds the carbohydrate's figures; the protein and fat an asker records go in the intake's own `protein_g` and `fat_g` ([records 3.2](../records/requirements.md#3.2)). The asker decides what else it keeps.
+An asker that records an answer stores each match under the key `lookup` of the event's `detail`, an array with one object for each food, so the working can be shown again from the record. Each object keeps where its figures came from: the source's name, which holds a table's entry, its page where it has one, and when it was read, for the carbohydrate's source and for the serving's, the phone's sources included (2.7). A time is kept to the second. A value that is not one `detail` writes, such as one with an unknown kind of source, gives no match. The key holds the carbohydrate's figures, so a match read back has no protein or fat; the protein and fat an asker records go in the intake's own `protein_g` and `fat_g` ([records 3.2](../records/requirements.md#3.2)). The asker decides what else it keeps.
 
 ## Data Models
 

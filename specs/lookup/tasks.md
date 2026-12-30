@@ -117,12 +117,12 @@ references:
 
 ## Lookup on the phone
 
-- [ ] 6. The sources on the phone <!-- id:2vydp5y -->
+- [x] 6. The sources on the phone <!-- id:2vydp5y -->
   - Design: Sources on the phone.
   - Blocked-by: 2vydp5v (A whole-word search in `FoodIndex`), 2vydp5q (Serving sources and usual servings in the food database), 2vydp5i (Add `model`, `estimate` and `read` to `FoodSource`)
   - Stream: 1
   - Requirements: [1.3](requirements.md#1.3), [1.1](requirements.md#1.1), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1)
-  - [ ] 6.1. Write tests for `amount`, `QuickAddSource` and `DatabaseSource` <!-- id:2vydp5z -->
+  - [x] 6.1. Write tests for `amount`, `QuickAddSource` and `DatabaseSource` <!-- id:2vydp5z -->
     - `Packages/MedataKit/Tests/FoodLookupTests/`; add `Records`, `Estimation` and `Platform` to the test target. `Presets` over its own `UserDefaults` suite.
     - `amount`: one test for each row of the design's table; another unit gives nil; the source is nil only for grams; a count or grams of zero or less gives nil.
     - Volumes ([1.3](requirements.md#1.3)): `ml`, `millilitre`, `l`, `litre`, `pint` (568) and `half pint` (284); for a `liquid` the grams are the millilitres × `density`, the source is `density.source` and `millilitres` is set; for a `solid` the amount is nil; the serving's unit is tried before a volume. With the bundled database a pint of `guinness` is 18 g from `Stout, Guinness`, a glass of `milk` is `Milk` alone, a pint of `lager` is six matches, and a question by volume matches no solid.
@@ -131,34 +131,34 @@ references:
     - Blocked-by: 2vydp71 (Add `millilitres` to `MatchedAmount`)
     - Stream: 1
     - Requirements: [1.3](requirements.md#1.3), [1.1](requirements.md#1.1), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1)
-  - [ ] 6.2. Implement `FoodSources.swift` <!-- id:2vydp60 -->
+  - [x] 6.2. Implement `FoodSources.swift` <!-- id:2vydp60 -->
     - `Packages/MedataKit/Sources/FoodLookup/FoodSources.swift`: `PhoneSource`, `QuickAddSource`, `DatabaseSource`, `amount(_:unit:usual:)`. Names are compared with `FoodIndex.words`.
     - Blocked-by: 2vydp5z (Write tests for `amount`, `QuickAddSource` and `DatabaseSource`)
     - Stream: 1
     - Requirements: [1.3](requirements.md#1.3), [1.1](requirements.md#1.1), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1)
 
-- [ ] 7. Lookup settings and the FoodData Central key <!-- id:2vydp61 -->
+- [x] 7. Lookup settings and the FoodData Central key <!-- id:2vydp61 -->
   - Design: Settings.
   - Stream: 1
   - Requirements: [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
-  - [ ] 7.1. Write tests for `LookupSettings.Store` <!-- id:2vydp62 -->
+  - [x] 7.1. Write tests for `LookupSettings.Store` <!-- id:2vydp62 -->
     - `Tests/FoodLookupTests/`: both are off on a fresh suite; a write is read back and changes only `lookup.settings`; `exportSettings` gives one row with owner `lookup` holding the two values.
     - `MedataTests/CredentialsTests.swift`: `foodDataCentral` is stored under its own account.
     - Stream: 1
     - Requirements: [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
-  - [ ] 7.2. Implement `LookupSettings` and `CredentialKey.foodDataCentral` <!-- id:2vydp63 -->
+  - [x] 7.2. Implement `LookupSettings` and `CredentialKey.foodDataCentral` <!-- id:2vydp63 -->
     - `Packages/MedataKit/Sources/FoodLookup/LookupSettings.swift`, in the form of `Glucose/GlucoseSettings.swift`. `Packages/MedataKit/Sources/Platform/Credentials.swift`: one case, account `foodDataCentral`.
     - Give the rows to the export where `ExportArchive` gathers the other modules' settings (`Packages/MedataKit/Sources/MedataKit/`), with its test.
     - Blocked-by: 2vydp62 (Write tests for `LookupSettings.Store`)
     - Stream: 1
     - Requirements: [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
 
-- [ ] 8. The lookup service <!-- id:2vydp64 -->
+- [x] 8. The lookup service <!-- id:2vydp64 -->
   - Design: The service.
   - Blocked-by: 2vydp5y (The sources on the phone), 2vydp61 (Lookup settings and the FoodData Central key), 2vydp5j (Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding`)
   - Stream: 1
   - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [2.2](requirements.md#2.2), [2.4](requirements.md#2.4), [2.7](requirements.md#2.7), [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
-  - [ ] 8.1. Write tests for `FoodLookupService` <!-- id:2vydp65 -->
+  - [x] 8.1. Write tests for `FoodLookupService` <!-- id:2vydp65 -->
     - `Tests/FoodLookupTests/`, with fake `OnlineFoodSource`s and a fake `PlaceFinding` that record their calls, a test clock and an injected `now`.
     - Order: the first step with the food answers; a place's online food comes before the database and the database answers where the place has none; among online sources the first in the list answers whatever order they return in; adding a source at the end changes no answer; an `.estimate` food is given only where nothing else has the food and never where the database has it; one answer for each question, in order.
     - Choice: 10 g apart gives the first, 10.1 g a choice of all best first, a missing amount a choice, nothing `.none`; protein and fat play no part.
@@ -167,34 +167,34 @@ references:
     - Every match's `source.read` and `amount.source.read` equal the injected `now`; the same questions twice give equal answers.
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [2.2](requirements.md#2.2), [2.4](requirements.md#2.4), [2.7](requirements.md#2.7), [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
-  - [ ] 8.2. Implement `FoodLookupService` <!-- id:2vydp66 -->
+  - [x] 8.2. Implement `FoodLookupService` <!-- id:2vydp66 -->
     - `Packages/MedataKit/Sources/FoodLookup/FoodLookupService.swift`, beside the protocols. Log lines in the category `lookup` as the design's Error Handling gives them, with no food, place or figure in any.
     - Blocked-by: 2vydp65 (Write tests for `FoodLookupService`)
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [2.2](requirements.md#2.2), [2.4](requirements.md#2.4), [2.7](requirements.md#2.7), [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
 
-- [ ] 9. A match kept in an event's detail <!-- id:2vydp67 -->
+- [x] 9. A match kept in an event's detail <!-- id:2vydp67 -->
   - Design: Kept with a record, and the `lookup` row of Data Models.
   - Blocked-by: 2vydp5i (Add `model`, `estimate` and `read` to `FoodSource`)
   - Stream: 1
   - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5), [2.7](requirements.md#2.7)
-  - [ ] 9.1. Write tests for `FoodMatch.detail` <!-- id:2vydp68 -->
+  - [x] 9.1. Write tests for `FoodMatch.detail` <!-- id:2vydp68 -->
     - `Tests/FoodLookupTests/`: a match of each kind of source, with and without an amount, goes to `Detail.Value` and back unchanged, with `name`, `page` and `read` of both sources; the keys are exactly those of Data Models; `read` is an ISO 8601 text; a value with an unknown kind gives nil.
     - A match by volume keeps `millilitres` and its density's source.
     - Stream: 1
     - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.7](requirements.md#2.7)
-  - [ ] 9.2. Implement `LookupDetail.swift` <!-- id:2vydp69 -->
+  - [x] 9.2. Implement `LookupDetail.swift` <!-- id:2vydp69 -->
     - `Packages/MedataKit/Sources/FoodLookup/LookupDetail.swift`.
     - Blocked-by: 2vydp68 (Write tests for `FoodMatch.detail`)
     - Stream: 1
     - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.7](requirements.md#2.7)
 
-- [ ] 10. The label check on the phone's sources <!-- id:2vydp6a -->
+- [x] 10. The label check on the phone's sources <!-- id:2vydp6a -->
   - Design: The label check. The user supplies the 20 foods; until then the file is marked incomplete and the test only reports.
   - Blocked-by: 2vydp64 (The lookup service)
   - Stream: 1
   - Requirements: [5.1](requirements.md#5.1)
-  - [ ] 10.1. Create the label check fixture and its test <!-- id:2vydp6b -->
+  - [x] 10.1. Create the label check fixture and its test <!-- id:2vydp6b -->
     - `Packages/MedataKit/Tests/FoodLookupTests/Fixtures/label_check.json`: `{"complete": false, "foods": [...]}`, each food with `said`, `amount` (null, `{"grams": n}` or `{"count": n, "unit": u}`), `place`, `label`, `label_carbohydrate_g` and `page`. Add the folder to the test target as a copied resource.
     - Rows: up to five everyday packet foods whose maker publishes the label online (for example Weetabix, Heinz Beanz, a sliced white bread, a digestive biscuit, a bag of crisps), each figure copied from the maker's own page with its address in `page`. Where the pages cannot be reached, write no row; the format and the test are the task.
     - Add a row for a pint of a stout and one for a glass of milk, each only where the brewer's or dairy's own page gives the carbohydrate per 100 ml; the label figure is that × 5.68 for the pint and × 2 for a 200 ml glass.

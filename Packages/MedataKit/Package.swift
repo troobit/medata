@@ -78,7 +78,8 @@ let package = Package(
             resources: [.copy("Fixtures")]
         ),
         .testTarget(
-            name: "FoodLookupTests", dependencies: ["FoodLookup", "MedataKit", "Records", "Estimation", "Platform"]
+            name: "FoodLookupTests", dependencies: ["FoodLookup", "MedataKit", "Records", "Estimation", "Platform"],
+            resources: [.copy("Fixtures")]
         ),
         .testTarget(name: "RemoteEstimationTests", dependencies: ["RemoteEstimation", "Estimation", "Platform"]),
         .testTarget(

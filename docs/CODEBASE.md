@@ -158,6 +158,8 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | Review, corrections, meal detail | `Medata/Shared/Components/MealContent.swift` | [review and detail](agent-notes/estimation-review-detail.md) |
 | What is stored of a meal | `Estimation/Meal/` | [meal record](agent-notes/estimation-meal-record.md) |
 | Remote estimation, the model host | `Estimation/Remote/`, `RemoteEstimation/` | [remote](agent-notes/estimation-remote.md) |
+| **Food lookup** | | |
+| How a described food is answered; its amount, sources and switches | `FoodLookup/FoodLookupService.swift`, `FoodLookup/FoodSources.swift` | [lookup](agent-notes/lookup.md) |
 | **Training, on the phone** | | |
 | What is kept of each attempt | `Training/Attempt/`, `Training/Bundles/`, `Training/Log/` | [attempts](agent-notes/training-attempts.md), [bundles](agent-notes/training-bundles.md), [tables and weighed records](agent-notes/training-record.md), [log lines](agent-notes/training-logging.md) |
 | Developer notes; handing files to the Mac | `Training/Notes/`, `Training/Outbox/` | [notes](agent-notes/training-notes.md), [outbox](agent-notes/training-outbox.md) |

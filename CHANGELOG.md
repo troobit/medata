@@ -4,6 +4,7 @@
 
 ### Added
 
+- The food lookup on the phone: `FoodLookupService` answers a described food from the quick adds, then the food database, with the grams, where each figure is from and when it was read, or with a choice where several differ by more than 10 g. A volume of a drink is turned into grams by its density. It takes online sources, asked for at most 8 seconds and only while a switch that is off by default is on; none is in the app yet (lookup 1 to 4).
 - The food database names the source of every serving and holds, for 45 foods, the weight usually eaten at once. Muffins, bagels, pancakes, milk, cola and lemonade have a serving. Chips step by five chips, white fish by half of 140 g, broccoli by half a spear, salad leaves by half a bowlful, tomato by half of 123 g; cereal steps in grams (lookup 2.1, 2.2, Q26, Q29).
 - `FoodIndex.foods(named:)` finds foods by whole words, in the singular or the plural, for the food lookup (lookup 3.1, Q28).
 - An intake or a quick add of 0 g of carbohydrate can be saved where it has protein or fat above 0 g, as it can with alcohol, so cheese or an egg can be recorded (records 3.2, 4.1).
