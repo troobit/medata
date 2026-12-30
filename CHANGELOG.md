@@ -277,6 +277,7 @@
 
 ### Changed
 
+- An entry or a quick add of 0 g of carbohydrate is taken where it has protein or fat, as with alcohol, so a food such as cheese can be recorded (records 3.2, 4.1).
 - Foods that touch stay separate foods; only a food under 5 % of the food area is merged. On 179 held-out plates of several foods this takes the carbohydrate error from 63 to 46 % with a part-trained segmenter (estimation 3.5, Q66).
 - Home shows one scheduled dose: the latest that is due and not logged, else the next one from two hours before its time. It has a dismiss control, and its buttons are the size of Home's other pills (dosing 11.5 to 11.8).
 - The small widget's buttons are 🍔, 💉 and 📷 on 44 pt capsules, and links instead of intents. Links, controls and Siri open their page from the app's scene (platform 7.2, glucose 11.1).

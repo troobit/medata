@@ -135,7 +135,7 @@ public struct EventLog: Sendable {
 
 | Mode | Function | Required | Optional | Draft written | Criteria |
 | --- | --- | --- | --- | --- | --- |
-| Carbohydrate | `intake(carbs:protein:fat:alcohol:mark:time:)` | carbohydrate 1–999 g, or 0–999 g where alcohol is given | protein, fat 0–999 g; alcohol 0.1–30.0 | type `intake`, `value` grams, `mark` `manual` or `quick add`, `detail` `protein_g`, `fat_g`, `alcohol_std` | 3.2, 3.3, 4.3 |
+| Carbohydrate | `intake(carbs:protein:fat:alcohol:mark:time:)` | carbohydrate 1–999 g, or 0–999 g where protein or fat above 0 g, or alcohol, is given | protein, fat 0–999 g; alcohol 0.1–30.0 | type `intake`, `value` grams, `mark` `manual` or `quick add`, `detail` `protein_g`, `fat_g`, `alcohol_std` | 3.2, 3.3, 4.3 |
 | Insulin | `insulin(units:kind:product:time:)` | units 1–60; kind `bolus` or `basal` | — | type `insulin`, `value` units, `kind`, `mark` `manual`, `detail` `product` | 5.1, 5.2 |
 | Glucose | `glucose(value:time:)` | 1.0–30.0 mmol/L | — | a `ReadingDraft`: `value`, `kind` `bgl`, `mark` `manual` | 6.1, 6.2 |
 | Activity | `activity(kind:minutes:time:)` | kind | minutes 1–999 | type `activity`, `value` minutes or NULL, `kind`, `mark` `manual` | 7.1, 7.3, 7.4 |
@@ -494,7 +494,7 @@ Package tests use Swift Testing and run on macOS with `swift test`, against data
 | --- | --- |
 | Schema | The two tables and three indices exist; foreign keys and secure delete are on for every connection; inserting an event with an unknown type, kind and `detail` key succeeds and reopening keeps it (1.2). |
 | `EventLog` | Time is stored floored to the millisecond; the zone and offset come from the injected zone and survive `update`; `update` cannot change `mark`; `detail` keys it does not know survive an update; same-instant events read in `seq` order; a transaction of several writes yields one `EventChange` and a rollback none (1.3–1.5, 1.7, 8.2, 9.1). |
-| `HandEntry` | One parameterised test per row of its table at each boundary, inside and outside; carbohydrate 0 accepted only with alcohol; empty and `0` macros stored differently; a time one millisecond after the present moment is refused (2.2, 3.2, 5.1, 6.1, 7.1, 7.3). |
+| `HandEntry` | One parameterised test per row of its table at each boundary, inside and outside; carbohydrate 0 accepted only with protein, fat or alcohol; empty and `0` macros stored differently; a time one millisecond after the present moment is refused (2.2, 3.2, 5.1, 6.1, 7.1, 7.3). |
 | `NumberEntry` | `1`,`2`,`1` at one decimal reads `12.1`; delete to empty; `0` is not empty; a prefilled value is replaced by the first digit and emptied by the first delete; a digit past the maximum is discarded. A property test types seeded random keys and checks the value never exceeds the maximum and always equals a replay of the accepted keys (2.3–2.5). |
 | Entry counts | For each row of 2.7, a model-level test drives the form with the listed interactions and finds the save enabled or the write made (2.7). |
 | `Presets` | Name bounds including one emoji and 41 characters; duplicate names kept; order with mixed case, digits and emoji; changing or deleting a preset leaves an intake written from it equal to its earlier state; the three starting presets are present at first use; deleting one, or all three, and making a new `Presets` leaves them deleted; a failed intake write in `Save and add preset` saves no preset (3.4, 4.1, 4.2, 4.5, 4.6). |
