@@ -5,10 +5,20 @@ import Foundation
 /// Stand-ins for hearing and for the food lookup, so the UI tests can dictate with no microphone and look a
 /// food up with no source (`MedataUITests/DictationTests`).
 nonisolated enum DebugVoice {
+    private static let kept = "debug.dictation"
+
+    /// Keeps the text `MEDATA_DICTATION` gives in the settings, so a launch the test cannot give a variable, as
+    /// from the Home Screen, hears it too, until a launch with `MEDATA_RESET_DEFAULTS`.
+    static func keepDictationIfAsked() {
+        if let asked = ProcessInfo.processInfo.environment["MEDATA_DICTATION"] {
+            UserDefaults.standard.set(asked, forKey: kept)
+        }
+    }
+
     /// The transcriber `MEDATA_DICTATION` asks for. It hears that text as soon as it listens, and goes on
     /// listening until it is stopped. Sentences separated by `|` are heard one at each listening, the last again
     /// after that. The text `none` is a phone that transcribes no English: there is then no dictation.
-    static let transcriber: (any Transcriber)? = ProcessInfo.processInfo.environment["MEDATA_DICTATION"].map {
+    static let transcriber: (any Transcriber)? = UserDefaults.standard.string(forKey: kept).map {
         Fixed(sentences: $0.split(separator: "|").map(String.init))
     }
 

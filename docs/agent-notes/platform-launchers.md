@@ -1,21 +1,25 @@
 # Platform launchers: intents, quick actions, controls
 
-A launcher opens Capture or Log dose from outside the app: a control on the Lock Screen or in Control Centre, Siri or Shortcuts, or a long press on the app's icon. The rules are [platform, Launchers](../../specs/platform/requirements.md#7-launchers).
+A launcher opens Capture, Log dose or Speak from outside the app: a control on the Lock Screen or in Control Centre, Siri or Shortcuts, or a long press on the app's icon. The rules are [platform, Launchers](../../specs/platform/requirements.md#7-launchers).
 
 Numbers such as 6.12 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/platform/decision_log.md).
 
 ## Where things are
 
-- `Packages/MedataKit/Sources/Launchers/Launchers.swift`: `Launcher` (`capture`, `logDose`) and its `destination`. Platform-neutral, so the package test runs on macOS.
-- `Packages/MedataKit/Sources/Launchers/Intents.swift`: `CaptureIntent` and `LogDoseIntent`, inside `#if os(iOS)`.
-- `Medata/App/MedataShortcuts.swift`: the `AppShortcutsProvider` (Capture, Log dose).
+- `Packages/MedataKit/Sources/Launchers/Launchers.swift`: `Launcher` (`capture`, `logDose`, `speak`) and its `destination`. Platform-neutral, so the package test runs on macOS.
+- `Packages/MedataKit/Sources/Launchers/Intents.swift`: `CaptureIntent`, `LogDoseIntent` and `SpeakIntent`, inside `#if os(iOS)`.
+- `Medata/App/MedataShortcuts.swift`: the `AppShortcutsProvider` (Capture, Log dose, Speak).
 - `Medata/App/SceneDelegate.swift`: `AppDelegate` (named by `@UIApplicationDelegateAdaptor` in `MedataApp`) returns a scene configuration whose `delegateClass` is `SceneDelegate`, which opens quick actions.
 - `Config/Medata-Info.plist`: `UIApplicationShortcutItems`; each item's type is a `Launcher` raw value.
-- `MedataWidgets/`: `MedataWidgetsBundle` (`@main`) and `LauncherControls.swift` (`CaptureControl`, `LogDoseControl`), and the glucose widgets ([glucose-surfaces.md](glucose-surfaces.md)).
+- `MedataWidgets/`: `MedataWidgetsBundle` (`@main`) and `LauncherControls.swift` (`CaptureControl`, `LogDoseControl`, `SpeakControl`), and the glucose widgets ([glucose-surfaces.md](glucose-surfaces.md)).
 
 ## Intents
 
 - iOS only because an `AppIntent` conformance built with a macOS 27 deployment target strongly references `AppIntent.allowedExecutionTargets` (new in macOS 27). On a macOS 26 Mac every test bundle that links `Launchers` (including `MedataKitTests`) then fails to load with `Symbol not found: …allowedExecutionTargets…`. Leaving the property out does not help; the conformance itself references it. Hence the `Launcher` enum for the package test, and `MedataTests/LauncherIntentTests` (iOS simulator) for `allowedExecutionTargets == .main` and `supportedModes == .foreground`.
+- Each launcher is a tool: `@AppIntent(.tool)` and a `description`, so Siri still opens its page once the app has tools that record, when it runs no App Shortcut's phrase ([voice 8.1](../../specs/voice/requirements.md#8.1)). The App Shortcuts stay for Spotlight, Shortcuts and the Action button.
+- `description` is declared as `IntentDescription?`. Declared without the `?` it does not witness the protocol's requirement: the metadata still holds the text, and `(any AppIntent.Type).description` is nil.
+- The trait builds in `Launchers`, and both the app's and the widget extension's `extract.actionsdata` list the three launchers with `systemProtocols: ["com.apple.link.systemProtocol.ToolIntent"]`. Whether Siri then offers each twice is a phone check of the [voice design](../../specs/voice/design.md#risks-and-assumptions).
+- Speak ([voice 10.3](../../specs/voice/requirements.md#10.3)) opens `Destination.speak`: the entry sheet on its preset list, with the microphone already listening ([platform-navigation.md](platform-navigation.md), [voice-dictation.md](voice-dictation.md)).
 - The glucose widget's buttons are links, not intents ([glucose-surfaces.md](glucose-surfaces.md)).
 - No `AppIntentsPackage` (Q14). Both targets link `Launchers` statically and get its intents in their metadata; Xcode warns "Remove 'Launchers.LaunchersPackage' from 'includedPackages'" if one is listed. Check what a target exposes in `<bundle>/Metadata.appintents/extract.actionsdata` (JSON: `actions`, `autoShortcuts`, each action's `allowedTargets`, `isDiscoverable`, `supportedModes`).
 
@@ -38,7 +42,8 @@ Numbers such as 6.12 below are criteria of that spec, and `Q` numbers rows of it
 - Cold start: `scene(_:willConnectTo:options:)` reads `connectionOptions.shortcutItem` before `RootTabs` exists; `router.open` is pure state and `RootTabs` presents it on appear, as for a cold-start link.
 - Warm start: `windowScene(_:performActionFor:) async -> Bool`.
 - `onOpenURL` keeps working with the custom scene delegate, because `SceneDelegate` does not implement `scene(_:openURLContexts:)`.
-- `MedataUITests/QuickActionTests` drives SpringBoard: Home button, hold `icons["Medata"]`, tap the action's title. `MedataUITests/Destinations.swift` holds the `expect`/`close` helpers shared with `LinkTests`.
+- `MedataUITests/QuickActionTests` drives SpringBoard through `QuickAction.choose`: Home button, hold `icons["Medata"]`, tap the action's title. `SpeakTests` chooses Speak the same way.
+- A UI test runs an intent in the app with `AppIntentsTesting`: `IntentDefinitions(bundleIdentifier: "rtob.MeData").intents["SpeakIntent"].makeIntent().run()`. It works on the simulator, with the app running or not, and the scene's `onAppIntentExecution` handler is what opens the destination. `MedataUITests/Destinations.swift` holds the `expect`/`close` helpers shared with `LinkTests`.
 
 ## MedataWidgets target
 

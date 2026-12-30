@@ -9,5 +9,6 @@ struct MedataWidgetsBundle: WidgetBundle {
         GlucoseChartWidget()
         CaptureControl()
         LogDoseControl()
+        SpeakControl()
     }
 }

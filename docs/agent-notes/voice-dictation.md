@@ -17,6 +17,11 @@ Numbers such as 6.2 below are criteria of the voice spec, and `Q` numbers rows o
 - **`choose`** resolves one item again with the food or quick add picked, and keeps the item's identity.
 - `understand` gives up if the state changed while the lookup was being asked (`clear`, or listening again).
 
+## Speak
+
+- `EntryPage` reads `AppRouter.takeListens()` as it appears and whenever `listens` changes, and calls `SpokenEntryModel.listen()`, which starts the microphone as a tap does and changes nothing while it already listens or resolves (10.3). The router is an optional environment value, so a page shown without one never listens by itself.
+- `MedataUITests/SpeakTests` opens Speak by its link, its quick action and its intent, cold and warm. A Debug build keeps the text of `MEDATA_DICTATION` in `UserDefaults` (`debug.dictation`) at launch, so the launch from the Home Screen, which a test cannot give a variable, hears it too. `MEDATA_RESET_DEFAULTS` removes it.
+
 ## How a form opens on an item
 
 `EntryConfiguration(spoken:heard:)` gives the mode, the time said, the item and the sentence; it is nil for words that are no request. Each form model's initialiser reads `configuration.spoken` where it would read the record being edited.

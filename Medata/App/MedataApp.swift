@@ -33,6 +33,7 @@ struct MedataApp: App {
         Self.resetDefaultsIfAsked()
         #if DEBUG
         DebugSources.storeSettingsIfAsked()
+        DebugVoice.keepDictationIfAsked()
         #endif
         let developerMode = DeveloperMode()
         log.launch(
@@ -124,6 +125,7 @@ struct MedataApp: App {
             // A launcher opens its destination here, before the app comes to the foreground (platform 7.2).
             .onAppIntentExecution(CaptureIntent.self) { _ in Self.router.open(CaptureIntent.launcher.destination) }
             .onAppIntentExecution(LogDoseIntent.self) { _ in Self.router.open(LogDoseIntent.launcher.destination) }
+            .onAppIntentExecution(SpeakIntent.self) { _ in Self.router.open(SpeakIntent.launcher.destination) }
             .preferredColorScheme(.dark)
         }
     }

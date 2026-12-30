@@ -77,6 +77,14 @@ import Voice
         }
     }
 
+    /// Starts listening where it is not already: what Speak asks of a sheet it opens or finds open (10.3).
+    func listen() {
+        switch state {
+        case .idle, .understood: toggle()
+        case .listening, .resolving: break
+        }
+    }
+
     /// Resolves the item again with what the user chose for it.
     func choose(_ choice: VoiceResolver.Choice, for item: UUID) async {
         guard let request = items?.first(where: { $0.id == item })?.request else { return }

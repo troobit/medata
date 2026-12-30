@@ -20,6 +20,8 @@ struct EntryPage: View {
 
     /// What the microphone heard and understood (voice section 6). Made as the page appears, and never for the editor.
     @State private var spoken: SpokenEntryModel?
+    /// Says whether Speak opened the sheet, which then listens at once (voice 10.3).
+    @Environment(AppRouter.self) private var router: AppRouter?
 
     var body: some View {
         content
@@ -38,7 +40,9 @@ struct EntryPage: View {
             }
             .onAppear {
                 if spoken == nil, !configuration.isEditing { spoken = services.spoken?() }
+                listenIfAsked()
             }
+            .onChange(of: router?.listens) { listenIfAsked() }
             .onDisappear { spoken?.dictation.cancel() }
             .onChange(of: spoken?.items?.map(\.id)) {
                 // One record shows in the mode it belongs to (6.2).
@@ -97,6 +101,12 @@ struct EntryPage: View {
     }
 
     static let listening = "Listening…"
+
+    /// Starts the microphone as a tap on it would, where Speak asked for it. The editor has none and leaves the request.
+    private func listenIfAsked() {
+        guard let spoken, router?.takeListens() == true else { return }
+        spoken.listen()
+    }
 
     private var isUnavailable: Bool {
         if case .unavailable = spoken?.dictation.state { true } else { false }

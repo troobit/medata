@@ -23,6 +23,9 @@ struct AppRouterPropertyTests {
             switch step {
             case .open(let destination):
                 step.apply(to: router)
+                if destination == .speak, surfacesBefore.isEmpty || surfacesBefore.contains(.entry(.intake)) {
+                    #expect(router.takeListens(), "speak opened and nothing listens; \(context)")
+                }
                 if surfacesBefore.isEmpty {
                     expectShown(destination, by: router, context)
                 } else if let surface = destination.surface, surfacesBefore.contains(surface) {
@@ -50,6 +53,7 @@ struct AppRouterPropertyTests {
                     }
                 } else if let destination = owed {
                     expectShown(destination, by: router, context)
+                    #expect(router.takeListens() == (destination == .speak), context)
                     owed = nil
                 } else {
                     #expect(router.surfaces.isEmpty, context)
@@ -60,6 +64,7 @@ struct AppRouterPropertyTests {
             }
 
             holding.removeAll { !router.surfaces.contains($0) }
+            #expect(!router.listens || router.surfaces.contains(.entry(.intake)), "listens with no preset list showing; \(context)")
 
             // `AppTab` has no Capture case, so `tab` is never Capture by its type.
             #expect(router.surfaces.count { $0 == .capture || $0.isEntry } <= 1, "capture and entry at once; \(context)")
@@ -100,7 +105,7 @@ private enum Step: CustomStringConvertible {
     case didDismiss(Surface)
 
     static let destinations: [Destination] = [
-        .capture, .graph,
+        .capture, .graph, .speak,
         .entry(.intake), .entry(.carbohydrate), .entry(.insulin), .entry(.glucose), .entry(.activity),
     ]
     static let tabs: [AppTab] = [.home, .graph, .records, .settings]
@@ -148,6 +153,7 @@ private extension Destination {
         switch self {
         case .capture: .capture
         case .entry(let mode): .entry(mode)
+        case .speak: .entry(.intake)
         case .graph: nil
         }
     }

@@ -3,7 +3,7 @@ import Navigation
 import Testing
 
 struct DestinationTests {
-    /// The six links of 6.7 and what each opens.
+    /// The six links of 6.7 and the link of voice 10.3, and what each opens.
     private static let links: [(String, Destination)] = [
         ("medata://capture", .capture),
         ("medata://entry/carbohydrate", .entry(.intake)),
@@ -11,6 +11,7 @@ struct DestinationTests {
         ("medata://entry/glucose", .entry(.glucose)),
         ("medata://entry/activity", .entry(.activity)),
         ("medata://graph", .graph),
+        ("medata://speak", .speak),
     ]
 
     @Test(arguments: links)

@@ -85,3 +85,21 @@ extension XCUIApplication {
         element.tap()
     }
 }
+
+enum QuickAction {
+    /// Goes to the Home Screen, holds Medata's icon and chooses the action from its menu.
+    @MainActor
+    static func choose(_ action: String) {
+        XCUIDevice.shared.press(.home)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let icon = springboard.icons["Medata"].firstMatch
+        XCTAssertTrue(icon.waitForExistence(timeout: 10), "Medata is on the Home Screen")
+        for _ in 0..<5 where !icon.isHittable {
+            springboard.swipeLeft()
+        }
+        icon.press(forDuration: 1.2)
+        let button = springboard.buttons[action]
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "\(action) is in the icon's menu")
+        button.tap()
+    }
+}

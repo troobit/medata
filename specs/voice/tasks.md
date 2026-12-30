@@ -269,18 +269,18 @@ references:
 
 ## Siri tools, card and launchers
 
-- [ ] 12. Speak, and the launchers as tools <!-- id:bmes0wv -->
+- [x] 12. Speak, and the launchers as tools <!-- id:bmes0wv -->
   - A third launcher made exactly as Capture and Log dose are (`docs/agent-notes/platform-launchers.md`).
   - Blocked-by: bmes0wk (A dictated record on the sheet)
   - Stream: 1
   - Requirements: [8.1](requirements.md#8.1), [10.3](requirements.md#10.3)
-  - [ ] 12.1. Write tests for Speak and the launcher tools <!-- id:bmes0ww -->
+  - [x] 12.1. Write tests for Speak and the launcher tools <!-- id:bmes0ww -->
     - `NavigationTests`: `Destination(url: medata://speak) == .speak` and back; `open(.speak)` presents `.entry(.intake)` and sets `listens`, under each row of the router's `open` table; the property test includes `.speak`.
     - `LaunchersTests`: `Launcher.speak.destination == .speak`. `MedataTests/LauncherIntentTests`: the three launcher intents are `.foreground`, run in `.main`, and conform to `ToolIntent`; each has a description.
     - `MedataUITests`: the link, the quick action and (through `onAppIntentExecution`) the intent each open the entry sheet listening, from a cold start and a warm one, with `MEDATA_DICTATION` set; `InfoPlistTests` finds the third quick action.
     - Stream: 1
     - Requirements: [8.1](requirements.md#8.1), [10.3](requirements.md#10.3)
-  - [ ] 12.2. Implement `Destination.speak`, `SpeakIntent` and the tool trait <!-- id:bmes0wx -->
+  - [x] 12.2. Implement `Destination.speak`, `SpeakIntent` and the tool trait <!-- id:bmes0wx -->
     - `Packages/MedataKit/Sources/Navigation/`: `Destination.speak`, its link, and `AppRouter.listens`, set by `open(.speak)` and cleared by `takeListens()`, which the entry page calls once to start its model.
     - `Packages/MedataKit/Sources/Launchers/`: `Launcher.speak`; `SpeakIntent`; `@AppIntent(.tool)` and an `IntentDescription` on all three (`Opens Medata's camera to photograph a meal`, `Opens Medata's insulin entry`, `Opens Medata listening for a record`).
     - `MedataWidgets/LauncherControls.swift`: `SpeakControl`, in the bundle. `Config/Medata-Info.plist`: the quick action. `Medata/App/MedataShortcuts.swift`: the third App Shortcut. `MedataApp`: `onAppIntentExecution(SpeakIntent.self)`.

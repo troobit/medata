@@ -9,6 +9,10 @@ struct LauncherTests {
         #expect(Launcher.capture.destination == .capture)
     }
 
+    @Test func speakOpensTheEntrySheetListening() {
+        #expect(Launcher.speak.destination == .speak)
+    }
+
     @Test func logDoseOpensInsulinEntry() {
         #expect(Launcher.logDose.destination == .entry(.insulin))
     }

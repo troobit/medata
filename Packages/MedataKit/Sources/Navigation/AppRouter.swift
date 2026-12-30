@@ -17,6 +17,8 @@ import Observation
     private var presented: [Presented] = []
     /// A destination waiting for the surfaces above it to close; tried again at each close (6.10, 6.11).
     public private(set) var pending: Destination?
+    /// Whether the entry sheet is to start listening: set as `speak` opens, and taken once by the entry page (voice 10.3).
+    public private(set) var listens = false
 
     public init() {}
 
@@ -31,15 +33,24 @@ import Observation
             case .capture: presented = [Presented(surface: .capture)]
             case .entry(let mode): presented = [Presented(surface: .entry(mode))]
             case .graph: tab = .graph
+            case .speak:
+                presented = [Presented(surface: .entry(.intake))]
+                listens = true
             }
         } else if let surface = destination.surface, surfaces.contains(surface) {
-            return                                      // already showing in this mode (6.12)
+            listens = listens || destination == .speak  // already showing in this mode (6.12); it listens
         } else if presented.contains(where: \.holdsWork) {
             pending = destination                       // opens when the surface closes (6.10)
         } else {
             pending = destination                       // close top-down, then open (6.11)
             dismissing = surfaces.last
         }
+    }
+
+    /// Whether `speak` has opened the entry sheet since this was last called. The entry page calls it to start its microphone.
+    public func takeListens() -> Bool {
+        defer { listens = false }
+        return listens
     }
 
     public func present(pageSheet name: String) {
@@ -71,6 +82,9 @@ import Observation
     public func didDismiss(_ surface: Surface) {
         guard let index = surfaces.firstIndex(of: surface) else { return }
         presented.remove(at: index)
+        if surface.isEntry {
+            listens = false                             // a sheet that closed before it listened
+        }
         if dismissing == surface {
             dismissing = nil
         }
@@ -86,6 +100,7 @@ private extension Destination {
         switch self {
         case .capture: .capture
         case .entry(let mode): .entry(mode)
+        case .speak: .entry(.intake)
         case .graph: nil
         }
     }
