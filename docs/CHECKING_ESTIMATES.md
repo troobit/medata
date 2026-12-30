@@ -100,4 +100,4 @@ Here both are suspects. A solid potato is about 1.08 g/cm³ (approximate, not fr
 - On the 47 where the area the app reads round the food runs past the dish's edge, the error rose from 12 % to 39 %.
 - On the potatoes it changes 332 cm³ to 346 cm³, too little to explain the missing weight.
 
-Weighed meals on everyday plates and bowls decide whether it goes in.
+Weighed meals on everyday plates and bowls decide whether it goes in. The code is at the tag `pending-resting-surface`. `git show pending-resting-surface` explains it and gives the steps to try it.

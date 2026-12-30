@@ -10,6 +10,7 @@
 | Q6 | 2026-12-30 | What voice understands is described once, apart from Siri | User direction: Android and web versions are to take the same requests |
 | Q7 | 2026-12-30 | Where matches differ by more than 10 g, the user is asked which | The figure feeds a dose, and a food saved as a quick add is not asked about again. To be confirmed in use |
 | Q8 | 2026-12-30 | `Undo` keeps the developer's copy of the request; deleting the record in Records removes it | An undone request is the one most worth reading. Deletion stays final (product rule 15) |
+| Q9 | 2026-12-30 | A switch in Settings makes a spoken dose with no kind a bolus | User direction: most spoken doses are short-acting, so saying the kind each time is a wasted word. Off until turned on; a kind that is said always wins |
 
 ## Facts the design starts from
 

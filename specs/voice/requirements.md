@@ -23,9 +23,10 @@ Voice records doses, food, glucose readings and activity from what the user says
 **Acceptance Criteria:**
 
 1. <a name="1.1"></a>WHEN the user asks Siri to add a bolus or basal dose of a stated number of units (`add 4 units bolus`), the system SHALL write one insulin event with those units and that kind, under the rules of [records 5](../records/requirements.md#5.1), without opening the app and without asking for confirmation.  
-2. <a name="1.2"></a>IF the units or the kind is missing, or the units are not a whole number from 1 to 60, THEN Siri SHALL ask for that value alone and SHALL record nothing until it has it.  
+2. <a name="1.2"></a>IF the units are missing or are not a whole number from 1 to 60, or the kind is missing and 1.5 gives none, THEN Siri SHALL ask for that value alone and SHALL record nothing until it has it.  
 3. <a name="1.3"></a>WHEN the event is stored, Siri SHALL say and show what was recorded, with its units, kind and time (`4 units bolus, 14:05`). It SHALL NOT say so where the write failed; it SHALL then say that nothing was recorded.  
 4. <a name="1.4"></a>The units and kind recorded SHALL be those the user said, in every dose request of the script in 7.1.  
+5. <a name="1.5"></a>The Voice screen of Settings SHALL have a switch, `Bolus when no kind is said`, off until the user turns it on. WHILE it is on, a spoken dose with no kind SHALL be recorded as a bolus, through Siri, a shortcut (10.2) and dictation (section 6) alike; a kind that is said SHALL always be the one recorded.  
 
 ### 2. Recording food through Siri
 
