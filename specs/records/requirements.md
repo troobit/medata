@@ -14,7 +14,7 @@ Records is the event log and the surfaces that read and write it by hand: the en
 - Importing workouts or any other activity from Apple Health or a watch; activity is entered by hand.
 - Activity intensity, effort, heart rate or energy figures.
 - Writing anything to Apple Health.
-- A food-database lookup for hand-entered carbohydrate.
+- A food lookup for typed carbohydrate; a spoken food is looked up ([voice](../voice/)).
 - Showing an event's time in the zone it was entered in; every time is shown in the device's current zone.
 - What a meal record holds, meal detail and the meal row's markers ([estimation](../estimation/)).
 - Glucose sources, deduplication and the meaning of `cgm` and `bgl` ([glucose](../glucose/)).

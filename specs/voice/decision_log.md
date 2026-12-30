@@ -8,6 +8,8 @@
 | Q4 | 2026-12-30 | Any meal or intake can become a quick add, whenever it was recorded | User direction: repeating a food should cost almost nothing. A quick add can otherwise be made only in the meal review or while typing an amount, so records 3.4 and 4.7 and estimation 10.13 change with this spec |
 | Q5 | 2026-12-30 | Away from the app, a shortcut named by the user or the Action button is used, not the app's name | User direction not to say the name. Siri does not pass a request on without it (below). A Live Activity would allow it, but the user finds one obtrusive, and iOS ends it after 8 hours |
 | Q6 | 2026-12-30 | What voice understands is described once, apart from Siri | User direction: Android and web versions are to take the same requests |
+| Q7 | 2026-12-30 | Where matches differ by more than 10 g, the user is asked which | The figure feeds a dose, and a food saved as a quick add is not asked about again. To be confirmed in use |
+| Q8 | 2026-12-30 | `Undo` keeps the developer's copy of the request; deleting the record in Records removes it | An undone request is the one most worth reading. Deletion stays final (product rule 15) |
 
 ## Facts the design starts from
 

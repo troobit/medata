@@ -1,0 +1,102 @@
+import Foundation
+
+/// How much of a food was eaten, as the user said it (lookup 1.1).
+public enum FoodAmount: Sendable, Equatable {
+    case grams(Double)
+    /// `two slices` is 2 of `slice`; `two muffins` is 2 of nil, the food's own usual serving.
+    case count(Double, of: String?)
+}
+
+/// One food to look up, in the user's words without its amount.
+public struct FoodQuestion: Sendable, Equatable {
+    public var food: String
+    public var amount: FoodAmount?
+
+    public init(food: String, amount: FoodAmount? = nil) {
+        self.food = food
+        self.amount = amount
+    }
+}
+
+/// Where a figure was published (lookup 2.2).
+public struct FoodSource: Sendable, Equatable, Codable {
+    public enum Kind: String, Sendable, Codable {
+        case quickAdd, table, publisher
+    }
+
+    public var kind: Kind
+    /// As it is shown: `Quick add`, `CoFID 2021`, or the maker's or place's name.
+    public var name: String
+    /// The page an online figure was read from.
+    public var page: URL?
+
+    public init(kind: Kind, name: String, page: URL? = nil) {
+        self.kind = kind
+        self.name = name
+        self.page = page
+    }
+}
+
+/// What a source says a food holds.
+public enum CarbohydrateFigure: Sendable, Equatable {
+    case per100Grams(Double)
+    case perServing(Double)
+}
+
+/// The amount a match is worked out for.
+public struct MatchedAmount: Sendable, Equatable {
+    /// 1 where the user gave no count.
+    public var servings: Double
+    /// All of it. Nil where the source gives carbohydrate for a serving and not its weight.
+    public var grams: Double?
+    /// Whether the user stated it; otherwise it is one usual serving (2.1).
+    public var isStated: Bool
+    /// Where the serving's weight is from; nil where the user stated grams.
+    public var source: FoodSource?
+
+    public init(servings: Double = 1, grams: Double?, isStated: Bool, source: FoodSource?) {
+        self.servings = servings
+        self.grams = grams
+        self.isStated = isStated
+        self.source = source
+    }
+}
+
+/// One food a source has, for the amount asked about.
+public struct FoodMatch: Sendable, Equatable {
+    public var food: String
+    public var figure: CarbohydrateFigure
+    public var source: FoodSource
+    /// Nil where neither the user nor a source gives one (2.3).
+    public var amount: MatchedAmount?
+
+    public init(food: String, figure: CarbohydrateFigure, source: FoodSource, amount: MatchedAmount?) {
+        self.food = food
+        self.figure = figure
+        self.source = source
+        self.amount = amount
+    }
+
+    /// Grams of carbohydrate, not rounded; nil where the amount is missing (2.5).
+    public var carbohydrate: Double? {
+        guard let amount else { return nil }
+        return switch figure {
+        case .per100Grams(let value): amount.grams.map { $0 * value / 100 }
+        case .perServing(let value): amount.servings * value
+        }
+    }
+}
+
+/// The answer for one food.
+public enum FoodAnswer: Sendable, Equatable {
+    case match(FoodMatch)
+    /// Several that differ by more than 10 g, the best first, for the user to choose from (2.4).
+    case choice([FoodMatch])
+    case none
+}
+
+/// The food lookup, whichever part of Medata asks (lookup 1.2).
+public protocol FoodLookingUp: Sendable {
+    /// One answer for each question, in their order. `place` is one the user named.
+    func answers(to questions: [FoodQuestion], at place: String?) async -> [FoodAnswer]
+}

@@ -158,7 +158,7 @@ An **attempt** is one run of the estimator on one capture, whether it ends in an
 
 **Acceptance Criteria:**
 
-1. <a name="9.1"></a>What developer mode collects ([platform 4.7](../platform/requirements.md#4.7), [4.8](../platform/requirements.md#4.8)) SHALL be: notes with their screenshots, capture bundles, estimation-log entries and weighed records.  
+1. <a name="9.1"></a>What developer mode collects ([platform 4.7](../platform/requirements.md#4.7), [4.8](../platform/requirements.md#4.8)) SHALL be: notes with their screenshots, capture bundles, estimation-log entries, weighed records and spoken requests ([voice 7.2](../voice/requirements.md#7.2)).  
 2. <a name="9.2"></a>WHILE developer mode is on, the Developer screen SHALL offer a `Capture bundles` switch, on by default and kept between launches; WHILE it is off, no bundle SHALL be written and everything else SHALL still be collected.  
 3. <a name="9.3"></a>The Developer screen SHALL show, beside the total size, the count and size of each kind in 9.1.  
 4. <a name="9.4"></a>Deleting what developer mode collected SHALL remove everything in 9.1 and SHALL NOT remove any event, meal artefact, preset or setting.  
@@ -252,7 +252,7 @@ An **attempt** is one run of the estimator on one capture, whether it ends in an
 
 **Acceptance Criteria:**
 
-1. <a name="15.1"></a>The pull command SHALL copy from a phone connected by cable the notes with their screenshots, a snapshot of the database and, when asked, the bundles; the app SHALL offer no other way for them to leave the phone.  
+1. <a name="15.1"></a>The pull command SHALL copy from a phone connected by cable the notes with their screenshots, the spoken requests, a snapshot of the database and, when asked, the bundles; the app SHALL offer no other way for them to leave the phone.  
 2. <a name="15.2"></a>IF developer mode is off on the phone, THEN the pull SHALL copy nothing and say so.  
 3. <a name="15.3"></a>The pull SHALL add each capture to one corpus on the Mac, outside the repository, keyed by attempt identity, with an index recording for each capture its pull, result, capture path, the methods worked out and the chosen method, its side of the calibration split (7.6), build stamp, each model's source and version, food-database edition, the refusal's reason and whether a remote model supplied the estimate, whether it has a weighed record and whether that record is complete, and its use (`training`, `evaluation` or none).  
 4. <a name="15.4"></a>The pull SHALL state the total size before copying and progress per file, SHALL verify each copied file against the phone's by checksum, and WHEN run again after an interruption SHALL copy only what is missing or failed verification.  

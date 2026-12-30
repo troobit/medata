@@ -33,7 +33,7 @@ Voice records doses, food, glucose readings and activity from what the user says
 
 **Acceptance Criteria:**
 
-1. <a name="2.1"></a>WHEN the user asks Siri to record a food (`record a muffin`), the system SHALL look up its carbohydrate as section 3 says, SHALL write one intake event, and Siri SHALL say and show the food, its amount, its carbohydrate and where the figure came from (`Muffin, 80 g: 38 g carbohydrate, food database`).  
+1. <a name="2.1"></a>WHEN the user asks Siri to record a food (`record a muffin`), the system SHALL look up its carbohydrate as section 3 says, SHALL write one intake event, and Siri SHALL say and show the food, its amount, its carbohydrate and where the figure came from (`Muffin, 80 g: 38 g carbohydrate, food database`). WHERE the lookup gives several foods ([lookup 2.4](../lookup/requirements.md#2.4)), Siri SHALL first ask which.  
 2. <a name="2.2"></a>WHERE the request states an amount (`two muffins`, `150 grams of rice`), the figure SHALL be for that amount; otherwise it SHALL be for one usual portion, shown as assumed.  
 3. <a name="2.3"></a>WHERE the request states the carbohydrate itself (`add 40 grams of carbs`), the system SHALL record that figure and look nothing up.  
 4. <a name="2.4"></a>IF no source gives a figure, THEN Siri SHALL say so and ask for the carbohydrate in grams, and nothing SHALL be recorded until it is given.  
@@ -85,7 +85,7 @@ Voice records doses, food, glucose readings and activity from what the user says
 **Acceptance Criteria:**
 
 1. <a name="7.1"></a>A script of at least 30 requests, worded as the user says them, SHALL be run against Siri three times before a build with a change to this spec is put on the phone, and SHALL report each request that was misunderstood, not taken to Medata, or recorded wrongly.  
-2. <a name="7.2"></a>WHILE developer mode is on, the system SHALL keep for each spoken request that reaches Medata the words or values received, the source and food matched, what was recorded, and whether it was undone or changed afterwards; `medata pull` SHALL copy these to the Mac with the developer's notes.  
+2. <a name="7.2"></a>WHILE developer mode is on, the system SHALL keep for each spoken request that reaches Medata the words or values received, the source and food matched, what was recorded, and whether it was undone or changed afterwards; deleting the record in Records SHALL remove this too; `medata pull` SHALL copy these to the Mac with the developer's notes.  
 3. <a name="7.3"></a>A request that the user undid or changed SHALL be listed first in the Mac's report, so that it can be added to the script of 7.1.  
 
 ### 8. What stays as it is

@@ -17,6 +17,8 @@ Each folder is one spec. Read them in this order; each builds on the ones above 
 | [glucose/](glucose/) | Glucose sources (Apple Health, LibreLinkUp, the Libre sensor), ingestion and deduplication, current glucose and trend, Home, the glucose widgets. |
 | [dosing/](dosing/) | The dose calculation and its working, the suggested dose, the insulin sheet's opening value, insulin settings, scheduled doses and their reminders, and the Home line asking what was eaten for a low. |
 | [estimation/](estimation/) | The capture surface, the on-device estimate (segmenter, reconstruction, scale, food database, confidence, refusals), the meal record, review and corrections, meal detail, remote estimation. |
+| [lookup/](lookup/) | The carbohydrate of a food from its description, amount and place: its sources, servings, arithmetic, and what an online lookup sends. |
+| [voice/](voice/) | Recording by voice: Siri, the user's own shortcuts, dictation on the entry sheet, quick adds from what was recorded, and what is kept of each spoken request. |
 | [training/](training/) | Everything that produces or judges what the estimator ships: datasets, training, export, calibration, the weighed benchmark, the model host, the phone runner, the trial copy, and the developer field loop. Mac and developer mode only. |
 
 Every spec folder holds the same files:
@@ -72,11 +74,13 @@ A spec is closed when it has no open task, its build is merged into `integration
 | glucose | none | not recorded |
 | dosing | none | not recorded |
 | estimation | none | not recorded |
+| lookup | all | not recorded |
+| voice | all | not recorded |
 | training | none | not recorded |
 
 ## Scope
 
-**In scope:** photo-based carbohydrate estimation on device, optionally assisted by a remote model on the user's own account; review and correction; manual intake and quick-add presets; insulin, glucose and activity records; glucose from Apple Health, LibreLinkUp, the Libre sensor read directly, meters and hand entry; dose calculation and scheduled-dose reminders; Home, Graph, Records, Settings and widgets; an export archive of the user's records; the developer field loop and training tooling.
+**In scope:** photo-based carbohydrate estimation on device, optionally assisted by a remote model on the user's own account; review and correction; manual intake and quick-add presets; recording by voice; looking up a food's carbohydrate; insulin, glucose and activity records; glucose from Apple Health, LibreLinkUp, the Libre sensor read directly, meters and hand entry; dose calculation and scheduled-dose reminders; Home, Graph, Records, Settings and widgets; an export archive of the user's records; the developer field loop and training tooling.
 
 **Out of scope:** any platform other than iPhone; glucose alerts or alarms of any kind; automatic dose delivery or recording (a person always confirms); fitting dosing parameters on device; importing dosing parameters from a file or another tool (the user types them in Settings); accounts, sign-up, cloud sync or a Medata backend; localisation of units or language.
 
