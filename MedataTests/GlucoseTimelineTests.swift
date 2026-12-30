@@ -24,11 +24,11 @@ struct GlucoseTimelineTests {
         GlucosePoint(time: now - minutesAgo * 60, mmol: mmol, provenance: .cgm, seq: seq)
     }
 
-    /// A snapshot holding one stored reading of 6.0 taken 10 minutes ago and delivered through then.
+    /// A snapshot holding one stored reading of 6.0 taken 10 minutes ago, and a deletion at that time.
     private func writeSnapshot(libreLinkUpSelected: Bool) throws -> GlucoseSnapshot {
         let snapshot = GlucoseSnapshot(
             points: [cgm(6.0, minutesAgo: 10, seq: 1)], holdWindowMinutes: 15, target: target,
-            libreLinkUpSelected: libreLinkUpSelected, cgmDeliveredThrough: now - 600
+            libreLinkUpSelected: libreLinkUpSelected, cgmDeletedThrough: now - 600
         )
         try snapshot.write(to: container)
         return snapshot
@@ -149,7 +149,7 @@ struct GlucoseTimelineTests {
         let snapshot = try writeSnapshot(libreLinkUpSelected: true)
         try signIn()
         let fetched = cgm(7.4, minutesAgo: 3)
-        try WidgetFetchedStore(directory: container).write([fetched], after: snapshot.cgmDeliveredThrough)
+        try WidgetFetchedStore(directory: container).write([fetched], after: snapshot.cgmDeletedThrough)
         #expect(gate.claim(now: now - 100))
 
         let timeline = await builder.timeline(chart: false)

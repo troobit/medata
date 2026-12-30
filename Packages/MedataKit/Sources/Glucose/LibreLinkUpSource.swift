@@ -244,20 +244,17 @@ public actor LibreLinkUpSource: GlucoseSource {
         scheduler.schedule(earliest: gate.nextOpening(now: now()))
     }
 
-    /// The points a widget fetched that are timed after the delivered-through time go in as a
-    /// LibreLinkUp delivery; the delivered-through time then passes them, so the widgets drop them
-    /// at their next write (glucose design, Snapshot). The app does not remove the file, so the
-    /// points at or before it were delivered at an earlier drain: delivered again they would store
-    /// nothing and spend the exemption of 7.2 (decision Q25).
+    /// The points a widget fetched that the app does not hold go in as a LibreLinkUp delivery. The
+    /// app does not remove the file, so what an earlier drain stored is still in it: delivered
+    /// again it would store nothing and spend the exemption of 7.2 (decision Q25).
     private func drain() {
         let points = widgetFetched.read()
         guard !points.isEmpty else { return }
         do {
-            let through = try ingestor.cgmDeliveredThrough().map(GlucoseRules.milliseconds(of:))
-            let undelivered = points.filter { point in through.map { GlucoseRules.milliseconds(of: point.time) > $0 } ?? true }
-            guard !undelivered.isEmpty else { return }
-            try ingest(undelivered)
-            log.info(GlucoseLog.widgetDrain(points: undelivered.count))
+            let missing = try ingestor.missing(from: points)
+            guard !missing.isEmpty else { return }
+            try ingest(missing)
+            log.info(GlucoseLog.widgetDrain(points: missing.count))
         } catch {
             log.error("libre_widget_points_not_stored", .code(Self.code(error)))
         }

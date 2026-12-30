@@ -324,6 +324,7 @@
 
 ### Fixed
 
+- Glucose readings that arrive after a later one are stored, as after a time out of the sensor's reach; only what is at or before the latest deleted reading is refused (glucose 7.1, Q30).
 - The suggested dose keeps its full size on one line beside a corrected total; `corrected` and the model tag go beneath the total where they do not fit (dosing 6.8).
 - An export that fails or breaks off leaves the last package that passed, so builds go on. It is kept with its report in `export-unpassed/` (training 4.5, 4.6).
 - A trained Depth Pro is exported in 32 bits, as the published one fails its check on the CPU in 16 (training 16.3, Q93).

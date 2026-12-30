@@ -139,21 +139,22 @@ public struct GlucoseIngestor: Sendable {
 }
 ```
 
-`ingest` runs one write transaction. Any throw rolls all of it back, so a delivery is stored whole or not at all, and nothing a source remembers (the health anchor, the delivered-through time) moves without the readings.
+`ingest` runs one write transaction. Any throw rolls all of it back, so a delivery is stored whole or not at all, and nothing a source remembers (the health anchor, the exemption) moves without the readings.
 
 | Step | Action | Criteria |
 | --- | --- | --- |
 | 1 | Validate: every value finite and above 0, every time valid. One bad reading throws `unrecognised`; nothing is stored. | 3.3 |
-| 2 | For `libreLinkUp` and `sensor`: if `exempt_next_delivery` is clear, drop every reading timed at or before `cgm_delivered_through`. Dropped readings are not compared with stored ones. | 7.1, 7.2 |
+| 2 | For `libreLinkUp` and `sensor`: if `exempt_next_delivery` is clear, drop every reading timed at or before the latest deletion (`cgm_delivered_through`). Dropped readings are not compared with stored ones. | 7.1, 7.2 |
 | 3 | Sort by time. For each `cgm` reading, look for a stored `cgm` reading whose minute (the rule above) is the same, by a read of `reading_kind_time` over the two minutes either side. If there is one, refuse the new reading; if the stored value differs by more than 3 tenths, mark the stored one disputed, with a `glucose_reading` row. Otherwise insert the reading through `Records`. A second reading for one minute inside the same delivery meets the first as a stored one. | 2.1, 2.2, 2.3, 1.4 |
 | 4 | For each `bgl` reading from Apple Health: skip it if a `glucose_reading` row holds its `health_sample_id`; otherwise insert the reading and a row with that identifier. | 2.4, 2.5 |
-| 5 | For `libreLinkUp` and `sensor`: set `cgm_delivered_through` to the latest reading time in the delivery as it arrived, before step 2, if later than the stored one; clear `exempt_next_delivery`. A delivery with no reading changes neither ([Q23](decision_log.md)). | 7.1, 7.2 |
+| 5 | For `libreLinkUp` and `sensor`: clear `exempt_next_delivery`. A delivery with no reading leaves it ([Q23](decision_log.md)). | 7.2 |
 | 6 | For `appleHealth`: store `healthAnchor` and upsert `healthWriters`. | 4.2, 4.5 |
 
 - The ingestor only inserts readings and marks one disputed in its own table. It has no update or delete of a reading (1.4).
 - A reading's time is its own time; its minute is worked out by the rule above when it is compared and is stored nowhere (2.1, [Q1](decision_log.md)). The ingestor is the only writer of `cgm` readings and compares and inserts inside one transaction, so no index is needed to keep one reading a minute.
 - `exempt_next_delivery` is set by `GlucoseSources` when the user connects LibreLinkUp, pairs a sensor or changes the `cgm` connection (7.2).
-- Nothing is stored about a refused or deleted reading. Deleting a reading removes its `glucose_reading` row by foreign-key cascade, and with it the disputed mark (7.4).
+- `RecordDeletion`, which every deletion goes through, calls `GlucoseIngestor.noteDeletion` in its transaction, before the rows go: `cgm_delivered_through` becomes the time of the latest `cgm` reading in the scope, if later than the stored one ([Q30](decision_log.md)). Nothing else moves it.
+- Nothing else is stored about a refused or deleted reading. Deleting a reading removes its `glucose_reading` row by foreign-key cascade, and with it the disputed mark (7.4).
 
 ### Sources (`Glucose`)
 
@@ -373,7 +374,7 @@ public struct GlucoseSettings: Codable, Sendable, Equatable {
 | Element | Design | Criteria |
 | --- | --- | --- |
 | One definition | Both `current` functions load points and call `GlucoseRules`. The database form loads the readings of the 30 minutes before the instant and the latest reading at or before it; `MedataKit` calls it for dosing and passes the result in as a value. No other code selects a current reading. | 8.1, 8.3 |
-| Observation | One `ValueObservation` over the readings of the last 3 hours, the latest `cgm` and the latest `bgl` reading of any age, the disputed count and `cgm_delivered_through`. It fires on any write, edit or deletion. | 7.5, 10.2 |
+| Observation | One `ValueObservation` over the readings of the last 3 hours, the latest `cgm` and the latest `bgl` reading of any age, the disputed count and the latest deletion. It fires on any write, edit or deletion. | 7.5, 10.2 |
 | Publishing | On every observation change and every settings change: build the `GlucoseSnapshot`, write it, call `reloadWidgets`. The app passes `WidgetCenter.shared.reloadAllTimelines`. | 9.2, 11.2 |
 | Settings | Setters clamp to the ranges and steps above. A change touches no record. | 8.2, 9.2 |
 | Background | The service is created in `MedataApp.init`, so the snapshot is published when a sensor reading is stored with no scene. | 11.2 |
@@ -400,8 +401,8 @@ public struct GlucoseSnapshot: Codable, Sendable, Equatable {
 }
 ```
 
-- `merged` adds a fetched point only when its time is after `cgmDeliveredThrough` and its minute holds no `cgm` point already. This is the ingestor's rule applied to the same inputs, so what a widget shows from a fetch is what the app will store (8.3, 11.5).
-- When the app drains `widget-fetched.json`, the points timed after `cgm_delivered_through` go to `ingest` as a `libreLinkUp` delivery and `cgm_delivered_through` passes them ([Q25](decision_log.md)). From the next snapshot on, `merged` ignores them, so a reading the user then deletes does not reappear from the file (7.5). The widget drops such points the next time it writes the file.
+- `merged` adds a fetched point only when its time is after `cgmDeletedThrough` and its minute holds no `cgm` point already. This is the ingestor's rule applied to the same inputs, so what a widget shows from a fetch is what the app will store (8.3, 11.5).
+- When the app drains `widget-fetched.json`, the points later than the latest deletion whose minute holds no reading go to `ingest` as a `libreLinkUp` delivery ([Q25](decision_log.md)). The file holds the 12 hours before its latest point, as far as the service's own history goes. `merged` ignores what is at or before `cgmDeletedThrough`, so a reading the user deletes does not reappear from the file (7.5).
 - A snapshot whose `version` is not the build's reads as no reading.
 
 ### Widgets (`MedataWidgets`)
@@ -478,7 +479,7 @@ The records design owns the `reading` table ([records design](../records/design.
 | Table | Columns | Notes |
 | --- | --- | --- |
 | `glucose_reading` | `reading_seq` primary key, references `reading(seq)`, cascade on delete; `health_sample_id` TEXT, unique where not null; `disputed` INTEGER default 0 | A row only for a `bgl` reading that came from Apple Health, or a reading that has been marked disputed, so the million sensor readings have none. |
-| `glucose_state` | `id` = 1; `cgm_delivered_through` INTEGER (UTC ms) null; `exempt_next_delivery` INTEGER; `health_anchor` BLOB null | One row. Describes the sources, not any reading (7.4). |
+| `glucose_state` | `id` = 1; `cgm_delivered_through` INTEGER (UTC ms) null; `exempt_next_delivery` INTEGER; `health_anchor` BLOB null | One row. `cgm_delivered_through` is the time of the latest deleted `cgm` reading (7.1); the rest describes the sources. |
 | `glucose_health_writer` | `bundle_id` primary key; `name`; `provenance` | 4.5 |
 
 In `SchemaCatalogue`, `glucose_reading` is `records`, and `glucose_state` and `glucose_health_writer` are `internal`.
@@ -525,9 +526,9 @@ Package tests use Swift Testing and run on macOS with `swift test`.
 | `GlucoseRules.minute`, `mmol(fromMgPerDl:)` | Table tests at the half-minute boundary and at rounding boundaries. |
 | `GlucoseRules.current` | One test per clause of 8.1: `bgl` inside and just outside the hold window, at each hold setting; a later `cgm` during a hold; a reading timed after the instant; none. Property: the result is never timed after the instant, and adding a point timed after the instant never changes it. |
 | `GlucoseRules.trend` | Each threshold of 8.6 on both sides and both signs; fewer than two points; span under 10 minutes; `cgm` insufficient with `bgl` sufficient; provenances never mixed. Property: a constant offset added to every value leaves the trend unchanged. |
-| `GlucoseIngestor` | Against a temporary database with Records' schema: first reading for a minute stored; second refused with the first unchanged; difference of 0.3 not disputed and 0.4 disputed; `bgl` never matched against `cgm`; Apple Health `bgl` once per sample; readings at or before the delivered-through time dropped and not compared; exempt delivery stores older readings and clears the flag; a throw rolls back readings, anchor and delivered-through together; deleting a reading removes its row and lowers the disputed count. |
-| Ingest properties | Seeded random deliveries from the three sources, interleaved with deletions: at most one `cgm` row per minute; no stored reading's value, time, provenance or source ever changes; ingesting the same delivery twice equals ingesting it once; after a deletion, no non-exempt LibreLinkUp or sensor delivery restores a reading at or before the delivered-through time. |
-| `GlucoseSnapshot.merged` | Fetched points after the delivered-through time added; at or before it ignored; a minute already held keeps the snapshot's point. Property: for any snapshot and fetched set, `merged` equals what the ingestor stores from the same inputs. The `archive/research` tag's `GlucoseSnapshotMergeTests` is the evidence for the cases. |
+| `GlucoseIngestor` | Against a temporary database with Records' schema: first reading for a minute stored; second refused with the first unchanged; difference of 0.3 not disputed and 0.4 disputed; `bgl` never matched against `cgm`; Apple Health `bgl` once per sample; a reading that arrives after a later one stored; readings at or before the latest deletion dropped and not compared; exempt delivery stores older readings and clears the flag; a throw rolls back readings, anchor and exemption together; deleting a reading removes its row and lowers the disputed count. |
+| Ingest properties | Seeded random deliveries from the three sources, interleaved with deletions: at most one `cgm` row per minute; no stored reading's value, time, provenance or source ever changes; ingesting the same delivery twice equals ingesting it once; after a deletion, no non-exempt LibreLinkUp or sensor delivery restores a reading at or before the latest deletion. |
+| `GlucoseSnapshot.merged` | Fetched points after the latest deletion added; at or before it ignored; a minute already held keeps the snapshot's point. Property: for any snapshot and fetched set, `merged` equals what the ingestor stores from the same inputs. The `archive/research` tag's `GlucoseSnapshotMergeTests` is the evidence for the cases. |
 | `TimelinePlan` | An entry at the hold window's end switching `bgl` to the later `cgm`; an entry where the trend becomes absent; no entries after 31 minutes except the chart's; the display at each entry equals `GlucoseRules` evaluated at that date. |
 | `GlucoseDisplay` | No reading gives `—` alone; an old reading keeps value, provenance and status. |
 | `LibreLinkUpClient` | Recorded responses through a stub transport: sign-in, redirect, each status, `connections` with 0, 1 and 2 people, `graph` mapping of time and value, one malformed entry failing the whole response, each row of the response table. |

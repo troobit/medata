@@ -70,11 +70,11 @@ struct GlucoseIngestPropertyTests {
                 try database.exemptNextDelivery()
             } else if action <= 2, let gone = try database.readings().randomElement(using: &generator) {
                 // After a deletion, a non-exempt delivery from LibreLinkUp or the sensor restores
-                // nothing at or before the delivered-through time (7.1).
+                // nothing at or before the latest deletion (7.1).
                 try database.delete([gone.seq])
                 kept[gone.seq] = nil
                 let state = try database.state()
-                if !state.exemptNextDelivery, let through = state.cgmDeliveredThrough {
+                if !state.exemptNextDelivery, let through = state.cgmDeletedThrough {
                     let source = Bool.random(using: &generator) ? SourceID.libreLinkUp : .sensor
                     let old = (0..<8).map { _ in
                         cgm(6.0, at: Date(timeIntervalSince1970: Double(through) / 1000) - Double(Int.random(in: 0...7200, using: &generator)))

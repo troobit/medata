@@ -50,7 +50,7 @@ nonisolated struct GlucoseTimelineBuilder: Sendable {
         // sign-in in the gate and the app signs in again.
         let fetcher = LibreLinkUpFetcher(client: client, gate: gate, credentials: credentials, log: log, now: now)
         if let points = try? await fetcher.fetch(.widget) {
-            try? WidgetFetchedStore(directory: container).write(points, after: snapshot.cgmDeliveredThrough)
+            try? WidgetFetchedStore(directory: container).write(points, after: snapshot.cgmDeletedThrough)
         }
         let instant = now()
         let opening = gate.nextOpening(now: instant)

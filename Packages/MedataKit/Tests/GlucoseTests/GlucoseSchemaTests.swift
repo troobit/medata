@@ -20,7 +20,7 @@ struct GlucoseSchemaTests {
 
     @Test func theStateTableHoldsOneRow() throws {
         #expect(try database.read { try Int64.fetchAll($0, sql: "SELECT id FROM glucose_state") } == [1])
-        #expect(try database.state() == GlucoseState(cgmDeliveredThrough: nil, exemptNextDelivery: false, healthAnchor: nil))
+        #expect(try database.state() == GlucoseState(cgmDeletedThrough: nil, exemptNextDelivery: false, healthAnchor: nil))
         #expect(throws: DatabaseError.self) {
             try database.write { try $0.execute(sql: "INSERT INTO glucose_state (id) VALUES (2)") }
         }

@@ -2,7 +2,7 @@
 
 What happens to a glucose reading once a source delivers it: duplicates are refused, it is stored, the current value and its trend are worked out, and a snapshot file is written for the widgets, which never open the database. Package sources: `Sources/WidgetShared/` (`GlucosePoint`, `GlucoseRules`, `GlucoseDisplay`, `GlucoseSnapshot`), `Sources/Glucose/` (`GlucoseSchema`, `GlucoseIngestor`, `GlucoseSource`, `GlucoseSettings`, `GlucoseService`); tests in `Tests/WidgetSharedTests/` and `Tests/GlucoseTests/`. The rules are [glucose 1, 2, 7 and 8](../../specs/glucose/requirements.md#1-readings).
 
-`cgm` is a reading from a sensor, `bgl` one from a meter or typed by hand. The *hold window* is how long a `bgl` reading stays the current one ahead of `cgm` readings. The *delivered-through time* is that of the latest `cgm` reading delivered: what LibreLinkUp or the sensor delivers at or before it is dropped, so a deleted reading does not come back. The *exemption* lifts that for the first delivery after a change of connection.
+`cgm` is a reading from a sensor, `bgl` one from a meter or typed by hand. The *hold window* is how long a `bgl` reading stays the current one ahead of `cgm` readings. The *latest deletion* is the time of the latest `cgm` reading the user has deleted: what LibreLinkUp or the sensor delivers at or before it is dropped, so a deleted reading does not come back (7.1). Late readings are stored: out of the sensor's reach, or between two fetches, older readings arrive after newer ones.
 
 Numbers such as 7.2 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/glucose/decision_log.md).
 
@@ -38,10 +38,11 @@ Numbers such as 7.2 below are criteria of that spec, and `Q` numbers rows of its
 
 - `ingest` is synchronous (`storage.database.write`). An asynchronous caller gets GRDB's asynchronous overload unless it calls from a synchronous function.
 - Errors: `IngestError.unrecognised` for a value not finite or not above 0, or a time not finite or beyond about the year 5100 (so the conversion to milliseconds cannot trap).
-- An empty delivery from LibreLinkUp or the sensor changes nothing: the exemption stays set for the first delivery that carries readings, and the delivered-through time does not move (Q23).
-- `cgmDeliveredThrough()` reads the delivered-through time. The LibreLinkUp source's drain uses it to leave out the widget-fetched points already delivered ([glucose-health-librelinkup.md](glucose-health-librelinkup.md)).
+- An empty delivery from LibreLinkUp or the sensor changes nothing: the exemption stays set for the first delivery that carries readings (Q23).
+- `noteDeletion(of:log:in:)` sets the latest deletion. `RecordDeletion` calls it before it deletes, in the same transaction; a test that deletes through `EventLog` alone has to call it. The value is `GlucoseState.cgmDeletedThrough`, in the column `cgm_delivered_through`, whose name stays because a changed table erases the records (Q30).
+- `missing(from:)` gives the points later than that whose minute is free. The LibreLinkUp source's drain uses it ([glucose-health-librelinkup.md](glucose-health-librelinkup.md)).
 - Readings are sorted by time with arrival order as the tie-break, then handled one at a time, each `cgm` reading with its own read of the two minutes either side. That is one query per reading; a 90-day Apple Health first read of a `cgm` writer is about 130,000.
-- `IngestResult.disputed` counts readings newly marked in this delivery, not refusals that differed. `refused` includes an Apple Health `bgl` sample already held. Readings dropped by the delivered-through rule are in no count.
+- `IngestResult.disputed` counts readings newly marked in this delivery, not refusals that differed. `refused` includes an Apple Health `bgl` sample already held. Readings dropped by the rule of 7.1 are in no count.
 - A `bgl` reading gets a `glucose_reading` row only from Apple Health with a sample identifier. A `cgm` reading from Apple Health keeps no sample identifier and is deduplicated by minute.
 - A writer already in `glucose_health_writer` keeps its provenance; only its name is updated. A source that passes a stale provenance cannot undo the user's choice.
 - The health anchor is written only when the delivery has one, and only for `appleHealth`.
@@ -53,7 +54,7 @@ Numbers such as 7.2 below are criteria of that spec, and `Q` numbers rows of its
 - `SharedContainer.glucose` is optional: nil when the App Group container cannot be reached, as in `swift test`. File locations are functions of a directory (`SharedContainer.snapshot(in:)` …), so tests pass a temporary one.
 - `GlucoseSnapshot.read` returns nil for no file, an unreadable file or another `version`. Dates are encoded with `JSONEncoder`'s default, which round-trips a `Date` exactly.
 - `merged(with:)` returns the points oldest first. It compares with `cgmDeliveredThrough` in whole milliseconds, as the ingestor does. Only `cgm` points are taken from the fetched set.
-- The property test builds the snapshot from every stored reading. The real snapshot holds three hours, so a `cgm` reading older than that in the minute of a fetched point is not seen by the merge; it needs a delivered-through time more than three hours old.
+- The property test builds the snapshot from every stored reading. The real snapshot holds three hours, so `merged` also gives fetched points older than that which the app holds; the chart draws three hours and the rules look back 30 minutes, so none is shown.
 
 ## Settings
 

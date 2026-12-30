@@ -432,3 +432,11 @@ references:
     - Blocked-by: 51ldd7v (Write tests for the small layout's links, labels and rendering)
     - Stream: 1
     - Requirements: [11.1](requirements.md#11.1), [11.7](requirements.md#11.7)
+
+## Late readings
+
+- [x] 21. Readings that arrive after a later one are stored
+  - `GlucoseIngestor.noteDeletion(of:log:in:)`, called by `RecordDeletion` in its transaction, sets the latest deletion; a delivery from LibreLinkUp or the sensor drops only what is at or before it. No table changes (Q30).
+  - The drain takes the widget-fetched points the app does not hold (`missing(from:)`); the file keeps the 12 hours before its latest point.
+  - Tests: late readings from either source stored; nothing at or before a deletion stored again, one of a `bgl` reading refusing nothing; the exemption; the snapshot's merge equal to what the ingestor stores, with deletions among the readings.
+  - Requirements: [5.3](requirements.md#5.3), [7.1](requirements.md#7.1), [7.2](requirements.md#7.2), [7.4](requirements.md#7.4), [7.5](requirements.md#7.5), [11.5](requirements.md#11.5)

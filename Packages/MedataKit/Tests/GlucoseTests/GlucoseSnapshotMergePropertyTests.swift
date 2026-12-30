@@ -18,8 +18,8 @@ struct GlucoseSnapshotMergePropertyTests {
         var generator = Seeded(seed)
         for _ in 0..<15 {
             let database = try GlucoseDatabase()
-            // What the app holds: readings from all three sources, so the delivered-through time
-            // falls among them, and sometimes none from a background source at all.
+            // What the app holds: readings from all three sources, sometimes with a
+            // deletion among them, and sometimes none from a background source at all.
             for _ in 0..<Int.random(in: 0...4, using: &generator) {
                 let source = [SourceID.appleHealth, .libreLinkUp, .sensor].randomElement(using: &generator)!
                 try database.ingest(source, (0..<Int.random(in: 0...8, using: &generator)).map { _ in
@@ -28,14 +28,17 @@ struct GlucoseSnapshotMergePropertyTests {
                     return source == .appleHealth && Bool.random(using: &generator) ? bgl(mmol, at: time, sample: UUID()) : cgm(mmol, at: time)
                 })
             }
+            if Bool.random(using: &generator), let gone = try database.readings().randomElement(using: &generator) {
+                try database.delete([gone.seq])
+            }
             let stored = try database.readings()
-            let through = try database.state().cgmDeliveredThrough
+            let through = try database.state().cgmDeletedThrough
             let snapshot = GlucoseSnapshot(
                 points: stored.compactMap { reading in
                     Provenance(rawValue: reading.kind).map { GlucosePoint(time: reading.time, mmol: reading.value, provenance: $0, seq: reading.seq) }
                 },
                 holdWindowMinutes: 15, target: TargetRange(lower: 3.9, upper: 10.0), libreLinkUpSelected: true,
-                cgmDeliveredThrough: through.map { Date(timeIntervalSince1970: Double($0) / 1000) }
+                cgmDeletedThrough: through.map { Date(timeIntervalSince1970: Double($0) / 1000) }
             )
             let fetched = (0..<Int.random(in: 0...12, using: &generator)).map { _ in
                 GlucosePoint(

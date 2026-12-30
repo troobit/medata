@@ -28,7 +28,7 @@ public final class GlucoseService {
         }
     }
 
-    private var cgmDeliveredThrough: Date?
+    private var cgmDeletedThrough: Date?
     private let eventLog: EventLog
     /// The hold window as `settings` has it, for `current(at:in:)`, which runs off the main actor.
     private nonisolated let holdWindow: Mutex<TimeInterval>
@@ -104,7 +104,7 @@ public final class GlucoseService {
     }
 
     private func apply(_ observed: Observed) {
-        guard observed.points != recent || observed.disputedCount != disputedCount || observed.cgmDeliveredThrough != cgmDeliveredThrough else {
+        guard observed.points != recent || observed.disputedCount != disputedCount || observed.cgmDeletedThrough != cgmDeletedThrough else {
             return
         }
         take(observed)
@@ -114,7 +114,7 @@ public final class GlucoseService {
     private func take(_ observed: Observed) {
         recent = observed.points
         disputedCount = observed.disputedCount
-        cgmDeliveredThrough = observed.cgmDeliveredThrough
+        cgmDeletedThrough = observed.cgmDeletedThrough
     }
 
     /// Writes the snapshot, then asks for the widgets to be refreshed. A write that fails is
@@ -122,7 +122,7 @@ public final class GlucoseService {
     private func publish() {
         let snapshot = GlucoseSnapshot(
             points: recent, holdWindowMinutes: settings.holdWindowMinutes, target: settings.target,
-            libreLinkUpSelected: settings.cgmConnection == .libreLinkUp, cgmDeliveredThrough: cgmDeliveredThrough
+            libreLinkUpSelected: settings.cgmConnection == .libreLinkUp, cgmDeletedThrough: cgmDeletedThrough
         )
         let start = ContinuousClock.now
         do {
@@ -142,7 +142,7 @@ private struct Observed: Equatable, Sendable {
 
     let points: [GlucosePoint]
     let disputedCount: Int
-    let cgmDeliveredThrough: Date?
+    let cgmDeletedThrough: Date?
 
     init(eventLog: EventLog, in db: Database) throws {
         let since = Date.now - Self.span
@@ -155,7 +155,7 @@ private struct Observed: Equatable, Sendable {
         }
         points = readings.sorted { ($0.time, $0.seq) < ($1.time, $1.seq) }.compactMap(GlucosePoint.init)
         disputedCount = try GlucoseState.disputedCount(db)
-        cgmDeliveredThrough = try GlucoseState.read(db).cgmDeliveredThrough.map(Date.init(storedMilliseconds:))
+        cgmDeletedThrough = try GlucoseState.read(db).cgmDeletedThrough.map(Date.init(storedMilliseconds:))
     }
 }
 
