@@ -12,7 +12,7 @@ Voice records doses, food, glucose readings and activity from what the user says
 - Working with Siri where Apple does not offer its custom app actions; dictation in the app does not depend on them.
 - Languages other than English.
 - A Live Activity.
-- Building Medata for Android or the web; 10.2 keeps what voice does ready for them.
+- Building Medata for Android or the web; 10.4 keeps what voice does ready for them.
 
 ## Requirements
 
@@ -40,16 +40,12 @@ Voice records doses, food, glucose readings and activity from what the user says
 
 ### 3. Looking up a food
 
-**User Story:** As a user, I want the figure to come from the closest match to what I am eating, so that I can rely on it for a dose.
+**User Story:** As a user, I want a spoken food to be looked up as any other food is, so that its figure is one I can rely on.
 
 **Acceptance Criteria:**
 
-1. <a name="3.1"></a>The lookup SHALL take the first of these that has the food: the user's quick-add presets by name; the food database on the phone; an online lookup, WHERE it is switched on.  
-2. <a name="3.2"></a>The online lookup SHALL be a switch in Settings, off by default. It SHALL send the words that name the food and its amount, and nothing else except as 3.3 says.  
-3. <a name="3.3"></a>WHERE a second switch, off by default, is on, the online lookup SHALL also send the phone's location, so that a food can be matched to the shop or café it came from. Location SHALL be read only for a lookup and SHALL NOT be stored.  
-4. <a name="3.4"></a>With no network, or no answer within 8 seconds, the lookup SHALL give what the phone has.  
-5. <a name="3.5"></a>Each figure SHALL keep its source, the food matched, the grams assumed or stated, and the words the user said.  
-6. <a name="3.6"></a>For at least 16 of 20 foods the user commonly eats, the carbohydrate found SHALL be within 10 g of the figure on the food's label.  
+1. <a name="3.1"></a>The carbohydrate of a spoken food SHALL come from the food lookup ([lookup](../lookup/)), given the food and any amount and place the user said.  
+2. <a name="3.2"></a>The record SHALL keep the words the user said beside what the lookup gave.  
 
 ### 4. Recording a measurement and an activity through Siri
 
@@ -117,5 +113,7 @@ Voice records doses, food, glucose readings and activity from what the user says
 
 **Acceptance Criteria:**
 
-1. <a name="10.1"></a>Every request in this spec SHALL reach Medata without the user naming it, whatever app is showing.  
-2. <a name="10.2"></a>What can be said, the values each request takes and what it records SHALL be described once, apart from any one assistant or platform, and Siri and dictation SHALL both follow that description.  
+1. <a name="10.1"></a>WHILE Medata is on screen, Siri SHALL take every request in this spec without the app's name.  
+2. <a name="10.2"></a>From anywhere else, a dose, a food and a meter reading SHALL each be recordable by a shortcut the user names and runs by saying that name, which asks only for what is missing (`quick dose`, `How many units?`, `4`). Settings SHALL show how to make each.  
+3. <a name="10.3"></a>The system SHALL offer an action for the Action button, Lock Screen and Control Centre that opens the entry sheet already listening (section 6).  
+4. <a name="10.4"></a>What can be said, the values each request takes and what it records SHALL be described once, apart from any one assistant or platform, and Siri and dictation SHALL both follow that description.  
