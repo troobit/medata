@@ -140,7 +140,7 @@ import Voice
 
     /// Two numbers side by side are not joined into one, and neither is taken as the dose.
     @Test func twoNumbersTogetherAreNoDose() {
-        for said in ["1 50 units bolus", "six four units bolus", "4 6 bolus"] {
+        for said in ["1 50 units bolus", "six four units bolus", "4 6 bolus", "twenty twelve units bolus", "one fifty units bolus"] {
             let read = requests(said)
             #expect(read.count == 1)
             if case .dose = read.first { Issue.record("\(said) read as a dose") }

@@ -179,7 +179,7 @@ public enum Missing: Equatable, Sendable {
     case time(said: String)                    // not understood, or later than now
     case whichFood([FoodMatch])                // lookup 2.4
     case amount(of: FoodMatch)                 // no usual serving, or a volume, and no weight said (lookup 2.3)
-    case carbohydrate(food: String)            // no source has the food (2.4)
+    case carbohydrate(food: String)            // no source has the food (2.4), or the stated grams are missing or outside 1 to 999
     case whichQuickAdd([Preset])               // several share the name (9.3)
 }
 
@@ -244,12 +244,13 @@ public struct VoiceResolver: Sendable {
 | `dose` | Units absent, not a whole number, or outside 1 to 60 | `needs(.units)` | 1.2 |
 | `dose` | Kind absent and the switch is on | Kind is bolus | 1.5 |
 | `dose` | Kind absent and the switch is off | `needs(.kind)` | 1.2 |
-| `carbohydrate` | Grams present | An intake of that figure, marked `manual`; the lookup is not called | 2.3 |
-| `food` | The phrase states carbohydrate itself (`40 grams of carbs`) | As the row above | 2.3 |
+| `carbohydrate` | Grams absent or outside 1 to 999 | `needs(.carbohydrate)`, with the name given, or no words | 2.3, 6.5 |
+| `carbohydrate` | Otherwise | An intake of that figure, marked `manual`; the lookup is not called | 2.3 |
+| `food` | The phrase states carbohydrate itself (`40 grams of carbs`) | As the two rows above | 2.3 |
 | `food` | Otherwise | `FoodPhrase.parse` splits the amount from the food, and `lookup.answers(to:at:)` is called with the one question and the place | 3.1 |
 | `food` | The answer is `.choice` and none is chosen | `needs(.whichFood)` | 2.1 |
 | `food` | The answer is `.none`, or the app has no lookup | `needs(.carbohydrate)` | 2.4 |
-| `food` | The match's source is a quick add | The presets whose name is the match's food: one gives its values, several give `needs(.whichQuickAdd)` | 9.3 |
+| `food` | The match's source is a quick add | The presets whose name is the match's food: one gives its values, several give `needs(.whichQuickAdd)`, and none leaves the match to the rows below | 9.3 |
 | `food` | The match has no amount | `needs(.amount)` | [lookup 2.3](../lookup/requirements.md#2.3) |
 | `food` | Otherwise | An intake of the match's carbohydrate, protein and fat, each through `MealState.whole`, with the match. A food of 0 g of carbohydrate is an intake like any other | 2.1, 2.2, 2.5 |
 | `glucose` | Value absent or outside 1.0 to 30.0 | `needs(.glucose)` | 4.1 |
@@ -258,7 +259,9 @@ public struct VoiceResolver: Sendable {
 - **Whole units (1.2).** The parser gives no units for `four and a half units`. Siri's `units` value is an `Int`, so a fraction can reach Medata only as a whole number Siri made of it; its description tells Siri to leave the value empty for a fraction, and the script holds that example ([Risks](#risks-and-assumptions)).
 - **A kind that is said always wins (1.5).** The switch is read only where `kind` is nil. It is read in `resolve`, which Siri, a shortcut and dictation all pass through, so the three cannot differ.
 - **Amounts.** `FoodPhrase.parse("two muffins")` gives the food `muffins` and `FoodAmount.count(2, of: nil)`; `150 grams of rice` gives `rice` and `.grams(150)`; `two slices of toast` gives `toast` and `.count(2, of: "slice")`; `a muffin` gives `muffin` and no amount, for which the lookup gives one usual serving with `isStated` false (2.2). A volume (`a glass of milk`, `200 ml of juice`) is passed as its count and unit, and the lookup answers it per 100 g with the amount missing, so the weight is asked for. Voice does no arithmetic on a food: the figures are `FoodMatch.carbohydrate`, `protein` and `fat`, rounded by `MealState.whole`, all the lookup's own ([lookup 2.5](../lookup/requirements.md#2.5), [2.6](../lookup/requirements.md#2.6)). A `.choice` can hold a match with no amount; once that one is chosen, its amount is the next thing missing.
-- **A quick add (9.3).** The lookup's first source is the user's quick adds by name ([lookup 3.1](../lookup/requirements.md#3.1)), and its match carries the quick add's name as `food` ([lookup design](../lookup/design.md#the-interface)), so a quick add's name needs no rule of its own to be found. The record takes the preset's carbohydrate, protein, fat and alcohol and the mark `quick add`, as a tap on it gives ([records 4.3](../records/requirements.md#4.3)). Where a count was said (`two pints`), each value is multiplied by it.
+- **A quick add (9.3).** The lookup's first source is the user's quick adds by name ([lookup 3.1](../lookup/requirements.md#3.1)), and its match carries the quick add's name as `food` ([lookup design](../lookup/design.md#the-interface)), so a quick add's name needs no rule of its own to be found. The record takes the preset's carbohydrate, protein, fat and alcohol and the mark `quick add`, as a tap on it gives ([records 4.3](../records/requirements.md#4.3)). Where a count was said (`two pints`), each value is multiplied by it: the count is the one `FoodPhrase` reads from the phrase, carbohydrate, protein and fat are rounded to whole grams and alcohol to one decimal place. A weight said of a quick add changes nothing, as a quick add has none ([Q38](decision_log.md)).
+- **A time** of white space alone is no time said. A request whose time is refused is not looked up.
+- **A choice.** `choosing: .food` takes that match and asks the lookup nothing. `choosing: .quickAdd` gives that preset's values. `choosing: .amount` puts the amount in place of the one said and asks the lookup again, so the figure is still the lookup's; the resolver keeps nothing between calls, and a caller that has a match chosen already gives its food's name as the phrase.
 - **Rounding.** A glucose value is rounded to one decimal place, half away from zero, before its range is checked.
 
 ```swift

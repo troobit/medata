@@ -57,12 +57,12 @@ references:
     - Stream: 1
     - Requirements: [4.3](requirements.md#4.3), [6.2](requirements.md#6.2), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [2.2](requirements.md#2.2)
 
-- [ ] 3. The switch and the resolver <!-- id:bmes0w0 -->
+- [x] 3. The switch and the resolver <!-- id:bmes0w0 -->
   - The one place the 1.5 switch is read, so Siri, a shortcut and dictation cannot differ.
   - Blocked-by: bmes0vx (Reading a sentence)
   - Stream: 1
   - Requirements: [1.2](requirements.md#1.2), [1.5](requirements.md#1.5), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [3.1](requirements.md#3.1), [4.3](requirements.md#4.3), [9.3](requirements.md#9.3)
-  - [ ] 3.1. Write tests for `VoiceSettings.Store` and `VoiceResolver` <!-- id:bmes0w1 -->
+  - [x] 3.1. Write tests for `VoiceSettings.Store` and `VoiceResolver` <!-- id:bmes0w1 -->
     - `Packages/MedataKit/Tests/VoiceTests/`, with `FakeLookup: FoodLookingUp` in the test target returning set answers and counting calls, and a `Presets` and `VoiceSettings.Store` over their own `UserDefaults` suite.
     - Settings: `bolusWhenNoKind` is false until written and comes back as written; `exportSettings` gives one row, key `voice.settings`.
     - One test for each row of the design's Resolving table. The switch: off and no kind needs the kind; on and no kind is bolus; on and `basal` said is basal; off and `bolus` said is bolus.
@@ -72,7 +72,7 @@ references:
     - A said time later than now, or not understood, needs `time` whatever the request; a glucose value is rounded to one decimal before its range is checked.
     - Stream: 1
     - Requirements: [1.2](requirements.md#1.2), [1.5](requirements.md#1.5), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [3.1](requirements.md#3.1), [4.3](requirements.md#4.3), [9.3](requirements.md#9.3)
-  - [ ] 3.2. Implement `VoiceSettings` and `VoiceResolver` <!-- id:bmes0w2 -->
+  - [x] 3.2. Implement `VoiceSettings` and `VoiceResolver` <!-- id:bmes0w2 -->
     - `Packages/MedataKit/Sources/Voice/VoiceSettings.swift`: one `Codable` value under the key `voice.settings`, in the form of `GlucoseSettings` and its `exportSettings` (`Packages/MedataKit/Sources/Glucose/GlucoseSettings.swift`).
     - `Packages/MedataKit/Sources/Voice/VoiceResolver.swift`: `init(lookup: (any FoodLookingUp)?, presets:settings:now:zone:)` and `resolve(_:choosing:)`, the first matching row of the design's table.
     - Rounding to whole grams is one private function, `Int(value.rounded())`, as `MealState.whole` does; it is replaced by `MealState.whole` in the last phase.
