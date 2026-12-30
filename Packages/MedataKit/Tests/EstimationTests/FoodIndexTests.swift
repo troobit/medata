@@ -64,7 +64,7 @@ struct FoodIndexTests {
 
     @Test(arguments: [
         ("Crème BRÛLÉE", ["creme", "brulee"]), ("🍕 Pizza, half-and-half!", ["pizza", "half", "half"]),
-        ("a slice of the bread with some jam and an egg", ["slice", "bread", "jam", "egg"]), ("shepherd’s pie", ["shepherd", "s", "py"]),
+        ("a slice of the bread with some jam and an egg", ["slice", "bread", "jam", "egg"]), ("shepherd’s pie", ["shepherd", "py"]),
         ("7up", ["7up"]), ("of the 🍕", []), ("", []),
     ])
     func wordsAreFoldedAndThoseThatNameNoFoodAreDropped(text: String, words: [String]) {
@@ -77,6 +77,12 @@ struct FoodIndexTests {
     ])
     func aPluralIsItsSingular(plural: String, singular: String) {
         #expect(FoodIndex.words(plural) == FoodIndex.words(singular))
+    }
+
+    /// A maker's or a shop's name is written both ways: `Sainsbury's` on its signs, `Sainsburys` in a list of shops.
+    @Test(arguments: [("Sainsbury's", "Sainsburys"), ("McDonald’s", "MCDONALDS"), ("Shepherd's pie", "shepherds pie")])
+    func aPossessiveIsTheSameWithAndWithoutItsApostrophe(with: String, without: String) {
+        #expect(FoodIndex.words(with) == FoodIndex.words(without))
     }
 
     @Test func aSingularThatEndsInSStays() {

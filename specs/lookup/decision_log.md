@@ -36,6 +36,8 @@
 | Q32 | 2026-12-31 | Grams of a food whose figure is for a serving are counted as a part of the serving's weight, and are a missing amount where the source states no weight | 100 g of a 400 g dish of 60 g is 15 g. Rejected: one serving with the grams beside it, which gives the whole dish's 60 g |
 | Q33 | 2026-12-31 | A count with no unit is of the food's pieces only where every word of the unit is in its name | `Pizza` steps by the `half pizza`, so matching on one word makes two pizzas one. Two pizzas are a missing amount. Rejected: any one word |
 | Q34 | 2026-12-31 | The label check starts with four foods read on their makers' own pages; there is no row for a stout or for crisps | No page of the brewer's or of the crisps' maker could be read, and a shop's page is not the maker's |
+| Q35 | 2026-12-31 | A branded food of FoodData Central whose owner is `NOT A BRANDED ITEM` is left out | It is how the set writes a product with no maker, and a figure names its maker ([2.2](requirements.md#2.2)). Rejected: showing the words as if they were a name |
+| Q36 | 2026-12-31 | `FoodIndex.words` drops the apostrophe of a possessive | Shops and makers are written both ways, `Sainsbury's` and `Sainsburys`, and a place that is not recognised loses its own figures ([3.1](requirements.md#3.1)). Rejected: a rule for places alone, since quick adds and foods have the same names |
 
 ## Facts the design starts from
 

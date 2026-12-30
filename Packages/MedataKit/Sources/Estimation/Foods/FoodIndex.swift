@@ -49,9 +49,10 @@ public struct FoodIndex: Sendable {
     }
 
     /// The words of a description or a name as they are compared whole: without case, accents,
-    /// punctuation or symbols, each in the singular, and without words that name no food.
+    /// punctuation or symbols, each in the singular, and without words that name no food. A possessive is
+    /// the word with an `s`, so `Sainsbury's` and `Sainsburys` are the same.
     public static func words(_ text: String) -> [String] {
-        folded(text).split { !$0.isLetter && !$0.isNumber }.map(String.init).filter { !unnaming.contains($0) }.map(singular)
+        folded(text).replacing("'s", with: "s").replacing("’s", with: "s").split { !$0.isLetter && !$0.isNumber }.map(String.init).filter { !unnaming.contains($0) }.map(singular)
     }
 
     private static let unnaming: Set = ["a", "an", "the", "of", "some", "and", "with"]

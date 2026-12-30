@@ -1,6 +1,6 @@
 # Food lookup
 
-Turns a described food into its carbohydrate, with where the figure is from. Sources are in `Packages/MedataKit/Sources/FoodLookup/`, tests in `Tests/FoodLookupTests/`, which run on the Mac. The rules are the [lookup requirements](../../specs/lookup/requirements.md); numbers such as 2.4 are its criteria and `Q` numbers rows of its [decision log](../../specs/lookup/decision_log.md). No online source, page or `FoodLookupService` is in the app; the export has the two switches.
+Turns a described food into its carbohydrate, with where the figure is from. Sources are in `Packages/MedataKit/Sources/FoodLookup/`, tests in `Tests/FoodLookupTests/`, which run on the Mac. The rules are the [lookup requirements](../../specs/lookup/requirements.md); numbers such as 2.4 are its criteria and `Q` numbers rows of its [decision log](../../specs/lookup/decision_log.md). The online sources are in `RemoteEstimation/Lookup/`, tested in `Tests/RemoteEstimationTests/OnlineSourceTests.swift`. Neither they nor `FoodLookupService` nor a page is in the app; the export has the two switches.
 
 ## A call
 
@@ -16,6 +16,15 @@ Turns a described food into its carbohydrate, with where the figure is from. Sou
 - `MatchedAmount.servings` multiplies a `.perServing` figure and `grams` a `.per100Grams` one. An amount set for the wrong one gives a wrong dose, so grams of a food with a figure for a serving become a fraction of a serving (Q32).
 - `MatchedAmount.servings` is 1 for a volume, whatever the count; the volume is in `millilitres`.
 - A match whose amount is missing has a nil `carbohydrate`, and among several makes the answer a choice (Q9).
+
+## Online sources
+
+- `DatabaseRequest` carries the request of both databases: one try, no redirect, and one `event=online_failed source= code=` line where it fails. A request cancelled because its answer was not needed writes no line.
+- `holds` compares a name, a brand or a shop with the words asked for by `FoodIndex.words`. A place found as `Tesco Express` is not the brand `Tesco`: every word of the place has to be in the brand's name.
+- **Open Food Facts.** A product's fields are read one by one, so one in an unexpected form (a figure written as text, a null) loses that product and not the reply. A place matches a product's shops as well as its brands, so a Warburtons muffin sold at Tesco is one of Tesco's foods. `carbohydrates_100g` of an American packet has the fibre in it; nothing in the fields asked for tells.
+- **FoodData Central.** The search is a `POST`: as a `GET` it answers 400 to a `dataType` with brackets. `foodNutrients` is for 100 g whatever `servingSize` is. Survey and SR Legacy foods come with no serving, so they need an amount in grams.
+- Both read a drink's figure for 100 ml as one for 100 g, and take no serving in millilitres.
+- `Fixtures/openfoodfacts_search.json` and `fdc_search.json` are replies of the two services for `muffin`, recorded on 31 December 2026 and cut to a few products.
 
 ## Kept with a record
 

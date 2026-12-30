@@ -221,33 +221,33 @@ references:
     - Stream: 2
     - Requirements: [4.2](requirements.md#4.2)
 
-- [ ] 12. Open Food Facts <!-- id:2vydp6f -->
+- [x] 12. Open Food Facts <!-- id:2vydp6f -->
   - Design: Online, Open Food Facts; and its Risks on the service's address and `User-Agent`.
   - Blocked-by: 2vydp5j (Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding`), 2vydp5v (A whole-word search in `FoodIndex`), 2vydp6c (Lint, the location line and the platform design)
   - Stream: 2
   - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
-  - [ ] 12.1. Write tests for `OpenFoodFactsSource` against a recorded reply <!-- id:2vydp6g -->
+  - [x] 12.1. Write tests for `OpenFoodFactsSource` against a recorded reply <!-- id:2vydp6g -->
     - `Packages/MedataKit/Tests/RemoteEstimationTests/Fixtures/openfoodfacts_search.json`: one reply of the search service for `muffin`, recorded once with `curl` where the network is reachable, otherwise written in the form the service documents. Say which in `docs/agent-notes/lookup.md` when that note is written. If the recorded reply's field names differ from the design's, the reply decides: use its names and correct the design's paragraph and Risk.
     - With the stub `URLProtocol` of `StubProtocol.swift`: the request is one GET whose address, query and headers hold the words, the place's words and `User-Agent` `Medata/<version>` and nothing else; a redirect is not followed; a product without a brand or a carbohydrate figure, or outside 0 to 100, is left out; with a place, one of another brand and shop is left out; one without protein or fat is kept without them; the source is `.publisher` with the brand, `label on Open Food Facts` and the product's page; any failure gives no foods.
     - Stream: 2
     - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
-  - [ ] 12.2. Implement `OpenFoodFactsSource` <!-- id:2vydp6h -->
+  - [x] 12.2. Implement `OpenFoodFactsSource` <!-- id:2vydp6h -->
     - `Packages/MedataKit/Sources/RemoteEstimation/Lookup/OpenFoodFactsSource.swift`: `init(version: String, configuration: URLSessionConfiguration = .ephemeral)`, `NoRedirects`, one try.
     - Blocked-by: 2vydp6g (Write tests for `OpenFoodFactsSource` against a recorded reply)
     - Stream: 2
     - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
 
-- [ ] 13. USDA FoodData Central <!-- id:2vydp6i -->
+- [x] 13. USDA FoodData Central <!-- id:2vydp6i -->
   - Design: Online, USDA FoodData Central; decision Q20.
   - Blocked-by: 2vydp5j (Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding`), 2vydp5v (A whole-word search in `FoodIndex`), 2vydp61 (Lookup settings and the FoodData Central key), 2vydp6c (Lint, the location line and the platform design)
   - Stream: 2
   - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
-  - [ ] 13.1. Write tests for `FoodDataCentralSource` against a recorded reply <!-- id:2vydp6j -->
+  - [x] 13.1. Write tests for `FoodDataCentralSource` against a recorded reply <!-- id:2vydp6j -->
     - `Tests/RemoteEstimationTests/Fixtures/fdc_search.json`: one reply of `foods/search` holding a Branded and an SR Legacy food, recorded once with `api_key=DEMO_KEY` where the network is reachable, otherwise written from the service's OpenAPI description; as for Open Food Facts, the recorded names decide.
     - With no key no request is made; the key is in the query and in no log line; `dataType` and `pageSize` are sent; carbohydrate is nutrient 205 less 291 where fibre is given and the name then ends `less fibre`; protein 203 and fat 204; a branded food is `.publisher` named by `brandOwner`, another `.table` with its data type and number; the page is the food's `food-details` address; with a place only foods whose brand or description holds its words are kept; a failure or a 429 gives no foods.
     - Stream: 2
     - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
-  - [ ] 13.2. Implement `FoodDataCentralSource` <!-- id:2vydp6k -->
+  - [x] 13.2. Implement `FoodDataCentralSource` <!-- id:2vydp6k -->
     - `Packages/MedataKit/Sources/RemoteEstimation/Lookup/FoodDataCentralSource.swift`: `init(key: @escaping @Sendable () -> String?, configuration:)`; the key is read at each call from the `CredentialStore`.
     - Blocked-by: 2vydp6j (Write tests for `FoodDataCentralSource` against a recorded reply)
     - Stream: 2
