@@ -28,7 +28,7 @@ public enum HandEntry {
     // maximum, so a field cannot accept what the save refuses. A one-decimal value is in tenths,
     // as `NumberEntry` holds it.
 
-    /// Carbohydrate in whole grams; from 0 where alcohol is given (3.2).
+    /// Carbohydrate in whole grams; from 0 where protein or fat above 0 g, or alcohol, is given (3.2).
     public static let carbs = 1...999
     /// Protein and fat in whole grams (3.2).
     public static let macro = 0...999

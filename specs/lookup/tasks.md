@@ -36,16 +36,16 @@ references:
     - Stream: 1
     - Requirements: [1.3](requirements.md#1.3)
 
-- [ ] 2. An intake of 0 g of carbohydrate with protein or fat <!-- id:2vydp5k -->
+- [x] 2. An intake of 0 g of carbohydrate with protein or fat <!-- id:2vydp5k -->
   - This is [records 3.2](../records/requirements.md#3.2) and [4.1](../records/requirements.md#4.1). Voice's list may make the same change on its branch: make it exactly as here so the two merge cleanly.
   - Stream: 1
   - Requirements: [2.6](requirements.md#2.6)
-  - [ ] 2.1. Write tests for `HandEntry.intake` and `Presets.validated` at 0 g <!-- id:2vydp5l -->
+  - [x] 2.1. Write tests for `HandEntry.intake` and `Presets.validated` at 0 g <!-- id:2vydp5l -->
     - `Packages/MedataKit/Tests/RecordsTests/`: 0 g is accepted with protein, with fat, or with alcohol, and refused alone; 1 g alone is accepted; a preset of 0 g with fat is valid and one of 0 g alone is not.
     - Stream: 1
     - Requirements: [2.6](requirements.md#2.6)
-  - [ ] 2.2. Allow 0 g where protein, fat or alcohol is given <!-- id:2vydp5m -->
-    - `Packages/MedataKit/Sources/Records/HandEntry.swift`, `intake`: the lower bound is 0 where any of the three is non-nil. `Presets.validated` calls it and needs no change of its own.
+  - [x] 2.2. Allow 0 g where protein, fat or alcohol is given <!-- id:2vydp5m -->
+    - `Packages/MedataKit/Sources/Records/HandEntry.swift`, `intake`: the lower bound is 0 where protein or fat is above 0 or alcohol is given (Q25). `Presets.validated` calls it and needs no change of its own.
     - Update the Hand entry row of `specs/records/design.md` and `docs/agent-notes/records-entry.md`.
     - Blocked-by: 2vydp5l (Write tests for `HandEntry.intake` and `Presets.validated` at 0 g)
     - Stream: 1
