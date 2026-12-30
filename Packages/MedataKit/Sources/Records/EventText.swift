@@ -139,7 +139,7 @@ public enum EventText {
         word.prefix(1).uppercased() + word.dropFirst()
     }
 
-    private static func oneDecimal(_ value: Double) -> String {
+    package static func oneDecimal(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(1)).locale(locale))
     }
 }

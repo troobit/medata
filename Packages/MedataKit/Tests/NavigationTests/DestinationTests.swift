@@ -3,7 +3,7 @@ import Navigation
 import Testing
 
 struct DestinationTests {
-    /// The six links of 6.7 and what each opens.
+    /// The links of 6.7 and what each opens.
     private static let links: [(String, Destination)] = [
         ("medata://capture", .capture),
         ("medata://entry/carbohydrate", .entry(.intake)),
@@ -11,6 +11,8 @@ struct DestinationTests {
         ("medata://entry/glucose", .entry(.glucose)),
         ("medata://entry/activity", .entry(.activity)),
         ("medata://graph", .graph),
+        ("medata://speak", .speak),
+        ("medata://records", .records),
     ]
 
     @Test(arguments: links)
@@ -52,6 +54,7 @@ struct DestinationTests {
         ("medata://entry/insulin/rapid/12?units=12", .entry(.insulin)),
         ("medata://entry/glucose/?value=5.4", .entry(.glucose)),
         ("medata://graph/day?range=week", .graph),
+        ("medata://speak/dose?units=4", .speak),
         ("medata://entry/activity#run", .entry(.activity)),
     ])
     func extraPartsChangeNothing(_ link: String, to destination: Destination) throws {

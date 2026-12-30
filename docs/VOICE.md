@@ -1,8 +1,52 @@
 # Recording by voice
 
-The entry sheet, the page where a record is typed, has a microphone at its top right. Say what to record and the sheet fills itself in; nothing is stored until you tap its save button. The phone turns the speech into text itself and keeps no audio.
+There are two ways to record by speaking: ask [Siri](#ask-siri), which stores the record at once, or [dictate](#dictate-a-record) on the entry sheet, which stores nothing until you save.
+
+## Ask Siri
+
+With Medata on screen, say the request to Siri without the app's name. From anywhere else use [a shortcut](#shortcuts-for-siri), or name Medata in the request. Siri needs iOS 27.3 with Apple Intelligence.
+
+| Say | Recorded |
+| --- | --- |
+| `Add 4 units bolus` | `4 units bolus, 14:05` |
+| `12 units basal twenty minutes ago` | `12 units basal, 13:45` |
+| `Add 40 grams of carbs` | `40 g carbohydrate, 14:05` |
+| `Record glucose 6.4` | `6.4 mmol/L, 14:05` |
+| `Record a 30 minute walk` | `Walk, 30 min, 14:05` |
+| `Undo the last record` | `Removed: Walk, 30 min, 14:05` |
+| `Save that as a quick add called porridge` | `Saved: porridge, 40 g carbohydrate` |
+
+Siri says the line in the second column, which is read back from what was stored. The record is there as soon as you hear it, and Medata does not open. `Nothing was recorded.` means just that.
+
+What Medata did not understand it asks for: `Add 4 units` is answered with `Bolus or basal?`, and nothing is stored until you say. A dose is in whole units, so a fraction should be answered with `How many units?`.
+
+How well Siri understands these has not been tried on a phone. Medata sees only the values Siri hands it, so check the units, the kind and the grams in the line, above all for a fraction such as `four and a half units`, which Siri could round.
+
+**Foods.** This build has no food lookup, so `Record a muffin` is answered with `No source has muffin.` and `How many grams of carbohydrate?`. Say the figure and it is recorded under the food's name. The name of a quick add is asked about in the same way.
+
+**The card.** Siri shows the record on a card: its symbol and its line, with the food's name above where the line does not have it. Two buttons sit side by side below, and a third across the card's width under them:
+
+- `Undo` removes the record, and the card then says `Removed`.
+- `Adjust` opens Medata on the record's editor.
+- `Save as quick-add`, on a meal or carbohydrate record, saves it under its name in one tap, or asks for a name. The button goes once it is saved.
+
+`Undo the last record`, said again, removes the one before, as far back as twenty.
+
+Siri also opens pages: `open the camera`, `open log dose` and `start listening`.
+
+## Speak from anywhere
+
+**Speak** opens the entry sheet already listening; the rest is as in [Dictate a record](#dictate-a-record). It is on the app icon's long-press menu, and can be put in three more places:
+
+- **The Action button:** Settings > Action Button > Shortcut, then Medata's `Speak`.
+- **Control Centre:** hold an empty part of it, `Add a Control`, then Medata's `Speak`.
+- **The Lock Screen:** hold it, `Customise`, and put `Speak` in place of one of the two buttons.
+
+If the carbohydrate form is already open, Speak starts listening there. If another form is open with something typed in it, Speak waits until you close it.
 
 ## Dictate a record
+
+The entry sheet, the page where a record is typed, has a microphone at its top right. Say what to record and the sheet fills itself in; nothing is stored until you tap its save button. The phone turns the speech into text itself and keeps no audio.
 
 1. Open any entry: carbohydrate, insulin, glucose or activity. It does not matter which.
 2. Tap the microphone. At the first use the phone asks for the microphone and for speech recognition, and may fetch its English speech language.
@@ -57,7 +101,7 @@ The same page has `Quick dose`, `Quick food` and `Quick reading`. Each opens fiv
 | `Quick food` | `Record food` | `Food` |
 | `Quick reading` | `Record glucose` | `Value` |
 
-This build does not have the three actions, so Shortcuts does not find them and the steps cannot be followed yet.
+Such a shortcut works from the Lock Screen and from any app, and asks for its value alone. A dose made this way is also asked `Bolus or basal?`, unless you set `Kind` in the shortcut or turn the switch above on.
 
 ## When there is no dictation
 

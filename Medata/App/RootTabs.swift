@@ -160,6 +160,7 @@ struct RootTabs: View {
         guard let pending = router.pending else { return }
         if pending != .entry(.insulin) { prefill.insulin = nil }
         if pending != .entry(.intake) { prefill.time = nil }
+        if pending != .records { prefill.edit = nil }
     }
 
     /// The amount form opens on the time the preset list showed, which the user may have changed (dosing 15.3).

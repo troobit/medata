@@ -16,7 +16,9 @@ public enum EntryMode: Sendable {
 
 /// Where a link, a launcher or an in-app button can take the user (platform 6.7).
 public enum Destination: Equatable, Sendable {
-    case capture, entry(EntryMode), graph
+    case capture, entry(EntryMode), graph, records
+    /// The entry sheet, listening (voice 10.3).
+    case speak
 
     private static let scheme = "medata"
 
@@ -29,6 +31,8 @@ public enum Destination: Equatable, Sendable {
         switch (url.host(), first) {
         case ("capture", _): self = .capture
         case ("graph", _): self = .graph
+        case ("records", _): self = .records
+        case ("speak", _): self = .speak
         case ("entry", "carbohydrate"): self = .entry(.intake)
         case ("entry", "insulin"): self = .entry(.insulin)
         case ("entry", "glucose"): self = .entry(.glucose)
@@ -43,6 +47,8 @@ public enum Destination: Equatable, Sendable {
         switch self {
         case .capture: Self.link("capture")
         case .graph: Self.link("graph")
+        case .records: Self.link("records")
+        case .speak: Self.link("speak")
         case .entry(.intake), .entry(.carbohydrate): Self.link("entry/carbohydrate")
         case .entry(.insulin): Self.link("entry/insulin")
         case .entry(.glucose): Self.link("entry/glucose")

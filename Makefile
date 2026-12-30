@@ -9,6 +9,7 @@
 #                    INCREASED_MEMORY=1 gives it the larger memory limit iOS offers
 #   make test-phone  the whole app on the phone DEVICE names, in a second copy of it beside Medata: ESTIMATES
 #                    estimates (3) of the capture bundle CAPTURE, and one the app's end cuts short; CAMERA=off leaves the camera out
+#   make test-siri   the voice script said to Siri three times over, on the phone DEVICE names, in the same second copy
 #   make test        everything but the UI tests: build scripts, packages, Python tools, the app's unit tests
 #   make test-ui     the app's UI tests, on WORKERS copies of the simulator at once
 #   make lint        SwiftLint (.swiftlint.yml), ruff over Tools/, a secret scan of the tracked files
@@ -32,8 +33,9 @@ TEST_APP   := $(DEBUG) $(STUB) -destination 'platform=iOS Simulator,name=$(SIMUL
 # (docs/agent-notes/platform-build.md, Test limits).
 UI_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 180 \
 	-retry-tests-on-failure -test-iterations 2
+SIRI_SCRIPT := MedataUITests/SiriScript
 
-.PHONY: models debug debug-stub release dev phone-runner test-phone test test-ui lint
+.PHONY: models debug debug-stub release dev phone-runner test-phone test-siri test test-ui lint
 
 models:
 	Config/scripts/models.sh
@@ -60,6 +62,12 @@ phone-runner:
 test-phone: models
 	DEVICE='$(DEVICE)' CAPTURE='$(CAPTURE)' ESTIMATES='$(ESTIMATES)' CAMERA='$(CAMERA)' Config/scripts/test-phone.sh
 
+test-siri: models
+	xcodebuild -quiet -project Medata.xcodeproj -scheme Medata -derivedDataPath $(DERIVED)/Trial -configuration Debug \
+		-destination 'platform=iOS,name=$(DEVICE)' -allowProvisioningUpdates \
+		MEDATA_BUNDLE_ID=rtob.MeData.Trial MEDATA_NAME='Medata Trial' \
+		-only-testing:$(SIRI_SCRIPT) -test-iterations 3 test
+
 test:
 	@for t in Config/scripts/tests/*_test.sh; do "$$t" || exit 1; done
 	swift test --package-path Packages/MedataKit
@@ -68,7 +76,7 @@ test:
 	$(TEST_APP) -only-testing:MedataTests
 
 test-ui:
-	$(TEST_APP) -only-testing:MedataUITests $(UI_LIMITS) \
+	$(TEST_APP) -only-testing:MedataUITests -skip-testing:$(SIRI_SCRIPT) $(UI_LIMITS) \
 		-parallel-testing-enabled YES -parallel-testing-worker-count $(WORKERS)
 
 lint:

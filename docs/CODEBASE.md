@@ -39,7 +39,7 @@ The rule to know first: **screens are in the app, everything else is in a Swift 
 | `Training` | What developer mode collects, and the accuracy benchmark |
 | `MedataKit` | Work that spans modules: the full list of tables, recording a meal, deletion, export |
 | `Navigation` | Which tab, page or sheet is open, as plain state |
-| `Launchers` | The two actions offered to Siri, Shortcuts and Control Centre |
+| `Launchers` | The three actions that open a page, offered to Siri, Shortcuts and Control Centre |
 | `WidgetShared` | The glucose types, rules and file the app and widgets share |
 | `Tokens` | Colours, type, spacing |
 | `PhoneRun` | One model run on one capture, for the phone runner and the Mac's tool; no part of Medata |
@@ -143,6 +143,8 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | What a spoken sentence means | `Voice/SentenceParser.swift`, `Voice/VoiceResolver.swift` | [requests](agent-notes/voice-requests.md) |
 | Dictating on the entry sheet | `Medata/Pages/Entry/Spoken/`, `Medata/Shared/Dictation/` | [dictation](agent-notes/voice-dictation.md); what the user sees is in [VOICE.md](VOICE.md) |
 | The Voice page of Settings | `Medata/Pages/Settings/Voice/` | [requests](agent-notes/voice-requests.md#settings) |
+| What Siri can do, and its card | `Medata/App/Voice/RecordingTools.swift`, `Medata/App/Voice/CardIntents.swift`, `Medata/Shared/Components/RecordCard.swift` | [Siri](agent-notes/voice-siri.md) |
+| The script said to Siri on a phone | `Voice/RequestCatalogue.swift` (`ScriptCase`), `MedataUITests/SiriScript.swift` | [Siri](agent-notes/voice-siri.md#the-script) |
 | How a spoken record is stored and undone | `Medata/App/Voice/VoiceServices.swift` | [requests](agent-notes/voice-requests.md#the-write-and-undo) |
 | What developer mode keeps of a spoken request, and its report | `Training/Spoken/SpokenRequestStore.swift`, `Tools/medata/Sources/MedataTools/Derive/SpokenReport.swift` | [kept requests](agent-notes/voice-kept-requests.md) |
 | **Glucose** | | |

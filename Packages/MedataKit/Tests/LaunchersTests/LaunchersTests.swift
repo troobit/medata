@@ -12,4 +12,8 @@ struct LauncherTests {
     @Test func logDoseOpensInsulinEntry() {
         #expect(Launcher.logDose.destination == .entry(.insulin))
     }
+
+    @Test func speakOpensTheEntrySheetListening() {
+        #expect(Launcher.speak.destination == .speak)
+    }
 }

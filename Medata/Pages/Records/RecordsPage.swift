@@ -17,6 +17,7 @@ struct RecordsPage: View {
     let services: EntryServices
 
     @Environment(AppRouter.self) private var router
+    @Environment(EntryPrefill.self) private var prefill
     /// The target range a glucose row's status colour is worked out against.
     @Environment(GlucoseService.self) private var glucose
     @State private var model: RecordsModel
@@ -66,6 +67,9 @@ struct RecordsPage: View {
         }
         .alert("Delete failed", isPresented: Binding(get: { model.deleteFailed }, set: { model.deleteFailed = $0 })) {}
         .quickAddAlert($quickAdd) { try? services.presets.save($0) }
+        .onChange(of: router.surfaces.isEmpty ? prefill.edit : nil, initial: true) { _, asked in
+            if let asked { Task { await openEditor(of: asked) } }
+        }
         .task { await model.observe() }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in reload() }
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in reload() }
@@ -168,6 +172,13 @@ struct RecordsPage: View {
                 }
             }
         }
+    }
+
+    /// The record `Adjust` on Siri's card was tapped for (voice 5.1). One removed since opens nothing.
+    private func openEditor(of ref: RecordRef) async {
+        prefill.edit = nil
+        guard let record = try? await services.record(ref), EntryConfiguration(editing: record) != nil else { return }
+        edit(record)
     }
 
     private func edit(_ record: Record) {

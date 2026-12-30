@@ -53,7 +53,7 @@ extension RecordRow where Value == Text {
 }
 
 /// The symbol of a record's type and its colour (visual/pages/records.md).
-struct RecordSymbol {
+struct RecordSymbol: Equatable {
     let name: String
     let tint: Color
 

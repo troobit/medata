@@ -69,7 +69,15 @@ final class SpokenEntryModel {
     func toggle() {
         switch (dictation.state, state) {
         case (.listening, _): Task { await dictation.finish() }
-        case (.idle, .idle), (.idle, .understood): listen()
+        default: listen()
+        }
+    }
+
+    /// Starts listening, unless it already is or cannot. A launcher opens its destination twice, and the
+    /// second must not stop what the first started.
+    func listen() {
+        switch (dictation.state, state) {
+        case (.idle, .idle), (.idle, .understood): start()
         default: break
         }
     }
@@ -109,7 +117,7 @@ final class SpokenEntryModel {
 
     // MARK: Private
 
-    private func listen() {
+    private func start() {
         let before = state
         state = .listening(heard: "")
         dictation.start(pause: Self.pause) { [weak self] piece in

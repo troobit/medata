@@ -1,14 +1,23 @@
 import Dosing
 import Foundation
 import Navigation
+import Records
 
-/// What an in-app open of the entry sheet carries (dosing 7.12, 11.6, 15.3). The app makes one. A
+/// What an open of the entry sheet carries (dosing 7.12, 11.6, 15.3), and the record Records is to edit (voice 5.1). The app makes one. A
 /// caller sets it and then opens the sheet; the shell takes it for the form that shows.
 @Observable
 final class EntryPrefill {
     /// The time a carbohydrate entry opens with, from the line for a low.
     var time: Date?
     var insulin: InsulinPrefill?
+    /// The record whose editor Records opens, once nothing is presented over it.
+    var edit: RecordRef?
+
+    /// Opens Records with the editor of one record, as `Adjust` on Siri's card does.
+    func openEditor(of record: RecordRef, through router: AppRouter) {
+        edit = record
+        router.open(.records)
+    }
 
     /// Opens the insulin mode carrying `insulin`.
     func open(_ insulin: InsulinPrefill, through router: AppRouter) {

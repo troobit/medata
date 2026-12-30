@@ -2,7 +2,7 @@ import Launchers
 import SwiftUI
 import WidgetKit
 
-// The two launchers as Control Centre and Lock Screen controls (platform 7.1). Each runs its intent
+// The three launchers as Control Centre and Lock Screen controls (platform 7.1, voice 10.3). Each runs its intent
 // in the app, which opens the destination as the matching link does (7.2).
 
 struct CaptureControl: ControlWidget {
@@ -24,5 +24,16 @@ struct LogDoseControl: ControlWidget {
             }
         }
         .displayName("Log dose")
+    }
+}
+
+struct SpeakControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "rtob.MeData.control.speak") {
+            ControlWidgetButton(action: SpeakIntent()) {
+                Label("Speak", systemImage: "microphone")
+            }
+        }
+        .displayName("Speak")
     }
 }

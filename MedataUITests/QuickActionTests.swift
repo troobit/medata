@@ -18,7 +18,7 @@ final class QuickActionTests: XCTestCase {
         let app = XCUIApplication()
         for (action, shown) in actions {
             app.terminate()
-            choose(action)
+            app.chooseQuickAction(action)
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), action)
             app.expect(shown, after: action)
             app.close(shown)
@@ -33,7 +33,7 @@ final class QuickActionTests: XCTestCase {
         for (action, shown) in actions {
             app.tabBars.buttons["Records"].tap()
             XCTAssertTrue(app.descendants(matching: .any)["RecordsPage"].waitForExistence(timeout: 5))
-            choose(action)
+            app.chooseQuickAction(action)
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), action)
             app.expect(shown, after: action)
             app.close(shown)
@@ -41,10 +41,12 @@ final class QuickActionTests: XCTestCase {
             XCTAssertTrue(app.descendants(matching: .any)["RecordsPage"].exists)
         }
     }
+}
 
+extension XCUIApplication {
     /// Goes to the Home Screen, holds Medata's icon and chooses the action from its menu.
     @MainActor
-    private func choose(_ action: String) {
+    func chooseQuickAction(_ action: String) {
         XCUIDevice.shared.press(.home)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let icon = springboard.icons["Medata"].firstMatch

@@ -85,6 +85,8 @@ Command-U in Xcode runs the app's unit and UI tests. The UI tests that take a ph
 
 `make test` runs the build scripts' tests, the three test commands above and the app's unit tests on a simulator, in five to seven minutes. `make test-ui` runs the app's UI tests on four copies of the simulator at once (`WORKERS=<n>` for another number), in about 20 minutes. `SIMULATOR='<name>'` picks another simulator for either.
 
+`make test-siri DEVICE='<phone>'` says the voice script to Siri on a phone three times over, in Medata Trial, and reports each request that was not taken to the app, misunderstood or recorded wrongly. The phone has to be unlocked, with Siri on and `Enable UI Automation` on in Settings > Developer. It has not been run yet.
+
 `make test-phone CAPTURE=<a .medatabundle of the corpus>` tests the whole app on a phone, with the bundled models. It installs **Medata Trial**, a second copy that shares nothing with Medata, which takes `ESTIMATES` estimates of the capture in a row (3) by itself. It then ends the app during one more, and prints what each estimate came to, its models' times and the least memory left. The phone has to be unlocked and on a cable. The first time, answer the trial copy's request for the camera on the phone, or give `CAMERA=off` to leave the camera out. The results stay in `tmp/test-phone/`.
 
 ## Set the app up

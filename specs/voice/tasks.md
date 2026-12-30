@@ -269,18 +269,18 @@ references:
 
 ## Siri tools, card and launchers
 
-- [ ] 12. Speak, and the launchers as tools <!-- id:bmes0wv -->
+- [x] 12. Speak, and the launchers as tools <!-- id:bmes0wv -->
   - A third launcher made exactly as Capture and Log dose are (`docs/agent-notes/platform-launchers.md`).
   - Blocked-by: bmes0wk (A dictated record on the sheet)
   - Stream: 1
   - Requirements: [8.1](requirements.md#8.1), [10.3](requirements.md#10.3)
-  - [ ] 12.1. Write tests for Speak and the launcher tools <!-- id:bmes0ww -->
+  - [x] 12.1. Write tests for Speak and the launcher tools <!-- id:bmes0ww -->
     - `NavigationTests`: `Destination(url: medata://speak) == .speak` and back; `open(.speak)` presents `.entry(.intake)` and sets `listens`, under each row of the router's `open` table; the property test includes `.speak`.
     - `LaunchersTests`: `Launcher.speak.destination == .speak`. `MedataTests/LauncherIntentTests`: the three launcher intents are `.foreground`, run in `.main`, and conform to `ToolIntent`; each has a description.
     - `MedataUITests`: the link, the quick action and (through `onAppIntentExecution`) the intent each open the entry sheet listening, from a cold start and a warm one, with `MEDATA_DICTATION` set; `InfoPlistTests` finds the third quick action.
     - Stream: 1
     - Requirements: [8.1](requirements.md#8.1), [10.3](requirements.md#10.3)
-  - [ ] 12.2. Implement `Destination.speak`, `SpeakIntent` and the tool trait <!-- id:bmes0wx -->
+  - [x] 12.2. Implement `Destination.speak`, `SpeakIntent` and the tool trait <!-- id:bmes0wx -->
     - `Packages/MedataKit/Sources/Navigation/`: `Destination.speak`, its link, and `AppRouter.listens`, set by `open(.speak)` and cleared by `takeListens()`, which the entry page calls once to start its model.
     - `Packages/MedataKit/Sources/Launchers/`: `Launcher.speak`; `SpeakIntent`; `@AppIntent(.tool)` and an `IntentDescription` on all three (`Opens Medata's camera to photograph a meal`, `Opens Medata's insulin entry`, `Opens Medata listening for a record`).
     - `MedataWidgets/LauncherControls.swift`: `SpeakControl`, in the bundle. `Config/Medata-Info.plist`: the quick action. `Medata/App/MedataShortcuts.swift`: the third App Shortcut. `MedataApp`: `onAppIntentExecution(SpeakIntent.self)`.
@@ -289,19 +289,19 @@ references:
     - Stream: 1
     - Requirements: [8.1](requirements.md#8.1), [10.3](requirements.md#10.3)
 
-- [ ] 13. The recording tools <!-- id:bmes0wy -->
+- [x] 13. The recording tools <!-- id:bmes0wy -->
   - `Medata/App/Voice/RecordingTools.swift`. The system is not needed to test them: each tool's work is a static `run(_:through:)`.
   - Blocked-by: bmes0wv (Speak, and the launchers as tools), bmes0ws (`Save as quick-add` on any meal or intake), bmes0wb (What developer mode keeps of a request)
   - Stream: 1
   - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [5.2](requirements.md#5.2), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.4](requirements.md#10.4)
-  - [ ] 13.1. Write tests for the tools <!-- id:bmes0wz -->
+  - [x] 13.1. Write tests for the tools <!-- id:bmes0wz -->
     - `MedataTests/RecordingToolTests.swift`.
     - Metadata, read from the test host's `Metadata.appintents/extract.actionsdata`: for each recording request of `Requests.json` there is a tool whose title, description, value names, value descriptions and questions equal the file's, with ranges and synonyms equal too; every recording tool is `.background`; `RecordFoodIntent` has no value but `food`, `place` and `time`; each has a parameter summary.
     - `run`, on `EntryFixture`: values in, the record and its line out, for a dose, a stated carbohydrate, a glucose reading and an activity; a dose with no kind takes bolus with the switch on and reports the kind missing with it off; a food reports the carbohydrate missing, as the app has no lookup, and with the fake lookup records the food with its protein and fat; a quick add's name records its values; a said time is the record's time; `UndoLastRecordIntent` gives `Removed: 4 units bolus, 14:05` and `Nothing to undo.`; `SaveQuickAddIntent` gives `Saved: Muffin, 48 g carbohydrate` and reports the name missing.
     - A write that throws gives `Nothing was recorded.`.
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [2.1](requirements.md#2.1), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [5.2](requirements.md#5.2), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [10.4](requirements.md#10.4)
-  - [ ] 13.2. Implement the seven tools <!-- id:bmes0x0 -->
+  - [x] 13.2. Implement the seven tools <!-- id:bmes0x0 -->
     - `AddInsulinDoseIntent`, `RecordFoodIntent`, `AddCarbohydrateIntent`, `RecordGlucoseIntent`, `RecordActivityIntent`, `UndoLastRecordIntent`, `SaveQuickAddIntent`, with the values of the design's table, `InsulinKindSpoken` and `ActivityKindSpoken` as `nonisolated enum`s, and wording copied from `Requests.json`.
     - `perform` reads the values and calls `run`; `run` is the design's loop. `run` returns what is missing as a value; `perform` turns it into the question of the design's table (`requestValue`, `requestChoice`, or `.result(opensIntent: AddCarbohydrateIntent(name:), dialog:)` for a food no source has) and into `requestChoice` for a `ScheduleQuestion`, confirmed through `ScheduledDoseStore.confirm`.
     - A value type the build refuses on a tool takes the design's fallback for that risk at once: an optional `AppEnum` becomes a third case `not said`, an optional `String` an empty default, the glucose `Double` a `String` read by the parser's number rule. Record which in the note of task 16.2.
@@ -310,18 +310,18 @@ references:
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.2](requirements.md#1.2), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [1.5](requirements.md#1.5), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.4](requirements.md#2.4), [2.5](requirements.md#2.5), [3.1](requirements.md#3.1), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3), [5.2](requirements.md#5.2), [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [10.1](requirements.md#10.1), [10.2](requirements.md#10.2), [10.4](requirements.md#10.4)
 
-- [ ] 14. The card <!-- id:bmes0x1 -->
+- [x] 14. The card <!-- id:bmes0x1 -->
   - `Medata/App/Voice/CardIntents.swift`, `Medata/Shared/Components/RecordCard.swift`.
   - Blocked-by: bmes0wy (The recording tools)
   - Stream: 1
   - Requirements: [5.1](requirements.md#5.1), [9.1](requirements.md#9.1), [1.3](requirements.md#1.3), [2.1](requirements.md#2.1)
-  - [ ] 14.1. Write tests for the card and its buttons <!-- id:bmes0x2 -->
+  - [x] 14.1. Write tests for the card and its buttons <!-- id:bmes0x2 -->
     - `MedataTests/CardIntentTests.swift`: `RecordCardIntent`, `UndoRecordIntent`, `AdjustRecordIntent` and `SaveRecordAsQuickAddIntent` are not discoverable and not tools (from `extract.actionsdata`); `UndoRecordIntent.run` removes that record and the card's content for it is then `Removed`; `SaveRecordAsQuickAddIntent.run` saves under the record's name and reports the name missing where there is none; `AdjustRecordIntent.run` gives `EntryPrefill` the record and selects Records.
     - `RecordCard`: with `ImageRenderer`, as the widget view tests do, the card of a dose shows its line, `Undo` and `Adjust`; of an intake also `Save as quick-add`.
-    - `MedataUITests/RecordsTests.swift`: with a Debug variable `MEDATA_ADJUST=<seq>` standing for the hand-over, the Records page opens its editor on that record; on a record already removed nothing opens.
+    - `MedataUITests/ToolTests.swift`: `AdjustRecordIntent`, run by the system, opens the Records page's editor on its record; on a record already removed nothing opens.
     - Stream: 1
     - Requirements: [5.1](requirements.md#5.1), [9.1](requirements.md#9.1)
-  - [ ] 14.2. Implement the card, its intents and the hand-over <!-- id:bmes0x3 -->
+  - [x] 14.2. Implement the card, its intents and the hand-over <!-- id:bmes0x3 -->
     - `RecordCardIntent: SnippetIntent` holding the record's reference as a string; the recording tools return `.result(dialog:snippetIntent:)` with it.
     - `EntryPrefill` gains `edit: RecordRef?` and `openEditor(of:through:)`; `RecordsPage` takes it on appear and on change and presents its editor through its own `.pageSheet`.
     - A food's card shows its line; the lookup's `FoodAnswerRow` with the working joins it in the last phase.
@@ -329,16 +329,16 @@ references:
     - Stream: 1
     - Requirements: [5.1](requirements.md#5.1), [9.1](requirements.md#9.1), [1.3](requirements.md#1.3), [2.1](requirements.md#2.1)
 
-- [ ] 15. The script <!-- id:bmes0x4 -->
+- [x] 15. The script <!-- id:bmes0x4 -->
   - Written and proven as far as the Mac allows; its run against Siri is a line of `docs/VOICE_CHECKS.md`.
   - Blocked-by: bmes0wy (The recording tools)
   - Stream: 1
   - Requirements: [7.1](requirements.md#7.1)
-  - [ ] 15.1. Write tests for the script's scenarios <!-- id:bmes0x5 -->
+  - [x] 15.1. Write tests for the script's scenarios <!-- id:bmes0x5 -->
     - `MedataTests/SiriScriptTests.swift`, over a pure function `ScriptCase.all(from: RequestCatalogue)`: one case for each example, holding the words, the tool's type name, the expected values, the names of the values expected empty, and the text the response should contain; a case for `add 4 units` expects `kind` and `time` empty; there are at least thirty.
     - Stream: 1
     - Requirements: [7.1](requirements.md#7.1)
-  - [ ] 15.2. Implement `ScriptCase`, the suite and `make test-siri` <!-- id:bmes0x6 -->
+  - [x] 15.2. Implement `ScriptCase`, the suite and `make test-siri` <!-- id:bmes0x6 -->
     - `ScriptCase` in `Packages/MedataKit/Sources/Voice/RequestCatalogue.swift`, since the Mac's report prints the same form.
     - `MedataUITests/SiriScript.swift`, the whole file inside `#if canImport(SiriEvaluations)`: a serialized Swift Testing suite building one `SiriScenario` for each case (`UserTurn`, `Calls` with `IntentDefinitions(bundleIdentifier:)`, `SiriResponse(.contains(…))`), run through `SiriService.run(scenario:)`, expecting `.intentsAllPass` and `.siriResponseAllPass`, and printing for each failed case whether no tool was called, another tool or other values were, or the response lacked the line.
     - `Makefile`: `test-siri` builds the trial copy for `DEVICE` and runs only this suite three times; `test-ui` gains `-skip-testing:MedataUITests/SiriScript`. `Config/scripts/tests/` gains a test that `make -n test-siri` names the suite, the device and three runs.

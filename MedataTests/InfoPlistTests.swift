@@ -1,4 +1,5 @@
 import Foundation
+import Launchers
 import Testing
 
 struct InfoPlistTests {
@@ -16,6 +17,13 @@ struct InfoPlistTests {
         let security = Bundle.main.object(forInfoDictionaryKey: "NSAppTransportSecurity") as? [String: Any]
         #expect(security?.count == 1)
         #expect(security?["NSAllowsLocalNetworking"] as? Bool == true)
+    }
+
+    /// The app-icon quick actions (platform 7.1, voice 10.3).
+    @Test func offersAQuickActionForEachLauncher() {
+        let items = Bundle.main.object(forInfoDictionaryKey: "UIApplicationShortcutItems") as? [[String: Any]] ?? []
+        #expect(items.map { $0["UIApplicationShortcutItemTitle"] as? String } == ["Capture", "Log dose", "Speak"])
+        #expect(items.map { ($0["UIApplicationShortcutItemType"] as? String).flatMap(Launcher.init) } == [.capture, .logDose, .speak])
     }
 
     /// One line per permission a feature requests (platform 3.4). Info.plist preprocessing would

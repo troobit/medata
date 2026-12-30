@@ -66,6 +66,7 @@ struct AppRouterPropertyTests {
             if case .didDismiss = step {} else {
                 #expect(router.surfaces.starts(with: surfacesBefore), "a surface was removed by \(step); \(context)")
             }
+            #expect(!router.listens || router.surfaces.contains(where: \.isEntry), "listening with no entry sheet; \(context)")
             if let dismissing = router.dismissing {
                 #expect(router.surfaces.contains(dismissing), context)
                 if dismissing != dismissingBefore {
@@ -86,7 +87,7 @@ struct AppRouterPropertyTests {
         if let surface = destination.surface {
             #expect(router.surfaces == [surface], context)
         } else {
-            #expect(router.tab == .graph, context)
+            #expect(router.tab == (destination == .graph ? .graph : .records), context)
             #expect(router.surfaces.isEmpty, context)
         }
     }
@@ -100,7 +101,7 @@ private enum Step: CustomStringConvertible {
     case didDismiss(Surface)
 
     static let destinations: [Destination] = [
-        .capture, .graph,
+        .capture, .graph, .records, .speak,
         .entry(.intake), .entry(.carbohydrate), .entry(.insulin), .entry(.glucose), .entry(.activity),
     ]
     static let tabs: [AppTab] = [.home, .graph, .records, .settings]
@@ -148,7 +149,8 @@ private extension Destination {
         switch self {
         case .capture: .capture
         case .entry(let mode): .entry(mode)
-        case .graph: nil
+        case .speak: .entry(.intake)
+        case .graph, .records: nil
         }
     }
 }

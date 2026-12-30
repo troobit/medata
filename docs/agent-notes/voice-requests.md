@@ -8,7 +8,7 @@
 
 ## The description
 
-- `Requests.json` holds the words for each kind, their mishearings and the examples. The parser reads the kind words and the first words of requests that record nothing (`undo`, `open`) from it; `FoodPhrase` and `SpokenTime` hold their own words. A new example is a parser test at once.
+- `Requests.json` holds the words for each kind, their mishearings and the examples. The parser reads the kind words and the first words of requests that record nothing (`undo`, `open`) from it; `FoodPhrase` and `SpokenTime` hold their own words. A new example is a parser test and a line of the script at once ([voice-siri.md](voice-siri.md#the-script)).
 - With the 1.5 switch on, a kind word the file lacks is recorded as a bolus. A word for basal therefore matters more than one for bolus (Q31).
 
 ## The parser
@@ -41,20 +41,20 @@
 
 ## The write and undo
 
-- `VoiceServices` (app target, main actor) is made once in `MedataApp.init` and registered with `AppDependencyManager`. The entry sheet notes what it stored through `saved` and `left`; no Siri tool uses it yet. It opens the database through `DataAccess.open()` at each call, so a launch before the first unlock throws `VoiceError.noData` and writes nothing.
+- `VoiceServices` (app target, main actor) is made once in `MedataApp.init` and registered with `AppDependencyManager`. The recording tools write through `record` ([voice-siri.md](voice-siri.md)); the entry sheet notes what it stored through `saved` and `left`. It opens the database through `DataAccess.open()` at each call, so a launch before the first unlock throws `VoiceError.noData` and writes nothing.
 - `record` holds no rule: a dose goes through `InsulinDoseSaver.write`, anything else through `EntryServices.write`, and the line is worded from the row the write returned. Nothing after the write can throw. A read back that failed would have a stored dose reported as not recorded, and the user would say it again (Q36).
 - `AppData.entry` makes the `EntryServices` that both the entry sheet and voice write through.
 - `AppData.lookup` gives the resolver no lookup, except the one a Debug build is given ([voice-dictation.md](voice-dictation.md#debug-launch-environment)), so a spoken food always needs its carbohydrate, quick adds included: the lookup is what finds a quick add by name.
 - With developer mode on, `record`, `abandoned` and `undo` keep or mark a copy of the request: [voice-kept-requests.md](voice-kept-requests.md).
 - `VoiceJournal` is in `UserDefaults`, so it outlives an erased database, whose new `reading.seq` start at 1 again. Undo therefore passes over a reading that is not marked `manual`, which could be a sensor's.
 - `undo` removes the journal entry whether or not the record was still there, but not where the deletion throws. `undoLast` is `undo` down the journal until one gives a record.
-- `saveQuickAdd(from:name:)` saves a meal or an intake as a preset; no Siri tool uses it yet. With no record named it takes the meal or intake with the latest time, typed and photographed ones included. `needsName` means the name is to be asked for, and also covers a name given that is empty or over 40 characters.
+- `saveQuickAdd(from:name:)` saves a meal or an intake as a preset, for `SaveQuickAddIntent`, the card and Records. With no record named it takes the meal or intake with the latest time, typed and photographed ones included. `needsName` means the name is to be asked for, and also covers a name given that is empty or over 40 characters.
 - The line of an undone food is `48 g carbohydrate, 14:05`, with no name: the record holds no `lookup` key to word the match from.
 - Tests: `EntryFixture.voice(lookup:log:)` gives a `VoiceServices` over the test's database. `Log`'s `observer` lets the suite check that no value, food or word is logged.
 
 ## Settings
 
 - `Medata/Pages/Settings/Voice/VoiceSettingsPage.swift` writes `VoiceSettings.Store` at each change of the switch, and the resolver reads the store at each call, so a change needs no relaunch.
-- `VoiceShortcut` holds the action and the value each set of steps names. `VoiceShortcutTests` holds them to `Requests.json`. The app has no such actions yet: they are the recording tools of the [design](../../specs/voice/design.md#what-the-tools-are).
+- `VoiceShortcut` holds the action and the value each set of steps names. `VoiceShortcutTests` holds them to `Requests.json`. The actions are the recording tools ([voice-siri.md](voice-siri.md)).
 - Each steps page is a `NavigationLink` with its view, not a `SettingsPage.Row`, so it is not in the path `RootTabs` keeps.
 - Identifiers: `VoiceSettingsPage`, `VoiceBolusWhenNoKind`, `VoiceSteps.dose`, `.food` and `.reading` for the rows, `VoiceStepsPage` for the page each opens.

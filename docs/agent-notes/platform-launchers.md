@@ -1,21 +1,23 @@
 # Platform launchers: intents, quick actions, controls
 
-A launcher opens Capture or Log dose from outside the app: a control on the Lock Screen or in Control Centre, Siri or Shortcuts, or a long press on the app's icon. The rules are [platform, Launchers](../../specs/platform/requirements.md#7-launchers).
+A launcher opens Capture, Log dose or Speak (the entry sheet, listening) from outside the app: a control on the Lock Screen or in Control Centre, Siri or Shortcuts, or a long press on the app's icon. The rules are [platform, Launchers](../../specs/platform/requirements.md#7-launchers).
 
 Numbers such as 6.12 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/platform/decision_log.md).
 
 ## Where things are
 
-- `Packages/MedataKit/Sources/Launchers/Launchers.swift`: `Launcher` (`capture`, `logDose`) and its `destination`. Platform-neutral, so the package test runs on macOS.
-- `Packages/MedataKit/Sources/Launchers/Intents.swift`: `CaptureIntent` and `LogDoseIntent`, inside `#if os(iOS)`.
-- `Medata/App/MedataShortcuts.swift`: the `AppShortcutsProvider` (Capture, Log dose).
+- `Packages/MedataKit/Sources/Launchers/Launchers.swift`: `Launcher` (`capture`, `logDose`, `speak`) and its `destination`. Platform-neutral, so the package test runs on macOS.
+- `Packages/MedataKit/Sources/Launchers/Intents.swift`: `CaptureIntent`, `LogDoseIntent` and `SpeakIntent`, inside `#if os(iOS)`.
+- `Medata/App/MedataShortcuts.swift`: the `AppShortcutsProvider` (Capture, Log dose, Speak).
 - `Medata/App/SceneDelegate.swift`: `AppDelegate` (named by `@UIApplicationDelegateAdaptor` in `MedataApp`) returns a scene configuration whose `delegateClass` is `SceneDelegate`, which opens quick actions.
 - `Config/Medata-Info.plist`: `UIApplicationShortcutItems`; each item's type is a `Launcher` raw value.
-- `MedataWidgets/`: `MedataWidgetsBundle` (`@main`) and `LauncherControls.swift` (`CaptureControl`, `LogDoseControl`), and the glucose widgets ([glucose-surfaces.md](glucose-surfaces.md)).
+- `MedataWidgets/`: `MedataWidgetsBundle` (`@main`) and `LauncherControls.swift` (`CaptureControl`, `LogDoseControl`, `SpeakControl`), and the glucose widgets ([glucose-surfaces.md](glucose-surfaces.md)).
 
 ## Intents
 
 - iOS only because an `AppIntent` conformance built with a macOS 27 deployment target strongly references `AppIntent.allowedExecutionTargets` (new in macOS 27). On a macOS 26 Mac every test bundle that links `Launchers` (including `MedataKitTests`) then fails to load with `Symbol not found: …allowedExecutionTargets…`. Leaving the property out does not help; the conformance itself references it. Hence the `Launcher` enum for the package test, and `MedataTests/LauncherIntentTests` (iOS simulator) for `allowedExecutionTargets == .main` and `supportedModes == .foreground`.
+- Each carries `@AppIntent(.tool)`, because Siri no longer runs the App Shortcuts' phrases of an app that has any tool (voice 8.1). The macro builds in both bundles that link `Launchers`. A tool's `description` has to be declared `IntentDescription?`; its wording is that of voice's `Requests.json`, which `RecordingToolTests` checks.
+- The recording tools are in the app target, not here: [voice-siri.md](voice-siri.md).
 - The glucose widget's buttons are links, not intents ([glucose-surfaces.md](glucose-surfaces.md)).
 - No `AppIntentsPackage` (Q14). Both targets link `Launchers` statically and get its intents in their metadata; Xcode warns "Remove 'Launchers.LaunchersPackage' from 'includedPackages'" if one is listed. Check what a target exposes in `<bundle>/Metadata.appintents/extract.actionsdata` (JSON: `actions`, `autoShortcuts`, each action's `allowedTargets`, `isDiscoverable`, `supportedModes`).
 

@@ -134,6 +134,11 @@ final class VoiceServices {
         ))
     }
 
+    /// `Yes` to the question a recorded dose left (dosing 11.10).
+    func confirm(_ question: ScheduleQuestion) {
+        open()?.entry.confirm(question)
+    }
+
     // MARK: Dictated on the entry sheet
 
     /// Notes a record the entry sheet stored from a dictated sentence: for undo, and in developer mode
@@ -188,6 +193,24 @@ final class VoiceServices {
         }
     }
 
+    // MARK: The card
+
+    /// What the card shows of the record as it is stored now. Nil once it is removed.
+    func card(_ ref: RecordRef?) async throws -> RecordCard.Content? {
+        let entry = try parts().entry
+        guard let ref, let record = try await entry.record(ref) else { return nil }
+        switch record {
+        case .event(let event):
+            // A quick add's line names it.
+            let name = event.mark == HandEntry.quickAdd ? nil : event.food
+            let quickAdd = Preset(event)
+            let isSaved = quickAdd.map { entry.presets.all().contains(like: $0) } ?? false
+            return RecordCard.Content(record: ref, symbol: RecordSymbol(event), name: name, line: record.spoken, offersQuickAdd: quickAdd != nil && !isSaved)
+        case .reading(let reading):
+            return RecordCard.Content(record: ref, symbol: RecordSymbol(readingKind: reading.kind), name: nil, line: record.spoken, offersQuickAdd: false)
+        }
+    }
+
     // MARK: Quick adds
 
     /// Saves a meal or an intake as a quick add, under `name` or the record's own (9.1, 9.2). `ref` nil is
@@ -207,10 +230,17 @@ final class VoiceServices {
     }
 }
 
+extension [Preset] {
+    /// Whether one has the same name and figures.
+    fileprivate func contains(like preset: Preset) -> Bool {
+        contains { Preset(id: preset.id, name: $0.name, carbs: $0.carbs, protein: $0.protein, fat: $0.fat, alcohol: $0.alcohol) == preset }
+    }
+}
+
 extension EntryServices {
     /// The stored record; nil where it is no longer there. A reading of a glucose source is none of
     /// voice's: a new database numbers its readings from 1 again, and the journal outlives the old one.
-    fileprivate func record(_ ref: RecordRef) async throws -> Record? {
+    func record(_ ref: RecordRef) async throws -> Record? {
         let log = log
         return try await database.read { db in
             switch ref {

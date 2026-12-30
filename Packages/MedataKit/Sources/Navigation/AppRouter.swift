@@ -18,6 +18,10 @@ import Observation
     /// A destination waiting for the surfaces above it to close; tried again at each close (6.10, 6.11).
     public private(set) var pending: Destination?
 
+    /// Whether the entry sheet is to start listening (voice 10.3). `open(.speak)` sets it, and it goes
+    /// with the sheet, so that one opened later by hand does not listen.
+    public private(set) var listens = false
+
     public init() {}
 
     public func select(_ tab: AppTab) {
@@ -30,16 +34,26 @@ import Observation
             switch destination {
             case .capture: presented = [Presented(surface: .capture)]
             case .entry(let mode): presented = [Presented(surface: .entry(mode))]
+            case .speak:
+                presented = [Presented(surface: .entry(.intake))]
+                listens = true
             case .graph: tab = .graph
+            case .records: tab = .records
             }
         } else if let surface = destination.surface, surfaces.contains(surface) {
-            return                                      // already showing in this mode (6.12)
+            if destination == .speak { listens = true }  // already showing in this mode (6.12)
         } else if presented.contains(where: \.holdsWork) {
             pending = destination                       // opens when the surface closes (6.10)
         } else {
             pending = destination                       // close top-down, then open (6.11)
             dismissing = surfaces.last
         }
+    }
+
+    /// Whether to start listening, given once: the entry page asks as it shows.
+    public func takeListens() -> Bool {
+        defer { listens = false }
+        return listens
     }
 
     public func present(pageSheet name: String) {
@@ -71,6 +85,7 @@ import Observation
     public func didDismiss(_ surface: Surface) {
         guard let index = surfaces.firstIndex(of: surface) else { return }
         presented.remove(at: index)
+        if surface.isEntry { listens = false }
         if dismissing == surface {
             dismissing = nil
         }
@@ -86,7 +101,8 @@ private extension Destination {
         switch self {
         case .capture: .capture
         case .entry(let mode): .entry(mode)
-        case .graph: nil
+        case .speak: .entry(.intake)
+        case .graph, .records: nil
         }
     }
 }

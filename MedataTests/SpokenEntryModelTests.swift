@@ -82,6 +82,19 @@ struct SpokenEntryModelTests {
         #expect(try fixture.events(.insulin).isEmpty, "nothing is written")
     }
 
+    /// A launcher opens its destination twice, and the second must not stop what the first started (10.3).
+    @Test func listeningAskedForTwiceGoesOn() async throws {
+        let model = model()
+        model.listen()
+        model.listen()
+        try await eventually("the microphone") { model.dictation.state == .listening }
+        model.listen()
+        await transcriber.hear("4 units bolus")
+        try await eventually("the words") { model.state == .listening(heard: "4 units bolus") }
+        model.toggle()
+        try await eventually("an answer") { model.items.count == 1 }
+    }
+
     @Test func thePauseEndsTheSentence() async throws {
         let model = model()
         model.toggle()

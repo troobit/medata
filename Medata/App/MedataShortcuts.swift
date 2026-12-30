@@ -1,7 +1,7 @@
 import AppIntents
 import Launchers
 
-/// The two launchers, offered to Siri, Spotlight and Shortcuts (platform 7.1).
+/// The three launchers, offered to Siri, Spotlight and Shortcuts (platform 7.1).
 struct MedataShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -15,6 +15,12 @@ struct MedataShortcuts: AppShortcutsProvider {
             phrases: ["Log a dose in \(.applicationName)", "\(.applicationName) log dose"],
             shortTitle: "Log dose",
             systemImageName: "syringe"
+        )
+        AppShortcut(
+            intent: SpeakIntent(),
+            phrases: ["Speak to \(.applicationName)", "\(.applicationName) speak"],
+            shortTitle: "Speak",
+            systemImageName: "microphone"
         )
     }
 }

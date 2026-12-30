@@ -84,6 +84,61 @@ struct AppRouterTests {
         #expect(router.dismissing == nil)
     }
 
+    // MARK: Speak, under each row (voice 10.3)
+
+    @Test func speakPresentsTheEntrySurfaceListening() {
+        let router = AppRouter()
+        router.open(.speak)
+        #expect(router.surfaces == [.entry(.intake)])
+        #expect(router.listens)
+        #expect(router.takeListens())
+        #expect(!router.listens)
+        #expect(!router.takeListens(), "it starts the microphone once")
+    }
+
+    @Test func speakOverTheEntrySurfaceListensThere() {
+        let router = AppRouter()
+        router.open(.entry(.intake))
+        #expect(!router.listens)
+        router.open(.speak)
+        #expect(router.surfaces == [.entry(.intake)])
+        #expect(router.dismissing == nil)
+        #expect(router.listens)
+    }
+
+    @Test func speakWaitsForASurfaceThatHoldsWork() {
+        let router = AppRouter()
+        router.open(.capture)
+        router.setHoldsWork(true, for: .capture)
+        router.open(.speak)
+        #expect(router.pending == .speak)
+        #expect(!router.listens)
+        router.didDismiss(.capture)
+        #expect(router.surfaces == [.entry(.intake)])
+        #expect(router.listens)
+    }
+
+    @Test func speakClosesWhatHoldsNoWorkFirst() {
+        let router = AppRouter()
+        router.open(.entry(.insulin))
+        router.open(.speak)
+        #expect(router.dismissing == .entry(.insulin))
+        #expect(!router.listens)
+        router.didDismiss(.entry(.insulin))
+        #expect(router.surfaces == [.entry(.intake)])
+        #expect(router.listens)
+    }
+
+    /// A sheet opened later by hand must not find the microphone on.
+    @Test func aSheetThatClosesTakesItsListeningWithIt() {
+        let router = AppRouter()
+        router.open(.speak)
+        router.didDismiss(.entry(.intake))
+        #expect(!router.listens)
+        router.open(.entry(.intake))
+        #expect(!router.listens)
+    }
+
     // MARK: Beside the table
 
     @Test func startsAtHomeWithNothingPresented() {

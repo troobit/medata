@@ -11,6 +11,13 @@ The microphone in the entry sheet's toolbar hears one sentence and opens the for
 - `Dictation.start(pause:heard:)` starts counting at the first piece heard and again at each one after. `SpeechTranscription` gives a phrase only once it is settled, so the two seconds include however long the system takes to settle it. `SpokenEntryModel.pause` is the value to change if it cuts a slow sentence.
 - `Dictation.ended()` returns however listening ends, which is how the model hears of the pause.
 
+## Opened listening
+
+- `medata://speak`, the Speak control, quick action and intent open `Destination.speak`. `AppRouter.listens` is then true until `EntryPage` takes it with `takeListens()`, or the sheet closes. A sheet open in carbohydrate mode starts to listen as it is; any other surface that holds work keeps Speak waiting until it closes.
+- An intent opens its destination twice (the scene's handler, then `perform()`), so `SpokenEntryModel.listen()` starts only from idle, where `toggle()` would stop it again.
+- Where there can be no dictation the page's alert says why.
+- `SpeakTests`: a cold start by the quick action or the intent is the system's launch, without the test's variables, so it is checked by the request for the microphone.
+
 ## From sentence to form
 
 - `SpokenEntryModel` writes nothing. An `Item` is one record of the sentence; `EntryConfiguration.opened(on:_:)` gives the form's configuration for it. The form is made again for each new item (`.id`), so what was typed for the last sentence does not reach the next.

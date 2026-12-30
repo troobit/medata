@@ -20,6 +20,7 @@ struct EntryPage: View {
     /// Whether the form holds unsaved input; the presenter gives it to the router (platform 6.10).
     private let holdsWork: (Bool) -> Void
     @State private var spoken: SpokenEntryModel?
+    @Environment(AppRouter.self) private var router
     @Environment(\.openURL) private var openURL
     @State private var saysWhy = false
 
@@ -70,6 +71,11 @@ struct EntryPage: View {
                     Button(PermissionNotice.openSettingsLabel) { openURL(settings) }
                 }
                 Button("OK", role: .cancel) {}
+            }
+            // Speak opens the sheet listening, or listens on the one already open (voice 10.3).
+            .onChange(of: router.listens, initial: true) {
+                guard let spoken, router.takeListens() else { return }
+                if obstacle == nil { spoken.listen() } else { saysWhy = true }
             }
             .onDisappear { spoken?.close() }
     }

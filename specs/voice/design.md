@@ -55,7 +55,7 @@ Not used, and why:
 | File in `Sources/Voice/` | Holds | Criteria |
 | --- | --- | --- |
 | `Requests.json` | The description: every request, its values, their ranges, the question asked for each, what it records, and example sentences | 10.4, 7.1 |
-| `RequestCatalogue.swift` | The description decoded, for the parser, the questions and the tests | 10.4 |
+| `RequestCatalogue.swift` | The description decoded, for the parser, the questions and the tests; `ScriptCase`, the script made from its examples | 10.4, 7.1 |
 | `SpokenRequest.swift` | `SpokenRequest`, `Missing`, `Understood` and the draft an `Understood` gives | 10.4, 1.1, 2.5, 4.1, 4.2 |
 | `SentenceParser.swift` | Text to requests: kinds, times, amounts, and the split of one sentence into several | 6.2, 6.4, 6.5, 4.3 |
 | `SpokenWords.swift` | Text to words, with number words read | 6.2 |
@@ -162,7 +162,7 @@ A value that is never asked for, such as a place or the minutes of an activity, 
 
 The ranges are those of `HandEntry`, and a package test fails if the file and `HandEntry` differ. The file is followed in three places, each held to it by a test ([Testing Strategy](#testing-strategy)):
 
-- **The tools.** A tool's title, description, value names, value descriptions, ranges, synonyms and questions are written in Swift, because the system reads them when the app is built. A test compares each with the file.
+- **The tools.** A tool's title, description, value names, value descriptions, ranges and synonyms are written in Swift, because the system reads them when the app is built. A test compares each with the file. A tool's questions are read from the file as it runs ([Q53](decision_log.md)).
 - **The parser.** It reads its kind words, mishearings and questions from `RequestCatalogue` at run time.
 - **The script.** Every example is a line of the parser's test and of the script run against Siri (7.1).
 
@@ -379,7 +379,7 @@ struct AddInsulinDoseIntent: AppIntent {
     static let description = IntentDescription("Records an insulin dose the person has taken …")
     static let supportedModes: IntentModes = .background
 
-    @Parameter(title: "Units", description: "The number of whole units of insulin, from 1 to 60. Leave empty where a fraction was said.", inclusiveRange: (1, 60), requestValueDialog: "How many units?")
+    @Parameter(title: "Units", description: "The number of whole units of insulin, from 1 to 60. Leave empty where a fraction was said.", inclusiveRange: (1, 60), requestValueDialog: .asking("units", of: "dose"))
     var units: Int
     @Parameter(title: "Kind", description: "Bolus or basal, only where the person said which. Leave empty otherwise.")
     var kind: InsulinKindSpoken?
@@ -411,8 +411,8 @@ Every recording tool's `perform` is the same loop:
 1. Build the `SpokenRequest` from the values.
 2. `resolve`. On `needs`, ask for that value alone, as the table below says, put the answer in, and resolve again (1.2). A question the user abandons throws out of `perform`; `abandoned` keeps the request, and nothing is recorded.
 3. On `complete`, `voice.record`. A throw returns the dialog `Nothing was recorded.` and no card (1.3).
-4. Return the line as the dialog, and the card.
-5. Where the record left a `ScheduleQuestion`, ask it with `requestChoice` (`Yes`, `No`); `Yes` confirms it through `ScheduledDoseStore.confirm`, as the app's own alert does ([dosing 11.10](../dosing/requirements.md#11.10)). No answer changes nothing.
+4. Where the record left a `ScheduleQuestion`, say the line and ask it with `requestChoice` (`Yes`, `No`; [Q56](decision_log.md)); `Yes` confirms it through `ScheduledDoseStore.confirm`, as the app's own alert does ([dosing 11.10](../dosing/requirements.md#11.10)). No answer changes nothing.
+5. Return the line as the dialog, and the card.
 
 | Missing | How Siri asks | Criteria |
 | --- | --- | --- |
@@ -420,8 +420,8 @@ Every recording tool's `perform` is the same loop:
 | Kind | `$kind.requestValue("Bolus or basal?")` | 1.2 |
 | Time | `$time.requestValue("When was it?")` | 4.3 |
 | Which food | `requestChoice(between:dialog:)`, one option for each match, titled with its line (`Blueberry muffin, 110 g: 52 g`), best first, under `Which one?` | 2.1 |
-| Amount | `$food.requestValue("How much <food>? Say its weight, such as 150 grams.")`; an answer that is an amount alone is put with the food already matched | 2.2 |
-| Carbohydrate | The tool returns `.result(opensIntent: AddCarbohydrateIntent(name: <food>), dialog: "No source has <food>.")`. That tool lacks its grams, so the system asks `How many grams of carbohydrate?`, and it records the figure under the food's name | 2.4 |
+| Amount | `$food.requestValue("How much <food>? Say its weight, such as 150 grams.")`, or `How many servings of <food>?` where the figure is by the serving ([Q55](decision_log.md)); an answer that is an amount alone is put with the food already matched | 2.2 |
+| Carbohydrate | The tool returns `.result(opensIntent: AddCarbohydrateIntent(name: <food>, time: <time said>), dialog: "No source has <food>.")`. That tool lacks its grams, so the system asks `How many grams of carbohydrate?`, and it records the figure under the food's name | 2.4 |
 | Which quick add | `requestChoice`, each option titled `<name>, <carbohydrate> g` | 9.3 |
 
 `UndoLastRecordIntent` calls `undoLast` and says `Removed: 4 units bolus, 14:05`, or `Nothing to undo.` (5.2). `SaveQuickAddIntent` calls `saveQuickAdd(from: nil, name:)`, asks `What should it be called?` on `needsName`, and says `Saved: Muffin, 48 g carbohydrate` (9.2).
@@ -432,17 +432,17 @@ A tool's `perform` only reads its values and calls a static `run(_:through:)` th
 
 - **On screen (10.1).** Siri offers an app's tools without its name while the app is in the foreground. Nothing in Medata is needed for this beyond the tools.
 - **From anywhere else (10.2).** The tools are actions in the Shortcuts app. The user makes a shortcut holding one action, leaves the value to be asked for set to `Ask Each Time`, and names it; saying the name to Siri runs it, and Siri asks for that value alone. A dose with no kind set follows 1.5 or is asked for, as from Siri. Voice settings shows the steps for each of three shortcuts, with the action to choose and the value to leave open: a dose (`Add insulin dose`, Units), a food (`Record food`, Food) and a meter reading (`Record glucose`, Value).
-- **Speak (10.3).** `SpeakIntent` is a third launcher, made as the two there are: a `Launcher.speak` whose destination is `Destination.speak`, an intent in `Launchers`, a `ControlWidget` for Control Centre and the Lock Screen, an app-icon quick action in the Info.plist, and an App Shortcut, which is what the Action button is set to. `AppRouter.open(.speak)` presents the entry surface and sets `listens`.
+- **Speak (10.3).** `SpeakIntent` is a third launcher, made as the two there are: a `Launcher.speak` whose destination is `Destination.speak`, an intent in `Launchers`, a `ControlWidget` for Control Centre and the Lock Screen, an app-icon quick action in the Info.plist, and an App Shortcut, which is what the Action button is set to. `AppRouter.open(.speak)` presents the entry surface and sets `listens`, which the entry page takes once to start listening and which goes with the sheet.
 - **Capture and Log dose (8.1).** Once an app has any tool, Siri no longer runs its App Shortcuts' phrases. `CaptureIntent` and `LogDoseIntent` therefore carry `@AppIntent(.tool)` and a description each (`Opens Medata's camera to photograph a meal`), and still open their pages by Siri. Nothing else about them changes, and the `AppShortcutsProvider` stays, for Spotlight, Shortcuts and the Action button.
 
 ### The card
 
 The card is what Siri shows beside what it says. The result of a recording tool carries `.result(dialog:snippetIntent:)` with a `RecordCardIntent`: a `SnippetIntent`, an intent whose only work is to give the system a view to show, and which the system runs again after one of the view's buttons has been used. It holds the record's reference as a string. Its `perform` reads the record and returns `RecordCard`, a SwiftUI view in `Shared/Components`:
 
-- the line, and for a food the lookup's `FoodAnswerRow`, whose tap shows the working ([lookup 2.5](../lookup/requirements.md#2.5));
+- the record's symbol, its line, the food's name where the line has none, and for a food the lookup's `FoodAnswerRow`, whose tap shows the working ([lookup 2.5](../lookup/requirements.md#2.5));
 - `Undo`, a `Button(intent: UndoRecordIntent(record:))`, which calls `undo(_:)`; the system then runs `RecordCardIntent` again, which finds no record and shows `Removed` (5.1);
-- `Adjust`, a `Button(intent: AdjustRecordIntent(record:))`, whose `supportedModes` is `.foreground`: it gives the record to `EntryPrefill` and selects the Records tab, reading the prefill and the router as dependencies registered at launch, and the Records page presents its editor on that record ([records 8.1](../records/requirements.md#8.1)) with its own `.pageSheet`, so a surface already open closes or keeps its work as the router's rules say (5.1);
-- on an intake, `Save as quick-add`, a `Button(intent: SaveRecordAsQuickAddIntent(record:))`, which saves the quick add under the record's name in the one tap, or asks `What should it be called?` where it has none (9.1).
+- `Adjust`, a `Button(intent: AdjustRecordIntent(record:))`, whose `supportedModes` is `.foreground`: it gives the record to `EntryPrefill` and opens `Destination.records` ([Q52](decision_log.md)), reading the prefill and the router as dependencies registered at launch, and the Records page presents its editor on that record ([records 8.1](../records/requirements.md#8.1)) with its own `.pageSheet`, so a surface already open closes or keeps its work as the router's rules say (5.1);
+- on an intake, `Save as quick-add`, a `Button(intent: SaveRecordAsQuickAddIntent(record:))`, which saves the quick add under the record's name in the one tap, or asks `What should it be called?` where it has none (9.1). It is absent once there is such a quick add ([Q57](decision_log.md)).
 
 The three button intents and the card intent are not tools and have `isDiscoverable` false, so they appear nowhere but on the card.
 
@@ -666,14 +666,16 @@ App tests run on the simulator, in a Debug stub build.
 
 | Area | Tests | Criteria |
 | --- | --- | --- |
-| Tool metadata (unit) | For each request of the file there is a tool whose title, description, value names, descriptions, ranges, synonyms and questions equal the file's; every recording tool is `.background`, and the launchers `.foreground`; the card intents are not discoverable; `RecordFoodIntent` has no value but `food`, `place` and `time` | 10.4, 1.1, 8.1 |
+| Tool metadata (unit) | For each request of the file there is a tool whose title, description, value names, descriptions, ranges and synonyms equal the file's, and each question it asks is in the file; every recording tool is `.background`, and the launchers `.foreground`; the card intents are not discoverable; `RecordFoodIntent` has no value but `food`, `place` and `time` | 10.4, 1.1, 8.1 |
 | `VoiceServices` (unit) | Against a database in a temporary directory, through each tool's `run`: each kind writes one row equal to what the entry sheet writes; the product name is the kind's; a dose within a schedule's window logs it; the line equals the stored row's; a write that throws gives no line, no journal entry and a kept request marked `failed`. `undoLast` removes the newest and returns its line, twice removes two, skips a record deleted meanwhile, returns nil with none left, and leaves a scheduled dose the undone dose logged as logged ([Q26](decision_log.md)). A quick add from an intake with a name, carrying its protein and fat; from one of 0 g of carbohydrate; without a name (`needsName`); from a meal's displayed total; the last meal or intake is the one with the latest time | sections 1, 2, 4; 5.2, 9.2 |
 | `MealText.spoken` (unit) | The two food rows of the lines table | 2.1, 2.2 |
 | Dictation (UI) | With a `Transcriber` that gives fixed text (`MEDATA_DICTATION`): the control is there with developer mode off; one dose fills the insulin form and writes nothing until `EntrySave`; no kind with the switch off leaves the kind unselected and the save disabled, and with it on shows bolus; a food shows its row, its dial and its protein and fat, and a turn of the dial changes the three figures in proportion; two records list and one tap writes both; words not understood are shown; a quick add's name opens its values | 6.1 to 6.5, 1.5, 2.5, 9.3 |
 | Speak (UI) | The link, the quick action and the control's intent each open the entry sheet listening, from a cold start and a warm one | 10.3 |
+| The tools run by the system (UI) | Through `AppIntentsTesting`, with Medata behind another app: a dose, a stated carbohydrate, a reading and an activity each write their row; undo removes the last recorded; `Adjust` opens the editor on its record, and nothing for one removed | 1.1, 2.3, 4.1, 4.2, 5.1, 5.2 |
+| The script's cases (unit) | One for each example, with what is not said expected empty; said in order to the tools of an empty app, each gives the response its case expects | 7.1 |
 | Settings (UI) | The Voice row; the switch is off at first and stays as set across a launch; the three sets of steps open | 1.5, 10.2 |
-| Records (UI) | `Save as quick-add` on an intake's and a meal's row opens with the name filled and one tap saves it; `Adjust`'s hand-over opens the editor on the record | 5.1, 9.1 |
+| Records (UI) | `Save as quick-add` on an intake's and a meal's row opens with the name filled and one tap saves it | 9.1 |
 
-**The script (7.1).** `MedataUITests/SiriScript.swift` is a suite of Swift Testing tests in the app's UI test bundle, built for the phone and left out of `make test-ui`. It builds one `SiriScenario` from each example of `Requests.json`: a `UserTurn` with the words, expecting `Calls` of the request's tool with the example's values, the values not said expected empty, and a `SiriResponse` containing the line the record should give. `make test-siri` installs the trial copy ([training design](../training/design.md#trial-copy)), brings it to the front and runs the suite three times. Its report names each request Siri did not take to Medata (no call), misunderstood (another tool, or other values) or recorded wrongly (the response lacks the line, which is read from the stored record). It is run before a build with a change to this spec is put on the phone, with the table check of [RELEASE.md](../../docs/RELEASE.md#will-it-erase-the-records) (8.2).
+**The script (7.1).** `MedataUITests/SiriScript.swift` is a suite of Swift Testing tests in the app's UI test bundle, built for the phone and left out of `make test-ui`. It builds one `SiriScenario` from each example of `Requests.json`: a `UserTurn` with the words, expecting `Calls` of the request's tool with the example's values, the values not said expected empty, and a `SiriResponse` containing the line the record should give as far as its time, or the question for what is missing ([Q59](decision_log.md)). The lines are `ScriptCase.all(from:)` in `RequestCatalogue.swift`. `make test-siri` installs the trial copy ([training design](../training/design.md#trial-copy)), brings it to the front and runs the suite three times. Its report names each request Siri did not take to Medata (no call), misunderstood (another tool, or other values) or recorded wrongly (the response lacks the line, which is read from the stored record). It is run before a build with a change to this spec is put on the phone, with the table check of [RELEASE.md](../../docs/RELEASE.md#will-it-erase-the-records) (8.2).
 
 Checked on the phone once built, from a `phone-test-<n>` tag: each risk above; every tool by Siri with Medata on screen and no name (10.1); the three shortcuts from the Lock Screen and from another app, each asking only for its value (10.2); a dose by shortcut with the switch on and off (1.5); the card's three buttons (5.1, 9.1); `undo the last record` (5.2); `save that as a quick add` (9.2); `record a pint` (9.3); Capture and Log dose by Siri with the app's name (8.1); Speak from the Action button, Control Centre and the Lock Screen (10.3); a dictated sentence with the phone in aeroplane mode (6.1); and that the records of the build before are all there after the install (8.2).

@@ -11,6 +11,7 @@ Numbers such as 6.10 below are criteria of that spec, and `Q` numbers rows of it
 - `Packages/MedataKit/Sources/Navigation/`: `Destination.swift` (`AppTab`, `EntryMode`, `Destination(url:)` and its inverse `url`, `Surface`) and `AppRouter.swift`. No SwiftUI.
 - `Destination(url:)` checks the scheme as well as the host, so `https://capture` is nil. Only `medata` URLs reach `onOpenURL` (no associated domains), but the parser does not rely on that.
 - `.entry(.carbohydrate)`, the amount form, has no link of its own: its `url` is carbohydrate mode's, which opens `.entry(.intake)`. It is the one destination whose link does not lead back to it.
+- `.speak` presents the entry surface in carbohydrate mode and sets `listens` ([voice-dictation.md](voice-dictation.md#opened-listening)). `.records` selects the Records tab under the same rules as `.graph`; it is what `Adjust` on Siri's card opens.
 - `Medata/App/MedataApp.swift`: holds the one `AppRouter` as the static `MedataApp.router`, registers it with `AppDependencyManager`, puts it in the environment, handles `onOpenURL`. Quick actions and intents: [platform-launchers.md](platform-launchers.md).
 - `Medata/App/RootTabs.swift`: the tab bar, the capture cover and the entry sheet.
 - `Medata/Shared/Components/PageSheet.swift`: `.pageSheet(_:isPresented:content:)`, for a page's own sheets.
