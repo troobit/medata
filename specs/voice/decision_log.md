@@ -28,6 +28,7 @@
 | Q24 | 2026-12-30 | The recording tools are in the app target; only the three launchers are in `Launchers` | The widgets link `Launchers` and never open the database |
 | Q25 | 2026-12-31 | A spoken food is recorded with its protein and fat, also where its carbohydrate is 0 g | User direction, with [lookup](../lookup/decision_log.md) and records 3.2 |
 | Q26 | 2026-12-31 | `Undo` leaves a scheduled dose the undone dose had logged as it is | User direction: the less code. It is what any deletion does ([dosing 11.11](../dosing/requirements.md#11.11)) |
+| Q27 | 2026-12-31 | A food with 0 g of carbohydrate whose source gives no protein or fat is not recorded; Siri says its line and that nothing was recorded | The entry rules take 0 g only beside protein, fat or alcohol ([records 3.2](../records/requirements.md#3.2)). Rejected: storing protein and fat as 0, which states figures the source does not give |
 
 ## Facts the design starts from
 

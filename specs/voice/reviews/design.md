@@ -12,7 +12,7 @@ Each finding ends with what was done about it.
 4. **Time as free words.** Siri may hand over `now`, an ISO date, or `13:45` in place of `twenty minutes ago`. The first draft's parser knew none of the first two and would have asked `When was it?` for `now`. *Changed:* `SpokenTime` reads `now` and ISO 8601.
 5. **A clock time after midnight.** `at 11 pm`, said at 00:30, is yesterday's, and the design treats it as later than now and asks. Asking is the safe side for a dose's time, and no criterion asks for more. No change.
 6. **The same request run twice.** If Siri runs a tool again after a question, or the user repeats a request that seemed to fail, two doses are stored. Nothing in the design can tell a retry from a second dose, and the requirements ask for no check. The line said after each record is the only signal. No change; raised in the report.
-7. **Undo does not undo the scheduled dose.** A dose misheard as `basal` logs tonight's scheduled basal ([dosing 11.9](../../dosing/requirements.md#11.9)). `Undo` removes the dose and, by [dosing 11.11](../../dosing/requirements.md#11.11), the occurrence stays logged, so the reminder for the real basal never comes. That is dosing's rule, not voice's, but voice makes it easy to reach. *Changed:* the design states it. Raised in the report as a question about dosing.
+7. **Undo does not undo the scheduled dose.** A dose misheard as `basal` logs tonight's scheduled basal ([dosing 11.9](../../dosing/requirements.md#11.9)). `Undo` removes the dose and, by [dosing 11.11](../../dosing/requirements.md#11.11), the occurrence stays logged, so the reminder for the real basal never comes. That is dosing's rule, not voice's, but voice makes it easy to reach. *Changed:* the design states it. The user has decided that it stays so ([Q26](../decision_log.md)).
 8. **`Stepper` is not a dial.** 6.3 says dial. *Changed:* a wheel `Picker`, with its stops stated and logged (Q22). The stops are a design choice the requirements do not give.
 9. **Twenty journal entries.** Why twenty? Because a reading cannot be marked as voice's without a table change, a list is needed, and a list needs an end. The number is not derived from anything. Logged (Q17); no change.
 10. **`changed` is derived from the line.** An intake's line carries no time unless one was said, so a later change of time alone is not seen as a change. The report exists to find requests that were heard wrongly, and a wrong time on an intake that had none said is not one of those. No change.
@@ -29,7 +29,6 @@ Questions that must be answered before the tools are built on:
 - Does Siri leave `kind`, `time` and the amount empty when they are not said, and `units` empty for a fraction? (Risk 1; the script.)
 - Does a tool's card show, with working buttons? (Risk 2.)
 - Do questions asked inside `perform` reach the user? (Risk 3.)
-- Should an undone dose free the scheduled dose it logged? (The user's, with dosing.)
 
 ## explain-like
 

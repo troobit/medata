@@ -21,7 +21,7 @@ Requirement numbers refer to [requirements.md](requirements.md). The project lay
 | `SpokenRequest.swift` | `SpokenRequest`, `Missing`, `Understood` | 10.4 |
 | `SentenceParser.swift` | Text to requests: numbers, kinds, times, amounts, and the split of one sentence into several | 6.2, 6.4, 6.5, 4.3 |
 | `VoiceSettings.swift` | The `Bolus when no kind is said` switch | 1.5 |
-| `VoiceResolver.swift` | Fills a request in, looks a food up, and says what is missing | 1.2, 1.5, 2.1 to 2.4, 3.1, 4.3, 9.3 |
+| `VoiceResolver.swift` | Fills a request in, looks a food up, and says what is missing | 1.2, 1.5, 2.1 to 2.5, 3.1, 4.3, 9.3 |
 | `VoiceRecorder.swift` | The one write for a spoken record, undo, and a quick add from a record | 1.1, 1.3, 3.2, 4.1, 4.2, 5.1, 5.2, 9.1, 9.2 |
 | `VoiceJournal.swift` | Which records voice wrote last | 5.2 |
 | `RecordedText.swift` | The line said and shown for a record | 1.3, 2.1, 2.2, 4.1, 4.2 |
@@ -101,7 +101,7 @@ Through Siri the record is written as soon as the request is complete (1.1). On 
 | Request | Values (required in bold) | Records | Criteria |
 | --- | --- | --- | --- |
 | `dose` | **units** 1 to 60, **kind** bolus or basal, time | One insulin event ([records 5](../records/requirements.md#5.1)) | 1.1, 1.2 |
-| `food` | **food** as said, with its amount; place; time | One intake event, its carbohydrate from the lookup | 2.1, 2.2, 3.1 |
+| `food` | **food** as said, with its amount; place; time | One intake event, its carbohydrate, protein and fat from the lookup | 2.5, 2.1, 2.2, 3.1 |
 | `carbohydrate` | **grams** 1 to 999, name, time | One intake event with that figure | 2.3 |
 | `glucose` | **value** 1.0 to 30.0 mmol/L, time | One `bgl` reading ([records 6](../records/requirements.md#6.1)) | 4.1 |
 | `activity` | **kind** of the seven, minutes 1 to 999, time | One activity event ([records 7](../records/requirements.md#7.1)) | 4.2 |
@@ -156,8 +156,8 @@ public enum Understood: Equatable, Sendable {
 }
 
 public struct SpokenIntake: Equatable, Sendable {
-    public var carbs: Int                      // `FoodWorking.rounded(match)` for a food
-    public var protein: Int?, fat: Int?
+    public var carbs: Int                      // `FoodWorking.rounded(match.carbohydrate)` for a food
+    public var protein: Int?, fat: Int?        // for a food, `match.protein` and `match.fat` in whole grams; nil where the source gives none (2.5)
     public var alcohol: Double?
     public var name: String?                   // the food matched, or the quick add's name
     public var mark: String                    // HandEntry.manual, or HandEntry.quickAdd for a quick add
@@ -199,7 +199,7 @@ public struct VoiceResolver: Sendable {
 | `food` | The answer is `.none` | `needs(.carbohydrate)` | 2.4 |
 | `food` | The match's source is a quick add | The presets whose name is the match's food: one gives its values, several give `needs(.whichQuickAdd)` | 9.3 |
 | `food` | The match has no amount | `needs(.amount)` | [lookup 2.3](../lookup/requirements.md#2.3) |
-| `food` | Otherwise | An intake of `FoodWorking.rounded(match)`, with the match | 2.1, 2.2 |
+| `food` | Otherwise | An intake of `FoodWorking.rounded(match.carbohydrate)`, with `FoodWorking.rounded(match.protein)` and `FoodWorking.rounded(match.fat)` ([lookup design](../lookup/design.md)), and the match. A food of 0 g of carbohydrate is an intake like any other | 2.1, 2.2, 2.5 |
 | `glucose` | Value absent or outside 1.0 to 30.0 | `needs(.glucose)` | 4.1 |
 | `activity` | Kind absent | `needs(.activityKind)` | 4.2 |
 
@@ -262,11 +262,11 @@ public struct VoiceRecorder: Sendable {
 | Understood | Written through | Criteria |
 | --- | --- | --- |
 | `dose` | `InsulinDoseSaver.save(_:opening: nil, adjust: nil)`: `HandEntry.insulin` with the product name set for the kind, no calculation snapshot ([dosing 9.3](../dosing/requirements.md#9.3)), and the scheduled dose it logs, if any ([dosing 11.9](../dosing/requirements.md#11.9)) | 1.1 |
-| `intake` | `HandEntry.intake` with the intake's mark, its voice keys added to `detail` ([Data Models](#data-models)), then `EventLog.insert` | 2.1 to 2.3, 3.2, 9.3 |
+| `intake` | `HandEntry.intake` with the intake's mark, its voice keys added to `detail` ([Data Models](#data-models)), then `EventLog.insert` | 2.1 to 2.3, 2.5, 3.2, 9.3 |
 | `glucose` | `HandEntry.glucose`, then `EventLog.insert` | 4.1 |
 | `activity` | `HandEntry.activity`, then `EventLog.insert` | 4.2 |
 
-- **Ranges and times** are checked by `HandEntry`, the one place they are checked. A record's time is the resolved time, or `now()` read inside `record` (4.3).
+- **Ranges and times** are checked by `HandEntry`, the one place they are checked. `HandEntry.intake` takes carbohydrate from 0 where protein, fat or alcohol is given, and from 1 otherwise ([records 3.2](../records/requirements.md#3.2)); `Presets.validated` follows, as it checks through the same function ([records 4.1](../records/requirements.md#4.1)). A food with 0 g of carbohydrate whose source gives no protein and no fat is therefore refused, and nothing is recorded: a zero is not written in place of a figure the source does not have ([product rule 10](../README.md#product-rules)). A record's time is the resolved time, or `now()` read inside `record` (4.3).
 - **The line is read back.** After the write commits, `record` reads the stored event or reading and `RecordedText` words the line from it. The line therefore states what is in the database, not what was asked for, and a throw from the write gives no line (1.3, 1.4).
 - **Undo** is a deletion through `RecordDeletion`, by the record's `seq`, so everything that belongs to the record goes with it. A scheduled dose the undone dose had logged stays logged, as after any deletion ([dosing 11.11](../dosing/requirements.md#11.11)). It returns the line of the record removed, read before the delete (5.2).
 - **A quick add from a record (9.1, 9.2).** An intake gives its carbohydrate, protein, fat and alcohol; a meal gives the total it displays, with no macros ([records 4.7](../records/requirements.md#4.7)). The name is the one given, or the record's own: an intake's `food` key, or for a meal the name the meal review fills in. The preset is stored by `Presets.save` and names no record.
@@ -284,7 +284,7 @@ public struct VoiceRecorder: Sendable {
 | Glucose | `6.4 mmol/L, 14:05` |
 | Activity | `Walk, 30 min, 14:05`; `Swim, 14:05` |
 
-The source is `FoodSource.name`, as the lookup gives it. Times are formatted by `EventText.time`. A record whose time was said ends with that time in every case.
+A food's line states its carbohydrate alone; its protein and fat are stored and not said. The source is `FoodSource.name`, as the lookup gives it. Times are formatted by `EventText.time`. A record whose time was said ends with that time in every case.
 
 ### Which records voice wrote
 
@@ -325,7 +325,7 @@ struct AddInsulinDoseIntent: AppIntent {
 | Tool | Values | Criteria |
 | --- | --- | --- |
 | `AddInsulinDoseIntent` | `units: Int` (1 to 60), `kind: InsulinKindSpoken?`, `time: String?` | 1.1 to 1.5 |
-| `RecordFoodIntent` | `food: String`, `place: String?`, `time: String?` | 2.1, 2.2, 2.4, 3.1, 9.3 |
+| `RecordFoodIntent` | `food: String`, `place: String?`, `time: String?` | 2.1, 2.2, 2.4, 2.5, 3.1, 9.3 |
 | `AddCarbohydrateIntent` | `grams: Int` (1 to 999), `name: String?`, `time: String?` | 2.3, 2.4 |
 | `RecordGlucoseIntent` | `value: Double` (1.0 to 30.0), `time: String?` | 4.1 |
 | `RecordActivityIntent` | `kind: ActivityKindSpoken`, `minutes: Int?` (1 to 999), `time: String?` | 4.2 |
@@ -419,7 +419,7 @@ The entry sheet's toolbar has a microphone control in every mode of a new entry,
 - **Understanding.** `SentenceParser.parse` gives the requests, and each is resolved as a Siri request is, in parallel, the foods in one call to the lookup.
 - **One record (6.2).** The sheet moves to the record's mode with its fields filled: `EntryConfiguration` carries the `Understood` value, and the form's model opens on it in place of its usual opening value. The insulin form names its source as `U` and the dose has no calculation snapshot. The save control is the form's own, labelled as ever (`Save 4 U bolus`), and nothing is written until it is tapped. The write goes through `VoiceRecorder.record` with the fields as they then stand.
 - **Several records (6.4).** The sheet shows one list with a section for each record, each holding the rows of that record's form, and one `SaveButton` labelled `Save 2 records`. It writes them in the order said. Where a write throws, the records already written leave the list, the rest stay with `Couldn't save`, and a second tap writes only those.
-- **Adjusting (6.3).** Every value is in the form's own control. A looked-up food adds two rows to the amount form: the lookup's `FoodAnswerRow`, and the food's amount on a dial, a `Picker` in the `.wheel` style, in grams where the match has a weight and in servings where it has not. The dial holds every 5 g from 5 to 1,000 and the matched weight itself, or every quarter serving from ¼ to 10. A change of amount puts the new grams or servings in the match's amount, marked as stated, and the carbohydrate is `FoodWorking.rounded` of that match, so the figure and the working always agree. Typing in the carbohydrate field itself breaks that tie, and the amount rows then show the lookup's figures unchanged.
+- **Adjusting (6.3).** Every value is in the form's own control. A looked-up food adds two rows to the amount form: the lookup's `FoodAnswerRow`, and the food's amount on a dial, a `Picker` in the `.wheel` style, in grams where the match has a weight and in servings where it has not. The dial holds every 5 g from 5 to 1,000 and the matched weight itself, or every quarter serving from ¼ to 10. A change of amount puts the new grams or servings in the match's amount, marked as stated, and the carbohydrate is `FoodWorking.rounded` of that match, so the figure and the working always agree. The match's protein and fat fill the form's own protein and fat fields, and follow the amount in the same way (2.5). Typing in the carbohydrate field itself breaks that tie, and the amount rows then show the lookup's figures unchanged.
 - **What was not understood (6.5).** The sentence heard stays at the top of the sheet. A value that `resolve` reports as `needs` is an empty field, and the form's save control is disabled as it is for any empty field: an unsaid kind with the switch off leaves the kind unselected; `.whichFood` and `.whichQuickAdd` show the matches as a picker row with none chosen and the carbohydrate empty; `.amount` shows the food's carbohydrate per 100 g and an empty amount; `.carbohydrate` shows the food's words and an empty carbohydrate field. A time not understood leaves the time row at the present, with the words shown. A part of the sentence that is no request at all is a row holding its words alone, which the save leaves out.
 - **A quick add's name (9.3)** is a food phrase like any other: the amount form opens with the preset's values and saves an intake marked `quick add`.
 - **Speak (10.3).** `AppRouter.open(.speak)` presents the entry surface and sets `listens`, which the entry page reads once and clears; the model then starts as if the control had been tapped.
@@ -527,6 +527,7 @@ An insulin dose, an activity and a glucose reading written by voice are stored e
 
 | Condition | Behaviour | Criteria |
 | --- | --- | --- |
+| A food has 0 g of carbohydrate and its source gives no protein or fat | Siri says the food's line and `Nothing was recorded.`, with no card. The sheet shows the food with `0` and the save control disabled, as the amount form is for 0 g alone | 2.5 |
 | The write throws | Siri says `Nothing was recorded.` and shows no card. The sheet stays open with its values and `Couldn't save`, as `SaveButton` does | 1.3 |
 | The database cannot be opened (not unlocked since a restart) | As a write that throws | 1.3 |
 | A value is missing or out of range | Siri asks for that value alone; the sheet leaves its field empty. Nothing is written until it is there | 1.2, 6.5 |
@@ -571,10 +572,10 @@ Package tests use Swift Testing and run with `swift test`.
 | `RequestCatalogue` | The file decodes; every range equals `HandEntry`'s; every request has at least three examples and the file at least thirty | 10.4, 7.1 |
 | `SentenceParser` | Every example of the file gives its expected request and values; `a muffin and 4 units bolus` gives two; `fish and chips` one food phrase; `bose` is bolus; a number out of range gives a nil value; words that are no request come back as words | 6.2, 6.4, 6.5, 10.4 |
 | `SpokenTime`, `FoodPhrase` | Each form in their comments, against a fixed clock and zone; a clock time later than now is returned as later, for the resolver to refuse | 2.2, 4.3 |
-| `VoiceResolver` | One test for each row of its table, with a fake lookup, and the quick-add rows also over the real `FoodLookupService` with the starting presets. The switch: off and no kind needs the kind; on and no kind is bolus; on and `basal` said is basal; off and `bolus` said is bolus. A stated figure never calls the lookup. A quick add: one name gives its values and the mark; two of one name need a choice; `two pints` doubles each value | 1.2, 1.5, 2.1 to 2.4, 3.1, 4.3, 9.3 |
-| `VoiceRecorder` | Against a database in a temporary directory: each kind writes one row equal to what the entry sheet writes for the same values, plus the voice keys on an intake; the product name is the kind's; a dose within a schedule's window logs it; the line equals the stored row's, for each row of the `RecordedText` table; a write that throws gives no line, no journal entry and a kept request marked `failed`; a time said is the row's time | 1.1, 1.3, 1.4, 3.2, 4.1 to 4.3 |
-| Undo and the journal | `undoLast` removes the newest and returns its line, twice removes two, skips a record deleted meanwhile, and returns nil with none left; the journal keeps twenty | 5.2 |
-| Quick add from a record | From an intake with a name, without one (`needsName`), with a name given, and from a meal's displayed total; the last meal or intake is the one with the latest time; the preset names no record | 9.1, 9.2 |
+| `VoiceResolver` | One test for each row of its table, with a fake lookup, and the quick-add rows also over the real `FoodLookupService` with the starting presets. The switch: off and no kind needs the kind; on and no kind is bolus; on and `basal` said is basal; off and `bolus` said is bolus. A stated figure never calls the lookup. A food's protein and fat are the match's, rounded, and absent where the match has none; a food of 0 g with protein is complete. A quick add: one name gives its values and the mark; two of one name need a choice; `two pints` doubles each value | 1.2, 1.5, 2.1 to 2.4, 3.1, 4.3, 9.3 |
+| `VoiceRecorder`, `HandEntry` | Against a database in a temporary directory: each kind writes one row equal to what the entry sheet writes for the same values, plus the voice keys on an intake; a food of 0 g of carbohydrate with protein or fat writes one intake holding them, and one with neither writes nothing and throws; `HandEntry.intake` (in `RecordsTests`) takes 0 g with protein, with fat or with alcohol and refuses it alone; the product name is the kind's; a dose within a schedule's window logs it; the line equals the stored row's, for each row of the `RecordedText` table; a write that throws gives no line, no journal entry and a kept request marked `failed`; a time said is the row's time | 1.1, 1.3, 1.4, 2.5, 3.2, 4.1 to 4.3 |
+| Undo and the journal | `undoLast` removes the newest and returns its line, twice removes two, skips a record deleted meanwhile, and returns nil with none left; the journal keeps twenty; an undone dose leaves the scheduled dose it logged as logged ([Q26](decision_log.md)) | 5.2 |
+| Quick add from a record | From an intake with a name, carrying its protein and fat, and from one of 0 g of carbohydrate; without one (`needsName`), with a name given, and from a meal's displayed total; the last meal or intake is the one with the latest time; the preset names no record | 9.1, 9.2 |
 | `SpokenRequestStore` | Nothing is written with developer mode off; a file for each of recorded, failed and abandoned; `markUndone` keeps the file and clears its record; deleting the record removes the file; `deleteAll`; counts and bytes | 7.2 |
 | `medata` | A pull copies the kept requests and verifies them; the report lists undone, then changed, then the rest, and `changed` is found from the snapshot; an entry's printed form decodes as an example | 7.2, 7.3 |
 
