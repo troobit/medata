@@ -32,6 +32,7 @@ The food lookup gives the carbohydrate of a food from its description: what it i
 2. <a name="2.2"></a>Each figure, the serving's grams included, SHALL name its source: a published food table, the maker's or seller's own nutrition figures, or the user's quick add. A figure with no such source SHALL NOT be given.  
 3. <a name="2.3"></a>WHERE the food has no usual serving in any source and the user stated no amount, the answer SHALL give carbohydrate per 100 g and say that the amount is missing.  
 4. <a name="2.4"></a>WHERE several foods match and their carbohydrate for the amount differs by more than 10 g, the answer SHALL hold each of them, best match first, for the user to choose from.  
+5. <a name="2.5"></a>Medata SHALL work the carbohydrate out itself from the source's figure: grams times carbohydrate per 100 g, or the number of servings times carbohydrate per serving. It SHALL round only the result, a total of several foods SHALL be the sum of their unrounded figures, and the working SHALL be shown on a tap (`80 g × 47.8 g per 100 g = 38 g`).  
 
 ### 3. Sources
 
