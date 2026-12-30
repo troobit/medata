@@ -769,7 +769,7 @@ extension MealState {
 | Tap | The mask's class under the touch gives the part. Where the mask has no food there, the last polygon that contains the point does. No part clears the selection |
 | Selection | The number of the part tapped. The shown row that holds it is the selected one, so a row stays selected as it merges, and after `Split` the part that was tapped is |
 | Line between parts | While a merged row is selected, each part's own outline is stroked as well, thinner than the outline of the whole, so the line where two parts meet shows. It is not drawn otherwise. The parts keep the one number |
-| Dimming | One path filled by the even-odd rule: the photo, the selected row's areas, and the areas of other foods whose badge lies inside those, so a food enclosed by the selected row is dimmed |
+| Dimming | One path filled by the even-odd rule. It starts as the photo, and each area, from the top one down, is added where the path does not yet have it as it should be, read at the area's badge: clear for the selected row, dimmed for any other. A food enclosed by the selected row is so dimmed, and a part of the row within that food is clear |
 | Removed | A removed shown row is drawn dimmed, as its row is |
 
 The photo's accessibility value is `outlined 1 3 4, selected 1`: the number of each shown row that has an outline, once each and in order, and the selected row's number or `none`. While the selected row is merged, `, 2 parts` follows, with its number of parts. A `FoodRow`'s identifiers end in the shown row's number, and `FoodSplit.<n>` and `FoodMerge.<n>` are the two buttons. The caption is part of the label of `FoodRow.<n>`, and `Merges with row N` is the accessibility value of the food's button, whose label stays the food's name.

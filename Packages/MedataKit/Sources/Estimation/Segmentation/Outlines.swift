@@ -11,10 +11,15 @@ public enum Outlines {
     /// Each connected area of the class, in row-major order of its first pixel. A class with no
     /// pixels gives none.
     public static func areas(of index: Int, in mask: FoodMask) -> [FoodArea] {
+        areas(of: [index], in: mask)
+    }
+
+    /// The same over the pixels of several classes together, so classes that touch are one area (9.10).
+    public static func areas(of indices: Set<Int>, in mask: FoodMask) -> [FoodArea] {
         let classes = mask.indices
         let (width, height) = (mask.size.width, mask.size.height)
         let scale = mask.scale
-        return ConnectedAreas.find(width: width, height: height) { classes[$0] == UInt8(index) }.map { pixels in
+        return ConnectedAreas.find(width: width, height: height) { indices.contains(Int(classes[$0])) }.map { pixels in
             var inside = [Bool](repeating: false, count: width * height)
             for pixel in pixels {
                 inside[pixel] = true

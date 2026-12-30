@@ -135,7 +135,7 @@ struct WeighedMassTests {
     /// The sheet on a meal of these foods, `Unknown food` for nil, after these changes.
     private func model(_ foods: [String?], _ changes: [Change] = [], saved: [(food: String, grams: Int?)]? = nil) -> WeighedMassModel {
         WeighedMassModel(
-            meal: meal, editor: MealEditor(estimate: estimate(foods), corrections: changes.map { Correction(change: $0) }, database: database),
+            meal: meal, editor: MealEditor(estimate: .fixture(foods, database: database), corrections: changes.map { Correction(change: $0) }, database: database),
             saved: saved.map { WeighedRecord(meal: meal, enteredAt: time - 60, weights: $0, database: database) }, database: database
         )
     }
@@ -144,23 +144,5 @@ struct WeighedMassTests {
     private func type(_ digits: Int..., into sheet: WeighedMassModel, food: Int = 0) {
         while sheet.foods[food].grams.scaled != nil { sheet.foods[food].grams.delete() }
         for digit in digits { sheet.foods[food].grams.type(digit) }
-    }
-
-    private func estimate(_ foods: [String?]) -> Estimate {
-        let size = PixelSize(width: 1, height: 1)
-        let rows = foods.enumerated().map { index, key in
-            EstimatedFood(
-                number: index + 1, origin: .device, food: key, name: key.flatMap(database.food)?.name ?? "Unknown food", kind: key == nil ? .unknown : .solid,
-                volume: 100, mass: key == nil ? nil : 80, carbohydrate: key == nil ? nil : 20, protein: nil, fat: nil, fibre: nil, energy: nil,
-                composition: nil, note: nil, methods: [], others: []
-            )
-        }
-        return Estimate(
-            path: .oneView, foods: rows, chosenMethod: .depth, order: .default, totals: Totals(), confidence: nil, tier: nil, tierBound: nil,
-            segmentationFactor: nil, geometryFactor: nil, factors: [], tiltDeviationTop: 0, tiltDeviationOblique: nil, surface: nil,
-            depthCoverage: nil, depthScaleFactor: nil, ownScale: nil, ownScaleReliability: nil, stereoPoints: nil, degraded: nil,
-            unsupportedLiquid: false, stub: true, models: [], foodListVersion: "", foodDatabaseEdition: "", buildStamp: "",
-            segmenterInputSide: 1, photoSize: size, top: FoodMask(size: size, photo: size, classes: [0]), oblique: nil
-        )
     }
 }

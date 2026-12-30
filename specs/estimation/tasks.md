@@ -1143,19 +1143,19 @@ references:
     - Stream: 1
     - Requirements: [3.3](requirements.md#3.3), [10.1](requirements.md#10.1), [10.4](requirements.md#10.4), [10.15](requirements.md#10.15), [10.16](requirements.md#10.16), [10.17](requirements.md#10.17), [10.18](requirements.md#10.18), [10.19](requirements.md#10.19), [11.5](requirements.md#11.5), [12.11](requirements.md#12.11)
 
-- [ ] 51. The photo shows a merged row's areas as one food <!-- id:b4jmfjc -->
+- [x] 51. The photo shows a merged row's areas as one food <!-- id:b4jmfjc -->
   - Sources: the design's Outlines and The photo of merged rows, and the `Outlines` row of its Testing Strategy.
   - The UI test of the photo is in task 54.
   - Blocked-by: b4jmfj5 (Rows of one food merge in the meal's state and store)
   - Stream: 2
   - Requirements: [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.10](requirements.md#9.10)
-  - [ ] 51.1. Write tests for outlines over several foods and for the tap <!-- id:b4jmfj6 -->
+  - [x] 51.1. Write tests for outlines over several foods and for the tap <!-- id:b4jmfj6 -->
     - `Packages/MedataKit/Tests/EstimationTests/OtherFoodsTests.swift`, beside the outline tests: the `Outlines` row of the Testing Strategy.
     - A new `MedataTests/OutlinedPhotoTests.swift`: a merged row has the areas of all its parts and a single row its own; a point gives the part under it, one inside a remote model's outline that row, and one on neither nothing; a selected part gives its shown row before and after `split`; the accessibility value names each shown row once, and `, 2 parts` follows a selected merged row; the lines between parts are drawn for the selected merged row and no other.
     - Blocked-by: b4jmfj5 (Rows of one food merge in the meal's state and store)
     - Stream: 2
     - Requirements: [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.10](requirements.md#9.10)
-  - [ ] 51.2. Trace, number, select and dim by shown row <!-- id:b4jmfj7 -->
+  - [x] 51.2. Trace, number, select and dim by shown row <!-- id:b4jmfj7 -->
     - `Packages/MedataKit/Sources/Estimation/Segmentation/Outlines.swift`: `areas(of:in:)` over a set of classes; the form with one class calls it.
     - `Medata/Shared/Components/OutlinedPhoto.swift`: it takes shown rows, traces merged rows when the parts change, and follows the table of The photo of merged rows. `MealContent.swift` passes `state.shown` and keeps the tapped part's number as the selection.
     - Blocked-by: b4jmfj6 (Write tests for outlines over several foods and for the tap)
