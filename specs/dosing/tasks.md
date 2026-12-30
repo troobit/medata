@@ -528,3 +528,13 @@ references:
     - Requirements: [15.1](requirements.md#15.1), [15.2](requirements.md#15.2), [15.4](requirements.md#15.4)
   - [x] 23.2. `Lows` and `HomeDosing` give one low or none, and Home shows it
     - Requirements: [15.2](requirements.md#15.2)
+
+## The dose beside a corrected total
+
+- [x] 24. The dose pill keeps its size whatever is beside it
+  - [x] 24.1. Write a UI test of the pill beside a corrected total
+    - `MedataUITests/MealReviewTests.swift`: the pill is as tall after each step of the amount as before the first, up to a total of three figures.
+    - Requirements: [6.8](requirements.md#6.8)
+  - [x] 24.2. `DosePill` keeps its size, and `TotalBlock` moves the markers beneath the total where they do not fit
+    - `Medata/Shared/Components/DosePill.swift`, `Medata/Shared/Components/TotalBlock.swift`.
+    - Requirements: [6.8](requirements.md#6.8)

@@ -323,6 +323,7 @@
 
 ### Fixed
 
+- The suggested dose keeps its full size on one line beside a corrected total; `corrected` and the model tag go beneath the total where they do not fit (dosing 6.8).
 - An export that fails or breaks off leaves the last package that passed, so builds go on. It is kept with its report in `export-unpassed/` (training 4.5, 4.6).
 - A trained Depth Pro is exported in 32 bits, as the published one fails its check on the CPU in 16 (training 16.3, Q93).
 - A segmenter that fails on the live view shows the `error` pair with the shutter disabled. It showed `No food in view` (estimation Q67).
