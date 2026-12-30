@@ -28,4 +28,11 @@ struct FoodMatchTests {
         #expect(abs(try #require(match.protein) - 7.62) < 1e-9)
         #expect(FoodMatch(food: "Muffin", figure: .per100Grams(47.8), source: table, amount: amount).fat == nil)
     }
+
+    /// A pint of stout: 568 ml × 1.01 g per ml, then grams × the figure as any other (1.3).
+    @Test func aVolumeIsWorkedOutFromItsGrams() throws {
+        let amount = MatchedAmount(grams: 568 * 1.01, isStated: true, source: table, millilitres: 568)
+        let match = FoodMatch(food: "Stout", figure: .per100Grams(3.2), source: table, amount: amount)
+        #expect(abs(try #require(match.carbohydrate) - 18.35776) < 1e-9)
+    }
 }
