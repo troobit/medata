@@ -137,16 +137,16 @@ references:
     - Stream: 1
     - Requirements: [1.3](requirements.md#1.3), [1.1](requirements.md#1.1), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1)
 
-- [ ] 7. Lookup settings and the FoodData Central key <!-- id:2vydp61 -->
+- [x] 7. Lookup settings and the FoodData Central key <!-- id:2vydp61 -->
   - Design: Settings.
   - Stream: 1
   - Requirements: [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
-  - [ ] 7.1. Write tests for `LookupSettings.Store` <!-- id:2vydp62 -->
+  - [x] 7.1. Write tests for `LookupSettings.Store` <!-- id:2vydp62 -->
     - `Tests/FoodLookupTests/`: both are off on a fresh suite; a write is read back and changes only `lookup.settings`; `exportSettings` gives one row with owner `lookup` holding the two values.
     - `MedataTests/CredentialsTests.swift`: `foodDataCentral` is stored under its own account.
     - Stream: 1
     - Requirements: [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
-  - [ ] 7.2. Implement `LookupSettings` and `CredentialKey.foodDataCentral` <!-- id:2vydp63 -->
+  - [x] 7.2. Implement `LookupSettings` and `CredentialKey.foodDataCentral` <!-- id:2vydp63 -->
     - `Packages/MedataKit/Sources/FoodLookup/LookupSettings.swift`, in the form of `Glucose/GlucoseSettings.swift`. `Packages/MedataKit/Sources/Platform/Credentials.swift`: one case, account `foodDataCentral`.
     - Give the rows to the export where `ExportArchive` gathers the other modules' settings (`Packages/MedataKit/Sources/MedataKit/`), with its test.
     - Blocked-by: 2vydp62 (Write tests for `LookupSettings.Store`)

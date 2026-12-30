@@ -1,5 +1,6 @@
 import Dosing
 import Estimation
+import FoodLookup
 import Foundation
 import Glucose
 import LibreLinkUp
@@ -109,7 +110,7 @@ struct AppData {
         insulinSettings = InsulinSettingsModel(schedules: schedules, reminders: reminders)
         let export = ExportArchive(storage: storage, artefacts: artefacts, settings: {
             Presets().exportSettings() + GlucoseSettings(defaults: .standard).exportSettings() + InsulinSettingsStore().exportSettings()
-                + schedules.exportSettings()
+                + schedules.exportSettings() + LookupSettings.Store().exportSettings()
         })
         // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
         export.sweep()

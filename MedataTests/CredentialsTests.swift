@@ -8,6 +8,10 @@ struct CredentialsTests {
     private let credentials = Credentials()
     private let account = "CredentialsTests-\(UUID())"
 
+    @Test func theFoodDataCentralKeyHasAnAccountOfItsOwn() {
+        #expect(CredentialKey.foodDataCentral.account == "foodDataCentral")
+    }
+
     @Test func setGetOverwriteAndDelete() throws {
         try credentials.set("first", account: account)
         #expect(try credentials.get(account: account) == "first")

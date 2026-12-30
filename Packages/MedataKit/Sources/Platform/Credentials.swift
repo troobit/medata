@@ -10,6 +10,8 @@ public enum CredentialKey: Sendable {
     case libreLinkUpEmail, libreLinkUpPassword, libreLinkUpSession
     /// The user's own key for each provider of remote models (estimation design, Settings).
     case remoteAnthropic, remoteOpenAI
+    /// The user's own key for USDA FoodData Central (lookup design, Online).
+    case foodDataCentral
 
     var account: String {
         switch self {
@@ -19,6 +21,7 @@ public enum CredentialKey: Sendable {
         case .libreLinkUpSession: "libreLinkUpSession"
         case .remoteAnthropic: "remoteAnthropic"
         case .remoteOpenAI: "remoteOpenAI"
+        case .foodDataCentral: "foodDataCentral"
         }
     }
 }
