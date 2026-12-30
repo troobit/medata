@@ -1,6 +1,6 @@
 # Voice: writing, the line and undo
 
-`VoiceServices` (`Medata/App/Voice/VoiceServices.swift`) is what a spoken request is written, read back and undone through, and `VoiceJournal` (`Packages/MedataKit/Sources/Voice/VoiceSettings.swift`) is the list of what voice wrote last. The entry sheet's dictation gives it the records it saves ([voice-dictation.md](voice-dictation.md)); no tool calls it yet. Spec: [specs/voice](../../specs/voice/design.md#writing-through-siri); reading and resolving a request are in [voice-requests.md](voice-requests.md), and what developer mode keeps of each request in [voice-kept-requests.md](voice-kept-requests.md).
+`VoiceServices` (`Medata/App/Voice/VoiceServices.swift`) is what a spoken request is written, read back and undone through, and what saves a quick add from a record, and `VoiceJournal` (`Packages/MedataKit/Sources/Voice/VoiceSettings.swift`) is the list of what voice wrote last. The entry sheet's dictation gives it the records it saves ([voice-dictation.md](voice-dictation.md)); no tool calls it yet. Spec: [specs/voice](../../specs/voice/design.md#writing-through-siri); reading and resolving a request are in [voice-requests.md](voice-requests.md), and what developer mode keeps of each request in [voice-kept-requests.md](voice-kept-requests.md).
 
 Numbers such as 5.2 below are criteria of the voice spec, and `Q` numbers rows of its [decision log](../../specs/voice/decision_log.md).
 
@@ -47,6 +47,16 @@ The line is worded from the stored row, in the phone's zone:
 - A deletion that throws leaves the record, its journal entry and its kept request as they were.
 - A scheduled dose the undone dose had logged stays logged, as after any deletion (Q26).
 
+## A quick add from a record
+
+`saveQuickAdd(from:name:)` saves a quick add from a stored meal or intake and returns it as stored (9.1, 9.2). Nothing calls it yet; the Records action makes the same preset through `QuickAddName` and saves it from the alert.
+
+- `ref` nil takes the newest of the latest meal and the latest intake, by time. A reading, another event type, or a record no longer stored throws `QuickAddError.noRecord` (Q68).
+- The name is the one given, or else `QuickAddName.name(of:)`: an intake's `food` key, or `QuickAddName.make` of the names under a meal event's `foods` key. With neither it throws `QuickAddError.needsName`. A name given is used even where the record has its own.
+- `QuickAddName.preset(from:name:)` (`Medata/Shared/Formatters/MealText.swift`) makes the preset: an intake's carbohydrate, protein, fat and alcohol, or a meal event's `value` with no macros. It reads the event alone, so a meal needs no `MealStore` (Q66). `Presets.validated` checks it: a name that is empty or over 40 characters, a meal with no total, or figures out of range throw `EntryError.outOfRange` and nothing is saved.
+- The preset has an identity of its own and names no record. The record is not changed.
+- An intake of 0 g with protein, fat or alcohol is a preset; a meal of 0 g is not.
+
 ## Log lines
 
 Category `voice`, with no value, food or words: `voice.request` (the request's name as `code`, and `route`), `voice.recorded`, `voice.failed` (the error's domain and code), `voice.undone`, `voice.keep_failed`, `voice.cleanup_failed`. An `Understood` intake that holds the words of a food is named `food`, and one that does not `carbohydrate`.
@@ -57,3 +67,4 @@ Category `voice`, with no value, food or words: `voice.request` (the request's n
 - `MedataTests/VoiceServicesTests` runs on `EntryFixture`'s temporary database, with a journal and switch over its own suite, a `SpokenRequestStore` whose switch is on, and a lookup that gives one answer. It reads the kept requests from `developer/spoken/`. Each kind's stored row is compared field by field with `HandEntry`'s draft for the same values.
 - The muffin of the tests holds 47.5 g of carbohydrate in 100 g, so 160 g is 76 g and 100 g is 48 g.
 - `MealTextTests` holds the food lines.
+- The quick-add tests insert an intake with a `food` key and a meal as its event summarises it (`value` and `foods`), with no meal rows.

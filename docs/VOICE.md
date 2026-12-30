@@ -55,6 +55,19 @@ If the microphone or speech recognition is refused, or the phone has no English 
 
 A record saved from dictation is edited and deleted in Records like any other. With developer mode on, the sentence is kept with what was recorded ([kept requests](agent-notes/voice-kept-requests.md)).
 
+## Saving a record as a quick add
+
+Any meal or intake in **Records** can be kept as a quick add, whenever it was recorded.
+
+1. Swipe its row to the right. `Save as quick-add` shows at the row's left edge; nothing happens until it is tapped.
+2. Tap it. An alert titled `Save as quick-add` asks for the name alone, already filled in where the record has one: a dictated food's or quick add's name, or for a meal its first two foods joined by ` + `, with ` +N` for N more (`White rice + Chicken +2`).
+3. Tap `Save`. The quick add is in the carbohydrate form's list from then on, and can be said by its name.
+
+- A record with no name (a figure typed by hand, a tapped quick add) opens the alert empty, with `Save` disabled until a name of 1 to 40 characters is typed.
+- An intake gives its carbohydrate, protein, fat and alcohol. A meal gives the total its row shows, with no protein or fat.
+- The quick add is a copy: changing or deleting the record later leaves it as it is, and the record is not changed.
+- The swipe is not offered in `Select`, on a dose, a reading or an activity, or on a meal with no total or one outside 1 to 999 g.
+
 ## Voice settings
 
 **Settings > Voice** is one list of two sections.

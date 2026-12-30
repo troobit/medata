@@ -38,10 +38,12 @@ Numbers such as 9.8 below are criteria of that spec, and `Q` numbers rows of its
 - Hosted cells do not inherit the SwiftUI environment: `NavigationLink(value:)` and `@Environment` do not work in a row. A meal row is a `Button` that appends the meal's id to the page's navigation path.
 - `.ignoresSafeArea()` on the representable lets the collection view run under the bars; the large title collapses and the tab bar insets work as for a `List`.
 - The swipe is the list configuration's `trailingSwipeActionsConfigurationProvider`, not `.swipeActions`; see [records-deletion.md](records-deletion.md).
+- `leadingSwipeActionsConfigurationProvider` gives `Save as quick-add` (voice 9.1) on the row of a meal or an intake for which `QuickAddName.allows` holds: its figures are ones a preset may have. `TimelineList.quickAdd` is nil in `Select`, as `delete` is, and the action never runs on a full swipe.
 
 ## The page
 
 - The editor is `EntryPage` in `.pageSheet("RecordEditor")`, with its own `NavigationStack` and `CloseButton` (`EntryClose`). The form reports unsaved input to the router for `.pageSheet("RecordEditor")`.
+- `Save as quick-add` sets the record, fills the name with `QuickAddName.name(of:)` or leaves it empty, and presents `quickAddAlert` (`Medata/Shared/Components/QuickAddAlert.swift`), the alert the meal review uses. Its `Save` stores `QuickAddName.preset(from:name:)` through `EntryServices.presets`, and is disabled while that throws. How the preset is made: [voice-services.md](voice-services.md#a-quick-add-from-a-record).
 - `MealDetailPage(meal:)` in `Medata/Pages/MealDetail/` is estimation's ([estimation-review-detail.md](estimation-review-detail.md)).
 - A reading's value is `GlucoseValueText` in its status colour, given to `RecordRow`'s `value` closure in `TimelineRowView`, which is handed the `GlucoseService` for the target range.
 - The filter's `Label` title is `Filter` or `Filter, on`; only its symbol shows. The UI test reads the title, since XCUITest cannot see which symbol is drawn; `accessibilityValue` on a toolbar `Menu` did not reach the button.
@@ -50,6 +52,8 @@ Numbers such as 9.8 below are criteria of that spec, and `Q` numbers rows of its
 ## UI tests and the debug seed
 
 - A Debug build given `MEDATA_SEED` (`timeline` or `long`) writes `DebugSeed`'s records at launch when nothing is stored. `RecordsTests` gives each test its own `MEDATA_DIRECTORY` under `/tmp`, which the simulator's app can write to.
+- The `timeline` set's meal lists the foods `White rice, boiled` and `Chicken`, and its manual intake is named `Muffin`, for `Save as quick-add`; its quick-add intake has no name.
+- `swipeRight()` on a row with no leading action ends as a tap, as `swipeLeft()` does: it opens an editable row's editor.
 - A relaunch that must keep the filter passes neither `MEDATA_SEED` nor `MEDATA_RESET_DEFAULTS`.
 - The scroll test finds rows by their own label, takes the frames of two rows in the middle of the screen, writes an intake through the entry link and a preset tap, and compares the frames. It then scrolls to the top to show the record did arrive.
 - A menu item tapped while the menu is still opening can land on another item; the filter helper waits for the item's frame to stop changing.

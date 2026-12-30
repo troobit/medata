@@ -573,4 +573,127 @@ final class VoiceServicesTests {
         #expect(try fixture.events(.insulin).count == 1)
         #expect(journal.newestFirst() == [dose.ref])
     }
+
+    // MARK: A quick add from a record (9.1, 9.2)
+
+    /// A stored intake as voice writes one, with its name where it has one.
+    @discardableResult
+    private func intake(
+        _ carbs: Int, protein: Int? = nil, fat: Int? = nil, alcohol: Double? = nil, food: String?, at time: Date? = nil
+    ) throws -> Event {
+        var draft = try HandEntry.intake(carbs: carbs, protein: protein, fat: fat, alcohol: alcohol, time: time ?? start, now: start)
+        draft.detail[IntakeKey.food] = food.map { .string($0) }
+        return try fixture.insert(draft)
+    }
+
+    /// A stored meal as its event summarises it: the displayed total and the foods' names.
+    @discardableResult
+    private func meal(_ total: Double?, foods: [String], at time: Date? = nil) throws -> Event {
+        try fixture.insert(EventDraft(
+            type: .meal, time: time ?? start, value: total, detail: ["plate_g": .number(214), "foods": .array(foods.map { .string($0) })]
+        ))
+    }
+
+    @Test func aQuickAddFromANamedIntakeHasItsNameAndItsFourFigures() async throws {
+        let event = try intake(48, protein: 6, fat: 20, alcohol: 1.5, food: "Muffin")
+        let before = fixture.presets.all()
+
+        let preset = try await voice.saveQuickAdd(from: .event(event.id), name: nil)
+
+        #expect(preset.name == "Muffin")
+        #expect(preset.carbs == 48)
+        #expect(preset.protein == 6)
+        #expect(preset.fat == 20)
+        #expect(preset.alcohol == 1.5)
+        #expect(fixture.presets.all().filter { !before.contains($0) } == [preset])
+        #expect(preset.id != event.id, "the preset names no record")
+        #expect(try fixture.events(.intake) == [event], "the record is as it was")
+    }
+
+    @Test func aQuickAddFromAnIntakeOfNoCarbohydrateWithFatIsSaved() async throws {
+        let event = try intake(0, fat: 12, food: "Cheese")
+
+        let preset = try await voice.saveQuickAdd(from: .event(event.id), name: nil)
+
+        #expect(preset == Preset(id: preset.id, name: "Cheese", carbs: 0, fat: 12))
+        #expect(fixture.presets.all().contains(preset))
+    }
+
+    @Test func anIntakeWithNoNameNeedsOneAndIsSavedUnderTheNameGiven() async throws {
+        let event = try intake(30, food: nil)
+        let before = fixture.presets.all()
+
+        await #expect(throws: QuickAddError.needsName) { try await self.voice.saveQuickAdd(from: .event(event.id), name: nil) }
+        #expect(fixture.presets.all() == before)
+
+        let preset = try await voice.saveQuickAdd(from: .event(event.id), name: "Toast")
+        #expect(preset == Preset(id: preset.id, name: "Toast", carbs: 30))
+        #expect(fixture.presets.all().contains(preset))
+    }
+
+    @Test func aNameGivenIsUsedInPlaceOfTheRecordsOwn() async throws {
+        let event = try intake(48, food: "Muffin")
+
+        #expect(try await voice.saveQuickAdd(from: .event(event.id), name: "Morning muffin").name == "Morning muffin")
+    }
+
+    @Test func aQuickAddFromAMealTakesItsDisplayedTotalNoMacrosAndTheNameOfItsFoods() async throws {
+        let event = try meal(47, foods: ["White rice, boiled", "Chicken", "Peas", "Gravy"])
+
+        let preset = try await voice.saveQuickAdd(from: .event(event.id), name: nil)
+
+        #expect(preset == Preset(id: preset.id, name: "White rice + Chicken +2", carbs: 47))
+        #expect(fixture.presets.all().contains(preset))
+        #expect(preset.id != event.id, "the preset names no record")
+    }
+
+    @Test func aMealWithNoTotalGivesNoQuickAdd() async throws {
+        let event = try meal(nil, foods: ["White rice"])
+        let before = fixture.presets.all()
+
+        await #expect(throws: EntryError.outOfRange) { try await self.voice.saveQuickAdd(from: .event(event.id), name: nil) }
+        #expect(fixture.presets.all() == before)
+    }
+
+    @Test func withNoRecordNamedTheLatestMealOrIntakeIsTaken() async throws {
+        try intake(20, food: "Apple", at: start - 1200)
+        try meal(47, foods: ["White rice"], at: start - 600)
+        // Newer, and neither a meal nor an intake.
+        _ = try await voice.record(.dose(units: 4, kind: .bolus, time: nil), heard: heard)
+        _ = try await voice.record(.glucose(value: 6.2, time: nil), heard: heard)
+
+        let latest = try await voice.saveQuickAdd(from: nil, name: nil)
+        #expect(latest == Preset(id: latest.id, name: "White rice", carbs: 47))
+
+        try intake(33, food: "Banana", at: start - 300)
+        let preset = try await voice.saveQuickAdd(from: nil, name: nil)
+        #expect(preset.name == "Banana")
+        #expect(preset.carbs == 33)
+    }
+
+    @Test func withNoMealOrIntakeStoredThereIsNoRecordToSave() async throws {
+        let dose = try await voice.record(.dose(units: 4, kind: .bolus, time: nil), heard: heard)
+        let before = fixture.presets.all()
+
+        await #expect(throws: QuickAddError.noRecord) { try await self.voice.saveQuickAdd(from: nil, name: "Dose") }
+        await #expect(throws: QuickAddError.noRecord) { try await self.voice.saveQuickAdd(from: dose.ref, name: "Dose") }
+        await #expect(throws: QuickAddError.noRecord) { try await self.voice.saveQuickAdd(from: .event(UUID()), name: "Gone") }
+        #expect(fixture.presets.all() == before)
+    }
+
+    @Test(arguments: [String(repeating: "a", count: 41), "", "  "])
+    func aNameAPresetMayNotHaveThrowsAndSavesNothing(name: String) async throws {
+        let event = try intake(48, food: "Muffin")
+        let before = fixture.presets.all()
+
+        await #expect(throws: EntryError.outOfRange) { try await self.voice.saveQuickAdd(from: .event(event.id), name: name) }
+        #expect(fixture.presets.all() == before)
+    }
+
+    @Test func aNameOfFortyCharactersIsSaved() async throws {
+        let event = try intake(48, food: "Muffin")
+        let forty = String(repeating: "a", count: 40)
+
+        #expect(try await voice.saveQuickAdd(from: .event(event.id), name: forty).name == forty)
+    }
 }

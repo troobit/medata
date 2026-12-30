@@ -42,6 +42,13 @@ nonisolated enum VoiceFailure: Error {
     case notStored
 }
 
+nonisolated enum QuickAddError: Error {
+    /// The record has no name and none was given.
+    case needsName
+    /// No meal or intake is stored, or the record named is not one.
+    case noRecord
+}
+
 /// What the tools work through (voice design, Writing through Siri). It holds no rule of its own: a record is
 /// made by `Understood.draft`, written by the entry sheet's writers and removed by `RecordDeletion`.
 @Observable final class VoiceServices {
@@ -144,6 +151,27 @@ nonisolated enum VoiceFailure: Error {
         source.voice.journal.remove(ref)
         self.log.info("voice.undone")
         return Recorded(ref: ref, line: Self.line(of: stored, said: nil), question: nil)
+    }
+
+    /// Saves a quick add from a stored meal or intake, under the name given or else the record's own, and
+    /// returns it as stored. `ref` nil is the stored meal or intake with the latest time. A throw has saved
+    /// nothing: `QuickAddError`, or `EntryError.outOfRange` for a name or figures a preset may not have.
+    func saveQuickAdd(from ref: RecordRef?, name: String?) async throws -> Preset {
+        let source = try source()
+        let log = source.entry.log
+        let event: Event? = try await source.entry.database.read { db in
+            switch ref {
+            case .event(let id): try log.event(id, in: db)
+            case .reading: nil
+            case nil: try [RecordStream.meal, .intake].compactMap { try log.latest(in: $0, before: .distantFuture, in: db) }
+                .max { $0.time < $1.time }
+            }
+        }
+        guard let event, event.type == .meal || event.type == .intake else { throw QuickAddError.noRecord }
+        guard let name = name ?? QuickAddName.name(of: event) else { throw QuickAddError.needsName }
+        let preset = try QuickAddName.preset(from: event, name: name)
+        try source.entry.presets.save(preset)
+        return preset
     }
 
     /// Keeps a request the user left at a question, with the value that was asked for. Nothing was recorded.

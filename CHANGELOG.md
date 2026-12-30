@@ -4,6 +4,7 @@
 
 ### Added
 
+- Any meal or intake in Records can be saved as a quick add: a swipe to the right shows `Save as quick-add`, which asks only for the name, filled in where the record has one. `VoiceServices.saveQuickAdd` makes the same quick add from a record, or from the latest meal or intake, for the tools to come (voice 9.1, Q66 to Q68).
 - What can be said to record a dose, a food, carbohydrate, a glucose reading or an activity is described once, in `Requests.json` of the new `Voice` module, with each value's range, its question and example sentences. Nothing in the app reads it yet (voice 10.4, 7.1).
 - The `Voice` module reads a dictated sentence into requests (`SentenceParser`, with spoken times and a food's amount), and `VoiceResolver` fills a request in, looks a food up through the lookup's interface and names the one value still missing. `VoiceSettings` holds `Bolus when no kind is said`, off until turned on. Nothing in the app calls them yet (voice 1.2, 1.5, 2.1 to 2.5, 4.3, 6.4, 6.5, 9.3).
 - A complete spoken request gives the draft the entry sheet would write for the same values (`Understood.draft`, made with `HandEntry`), an intake keeping the words said and its name, and `EventText.spoken` words a stored dose, intake, activity or reading as it is said (`4 units bolus, 14:05`). Nothing in the app calls them yet (voice 1.1, 1.3, 2.5, 3.2, 4.1 to 4.3).

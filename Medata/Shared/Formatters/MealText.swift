@@ -114,6 +114,36 @@ nonisolated enum QuickAddName {
         return String(name.prefix(Presets.nameLimit))
     }
 
+    /// The name a stored meal or intake has (voice 9.1): an intake's `food`, or `make` of the foods its meal's
+    /// event lists. Nil where it has none.
+    static func name(of event: Event) -> String? {
+        guard event.type == .meal else { return event.type == .intake ? event.food : nil }
+        guard case .array(let foods) = event.detail["foods"] else { return nil }
+        let names = foods.compactMap { if case .string(let name) = $0 { name } else { nil } }
+        return names.isEmpty ? nil : make(names)
+    }
+
+    /// The quick add of a stored record under `name` (voice 9.1): an intake's carbohydrate, protein, fat and
+    /// alcohol, or the total a meal's event shows with no macros (records 4.7). It names no record. Throws
+    /// `EntryError.outOfRange` where the name or the figures are not ones a preset may have.
+    static func preset(from event: Event, name: String) throws -> Preset {
+        switch (event.type, event.value) {
+        case (.intake, let carbs):
+            try Presets.validated(Preset(
+                name: name, carbs: MealText.whole(carbs ?? 0), protein: event.protein, fat: event.fat, alcohol: event.alcohol
+            ))
+        case (.meal, let total?):
+            try Presets.validated(Preset(name: name, carbs: MealText.whole(total)))
+        default:
+            throw EntryError.outOfRange
+        }
+    }
+
+    /// Whether the record's figures are ones a preset may have, whatever it is named.
+    static func allows(_ event: Event) -> Bool {
+        (try? preset(from: event, name: "-")) != nil
+    }
+
     /// The preset's range for carbohydrate (records 4.1); outside it the action is disabled.
     static func allows(_ total: Double?) -> Bool {
         total.map { (1...999).contains(MealText.whole($0)) } ?? false
