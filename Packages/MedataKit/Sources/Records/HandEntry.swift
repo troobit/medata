@@ -119,14 +119,21 @@ public enum HandEntry {
         return edited
     }
 
-    // MARK: Private
+    // MARK: Keys
 
-    enum Key {
+    /// The `detail` keys of what is entered by hand or by voice.
+    public enum Key {
+        /// An intake's name: the food, or the quick add said by name (voice design, Data Models).
+        public static let food = "food"
+        /// The words of a spoken food, as received (voice 3.2).
+        public static let spoken = "spoken"
         static let protein = "protein_g"
         static let fat = "fat_g"
         static let alcohol = "alcohol_std"
         static let product = "product"
     }
+
+    // MARK: Private
 
     private static func check(_ inRange: Bool, _ time: Date, _ now: Date) throws {
         guard inRange, time <= now else { throw EntryError.outOfRange }
@@ -158,9 +165,14 @@ extension Event {
     /// An intake's alcohol in standard drinks; nil where none was entered.
     public var alcohol: Double? { number(HandEntry.Key.alcohol) }
 
+    /// An intake's name; nil where it holds none.
+    public var food: String? { string(HandEntry.Key.food) }
+
     /// An insulin dose's product name; nil where none was set.
-    public var product: String? {
-        if case .string(let name) = detail[HandEntry.Key.product] { name } else { nil }
+    public var product: String? { string(HandEntry.Key.product) }
+
+    private func string(_ key: String) -> String? {
+        if case .string(let string) = detail[key] { string } else { nil }
     }
 
     private func number(_ key: String) -> Double? {

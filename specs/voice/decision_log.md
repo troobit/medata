@@ -36,6 +36,7 @@
 | Q32 | 2026-12-31 | An amount given for a match is handed to the resolver with that match | The match may have been chosen from several, and a second lookup with the amount would ask which again. Rejected: the amount alone, which needs the resolver to remember the match |
 | Q33 | 2026-12-31 | A dose with several numbers or both kinds leaves that value empty | It is then asked for; a guess could be the wrong dose. Rejected: the number next to `units`, which takes 5 from `4 or 5 units` |
 | Q34 | 2026-12-31 | An hour with no half of the day is the last one that has passed today, and a later one only where neither has | A record is of something past. Rejected: the 24-hour reading, which takes `half one` in the afternoon as 01:30 |
+| Q35 | 2026-12-31 | `record` adds a said time to a quick add's or a food's line; `EventText.spoken` does not | The line is worded from the stored record, which does not say whether its time was spoken. Rejected: a key in `detail` for it; the time on every quick add's line, which the user did not ask to hear |
 
 ## Facts the design starts from
 

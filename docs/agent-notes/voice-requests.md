@@ -29,3 +29,10 @@
 - A count multiplies a quick add only where it has no unit, which is the only count the lookup matches a quick add for.
 - Empty text for a time, place or name is taken as not said.
 - `Understood` is not checked against every range: minutes out of range, or a food over 999 g, are refused by `HandEntry` when the draft is made.
+
+## The draft and the line said
+
+- `Understood.draft(product:now:)` is the only place voice makes a record's values. It calls `HandEntry`, so ranges and the time are checked there and throw `EntryError.outOfRange`; a food of 0 g with no protein, fat or alcohol is refused by the same check.
+- An intake's `detail` gains `food` and `spoken`, whose names are in `HandEntry.Key`. `HandEntry.edit` keeps both when the record is edited, and `event.food` reads the name. `SpokenIntake.match` is not written: the draft holds no `lookup` key.
+- `EventText.spoken` (`Records/EventText.swift`) words a stored event or reading, not the request, so what is said is what is in the database. An intake reads as a quick add only where it has both the mark `quick add` and a `food`; a tap on a preset stores no name.
+- A quick add's line has no time, and a stored record does not say whether its time was spoken. The caller, which has the `Understood`, adds the time where one was said.

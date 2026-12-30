@@ -87,6 +87,31 @@ public enum EventText {
         ValueLine(value: "cgm · \(run.count) readings", note: nil)
     }
 
+    /// The line said of a stored event (voice 1.3, 4.2): `4 units bolus, 14:05`,
+    /// `40 g carbohydrate, 14:05`, `A pint: 17 g carbohydrate, quick add`, `Walk, 30 min, 14:05`.
+    public static func spoken(_ event: Event, zone: TimeZone = .current) -> String {
+        let time = time(event.time, zone: zone)
+        switch event.type {
+        case .insulin:
+            let units = Int(event.value ?? 0)
+            return "\(units) \(units == 1 ? "unit" : "units") \(event.kind ?? ""), \(time)"
+        case .intake:
+            let carbs = "\(Int(event.value ?? 0)) g carbohydrate"
+            if event.mark == HandEntry.quickAdd, let name = event.food { return "\(name): \(carbs), \(HandEntry.quickAdd)" }
+            return "\(carbs), \(time)"
+        case .activity:
+            let kind = activityKind(event.kind ?? "")
+            return event.value.map { "\(kind), \(Int($0)) min, \(time)" } ?? "\(kind), \(time)"
+        default:
+            return "\(valueLine(event).value), \(time)"
+        }
+    }
+
+    /// The line said of a stored reading (voice 4.1): `6.4 mmol/L, 14:05`.
+    public static func spoken(_ reading: Reading, zone: TimeZone = .current) -> String {
+        "\(valueLine(reading).value), \(time(reading.time, zone: zone))"
+    }
+
     /// The action of a delete confirmation: `Delete 1 Record`, `Delete 31 Records` (records 10.6).
     public static func deleteLabel(count: Int) -> String {
         count == 1 ? "Delete 1 Record" : "Delete \(count) Records"

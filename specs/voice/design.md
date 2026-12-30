@@ -343,7 +343,7 @@ The line comes from two functions beside the texts they share words with:
 
 | Record | Function | Line |
 | --- | --- | --- |
-| Insulin | `EventText.spoken(_ event: Event, zone:)` | `4 units bolus, 14:05` |
+| Insulin | `EventText.spoken(_ event: Event, zone:)` | `4 units bolus, 14:05`; `1 unit bolus, 14:05` |
 | Intake, stated figure | the same | `40 g carbohydrate, 14:05` |
 | Intake, quick add | the same | `A pint: 17 g carbohydrate, quick add` |
 | Activity | the same | `Walk, 30 min, 14:05`; `Swim, 14:05` |
@@ -351,7 +351,7 @@ The line comes from two functions beside the texts they share words with:
 | Intake from a food, amount said | `MealText.spoken(_ match: FoodMatch, carbohydrate: Int)` | `Muffin, 160 g: 76 g carbohydrate, CoFID 2021` |
 | Intake from a food, usual serving | the same | `Muffin, 100 g (usual serving): 48 g carbohydrate, CoFID 2021` |
 
-A food's line states its carbohydrate alone; its protein and fat are stored and not said. Its match is read from the record's `lookup` key, its grams are worded by `MealText.grams`, and its source is `FoodSource.name`. Times are `EventText.time`. A record whose time was said ends with that time in every case.
+A food's line states its carbohydrate alone; its protein and fat are stored and not said. Its match is read from the record's `lookup` key, its grams are worded by `MealText.grams`, and its source is `FoodSource.name`. Times are `EventText.time`. A record whose time was said ends with that time in every case. The rows above without a time are a quick add's and a food's; `record`, which has the time said, adds it to those ([Q35](decision_log.md)).
 
 ### Which records voice wrote
 

@@ -64,4 +64,36 @@ struct EventTextTests {
         #expect(EventText.units(12) == "12 U")
         #expect(EventText.targetRange(3.9...10) == "3.9–10.0 mmol/L")
     }
+
+    // MARK: What Siri says (voice 1.3, 4.1, 4.2)
+
+    @Test func aRecordIsSaidWithItsValuesAndTimeInTheGivenZone() throws {
+        let zone = try #require(TimeZone(identifier: "Europe/Dublin"))
+        let time = base + 6 * 3600 + 300   // 14:05 in Dublin
+        let named: Detail = ["food": .string("A pint"), "alcohol_std": .number(2.2)]
+        let lines: [(EventDraft, String)] = [
+            (draft(.insulin, at: time, value: 4, kind: "bolus", mark: "manual"), "4 units bolus, 14:05"),
+            (draft(.insulin, at: time, value: 12, kind: "basal", mark: "manual"), "12 units basal, 14:05"),
+            (draft(.insulin, at: time, value: 1, kind: "bolus", mark: "manual"), "1 unit bolus, 14:05"),
+            (draft(.intake, at: time, value: 40, mark: "manual"), "40 g carbohydrate, 14:05"),
+            (draft(.intake, at: time, value: 17, mark: "quick add", detail: named), "A pint: 17 g carbohydrate, quick add"),
+            // A tap on a preset holds no name, and a figure stated for a food is no quick add.
+            (draft(.intake, at: time, value: 17, mark: "quick add"), "17 g carbohydrate, 14:05"),
+            (draft(.intake, at: time, value: 40, mark: "manual", detail: ["food": .string("Lasagne")]), "40 g carbohydrate, 14:05"),
+            (draft(.activity, at: time, value: 30, kind: "walk", mark: "manual"), "Walk, 30 min, 14:05"),
+            (draft(.activity, at: time, kind: "swim", mark: "manual"), "Swim, 14:05"),
+        ]
+        for (draft, line) in lines {
+            #expect(EventText.spoken(try records.insert(draft), zone: zone) == line)
+        }
+    }
+
+    @Test func aReadingIsSaidWithItsUnitAndTime() throws {
+        let zone = try #require(TimeZone(identifier: "Europe/Dublin"))
+        let readings = try records.insert([
+            reading("bgl", at: base + 6 * 3600 + 300, value: 6.4), reading("bgl", at: base + 6 * 3600 + 300, value: 12),
+        ])
+        #expect(EventText.spoken(readings[0], zone: zone) == "6.4 mmol/L, 14:05")
+        #expect(EventText.spoken(readings[1], zone: zone) == "12.0 mmol/L, 14:05")
+    }
 }

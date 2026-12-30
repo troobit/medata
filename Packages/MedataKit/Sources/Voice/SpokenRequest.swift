@@ -34,6 +34,32 @@ public enum Understood: Equatable, Sendable {
     case intake(SpokenIntake)
     case glucose(value: Double, time: Date?)
     case activity(kind: ActivityKind, minutes: Int?, time: Date?)
+
+    public enum Draft: Sendable {
+        case event(EventDraft)
+        case reading(ReadingDraft)
+    }
+
+    /// What the entry sheet would write for the same values, at the time said or at `now`. `product`
+    /// gives the name set for a kind of insulin. Throws `EntryError.outOfRange` as `HandEntry` does.
+    public func draft(product: (InsulinKind) -> String?, now: Date) throws -> Draft {
+        switch self {
+        case .dose(let units, let kind, let time):
+            return .event(try HandEntry.insulin(units: units, kind: kind, product: product(kind), time: time ?? now, now: now))
+        case .intake(let intake):
+            var draft = try HandEntry.intake(
+                carbs: intake.carbs, protein: intake.protein, fat: intake.fat, alcohol: intake.alcohol, mark: intake.mark,
+                time: intake.time ?? now, now: now
+            )
+            draft.detail[HandEntry.Key.food] = intake.name.map { .string($0) }
+            draft.detail[HandEntry.Key.spoken] = intake.spoken.map { .string($0) }
+            return .event(draft)
+        case .glucose(let value, let time):
+            return .reading(try HandEntry.glucose(value: value, time: time ?? now, now: now))
+        case .activity(let kind, let minutes, let time):
+            return .event(try HandEntry.activity(kind: kind, minutes: minutes, time: time ?? now, now: now))
+        }
+    }
 }
 
 public struct SpokenIntake: Equatable, Sendable {
