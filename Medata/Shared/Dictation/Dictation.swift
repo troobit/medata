@@ -22,7 +22,8 @@ nonisolated protocol Transcriber: Sendable {
     func stop() async
 }
 
-/// The note sheet's dictation: what its control shows, and the one transcription it runs at a time.
+/// Dictation, for the note sheet and the entry sheet: what its control shows, and the one transcription it
+/// runs at a time.
 @Observable final class Dictation {
     enum State: Equatable {
         case idle
@@ -34,20 +35,30 @@ nonisolated protocol Transcriber: Sendable {
 
     private(set) var state: State
     @ObservationIgnored private let transcriber: any Transcriber
+    @ObservationIgnored private let clock: any Clock<Duration>
     @ObservationIgnored private var transcribing: Task<Void, Never>?
+    /// Ends listening once the pause has passed with nothing more heard.
+    @ObservationIgnored private var pausing: Task<Void, Never>?
 
-    init(transcriber: any Transcriber) {
+    init(transcriber: any Transcriber, clock: any Clock<Duration> = ContinuousClock()) {
         self.transcriber = transcriber
+        self.clock = clock
         state = transcriber.denied.map(State.unavailable) ?? .idle
     }
 
-    /// The first use is what asks for access (10.5).
-    func start(heard: @escaping @MainActor @Sendable (String) -> Void) {
+    /// The first use is what asks for access (10.5). With a `pause`, listening ends that long after the last
+    /// piece heard, as at `finish`, and never before a first piece (voice 6.1); with none it ends at `finish`.
+    func start(pause: Duration? = nil, heard: @escaping @MainActor @Sendable (String) -> Void) {
         guard state == .idle else { return }
         state = .preparing
         transcribing = Task { [transcriber] in
+            // A pause still running belongs to this transcription, and must not end the next.
+            defer { pausing?.cancel() }
             do {
-                try await transcriber.transcribe(listening: { [weak self] in self?.state = .listening }, heard: heard)
+                try await transcriber.transcribe(listening: { [weak self] in self?.state = .listening }, heard: { [weak self] piece in
+                    heard(piece)
+                    self?.end(after: pause)
+                })
                 state = .idle
             } catch let obstacle as DictationObstacle where !Task.isCancelled {
                 state = .unavailable(obstacle)
@@ -72,7 +83,18 @@ nonisolated protocol Transcriber: Sendable {
 
     /// Drops what has not been heard yet, as the sheet closes.
     func cancel() {
+        pausing?.cancel()
         transcribing?.cancel()
         transcribing = nil
+    }
+
+    /// Starts the pause again from this piece.
+    private func end(after pause: Duration?) {
+        pausing?.cancel()
+        guard let pause else { return }
+        pausing = Task { [clock] in
+            try? await clock.sleep(for: pause)
+            if !Task.isCancelled { await finish() }
+        }
     }
 }

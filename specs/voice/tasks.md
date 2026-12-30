@@ -178,16 +178,16 @@ references:
 
 ## Dictation on the entry sheet
 
-- [ ] 8. Hearing, shared, with a pause that ends it <!-- id:bmes0wh -->
+- [x] 8. Hearing, shared, with a pause that ends it <!-- id:bmes0wh -->
   - The note sheet's dictation, moved and given one option; nothing of hearing is written again.
   - Blocked-by: bmes0w6 (What voice wrote last, the write and undo)
   - Stream: 1
   - Requirements: [6.1](requirements.md#6.1)
-  - [ ] 8.1. Write tests for the pause <!-- id:bmes0wi -->
+  - [x] 8.1. Write tests for the pause <!-- id:bmes0wi -->
     - `MedataTests/NoteTests.swift` or a `DictationTests.swift` beside it, with a `Transcriber` the test drives and a clock it moves: with a pause given, listening ends that long after the last piece heard and not before a first piece; with none it ends only at `finish`; a piece heard within the pause starts it again.
     - Stream: 1
     - Requirements: [6.1](requirements.md#6.1)
-  - [ ] 8.2. Move dictation to `Shared/Dictation/` and add the pause <!-- id:bmes0wj -->
+  - [x] 8.2. Move dictation to `Shared/Dictation/` and add the pause <!-- id:bmes0wj -->
     - Move `Medata/Pages/Note/Dictation/Dictation.swift` and `SpeechTranscription.swift` to `Medata/Shared/Dictation/`, and `DictationControl` with `DictationObstacle`'s texts out of `NoteSheet.swift` into `Medata/Shared/Dictation/DictationControl.swift`. The note sheet uses them unchanged.
     - `Dictation.start(pause: Duration? = nil, heard:)`.
     - `NoteTests` and the note UI tests pass as they are.
