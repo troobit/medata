@@ -8,6 +8,27 @@
 	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Me Data</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>mee day tuh</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Medata</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>meh dah tuh</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Data</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>day tuh</string>
+		</dict>
+	</array>
 	<key>CFBundleDisplayName</key>
 	<string>$(MEDATA_NAME)</string>
 	<key>CFBundleExecutable</key>

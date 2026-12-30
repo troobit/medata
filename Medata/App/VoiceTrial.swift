@@ -29,10 +29,10 @@ struct AddInsulinDoseIntent: AppIntent {
     )
     static let supportedModes: IntentModes = .background
 
-    @Parameter(title: "Units", description: "The number of whole units of insulin, from 1 to 60", inclusiveRange: (1, 60))
+    @Parameter(title: "Units", description: "The number of whole units of insulin, from 1 to 60", inclusiveRange: (1, 60), requestValueDialog: "How many units?")
     var units: Int
 
-    @Parameter(title: "Kind", description: "Bolus for a meal or a correction, basal for background insulin")
+    @Parameter(title: "Kind", description: "Bolus for a meal or a correction, basal for background insulin", default: .bolus)
     var kind: InsulinKindSpoken
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -49,7 +49,7 @@ struct RecordFoodIntent: AppIntent {
     )
     static let supportedModes: IntentModes = .background
 
-    @Parameter(title: "Food", description: "The food or drink with its amount, in the person's own words, such as two slices of toast")
+    @Parameter(title: "Food", description: "The food or drink with its amount, in the person's own words, such as two slices of toast", requestValueDialog: "What are you having?")
     var food: String
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
