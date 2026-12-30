@@ -77,12 +77,14 @@ let package = Package(
             name: "EstimationTests", dependencies: ["Estimation", "Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")],
             resources: [.copy("Fixtures")]
         ),
+        // The label check of two test targets; no product, so nothing else links it.
+        .target(name: "LabelCheck", dependencies: ["FoodLookup", "Records", "Estimation"], path: "Tests/LabelCheck"),
         .testTarget(
-            name: "FoodLookupTests", dependencies: ["FoodLookup", "MedataKit", "Records", "Estimation", "Platform"],
+            name: "FoodLookupTests", dependencies: ["FoodLookup", "LabelCheck", "MedataKit", "Records", "Estimation", "Platform"],
             resources: [.copy("Fixtures")]
         ),
         .testTarget(
-            name: "RemoteEstimationTests", dependencies: ["RemoteEstimation", "FoodLookup", "Estimation", "Platform"],
+            name: "RemoteEstimationTests", dependencies: ["RemoteEstimation", "FoodLookup", "LabelCheck", "Estimation", "Platform"],
             resources: [.copy("Fixtures")]
         ),
         .testTarget(

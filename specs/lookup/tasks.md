@@ -290,12 +290,12 @@ references:
     - Stream: 2
     - Requirements: [4.2](requirements.md#4.2)
 
-- [ ] 16. The label check with the online sources <!-- id:2vydp6r -->
+- [x] 16. The label check with the online sources <!-- id:2vydp6r -->
   - Design: The label check, second row of its table. The task writes the test; it is run by a person with keys.
   - Blocked-by: 2vydp6a (The label check on the phone's sources), 2vydp6f (Open Food Facts), 2vydp6i (USDA FoodData Central), 2vydp6l (The remote model as a source)
   - Stream: 2
   - Requirements: [5.1](requirements.md#5.1), [3.3](requirements.md#3.3)
-  - [ ] 16.1. Write the online label check behind `MEDATA_LOOKUP_ONLINE` <!-- id:2vydp6s -->
+  - [x] 16.1. Write the online label check behind `MEDATA_LOOKUP_ONLINE` <!-- id:2vydp6s -->
     - `Tests/RemoteEstimationTests/OnlineLabelCheckTests.swift`, enabled only where `MEDATA_LOOKUP_ONLINE` is set; add `FoodLookup` and `Records` to the test target. It reads the same `label_check.json` and reuses the report of `LabelCheckTests`.
     - Sources: Open Food Facts always; FoodData Central where `MEDATA_FDC_KEY` is set; the model where `MEDATA_LOOKUP_PROVIDER`, `MEDATA_LOOKUP_MODEL` and `MEDATA_LOOKUP_KEY` are set. It prints for each row the source that answered and the seconds each source took, then the count within 10 g beside the phone-only count; with `complete` true it fails below 16.
     - Without the variable, `swift test` reports the test as skipped and makes no request: check that this is so.

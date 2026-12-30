@@ -38,4 +38,13 @@ Turns a described food into its carbohydrate, with where the figure is from. Sou
 ## Tests
 
 - `TestClock` is a real `Clock` moved by hand; wait for `isSlept()` before advancing it. `Gate` holds a source and ignores cancellation, which is how the tests of the limit prove that nothing waits.
+- The label check's rows, its run and its report are the target `Tests/LabelCheck/`, `package` and in no product, because two test targets use them.
 - `LabelCheckTests` prints one line for each food of `Fixtures/label_check.json` and passes whatever the count while `complete` is false. Two of its four rows are within 10 g: `weetabix` is a choice, since its two records have no serving, and `baked beans` is too far, since the usual serving is 120 g and the label's half can is 207 g.
+- `OnlineLabelCheckTests` is the same check with the online sources. It sends the rows' foods and places over the network, and with a model's key it costs money, so it is skipped unless `MEDATA_LOOKUP_ONLINE` is set. A source whose key is absent is left out. It passes whatever the count while `complete` is false, and then needs 16.
+
+  ```sh
+  MEDATA_LOOKUP_ONLINE=1 MEDATA_FDC_KEY=<key> MEDATA_LOOKUP_PROVIDER=anthropic MEDATA_LOOKUP_MODEL=claude-sonnet-5-6 \
+    MEDATA_LOOKUP_KEY=<key> swift test --package-path Packages/MedataKit --filter OnlineLabelCheckTests
+  ```
+
+  A line for each row gives the seconds and the number of foods of each call, `stopped` for one cut off by the limit or no longer needed, and `not asked` where the phone had the answer.
