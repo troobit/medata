@@ -205,10 +205,18 @@ struct DatabaseSourceTests {
         #expect(try matches("lager", .count(1, of: "pint")).count == 6)
     }
 
-    @Test func aVolumeMatchesNoSolid() throws {
+    @Test func aVolumeIsOfTheDrinksWhereThereAreAny() throws {
         let foods = [Food.test("Tomato soup", kind: .liquid), .test("Tomato, raw")]
         #expect(try matches("tomato", .count(200, of: "ml"), in: foods).map(\.food) == ["Tomato soup"])
         #expect(try matches("tomato", .count(1, of: "bowl"), in: foods).count == 2)
-        #expect(try matches("chips", .count(1, of: "pint")).isEmpty)
+    }
+
+    /// The food is found, for 100 g, and what is missing is its amount (1.3, 2.3).
+    @Test func aVolumeOfAFoodThatIsNoDrinkIsAMissingAmount() throws {
+        let match = try #require(matches("rice", .count(1, of: "pint"), in: [.test("Rice", usual: 180)]).first)
+        #expect(match.figure == .per100Grams(50))
+        #expect(match.amount == nil)
+        #expect(match.carbohydrate == nil)
+        #expect(try !matches("chips", .count(1, of: "pint")).isEmpty)
     }
 }

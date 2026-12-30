@@ -41,7 +41,9 @@ struct DatabaseSource: PhoneSource {
     func matches(_ question: FoodQuestion) -> [FoodMatch] {
         var foods = index.foods(named: question.food)
         if case .count(_, of: let unit?) = question.amount, millilitres(in: unit) != nil {
-            foods = foods.filter { $0.kind == .liquid }
+            // Only drinks have a volume. Where there is none the foods stay, each with its amount missing (1.3).
+            let drinks = foods.filter { $0.kind == .liquid }
+            if !drinks.isEmpty { foods = drinks }
         }
         return foods.map { food in
             // Protein and fat only from the record the carbohydrate is from (2.6).
