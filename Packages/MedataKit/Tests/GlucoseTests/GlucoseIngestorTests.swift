@@ -128,17 +128,32 @@ struct GlucoseIngestorTests {
 
     // MARK: Deleted readings (7.1, 7.2)
 
+    /// The phone was out of the sensor's reach: the readings of that time come after a later one (7.1).
     @Test(arguments: [SourceID.libreLinkUp, .sensor], [SourceID.libreLinkUp, .sensor])
-    func readingsAtOrBeforeTheDeliveredThroughTimeAreDroppedAndNotCompared(first: SourceID, second: SourceID) throws {
-        try database.ingest(first, [cgm(6.0, at: base), cgm(6.1, at: base + minutes(5))])
-        #expect(try database.state().cgmDeliveredThrough == 1_800_000_300_000)
-        // An older minute that holds nothing, the stored minutes with other values, and one new minute.
-        let result = try database.ingest(second, [
-            cgm(5.0, at: base - minutes(5)), cgm(9.0, at: base), cgm(9.0, at: base + minutes(5)), cgm(6.2, at: base + minutes(6)),
-        ])
+    func readingsThatArriveLateAreStored(first: SourceID, second: SourceID) throws {
+        try database.ingest(first, [cgm(6.0, at: base), cgm(7.0, at: base + minutes(20))])
+        let late = [cgm(6.2, at: base + minutes(5)), cgm(6.5, at: base + minutes(10)), cgm(6.8, at: base + minutes(15))]
+        #expect(try database.ingest(second, late) == IngestResult(stored: 3, refused: 0, disputed: 0))
+        #expect(try database.readings().sorted { $0.time < $1.time }.map(\.value) == [6.0, 6.2, 6.5, 6.8, 7.0])
+        #expect(try database.state().cgmDeletedThrough == nil)
+    }
+
+    @Test func aDeletionRefusesWhatIsTimedAtOrBeforeItAndNothingLater() throws {
+        try database.ingest(.libreLinkUp, [cgm(6.0, at: base), cgm(6.1, at: base + minutes(5)), cgm(6.4, at: base + minutes(20))])
+        try database.delete([try database.readings()[1].seq])
+        #expect(try database.state().cgmDeletedThrough == 1_800_000_300_000)
+        // Dropped readings are not compared, so the stored one is not disputed.
+        let result = try database.ingest(.libreLinkUp, [cgm(9.0, at: base), cgm(6.1, at: base + minutes(5)), cgm(6.2, at: base + minutes(10))])
         #expect(result == IngestResult(stored: 1, refused: 0, disputed: 0))
-        #expect(try database.readings().map(\.value) == [6.0, 6.1, 6.2])
-        #expect(try database.disputedCount() == 0)
+        // A deletion of an earlier reading does not move the time back.
+        try database.delete([try database.readings()[0].seq])
+        #expect(try database.state().cgmDeletedThrough == 1_800_000_300_000)
+    }
+
+    @Test func deletingAMeterReadingRefusesNothing() throws {
+        try database.ingest(.appleHealth, [bgl(6.0, at: base + minutes(5), sample: UUID())])
+        try database.delete([try database.readings()[0].seq])
+        #expect(try database.state().cgmDeletedThrough == nil)
     }
 
     @Test func aDeletedReadingIsNotStoredAgain() throws {
@@ -146,46 +161,44 @@ struct GlucoseIngestorTests {
         try database.ingest(.libreLinkUp, history)
         let gone = try database.readings()[4]
         try database.delete([gone.seq])
-        // The next fetch returns the same history and one more reading.
+        // The next fetch returns the same history, five of it later than the deletion, and one more reading.
         let result = try database.ingest(.libreLinkUp, history + [cgm(6.3, at: base + minutes(10))])
-        #expect(result == IngestResult(stored: 1, refused: 0, disputed: 0))
+        #expect(result == IngestResult(stored: 1, refused: 5, disputed: 0))
         #expect(try !database.readings().contains { $0.time == gone.time })
     }
 
     @Test func anExemptDeliveryStoresOlderReadingsAndClearsTheExemption() throws {
-        try database.ingest(.sensor, [cgm(6.0, at: base)])
+        try database.ingest(.sensor, [cgm(6.0, at: base), cgm(6.1, at: base + minutes(5))])
+        try database.delete([try database.readings()[1].seq])
         try database.exemptNextDelivery()
         #expect(try database.state().exemptNextDelivery)
-        // Older than anything delivered, and compared with what is stored.
+        // Older than the deletion, and compared with what is stored.
         let result = try database.ingest(.libreLinkUp, [cgm(5.5, at: base - minutes(30)), cgm(7.0, at: base + 10)])
         #expect(result == IngestResult(stored: 1, refused: 1, disputed: 1))
         #expect(try !database.state().exemptNextDelivery)
-        // The delivered-through time does not move back.
-        #expect(try database.state().cgmDeliveredThrough == 1_800_000_010_000)
+        #expect(try database.state().cgmDeletedThrough == 1_800_000_300_000)
         #expect(try database.ingest(.libreLinkUp, [cgm(5.4, at: base - minutes(40))]).stored == 0)
     }
 
-    @Test func theDeliveredThroughTimeIsTheLatestInTheDeliveryAsItArrived() throws {
-        try database.ingest(.libreLinkUp, [cgm(6.0, at: base + minutes(9)), cgm(6.0, at: base), cgm(6.0, at: base + minutes(3))])
-        #expect(try database.state().cgmDeliveredThrough == 1_800_000_540_000)
-        // A refused reading still moves it: the minute is held by an Apple Health reading.
-        try database.ingest(.appleHealth, [cgm(6.0, at: base + minutes(20))])
-        #expect(try database.state().cgmDeliveredThrough == 1_800_000_540_000)
-        #expect(try database.ingest(.sensor, [cgm(6.0, at: base + minutes(20) + 5)]).refused == 1)
-        #expect(try database.state().cgmDeliveredThrough == 1_800_001_205_000)
+    @Test func appleHealthIsNotHeldToADeletion() throws {
+        try database.ingest(.sensor, [cgm(6.0, at: base)])
+        try database.delete([try database.readings()[0].seq])
+        #expect(try database.ingest(.appleHealth, [cgm(5.0, at: base - minutes(30))]).stored == 1)
     }
 
-    @Test func appleHealthIsNotHeldToTheDeliveredThroughTime() throws {
-        try database.ingest(.sensor, [cgm(6.0, at: base)])
-        #expect(try database.ingest(.appleHealth, [cgm(5.0, at: base - minutes(30))]).stored == 1)
-        #expect(try database.state().cgmDeliveredThrough == 1_800_000_000_000)
+    /// What a widget fetched and the app does not hold: later than a deletion, in a free minute.
+    @Test func missingLeavesOutHeldMinutesAndWhatADeletionRefuses() throws {
+        try database.ingest(.libreLinkUp, [cgm(6.0, at: base), cgm(6.1, at: base + minutes(5)), cgm(6.2, at: base + minutes(20))])
+        try database.delete([try database.readings()[1].seq])
+        let points = [-5.0, 0, 5, 10, 20].map { cgm(6.5, at: base + minutes($0)).point }
+        #expect(try database.ingestor.missing(from: points) == [points[3]])
     }
 
     @Test func anEmptyDeliveryChangesNothing() throws {
         try database.exemptNextDelivery()
         #expect(try database.ingest(.libreLinkUp, []) == IngestResult(stored: 0, refused: 0, disputed: 0))
         // The exemption is for the first delivery that carries readings.
-        #expect(try database.state() == GlucoseState(cgmDeliveredThrough: nil, exemptNextDelivery: true, healthAnchor: nil))
+        #expect(try database.state() == GlucoseState(cgmDeletedThrough: nil, exemptNextDelivery: true, healthAnchor: nil))
     }
 
     // MARK: What is logged (task 19)
@@ -256,8 +269,8 @@ struct GlucoseIngestorTests {
         #expect(try database.readings().isEmpty)
     }
 
-    /// A throw part-way: the write of the writers fails after the readings, the mark and the
-    /// delivered-through time have been written.
+    /// A throw part-way: the write of the writers, or of the exemption, fails after the readings
+    /// and the mark have been written.
     @Test func aThrowPartWayRollsEverythingBackTogether() throws {
         try database.ingest(.appleHealth, [cgm(6.0, at: base)], anchor: Data([1]))
         let before = try database.readings()
@@ -265,8 +278,8 @@ struct GlucoseIngestorTests {
             try db.execute(sql: """
                 CREATE TEMP TRIGGER refuse_writers BEFORE INSERT ON glucose_health_writer
                 BEGIN SELECT RAISE(ABORT, 'refused'); END;
-                CREATE TEMP TRIGGER refuse_state BEFORE UPDATE OF cgm_delivered_through ON glucose_state
-                WHEN new.cgm_delivered_through > 1800000500000
+                CREATE TEMP TRIGGER refuse_state BEFORE UPDATE OF exempt_next_delivery ON glucose_state
+                WHEN new.exempt_next_delivery = 0
                 BEGIN SELECT RAISE(ABORT, 'refused'); END
                 """)
         }
@@ -280,13 +293,11 @@ struct GlucoseIngestorTests {
         #expect(try database.disputedCount() == 0)
         #expect(try database.state().healthAnchor == Data([1]))
 
-        // For a background source: the readings are written, then the delivered-through time fails.
-        try database.ingest(.sensor, [cgm(6.2, at: base + minutes(2))])
-        #expect(throws: DatabaseError.self) {
-            try database.ingest(.sensor, [cgm(6.3, at: base + minutes(3)), cgm(6.4, at: base + minutes(10))])
-        }
-        #expect(try database.readings().map(\.value) == [6.0, 6.2])
-        #expect(try database.state().cgmDeliveredThrough == 1_800_000_120_000)
+        // For a background source: the readings are written, then clearing the exemption fails.
+        try database.exemptNextDelivery()
+        #expect(throws: DatabaseError.self) { try database.ingest(.sensor, [cgm(6.3, at: base + minutes(3))]) }
+        #expect(try database.readings() == before)
+        #expect(try database.state().exemptNextDelivery)
     }
 
     // MARK: Deletion (7.4)

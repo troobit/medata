@@ -65,7 +65,11 @@ final class GlucoseDatabase {
     }
 
     func delete(_ seqs: Set<Int64>) throws {
-        try write { try log.delete(.rows(events: [], readings: seqs), in: $0) }
+        try write { db in
+            let scope = DeletionScope.rows(events: [], readings: seqs)
+            try GlucoseIngestor.noteDeletion(of: scope, log: log, in: db)
+            try log.delete(scope, in: db)
+        }
     }
 }
 

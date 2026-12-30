@@ -92,7 +92,7 @@ public final class GlucoseSources {
 
     /// The user's change of the `cgm` connection (5.8): the one that loses the selection stops and
     /// keeps its credentials or pairing, the first delivery that follows is exempt from the
-    /// delivered-through rule (7.2), and the other starts if it is set up.
+    /// rule of deleted readings (7.2), and the other starts if it is set up.
     public func select(_ connection: CgmConnection) async {
         guard connection != cgmConnection else { return }
         let losing = selected

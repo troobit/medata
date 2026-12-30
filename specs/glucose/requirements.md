@@ -121,10 +121,10 @@ Glucose brings the user's readings into the event log from Apple Health, LibreLi
 
 **Acceptance Criteria:**
 
-1. <a name="7.1"></a>LibreLinkUp and the sensor SHALL store a `cgm` reading only when its time is later than the latest reading time either of them had delivered before the delivery in hand, so that neither stores again a reading the user deleted.  
+1. <a name="7.1"></a>LibreLinkUp and the sensor SHALL store no `cgm` reading timed at or before the latest `cgm` reading the user has deleted. Every later one SHALL be stored under section 2 whenever it arrives: a reading taken while the phone was out of the sensor's reach comes after later ones.  
 2. <a name="7.2"></a>The first delivery after the user connects LibreLinkUp, pairs a sensor or changes the `cgm` connection (5.8) SHALL be exempt from 7.1.  
 3. <a name="7.3"></a>Apple Health SHALL deliver a deleted reading again only by the re-read of 4.6.  
-4. <a name="7.4"></a>WHEN a reading is deleted, the system SHALL keep nothing of it: its disputed mark (2.3) goes with it, and no list of deleted readings or marks SHALL be held.  
+4. <a name="7.4"></a>WHEN a reading is deleted, the system SHALL keep nothing of it but the time 7.1 needs, one for all deletions: its disputed mark (2.3) goes with it, and no list of deleted readings or marks SHALL be held.  
 5. <a name="7.5"></a>WHEN a reading is deleted, current glucose, trend, Home and the widgets SHALL show what they would show had it never been stored, without waiting for a new reading.  
 
 ### 8. Current glucose and trend

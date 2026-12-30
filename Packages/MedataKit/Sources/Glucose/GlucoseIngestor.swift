@@ -74,7 +74,7 @@ public struct GlucoseIngestor: Sendable {
     }
 
     /// Stores a delivery in one transaction: whole, or on a throw not at all, and with it what the
-    /// source remembers (the health anchor, the delivered-through time).
+    /// source remembers (the health anchor, the exemption).
     @discardableResult
     public func ingest(_ delivery: Delivery) throws -> IngestResult {
         let start = ContinuousClock.now
@@ -86,15 +86,32 @@ public struct GlucoseIngestor: Sendable {
         return result
     }
 
-    /// Exempts the next LibreLinkUp or sensor delivery from the delivered-through rule: set when
+    /// Exempts the next LibreLinkUp or sensor delivery from the rule of deleted readings: set when
     /// the user connects LibreLinkUp, pairs a sensor or changes the `cgm` connection (7.2).
     public func exemptNextDelivery() throws {
         try storage.database.write { db in try GlucoseState.exemptNextDelivery(db) }
     }
 
-    /// The latest reading time LibreLinkUp or the sensor has delivered (7.1); nil before the first.
-    public func cgmDeliveredThrough() throws -> Date? {
-        try storage.database.read { db in try GlucoseState.read(db).cgmDeliveredThrough.map(Date.init(storedMilliseconds:)) }
+    /// Called in the transaction of every deletion, before it: LibreLinkUp and the sensor store
+    /// nothing timed at or before the latest `cgm` reading deleted, so none comes back (7.1).
+    public static func noteDeletion(of scope: DeletionScope, log: EventLog, in db: Database) throws {
+        guard let latest = try log.latest(of: .cgm, in: scope, in: db).map(GlucoseRules.milliseconds(of:)) else { return }
+        try db.execute(
+            sql: "UPDATE glucose_state SET cgm_delivered_through = max(coalesce(cgm_delivered_through, ?), ?) WHERE id = 1",
+            arguments: [latest, latest]
+        )
+    }
+
+    /// The `cgm` points the app does not hold and would store: those later than the latest
+    /// deletion whose minute holds no reading (2.1, 7.1).
+    public func missing(from points: [GlucosePoint]) throws -> [GlucosePoint] {
+        try storage.database.read { db in
+            let through = try GlucoseState.read(db).cgmDeletedThrough
+            return try points.filter { point in
+                if let through, GlucoseRules.milliseconds(of: point.time) <= through { return false }
+                return try storedCgm(inMinuteOf: point.time, in: db) == nil
+            }
+        }
     }
 
     // MARK: What Apple Health remembers (4.2, 4.5)
@@ -129,13 +146,13 @@ public struct GlucoseIngestor: Sendable {
         // 1. One reading that cannot be a reading fails the delivery (3.3).
         guard delivery.readings.allSatisfy({ Self.isValid($0.point) }) else { throw IngestError.unrecognised }
 
-        // 2. LibreLinkUp and the sensor only extend the history forward, so a reading the user
-        //    deleted is not stored again (7.1); the delivery after a connection is exempt (7.2).
-        let tracksDelivery = (delivery.source == .libreLinkUp || delivery.source == .sensor) && !delivery.readings.isEmpty
+        // 2. LibreLinkUp and the sensor store nothing at or before the latest deletion, so a reading
+        //    the user deleted does not come back (7.1); the delivery after a connection is exempt (7.2).
+        let heldToDeletions = (delivery.source == .libreLinkUp || delivery.source == .sensor) && !delivery.readings.isEmpty
         var readings = delivery.readings
-        if tracksDelivery {
+        if heldToDeletions {
             let state = try GlucoseState.read(db)
-            if !state.exemptNextDelivery, let through = state.cgmDeliveredThrough {
+            if !state.exemptNextDelivery, let through = state.cgmDeletedThrough {
                 readings.removeAll { GlucoseRules.milliseconds(of: $0.point.time) <= through }
             }
         }
@@ -171,16 +188,9 @@ public struct GlucoseIngestor: Sendable {
             }
         }
 
-        // 5. The latest time in the delivery as it arrived, before anything was dropped.
-        if tracksDelivery, let latest = delivery.readings.map({ GlucoseRules.milliseconds(of: $0.point.time) }).max() {
-            try db.execute(
-                sql: """
-                    UPDATE glucose_state
-                    SET cgm_delivered_through = max(coalesce(cgm_delivered_through, ?), ?), exempt_next_delivery = 0
-                    WHERE id = 1
-                    """,
-                arguments: [latest, latest]
-            )
+        // 5. The exemption is for one delivery (7.2).
+        if heldToDeletions {
+            try db.execute(sql: "UPDATE glucose_state SET exempt_next_delivery = 0 WHERE id = 1")
         }
 
         // 6. The anchor moves only with the readings it follows (4.2). A writer already listed

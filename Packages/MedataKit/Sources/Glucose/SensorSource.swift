@@ -139,7 +139,7 @@ public actor SensorSource: GlucoseSource {
 
     /// Pairs with `sensor` in place of any sensor paired before, and connects when the sensor is
     /// the selected `cgm` connection. The first delivery that follows is exempt from the
-    /// delivered-through rule (7.2).
+    /// rule of deleted readings (7.2).
     public func confirm(_ sensor: FoundSensor) {
         halt()
         defaults.set(sensor.id.uuidString, forKey: Self.peripheralKey)

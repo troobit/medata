@@ -23,7 +23,7 @@ Read them from a simulator with `xcrun simctl spawn booted log stream --level in
 | `health_read` | `AppleHealthSource`, after a read is stored | `code` `observer`, `app_open` or `protected_data`; `count` samples read, readings stored |
 | `gate_claim` | `LibreLinkUpFetcher.fetch` | `flag` granted; `code` `app` or `widget` |
 | `libre_fetch` | `LibreLinkUpFetcher.fetch`, once for each request sent | `code` caller; `code` `foreground`, `app_open`, `background_task` or `widget`; `code` `ok` or the `LibreLinkUpError` |
-| `widget_drain` | `LibreLinkUpSource`, after the widget-fetched points are stored | `count` points delivered: those timed after the delivered-through time |
+| `widget_drain` | `LibreLinkUpSource`, after the widget-fetched points are stored | `count` points delivered: those the app did not hold |
 | `sensor_connected`, `sensor_disconnected` | `SensorSource`, on the link's event | none |
 | `sensor_restored` | `BluetoothSensorLink`, in `willRestoreState` | `count` peripherals handed back |
 | `sensor_delivery` | `SensorSource`, after a batch is stored | `count` points; `ms` from the latest reading's own time to the commit |

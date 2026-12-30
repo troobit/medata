@@ -254,8 +254,9 @@ final class GlucoseSourcesTests {
 
     @Test func theFirstDeliveryAfterAChangeIsExempt() async throws {
         try everySourceIsSetUp(selected: .sensor)
-        // The sensor delivered through a time after everything LibreLinkUp will return.
-        try database.ingest(.sensor, [cgm(6.0, at: Recorded.latest + 3600)])
+        // The deletion is later than everything LibreLinkUp will return.
+        try database.ingest(.sensor, [cgm(6.0, at: Recorded.latest + 3600), cgm(6.1, at: Recorded.latest + 7200)])
+        try database.delete([try database.readings()[1].seq])
         transport.queue(Recorded.graph)
         let sources = sources()
         await sources.start()

@@ -153,7 +153,13 @@ final class GlucoseServiceTests {
         #expect(snapshot.holdWindowMinutes == 15)
         #expect(snapshot.target == TargetRange(lower: 3.9, upper: 10.0))
         #expect(snapshot.libreLinkUpSelected)
-        #expect(snapshot.cgmDeliveredThrough == now - minutes(1))
+        #expect(snapshot.cgmDeletedThrough == nil)
+
+        // The widgets are told of a deletion, so none shows the reading again from its own fetch (7.5).
+        let before = reloadCount
+        try database.delete([try #require(service.recent.last?.seq)])
+        try await expectOneReload(after: before)
+        #expect(try self.snapshot().cgmDeletedThrough == now - minutes(1))
     }
 
     @Test func aFailedSnapshotWriteLeavesThePreviousFileInPlace() async throws {

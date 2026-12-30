@@ -36,8 +36,9 @@ public enum GlucoseSchema {
 
 /// The one row of `glucose_state`: what the sources remember between deliveries.
 struct GlucoseState: Equatable, Sendable {
-    /// The latest reading time LibreLinkUp or the sensor has delivered, in stored milliseconds (7.1).
-    var cgmDeliveredThrough: Int64?
+    /// The latest time of a `cgm` reading the user has deleted, in stored milliseconds (7.1). Its
+    /// column is `cgm_delivered_through`: renaming a column erases the records of a phone.
+    var cgmDeletedThrough: Int64?
     /// Set when the user connects LibreLinkUp, pairs a sensor or changes the `cgm` connection;
     /// the next delivery from either is then stored whatever its times (7.2).
     var exemptNextDelivery: Bool
@@ -46,10 +47,10 @@ struct GlucoseState: Equatable, Sendable {
 
     static func read(_ db: Database) throws -> GlucoseState {
         guard let row = try Row.fetchOne(db, sql: "SELECT * FROM glucose_state WHERE id = 1") else {
-            return GlucoseState(cgmDeliveredThrough: nil, exemptNextDelivery: false, healthAnchor: nil)
+            return GlucoseState(cgmDeletedThrough: nil, exemptNextDelivery: false, healthAnchor: nil)
         }
         return GlucoseState(
-            cgmDeliveredThrough: row["cgm_delivered_through"], exemptNextDelivery: row["exempt_next_delivery"],
+            cgmDeletedThrough: row["cgm_delivered_through"], exemptNextDelivery: row["exempt_next_delivery"],
             healthAnchor: row["health_anchor"]
         )
     }

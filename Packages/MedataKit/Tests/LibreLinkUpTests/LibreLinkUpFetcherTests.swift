@@ -184,13 +184,13 @@ struct WidgetFetchedStoreTests {
         #expect(FileManager.default.fileExists(atPath: SharedContainer.widgetFetched(in: directory.url).path(percentEncoded: false)))
     }
 
-    @Test func everyWrittenPointIsTimedAfterTheDeliveredThroughTime() throws {
+    @Test func everyWrittenPointIsTimedAfterTheLatestDeletion() throws {
         try store.write([point(5.5, at: base), point(5.8, at: base + 300), point(6.0, at: base + 600)], after: base + 300)
 
         #expect(store.read() == [point(6.0, at: base + 600)])
     }
 
-    @Test func pointsTheAppHasSinceBeenDeliveredAreLeftOutAtTheNextWrite() throws {
+    @Test func pointsAtOrBeforeALaterDeletionAreLeftOutAtTheNextWrite() throws {
         try store.write([point(5.5, at: base), point(5.8, at: base + 300)], after: nil)
 
         try store.write([point(6.0, at: base + 600)], after: base + 300)
@@ -198,13 +198,21 @@ struct WidgetFetchedStoreTests {
         #expect(store.read() == [point(6.0, at: base + 600)])
     }
 
-    @Test func pointsNotYetDeliveredStayAtTheNextWrite() throws {
+    @Test func otherPointsStayAtTheNextWrite() throws {
         try store.write([point(5.5, at: base + 60), point(5.8, at: base + 300)], after: base)
 
         // The second fetch returns the reading at 300 s again, and a new one.
         try store.write([point(5.9, at: base + 300), point(6.0, at: base + 600)], after: base)
 
         #expect(store.read() == [point(5.5, at: base + 60), point(5.9, at: base + 300), point(6.0, at: base + 600)])
+    }
+
+    @Test func pointsOver12HoursOlderThanTheLatestAreLeftOut() throws {
+        try store.write([point(5.5, at: base), point(5.8, at: base + 300)], after: nil)
+
+        try store.write([point(6.0, at: base + 12 * 3600 + 300)], after: nil)
+
+        #expect(store.read() == [point(5.8, at: base + 300), point(6.0, at: base + 12 * 3600 + 300)])
     }
 
     @Test func removeDeletesTheFile() throws {

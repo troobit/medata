@@ -9,28 +9,27 @@ struct GlucoseSnapshotTests {
     private func snapshot(_ points: [GlucosePoint], through: Date? = nil, version: Int = GlucoseSnapshot.currentVersion) -> GlucoseSnapshot {
         GlucoseSnapshot(
             points: points, holdWindowMinutes: 15, target: TargetRange(lower: 3.9, upper: 10.0), libreLinkUpSelected: true,
-            cgmDeliveredThrough: through, version: version
+            cgmDeletedThrough: through, version: version
         )
     }
 
     // MARK: Merge
 
-    @Test func fetchedPointsAfterTheDeliveredThroughTimeAreAdded() {
+    @Test func fetchedPointsAfterADeletionAreAdded() {
         let stored = cgm(6.0, at: base, seq: 1)
         let fetched = [cgm(6.4, at: base + minutes(2)), cgm(6.2, at: base + minutes(1))]
         let merged = snapshot([stored], through: base).merged(with: fetched)
         #expect(merged == [stored, fetched[1], fetched[0]])
     }
 
-    @Test func fetchedPointsAtOrBeforeTheDeliveredThroughTimeAreIgnored() {
+    @Test func fetchedPointsAtOrBeforeADeletionAreIgnored() {
         let stored = cgm(6.0, at: base, seq: 1)
-        // A minute that holds nothing, and the delivered-through time itself: a reading the app
-        // was delivered and no longer holds was deleted (7.5).
+        // A minute that holds nothing, and the time of the deleted reading itself (7.5).
         let fetched = [cgm(5.0, at: base - minutes(10)), cgm(5.5, at: base + minutes(5))]
         #expect(snapshot([stored], through: base + minutes(5)).merged(with: fetched) == [stored])
     }
 
-    @Test func withNothingDeliveredEveryFetchedPointOfAFreeMinuteIsAdded() {
+    @Test func withNothingDeletedEveryFetchedPointOfAFreeMinuteIsAdded() {
         let fetched = [cgm(5.0, at: base - minutes(10)), cgm(5.5, at: base)]
         #expect(snapshot([]).merged(with: fetched) == fetched)
     }

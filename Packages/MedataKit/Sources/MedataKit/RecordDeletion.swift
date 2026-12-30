@@ -1,4 +1,5 @@
 import Foundation
+import Glucose
 import GRDB
 import Platform
 import Records
@@ -42,6 +43,8 @@ public struct RecordDeletion: Sendable {
         let eventLog = eventLog
         let (count, meals) = try await storage.database.write { db in
             let meals = try eventLog.ids(of: .meal, in: scope, in: db)
+            // What is deleted stays deleted when a glucose source gives it again (glucose 7.1).
+            try GlucoseIngestor.noteDeletion(of: scope, log: eventLog, in: db)
             return (try eventLog.delete(scope, in: db), meals)
         }
         background.run { await removeCopies(meals: meals) }

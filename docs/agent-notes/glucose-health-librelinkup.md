@@ -2,7 +2,7 @@
 
 Two of the three sources of glucose readings: Apple Health, read on the phone, and LibreLinkUp, Abbott's web service for followers of a Libre sensor, asked at most once every five minutes. The app and its widgets share that allowance through the *request gate*, a small locked file. Package sources: `Sources/LibreLinkUp/` (`LibreLinkUpClient`, `LibreLinkUpSession`, `RequestGate`, `LibreLinkUpFetcher`, `WidgetFetchedStore`), `Sources/Glucose/` (`HealthStore`, `AppleHealthSource`, `LibreLinkUpSource`), `Sources/GateClaimHelper/`; tests in `Tests/LibreLinkUpTests/` and `Tests/GlucoseTests/`. The app's part is `Medata/App/GlucoseRefresh.swift`. The rules are [glucose 4](../../specs/glucose/requirements.md#4-apple-health) and [5](../../specs/glucose/requirements.md#5-librelinkup).
 
-Three terms used below: the *exemption* lets the first delivery after a change of connection store readings older than the delivered-through time ([glucose 7.2](../../specs/glucose/requirements.md#7.2)); the *delivered-through time* is that of the latest `cgm` reading delivered, and later deliveries at or before it are dropped, so a deleted reading does not come back; `epoch` is a counter raised at each connect or disconnect, so that a result asked for earlier is dropped. The third source is in [glucose-sensor.md](glucose-sensor.md), and storing in [glucose-rules-ingestion.md](glucose-rules-ingestion.md).
+Three terms used below: the *exemption* lets the first delivery after a change of connection store readings older than the latest deletion ([glucose 7.2](../../specs/glucose/requirements.md#7.2)); the *latest deletion* is the time of the latest `cgm` reading the user deleted, and deliveries at or before it are dropped, so a deleted reading does not come back; `epoch` is a counter raised at each connect or disconnect, so that a result asked for earlier is dropped. The third source is in [glucose-sensor.md](glucose-sensor.md), and storing in [glucose-rules-ingestion.md](glucose-rules-ingestion.md).
 
 Numbers such as 5.4 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/glucose/decision_log.md).
 
@@ -31,7 +31,7 @@ Numbers such as 5.4 below are criteria of that spec, and `Q` numbers rows of its
 ## Fetcher and the widget-fetched file
 
 - `fetch(_:)` reads the session before it claims the gate (Q26). A slot is then spent only when a request follows; otherwise a widget with no account connected would spend slots and delay the first fetch after connecting. `fetch(_:)` returns nil when nothing was sent: no session, the gate refused, or a sign-in is needed. Its argument is what made the call, which is only logged ([glucose-logging.md](glucose-logging.md)).
-- `WidgetFetchedStore.write(_:after:)` keeps the points already in the file with the new ones, one per stored millisecond with the new one winning, and leaves out everything at or before the delivered-through time given. The app never rewrites the file; it removes it only on disconnect.
+- `WidgetFetchedStore.write(_:after:)` keeps the points already in the file with the new ones, one per stored millisecond with the new one winning, and leaves out everything at or before the latest deletion given, and what is over 12 hours older than its latest point. The app never rewrites the file; it removes it only on disconnect.
 
 ## Apple Health source
 
@@ -48,6 +48,7 @@ Numbers such as 5.4 below are criteria of that spec, and `Q` numbers rows of its
 
 ## LibreLinkUp source
 
+- The service answers with its history of about 12 hours and the latest reading. What the sensor held while the phone was out of its reach is in a later answer, behind newer readings, so all of each answer is compared with what is stored (glucose 7.1). What is older than the history when Medata next fetches is lost.
 - `connect(email:password:)` returns nil or the `SourceFailure`. It stores the three credentials and sets the exemption only after sign-in and `connections` both succeed; if storing fails, what was stored is deleted and the failure is `credentialsUnavailable`. A failed connect leaves an earlier connection untouched.
 - `connect` makes no readings request itself, then starts the schedule, which fetches at once when the gate is open.
 - `start()`, `backgroundRefresh()` and every cycle do nothing unless the source is connected, LibreLinkUp is the selected `cgm` connection, and the failure is not `signInRejected`. The selection is read from `GlucoseSettings(defaults:)` each time, so whoever changes it saves the setting first.
@@ -57,7 +58,7 @@ Numbers such as 5.4 below are criteria of that spec, and `Q` numbers rows of its
 - A rejected sign-in again deletes the session only; the email and password stay until the user connects again or disconnects. The failure is restored from the stored status at the next launch, which is what keeps a relaunch from fetching.
 - A fetch whose readings cannot be stored is `unrecognised` and does not move `lastSuccessAt`.
 - A fetch that returns after `stop()` or `disconnect()` is dropped (`epoch`).
-- The drain delivers only the points timed after the delivered-through time (`GlucoseIngestor.cgmDeliveredThrough()`, Q25). The app never removes the file, so the others were delivered at an earlier drain; delivered again they would store nothing and spend the exemption a change of connection set. A drain with nothing after that time ingests nothing and writes no `widget_drain` line.
+- The drain delivers only the points the app does not hold and would store (`GlucoseIngestor.missing(from:)`, Q25). The app never removes the file, so the others were delivered at an earlier drain; delivered again they would store nothing and spend the exemption a change of connection set. A drain with nothing after that time ingests nothing and writes no `widget_drain` line.
 - A drained delivery moves `lastReadingAt` and not `lastSuccessAt`. A drain with new points is an ordinary `libreLinkUp` delivery, so it spends the exemption a connection set.
 - `sleep` and `now` are injected. The tests use the real gate in a temporary directory, a clock they move and a sleep they wake.
 

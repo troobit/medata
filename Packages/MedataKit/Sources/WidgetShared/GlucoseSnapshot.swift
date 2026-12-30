@@ -43,28 +43,28 @@ public struct GlucoseSnapshot: Codable, Sendable, Equatable {
     public let holdWindowMinutes: Int
     public let target: TargetRange
     public let libreLinkUpSelected: Bool
-    /// The latest reading time LibreLinkUp or the sensor has delivered to the app (7.1).
-    public let cgmDeliveredThrough: Date?
+    /// The latest time of a `cgm` reading the user has deleted (7.1).
+    public let cgmDeletedThrough: Date?
 
     public init(
         points: [GlucosePoint], holdWindowMinutes: Int, target: TargetRange, libreLinkUpSelected: Bool,
-        cgmDeliveredThrough: Date?, version: Int = GlucoseSnapshot.currentVersion
+        cgmDeletedThrough: Date?, version: Int = GlucoseSnapshot.currentVersion
     ) {
         self.version = version
         self.points = points
         self.holdWindowMinutes = holdWindowMinutes
         self.target = target
         self.libreLinkUpSelected = libreLinkUpSelected
-        self.cgmDeliveredThrough = cgmDeliveredThrough
+        self.cgmDeletedThrough = cgmDeletedThrough
     }
 
     /// The snapshot's points with the points a widget fetched, oldest first. A fetched point is
-    /// added only when its time is after `cgmDeliveredThrough` and its minute holds no `cgm` point
+    /// added only when its time is after `cgmDeletedThrough` and its minute holds no `cgm` point
     /// already. This is the ingestor's rule on the same inputs, so what a widget shows from a
-    /// fetch is what the app will store (8.3, 11.5), and a reading the app has been delivered and
-    /// the user then deleted does not come back from the file (7.5).
+    /// fetch is what the app will store (8.3, 11.5), and a reading the user deleted does not come
+    /// back from the file (7.5).
     public func merged(with fetched: [GlucosePoint]) -> [GlucosePoint] {
-        let through = cgmDeliveredThrough.map(GlucoseRules.milliseconds(of:))
+        let through = cgmDeletedThrough.map(GlucoseRules.milliseconds(of:))
         var minutes = Set(points.filter { $0.provenance == .cgm }.map { GlucoseRules.minute(of: $0.time) })
         var merged = points
         // Oldest first, as the ingestor takes them; points of one time in the order fetched.

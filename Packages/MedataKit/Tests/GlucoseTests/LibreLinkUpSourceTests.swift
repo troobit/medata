@@ -540,7 +540,7 @@ final class LibreLinkUpSourceTests {
         #expect(database.lines.info("widget_drain") == ["event=widget_drain count=1"])
     }
 
-    @Test func onlyTheWidgetFetchedPointsAfterTheDeliveredThroughTimeAreDrained() async throws {
+    @Test func onlyTheWidgetFetchedPointsTheAppDoesNotHoldAreDrained() async throws {
         let source = try await connected()
         try widgetFetched.write([point(7.7, at: base - 120)], after: nil)
         await source.start()

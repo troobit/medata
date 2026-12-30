@@ -68,6 +68,15 @@ extension EventLog {
         }
     }
 
+    /// The latest time among the scope's readings of one kind; nil when it holds none.
+    public func latest(of kind: RecordStream, in scope: DeletionScope, in db: Database) throws -> Date? {
+        try filters(scope, in: db).filter { $0.table == "reading" }.compactMap { filter in
+            try Int64.fetchOne(
+                db, sql: "SELECT max(time) FROM reading WHERE kind = ? AND \(filter.condition)", arguments: [kind.rawValue] + filter.arguments
+            )
+        }.max().map(Date.init(milliseconds:))
+    }
+
     /// The `seq` of every record of a stream, read from its index; what `Select All` marks (10.2).
     public func seqs(in stream: RecordStream, in db: Database) throws -> Set<Int64> {
         let sql = stream.isReading ? "SELECT seq FROM reading WHERE kind = ?" : "SELECT seq FROM event WHERE type = ?"
