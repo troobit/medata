@@ -919,15 +919,15 @@ references:
     - Stream: 2
     - Requirements: [16.2](requirements.md#16.2), [16.3](requirements.md#16.3)
 
-- [-] 46. The whole app on the phone: the trial copy and `make test-phone` <!-- id:t8oa4nf -->
+- [x] 46. The whole app on the phone: the trial copy and `make test-phone` <!-- id:t8oa4nf -->
   - Stream: 3
   - Requirements: [18.11](requirements.md#18.11), [18.12](requirements.md#18.12)
   - [x] 46.1. Write tests for the trial copy, its run and its check <!-- id:t8oa4ng -->
     - `Config/scripts/tests/test_phone_test.sh`.
     - Stream: 3
     - Requirements: [18.11](requirements.md#18.11), [18.12](requirements.md#18.12)
-  - [-] 46.2. Implement the trial copy, the stored capture and the check <!-- id:t8oa4nh -->
-    - Open until `make test-phone` has passed with the camera on; the trial copy has to be given the camera on the phone first.
+  - [x] 46.2. Implement the trial copy, the stored capture and the check <!-- id:t8oa4nh -->
+    - `Config/scripts/test-phone.sh` and `phone-estimates.sh`; `make test-phone` passes with the camera on.
     - Blocked-by: t8oa4ng (Write tests for the trial copy, its run and its check)
     - Stream: 3
     - Requirements: [18.11](requirements.md#18.11), [18.12](requirements.md#18.12)

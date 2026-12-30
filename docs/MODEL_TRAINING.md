@@ -477,7 +477,7 @@ The reconstruction and depth-completion models take the same steps with `Tools/s
 | Reconstruction, in the app | `depth_pro_2_l` (Depth Pro 2 L) | 1.34 GB | 2.5 s, 8 to 11 s, 1.18 GB | 16 of 16 images |
 | Reconstruction, not in the app | `depth_pro` (Depth Pro) | 1.9 GB | 5 to 7 s, 11 to 16 s, 1.65 GB | 2 of 16 images |
 
-The phone figures are from the [phone runner](#try-a-model-on-the-phone). They are with the camera off. In the app itself, with the camera on, one estimate took 22 s: 19.3 s for Depth Pro 2 L and 2.5 s for depth completion, with 1.4 GB of memory left. With the camera off, 18 estimates took 8 to 16 s each. What has been checked, and how sure it is, is in [CHECKING_ESTIMATES.md](CHECKING_ESTIMATES.md#what-is-known-so-far).
+The phone figures are from the [phone runner](#try-a-model-on-the-phone). They are with the camera off. In the app itself, with the camera on, four estimates of one plate took 16 to 22 s: 13 to 19 s for Depth Pro 2 L and 2.4 to 2.5 s for depth completion, with at least 1.1 GB of memory left. With the camera off, 18 estimates took 8 to 16 s each. What has been checked, and how sure it is, is in [CHECKING_ESTIMATES.md](CHECKING_ESTIMATES.md#what-is-known-so-far).
 
 **Why Depth Pro 2 L:** on 140 dishes of Nutrition5k, sized by the measured distance, its volumes are a median 17.4 % out and Depth Pro's 30.7 %. On four photos from the phone it was the further out, 31 % against 19 %, which is too few to settle it ([estimation Q72](../specs/estimation/decision_log.md)).
 
