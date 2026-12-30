@@ -29,8 +29,9 @@ The starting point for every UI element: the [Apple iOS 27 UI Kit](https://www.s
 | Capture path `1-VIEW` / `2-VIEW` | `Segmented Controls/Glass` | `Picker` with `.segmented` |
 | Note affordance, over every screen in developer mode | `Buttons/Regular/Glass`, symbol only: `square.and.pencil` | `UIButton` with the `glass()` configuration, in the note's own window |
 | Torch on the capture screen | `Buttons/Regular/Glass` as a toggle, symbol only: `flashlight.off.fill`, `flashlight.on.fill` while on | `Toggle` with `.button` style and `.labelStyle(.iconOnly)`, labelled `Torch` |
-| Graph range, scale Auto / Fixed, `Portion eaten` `All · ¾ · ½ · ¼` | `Segmented Controls` | `Picker` with `.segmented` |
-| Graph previous / next / `Today` | `Toolbars/iPhone/Top - Standard` buttons | `ToolbarItem` |
+| Scale Auto / Fixed, `Portion eaten` `All · ¾ · ½ · ¼` | `Segmented Controls` | `Picker` with `.segmented` |
+| Graph range, on the period's title | `Menus` | `Menu` holding an inline `Picker` |
+| Graph previous / next / `Now` | `Toolbars/iPhone/Top - Standard` buttons | `ToolbarItem` |
 | Toggles (Graph metrics in options, target band, remote estimation) | `Toggles` | `Toggle` |
 | Graph `Max` (8–25 mmol/L); serving amount on food rows | `Stepper` | `Stepper` |
 | Food search (`All foods`) | `Toolbars/Search - Bottom`, `Text Fields` | `.searchable` |

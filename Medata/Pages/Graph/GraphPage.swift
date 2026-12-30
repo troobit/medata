@@ -2,8 +2,8 @@ import Records
 import SwiftUI
 import Tokens
 
-/// Graph (records 11): glucose, carbohydrate, insulin and activity of one day, week or month on
-/// one time axis. The chart has the page; in the Day range the `Records` button lists the day's
+/// Graph (records 11): glucose, carbohydrate, insulin and activity of some hours, a day, a week or
+/// a month on one time axis. The chart has the page; in the Day range the `Records` button lists the day's
 /// meals, intakes and doses below it. It offers no deletion and no entry (11.13).
 struct GraphPage: View {
     @State private var model: GraphModel
@@ -13,6 +13,8 @@ struct GraphPage: View {
     /// Whether the Day range lists the day's records below the chart. Off at every launch.
     @State private var showsRecords = false
     private let target: ClosedRange<Double>?
+    /// The height of the title, the series buttons and the spaces around them at the default text size.
+    private static let aboveChart = 112.0
 
     /// `target` is glucose's target range (11.7); the band follows a change of it (glucose 9.2).
     init(services: EntryServices, target: ClosedRange<Double>? = nil) {
@@ -23,16 +25,15 @@ struct GraphPage: View {
     var body: some View {
         NavigationStack(path: $meals) {
             ScrollView {
-                VStack(spacing: Spacing.m) {
+                VStack(spacing: Spacing.s) {
                     range
-                    Text(model.title)
-                        .font(.secondaryValue)
-                        .foregroundStyle(Color.textSecondary)
-                        .accessibilityIdentifier("GraphPeriod")
                     seriesButtons
                     GraphChart(model: model)
-                        // The chart gets the space; the Day list, while it shows, starts below it.
-                        .containerRelativeFrame(.vertical) { height, _ in height * (listsRecords ? 0.55 : 0.75) }
+                        // The chart gets the space the title and the buttons leave; the Day list,
+                        // while it shows, starts below it.
+                        .containerRelativeFrame(.vertical) { height, _ in
+                            listsRecords ? height * 0.55 : max(height - Self.aboveChart, height * 0.75)
+                        }
                         .accessibilityIdentifier("GraphChart")
                     if listsRecords {
                         dayList
@@ -54,6 +55,7 @@ struct GraphPage: View {
             .presentationDetents([.medium, .large])
         }
         .task { await model.observe() }
+        .task(id: model.period) { await model.followHours() }
         .onChange(of: target) { model.setTarget(target) }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in model.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in model.refresh() }
@@ -63,14 +65,45 @@ struct GraphPage: View {
         showsRecords && model.period.range == .day
     }
 
+    /// The title says which period shows and is the menu of the range (11.15).
     private var range: some View {
-        Picker("Range", selection: Binding(get: { model.period.range }, set: { model.setRange($0) })) {
-            Text("Day").tag(Period.Range.day)
-            Text("Week").tag(Period.Range.week)
-            Text("Month").tag(Period.Range.month)
+        Menu {
+            Picker("Range", selection: Binding(get: { model.period.range }, set: { model.setRange($0) })) {
+                Section {
+                    ForEach([Period.Range.threeHours, .sixHours, .twelveHours], id: \.self) { Text(name(of: $0)).tag($0) }
+                }
+                Section {
+                    ForEach([Period.Range.day, .week, .month], id: \.self) { Text(name(of: $0)).tag($0) }
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            HStack(spacing: Spacing.xs) {
+                Text(model.title)
+                    .font(.secondaryValue)
+                Image(systemName: "chevron.down")
+                    .font(.tag)
+                    .foregroundStyle(Color.textSecondary)
+            }
+            .foregroundStyle(Color.textPrimary)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
         }
-        .pickerStyle(.segmented)
+        .accessibilityLabel("Range")
+        .accessibilityValue("\(name(of: model.period.range)), \(model.title)")
         .accessibilityIdentifier("GraphRange")
+    }
+
+    private func name(of range: Period.Range) -> String {
+        switch range {
+        case .threeHours: "3 hours"
+        case .sixHours: "6 hours"
+        case .twelveHours: "12 hours"
+        case .day: "Day"
+        case .week: "Week"
+        case .month: "Month"
+        }
     }
 
     private var seriesButtons: some View {
@@ -95,9 +128,9 @@ struct GraphPage: View {
                 .accessibilityIdentifier("GraphNext")
         }
         ToolbarItemGroup(placement: .primaryAction) {
-            Button("Today") { model.showCurrent() }
+            Button("Now") { model.showCurrent() }
                 .disabled(model.isCurrent)
-                .accessibilityIdentifier("GraphToday")
+                .accessibilityIdentifier("GraphNow")
             Button("Options", systemImage: "slider.horizontal.3") { showsOptions = true }
                 .accessibilityIdentifier("GraphOptions")
         }

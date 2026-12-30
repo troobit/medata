@@ -258,17 +258,17 @@ struct GraphModelTests {
         await model.settled()
     }
 
-    @Test func aChangeOfRangeAwayFromTheCurrentPeriodKeepsTheStartOfTheOneShowing() async throws {
+    @Test func aChangeOfRangeAwayFromTheCurrentPeriodKeepsTheEndOfTheOneShowing() async throws {
         let model = model()
         model.setRange(.month)
         model.stepPrevious()
         #expect(model.title == "December 2026")
 
         model.setRange(.day)
-        #expect(model.title == "1 Dec 2026")
-        // 1 December 2026 is a Tuesday.
+        #expect(model.title == "31 Dec 2026")
+        // 31 December 2026 is a Thursday.
         model.setRange(.week)
-        #expect(model.title == "30 Nov – 6 Dec 2026")
+        #expect(model.title == "28 Dec 2026 – 3 Jan 2027")
         #expect(!model.isCurrent)
         await model.settled()
     }
@@ -282,6 +282,121 @@ struct GraphModelTests {
 
         #expect(model.period.interval.start == midnight)
         #expect(!model.isCurrent)
+    }
+
+    // MARK: Hours (11.2, 11.15)
+
+    @Test func hoursEndAtThePresentAndMoveWithItKeepingADraggedMark() async throws {
+        fixture.clock.now = start + 33 * 60
+        let model = model()
+        model.setRange(.threeHours)
+        #expect(model.isCurrent)
+        #expect(model.title == "15 Jan 2027, 05:35 – 08:35")
+        model.mark.time = start
+
+        fixture.clock.now = start + 47 * 60
+        await model.reload()
+
+        #expect(model.title == "15 Jan 2027, 05:50 – 08:50")
+        #expect(model.isCurrent)
+        #expect(model.mark.time == start)
+        await model.settled()
+    }
+
+    @Test func hoursStepByTheirLengthAndComeBackToThePresent() async throws {
+        let model = model()
+        model.setRange(.twelveHours)
+        #expect(model.title == "14 – 15 Jan 2027, 20:05 – 08:05")
+        model.mark.time = start
+        model.stepPrevious()
+        #expect(model.title == "14 Jan 2027, 08:05 – 20:05")
+        #expect(!model.isCurrent)
+        #expect(model.mark.time == nil)
+
+        // An hour on, the next twelve hours no longer reach the present; the ones after would pass it.
+        fixture.clock.now = start + 3600
+        model.stepNext()
+        #expect(model.title == "14 – 15 Jan 2027, 20:05 – 08:05")
+        #expect(!model.isCurrent)
+        await model.reload()
+        #expect(model.title == "14 – 15 Jan 2027, 20:05 – 08:05", "an earlier window stays")
+        model.stepNext()
+        #expect(model.isCurrent)
+        #expect(model.title == "14 – 15 Jan 2027, 21:05 – 09:05")
+        await model.settled()
+    }
+
+    @Test func hoursFromAnEarlierPeriodEndWhereItEnds() async throws {
+        let model = model()
+        model.stepPrevious()
+        model.setRange(.threeHours)
+        #expect(model.title == "14 Jan 2027, 21:00 – 00:00")
+        model.setRange(.sixHours)
+        #expect(model.title == "14 Jan 2027, 18:00 – 00:00")
+        model.setRange(.day)
+        #expect(model.title == "14 Jan 2027")
+        await model.settled()
+    }
+
+    @Test func hoursHaveTheReadingTheMarkWasDraggedToInTheirMiddle() async throws {
+        let model = model()
+        let marked = midnight + 4 * 3600
+        model.mark.time = marked
+        model.setRange(.threeHours)
+        #expect(model.title == "15 Jan 2027, 02:35 – 05:35")
+        #expect(model.mark.time == marked)
+        #expect(!model.isCurrent)
+
+        // As far as the present allows.
+        model.mark.time = start - 600
+        model.setRange(.sixHours)
+        #expect(model.isCurrent)
+        #expect(model.title == "15 Jan 2027, 02:05 – 08:05")
+        #expect(model.mark.time == start - 600)
+        await model.settled()
+    }
+
+    @Test func aDayHoldsTheReadingTheMarkWasDraggedTo() async throws {
+        let model = model()
+        model.setRange(.week)
+        let marked = midnight - 2 * day + 3600
+        model.mark.time = marked
+        model.setRange(.day)
+        #expect(model.title == "13 Jan 2027")
+        #expect(model.mark.time == marked)
+        await model.settled()
+    }
+
+    @Test func hoursOverTheNewYearNameBothYears() async throws {
+        fixture.clock.now = midnight - 14 * day + 3 * 3600 + 420
+        let model = model()
+        model.setRange(.sixHours)
+        #expect(model.title == "31 Dec 2026 – 1 Jan 2027, 21:10 – 03:10")
+        await model.settled()
+    }
+
+    @Test func aNewDayLeavesHoursEndingAtThePresent() async throws {
+        fixture.clock.now = midnight + 60
+        let model = model()
+        model.setRange(.threeHours)
+        model.refresh()
+        await model.settled()
+        #expect(model.isCurrent)
+        #expect(model.title == "14 – 15 Jan 2027, 21:05 – 00:05")
+
+        model.stepPrevious()
+        model.refresh()
+        await model.settled()
+        #expect(model.title == "14 Jan 2027, 18:05 – 21:05", "an earlier window stays")
+    }
+
+    @Test func hoursMoveOnWhenThePresentPassesTheirEndWithNoNewReading() async throws {
+        let model = model()
+        model.setRange(.threeHours)
+        await model.settled()
+        fixture.clock.now = start + 3600
+        await model.followHours()
+        #expect(model.title == "15 Jan 2027, 06:05 – 09:05")
     }
 
     // MARK: Options (11.8)
