@@ -67,8 +67,8 @@ struct ChangeFoodSheet: View {
     let foods: FoodIndex
     /// The row each food would merge with (10.16).
     let merges: [MealState.SameFood: Int]
-    /// The name `Keep` returns the row to; nil where it is not offered.
-    let estimatedName: String?
+    /// What `Keep` returns the row to; nil where it is not offered.
+    let estimated: MealState.Values?
     let choose: (FoodChoice, ChoiceSource) -> Void
     let remove: () -> Void
     let keep: () -> Void
@@ -97,8 +97,8 @@ struct ChangeFoodSheet: View {
                         .disabled(typed.isEmpty)
                         .accessibilityIdentifier("NotInDatabase")
                     if typed.isEmpty {
-                        if let estimatedName {
-                            Button("Keep \(estimatedName)") { close(keep) }
+                        if let estimated {
+                            FoodButton(name: "Keep \(estimated.name)", mergesWith: estimated.sameFood.flatMap { merges[$0] }) { close(keep) }
                                 .accessibilityIdentifier("KeepEstimate")
                         }
                         Button("Remove", role: .destructive) { close(remove) }

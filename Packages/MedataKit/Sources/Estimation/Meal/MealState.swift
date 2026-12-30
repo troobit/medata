@@ -23,7 +23,7 @@ public struct MealState: Sendable, Equatable {
         public var isTyped = false
 
         /// What the food is; nothing for `Unknown food`, which is never the same as another (10.15).
-        var sameFood: SameFood? {
+        public var sameFood: SameFood? {
             if isTyped { return SameFood(typed: name) }
             return food == nil && name == FoodList.unknownFoodName ? nil : SameFood(name: name, food: food)
         }
@@ -176,22 +176,23 @@ public struct MealState: Sendable, Equatable {
 
     /// A correction by the user is in effect (11.5). A food the user added counts while it stays;
     /// one a model added, which always has an outline, once the user has changed or removed it. An
-    /// amount the user set counts while it stands, whoever named the food after it.
+    /// amount the user set counts while it stands, whoever named the food after it. It is judged by
+    /// the sum over the rows of one food, which is what the user sets and the caption compares.
     public var corrected: Bool {
         fraction != .all || rows.contains { row in
             if row.added { return row.outline == nil ? !row.removed : row.removed || row.setBy == .user }
-            return row.removed || (row.setBy == .user && Self.differs(row, carbohydrate: false))
-                || (row.amountIsUsers && Self.grams(row.current) != row.estimated.flatMap(Self.grams))
+            return row.removed || (row.setBy == .user && row.current.name != row.estimated?.name)
+        } || foods.contains { food in
+            // A row left as estimated is in the sum the user saw; one a model set is not the user's.
+            let summed = food.parts.filter { !$0.added && ($0.amountIsUsers || $0.setBy == .user || $0.setBy == .estimate) }
+            guard summed.contains(where: { $0.amountIsUsers || $0.setBy == .user }) else { return false }
+            return Self.sum(summed.map(\.current.amountAtAll)).map(Self.whole) != Self.sum(summed.map { $0.estimated?.amountAtAll }).map(Self.whole)
         }
     }
 
     /// The tag of the first row that is as a remote model set it (11.5, 12.11).
     public var modelTag: String? {
         rows.lazy.compactMap(Self.tag).first
-    }
-
-    public func caption(of row: Row) -> Caption {
-        caption(of: ShownRow(parts: [row]))
     }
 
     public func caption(of row: ShownRow) -> Caption {
@@ -217,17 +218,17 @@ public struct MealState: Sendable, Equatable {
     /// carbohydrate all equal the on-device row's. A row the user has since changed or reverted
     /// is no longer set by the model.
     private static func tag(of row: Row) -> String? {
-        guard case .model(let tag) = row.setBy, differs(row, carbohydrate: true) else { return nil }
+        guard case .model(let tag) = row.setBy, differs(row) else { return nil }
         return tag
     }
 
-    /// Whether a row differs from the on-device row in name or whole grams and, where asked, in
-    /// whole grams of carbohydrate. An added row has no on-device row to equal.
-    private static func differs(_ row: Row, carbohydrate: Bool) -> Bool {
+    /// Whether a row differs from the on-device row in name, whole grams or whole grams of
+    /// carbohydrate. An added row has no on-device row to equal.
+    private static func differs(_ row: Row) -> Bool {
         guard let estimated = row.estimated else { return true }
         func carbs(_ values: Values) -> Int? { product(values.amountAtAll, values.carbohydratePerGram).map(whole) }
         return row.current.name != estimated.name || grams(row.current) != grams(estimated)
-            || (carbohydrate && carbs(row.current) != carbs(estimated))
+            || carbs(row.current) != carbs(estimated)
     }
 
     private static func grams(_ values: Values) -> Int? { values.amountAtAll.map(whole) }

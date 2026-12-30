@@ -274,7 +274,7 @@ struct MealContent<Action: View, Footer: View>: View {
     private func changeSheet(for row: MealState.ShownRow) -> some View {
         ChangeFoodSheet(
             row: row, shortlist: Shortlist.make(for: row, in: state.estimate, store: services.store, db: services.foods),
-            foods: services.foodIndex, merges: state.merges(changing: row), estimatedName: nameToKeep(row)
+            foods: services.foodIndex, merges: state.merges(changing: row), estimated: valuesToKeep(row)
         ) { choice, source in
             apply(row.parts.map { .food(row: $0.number, to: choice, from: source) })
         } remove: {
@@ -284,11 +284,11 @@ struct MealContent<Action: View, Footer: View>: View {
         }
     }
 
-    /// The name `Keep` offers: that of a changed row which is not merged (10.2). A row a remote model
+    /// What `Keep` returns a changed row to, where it is not merged (10.2). A row a remote model
     /// made without measurements has no estimate to return to (12.8).
-    private func nameToKeep(_ row: MealState.ShownRow) -> String? {
+    private func valuesToKeep(_ row: MealState.ShownRow) -> MealState.Values? {
         guard !row.isMerged, let estimated = row.parts[0].estimated, estimated != row.parts[0].current else { return nil }
-        return estimated.name
+        return estimated
     }
 
     /// The food joins as a new row at one serving or 100 g, with the gram editor open on the row that

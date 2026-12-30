@@ -320,7 +320,7 @@ struct RemoteAnswerTests {
         #expect(state.rows.map(\.name) == ["Naan", "Chicken"])
         // Nothing to go back to, so no `Keep`.
         #expect(state.rows.allSatisfy { $0.estimated == nil })
-        #expect(state.rows.map { state.caption(of: $0).tag } == ["sonnet5.6", "sonnet5.6"])
+        #expect(state.shown.map { state.caption(of: $0).tag } == ["sonnet5.6", "sonnet5.6"])
         #expect(state.rows.allSatisfy { !$0.added && $0.outline?.count == 3 })
         #expect(state.corrected == false)
         #expect(state.totals.carbohydrate == 50)

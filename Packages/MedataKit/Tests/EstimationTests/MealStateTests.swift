@@ -50,7 +50,7 @@ struct MealStateTests {
         #expect(near(state.estimatedTotal, 22.703))
         #expect(!state.corrected)
         #expect(state.modelTag == nil)
-        #expect(state.rows.allSatisfy { state.caption(of: $0) == MealState.Caption(estimatedGrams: nil, added: false, tag: nil) })
+        #expect(state.shown.allSatisfy { state.caption(of: $0) == MealState.Caption(estimatedGrams: nil, added: false, tag: nil) })
     }
 
     @Test func totalsAreEachAbsentWhenNoRowHasTheValue() {
@@ -74,7 +74,7 @@ struct MealStateTests {
         #expect(near(state.fat(of: row), 87 * 0.004))
         #expect(row.setBy == .user)
         #expect(state.corrected)
-        #expect(state.caption(of: row).estimatedGrams == 73)
+        #expect(state.caption(of: state.shown[0]).estimatedGrams == 73)
     }
 
     @Test func aListedFoodKeepsAnAmountTheUserSetWithItsCarbohydrateFollowingTheFood() {
@@ -140,7 +140,7 @@ struct MealStateTests {
         let set = state(.amount(row: 1, grams: 146))
         #expect(near(set.carbohydrate(of: set.rows[0]), 45.406))
         #expect(set.rows[0].amountIsUsers)
-        #expect(set.caption(of: set.rows[0]).estimatedGrams == 73)
+        #expect(set.caption(of: set.shown[0]).estimatedGrams == 73)
         #expect(set.corrected)
     }
 
@@ -197,7 +197,7 @@ struct MealStateTests {
         #expect(row.estimated == nil)
         #expect(near(state.amount(of: row), 50))
         #expect(near(state.carbohydrate(of: row), 16.45))
-        #expect(state.caption(of: row) == MealState.Caption(estimatedGrams: nil, added: true, tag: nil))
+        #expect(state.caption(of: state.shown[3]) == MealState.Caption(estimatedGrams: nil, added: true, tag: nil))
         #expect(near(state.totals.carbohydrate, 22.703 + 16.45))
         #expect(state.corrected)
         #expect(!self.state(.add(row: 4, food: "pasta", grams: 50), .remove(row: 4)).corrected)
@@ -211,7 +211,7 @@ struct MealStateTests {
         #expect(near(half.totals.carbohydrate, 11.3515))
         #expect(half.fraction == .half)
         #expect(half.corrected)
-        #expect(half.caption(of: half.rows[0]).estimatedGrams == 73)
+        #expect(half.caption(of: half.shown[0]).estimatedGrams == 73)
 
         let quarter = state(.portion(.half), .portion(.quarter))
         #expect(near(quarter.amount(of: quarter.rows[0]), 18.25))
@@ -263,9 +263,9 @@ struct MealStateTests {
 
         #expect(state.modelTag == "sonnet5.5")
         #expect(!state.corrected)
-        #expect(state.caption(of: rice) == MealState.Caption(estimatedGrams: 73, added: false, tag: "sonnet5.5"))
-        #expect(state.caption(of: state.rows[1]).tag == nil)
-        #expect(state.caption(of: naan) == MealState.Caption(estimatedGrams: nil, added: true, tag: "sonnet5.5"))
+        #expect(state.caption(of: state.shown[0]) == MealState.Caption(estimatedGrams: 73, added: false, tag: "sonnet5.5"))
+        #expect(state.caption(of: state.shown[1]).tag == nil)
+        #expect(state.caption(of: state.shown[3]) == MealState.Caption(estimatedGrams: nil, added: true, tag: "sonnet5.5"))
     }
 
     @Test func aNamedAnswerSetsTheClosestFoodByTheRuleOfAChangeOfFoodAndAddsNoRow() {
@@ -292,7 +292,7 @@ struct MealStateTests {
             RemoteFood(number: 2, name: "Tofu", closest: nil, grams: 80, carbohydrate: 2),
         ])
         let changed = state(answer, .amount(row: 1, grams: 160))
-        #expect(changed.caption(of: changed.rows[0]).tag == nil)
+        #expect(changed.caption(of: changed.shown[0]).tag == nil)
         #expect(changed.modelTag == "sonnet5.5")       // the tofu row is still the model's
         #expect(changed.corrected)
 
@@ -307,7 +307,7 @@ struct MealStateTests {
         // The same name, and grams and carbohydrate that round to the on-device row's 73 g and 23 g.
         let same = state(remote(.whole, [RemoteFood(number: 1, name: "White rice", closest: "white_rice", grams: 73.4, carbohydrate: 23.1)]))
         #expect(same.modelTag == nil)
-        #expect(same.caption(of: same.rows[0]).tag == nil)
+        #expect(same.caption(of: same.shown[0]).tag == nil)
         let carbohydrateDiffers = state(remote(.whole, [RemoteFood(number: 1, name: "White rice", closest: "white_rice", grams: 73, carbohydrate: 30)]))
         #expect(carbohydrateDiffers.modelTag == "sonnet5.5")
     }
@@ -465,6 +465,48 @@ struct MealStateTests {
         #expect(near(high.amount(of: high.shown[0]), 9999))
     }
 
+    /// 11.5: rows of rice, each of so many grams, after amounts entered on the merged row.
+    private func rice(_ grams: [Double], entering amounts: [Double], then last: [Change] = []) -> MealState {
+        let estimate = TestMeal.estimate(grams.enumerated().map { TestMeal.food($0 + 1, "white_rice", volume: $1 / 0.73, in: database) }, in: database)
+        var state = MealState(estimate: estimate, database: database)
+        var changes: [Change] = []
+        for amount in amounts {
+            changes += state.amounts(amount, of: state.shown[0])
+            state = self.state(changes, of: estimate)
+        }
+        return self.state(changes + last, of: estimate)
+    }
+
+    private func state(_ changes: [Change], of estimate: Estimate) -> MealState {
+        MealState(estimate: estimate, corrections: changes.map { Correction(change: $0) }, database: database)
+    }
+
+    @Test func anAmountIsJudgedByTheSumOfTheRowsOfOneFood() {
+        // 20.33 g each rounds to each part's own estimate, and the sum does not.
+        let more = rice([20, 20, 20], entering: [61])
+        #expect(more.caption(of: more.shown[0]).estimatedGrams == 60)
+        #expect(more.corrected)
+        // Back at the sum that was estimated, with parts of 50.5 g for 50.4.
+        let back = rice([50.4, 50.4], entering: [120, 101])
+        #expect(back.caption(of: back.shown[0]).estimatedGrams == nil)
+        #expect(!back.corrected)
+        // Neither answer changes with a split.
+        #expect(rice([20, 20, 20], entering: [61], then: [.split(rows: [1, 2, 3])]).corrected)
+        #expect(!rice([50.4, 50.4], entering: [120, 101], then: [.split(rows: [1, 2])]).corrected)
+        // A part a model set is not the user's: the amount set beside it equals its estimate.
+        let named = state(.amount(row: 1, grams: 73), remote(.named, [1, 2].map { RemoteFood(number: $0, name: "Penne", closest: "pasta", grams: 5, carbohydrate: 4) }))
+        #expect(numbers(named) == [[1, 2], [3]])
+        #expect(!named.corrected)
+    }
+
+    @Test func keepingTheEstimateMergesWithTheRowGivenForItsFood() throws {
+        let changes = [potato(1), Change.food(row: 2, to: .listed("white_rice"), from: .allFoods)]
+        let state = state(changes, of: estimate)
+        let kept = try #require(state.shown[0].parts[0].estimated?.sameFood)
+        #expect(state.merges(changing: state.shown[0])[kept] == 2)
+        #expect(numbers(self.state(changes + [.keepEstimate(row: 1)], of: estimate)) == [[1, 2], [3]])
+    }
+
     @Test func anAmountGoesOnlyToThePartsThatHaveOne() {
         let state = state(.food(row: 1, to: .named("Stew"), from: .allFoods), .food(row: 3, to: .named("Stew"), from: .allFoods))
         #expect(state.amounts(120, of: state.shown[0]) == [.amount(row: 1, grams: 120)])
@@ -543,7 +585,9 @@ struct MealStateTests {
                 let (shown, single) = (state.shown.compactMap(state.amount), state.rows.compactMap(state.amount))
                 #expect(abs(shown.reduce(0, +) - single.reduce(0, +)) < 1e-6)
                 let never = corrections.filter { if case .split = $0.change { false } else if case .merge = $0.change { false } else { true } }
-                #expect(MealState(estimate: estimate, corrections: never, database: database).totals == state.totals)
+                let whole = MealState(estimate: estimate, corrections: never, database: database)
+                #expect(whole.totals == state.totals)
+                #expect(whole.corrected == state.corrected)
             }
         }
     }
