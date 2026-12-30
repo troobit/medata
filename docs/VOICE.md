@@ -1,6 +1,43 @@
 # Voice
 
-How to record by speaking. What voice must do is in its [spec](../specs/voice/requirements.md); how the code does it is in the [notes](agent-notes/voice-dictation.md).
+How to record by speaking: to Siri, by a shortcut of your own, or on the entry sheet. What voice must do is in its [spec](../specs/voice/requirements.md); how the code does it is in the notes on [Siri](agent-notes/voice-siri.md) and on [dictation](agent-notes/voice-dictation.md).
+
+## Asking Siri
+
+Siri needs iOS 27.3 with Apple Intelligence, and a build put on the phone from Xcode. With Medata on screen, say the request with no app name. A request is recorded at once, and Siri says what was recorded and shows its card.
+
+| Say | Siri says |
+| --- | --- |
+| `add 4 units bolus`, `12 units basal twenty minutes ago` | `4 units bolus, 14:05` |
+| `add 4 units` | `Bolus or basal?`, then the line. With `Bolus when no kind is said` on, it is a bolus and nothing is asked |
+| `add 40 grams of carbs` | `40 g carbohydrate, 14:05` |
+| `glucose 6.4` | `6.4 mmol/L, 14:05` |
+| `30 minutes of cycling`, `record a swim` | `Cycle, 30 min, 14:05`; `Swim, 14:05` |
+| `a pint` (a quick add's name) | `A pint: 17 g carbohydrate, quick add` |
+| `record a muffin` | `No source has muffin.`, then `How many grams of carbohydrate?`: this build has no food lookup, so the figure you answer is recorded under the food's name |
+| `undo the last record` | `Removed: 4 units bolus, 14:05`, or `Nothing to undo.` It reaches back through the last twenty records made by voice, dictated ones included |
+| `save that as a quick add` | `Saved: Muffin, 48 g carbohydrate`, from the last meal or intake; `What should it be called?` where it has no name |
+| `capture`, `log dose`, `speak` | Nothing; Medata opens on the camera, the insulin form, or the entry sheet listening |
+
+- Only one value is ever asked for at a time, and nothing is recorded until it is given. A time later than now, or one not understood, is asked for with `When was it?`.
+- A dose is whole units from 1 to 60. Siri asks again for a number outside that, and for a reading outside 1.0 to 30.0.
+- Where nothing could be written, Siri says `Nothing was recorded.` and shows no card.
+- A dose taken early that could be a scheduled one is asked about under its line: `12 units basal, 19:10. Is this your 19:30 basal?`, `Yes` or `No`.
+
+### The card
+
+The card is the record's line over a row of buttons:
+
+- **`Undo`** removes that record. The card then reads `Removed` and has no buttons.
+- **`Adjust`** opens Medata on **Records** with the record's editor up. If a sheet is already open in Medata, the editor opens when it is closed.
+- **`Save as quick-add`**, on an intake only, saves it under its name in the one tap, or asks `What should it be called?`.
+
+### From anywhere else
+
+Away from Medata, Siri does not pass a request on without the app's name. Two ways round it:
+
+- **A shortcut of your own** runs one of Medata's actions by the name you give it ([Voice settings](#voice-settings) shows the steps). The actions are `Add insulin dose`, `Record food`, `Add carbohydrate`, `Record glucose`, `Record activity`, `Undo last record` and `Save quick add`.
+- **Speak** opens the entry sheet already listening, so a record needs no touch but its save. It is an app-icon quick action (hold Medata's icon), a control for Control Centre and the Lock Screen, and an App Shortcut the Action button can be set to. The link `medata://speak` does the same.
 
 ## Dictating on the entry sheet
 
@@ -83,8 +120,10 @@ Any meal or intake in **Records** can be kept as a quick add, whenever it was re
 
   The dose's page ends with what happens to the kind: `With no kind set in the action, the dose follows “Bolus when no kind is said”: a bolus while it is on, and asked for while it is off.`
 
-This build has none of the three actions, so the steps cannot be followed in the Shortcuts app with it: step 2 finds nothing to add.
+## Checking Siri against the script
+
+`make test-siri DEVICE=<the phone>` says every one-record example of [`Requests.json`](../Packages/MedataKit/Sources/Voice/Requests.json) to Siri, three times over, against the trial copy of the app (`Medata Trial`), so no record of yours is written. For each request that fails it prints one line beginning `SIRI SCRIPT FAILED:` with the case and which of four things happened: no tool was called, another tool was, other values were given, or the response lacked the record's line. A value that should be empty and was filled in, such as a kind for `add 4 units`, is `other values were given`. The phone needs UI automation enabled in its Developer settings. Siri evaluations do not run in the simulator.
 
 ## Trying it in the simulator
 
-The simulator transcribes no speech. A Debug build hears a fixed sentence from `MEDATA_DICTATION` and looks foods up in `MEDATA_LOOKUP` ([the variables](agent-notes/voice-dictation.md#debug-variables)). `MedataUITests/DictationTests` shows both in use.
+The simulator transcribes no speech and has no Siri tools. A Debug build hears a fixed sentence from `MEDATA_DICTATION` and looks foods up in `MEDATA_LOOKUP` ([the variables](agent-notes/voice-dictation.md#debug-variables)). `MedataUITests/DictationTests` shows both in use.

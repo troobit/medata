@@ -154,7 +154,7 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | What can be said, reading a sentence, resolving a request | `Voice/Requests.json`, `Voice/SentenceParser.swift`, `Voice/VoiceResolver.swift` | [requests](agent-notes/voice-requests.md) |
 | Dictating a record on the entry sheet; the guide is [VOICE.md](VOICE.md) | `Medata/Pages/Entry/Spoken/`, `Medata/Shared/Dictation/` | [dictation](agent-notes/voice-dictation.md) |
 | Writing a spoken record, its line, undo, a quick add from a record | `Medata/App/Voice/VoiceServices.swift`, `Voice/VoiceSettings.swift` | [services](agent-notes/voice-services.md) |
-| The tools Siri and the Shortcuts app record through | `Medata/App/Voice/RecordingTools.swift` | [tools](agent-notes/voice-tools.md) |
+| The tools Siri and the Shortcuts app record through | `Medata/App/Voice/RecordingTools.swift` | [Siri](agent-notes/voice-siri.md) |
 | The Voice page of Settings | `Medata/Pages/Settings/Voice/VoiceSettingsPage.swift` | [settings](agent-notes/voice-settings.md) |
 | What developer mode keeps of a spoken request, its pull and report | `Training/Spoken/SpokenRequestStore.swift`, `Tools/medata/Sources/MedataTools/Derive/NotesReport.swift` | [kept requests](agent-notes/voice-kept-requests.md) |
 | **Estimation** | | |

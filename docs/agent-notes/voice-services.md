@@ -1,6 +1,6 @@
 # Voice: writing, the line and undo
 
-`VoiceServices` (`Medata/App/Voice/VoiceServices.swift`) is what a spoken request is written, read back and undone through, and what saves a quick add from a record, and `VoiceJournal` (`Packages/MedataKit/Sources/Voice/VoiceSettings.swift`) is the list of what voice wrote last. The entry sheet's dictation gives it the records it saves ([voice-dictation.md](voice-dictation.md)), and the tools write through it ([voice-tools.md](voice-tools.md)). Spec: [specs/voice](../../specs/voice/design.md#writing-through-siri); reading and resolving a request are in [voice-requests.md](voice-requests.md), and what developer mode keeps of each request in [voice-kept-requests.md](voice-kept-requests.md).
+`VoiceServices` (`Medata/App/Voice/VoiceServices.swift`) is what a spoken request is written, read back and undone through, and what saves a quick add from a record, and `VoiceJournal` (`Packages/MedataKit/Sources/Voice/VoiceSettings.swift`) is the list of what voice wrote last. The entry sheet's dictation gives it the records it saves ([voice-dictation.md](voice-dictation.md)), and the tools write through it ([voice-siri.md](voice-siri.md)). Spec: [specs/voice](../../specs/voice/design.md#writing-through-siri); reading and resolving a request are in [voice-requests.md](voice-requests.md), and what developer mode keeps of each request in [voice-kept-requests.md](voice-kept-requests.md).
 
 Numbers such as 5.2 below are criteria of the voice spec, and `Q` numbers rows of its [decision log](../../specs/voice/decision_log.md).
 
@@ -11,7 +11,7 @@ Numbers such as 5.2 below are criteria of the voice spec, and `Q` numbers rows o
 - The closure gives a `VoiceServices.Source`: the `EntryServices` the entry sheet writes through, `RecordDeletion`, `AppData.voice`, and the `SpokenRequestStore` of `TrainingServices`. `MedataApp.entry(over:)` makes the `EntryServices` for the sheet and for voice, so the two cannot write differently.
 - `AppData.voice` is a `VoiceData`: the `VoiceSettings.Store`, the `VoiceJournal` and one `VoiceResolver` over the app's presets and clock. Its lookup is nil, so every spoken food resolves to `needs(.carbohydrate)` (2.4). The entry sheet's microphone uses the same resolver. A Debug build given `MEDATA_LOOKUP` has a lookup of fixed answers.
 - `MedataApp` puts the one `VoiceServices` in the environment, and `RootTabs` sets the entry sheet's `afterSpokenSave` to its `noted`.
-- The router and `EntryPrefill` it takes are for `adjust(_:)`, the hand-over of a record to the Records page's editor ([voice-tools.md](voice-tools.md#the-card)).
+- The router and `EntryPrefill` it takes are for `adjust(_:)`, the hand-over of a record to the Records page's editor ([voice-siri.md](voice-siri.md#the-card)).
 
 ## record
 
@@ -49,7 +49,7 @@ The line is worded from the stored row, in the phone's zone:
 
 ## A quick add from a record
 
-`saveQuickAdd(from:name:)` saves a quick add from a stored meal or intake and returns it as stored (9.1, 9.2). `QuickAddSaving.run` calls it for `SaveQuickAddIntent` ([voice-tools.md](voice-tools.md)); the Records action makes the same preset through `QuickAddName` and saves it from the alert.
+`saveQuickAdd(from:name:)` saves a quick add from a stored meal or intake and returns it as stored (9.1, 9.2). `QuickAddSaving.run` calls it for `SaveQuickAddIntent` ([voice-siri.md](voice-siri.md)); the Records action makes the same preset through `QuickAddName` and saves it from the alert.
 
 - `ref` nil takes the newest of the latest meal and the latest intake, by time. A reading, another event type, or a record no longer stored throws `QuickAddError.noRecord` (Q68).
 - The name is the one given, or else `QuickAddName.name(of:)`: an intake's `food` key, or `QuickAddName.make` of the names under a meal event's `foods` key. With neither it throws `QuickAddError.needsName`. A name given is used even where the record has its own.

@@ -329,16 +329,16 @@ references:
     - Stream: 1
     - Requirements: [5.1](requirements.md#5.1), [9.1](requirements.md#9.1), [1.3](requirements.md#1.3), [2.1](requirements.md#2.1)
 
-- [ ] 15. The script <!-- id:bmes0x4 -->
+- [x] 15. The script <!-- id:bmes0x4 -->
   - Written and proven as far as the Mac allows; its run against Siri is a line of `docs/VOICE_CHECKS.md`.
   - Blocked-by: bmes0wy (The recording tools)
   - Stream: 1
   - Requirements: [7.1](requirements.md#7.1)
-  - [ ] 15.1. Write tests for the script's scenarios <!-- id:bmes0x5 -->
+  - [x] 15.1. Write tests for the script's scenarios <!-- id:bmes0x5 -->
     - `MedataTests/SiriScriptTests.swift`, over a pure function `ScriptCase.all(from: RequestCatalogue)`: one case for each example, holding the words, the tool's type name, the expected values, the names of the values expected empty, and the text the response should contain; a case for `add 4 units` expects `kind` and `time` empty; there are at least thirty.
     - Stream: 1
     - Requirements: [7.1](requirements.md#7.1)
-  - [ ] 15.2. Implement `ScriptCase`, the suite and `make test-siri` <!-- id:bmes0x6 -->
+  - [x] 15.2. Implement `ScriptCase`, the suite and `make test-siri` <!-- id:bmes0x6 -->
     - `ScriptCase` in `Packages/MedataKit/Sources/Voice/RequestCatalogue.swift`, since the Mac's report prints the same form.
     - `MedataUITests/SiriScript.swift`, the whole file inside `#if canImport(SiriEvaluations)`: a serialized Swift Testing suite building one `SiriScenario` for each case (`UserTurn`, `Calls` with `IntentDefinitions(bundleIdentifier:)`, `SiriResponse(.contains(…))`), run through `SiriService.run(scenario:)`, expecting `.intentsAllPass` and `.siriResponseAllPass`, and printing for each failed case whether no tool was called, another tool or other values were, or the response lacked the line.
     - `Makefile`: `test-siri` builds the trial copy for `DEVICE` and runs only this suite three times; `test-ui` gains `-skip-testing:MedataUITests/SiriScript`. `Config/scripts/tests/` gains a test that `make -n test-siri` names the suite, the device and three runs.

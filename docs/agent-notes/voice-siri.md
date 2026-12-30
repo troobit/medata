@@ -1,4 +1,4 @@
-# Voice: the tools Siri and Shortcuts record through
+# Voice: Siri's tools, the card and the script
 
 `Medata/App/Voice/RecordingTools.swift` holds the seven tools that record, undo and save a quick add, and `CardIntents.swift` the card Siri shows of a record and its buttons. Each is an App Intent with the tool trait: Siri offers it by what it does, and it is an action in the Shortcuts app. A tool holds values and nothing else; `VoiceResolver` says what is missing and `VoiceServices` writes ([voice-requests.md](voice-requests.md), [voice-services.md](voice-services.md)). The three launchers are tools too, in `Launchers` ([platform-launchers.md](platform-launchers.md)). Spec: [voice design, What the tools are](../../specs/voice/design.md#what-the-tools-are).
 
@@ -49,6 +49,19 @@ Numbers such as 1.2 below are criteria of the voice spec, and `Q` numbers rows o
 - `SaveRecordAsQuickAddIntent.run` saves under the record's name, and `perform` asks `What should it be called?` on `needsName`.
 - The four are `isDiscoverable = false` and carry no tool trait, so they are in no list of actions.
 - A Debug build given `MEDATA_ADJUST_RECORD=event:<identity>` (or `reading:<seq>`) makes the hand-over at launch, for `MedataUITests/RecordsTests`. `MEDATA_ADJUST` is dosing's (Q78).
+
+## The script
+
+- `ScriptCase` (`Voice/RequestCatalogue.swift`) is one example of `Requests.json` as it is said to Siri: the words, the tool's type name (`ScriptCase.tools`), the values expected, the names of the values expected empty, and words the response should hold. `ScriptCase.all()` gives one for each example that holds one record, in the file's order.
+- A value is `equals`, `contains` (a food: its amount travels in the same words) or `present` (a time: the tool takes it as words). Every value of the request that the example does not give is in `empty`.
+- The response is the record's line without its time (`4 units bolus`, `40 g carbohydrate`, `6.4 mmol/L`, `Walk, 120 min`), the question of the value an example `asks` for, the food's words for a food, `Removed` for undo, and for `save quick add` the name question or `Saved`. A launcher has none.
+- The order matters: undo and save follow the records the cases before them wrote. The record before the save cases is a stated figure with no name, which is why a save with no name expects the question.
+- `MedataUITests/SiriScript.swift` is wholly inside `#if canImport(SiriEvaluations)`, a framework of the iPhoneOS platform only, so the simulator's test bundle has no such suite. It builds a `SiriScenario` for each case: `UserTurn`, `Calls` of `IntentDefinitions(bundleIdentifier:).intents[<tool>].expect(…)`, and `SiriResponse(.contains(…, caseSensitive: false))`. `SiriService.run(scenario:)` gives the transcript, and `SiriExpectationEvaluator().metrics` the `intentsAllPass` and `siriResponseAllPass` metrics it checks.
+- `expect` is a dynamic callable over a `KeyValuePairs` literal, which cannot be built from an array, so `call(of:)` switches on the number of values, at most three. A number is a `PredicateExpectation`, a kind an `AnyAppEnum` of `InsulinKindSpoken` or `ActivityKindSpoken`, an empty value `.isNil`.
+- The suite reads the app's bundle identifier from `MEDATA_BUNDLE_ID` in its environment, which `make test-siri` sets through `TEST_RUNNER_MEDATA_BUNDLE_ID`, and brings that app to the front first.
+- `make test-siri DEVICE=<phone>` builds with the trial copy's identifiers into `.build/DerivedData/Trial` and runs only the suite with `-test-iterations 3`. `make test-ui` skips the suite by name. `Config/scripts/tests/test_siri_test.sh` checks both from `make -n`.
+- `MedataUITests` links the `Voice` product for `ScriptCase`; it is the bundle's one package dependency.
+- The suite has not been run: it needs a phone. It compiles for `generic/platform=iOS`. `MedataTests/SiriScriptTests` covers the cases, and that every tool named is a tool in the app's metadata.
 
 ## Isolation
 

@@ -14,6 +14,7 @@
 		A00000000000000000000305 /* LibreLinkUp in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000604 /* LibreLinkUp */; };
 		A00000000000000000000306 /* Platform in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000605 /* Platform */; };
 		A00000000000000000000307 /* Tokens in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000606 /* Tokens */; };
+		A00000000000000000000308 /* Voice in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000607 /* Voice */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -125,6 +126,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A00000000000000000000308 /* Voice in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -253,6 +255,9 @@
 				A00000000000000000000403 /* MedataUITests */,
 			);
 			name = MedataUITests;
+			packageProductDependencies = (
+				A00000000000000000000607 /* Voice */,
+			);
 			productName = MedataUITests;
 			productReference = A00000000000000000000203 /* MedataUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
@@ -804,6 +809,10 @@ ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; 				ASSETCATALOG_COMPILER_GLOBAL_A
 		A00000000000000000000606 /* Tokens */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Tokens;
+		};
+		A00000000000000000000607 /* Voice */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Voice;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

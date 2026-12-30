@@ -57,4 +57,4 @@ Numbers such as 9.8 below are criteria of that spec, and `Q` numbers rows of its
 - A relaunch that must keep the filter passes neither `MEDATA_SEED` nor `MEDATA_RESET_DEFAULTS`.
 - The scroll test finds rows by their own label, takes the frames of two rows in the middle of the screen, writes an intake through the entry link and a preset tap, and compares the frames. It then scrolls to the top to show the record did arrive.
 - A menu item tapped while the menu is still opening can land on another item; the filter helper waits for the item's frame to stop changing.
-- The editor also opens on a record `EntryPrefill.edit` carries, set by `Adjust` on a spoken record's card: the page takes it once nothing is presented over it, reads the record with `EntryServices.stored(_:)`, and opens nothing where it is no longer stored ([voice-tools.md](voice-tools.md#the-card)).
+- The editor also opens on a record `EntryPrefill.edit` carries, set by `Adjust` on a spoken record's card: the page takes it once nothing is presented over it, reads the record with `EntryServices.stored(_:)`, and opens nothing where it is no longer stored ([voice-siri.md](voice-siri.md#the-card)).

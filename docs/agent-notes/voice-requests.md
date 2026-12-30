@@ -2,7 +2,7 @@
 
 The `Voice` module of `MedataKit` (`Packages/MedataKit/Sources/Voice/`) holds the part of voice that is neither Apple's nor interface. It depends on `Platform`, `Records` and `FoodLookup`, imports no AppIntents, Speech or SwiftUI, and its tests run with `swift test --package-path Packages/MedataKit --filter VoiceTests`. Spec: [specs/voice](../../specs/voice/design.md).
 
-`Requests.json` also gives each request that has a tool, and each of its values, a `title` and a `description`: what the tool and the value are called and described as to whatever fills them in ([voice-tools.md](voice-tools.md)).
+`Requests.json` also gives each request that has a tool, and each of its values, a `title` and a `description`: what the tool and the value are called and described as to whatever fills them in ([voice-siri.md](voice-siri.md)).
 
 ## The description
 
