@@ -37,7 +37,7 @@ Numbers such as 1.3 below are criteria of that spec, and `Q` numbers rows of its
 ## Credentials
 
 - Generic passwords, service `rtob.MeData`, access group `6G974YC4Z2.rtob.MeData.shared` (what `$(AppIdentifierPrefix)$(MEDATA_BUNDLE_ID).shared` in `Config/Medata.entitlements` resolves to; check with `plutil -p` on `Medata.app-Simulated.xcent` in DerivedData), `afterFirstUnlockThisDeviceOnly`, not synchronisable, `kSecUseDataProtectionKeychain`. Every call uses the same base query; `set` adds and falls back to update on `errSecDuplicateItem`.
-- `CredentialKey` has a case for each secret: the sensor's pairing and LibreLinkUp's three (glucose), and one key for each remote provider (estimation). Code that keeps a secret takes `any CredentialStore`, the protocol `Credentials` conforms to, so package tests can pass a store in memory; the Keychain itself is tested in `MedataTests/CredentialsTests` by account name.
+- `CredentialKey` has a case for each secret: the sensor's pairing and LibreLinkUp's three (glucose), one key for each remote provider (estimation), and one for USDA FoodData Central (lookup). Code that keeps a secret takes `any CredentialStore`, the protocol `Credentials` conforms to, so package tests can pass a store in memory; the Keychain itself is tested in `MedataTests/CredentialsTests` by account name.
 - The package test checks the query only: on macOS the data-protection keychain needs entitlements a `swift test` binary lacks. Set, get, overwrite and delete run in `MedataTests`, hosted by the app, through the internal account-name methods (`@testable import Platform` works for the package in Debug).
 
 ## Log

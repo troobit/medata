@@ -26,4 +26,13 @@ struct CredentialsTests {
     @Test func deleteOfAMissingKeySucceeds() throws {
         try credentials.delete(account: account)
     }
+
+    /// Under an account that is no other credential's, so typing one key writes over none.
+    @Test func theFoodDataCentralKeyHasItsOwnAccount() {
+        let others: [CredentialKey] = [
+            .sensorPairing, .libreLinkUpEmail, .libreLinkUpPassword, .libreLinkUpSession, .remoteAnthropic, .remoteOpenAI,
+        ]
+        #expect(CredentialKey.foodDataCentral.account == "foodDataCentral")
+        #expect(!others.map(\.account).contains(CredentialKey.foodDataCentral.account))
+    }
 }

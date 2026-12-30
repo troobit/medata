@@ -77,7 +77,9 @@ let package = Package(
             name: "EstimationTests", dependencies: ["Estimation", "Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")],
             resources: [.copy("Fixtures")]
         ),
-        .testTarget(name: "FoodLookupTests", dependencies: ["FoodLookup", "MedataKit"]),
+        .testTarget(
+            name: "FoodLookupTests", dependencies: ["FoodLookup", "MedataKit", "Records", "Estimation", "Platform"]
+        ),
         .testTarget(name: "RemoteEstimationTests", dependencies: ["RemoteEstimation", "Estimation", "Platform"]),
         .testTarget(
             name: "TrainingTests",
