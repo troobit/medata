@@ -253,12 +253,12 @@ references:
     - Stream: 2
     - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
 
-- [ ] 14. The remote model as a source <!-- id:2vydp6l -->
+- [x] 14. The remote model as a source <!-- id:2vydp6l -->
   - Design: Online, The remote model; Risks on web search and on timing. No request is sent to a provider by any test or by this task.
   - Blocked-by: 2vydp5j (Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding`), 2vydp6c (Lint, the location line and the platform design)
   - Stream: 2
   - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
-  - [ ] 14.1. Write tests for `FoodFigureRequest`, `ProviderClient.ask` and `ModelFoodSource` <!-- id:2vydp6m -->
+  - [x] 14.1. Write tests for `FoodFigureRequest`, `ProviderClient.ask` and `ModelFoodSource` <!-- id:2vydp6m -->
     - `Tests/RemoteEstimationTests/`, with fixtures `anthropic_food_reply.json` and `openai_food_reply.json` written in the form each provider documents for a reply that used web search (a text or message item last, after the search items).
     - The body for each provider holds the model, the instructions, the food and place, the schema and the web search tool of the design's table, and no image; the headers are those of the photo request.
     - An answer with an `https` page is `.model`, named `<publisher>, read by <tag>`, with the page; with a null page it is `.estimate`, named `Estimate by <tag>`; carbohydrate missing, negative or above 100 per 100 g is left out; with a place, a publisher whose words are not the place's is left out; `per` of `serving` gives `.perServing`.
@@ -266,7 +266,7 @@ references:
     - The existing `ProviderClientTests` pass unedited: the photo request's bodies are the same bytes.
     - Stream: 2
     - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
-  - [ ] 14.2. Implement the text request and `ModelFoodSource` <!-- id:2vydp6n -->
+  - [x] 14.2. Implement the text request and `ModelFoodSource` <!-- id:2vydp6n -->
     - `Packages/MedataKit/Sources/RemoteEstimation/Lookup/FoodFigureRequest.swift` (the wording, its version, the schema, the answer's decoding) and `ModelFoodSource.swift` (`init(selected: @escaping @Sendable () -> (model: RemoteModel, key: String)?, configuration:)`).
     - `ProviderClient.swift`, `AnthropicFormat.swift`, `OpenAIFormat.swift`: `ask` and the second `body`; `reply` and `failure` are reused as they are.
     - `specs/estimation/design.md`: one sentence under Remote estimation that the provider client also carries the lookup's text request, linking the lookup design. `docs/agent-notes/estimation-remote.md`: the same.

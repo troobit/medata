@@ -20,7 +20,19 @@ struct AnthropicFormat: ProviderFormat {
                 ["type": "image", "source": ["type": "base64", "media_type": "image/jpeg", "data": request.image.base64EncodedString()]],
                 ["type": "text", "text": request.message],
             ]]],
-            "output_config": ["effort": "low", "format": ["type": "json_schema", "schema": try Self.schema()]],
+            "output_config": ["effort": "low", "format": ["type": "json_schema", "schema": try Self.schema(RemoteAnswer.schema)]],
+        ]
+    }
+
+    /// https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool
+    func body(_ request: FoodFigureRequest, model: String) throws -> [String: Any] {
+        [
+            "model": model,
+            "max_tokens": 16000,
+            "system": request.instructions,
+            "messages": [["role": "user", "content": request.message]],
+            "tools": [["type": "web_search_20260318", "name": "web_search", "max_uses": 2]],
+            "output_config": ["effort": "low", "format": ["type": "json_schema", "schema": try Self.schema(FoodFigureRequest.schema)]],
         ]
     }
 
@@ -48,7 +60,7 @@ struct AnthropicFormat: ProviderFormat {
 
     func reply(_ data: Data) -> RemoteReply {
         guard let message = try? JSONDecoder().decode(Message.self, from: data) else { return RemoteReply(outcome: .invalid) }
-        // Thinking blocks may come before the answer.
+        // Thinking blocks may come before the answer, and so may a web search and what the model says of it.
         var reply = RemoteReply(
             outcome: .answered, body: message.content.last { $0.type == "text" }?.text, reportedModel: message.model,
             inputTokens: message.usage?.input_tokens, outputTokens: message.usage?.output_tokens

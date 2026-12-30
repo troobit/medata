@@ -38,6 +38,7 @@
 | Q34 | 2026-12-31 | The label check starts with four foods read on their makers' own pages; there is no row for a stout or for crisps | No page of the brewer's or of the crisps' maker could be read, and a shop's page is not the maker's |
 | Q35 | 2026-12-31 | A branded food of FoodData Central whose owner is `NOT A BRANDED ITEM` is left out | It is how the set writes a product with no maker, and a figure names its maker ([2.2](requirements.md#2.2)). Rejected: showing the words as if they were a name |
 | Q36 | 2026-12-31 | `FoodIndex.words` drops the apostrophe of a possessive | Shops and makers are written both ways, `Sainsbury's` and `Sainsburys`, and a place that is not recognised loses its own figures ([3.1](requirements.md#3.1)). Rejected: a rule for places alone, since quick adds and foods have the same names |
+| Q37 | 2026-12-31 | At a place, a model's estimate is kept whatever publisher it names; only an answer with a page has to be the place's own | An estimate names no publisher as its source and is given only where nothing else has the food ([2.2](requirements.md#2.2)). Rejected: leaving it out, which loses the estimate that knows the place |
 
 ## Facts the design starts from
 

@@ -23,7 +23,21 @@ struct OpenAIFormat: ProviderFormat {
                     ["type": "input_text", "text": request.message],
                 ]],
             ],
-            "text": ["format": ["type": "json_schema", "name": "meal", "strict": true, "schema": try Self.schema()]],
+            "text": ["format": ["type": "json_schema", "name": "meal", "strict": true, "schema": try Self.schema(RemoteAnswer.schema)]],
+        ]
+    }
+
+    /// https://developers.openai.com/api/docs/guides/tools-web-search
+    func body(_ request: FoodFigureRequest, model: String) throws -> [String: Any] {
+        [
+            "model": model,
+            "store": false,
+            "max_output_tokens": 16000,
+            "max_tool_calls": 2,
+            "reasoning": ["effort": "low"],
+            "tools": [["type": "web_search"]],
+            "input": [["role": "system", "content": request.instructions], ["role": "user", "content": request.message]],
+            "text": ["format": ["type": "json_schema", "name": "foods", "strict": true, "schema": try Self.schema(FoodFigureRequest.schema)]],
         ]
     }
 
@@ -52,7 +66,7 @@ struct OpenAIFormat: ProviderFormat {
 
     func reply(_ data: Data) -> RemoteReply {
         guard let response = try? JSONDecoder().decode(Response.self, from: data) else { return RemoteReply(outcome: .invalid) }
-        // A reasoning item may come before the message.
+        // Reasoning and web search items may come before the message.
         let parts = response.output.last { $0.type == "message" }?.content ?? []
         var reply = RemoteReply(
             outcome: .answered, body: parts.last { $0.type == "output_text" }?.text, reportedModel: response.model,

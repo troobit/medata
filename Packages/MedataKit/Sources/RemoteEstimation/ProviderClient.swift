@@ -20,6 +20,19 @@ public struct ProviderClient: RemoteEstimating {
         guard let body = try? Self.body(request, model: model.modelIdentifier, in: format) else {
             return RemoteReply(outcome: .invalid)
         }
+        return await post(body)
+    }
+
+    /// Carries the food lookup's question to the model's provider, with web search allowed (lookup design, Online).
+    public func ask(_ request: FoodFigureRequest, of model: RemoteModel) async -> RemoteReply {
+        guard let body = try? Self.data(format.body(request, model: model.modelIdentifier)) else {
+            return RemoteReply(outcome: .invalid)
+        }
+        return await post(body)
+    }
+
+    /// One try, no redirect.
+    private func post(_ body: Data) async -> RemoteReply {
         var post = URLRequest(url: format.endpoint)
         post.httpMethod = "POST"
         post.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -40,7 +53,11 @@ public struct ProviderClient: RemoteEstimating {
     }
 
     private static func body(_ request: RemoteRequest, model: String, in format: any ProviderFormat) throws -> Data {
-        try JSONSerialization.data(withJSONObject: format.body(request, model: model), options: [.sortedKeys])
+        try data(format.body(request, model: model))
+    }
+
+    private static func data(_ body: [String: Any]) throws -> Data {
+        try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
     }
 
     private static func format(_ provider: RemoteProvider, key: String) -> any ProviderFormat {
@@ -74,6 +91,7 @@ protocol ProviderFormat: Sendable {
     /// With the key.
     var headers: [String: String] { get }
     func body(_ request: RemoteRequest, model: String) throws -> [String: Any]
+    func body(_ request: FoodFigureRequest, model: String) throws -> [String: Any]
     /// Reads the body of an answer with status 200.
     func reply(_ data: Data) -> RemoteReply
     func failure(_ data: Data) -> ProviderFailure
@@ -81,7 +99,7 @@ protocol ProviderFormat: Sendable {
 
 extension ProviderFormat {
     /// The answer's schema as JSON, for the body.
-    static func schema() throws -> Any {
-        try JSONSerialization.jsonObject(with: Data(RemoteAnswer.schema.utf8))
+    static func schema(_ text: String) throws -> Any {
+        try JSONSerialization.jsonObject(with: Data(text.utf8))
     }
 }

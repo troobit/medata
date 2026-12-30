@@ -1,6 +1,6 @@
 # Food lookup
 
-Turns a described food into its carbohydrate, with where the figure is from. Sources are in `Packages/MedataKit/Sources/FoodLookup/`, tests in `Tests/FoodLookupTests/`, which run on the Mac. The rules are the [lookup requirements](../../specs/lookup/requirements.md); numbers such as 2.4 are its criteria and `Q` numbers rows of its [decision log](../../specs/lookup/decision_log.md). The online sources are in `RemoteEstimation/Lookup/`, tested in `Tests/RemoteEstimationTests/OnlineSourceTests.swift`. Neither they nor `FoodLookupService` nor a page is in the app; the export has the two switches.
+Turns a described food into its carbohydrate, with where the figure is from. Sources are in `Packages/MedataKit/Sources/FoodLookup/`, tests in `Tests/FoodLookupTests/`, which run on the Mac. The rules are the [lookup requirements](../../specs/lookup/requirements.md); numbers such as 2.4 are its criteria and `Q` numbers rows of its [decision log](../../specs/lookup/decision_log.md). The online sources are in `RemoteEstimation/Lookup/`, tested in `OnlineSourceTests` and `ModelFoodSourceTests` in `Tests/RemoteEstimationTests/`. Neither they nor `FoodLookupService` nor a page is in the app; the export has the two switches.
 
 ## A call
 
@@ -23,8 +23,11 @@ Turns a described food into its carbohydrate, with where the figure is from. Sou
 - `holds` compares a name, a brand or a shop with the words asked for by `FoodIndex.words`. A place found as `Tesco Express` is not the brand `Tesco`: every word of the place has to be in the brand's name.
 - **Open Food Facts.** A product's fields are read one by one, so one in an unexpected form (a figure written as text, a null) loses that product and not the reply. A place matches a product's shops as well as its brands, so a Warburtons muffin sold at Tesco is one of Tesco's foods. `carbohydrates_100g` of an American packet has the fibre in it; nothing in the fields asked for tells.
 - **FoodData Central.** The search is a `POST`: as a `GET` it answers 400 to a `dataType` with brackets. `foodNutrients` is for 100 g whatever `servingSize` is. Survey and SR Legacy foods come with no serving, so they need an amount in grams.
-- Both read a drink's figure for 100 ml as one for 100 g, and take no serving in millilitres.
-- `Fixtures/openfoodfacts_search.json` and `fdc_search.json` are replies of the two services for `muffin`, recorded on 31 December 2026 and cut to a few products.
+- **The remote model.** `ModelFoodSource` reads the selected model and key at each call. `FoodFigureRequest` holds the wording; raise its `wording` with any change to the text or the schema. An answer whose `page` is no `https` address is an estimate, even where it names a publisher. The page is not opened to check it.
+- A figure for a serving stays `.perServing`. One above the serving's stated weight is left out, protein and fat as well.
+- A reply that stops at `pause_turn` is `invalid`: going on would be a second request.
+- The databases read a drink's figure for 100 ml as one for 100 g, and take no serving in millilitres; the model is told that `100 g` stands for 100 ml of a drink.
+- `Fixtures/openfoodfacts_search.json` and `fdc_search.json` are replies of the two services for `muffin`, recorded on 31 December 2026 and cut to a few products. `anthropic_food_reply.json` and `openai_food_reply.json` are written from the providers' documentation of a reply that used web search; no reply of either has been recorded.
 
 ## Kept with a record
 
