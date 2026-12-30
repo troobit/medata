@@ -16,6 +16,12 @@ struct MealTextTests {
         #expect(MealText.total(46.7) == "47 g carbs")
     }
 
+    /// A meal on screen and a looked-up food round as the meal's record does (lookup 2.5).
+    @Test(arguments: [-0.5, 0, 0.49, 0.5, 37.5, 38.24, 998.5])
+    func wholeGramsAreTheMealsOwnRounding(value: Double) {
+        #expect(MealText.whole(value) == MealState.whole(value))
+    }
+
     @Test func servingsAreRoundedToTheNearestHalfUnit() {
         #expect(MealText.amount(180, serving: potato) == "≈ 2 potatoes · 180 g")
         #expect(MealText.amount(90, serving: potato) == "≈ 1 potato · 90 g")

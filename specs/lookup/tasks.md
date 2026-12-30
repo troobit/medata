@@ -51,15 +51,15 @@ references:
     - Stream: 1
     - Requirements: [2.6](requirements.md#2.6)
 
-- [ ] 3. One rounding and one sum for meals and looked-up foods <!-- id:2vydp5n -->
+- [x] 3. One rounding and one sum for meals and looked-up foods <!-- id:2vydp5n -->
   - Stream: 1
   - Requirements: [2.5](requirements.md#2.5), [2.6](requirements.md#2.6)
-  - [ ] 3.1. Write tests for `MealState.whole` and `MealState.sum` <!-- id:2vydp5o -->
+  - [x] 3.1. Write tests for `MealState.whole` and `MealState.sum` <!-- id:2vydp5o -->
     - `Packages/MedataKit/Tests/EstimationTests/`: `whole` rounds 0.5 to 1 and 37.5 to 38; `sum` of 0.4 and 0.4 rounds to 1, of nil and 2 is 2, of nothing is nil.
     - `MedataTests/MealTextTests.swift`: `MealText.whole` equals `MealState.whole` for the same values.
     - Stream: 1
     - Requirements: [2.5](requirements.md#2.5), [2.6](requirements.md#2.6)
-  - [ ] 3.2. Make `MealState.whole` and `MealState.sum` public; `MealText.whole` calls `MealState.whole` <!-- id:2vydp5p -->
+  - [x] 3.2. Make `MealState.whole` and `MealState.sum` public; `MealText.whole` calls `MealState.whole` <!-- id:2vydp5p -->
     - `Packages/MedataKit/Sources/Estimation/Meal/MealState.swift`, `Medata/Shared/Formatters/MealText.swift`. No behaviour changes; the meal tests pass as they are.
     - Blocked-by: 2vydp5o (Write tests for `MealState.whole` and `MealState.sum`)
     - Stream: 1

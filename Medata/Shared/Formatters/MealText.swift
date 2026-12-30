@@ -90,7 +90,7 @@ nonisolated enum MealText {
     }
 
     static func whole(_ value: Double) -> Int {
-        Int(value.rounded())
+        MealState.whole(value)
     }
 }
 

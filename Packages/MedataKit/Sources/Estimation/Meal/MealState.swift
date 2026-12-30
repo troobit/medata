@@ -233,7 +233,8 @@ public struct MealState: Sendable, Equatable {
 
     private static func grams(_ values: Values) -> Int? { values.amountAtAll.map(whole) }
 
-    private static func whole(_ value: Double) -> Int { Int(value.rounded()) }
+    /// Whole grams, the one rounding of a figure for showing (lookup 2.5).
+    public static func whole(_ value: Double) -> Int { Int(value.rounded()) }
 
     private static func product(_ a: Double?, _ b: Double?) -> Double? {
         if let a, let b { a * b } else { nil }
@@ -245,7 +246,7 @@ public struct MealState: Sendable, Equatable {
     }
 
     /// The sum of the values there are; nothing where there is none.
-    fileprivate static func sum(_ values: [Double?]) -> Double? {
+    public static func sum(_ values: [Double?]) -> Double? {
         values.reduce(nil, sum)
     }
 

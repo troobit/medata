@@ -26,6 +26,7 @@
 | Q22 | 2026-12-31 | A drink asked for by volume is turned into grams by the food database's own density, whose source is named and kept as a serving's is; a pint is 568 ml; a glass, can or bottle is a serving from `servings.csv`; a volume of a solid is a missing amount | User direction: `a glass of milk` and `a pint of Guinness` must give a figure, and provenance recorded is what matters ([1.3](requirements.md#1.3)). The density, its source and the drink's `kind` are already in the database. A solid's density there depends on how it is served. Rejected: a table of volumes for each drink; the US pint; a fixed size for a glass with no source |
 | Q23 | 2026-12-31 | A food whose name is exactly the words asked for is the match, alone; with a volume only drinks are matches | `milk` otherwise matches 121 foods and every answer is a choice. Rejected: a table of other names for foods (Q8) |
 | Q24 | 2026-12-31 | `MatchedAmount` gains `millilitres` | The working of a volume shows the millilitres and the density, and the record keeps them; the density is grams ÷ millilitres, so one field is enough |
+| Q25 | 2026-12-31 | An intake of 0 g of carbohydrate needs protein or fat above 0 g, or alcohol; protein and fat of 0 g do not count | A record of 0 g of everything holds no figure, and a slip of the hand on an empty form would make one. Rejected: allowing it wherever a protein or fat field is filled, a 0 included |
 
 ## Facts the design starts from
 
