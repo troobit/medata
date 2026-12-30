@@ -21,7 +21,7 @@ extension MealEditor {
     @discardableResult
     func apply(_ change: Change, failed: Binding<FailedCorrection?>) -> Bool {
         do {
-            try apply(Correction(change: change))
+            try apply([Correction(change: change)])
             failed.wrappedValue = nil
             return true
         } catch {
@@ -48,6 +48,7 @@ private extension Change {
     var failure: FailedCorrection {
         switch self {
         case .food(let row, _, _), .amount(let row, _), .remove(let row), .restore(let row), .keepEstimate(let row): .row(row)
+        case .split(let rows), .merge(let rows): rows.first.map(FailedCorrection.row) ?? .meal
         case .add: .add
         case .portion, .remote: .meal
         }
@@ -99,7 +100,7 @@ struct MealContent<Action: View, Footer: View>: View {
     @State private var showsAdd = false
 
     /// The meal with what is being typed counted.
-    private var state: MealState { editor.state(with: editing?.change) }
+    private var state: MealState { editor.state(with: [editing?.change].compactMap(\.self)) }
     private var tier: ConfidenceTier? { state.estimate.tier.flatMap { ConfidenceTier(rawValue: $0.rawValue) } }
     private var markers: MealMarkers { MealMarkers(corrected: state.corrected, tag: state.modelTag) }
     private var totalGrams: Int? { state.totals.carbohydrate.map(MealText.whole) }
@@ -138,8 +139,8 @@ struct MealContent<Action: View, Footer: View>: View {
             }
         }
         .pageSheet(ChangeFoodSheet.sheetName, isPresented: $showsChange) { [changing] in
-            if let row = state.rows.first(where: { $0.number == changing }) {
-                changeSheet(for: row)
+            if let changing, let row = state.rows.first(where: { $0.number == changing }), let shown = state.shown(holding: changing) {
+                changeSheet(for: row, shown)
             }
         }
         .pageSheet(AddFoodSheet.sheetName, isPresented: $showsAdd) {
@@ -257,11 +258,11 @@ struct MealContent<Action: View, Footer: View>: View {
         }
     }
 
-    private func changeSheet(for row: MealState.Row) -> some View {
+    private func changeSheet(for row: MealState.Row, _ shown: MealState.ShownRow) -> some View {
         // A row a remote model made without measurements has no estimate to return to (12.8).
         let revertible = state.estimate.foods.first { $0.number == row.number }?.origin == .device
         return ChangeFoodSheet(
-            row: row, shortlist: Shortlist.make(for: row, in: state.estimate, store: services.store, db: services.foods),
+            row: row, shortlist: Shortlist.make(for: shown, in: state.estimate, store: services.store, db: services.foods),
             foods: services.foodIndex,
             offersKeep: revertible && row.estimated.map { $0 != row.current } == true
         ) { choice, source in

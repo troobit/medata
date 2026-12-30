@@ -715,6 +715,7 @@ extension MealState {
     }
     public var shown: [ShownRow]
     public var foods: [ShownRow]                                                  // as if nothing were split
+    public func shown(holding number: Int) -> ShownRow?                           // by the number of any part
     public func amounts(_ grams: Double, of row: ShownRow) -> [Change]             // 10.18
     public func merges(changing row: ShownRow?) -> [SameFood: Int]                 // 10.16; nil for `Add a food`
 }

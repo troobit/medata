@@ -9,9 +9,11 @@ public struct Shortlist: Sendable, Equatable {
     /// The foods the user chose for the row's estimated food in recorded meals, most recent
     /// first, then the row's other foods (3.8) in rank order. Repeats, the row's current food and
     /// foods of the other kind are dropped, and five are kept. An `Unknown food` row takes both kinds.
-    /// An added row was not estimated, so it has neither and its shortlist is empty.
-    public static func make(for row: MealState.Row, in estimate: Estimate, store: MealStore, db: FoodDatabase) -> Shortlist {
-        guard let estimated = estimate.foods.first(where: { $0.number == row.number && !row.added }) else {
+    /// An added row was not estimated, so it has neither and its shortlist is empty; a merged row
+    /// takes those of its first part that was.
+    public static func make(for row: MealState.ShownRow, in estimate: Estimate, store: MealStore, db: FoodDatabase) -> Shortlist {
+        let first = row.parts.lazy.filter { !$0.added }.compactMap { part in estimate.foods.first { $0.number == part.number } }.first
+        guard let estimated = first else {
             return Shortlist(heading: nil, foods: [])
         }
         // A read that throws leaves the segmenter's other foods.
@@ -20,7 +22,7 @@ public struct Shortlist: Sendable, Equatable {
     }
 
     /// `recent` and `others` are foods' identifiers in the order each source gives them.
-    public static func make(for row: MealState.Row, recent: [String], others: [String], db: FoodDatabase) -> Shortlist {
+    public static func make(for row: MealState.ShownRow, recent: [String], others: [String], db: FoodDatabase) -> Shortlist {
         var foods: [Food] = []
         var recentKept = 0
         for (key, isRecent) in recent.map({ ($0, true) }) + others.map({ ($0, false) }) where foods.count < limit {

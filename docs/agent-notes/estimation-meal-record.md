@@ -19,17 +19,26 @@ Numbers such as 5.7 below are criteria of that spec, and `Q` numbers rows of its
 - It is made with the `Storage`, the app's one `EventLog`, the `ArtefactStore` and the `FoodDatabase`. The food database is needed because the summary is worked out from `MealState`.
 - `insert(_:event:_:)` writes the meal event itself, through `EventLog.insert`, timed at the top-down photo, and then the eight tables. `MealRecorder` does not insert the event separately.
 - Plate mass is summed over the rows the carbohydrate total counts (5.7), so a row with an amount and no carbohydrate per gram (a food a model made at 0 g) is in neither.
-- The event's summary: `value` is the displayed carbohydrate total and `plate_g` the plate mass, both rounded to whole grams, because `EventText.valueLine` cuts the fraction off and the row would otherwise show a gram less than the review. `foods` is the names of the rows not removed, in row order. `corrected` is always written, true or false. `tag` and `tier` are absent where the meal has none. `tier` is the estimate's.
-- `append` reads the stored meal, writes the correction with the next `sequence`, folds, and updates the event with `EventLog.update`, all in one write. It sets only its own `detail` keys, so another module's keys stay.
+- The event's summary: `value` is the displayed carbohydrate total and `plate_g` the plate mass, both rounded to whole grams, because `EventText.valueLine` cuts the fraction off and the row would otherwise show a gram less than the review. `foods` is `MealState.foodNames`: the foods of the rows not removed, each once and in row order, whether its rows are merged or split. `corrected` is always written, true or false. `tag` and `tier` are absent where the meal has none. `tier` is the estimate's.
+- `append` takes the corrections of one action. It reads the stored meal, writes them with the next `sequence` numbers, folds, and updates the event with `EventLog.update`, all in one write. It sets only its own `detail` keys, so another module's keys stay.
 - The masks are not in the database. `meal(_:)` reads `top.mask.png` and `oblique.mask.png` from the meal's files and sets them on the estimate. With no file, or one that does not decode, `estimate.top` is a mask of size 0 × 0 with the recorded photo size, and `estimate.oblique` is nil. `FoodMask.scale` divides by the mask's width, so a caller checks for the empty mask before using it.
 - `estimate(_:in:)` is the estimate alone as the database holds it, for a reader that takes it inside a read of its own ([training-benchmark.md](training-benchmark.md)). `stored`, which `meal(_:)` and `append` use, adds the corrections and the remote record to it.
 - `observe` subscribes to `EventLog.changes()` before its first read, sends the meal after every change to the `meal` stream, whichever meal changed, and sends nil once the meal is deleted. A read that throws sends nothing.
 - `try? meal(id)` flattens "not stored" and "the read threw" into one nil; `observe` uses `do`/`catch` to tell them apart.
 - The module's SQL has no `UPDATE`, `DELETE`, `REPLACE` or `INSERT OR …` at all; a test scans `Sources/Estimation` for them.
 
+## Rows of one food
+
+- The fold of `MealState` knows single rows only. `shown` groups them, `foods` groups them as if none were split, and neither is stored. `shown(holding:)` finds the shown row by the number of any part: a part's number stays good through a merge or a split, a shown row's does not.
+- `Values.sameFood` decides what merges: the name and the database food, or a typed name alone. A food a remote model gave whole has the model's name over the closest food of the list, so the food alone does not decide.
+- `Row.current` clears `isSplit` in its `didSet` when `sameFood` changes, so every path that changes a food does it, a remote answer included. `isTyped` is in `Values`, so whatever sets the name replaces it.
+- `isSplit` keeps rows apart only while two or more rows of the group have it. One left alone merges with the next row of its food.
+- `amounts(_:of:)` gives one `amount` change for each part that has an amount, unrounded. After a split the rows' rounded grams can add up to 1 g more or less than the merged row showed.
+- `split` and `merge` are stored with a NULL `row`, and leave `setBy` alone, so neither makes a meal `corrected`.
+
 ## MealEditor
 
-- `apply` throws. The editor made with `init(meal:store:database:)` calls `MealStore.append` first and changes its state only when the write returns. The editor made from an estimate writes nothing.
+- `apply` throws. The editor made with `init(meal:store:database:)` calls `MealStore.append` first, once for all the corrections of an action, and changes its state only when the write returns. The editor made from an estimate writes nothing.
 - `MealStore.append` is synchronous and the editor is on the main actor, so the write runs there.
 
 ## Artefacts

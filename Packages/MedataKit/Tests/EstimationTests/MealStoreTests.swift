@@ -263,7 +263,7 @@ struct MealStoreTests {
         let before = try #require(try database.event(draft.input.attempt))
 
         for correction in Self.corrections.dropFirst() {
-            try store.append(correction, to: draft.input.attempt)
+            try store.append([correction], to: draft.input.attempt)
         }
 
         let meal = try #require(try store.meal(draft.input.attempt))
@@ -284,9 +284,9 @@ struct MealStoreTests {
         try database.record(draft)
         let before = try #require(try database.event(draft.input.attempt))
 
-        try store.append(Correction(change: .remove(row: 1)), to: draft.input.attempt)
+        try store.append([Correction(change: .remove(row: 1))], to: draft.input.attempt)
         #expect(try database.event(draft.input.attempt) != before)
-        try store.append(Correction(change: .restore(row: 1)), to: draft.input.attempt)
+        try store.append([Correction(change: .restore(row: 1))], to: draft.input.attempt)
 
         #expect(try database.event(draft.input.attempt) == before)
     }
@@ -300,7 +300,7 @@ struct MealStoreTests {
             try database.log.update(event, in: db)
         }
 
-        try store.append(Correction(change: .portion(.half)), to: draft.input.attempt)
+        try store.append([Correction(change: .portion(.half))], to: draft.input.attempt)
 
         #expect(try database.event(draft.input.attempt)?.detail["dose"] == .string("theirs"))
     }
@@ -315,7 +315,7 @@ struct MealStoreTests {
         }
 
         #expect(throws: DatabaseError.self) {
-            try store.append(Self.corrections[1], to: draft.input.attempt)
+            try store.append([Self.corrections[1]], to: draft.input.attempt)
         }
 
         #expect(try store.meal(draft.input.attempt) == meal)
@@ -323,9 +323,46 @@ struct MealStoreTests {
         #expect(try database.count("meal_correction") == 1)
     }
 
+    @Test func severalCorrectionsAreWrittenTogetherOrNotAtAll() throws {
+        let draft = draft()
+        try database.record(draft)
+        let event = try database.event(draft.input.attempt)
+        let first = Correction(at: TestMeal.takenAt, change: .remove(row: 1))
+        // A correction's `id` is unique, so the second is refused.
+        #expect(throws: DatabaseError.self) {
+            try store.append([first, Correction(id: first.id, at: TestMeal.takenAt, change: .remove(row: 2))], to: draft.input.attempt)
+        }
+        #expect(try database.count("meal_correction") == 0)
+        #expect(try database.event(draft.input.attempt) == event)
+
+        let both = [first, Correction(at: TestMeal.takenAt, change: .remove(row: 2))]
+        try store.append(both, to: draft.input.attempt)
+        #expect(try store.meal(draft.input.attempt)?.corrections == both)
+        #expect(try database.event(draft.input.attempt)?.detail["foods"] != event?.detail["foods"])
+    }
+
+    @Test func splitAndMergeAreStoredWithNoRowAndTheEventNamesAFoodOnce() throws {
+        let foods = [1, 2].map { TestMeal.food($0, "white_rice", volume: 100, in: database.foods) }
+        let draft = draft(estimate: TestMeal.estimate(foods, in: database.foods))
+        try database.record(draft)
+        #expect(try database.event(draft.input.attempt)?.detail["foods"] == .array([.string("White rice")]))
+
+        let changes = [Change.split(rows: [1, 2]), .merge(rows: [1, 2])]
+        for change in changes {
+            try store.append([Correction(change: change)], to: draft.input.attempt)
+            let event = try #require(try database.event(draft.input.attempt))
+            #expect(event.detail["foods"] == .array([.string("White rice")]))
+            #expect(event.detail["corrected"] == .bool(false))
+        }
+        #expect(try store.meal(draft.input.attempt)?.corrections.map(\.change) == changes)
+        let rows = try database.read { try Row.fetchAll($0, sql: "SELECT * FROM meal_correction ORDER BY sequence") }
+        #expect(rows.map { $0["kind"] as String } == ["split", "merge"])
+        #expect(rows.map { $0["row"] as Int? } == [nil, nil])
+    }
+
     @Test func appendToAMealThatIsNotStoredThrows() throws {
         #expect(throws: MealStoreError.notFound) {
-            try store.append(Self.corrections[1], to: UUID())
+            try store.append([Self.corrections[1]], to: UUID())
         }
         #expect(try database.count("meal_correction") == 0)
     }
@@ -338,7 +375,7 @@ struct MealStoreTests {
         var meals = store.observe(draft.input.attempt).makeAsyncIterator()
         #expect(await meals.next()??.corrections == [])
 
-        try store.append(Self.corrections[1], to: draft.input.attempt)
+        try store.append([Self.corrections[1]], to: draft.input.attempt)
         #expect(await meals.next()??.corrections == [Self.corrections[1]])
 
         let seq = try #require(try database.event(draft.input.attempt)).seq
@@ -354,7 +391,7 @@ struct MealStoreTests {
         let meal = try #require(try store.meal(draft.input.attempt))
         let editor = MealEditor(meal: meal, store: store, database: database.foods)
 
-        try editor.apply(Self.corrections[2])
+        try editor.apply([Self.corrections[2]])
         #expect(editor.state.rows[1].removed)
         #expect(try store.meal(meal.id)?.corrections == [Self.corrections[2]])
 
@@ -363,10 +400,26 @@ struct MealStoreTests {
         }
         let state = editor.state
         #expect(throws: DatabaseError.self) {
-            try editor.apply(Self.corrections[3])
+            try editor.apply([Self.corrections[3]])
         }
         #expect(editor.state == state)
         #expect(editor.corrections == [Self.corrections[2]])
+    }
+
+    @Test @MainActor func theEditorWritesTheCorrectionsOfOneActionInOneCall() async throws {
+        let draft = draft()
+        try database.record(draft)
+        let meal = try #require(try store.meal(draft.input.attempt))
+        let editor = MealEditor(meal: meal, store: store, database: database.foods)
+        var meals = store.observe(meal.id).makeAsyncIterator()
+        _ = await meals.next()
+
+        try editor.apply(Array(Self.corrections[2...3]))
+        // The first change seen holds both.
+        #expect(await meals.next()??.corrections == Array(Self.corrections[2...3]))
+        #expect(editor.state == MealState(estimate: meal.estimate, corrections: editor.corrections, database: database.foods))
+        #expect(editor.state(with: [.remove(row: 1), .remove(row: 3)]).totals == Totals())
+        #expect(editor.corrections.count == 2)
     }
 
     @Test @MainActor func anEditorTakesACorrectionMadeByAnotherAndPassesOverAValueReadBeforeItsOwn() throws {
@@ -375,14 +428,14 @@ struct MealStoreTests {
         let meal = try #require(try store.meal(draft.input.attempt))
         let (here, there) = (MealEditor(meal: meal, store: store, database: database.foods), MealEditor(meal: meal, store: store, database: database.foods))
 
-        try there.apply(Self.corrections[2])
+        try there.apply([Self.corrections[2]])
         here.take(try #require(try store.meal(meal.id)))
         #expect(here.state.rows[1].removed)
         #expect(here.state == there.state)
 
         // Its own write followed by a value read before it: the newer state stands.
         let before = try #require(try store.meal(meal.id))
-        try here.apply(Self.corrections[3])
+        try here.apply([Self.corrections[3]])
         let state = here.state
         here.take(before)
         #expect(here.state == state)

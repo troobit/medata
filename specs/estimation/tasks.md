@@ -1121,19 +1121,19 @@ references:
 
 ## Rows of the same food
 
-- [ ] 50. Rows of one food merge in the meal's state and store <!-- id:b4jmfj5 -->
+- [x] 50. Rows of one food merge in the meal's state and store <!-- id:b4jmfj5 -->
   - Sources: Q73; the design's Merged rows, its change table and derived values, Recording a meal, and the `Merged rows`, `Shortlist` and `MealStore` rows of its Testing Strategy.
   - No `CREATE` statement changes, so an install keeps the phone's records.
   - Stream: 1
   - Requirements: [3.3](requirements.md#3.3), [10.1](requirements.md#10.1), [10.4](requirements.md#10.4), [10.15](requirements.md#10.15), [10.16](requirements.md#10.16), [10.17](requirements.md#10.17), [10.18](requirements.md#10.18), [10.19](requirements.md#10.19), [11.5](requirements.md#11.5), [12.11](requirements.md#12.11)
-  - [ ] 50.1. Write tests for merging, splitting and writing several corrections at once <!-- id:b4jmfj3 -->
+  - [x] 50.1. Write tests for merging, splitting and writing several corrections at once <!-- id:b4jmfj3 -->
     - `Packages/MedataKit/Tests/EstimationTests/MealStateTests.swift`: the `Merged rows` row of the Testing Strategy; `split` and `merge` in the property test and in the Codable round trip.
     - `Packages/MedataKit/Tests/EstimationTests/ShortlistTests.swift`: a merged row takes its lowest-numbered estimated part's shortlist, and an added first part is passed over.
     - `Packages/MedataKit/Tests/EstimationTests/MealStoreTests.swift`: `split` and `merge` read back with no `row`; two corrections appended, the second with the first's `id`, leave neither and the event as it was; the event's `foods` names a food once, merged and split; an editor given several corrections writes them in one call.
     - `Tools/medata/Tests/MedataToolsTests/DeriveTests.swift`: a food weighed once whose two regions were merged gives one line with both regions' volumes, also with `split` and `merge` among the corrections.
     - Stream: 1
     - Requirements: [3.3](requirements.md#3.3), [10.1](requirements.md#10.1), [10.4](requirements.md#10.4), [10.15](requirements.md#10.15), [10.16](requirements.md#10.16), [10.17](requirements.md#10.17), [10.18](requirements.md#10.18), [10.19](requirements.md#10.19), [11.5](requirements.md#11.5), [12.11](requirements.md#12.11)
-  - [ ] 50.2. Merge the rows, and write an action's corrections in one transaction <!-- id:b4jmfj4 -->
+  - [x] 50.2. Merge the rows, and write an action's corrections in one transaction <!-- id:b4jmfj4 -->
     - `Packages/MedataKit/Sources/Estimation/Meal/Correction.swift`: `Change.split` and `.merge`. `Packages/MedataKit/Sources/Estimation/Meal/MealState.swift`: `isTyped`, `isSplit`, `weighedAs`, `SameFood`, `ShownRow`, `shown`, `foods`, `foodNames`, `amounts`, `merges(changing:)`, and the caption and figures of a shown row. The fold over single rows stays as it is.
     - `Packages/MedataKit/Sources/Estimation/Meal/MealStore.swift`: `append(_: [Correction], to:)`, the new kinds, and the event's names from `foodNames`. `MealEditor.apply` and `state(with:)` take a list; `Shortlist.make` takes a shown row.
     - The two cases in `Derive/NamedFoods.swift` and `Remote/RemoteScore.swift` of `Tools/medata/Sources/MedataTools`, which pass over them.

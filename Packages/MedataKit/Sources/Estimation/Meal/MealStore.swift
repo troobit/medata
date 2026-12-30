@@ -49,15 +49,17 @@ public struct MealStore: Sendable {
         }
     }
 
-    /// Adds a correction to a recorded meal and brings its event's summary up to date, in one
-    /// transaction: a throw leaves the meal as it was.
-    public func append(_ correction: Correction, to meal: UUID) throws {
+    /// Adds the corrections of one action to a recorded meal and brings its event's summary up to
+    /// date, in one transaction: a throw leaves the meal as it was.
+    public func append(_ corrections: [Correction], to meal: UUID) throws {
         try storage.database.write { db in
             guard let stored = try stored(meal, in: db), var event = try log.event(meal, in: db) else {
                 throw MealStoreError.notFound
             }
-            try Self.write(correction, sequence: stored.corrections.count, meal.uuidString, db)
-            let state = MealState(estimate: stored.estimate, corrections: stored.corrections + [correction], database: foods)
+            for (index, correction) in corrections.enumerated() {
+                try Self.write(correction, sequence: stored.corrections.count + index, meal.uuidString, db)
+            }
+            let state = MealState(estimate: stored.estimate, corrections: stored.corrections + corrections, database: foods)
             Self.summarise(state, value: &event.value, detail: &event.detail)
             try log.update(event, in: db)
         }
@@ -118,14 +120,14 @@ public struct MealStore: Sendable {
     // MARK: The summary
 
     /// What the meal's event shows of it: the displayed total as `value`, and the plate mass, the
-    /// names of the foods in the totals in row order, `corrected`, the model tag and the tier as
+    /// names of the foods in the totals, each once and in row order, `corrected`, the model tag and the tier as
     /// `detail` keys. The two figures are whole grams, as every surface shows them. A key with
     /// no value is absent.
     static func summarise(_ state: MealState, value: inout Double?, detail: inout Detail) {
         let totals = state.totals
         value = totals.carbohydrate?.rounded()
         detail["plate_g"] = totals.plateMass.map { .number($0.rounded()) }
-        detail["foods"] = .array(state.rows.filter { !$0.removed }.map { .string($0.name) })
+        detail["foods"] = .array(state.foodNames.map { .string($0) })
         detail["corrected"] = .bool(state.corrected)
         detail["tag"] = state.modelTag.map { .string($0) }
         detail["tier"] = (state.estimate.tier?.rawValue).map { .string($0) }
@@ -355,15 +357,17 @@ extension Change {
         case .keepEstimate: "keepEstimate"
         case .add: "add"
         case .portion: "portion"
+        case .split: "split"
+        case .merge: "merge"
         case .remote: "remote"
         }
     }
 
-    /// The row the change is to; nothing for one to the whole meal.
+    /// The row the change is to; nothing for one to the whole meal or to several rows.
     var row: Int? {
         switch self {
         case .food(let row, _, _), .amount(let row, _), .remove(let row), .restore(let row), .keepEstimate(let row), .add(let row, _, _): row
-        case .portion, .remote: nil
+        case .portion, .split, .merge, .remote: nil
         }
     }
 }

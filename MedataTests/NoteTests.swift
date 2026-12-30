@@ -137,13 +137,13 @@ struct NoteTests {
         let foods = try #require(AppModels.foodDatabase)
         let editor = MealEditor(estimate: draft.estimate, corrections: draft.corrections, database: foods)
         let row = try #require(editor.state.rows.first)
-        try editor.apply(Correction(change: .amount(row: row.number, grams: 80)))
+        try editor.apply([Correction(change: .amount(row: row.number, grams: 80))])
         let shown = Note.Displayed(editor.state)
         #expect(shown.foods.first?.name == row.name)
         #expect(shown.foods.first?.grams == 80)
         #expect(shown.total == editor.state.totals.carbohydrate)
         #expect(shown.foods.map(\.carbohydrate) == [shown.total])
-        try editor.apply(Correction(change: .remove(row: row.number)))
+        try editor.apply([Correction(change: .remove(row: row.number))])
         #expect(Note.Displayed(editor.state) == Note.Displayed(total: nil, foods: []))
     }
 

@@ -34,6 +34,9 @@ public enum Change: Sendable, Codable, Equatable {
     case add(row: Int, food: String, grams: Double)
     /// `Portion eaten` (10.9).
     case portion(Fraction)
+    /// The rows of one food are shown apart, or as one again (10.17).
+    case split(rows: [Int])
+    case merge(rows: [Int])
     /// One correction for a whole remote answer (12.4).
     case remote(RemoteApplication)
 }
