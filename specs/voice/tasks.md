@@ -37,19 +37,19 @@ references:
 
 ## Parser and resolver
 
-- [ ] 2. Reading a sentence <!-- id:bmes0vx -->
+- [x] 2. Reading a sentence <!-- id:bmes0vx -->
   - The parser is a fixed grammar with no language model (Q12).
   - Blocked-by: bmes0vt (The `Voice` module and the description of what can be said)
   - Stream: 1
   - Requirements: [4.3](requirements.md#4.3), [6.2](requirements.md#6.2), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [2.2](requirements.md#2.2)
-  - [ ] 2.1. Write tests for `SpokenTime`, `FoodPhrase` and `SentenceParser` <!-- id:bmes0vy -->
+  - [x] 2.1. Write tests for `SpokenTime`, `FoodPhrase` and `SentenceParser` <!-- id:bmes0vy -->
     - `Packages/MedataKit/Tests/VoiceTests/`. Against a fixed clock and zone.
     - `SpokenTime.parse`: `now`, `twenty minutes ago`, `20 min ago`, `an hour ago`, `half an hour ago`, `at 14:05`, `at 2 pm`, `at half one`, an ISO 8601 date and time; a clock time later than now comes back later than now; other words give nil.
     - `FoodPhrase.parse`: `two muffins` (count 2 of nil), `150 grams of rice` (grams), `two slices of toast` (count of `slice`), `a muffin` (no amount), `a glass of milk` and `200 ml of juice` (count and unit), `40 grams of carbs` (stated carbohydrate 40).
     - `SentenceParser.parse`: every example of `Requests.json` gives its expected request and values, a parameterised test over the file; `a muffin and 4 units bolus` gives two; `fish and chips` one food phrase; `bose` is bolus; `four and a half units` and `70 units` give nil units; a place after `from` is taken from a food; words that are no request come back with a nil request.
     - Stream: 1
     - Requirements: [4.3](requirements.md#4.3), [6.2](requirements.md#6.2), [6.4](requirements.md#6.4), [6.5](requirements.md#6.5), [2.2](requirements.md#2.2)
-  - [ ] 2.2. Implement `SpokenRequest`, `SpokenTime`, `FoodPhrase` and `SentenceParser` <!-- id:bmes0vz -->
+  - [x] 2.2. Implement `SpokenRequest`, `SpokenTime`, `FoodPhrase` and `SentenceParser` <!-- id:bmes0vz -->
     - `Packages/MedataKit/Sources/Voice/SpokenRequest.swift` (`SpokenRequest`, `Missing`, `Understood`, `SpokenIntake`, as the design declares them) and `SentenceParser.swift` (the five steps of the design's table, `SpokenTime`, `FoodPhrase`).
     - Number words through `NumberFormatter` in `.spellOut` style, `en` locale; where the tests show it does not read a form (`six point four`, `a hundred and fifty`), read number words by a table in the parser instead and say so in the note of task 16.2. ISO times through `Date.ISO8601FormatStyle`.
     - Kind words, mishearings and activity kinds are read from `RequestCatalogue.bundled`, not written again.

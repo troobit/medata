@@ -264,8 +264,10 @@ public struct VoiceResolver: Sendable {
 ```swift
 public enum SpokenTime {
     /// `now`, `twenty minutes ago`, `20 min ago`, `an hour ago`, `half an hour ago`, `at 14:05`, `at 2 pm`, `at half one`,
-    /// and an ISO 8601 date and time, which Siri may give in place of the words. A clock time is today's, so one
-    /// later than now is returned as later and refused by the resolver. Nil where the words are none of these.
+    /// and an ISO 8601 date and time, which Siri may give in place of the words; one with no zone is in `zone`.
+    /// A clock time is today's, so one later than now is returned as later and refused by the resolver. An hour
+    /// from 1 to 12 with no `am` or `pm` and no leading zero is the later of its two times of day that is not
+    /// later than now (Q35). Nil where the words are none of these.
     public static func parse(_ words: String, now: Date, zone: TimeZone) -> Date?
 }
 
@@ -274,7 +276,7 @@ public enum FoodPhrase {
 }
 ```
 
-Number words are read by Foundation's `NumberFormatter` in its `.spellOut` style, and an ISO time by `Date.ISO8601FormatStyle`; the phrases around them are voice's own.
+Number words are read by a table of voice's own, `SpokenWords` ([Q33](decision_log.md)), and an ISO time by `Date.ISO8601FormatStyle`; the phrases around them are voice's own. Two numbers side by side (`one fifty`) stay two numbers and are no value. A phrase that begins by stating carbohydrate (`40 grams of carbs for the pasta`) gives the stated figure whatever follows it, so those grams are never taken as a weight of food.
 
 ### Writing through Siri
 
@@ -480,13 +482,13 @@ The parser is a fixed grammar, with no language model, so the same words always 
 
 | Step | Rule |
 | --- | --- |
-| 1 | Lower-case the text; turn number words into digits (`four` → `4`, `six point four` → `6.4`; `a` before a food is left alone). |
+| 1 | Lower-case the text; turn number words into digits (`four` → `4`, `six point four` → `6.4`, `four and a half` → `4.5`, `a hundred and fifty` → `150`; `a` before a food is left alone). The words a request carries, and `Parsed.words`, are the text in this form. |
 | 2 | Cut the text at `and`, `then` and commas into parts. |
-| 3 | Read each part as the first of these it fits: a dose (a number with `unit`, `units` or `u`, or a kind word or one of its mishearings beside a number); a glucose reading (`glucose`, `blood sugar`, `reading` or `mmol` with a number); an activity (one of the seven kinds, with a number of `minutes` or `hours` if there is one); a stated carbohydrate (a number of grams `of carbs` or `of carbohydrate`); otherwise a food. |
-| 4 | Take a time phrase (`SpokenTime`) from the end of the part, and from a food a place after `from` or `at`. |
-| 5 | Join neighbouring food parts back with `and` (`fish and chips`). The joined phrase is looked up first; where the lookup has nothing for it, its parts are looked up singly. |
+| 3 | Take a time phrase (`SpokenTime`) from the end of the part: the longest run of its last words that is a time. |
+| 4 | Read what is left as the first of these it fits: a dose (one number with `unit`, `units` or `u`, or beside a kind word or one of its mishearings); a glucose reading (`glucose`, `blood sugar`, `reading` or `mmol` with one number); an activity (one of the seven kinds, with a number of `minutes` or `hours` if there is one); a stated carbohydrate (a number of grams `of carbs` or `of carbohydrate`); otherwise a food, from which a place after `from` or `at` is taken. A food with no letter in it (`12`, or nothing) is no request. |
+| 5 | Join neighbouring food parts back with `and` (`fish and chips`), unless the first has a time or place of its own. The joined phrase is looked up first; where the lookup has nothing for it, its parts are looked up singly. |
 
-A number outside its range leaves that value nil, so its field is empty (6.5). `undo` and `save quick add` are requests to Siri and are not read from dictation, where the sheet has not written anything to undo.
+A part is a dose, a reading or an activity only where every one of its words is accounted for: the number, the cue or kind, and a short list of joining words (`of`, `a`, `my`, `for`). Any other word leaves it a food ([Q34](decision_log.md)): `3 glucose tablets` and `polo mints` are foods, and `4 units bolus yesterday` is offered as no dose, since its time was not read. A number outside its range leaves that value nil, so its field is empty (6.5). `undo` and `save quick add` are requests to Siri and are not read from dictation, where the sheet has not written anything to undo.
 
 ### What is kept of a request
 
@@ -611,7 +613,6 @@ Checked in the SDK of Xcode 27.3 (`AppIntents.swiftinterface`): the macro `@AppI
 - Risk: a tool run in the background is not handed `VoiceServices`, because the system ran it before `MedataApp.init` registered it | Verify: a shortcut run with the app not running | If wrong: the tool makes its own `DataAccess`, as it would at launch.
 - Risk: `Launchers`, linked by the widgets, puts tools in the widget extension's metadata and the system offers each launcher twice or refuses the extension | Verify: `extract.actionsdata` of both bundles, and Siri asked to `open the camera in Medata` on the phone | If wrong: the launcher tools move to the app target and the controls keep plain intents.
 - Risk: the Action button cannot be set to `SpeakIntent`'s App Shortcut once the app has tools | Verify: on the phone's Action button settings | If wrong: the user makes a one-action shortcut of `Speak` and sets the button to it; Voice settings gains that as a fourth set of steps.
-- Risk: `NumberFormatter`'s `.spellOut` style does not read the forms dictation gives (`six point four`, `a hundred and fifty`) | Verify: the parser's tests over the description's examples | If wrong: the parser reads number words by its own table.
 - Risk: two seconds of silence ends listening in the middle of a slow sentence | Verify: the phone checks, speaking the several-record examples | If wrong: the pause is lengthened, or listening ends only at a tap.
 - Assumption: Siri's custom actions stay as the preview has them. Apple says they may change, and a build given to outside testers or the App Store does not have them; dictation and the user's own shortcuts do not depend on them ([Non-Goals](requirements.md#non-goals)).
 - Assumption: Siri hears `Medata` well enough for Capture and Log dose by name. Alternative app names in the Info.plist are untried ([Facts](decision_log.md#facts-the-design-starts-from)) | Verify: `open the camera in Medata`, ten times | If wrong: `INAlternativeAppNames` is given the spellings Siri heard.
