@@ -244,7 +244,7 @@ The windows are bounded, so the read does not grow with the number of events sto
 - **Given (6.5).** `given` is the sum of the loaded boluses within 45 minutes either side of the reference, or nil with none.
 - **No dose (6.2).** A nil `working` draws no pill.
 
-`DosePill(units:tier:onTap:)` is a small glass-prominent button holding the `syringe` symbol and `N U`, tinted with the tier's confidence token or neutral with none (6.3, 6.4). `ConfidenceTier` is the app target's: a tier's name with its token. On the amount form the pill is beside the carbohydrate field; the preset editor, which shares that form, passes no dose and shows none. The four surfaces of 6.1 place it; meal detail adds `suggested` and `given N U` beside it. Its tap presents the working sheet with the `DoseWorking` it is showing and writes nothing (6.7).
+`DosePill(units:tier:onTap:)` is a small glass-prominent button holding the `syringe` symbol and `N U`, tinted with the tier's confidence token or neutral with none (6.3, 6.4). `ConfidenceTier` is the app target's: a tier's name with its token. It keeps its own size (6.8): `TotalBlock` puts the markers beside the total where they fit there with the pill, and beneath the total where they do not. On the amount form the pill is beside the carbohydrate field; the preset editor, which shares that form, passes no dose and shows none. The four surfaces of 6.1 place it; meal detail adds `suggested` and `given N U` beside it. Its tap presents the working sheet with the `DoseWorking` it is showing and writes nothing (6.7).
 
 ### Working sheet
 

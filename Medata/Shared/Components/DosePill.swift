@@ -36,6 +36,8 @@ struct DosePill: View {
         .buttonStyle(.glassProminent)
         .tint(tier?.tint ?? Color.textPrimary)
         .controlSize(.small)
+        // The dose is shown whole and on one line; what is beside it gives way (6.8).
+        .fixedSize()
         .accessibilityIdentifier("DosePill")
     }
 }
