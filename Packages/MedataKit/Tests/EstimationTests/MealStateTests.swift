@@ -201,9 +201,9 @@ struct MealStateTests {
 
     @Test func anAddedFoodJoinsAfterEveryRowAtTheGramsGiven() throws {
         let rice = try #require(database.food("white_rice"))
-        let milk = try #require(database.food("milk"))
+        let water = try #require(database.food("water"))
         #expect(MealState.startingGrams(of: rice) == 50)
-        #expect(MealState.startingGrams(of: milk) == 100)
+        #expect(MealState.startingGrams(of: water) == 100)
         #expect(state().nextRowNumber == 4)
 
         let state = state(.add(row: 4, food: "pasta", grams: 50))

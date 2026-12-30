@@ -183,9 +183,9 @@ public struct Food {
 
 `Serving.source` is the `dataset` and `record` each row of `servings.csv` already has, which the build reads today and leaves out of the file. `Food.usual` is new because one serving for each food cannot meet 2.1 and 2.3 for every food: the serving of rice is a spoon of 50 g, which is what the review steps by and not what is usually eaten. For a food eaten by the piece the two are the same weight from the same record.
 
-`servings.csv` changes in two ways, and `medata food-db build` writes the result as it writes the file now:
+Beside its columns for a unit, `servings.csv` has two things for the lookup, and `medata food-db build` writes them into the file:
 
-| Change | Detail |
+| In the table | Detail |
 | --- | --- |
 | Rows for further foods | A row's `food` may be a further food's id (`cofid_11_973`) as well as a food-list key. The build refuses an id the database does not hold |
 | Three columns: `usual_grams`, `usual_dataset`, `usual_record` | The usual serving and where it is published. Empty for a food with none. A row may hold these alone, with no unit, for a food that has a usual serving and no piece |
@@ -198,7 +198,7 @@ A weight is taken from these, the first that has the food; the first two are the
 | 2 | BDA Food Fact Sheet: Portion sizes (British Dietetic Association, April 2021) | Named pieces, spoons and handfuls | typed from the sheet |
 | 3 | USDA FoodData Central, SR Legacy 2018-04 and Foundation Foods 2026-10-29 | A named piece from the record's `foodPortions` (`1 muffin = 57 g`) | `data/usda_fdc/` |
 
-For a USDA row the build reads the weight from the dataset file by the record's number and refuses a row whose record or portion is not there. For the two printed sources the row carries the weight, and the build refuses a row with no record, as it reports one today.
+For a USDA row the record names the portion after its number (`SR Legacy 11529, medium whole (2-3/5" dia)`) and the row has no weight: the build reads it from the dataset's file, and refuses a row whose record or portion is not there. For the two printed sources the row carries the weight, and its record is the printed row's name. The build refuses a weight with no record, a unit without all its columns, and a second row for one food. A food for which none of the three states a weight has no row: `cereal`, wheat biscuits with their milk, is one.
 
 A food with no row has no serving and no usual serving. It is answered per 100 g with the amount missing (2.3), or in full where the user says grams. Rows are added for the foods of the accuracy check first; a new row changes the file and no code. The meal review gains the same servings, since it reads the same field.
 
@@ -215,9 +215,9 @@ extension FoodIndex {
 }
 ```
 
-`words` uses the index's own folding of case and accents and its split at white space and punctuation, also splits at anything else that is not a letter or digit (so an emoji in a quick add's name is dropped), drops `a`, `an`, `the`, `of`, `some`, `and`, `with`, and makes a plural singular by one rule: a final `ies` becomes `y`, a final `es` after `s`, `x`, `ch` or `sh` is removed, and otherwise a final `s` is removed from a word of four letters or more. Words are compared whole, so `rice` is not found in `licorice`. The index folds each name into words once, when it is made. Quick adds' names and products' names are compared by the same `words`, so the rule is one for every source and every asker (1.2).
+`words` uses the index's own folding of case and accents and its split at white space and punctuation, also splits at anything else that is not a letter or digit (so an emoji in a quick add's name is dropped), drops `a`, `an`, `the`, `of`, `some`, `and`, `with`, and brings a plural and its singular to the same word by one rule: a final `s`, not of `ss`, is removed from a word of four letters or more; then a final `ie` becomes `y`, and a final `e` after `ch`, `sh`, `x`, `ss` or `o` is removed (`berries`, `sandwiches`, `potatoes`; `pie` and `pies` are both `py`). Words are compared whole, so `rice` is not found in `licorice`. The index folds each name into words once, when it is made. Quick adds' names and products' names are compared by the same `words`, so the rule is one for every source and every asker (1.2).
 
-**The food itself.** Where a food's name is exactly the description's words, `foods(named:)` returns the foods of that name and no other: `milk` is `Milk`, not the 120 foods made with milk. Otherwise every food that holds the words is returned: `guinness` gives `Stout, Guinness`, `orange juice` the two orange juices, `lager` the five lagers and the shandy made with it.
+**The food itself.** Where a food's name is exactly the description's words, `foods(named:)` returns the foods of that name and no other: `milk` is `Milk`, not the 120 foods made with milk. Otherwise every food that holds the words is returned: `guinness` gives `Stout, Guinness`, `orange juice` the two orange juices and, last, mandarins canned in juice, `lager` the five lagers and the shandy made with it.
 
 **Best first.** `foods(named:)` orders its foods by how many words of the name the description does not have, fewest first; then the food list's 101 foods before the rest; then the database's own order.
 
@@ -246,10 +246,13 @@ Quick adds are read at each call, so one saved a moment ago is found, in the ord
 | --- | --- | --- | --- |
 | None | The usual serving's | 1 | `usual.source` |
 | `.grams(g)` | `g` | 1 | None: the user said it |
-| `.count(n, of: nil)` (`two muffins`) | `n` × the usual serving's | `n` | `usual.source` |
+| `.count(n, of: nil)` where the serving's unit is a word of the food's name (`two boiled potatoes`) | `n` × `gramsPerUnit` | `n` | `serving.source` |
+| `.count(n, of: nil)` otherwise (`two doughnuts`) | `n` × the usual serving's | `n` | `usual.source` |
 | `.count(n, of: unit)` where the unit is the serving's `unit` or `plural`, compared as words (`two slices`) | `n` × `gramsPerUnit` | `n` | `serving.source` |
 | `.count(n, of: unit)` where the unit is a volume and the food's `kind` is `liquid` (`a pint of Guinness`, `200 ml of milk`) | `n` × the unit's millilitres × `density` | 1 | `density.source`; `millilitres` is `n` × the unit's |
 | Anything else (no usual serving; another unit; a volume of a solid) | Missing | | |
+
+A count of a food that comes in pieces is of its pieces. The usual serving is what is eaten at once, which may be several: 181 g of boiled potatoes is about three, so two counted by it would be 362 g and not 116 g.
 
 **Volumes (1.3).** The serving's unit is tried first, then the volumes. The units of volume are exact and name no source:
 
@@ -262,7 +265,7 @@ Quick adds are read at each call, so one saved a moment ago is found, in the ord
 
 The pint is the imperial one, 568 ml, which is what a pint is in Ireland and the UK, where the user's food tables and pubs are; the US pint of 473 ml is not used. A drink's density is the food database's own: a g per ml with its source, which for most drinks is the density of the food-list drink it is like (`density of Beer`). A solid's density there includes the air between pieces and depends on how it is served, so a volume of a solid stays a missing amount.
 
-`glass`, `cup`, `can`, `bottle`, `mug` and the like are not volumes: they are servings, rows of `servings.csv` with their source for the drinks that have one (`Milk`: a glass of 200 g, Irish Food Portion Sizes Database, `Milk as a beverage [Average glass milk = 200g]`), and a drink asked for with no amount gets its usual serving as any food does. A unit a drink has no row for is a missing amount.
+`glass`, `cup`, `can`, `bottle`, `mug` and the like are not volumes: they are servings, rows of `servings.csv` with their source for the drinks that have one (`Milk`: a glass of 200 g, Irish Food Portion Sizes Database, `Milk as a beverage`), and a drink asked for with no amount gets its usual serving as any food does. A unit a drink has no row for is a missing amount.
 
 | Said | Question | Answer |
 | --- | --- | --- |
@@ -270,7 +273,7 @@ The pint is the imperial one, 568 ml, which is what a pint is in Ireland and the
 | `a pint of Guinness` | `guinness`, 1 of `pint` | `Stout, Guinness`: `568 ml × 1.01 g per ml = 574 g`, `density of Beer`; `574 g × 3.2 g per 100 g = 18 g`, `CoFID 2021, 17-767` |
 | `a glass of milk` | `milk`, 1 of `glass` | `Milk`: `1 × 200 g = 200 g`, the Irish database's glass; `200 g × 4.7 g per 100 g = 9 g`, `CoFID 2021, 12-313` |
 | `a pint of lager` | `lager`, 1 of `pint` | Six foods from 0 g (`Lager, premium`, `Lager, standard`) to 17 g (the shandy): more than 10 g apart, so a choice of all six, best first (2.4) |
-| `a pint of orange juice` | `orange juice`, 1 of `pint` | Two foods, 50 g and 48 g: within 10 g, so the first |
+| `a pint of orange juice` | `orange juice`, 1 of `pint` | Two drinks, 50 g and 48 g: within 10 g, so the first |
 
 The lookup carries carbohydrate, protein and fat. The food database holds no alcohol figure for any food, and the lookup gives none.
 

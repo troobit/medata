@@ -4,6 +4,8 @@
 
 ### Added
 
+- The food database names the source of every serving and holds, for 45 foods, the weight usually eaten at once. Muffins, bagels, pancakes, milk, cola and lemonade have a serving. Chips step by five chips, white fish by half of 140 g, broccoli by half a spear, salad leaves by half a bowlful, tomato by half of 123 g; cereal steps in grams (lookup 2.1, 2.2, Q26, Q29).
+- `FoodIndex.foods(named:)` finds foods by whole words, in the singular or the plural, for the food lookup (lookup 3.1, Q28).
 - An intake or a quick add of 0 g of carbohydrate can be saved where it has protein or fat above 0 g, as it can with alcohol, so cheese or an egg can be recorded (records 3.2, 4.1).
 - The Graph shows 3, 6 and 12 hours beside a day, a week and a month. The period's title is the menu that chooses, in place of the segmented control, and the chart has its row. Hours end at the present and move with it; a range opens on the reading the mark was dragged to. `Now` returns to the current period (records 11.15, Q24).
 - Rows of the same food show as one, with their grams and carbohydrate added up, one number on the photo and `N merged`. `Split` takes them apart and `Merge` joins them again. The sheets say `Merges with row N` beforehand, and lists of a meal's foods name each once (estimation 9.10, 10.15 to 10.19, Q73).

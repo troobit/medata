@@ -17,7 +17,6 @@ struct SourceTables {
         groups = try Self.rows(of: "groups.csv", in: folder).map(GroupRow.init)
         try Self.checkFoods(composition.map(\.food), in: "composition.csv", needsAll: true)
         try Self.checkFoods(densities.map(\.food), in: "densities.csv", needsAll: true)
-        try Self.checkFoods(servings.map(\.food), in: "servings.csv", needsAll: false)
         try Self.checkFoods(groups.flatMap(\.like), in: "groups.csv", needsAll: false)
     }
 
@@ -248,20 +247,54 @@ struct CoFIDRecord {
     }
 }
 
-/// A food's household serving (estimation 5.6).
+/// A food's household serving (estimation 5.6), its usual serving (lookup 2.1), or both.
 struct ServingRow {
+    /// A weight and where it is published.
+    struct Weight {
+        var dataset: String
+        var record: String
+        /// Nothing for a record of FoodData Central, whose weight is read from its file.
+        var grams: Double?
+
+        /// The record without the portion that one of FoodData Central's ends with: `SR Legacy 18293, small`.
+        var entry: String { isFoodDataCentral ? String(record.prefix { $0 != "," }) : record }
+        fileprivate var isFoodDataCentral: Bool { dataset == "usda_fdc" }
+
+        fileprivate init(_ row: SourceTables.Row, grams: String, dataset: String, record: String) throws {
+            self.dataset = try row.text(dataset)
+            self.record = try row.text(record)
+            self.grams = try row.number(grams)
+            guard isFoodDataCentral ? self.grams == nil : (self.grams ?? 0) > 0 else {
+                throw Refusal("\(row.table): \(try row.text("food")): \(grams) is \(isFoodDataCentral ? "read from FoodData Central's file" : "not a weight")")
+            }
+        }
+    }
+
+    struct Unit {
+        var unit: String
+        var plural: String
+        var step: Double
+        var weight: Weight
+    }
+
     var food: String
-    var dataset: String
-    var record: String?
-    var serving: Serving
+    var unit: Unit?
+    var usual: Weight?
+
+    var weights: [Weight] { [unit?.weight, usual].compactMap(\.self) }
 
     init(_ row: SourceTables.Row) throws {
         food = try row.text("food")
-        dataset = try row.text("dataset")
-        record = row.cells["record"]
-        guard let grams = try row.number("grams_per_unit"), let step = try row.number("step") else {
-            throw Refusal("\(row.table): \(food) has no grams_per_unit or no step")
+        if ["unit", "plural", "grams_per_unit", "step", "dataset", "record"].contains(where: { row.cells[$0] != nil }) {
+            guard let step = try row.number("step") else { throw Refusal("\(row.table): \(food) has no step") }
+            unit = try Unit(
+                unit: row.text("unit"), plural: row.text("plural"), step: step,
+                weight: Weight(row, grams: "grams_per_unit", dataset: "dataset", record: "record")
+            )
         }
-        serving = try Serving(unit: row.text("unit"), plural: row.text("plural"), gramsPerUnit: grams, step: step)
+        if ["usual_grams", "usual_dataset", "usual_record"].contains(where: { row.cells[$0] != nil }) {
+            usual = try Weight(row, grams: "usual_grams", dataset: "usual_dataset", record: "usual_record")
+        }
+        guard !weights.isEmpty else { throw Refusal("\(row.table): \(food) has neither a unit nor a usual serving") }
     }
 }

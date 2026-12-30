@@ -8,8 +8,8 @@
     "weights_sha256": "a35a6bb0f9765c2cdd19118e216b51289cba7db28de30467392baf0f8ac130a6"
   },
   "food-database": {
-    "edition": "8bb8b2e8132e",
-    "sha256": "ee7500543fd2f4db2971f5b58d379ef0712254ddc680b61638275d38a95f174e",
+    "edition": "fca017e5a84d",
+    "sha256": "26b0f2b12e59eed310db549c76f4aaa875f7e540976e8d98aae0eb14150a107f",
     "strictest": [
       "arXiv non-exclusive distribution licence 1.0",
       "not recorded",

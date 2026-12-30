@@ -92,7 +92,7 @@ struct FoodDatabaseTests {
             #expect([food.energy, food.carbohydrate, food.protein, food.fat].allSatisfy { $0.source == record }, "\(food.id)")
             #expect(food.fibre == nil || food.fibre?.source == record, "\(food.id)")
             #expect(!food.density.source.isEmpty, "\(food.id)")
-            #expect(!food.name.contains("  ") && food.serving == nil && food.calibration.isEmpty, "\(food.id)")
+            #expect(!food.name.contains("  ") && food.calibration.isEmpty, "\(food.id)")
         }
     }
 
@@ -146,9 +146,40 @@ struct FoodDatabaseTests {
     @Test func aServingIsOptional() throws {
         let database = try FoodDatabase.load(Fixtures.foodDatabaseData())
         let bread = try #require(database.food("white_bread"))
-        #expect(bread.serving == Serving(unit: "slice", plural: "slices", gramsPerUnit: 36, step: 0.5))
+        #expect(bread.serving == Serving(unit: "slice", plural: "slices", gramsPerUnit: 36, step: 0.5, source: "BDA Food Fact Sheet: Portion sizes April 2021, Bread"))
         #expect(try #require(database.food("water")).serving == nil)
         #expect(database.food(at: 3) == bread)
+    }
+
+    /// Lookup 2.2: a weight names the table and the record that give it.
+    @Test func everyServingAndUsualServingNamesItsRecord() throws {
+        let database = try Fixtures.foodDatabase()
+        let record = /(BDA Food Fact Sheet: Portion sizes April 2021|Irish Food Portion Sizes Database 2013|USDA SR Legacy), .+/
+        for food in database.foods {
+            for source in [food.serving?.source, food.usual?.source].compactMap(\.self) {
+                #expect(source.wholeMatch(of: record) != nil, "\(food.id): \(source)")
+            }
+            #expect((food.serving?.gramsPerUnit ?? 1) > 0 && (food.usual?.value ?? 1) > 0, "\(food.id)")
+        }
+        let muffins = try #require(database.food("cofid_11_738"))
+        #expect(muffins.usual == Sourced(value: 100, source: "Irish Food Portion Sizes Database 2013, Muffins"))
+        #expect(muffins.serving?.unit == "muffin" && muffins.serving?.gramsPerUnit == 100)
+        #expect(database.food("milk")?.serving?.unit == "glass" && database.food("milk")?.serving?.gramsPerUnit == 200)
+        #expect(database.food("milk")?.usual?.value == 284)
+        // A spoon is what the review steps by, not what is eaten at once.
+        #expect(database.food("white_rice")?.serving?.gramsPerUnit == 50 && database.food("white_rice")?.usual?.value == 173)
+        // A food with a usual serving and no piece, and one with neither.
+        let porridge = try #require(database.food("cofid_11_1106"))
+        #expect(porridge.serving == nil && porridge.usual?.value == 210)
+        #expect(database.food("water")?.usual == nil)
+    }
+
+    @Test func aServingsSourceAndTheUsualServingEncodeToTheSameBytes() throws {
+        let database = try Fixtures.foodDatabase()
+        let encoded = try database.encoded()
+        let again = try FoodDatabase.decode(encoded)
+        #expect(again == database)
+        #expect(try again.encoded() == encoded)
     }
 
     @Test func aFileForAnotherFoodListFailsToLoad() throws {
@@ -183,7 +214,7 @@ struct FoodDatabaseTests {
            "density": {"value": 0.73, "source": "a"}, "energy": {"value": 580, "source": "b"},
            "carbohydrate": {"value": 32, "source": "c", "conversion": "by difference less fibre, × 1.1"},
            "protein": {"value": 2.7, "source": "d"}, "fat": {"value": 0.3, "source": "e"}, "fibre": {"value": 0.1, "source": "f"},
-           "serving": {"unit": "spoon", "plural": "spoons", "grams_per_unit": 50, "step": 1},
+           "serving": {"unit": "spoon", "plural": "spoons", "grams_per_unit": 50, "step": 1, "source": "BDA, Rice"},
            "calibration": {"depth": {"factor": 0.9, "status": "calibrated", "device_verified": true}}}]}
         """
         let database = try FoodDatabase.decode(Data(json.utf8))
@@ -191,7 +222,8 @@ struct FoodDatabaseTests {
         #expect(database.sources == [SourceTable(dataset: "cofid", version: "2021")])
         #expect(database.calibration == CalibrationLineage(codeCommit: "abc", datasets: ["d"], samplesSHA256: "s", splitSeed: 7, estimatorCommit: "def"))
         let rice = try #require(database.foods.first)
-        #expect(rice.serving?.gramsPerUnit == 50)
+        #expect(rice.serving?.gramsPerUnit == 50 && rice.serving?.source == "BDA, Rice")
+        #expect(rice.usual == nil)
         #expect(rice.calibration["depth"] == CalibrationFactor(factor: 0.9, status: .calibrated, deviceVerified: true))
         #expect(rice.carbohydrate.conversion == "by difference less fibre, × 1.1")
         #expect(rice.density.conversion == nil)

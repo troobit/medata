@@ -186,7 +186,7 @@ final class MealRecorderTests {
         func sourced(_ value: Double) -> Sourced<Double> { Sourced(value: value, source: "test", conversion: nil) }
         let composition = Composition(Food(
             id: "white_rice", name: "White rice", kind: .solid, density: sourced(0.8), energy: sourced(540), carbohydrate: sourced(28),
-            protein: sourced(2.6), fat: sourced(0.3), fibre: sourced(0.4), serving: nil, calibration: [:]
+            protein: sourced(2.6), fat: sourced(0.3), fibre: sourced(0.4), serving: nil, usual: nil, calibration: [:]
         ))
         let rice = EstimatedFood(
             number: 1, origin: .device, food: "white_rice", name: "White rice", kind: .solid, volume: 125, mass: 100, carbohydrate: 28,

@@ -67,49 +67,49 @@ references:
 
 ## Servings and matching
 
-- [ ] 4. Serving sources and usual servings in the food database <!-- id:2vydp5q -->
+- [x] 4. Serving sources and usual servings in the food database <!-- id:2vydp5q -->
   - Design: Servings in the food database. The build needs the datasets: run the tool with `MEDATA_DATA=/Users/r/repos/medata/data` where the checkout has no `data/` folder; change nothing in that folder.
   - Stream: 1
   - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3)
-  - [ ] 4.1. Write tests for `Serving.source`, `Food.usual` and the build <!-- id:2vydp5r -->
+  - [x] 4.1. Write tests for `Serving.source`, `Food.usual` and the build <!-- id:2vydp5r -->
     - `Packages/MedataKit/Tests/EstimationTests/`: a food with `serving.source` and `usual` decodes and encodes to the same bytes; a food without `usual` decodes; the bundled fixture has a source on every serving.
     - `Tools/medata/Tests/MedataToolsTests/FoodDatabaseBuildTests.swift`: a row for a further food's id is taken and an unknown id refused; a row with the usual columns alone gives `usual` and no `serving`; a `usda_fdc` row takes its weight from the dataset file and a row whose record or portion is absent is refused; a row with no record is refused; the same tables give the same bytes.
     - Stream: 1
     - Requirements: [2.2](requirements.md#2.2), [2.3](requirements.md#2.3)
-  - [ ] 4.2. Carry the source and the usual serving through `Serving`, `Food` and `food-db build` <!-- id:2vydp5s -->
+  - [x] 4.2. Carry the source and the usual serving through `Serving`, `Food` and `food-db build` <!-- id:2vydp5s -->
     - `Packages/MedataKit/Sources/Estimation/Foods/FoodDatabase.swift`: `Serving.source: String`, `Food.usual: Sourced<Double>?` (JSON key `usual`). Fix every initialiser call the compiler reports, in sources, tests and `Tools/medata`.
     - `Tools/medata/Sources/MedataTools/SourceTables.swift`, `FoodDatabaseBuild.swift`: `servings.csv` gains `usual_grams`, `usual_dataset`, `usual_record`; `unit`, `plural`, `grams_per_unit` and `step` may be empty together; `checkFoods` allows a further food's id for this table. The source text is written as `Sourced.source` is for composition.
     - Blocked-by: 2vydp5r (Write tests for `Serving.source`, `Food.usual` and the build)
     - Stream: 1
     - Requirements: [2.2](requirements.md#2.2), [2.3](requirements.md#2.3)
-  - [ ] 4.3. Add servings with their sources and build the database again <!-- id:2vydp5t -->
-    - `Tools/food_db/sources/servings.csv`: keep the 57 rows. Add usual servings from the Irish Food Portion Sizes Database, Table 4, all adults (dataset `iuna_portion_sizes`, record the row's name): Muffins 100 g for `cofid_11_737` and `cofid_11_738` with unit `muffin`; Doughnuts 88 g; Bagels 80 g (unit `bagel`, 85 g, record `Bagels [Average bagel = 85g]`); Porridge 210 g for `cofid_11_1106`; Bananas, flesh only 100 g for `banana`; Oranges, flesh only 132 g for `orange`; Potatoes, mashed 175 g; Potatoes, boiled 181 g; Chips/wedges 150 g; Cornflakes 45 g; Muesli 75 g; Baked beans in tomato sauce 120 g; Ice cream 72 g; Rice pudding 200 g; Pancakes, sweet 127 g. Find each food's id by its name in `Medata/Resources/FoodDatabase.json`; leave out a food with no clear match.
+  - [x] 4.3. Add servings with their sources and build the database again <!-- id:2vydp5t -->
+    - `Tools/food_db/sources/servings.csv`: keep the rows, each with a record that states its weight; a food for which no source states one (`cereal`) has no row (Q26). Add usual servings from the Irish Food Portion Sizes Database, Table 4, all adults (dataset `iuna_portion_sizes`, record the row's name): Muffins 100 g for `cofid_11_737` and `cofid_11_738` with unit `muffin`; Doughnuts 88 g; Bagels 80 g (unit `bagel`, 85 g, record `Bagels`); Porridge 210 g for `cofid_11_1106`; Bananas, flesh only 100 g for `banana`; Oranges, flesh only 132 g for `orange`; Potatoes, mashed 175 g; Potatoes, boiled 181 g; Chips/wedges 150 g; Cornflakes 45 g; Muesli 75 g; Baked beans in tomato sauce 120 g; Ice cream 72 g; Rice pudding 200 g; Pancakes, sweet 127 g. Find each food's id by its name in `Medata/Resources/FoodDatabase.json`; leave out a food with no clear match.
     - For the list foods whose unit is one whole item (`apple`, `egg`, `pear`, `kiwi`, `plum`, `pot` of yoghurt, `bag` of crisps), the usual serving is one unit, with the row's own dataset and record.
-    - Drinks ([1.3](requirements.md#1.3)): for `milk`, unit `glass`, 200 g, and usual 284 g, both `iuna_portion_sizes`, records `Milk as a beverage [Average glass milk = 200g]` and `Milk as a beverage`. Add a `glass`, `can` or `bottle` row for another drink only where one of the three sources states its weight; a drink with no row is answered by volume or per 100 g.
+    - Drinks ([1.3](requirements.md#1.3)): for `milk`, unit `glass`, 200 g, and usual 284 g, both `iuna_portion_sizes`, record `Milk as a beverage`. Add a `glass`, `can` or `bottle` row for another drink only where one of the three sources states its weight; a drink with no row is answered by volume or per 100 g.
     - Build: `swift run --package-path Tools/medata medata food-db build --sources Tools/food_db/sources --out <file>`, then `uv run --project Tools Tools/bundle.py food-database <file>` as `docs/MODEL_TRAINING.md` says, which writes `Medata/Resources/FoodDatabase.json`, the `EstimationTests` fixture and `Config/bundled.json`. Read the build's `checks` table and fix what it reports for servings.
     - Tests of the meal review that step a food by its serving still pass; where a food that was stepped in grams now has a unit, update the expectation in that test and say so in the commit.
     - Blocked-by: 2vydp5s (Carry the source and the usual serving through `Serving`, `Food` and `food-db build`)
     - Stream: 1
     - Requirements: [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [5.1](requirements.md#5.1)
-  - [ ] 4.4. Bring the estimation and training designs and notes in line <!-- id:2vydp5u -->
+  - [x] 4.4. Bring the estimation and training designs and notes in line <!-- id:2vydp5u -->
     - `specs/estimation/design.md` (the food database's `Serving` and `Food`), `specs/training/design.md` (the Serving record row and the `servings.csv` inputs), `docs/agent-notes/estimation-input-foods-models.md`, `docs/agent-notes/training-medata-tool.md`, and the edition in `docs/MODEL_TRAINING.md`. State what is true now, with no history.
     - Blocked-by: 2vydp5t (Add servings with their sources and build the database again)
     - Stream: 1
     - Requirements: [2.2](requirements.md#2.2)
 
-- [ ] 5. A whole-word search in `FoodIndex` <!-- id:2vydp5v -->
+- [x] 5. A whole-word search in `FoodIndex` <!-- id:2vydp5v -->
   - Design: Matching words.
   - Blocked-by: 2vydp5s (Carry the source and the usual serving through `Serving`, `Food` and `food-db build`)
   - Stream: 1
   - Requirements: [1.2](requirements.md#1.2), [3.1](requirements.md#3.1)
-  - [ ] 5.1. Write tests for `FoodIndex.words` and `foods(named:)` <!-- id:2vydp5w -->
+  - [x] 5.1. Write tests for `FoodIndex.words` and `foods(named:)` <!-- id:2vydp5w -->
     - `Packages/MedataKit/Tests/EstimationTests/`: case, accents, emoji and punctuation; the dropped words `a an the of some and with`; each plural rule (`berries`, `sandwiches`, `muffins`, and `gas` unchanged); `rice` does not find `licorice`; words in any order; best first by unmatched words, then list foods, then database order, on a small fixture.
     - The existing search `foods(_:matching:)` returns what it returned: its tests are not edited.
-    - A name that is exactly the description's words is returned alone: with the bundled database `milk` gives `Milk` only, `guinness` gives `Stout, Guinness`, `orange juice` two foods and `lager` six.
+    - A name that is exactly the description's words is returned alone: with the bundled database `milk` gives `Milk` only, `guinness` gives `Stout, Guinness`, `orange juice` the two juices first and `lager` six.
     - One test prints, and does not fail on, the pairs of names in the bundled database that become equal word lists (design Risk on the plural rule).
     - Stream: 1
     - Requirements: [1.2](requirements.md#1.2), [3.1](requirements.md#3.1)
-  - [ ] 5.2. Implement `FoodIndex.words` and `foods(named:)` <!-- id:2vydp5x -->
+  - [x] 5.2. Implement `FoodIndex.words` and `foods(named:)` <!-- id:2vydp5x -->
     - `Packages/MedataKit/Sources/Estimation/Foods/FoodIndex.swift`: each entry keeps its word list beside its folded name, made once in `init`.
     - Blocked-by: 2vydp5w (Write tests for `FoodIndex.words` and `foodsnamed:`)
     - Stream: 1

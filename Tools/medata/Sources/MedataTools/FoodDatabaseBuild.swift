@@ -50,11 +50,12 @@ struct FoodDatabaseBuild {
             return food
         }
         let further = try Self.further(than: listed, from: tables, named: named, datasets: datasets)
+        let foods = try Self.served(listed + FoodIndex(further.foods).foods(), from: tables, named: named, datasets: datasets)
         database = FoodDatabase(
             edition: "", foodListVersion: FoodList.version,
             sources: descriptions.map { SourceTable(dataset: $0.id, version: $0.version) }, calibration: calibration?.lineage,
             licence: [try datasets.licenceRecord(descriptions, with: calibration?.licence)],
-            foods: listed + FoodIndex(further.foods).foods()
+            foods: foods
         )
         database.edition = try database.ownEdition()
         file = try database.file()
@@ -68,7 +69,7 @@ struct FoodDatabaseBuild {
     private static func cited(by tables: SourceTables) -> [String: Set<String>] {
         var cited: [String: Set<String>] = [:]
         let named = tables.composition.map { ($0.dataset, Optional($0.record)) } + tables.densities.map { ($0.dataset, $0.record) }
-            + tables.servings.map { ($0.dataset, $0.record) } + tables.groups.compactMap { row in row.dataset.map { ($0, row.record) } }
+            + tables.servings.flatMap(\.weights).map { ($0.dataset, $0.entry) } + tables.groups.compactMap { row in row.dataset.map { ($0, row.record) } }
         for (dataset, record) in named { cited[dataset, default: []].formUnion(record.map { [$0] } ?? []) }
         return cited
     }
@@ -92,7 +93,7 @@ struct FoodDatabaseBuild {
             id: entry.key, name: words.prefix(1).uppercased() + words.dropFirst(), kind: entry.kind,
             density: Sourced(value: density.density, source: source(density.record, of: table)), energy: value(.energy),
             carbohydrate: value(.carbohydrate), protein: value(.protein), fat: value(.fat), fibre: value(.fibre),
-            serving: tables.servings.first { $0.food == entry.key }?.serving, calibration: [:]
+            serving: nil, usual: nil, calibration: [:]
         )
     }
 
@@ -127,10 +128,10 @@ struct FoodDatabaseBuild {
     }
 
     /// A table and its record, as `CoFID 2021, 11-720`. FoodData Central's two tables go by their
-    /// own names, as `USDA SR Legacy, 11584`.
+    /// own names, as `USDA SR Legacy, 11584`, and a portion follows its record.
     private static func source(_ record: String?, of table: Datasets.Description) -> String {
         guard let record else { return "\(table.name) \(table.version)" }
-        if table.id == "usda_fdc", let space = record.lastIndex(of: " ") { return "USDA \(record[..<space]), \(record[space...].dropFirst())" }
+        if table.id == "usda_fdc", let parts = record.wholeMatch(of: /(.+?) (\d+(?:, .+)?)/) { return "USDA \(parts.1), \(parts.2)" }
         return "\(table.name) \(table.version), \(record)"
     }
 
@@ -168,7 +169,8 @@ struct FoodDatabaseBuild {
                let carbohydrate = value(.carbohydrate), let protein = value(.protein), let fat = value(.fat) {
                 further.foods.append(Food(
                     id: "cofid_" + record.code.replacing("-", with: "_"), name: record.name, kind: kind, density: density, energy: energy,
-                    carbohydrate: carbohydrate, protein: protein, fat: fat, fibre: value(.fibre), serving: nil, calibration: [:]
+                    carbohydrate: carbohydrate, protein: protein, fat: fat, fibre: value(.fibre), serving: nil, usual: nil,
+                    calibration: [:]
                 ))
                 further.groups[record.group, default: (0, 0)].kept += 1
             } else {
@@ -197,6 +199,37 @@ struct FoodDatabaseBuild {
         )
     }
 
+    // MARK: Servings
+
+    /// The foods with the servings that `servings.csv` gives them (estimation 5.6, lookup 2.1).
+    private static func served(
+        _ foods: [Food], from tables: SourceTables, named: [String: Datasets.Description], datasets: Datasets
+    ) throws -> [Food] {
+        let unknown = Set(tables.servings.map(\.food)).subtracting(foods.map(\.id)).sorted()
+        guard unknown.isEmpty else { throw Refusal("servings.csv: the database has no \(unknown.joined(separator: ", "))") }
+        let rows = Dictionary(grouping: tables.servings, by: \.food)
+        let repeated = rows.filter { $1.count > 1 }.keys.sorted()
+        guard repeated.isEmpty else { throw Refusal("servings.csv: more than one row for \(repeated.joined(separator: ", "))") }
+        let isPortionCited = tables.servings.flatMap(\.weights).contains { $0.grams == nil }
+        let portions = isPortionCited ? try datasets.portions() : [:]
+        func sourced(_ weight: ServingRow.Weight) throws -> Sourced<Double> {
+            guard let table = named[weight.dataset], let grams = weight.grams ?? portions[weight.record] else {
+                throw Refusal("servings.csv: \(weight.dataset) has no \(weight.record)")
+            }
+            return Sourced(value: grams, source: source(weight.record, of: table))
+        }
+        return try foods.map { food in
+            guard let row = rows[food.id]?.first else { return food }
+            var food = food
+            food.serving = try row.unit.map {
+                let weight = try sourced($0.weight)
+                return Serving(unit: $0.unit, plural: $0.plural, gramsPerUnit: weight.value, step: $0.step, source: weight.source)
+            }
+            food.usual = try row.usual.map(sourced)
+            return food
+        }
+    }
+
     // MARK: What is printed
 
     private static func report(
@@ -216,7 +249,6 @@ struct FoodDatabaseBuild {
             tables.composition.first { $0.food == entry.key && $0.grams == nil && !$0.isServedForm }.map { "\(entry.key) (\($0.form))" }
         }
         let recordless = tables.densities.filter { $0.record == nil }.map { "density of \($0.food)" }
-            + tables.servings.filter { $0.record == nil }.map { "serving of \($0.food)" }
         let checks = [
             ("datasets absent", absent), ("datasets whose records were not looked up", unread), ("records the dataset does not hold", missing),
             ("values whose row names no record", recordless), ("not a served form", unserved),
