@@ -18,7 +18,7 @@ xcrun simctl list devices available          # lists iPhone 18 Pro
 
 ## Run it
 
-The work is on the `integration` branch; `main` does not have it. GitHub has what the user last pushed. On the Mac where the work is done, `git clone -b integration <path of that checkout>` gives the newest.
+The work is done on the `integration` branch; `main` has it up to the last merge. GitHub has what the user last pushed. On the Mac where the work is done, `git clone -b integration <path of that checkout>` gives the newest.
 
 ```sh
 git clone -b integration https://github.com/troobit/medata.git

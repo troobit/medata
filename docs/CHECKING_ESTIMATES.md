@@ -87,7 +87,7 @@ Here both are suspects. A solid potato is about 1.08 g/cm³ (approximate, not fr
 
 | Checked | Result | How sure |
 | --- | --- | --- |
-| Estimates finish on the phone, camera on | 1 of 1, in 22 s, with 1.4 GB of memory left | One estimate: it can work, not that it always does |
+| Estimates finish on the phone, camera on | 4 of 4, in 16 to 22 s, with at least 1.1 GB of memory left | Good for one plate in 1-view: one estimate in Medata and three in a row in the trial copy, all of the same photo |
 | The same, camera off | 18 of 18, in 8 to 16 s, with at least 2.0 GB left | Good for stored captures |
 | The Mac gives the phone's total | 15 of 15 | Good for the calculation. 14 of them used another reconstruction model, and a replay does not run the models again |
 | The *reconstruction model*, which works out a food's shape from the photo: Depth Pro 2 L, in the app, against Depth Pro | Volume typically 17.4 % out against 30.7 % (medians), on 140 dishes | Good that it is the better on these dishes. Their true volume is from a depth sensor overhead, not a scale, and each model was given the true size |
