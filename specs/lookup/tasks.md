@@ -97,19 +97,19 @@ references:
     - Stream: 1
     - Requirements: [2.2](requirements.md#2.2)
 
-- [ ] 5. A whole-word search in `FoodIndex` <!-- id:2vydp5v -->
+- [x] 5. A whole-word search in `FoodIndex` <!-- id:2vydp5v -->
   - Design: Matching words.
   - Blocked-by: 2vydp5s (Carry the source and the usual serving through `Serving`, `Food` and `food-db build`)
   - Stream: 1
   - Requirements: [1.2](requirements.md#1.2), [3.1](requirements.md#3.1)
-  - [ ] 5.1. Write tests for `FoodIndex.words` and `foods(named:)` <!-- id:2vydp5w -->
+  - [x] 5.1. Write tests for `FoodIndex.words` and `foods(named:)` <!-- id:2vydp5w -->
     - `Packages/MedataKit/Tests/EstimationTests/`: case, accents, emoji and punctuation; the dropped words `a an the of some and with`; each plural rule (`berries`, `sandwiches`, `muffins`, and `gas` unchanged); `rice` does not find `licorice`; words in any order; best first by unmatched words, then list foods, then database order, on a small fixture.
     - The existing search `foods(_:matching:)` returns what it returned: its tests are not edited.
-    - A name that is exactly the description's words is returned alone: with the bundled database `milk` gives `Milk` only, `guinness` gives `Stout, Guinness`, `orange juice` two foods and `lager` six.
+    - A name that is exactly the description's words is returned alone: with the bundled database `milk` gives `Milk` only, `guinness` gives `Stout, Guinness`, `orange juice` three foods, the two juices first, and `lager` six.
     - One test prints, and does not fail on, the pairs of names in the bundled database that become equal word lists (design Risk on the plural rule).
     - Stream: 1
     - Requirements: [1.2](requirements.md#1.2), [3.1](requirements.md#3.1)
-  - [ ] 5.2. Implement `FoodIndex.words` and `foods(named:)` <!-- id:2vydp5x -->
+  - [x] 5.2. Implement `FoodIndex.words` and `foods(named:)` <!-- id:2vydp5x -->
     - `Packages/MedataKit/Sources/Estimation/Foods/FoodIndex.swift`: each entry keeps its word list beside its folded name, made once in `init`.
     - Blocked-by: 2vydp5w (Write tests for `FoodIndex.words` and `foodsnamed:`)
     - Stream: 1
