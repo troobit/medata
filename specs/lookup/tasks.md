@@ -205,16 +205,16 @@ references:
 
 ## Online sources
 
-- [ ] 11. Lint, the location line and the platform design <!-- id:2vydp6c -->
+- [x] 11. Lint, the location line and the platform design <!-- id:2vydp6c -->
   - Design: Lint, and App target.
   - Stream: 2
   - Requirements: [4.2](requirements.md#4.2)
-  - [ ] 11.1. Write the lint fixtures <!-- id:2vydp6d -->
+  - [x] 11.1. Write the lint fixtures <!-- id:2vydp6d -->
     - `Config/scripts/tests/lint-fixtures/Packages/MedataKit/Sources/RemoteEstimation/PlaceSearch/Finder.swift` (imports CoreLocation and MapKit; passes) and `.../RemoteEstimation/Lookup/Location.swift` (imports CoreLocation; fails), and their expectations in `Config/scripts/tests/lint_test.sh`. The existing `identifierForVendor` fixture still fails.
     - `MedataTests/InfoPlistTests.swift`: `NSLocationWhenInUseUsageDescription` is the design's line.
     - Stream: 2
     - Requirements: [4.2](requirements.md#4.2)
-  - [ ] 11.2. Split the location rule and add the usage line <!-- id:2vydp6e -->
+  - [x] 11.2. Split the location rule and add the usage line <!-- id:2vydp6e -->
     - `.swiftlint.yml`: `device_identity` and `location_outside_place_search` as the design's table gives them. `Config/Medata-Info.plist`: the usage line.
     - `specs/platform/design.md`: the `FoodLookup` row of Package modules (depends on `Platform`, `Records`, `Estimation`; `RemoteEstimation` also on `FoodLookup`), the sentence on which modules may make requests and read location, `Settings/FoodLookup` in the page inventory, the Lint row and the Permissions row. `docs/agent-notes/platform-build.md`: the rule.
     - Blocked-by: 2vydp6d (Write the lint fixtures)

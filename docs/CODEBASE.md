@@ -63,7 +63,7 @@ flowchart TD
 
 - `MedataKit`, the module, also depends on `Launchers` and `Tokens`, so the app links that one product and gets them all. The widgets link only `Launchers`, `LibreLinkUp`, `Platform`, `Tokens` and `WidgetShared`.
 - `Dosing` needs the current glucose but cannot import `Glucose`. `MedataKit` hands it over as a value ([`DoseSources.swift`](../Packages/MedataKit/Sources/MedataKit/DoseSources.swift)). Do the same when one module needs another's data.
-- The compiler enforces the arrows, through [`Package.swift`](../Packages/MedataKit/Package.swift). [SwiftLint](../.swiftlint.yml) enforces what it cannot: network requests only in `LibreLinkUp` and `RemoteEstimation`, colours only in `Tokens`, no location or device identifier anywhere. The [platform design](../specs/platform/design.md#package-modules) owns the table; a new dependency changes it there first.
+- The compiler enforces the arrows, through [`Package.swift`](../Packages/MedataKit/Package.swift). [SwiftLint](../.swiftlint.yml) enforces what it cannot: network requests only in `LibreLinkUp` and `RemoteEstimation`, colours only in `Tokens`, location only in `RemoteEstimation/PlaceSearch/`, no device identifier anywhere. The [platform design](../specs/platform/design.md#package-modules) owns the table; a new dependency changes it there first.
 
 ## Two journeys
 

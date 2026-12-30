@@ -27,9 +27,16 @@ struct InfoPlistTests {
         "NSSpeechRecognitionUsageDescription",
         "NSMicrophoneUsageDescription",
         "NSLocalNetworkUsageDescription",
+        "NSLocationWhenInUseUsageDescription",
     ])
     func carriesAUsageLine(key: String) {
         let line = Bundle.main.object(forInfoDictionaryKey: key) as? String ?? ""
         #expect(line.hasSuffix("."), "\(key): \(line)")
+    }
+
+    /// What the position is for (lookup 4.2).
+    @Test func saysWhatTheLocationIsFor() {
+        let line = Bundle.main.object(forInfoDictionaryKey: "NSLocationWhenInUseUsageDescription") as? String
+        #expect(line == "Finds the shop, café or pub you are at when you look up a food.")
     }
 }

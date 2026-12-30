@@ -1,6 +1,5 @@
-// Fails device_identity_or_location once on each line marked `expect`.
+// Fails device_identity once on each line marked `expect`.
 import AdSupport // expect
-import CoreLocation // expect
 import UIKit
 
 func identifiers() -> [UUID?] {
@@ -9,5 +8,3 @@ func identifiers() -> [UUID?] {
         ASIdentifierManager.shared().advertisingIdentifier, // expect
     ]
 }
-
-let manager = CLLocationManager() // expect
