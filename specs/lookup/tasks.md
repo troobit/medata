@@ -304,17 +304,17 @@ references:
 
 ## App
 
-- [ ] 17. The working and the answer row <!-- id:2vydp6t -->
+- [x] 17. The working and the answer row <!-- id:2vydp6t -->
   - Design: Arithmetic and working.
   - Blocked-by: 2vydp5n (One rounding and one sum for meals and looked-up foods), 2vydp67 (A match kept in an event's detail)
   - Stream: 1
   - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5)
-  - [ ] 17.1. Write tests for `MealText.working` <!-- id:2vydp6u -->
+  - [x] 17.1. Write tests for `MealText.working` <!-- id:2vydp6u -->
     - `MedataTests/MealTextTests.swift`: `80 g × 47.8 g per 100 g = 38 g` exactly; each row of the design's lines table, the serving's source and the figure's source on their own lines; figures without trailing zeros; the rounded figure is `MealState.whole`'s.
     - The volume line: `568 ml × 1.01 g per ml = 574 g`, then the density's source on its own line.
     - Stream: 1
     - Requirements: [2.5](requirements.md#2.5)
-  - [ ] 17.2. Implement `MealText.working` and `FoodAnswerRow` <!-- id:2vydp6v -->
+  - [x] 17.2. Implement `MealText.working` and `FoodAnswerRow` <!-- id:2vydp6v -->
     - `Medata/Shared/Formatters/MealText.swift`; `Medata/Shared/Components/FoodAnswerRow.swift`: the food, `MealText.amount` or grams with `usual serving` where `isStated` is false, the rounded carbohydrate, the source's name; a tap shows the working's lines and the page as a link. Identifiers `FoodAnswerRow` and `FoodAnswerWorking`. Colours and spacing from `Tokens`.
     - List it in `specs/platform/visual/components.md` as a shared element. Voice's surfaces place it; this list places it nowhere else.
     - Blocked-by: 2vydp6u (Write tests for `MealText.working`)

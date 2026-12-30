@@ -91,3 +91,4 @@ Elements that appear on more than one surface ([platform 9.7](../requirements.md
 | Photo with outlines and numbered badges | Meal review, Meal detail | [estimation](../../estimation/) |
 | Food row | Meal review, Meal detail | [estimation](../../estimation/) |
 | Accessory signal row | Meal review, Meal detail | [estimation](../../estimation/) |
+| Looked-up food row | Voice's surfaces: the answer to a spoken food and the entry sheet ([voice design](../../voice/design.md)) | [lookup](../../lookup/) |

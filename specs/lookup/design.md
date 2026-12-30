@@ -455,7 +455,7 @@ The lookup rounds and words its figures with the code a meal uses, so a meal and
 | Amount missing | No amount | `47.8 g per 100 g · amount missing` |
 | Source | Always | `CoFID 2021, 11-862` |
 
-Grams and figures are printed as the source gives them, without trailing zeros; the result is the rounded one. `FoodAnswerRow(match:)` shows the food, its grams with `usual serving` beside them where `isStated` is false, its rounded carbohydrate and its source's name; a tap opens the lines above, with the source's page as a link where there is one. It writes nothing.
+Grams and figures are printed as the source gives them, without trailing zeros; the result is the rounded one. `FoodAnswerRow(match:)` shows the food, its grams with `usual serving` beside them where `isStated` is false, its rounded carbohydrate and its source's name. Where the source gives no weight the amount is a count of servings, and where the amount is missing it is the `Amount missing` line, with no carbohydrate. A tap opens the lines above beneath the row, the last being a link to the source's page where there is one (Q38). It writes nothing.
 
 ### Kept with a record
 
