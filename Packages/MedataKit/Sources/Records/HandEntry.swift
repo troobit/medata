@@ -47,7 +47,9 @@ public enum HandEntry {
         carbs: Int, protein: Int? = nil, fat: Int? = nil, alcohol: Double? = nil, mark: String = manual, time: Date,
         now: Date = .now
     ) throws -> EventDraft {
-        try check((alcohol == nil ? Self.carbs.lowerBound : 0)...Self.carbs.upperBound ~= carbs, time, now)
+        // 0 g is an intake where it holds protein, fat or alcohol (3.2).
+        let holdsOther = (protein ?? 0) > 0 || (fat ?? 0) > 0 || alcohol != nil
+        try check((holdsOther ? 0 : Self.carbs.lowerBound)...Self.carbs.upperBound ~= carbs, time, now)
         try check(protein.map { macro ~= $0 } ?? true, time, now)
         try check(fat.map { macro ~= $0 } ?? true, time, now)
         try check(alcohol.map { inTenths(alcoholTenths) ~= $0 } ?? true, time, now)
