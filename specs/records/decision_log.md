@@ -12,7 +12,7 @@
 | Q6 | 2026-12-04 | The Intake sheet lists presets and `Enter amount` only, with no list of recent entries | A recent entry is edited from Records |
 | Q7 | 2026-12-04 | The Graph has no disabled `Protein · Fat` control | A placeholder for an unbuilt series is not a requirement |
 | Q8 | 2026-12-04 | The export holds the whole database and the meal artefacts, and leaves out what developer mode collected | Whatever a spec keeps in the database is the user's and leaves with the rest; developer collections leave by the wired pull |
-| Q9 | 2026-12-04 | A week is Monday to Sunday and a month is the calendar month | Fixed periods make previous, next and `Today` mean one thing; Monday is the first day in `en_IE` |
+| Q9 | 2026-12-04 | A week is Monday to Sunday and a month is the calendar month | Fixed periods make previous, next and `Now` mean one thing; Monday is the first day in `en_IE` |
 | Q10 | 2026-12-04 | An activity's time is when it ended | An activity is logged after it is done, so the default time of now is right without a touch |
 | Q11 | 2026-12-04 | `Delete by Date…` and `Delete All Records…` act on every type, whatever the filter | A confirmation carries only a count, so it cannot say which types it covers |
 | Q12 | 2026-12-04 | A swipe reveals `Delete` and never deletes by itself | Deletion is final, so the one tap is the confirmation |
@@ -27,6 +27,7 @@
 | Q21 | 2026-12-18 | The Records timeline is a `UICollectionView` list in a representable, not a SwiftUI `List` | In the scroll-position test a record inserted above a scrolled `List` moved the top row down by one row height; the collection view sets its content offset back in the same update |
 | Q22 | 2026-12-20 | The type for the filter classes of 9.2 is `RecordStream` | `Stream` is also Foundation's type, so every module that imports both would have to write `Records.Stream`; glucose, dosing and estimation will all name it |
 | Q23 | 2026-12-27 | On the Graph each dose shades its own insulin on board, overlapping and not added up. A basal dose falls evenly over 24 hours | User decision for the shading. Dosing has a curve for a bolus only, as basal is outside its arithmetic; an even fall is the simplest shape for insulin glargine, which is released steadily for about a day |
+| Q24 | 2026-12-30 | The Graph has ranges of 3, 6 and 12 hours, and the period's title is the menu that chooses among all six | User decision: hours as in the Libre app, under a menu, with as little on the page as can be. The title already says which period shows, so nothing is added and the segmented control's row goes to the chart. A six-part segmented control is crowded and sets its words small; the options sheet would put the choice three taps away |
 
 ## Decision 1: `cgm` readings collapse into runs in the Records timeline
 

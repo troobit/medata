@@ -16,40 +16,51 @@ final class GraphTests: XCTestCase {
     }
 
     @MainActor
-    func testTheRangeControlAndSteppingWithNextAndTodayDisabledOnTheCurrentPeriod() {
+    func testTheRangeMenuAndSteppingWithNextAndNowDisabledOnTheCurrentPeriod() {
         let app = launch(seed: nil)
-        let range = app.segmentedControls["GraphRange"]
-        let (previous, next, today) = (app.buttons["GraphPrevious"], app.buttons["GraphNext"], app.buttons["GraphToday"])
-        let period = app.staticTexts["GraphPeriod"]
-        XCTAssertEqual(range.buttons.allElementsBoundByIndex.map(\.label), ["Day", "Week", "Month"])
-        XCTAssertTrue(range.buttons["Day"].isSelected)
+        let range = app.buttons["GraphRange"]
+        let (previous, next, now) = (app.buttons["GraphPrevious"], app.buttons["GraphNext"], app.buttons["GraphNow"])
+        XCTAssertTrue((range.value as? String ?? "").hasPrefix("Day, "), "the Graph opens on the day")
+        XCTAssertGreaterThanOrEqual(range.frame.height, 44)
+        XCTAssertEqual(app.segmentedControls.count, 0, "the title is the one control of the range")
 
-        for name in ["Day", "Week", "Month"] {
-            range.buttons[name].tap()
-            XCTAssertTrue(range.buttons[name].isSelected)
-            let current = period.label
+        range.tap()
+        for name in Self.ranges {
+            XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 5), name)
+        }
+        XCTAssertTrue(app.buttons["Day"].isSelected)
+        app.buttons["Day"].tap()
+
+        for name in Self.ranges {
+            choose(name, in: app)
+            let current = title(in: app)
             XCTAssertFalse(next.isEnabled, "\(name): next is disabled on the current period")
-            XCTAssertFalse(today.isEnabled, "\(name): Today is disabled on the current period")
+            XCTAssertFalse(now.isEnabled, "\(name): Now is disabled on the current period")
 
             previous.tap()
-            XCTAssertNotEqual(period.label, current)
+            XCTAssertNotEqual(title(in: app), current)
             XCTAssertTrue(next.isEnabled)
-            XCTAssertTrue(today.isEnabled)
-            let earlier = period.label
+            XCTAssertTrue(now.isEnabled)
+            let earlier = title(in: app)
             previous.tap()
-            XCTAssertNotEqual(period.label, earlier)
+            XCTAssertNotEqual(title(in: app), earlier)
 
             next.tap()
-            XCTAssertEqual(period.label, earlier)
+            XCTAssertEqual(title(in: app), earlier)
             next.tap()
-            XCTAssertEqual(period.label, current)
-            XCTAssertFalse(next.isEnabled)
+            // The hours showing move with the clock, so only the others are sure to be the same.
+            if !name.hasSuffix("hours") {
+                XCTAssertEqual(title(in: app), current)
+                XCTAssertFalse(next.isEnabled)
+            }
 
             previous.tap()
             previous.tap()
-            today.tap()
-            XCTAssertEqual(period.label, current)
-            XCTAssertFalse(today.isEnabled)
+            now.tap()
+            if !name.hasSuffix("hours") {
+                XCTAssertEqual(title(in: app), current)
+            }
+            XCTAssertFalse(now.isEnabled)
         }
     }
 
@@ -106,10 +117,10 @@ final class GraphTests: XCTestCase {
         XCTAssertEqual(dayRowCount(in: app), 0)
         XCTAssertFalse(app.staticTexts["No records"].exists)
 
-        app.buttons["GraphToday"].tap()
+        app.buttons["GraphNow"].tap()
         XCTAssertTrue(app.staticTexts["no glucose data"].waitForNonExistence(timeout: 5))
 
-        app.segmentedControls["GraphRange"].buttons["Week"].tap()
+        choose("Week", in: app)
         app.buttons["GraphPrevious"].tap()
         XCTAssertTrue(app.staticTexts["no glucose data"].waitForExistence(timeout: 5))
     }
@@ -131,7 +142,7 @@ final class GraphTests: XCTestCase {
         XCTAssertLessThan(chart.frame.height, full)
 
         // Only the Day range has the list, and so the button.
-        app.segmentedControls["GraphRange"].buttons["Week"].tap()
+        choose("Week", in: app)
         XCTAssertTrue(app.buttons["GraphSeries.Records"].waitForNonExistence(timeout: 5))
     }
 
@@ -157,7 +168,7 @@ final class GraphTests: XCTestCase {
 
         app.buttons["GraphPrevious"].tap()
         XCTAssertTrue(app.staticTexts["no glucose data"].waitForExistence(timeout: 5))
-        app.buttons["GraphToday"].tap()
+        app.buttons["GraphNow"].tap()
         XCTAssertTrue(app.staticTexts[latest].waitForExistence(timeout: 5), "a change of period returns it to the latest")
     }
 
@@ -192,11 +203,30 @@ final class GraphTests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(dayRow("meal", in: app).waitForExistence(timeout: 5))
 
-        app.segmentedControls["GraphRange"].buttons["Month"].tap()
+        choose("Month", in: app)
         XCTAssertTrue(dayRow("meal", in: app).waitForNonExistence(timeout: 5), "only the Day range has the list")
     }
 
     // MARK: Helpers
+
+    private static let ranges = ["3 hours", "6 hours", "12 hours", "Day", "Week", "Month"]
+
+    /// Chooses a range from the menu on the period's title.
+    @MainActor
+    private func choose(_ name: String, in app: XCUIApplication) {
+        app.buttons["GraphRange"].tap()
+        XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 5), name)
+        app.buttons[name].tap()
+        let chosen = NSPredicate(format: "value BEGINSWITH %@", name + ", ")
+        let wait = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: chosen, object: app.buttons["GraphRange"])], timeout: 5)
+        XCTAssertEqual(wait, .completed, name)
+    }
+
+    /// The period as the title gives it.
+    @MainActor
+    private func title(in app: XCUIApplication) -> String {
+        app.buttons["GraphRange"].value as? String ?? ""
+    }
 
     /// Launches on the Graph tab. A first launch clears the stored settings, the options with them.
     @MainActor

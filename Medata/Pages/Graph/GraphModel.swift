@@ -6,6 +6,14 @@ import Platform
 import Records
 import SwiftUI
 
+/// The reading the mark was dragged to. Observed apart from the model, so a drag redraws the mark alone.
+@MainActor
+@Observable
+final class GraphMark {
+    /// The time of the reading under the mark; nil while it sits on the latest.
+    var time: Date?
+}
+
 /// What the Graph shows: the period, and the series built for it (records design, Graph). The
 /// period is read and its series are built off the main actor, once per change of period, glucose
 /// axis or data; the view reads the stored result only (11.14).
@@ -13,7 +21,7 @@ import SwiftUI
 @Observable
 final class GraphModel {
     private(set) var period: Period
-    /// Whether the period showing holds the present moment; next and `Today` are disabled while
+    /// Whether the period showing holds the present moment; next and `Now` are disabled while
     /// it does (11.10).
     private(set) var isCurrent = true
     private(set) var series = GraphSeries.Output()
@@ -37,6 +45,9 @@ final class GraphModel {
             }
         }
     }
+
+    /// The marked reading (11.2). A step or a choice of range puts it back on the latest.
+    let mark = GraphMark()
 
     /// Glucose's target range; nil while the app has none to give.
     private(set) var target: ClosedRange<Double>?
@@ -97,6 +108,10 @@ final class GraphModel {
     /// Reads the period in one snapshot and builds its series, off the main actor. A read that
     /// throws leaves what is shown; the next change reads again (records design, Error Handling).
     func reload() async {
+        // The current period of hours ends at the present, so it moves with it (11.15).
+        if isCurrent, period.range.hours != nil {
+            period = Period(period.range, containing: now(), calendar: calendar)
+        }
         generation += 1
         let asked = generation
         let start = ContinuousClock.now
@@ -141,7 +156,25 @@ final class GraphModel {
 
     func stepNext() {
         guard !isCurrent else { return }
-        show(period.next)
+        let next = period.next
+        // Hours that would reach past the present are the current ones.
+        if next.range.hours != nil, next.interval.end > now() {
+            showCurrent()
+        } else {
+            show(next)
+        }
+    }
+
+    /// Reads again once the present passes the end of the current hours, which moves them on where
+    /// no reading arrives to do it (11.15). The page runs it anew for each period.
+    func followHours() async {
+        guard isCurrent, period.range.hours != nil else { return }
+        do {
+            try await Task.sleep(for: .seconds(max(period.interval.end.timeIntervalSince(now()), 0) + 1))
+        } catch {
+            return
+        }
+        await reload()
     }
 
     /// Returns to the period holding the present moment.
@@ -149,40 +182,67 @@ final class GraphModel {
         show(Period(period.range, containing: now(), calendar: calendar))
     }
 
-    /// Keeps the period containing the start of the one showing, or the present moment where the
-    /// current period shows.
+    /// The new range holds the reading the mark was dragged to, hours having it in their middle, and
+    /// keeps it marked. With none dragged it is the current period where that shows, and else holds
+    /// the end of the one showing (11.15).
     func setRange(_ range: Period.Range) {
-        show(Period(range, containing: isCurrent ? now() : period.interval.start, calendar: calendar))
+        let now = now()
+        let marked = mark.time
+        // The end belongs to the next period, hence the second before it.
+        var moment = marked ?? (isCurrent ? now : period.interval.end - 1)
+        if let marked, let hours = range.hours {
+            moment = min(marked + Double(hours) * 1800, now)
+        }
+        show(Period(range, containing: moment, calendar: calendar))
+        mark.time = marked
     }
 
     /// A new day or a new time zone: the period is taken again from the calendar as it now is,
     /// around the start of the one showing.
     func refresh() {
         calendar = .medata(zone: zone())
-        show(Period(period.range, containing: period.interval.start, calendar: calendar))
+        guard period.range.hours != nil else {
+            show(Period(period.range, containing: period.interval.start, calendar: calendar))
+            return
+        }
+        // The same hours, told in the new zone; the read moves the current ones to the present.
+        period = Period(period.range, containing: period.interval.end - 1, calendar: calendar)
+        reloadSoon()
     }
 
-    /// `11 Jan 2027`, `11 – 17 Jan 2027`, `January 2027`.
+    /// Whether times of the clock alone place a reading in the period: hours and a day.
+    var isWithinADay: Bool { period.range != .week && period.range != .month }
+
+    /// `11 Jan 2027`, `11 – 17 Jan 2027`, `January 2027`; for hours `11 Jan 2027, 15:35 – 18:35`.
     var title: String {
         let style = Date.FormatStyle(locale: Locale(identifier: "en_IE"), timeZone: calendar.timeZone)
         let (first, last) = (period.interval.start, period.interval.end - 1)
         let whole = style.day().month(.abbreviated).year()
-        switch period.range {
-        case .day:
-            return first.formatted(whole)
-        case .week:
+        // `11 Jan 2027`, or `11 – 12 Jan 2027` for two days.
+        var dates: String {
+            guard !calendar.isDate(first, inSameDayAs: last) else { return first.formatted(whole) }
             let sameYear = calendar.isDate(first, equalTo: last, toGranularity: .year)
             let sameMonth = calendar.isDate(first, equalTo: last, toGranularity: .month)
             let opening = sameMonth ? style.day() : sameYear ? style.day().month(.abbreviated) : whole
             return "\(first.formatted(opening)) – \(last.formatted(whole))"
+        }
+        switch period.range {
+        case .day, .week:
+            return dates
         case .month:
             return first.formatted(style.month(.wide).year())
+        case .threeHours, .sixHours, .twelveHours:
+            let time = style.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
+            return "\(dates), \(first.formatted(time)) – \(period.interval.end.formatted(time))"
         }
     }
 
     // MARK: Private
 
     private func show(_ period: Period) {
+        if period != self.period {
+            mark.time = nil
+        }
         self.period = period
         isCurrent = period.isCurrent(at: now())
         reloadSoon()
@@ -198,9 +258,9 @@ final class GraphModel {
         switch kind {
         case .bolus:
             let step = switch range {
-            case .day: 10.0
             case .week: 30.0
             case .month: 60.0
+            default: 10.0
             }
             return InsulinFall(minutes: InsulinCurve.duration, step: step, remaining: InsulinCurve.fractionRemaining)
         case .basal:

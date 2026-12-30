@@ -286,3 +286,17 @@ references:
   - [x] 16.2. Draw the areas with Swift Charts
     - The month of the size test still builds within its limit (11.14).
     - Requirements: [11.5](requirements.md#11.5), [11.14](requirements.md#11.14)
+
+## Hours on the Graph
+
+- [x] 17. The Graph shows 3, 6 and 12 hours, chosen from the period's title
+  - [x] 17.1. Write tests for the periods of hours
+    - `PeriodTests`: the end at the next whole 5 minutes, neighbours that meet, the length across a clock change, and the marks of the time axis from local midnight.
+    - `GraphModelTests`: the titles; the current window moving with the present and keeping a dragged mark; a choice of range from the current period, from an earlier one and with a dragged mark; stepping to the current window; the window moving on with no reading.
+    - Requirements: [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.10](requirements.md#11.10), [11.15](requirements.md#11.15)
+  - [x] 17.2. Build the periods, the model and the axis
+    - `Period.Range`, `GraphModel` and `GraphChart`.
+    - Requirements: [11.1](requirements.md#11.1), [11.2](requirements.md#11.2), [11.5](requirements.md#11.5), [11.10](requirements.md#11.10), [11.15](requirements.md#11.15)
+  - [x] 17.3. Put the menu on the title and take the segmented control away, with its UI tests
+    - The six choices with one ticked, each range stepping and returning, and no segmented control on the page.
+    - Requirements: [11.10](requirements.md#11.10), [11.15](requirements.md#11.15)

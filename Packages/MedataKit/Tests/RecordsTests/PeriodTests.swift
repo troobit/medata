@@ -113,7 +113,7 @@ struct PeriodTests {
 
     // MARK: Stepping (11.10)
 
-    @Test(arguments: [Period.Range.day, .week, .month])
+    @Test(arguments: Period.Range.allCases)
     func previousAndNextAreInverses(_ range: Period.Range) throws {
         // From before the spring clock change to after the autumn one, and over the year end.
         var period = Period(range, containing: try at(2027, 3, 1, 12), calendar: calendar)
@@ -141,5 +141,34 @@ struct PeriodTests {
         #expect(!day.isCurrent(at: day.interval.start - 0.001))
         #expect(!day.previous.isCurrent(at: try at(2027, 1, 15, 12)))
         #expect(try period(.month, 2027, 1, 1).isCurrent(at: try at(2027, 1, 31, 23, 59)))
+    }
+
+    // MARK: Hours (11.15)
+
+    @Test(arguments: [(Period.Range.threeHours, 3.0), (.sixHours, 6), (.twelveHours, 12)])
+    func aPeriodOfHoursEndsAtTheNextWholeFiveMinutes(range: Period.Range, length: Double) throws {
+        let period = Period(range, containing: try at(2027, 1, 15, 18, 33) + 20, calendar: calendar)
+        #expect(period.interval.end == (try at(2027, 1, 15, 18, 35)))
+        #expect(period.interval.duration == length * hour)
+        // A moment on a whole 5 minutes is inside, not at the end.
+        #expect(Period(range, containing: try at(2027, 1, 15, 18, 35), calendar: calendar).interval.end == (try at(2027, 1, 15, 18, 40)))
+    }
+
+    @Test func hoursMeetTheirNeighboursAndKeepTheirLengthOverAClockChange() throws {
+        let after = Period(.threeHours, containing: try at(2027, 3, 28, 3, 58), calendar: calendar)
+        #expect(after.interval.end == (try at(2027, 3, 28, 4)))
+        // The clocks went from 01:00 to 02:00 inside it.
+        #expect(after.interval.start == (try at(2027, 3, 28, 0)))
+        #expect(after.previous.interval.end == after.interval.start)
+        #expect(after.next.interval.start == after.interval.end)
+        #expect(after.next.interval.duration == 3 * hour)
+    }
+
+    @Test func marksAreWholeStepsOfTheClock() throws {
+        let three = Period(.threeHours, containing: try at(2027, 1, 15, 18, 33), calendar: calendar)
+        #expect(three.marks(every: 30) == (try [(16, 0), (16, 30), (17, 0), (17, 30), (18, 0), (18, 30)].map { try at(2027, 1, 15, $0.0, $0.1) }))
+        // Over midnight, and in a night that has no 01:00.
+        let twelve = Period(.twelveHours, containing: try at(2027, 3, 28, 6, 58), calendar: calendar)
+        #expect(twelve.marks(every: 120) == (try [at(2027, 3, 27, 18), at(2027, 3, 27, 20), at(2027, 3, 27, 22), at(2027, 3, 28, 0), at(2027, 3, 28, 2), at(2027, 3, 28, 4), at(2027, 3, 28, 6)]))
     }
 }

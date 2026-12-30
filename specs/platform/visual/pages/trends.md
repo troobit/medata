@@ -10,12 +10,13 @@
 
 | Element | Copy |
 |---|---|
-| Range | `Day`, `Week`, `Month` |
-| Return to the current period | `Today` |
+| Range menu, opened from the title | `3 hours`, `6 hours`, `12 hours`, `Day`, `Week`, `Month` |
+| Title | `30 Dec 2026, 15:35 – 18:35`; `29 – 30 Dec 2026, 21:10 – 03:10`; `31 Dec 2026 – 1 Jan 2027, 21:10 – 03:10`; `30 Dec 2026`; `28 Dec 2026 – 3 Jan 2027`; `December 2026` |
+| Return to the current period | `Now` |
 | Series buttons | `Carbs`, `Glucose`, `Insulin` |
 | No glucose in the period | `no glucose data` |
 | Day list button | `Records` |
-| Marked reading | `6.4 · 14:05`; outside the Day range `6.4 · 12 Jan at 14:05`; at the top of a fixed axis `≥ 10.0 · 14:05` |
+| Marked reading | `6.4 · 14:05`; in the Week and Month ranges `6.4 · 12 Jan at 14:05`; at the top of a fixed axis `≥ 10.0 · 14:05` |
 | Options sheet | `Options`; `Target band` with the range as set (`3.9–10.0 mmol/L`); `Auto` and `Fixed`; `Max` |
 
 ## Tokens
