@@ -87,15 +87,15 @@ struct CarbohydrateEntryForm: View {
     private let configuration: EntryConfiguration
     private let services: EntryServices
     private let holdsWork: (Bool) -> Void
-    /// Takes what the user chooses of a dictated food.
-    private let choose: (VoiceResolver.Choice) -> Void
+    /// Takes what the user chooses of a dictated food, and gives the food with its new figures.
+    private let choose: (VoiceResolver.Choice) async -> SpokenEntryModel.Item?
     @State private var model: EntryFormModel<CarbohydrateAmount>
     @State private var dose: SuggestedDoseModel
     @State private var showsWorking = false
 
     init(
         configuration: EntryConfiguration, services: EntryServices, holdsWork: @escaping (Bool) -> Void,
-        choose: @escaping (VoiceResolver.Choice) -> Void = { _ in }
+        choose: @escaping (VoiceResolver.Choice) async -> SpokenEntryModel.Item? = { _ in nil }
     ) {
         self.choose = choose
         self.configuration = configuration
@@ -107,14 +107,11 @@ struct CarbohydrateEntryForm: View {
 
     var body: some View {
         EntryForm(name: "carbohydrate", model: model, services: services, holdsWork: holdsWork) {
-            CarbohydrateRows(model: model, focusedOnAppear: true, suggestedDose: dose.working?.suggested, showWorking: { showsWorking = true }, choose: choose)
+            CarbohydrateRows(model: model, focusedOnAppear: true, suggestedDose: dose.working?.suggested, showWorking: { showsWorking = true }, choose: take)
         } actions: {
             if configuration.showsPresetAction {
                 PresetAction(model: model, services: services, holdsWork: holdsWork)
             }
-        }
-        .onChange(of: configuration.spoken) {
-            if let item = configuration.spoken { model.take(item) }
         }
         .onChange(of: model.subject, initial: true) { dose.subject = model.subject }
         .task { await dose.observe() }
@@ -122,6 +119,16 @@ struct CarbohydrateEntryForm: View {
             if let working = dose.working {
                 DoseWorkingPage(working: working)
             }
+        }
+    }
+
+    /// The form and its suggested dose take the new figures here and not from an `onChange`, which
+    /// SwiftUI can drop while the amount is turning.
+    private func take(_ choice: VoiceResolver.Choice) {
+        Task {
+            guard let item = await choose(choice) else { return }
+            model.take(item)
+            dose.subject = model.subject
         }
     }
 }

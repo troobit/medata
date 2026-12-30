@@ -49,6 +49,8 @@
 | Q45 | 2026-12-31 | `Save 2 records` is enabled only once each record is complete | One tap saves them all (6.4), and a record left out in silence would be taken as stored. Rejected: saving the complete ones |
 | Q46 | 2026-12-31 | On the entry sheet, why there is no dictation is an alert, and the microphone is struck through | The note sheet's notice in a toolbar has no room for its words, and in the form it would stand over every record typed. Rejected: hiding the microphone, which gives no reason |
 | Q47 | 2026-12-31 | The wheel keeps its own position, and the figures follow it | The figures are worked out a moment after a turn; a wheel bound to them is set back while it is turning again and stops at a weight the user did not pick. Rejected: the wheel bound to the item's amount |
+| Q48 | 2026-12-31 | A turn of the wheel reaches the form by a direct call, not by SwiftUI's `onChange` | A turning wheel sets several weights in one frame and `onChange` can miss the last, which saves the figures of a weight the wheel passed. Rejected: working the figures out only at the save, which leaves a wrong figure and suggested dose on screen |
+| Q49 | 2026-12-31 | The steps for a shortcut are text, with the dose's saying what an empty kind does | The wording is five lines of the page. Rejected: a button that opens the Shortcuts app, which is one more thing on the page and does none of the steps |
 
 ## Facts the design starts from
 

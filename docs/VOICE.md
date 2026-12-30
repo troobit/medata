@@ -24,7 +24,7 @@ To say it again, tap the microphone again: the new sentence takes the place of t
 
 Medata does not guess. What it did not understand is left for you, and the save button waits for it:
 
-- **A dose with no kind** has neither Bolus nor Basal chosen.
+- **A dose with no kind** has neither Bolus nor Basal chosen, unless [the switch](#a-dose-with-no-kind) is on.
 - **A dose with unclear units**, such as `4 or 5 units`, has no units.
 - **A time it did not understand**, such as `yesterday`, is shown in the time row, which stays at the present.
 - **Words that are no record** are a grey row of the list and are not saved.
@@ -34,6 +34,22 @@ Medata does not guess. What it did not understand is left for you, and the save 
 This build has no food lookup, so a food you name shows as `No figure found` and you type its carbohydrate. That includes the name of a quick add. The food's name and your words are kept with the record.
 
 Where a food's figures are known, the form shows its name, where the figures come from, and a wheel with its weight in steps of 5 g. `usual serving` beside the source means that you said no amount. Turning the wheel changes the carbohydrate, protein and fat with it; a figure you have typed over stays as you typed it. Several foods that fit are listed under `Which one?` with none chosen.
+
+## A dose with no kind
+
+**Settings > Voice** has the switch `Bolus when no kind is said`, off until you turn it on. While it is on, `4 units` is taken as 4 units of bolus. A kind you say is always the one used: `4 units basal` is basal with the switch on or off.
+
+## Shortcuts for Siri
+
+The same page has `Quick dose`, `Quick food` and `Quick reading`. Each opens five numbered steps for making a shortcut in the Shortcuts app: which action to add, which value to set to `Ask Each Time`, and to give it a name of your own, which you then say to Siri.
+
+| Row | Action | Set to `Ask Each Time` |
+| --- | --- | --- |
+| `Quick dose` | `Add insulin dose` | `Units` |
+| `Quick food` | `Record food` | `Food` |
+| `Quick reading` | `Record glucose` | `Value` |
+
+This build does not have the three actions, so Shortcuts does not find them and the steps cannot be followed yet.
 
 ## When there is no dictation
 

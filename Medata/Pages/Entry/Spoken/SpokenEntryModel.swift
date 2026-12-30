@@ -74,15 +74,18 @@ final class SpokenEntryModel {
         }
     }
 
-    /// Takes the answer to an item's question, or another amount of its food.
-    func choose(_ choice: VoiceResolver.Choice, for id: UUID) async {
-        guard let request = items.first(where: { $0.id == id })?.request else { return }
+    /// Takes the answer to an item's question, or another amount of its food. Gives the item as it then
+    /// is, for its form; nil where a later choice has taken this one's place.
+    @discardableResult
+    func choose(_ choice: VoiceResolver.Choice, for id: UUID) async -> Item? {
+        guard let request = items.first(where: { $0.id == id })?.request else { return nil }
         choosing[id] = choice
         let resolution = await resolver.resolve(request.untimed, choosing: choice)
         guard choosing[id] == choice, case .understood(let heard, var items) = state, let index = items.firstIndex(where: { $0.id == id })
-        else { return }
+        else { return nil }
         items[index].take(resolution, for: choice)
         state = .understood(heard: heard, items: items)
+        return items[index]
     }
 
     /// The item's record is stored.

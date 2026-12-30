@@ -5,7 +5,7 @@ import XCTest
 /// their identifiers, `SettingsRow.<case>` from `SettingsPage.Row`.
 final class SettingsTests: XCTestCase {
     private let rowsWithDeveloperModeOff = [
-        "glucose", "capture", "insulin", "remoteEstimation", "export", "about", "developer",
+        "glucose", "capture", "insulin", "remoteEstimation", "voice", "export", "about", "developer",
     ]
     private let developerRows = ["estimationLog", "benchmark"]
     /// Each row that opens a page, with the identifier that page carries.
@@ -14,6 +14,7 @@ final class SettingsTests: XCTestCase {
         ("capture", "CaptureSettingsPage"),
         ("insulin", "InsulinSettingsPage"),
         ("remoteEstimation", "RemoteEstimationSettingsPage"),
+        ("voice", "VoiceSettingsPage"),
         ("about", "AboutPage"),
         ("developer", "DeveloperPage"),
         ("estimationLog", "EstimationLogPage"),

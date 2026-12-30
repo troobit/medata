@@ -157,19 +157,31 @@ struct SpokenFormTests {
         let sheet = try await hear("a muffin", ["muffin": .match(muffin)])
         let id = sheet.items[0].id
 
-        await sheet.choose(.amount(.grams(50), of: muffin), for: id)
-        model.take(sheet.items[0])
+        model.take(try #require(await sheet.choose(.amount(.grams(50), of: muffin), for: id)))
         #expect(model.fields == CarbohydrateAmount(carbs: 24, protein: 3, fat: 7, alcohol: nil))
         #expect(model.saveLabel == "Save 24 g")
 
         model.fields.fat.type(keys: "9")
-        await sheet.choose(.amount(.grams(200), of: muffin), for: id)
-        model.take(sheet.items[0])
+        model.take(try #require(await sheet.choose(.amount(.grams(200), of: muffin), for: id)))
         #expect(model.fields.carbs.scaled == 96)
         #expect(model.fields.protein.scaled == 13)
         #expect(model.fields.fat.scaled == 9, "typed")
         try await model.save()
         #expect(try fixture.events(.intake).first?.detail["fat_g"] == .number(9))
+    }
+
+    /// The wheel passes several weights before it stops: the form ends on the last one's figures.
+    @Test func aTurnThroughSeveralAmountsEndsOnTheLast() async throws {
+        let sheet = try await hear("a muffin", ["muffin": .match(muffin)])
+        let model = EntryFormModel<CarbohydrateAmount>(configuration: try opened(sheet.items[0]), services: services)
+        let id = sheet.items[0].id
+        let turns = stride(from: 95.0, through: 50, by: -5).map { grams in
+            Task { if let item = await sheet.choose(.amount(.grams(grams), of: muffin), for: id) { model.take(item) } }
+        }
+        for turn in turns { await turn.value }
+        #expect(model.fields == CarbohydrateAmount(carbs: 24, protein: 3, fat: 7, alcohol: nil))
+        #expect(model.spoken?.match?.amount?.grams == 50)
+        #expect(model.spoken == sheet.items[0])
     }
 
     @Test func aFoodToChooseIsEmptyUntilItIsChosen() async throws {
@@ -178,8 +190,7 @@ struct SpokenFormTests {
         let model = EntryFormModel<CarbohydrateAmount>(configuration: try opened(sheet.items[0]), services: services)
         #expect(model.fields == CarbohydrateAmount())
         #expect(!model.canSave)
-        await sheet.choose(.food(blueberry), for: sheet.items[0].id)
-        model.take(sheet.items[0])
+        model.take(try #require(await sheet.choose(.food(blueberry), for: sheet.items[0].id)))
         #expect(model.fields == CarbohydrateAmount(carbs: 66, protein: nil, fat: nil, alcohol: nil))
         try await model.save()
         #expect(try fixture.events(.intake).first?.food == "Blueberry muffin")

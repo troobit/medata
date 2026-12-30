@@ -142,6 +142,7 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | **Voice** | | |
 | What a spoken sentence means | `Voice/SentenceParser.swift`, `Voice/VoiceResolver.swift` | [requests](agent-notes/voice-requests.md) |
 | Dictating on the entry sheet | `Medata/Pages/Entry/Spoken/`, `Medata/Shared/Dictation/` | [dictation](agent-notes/voice-dictation.md); what the user sees is in [VOICE.md](VOICE.md) |
+| The Voice page of Settings | `Medata/Pages/Settings/Voice/` | [requests](agent-notes/voice-requests.md#settings) |
 | How a spoken record is stored and undone | `Medata/App/Voice/VoiceServices.swift` | [requests](agent-notes/voice-requests.md#the-write-and-undo) |
 | What developer mode keeps of a spoken request, and its report | `Training/Spoken/SpokenRequestStore.swift`, `Tools/medata/Sources/MedataTools/Derive/SpokenReport.swift` | [kept requests](agent-notes/voice-kept-requests.md) |
 | **Glucose** | | |

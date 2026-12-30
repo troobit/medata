@@ -97,6 +97,7 @@ All of it is in **Settings**, and all of it is optional.
 | **Insulin** | Products, carbohydrate ratios and correction, which a suggested dose needs; scheduled doses and reminders |
 | **Capture** | One photo or two, and the order of the estimation methods |
 | **Remote estimation** | Off until switched on; needs a key for the chosen provider |
+| **Voice** | Whether a spoken dose with no kind is a bolus, off until switched on; [VOICE.md](VOICE.md) |
 | **Developer** | Developer mode, off by default; see below |
 
 ## Collect captures for the Mac

@@ -16,6 +16,7 @@ The microphone in the entry sheet's toolbar hears one sentence and opens the for
 - `SpokenEntryModel` writes nothing. An `Item` is one record of the sentence; `EntryConfiguration.opened(on:_:)` gives the form's configuration for it. The form is made again for each new item (`.id`), so what was typed for the last sentence does not reach the next.
 - The item keeps the request without its time, and the time apart (Q41).
 - A new choice or amount reaches the form through `EntryFormModel.take(_:)`. A field follows it only while it equals the `NumberEntry` the item filled in. One the user typed in differs, even with the same digits, and is kept.
+- The wheel calls `choose` from its binding's `set`, and `choose` returns the item its form and suggested dose take. None of it goes through `onChange`: a turning wheel sets several weights in one frame, and SwiftUI then drops calls of `onChange`, the last included, which would save the figures of a weight the wheel only passed.
 - `choosing` holds the last choice asked for each item, so an earlier one that comes back late changes nothing.
 - `EntryServices.afterSpokenSave` runs for each record stored, and `EntryPage` wraps it to tell the model. What the model has not been told of as it closes goes to `afterSpokenLeft`.
 - In the list each record has its own form model. Where a write throws, the stored rows leave the list, and the next press writes the rest.

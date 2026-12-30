@@ -164,6 +164,7 @@ The default is the value a setting has until the user changes it. The owning spe
 | Capture | [estimation](../specs/estimation/requirements.md) section 13 | `Capture/` | The page; the order of methods in `Estimation/Volume/EstimateOrder.swift` in the modules |
 | Insulin | [dosing](../specs/dosing/requirements.md) | `Insulin/` | `Dosing/InsulinSettings.swift` in the modules |
 | Remote estimation | [estimation](../specs/estimation/requirements.md) section 13 | `RemoteEstimation/` | `RemoteEstimationStore.swift` beside the page; the models offered and the first one selected in `Medata/Resources/remote-models.json` |
+| Voice | [voice](../specs/voice/requirements.md) | `Voice/` | `Voice/VoiceSettings.swift` in the modules |
 | Export | [records](../specs/records/requirements.md) section 12 | `ExportRow.swift` | |
 | About | [platform](../specs/platform/requirements.md) section 8 | `About/` | |
 | Developer | [platform](../specs/platform/requirements.md) section 4, [training](../specs/training/requirements.md) section 9, [estimation](../specs/estimation/requirements.md) section 13 | `Developer/` | The page, with the times `Model wait` offers; its 30 seconds with developer mode off, in `Estimation/Pipeline/ModelWait.swift` in the modules; developer mode itself, off, in `Platform/DeveloperMode.swift` in the modules |

@@ -6,17 +6,15 @@ import Voice
 /// The records of one sentence, a section each with the rows of its own form, and one control that saves
 /// them all (voice 6.4). Words that are no request are a row of their own and are saved as nothing (6.5).
 struct SpokenList: View {
-    private let items: [SpokenEntryModel.Item]
     private let services: EntryServices
     private let holdsWork: (Bool) -> Void
-    private let choose: (VoiceResolver.Choice, SpokenEntryModel.Item.ID) -> Void
+    private let choose: (VoiceResolver.Choice, SpokenEntryModel.Item.ID) async -> SpokenEntryModel.Item?
     @State private var model: SpokenListModel
 
     init(
         items: [SpokenEntryModel.Item], configuration: EntryConfiguration, services: EntryServices, holdsWork: @escaping (Bool) -> Void,
-        choose: @escaping (VoiceResolver.Choice, SpokenEntryModel.Item.ID) -> Void
+        choose: @escaping (VoiceResolver.Choice, SpokenEntryModel.Item.ID) async -> SpokenEntryModel.Item?
     ) {
-        self.items = items
         self.services = services
         self.holdsWork = holdsWork
         self.choose = choose
@@ -40,14 +38,15 @@ struct SpokenList: View {
             .padding(Spacing.m)
         }
         .onAppear { holdsWork(true) }
-        .onChange(of: items) { items.forEach(model.take) }
     }
 
     @ViewBuilder
     private func rows(_ row: SpokenListModel.Row) -> some View {
         switch row.form {
         case .carbohydrate(let form):
-            CarbohydrateRows(model: form) { choose($0, row.id) }
+            CarbohydrateRows(model: form) { choice in
+                Task { if let item = await choose(choice, row.id) { form.take(item) } }
+            }
             time(form)
         case .insulin(let model):
             InsulinRows(model: model)
@@ -124,11 +123,6 @@ final class SpokenListModel {
             case .words: true
             }
         }
-    }
-
-    /// Takes the figures of a food whose choice or amount changed.
-    func take(_ item: SpokenEntryModel.Item) {
-        if case .carbohydrate(let form) = rows.first(where: { $0.id == item.id })?.form { form.take(item) }
     }
 
     /// Where a write throws, what is stored leaves the list, so the next press writes only the rest.

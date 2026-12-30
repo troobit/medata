@@ -475,7 +475,7 @@ The entry sheet's toolbar has `DictationControl` in every mode of a new entry, w
     let dictation: Dictation                   // its own state gives `preparing` and `unavailable`
     init(dictation: Dictation, parser: SentenceParser, resolver: VoiceResolver, left: (Item) -> Void)
     func toggle()                              // start, or stop and understand
-    func choose(_ choice: VoiceResolver.Choice, for item: UUID) async
+    func choose(_ choice: VoiceResolver.Choice, for item: UUID) async -> Item?   // nil where a later choice took its place
     func didSave(_ item: UUID)
     func clear()                               // the user goes on without the sentence
     func close()                               // the sheet closes

@@ -105,7 +105,9 @@ private struct AmountWheel: View {
     }
 
     var body: some View {
-        Picker("Amount", selection: $grams) {
+        // The turn is handed on as it is set. A wheel passes several weights in one frame, and SwiftUI then
+        // drops calls of `onChange`, the last one included: the wheel would show 50 g over the figures of 60 g.
+        Picker("Amount", selection: Binding(get: { grams }, set: { turn(to: $0) })) {
             if grams == nil {
                 Text("–").tag(Double?.none)
             }
@@ -115,7 +117,11 @@ private struct AmountWheel: View {
         }
         .pickerStyle(.wheel)
         .frame(height: 110)
-        .onChange(of: grams) { if let grams { turned(grams) } }
         .accessibilityIdentifier("SpokenAmount")
+    }
+
+    private func turn(to weight: Double?) {
+        grams = weight
+        if let weight { turned(weight) }
     }
 }

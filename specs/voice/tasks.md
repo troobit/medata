@@ -231,16 +231,16 @@ references:
 
 ## Voice settings
 
-- [ ] 10. The Voice page of Settings <!-- id:bmes0wp -->
+- [x] 10. The Voice page of Settings <!-- id:bmes0wp -->
   - `Medata/Pages/Settings/Voice/VoiceSettingsPage.swift`.
   - Blocked-by: bmes0w6 (What voice wrote last, the write and undo)
   - Stream: 1
   - Requirements: [1.5](requirements.md#1.5), [10.2](requirements.md#10.2)
-  - [ ] 10.1. Write the UI tests for Voice settings <!-- id:bmes0wq -->
+  - [x] 10.1. Write the UI tests for Voice settings <!-- id:bmes0wq -->
     - `MedataUITests/VoiceSettingsTests.swift`, and the row order in `SettingsTests`: the `Voice` row is in the list platform 8.1 gives; `Bolus when no kind is said` is off at a first launch and stays as set across a relaunch; `Quick dose`, `Quick food` and `Quick reading` each open their steps, which name the action (`Add insulin dose`, `Record food`, `Record glucose`), the value to set to `Ask Each Time` (Units, Food, Value) and that the shortcut is named by the user.
     - Stream: 1
     - Requirements: [1.5](requirements.md#1.5), [10.2](requirements.md#10.2)
-  - [ ] 10.2. Implement the page and its row <!-- id:bmes0wr -->
+  - [x] 10.2. Implement the page and its row <!-- id:bmes0wr -->
     - `SettingsPage.Row` gains `voice`, placed as platform 8.1 orders the rows; this is voice's one edit to the Settings root list, and the lookup's row is the lookup's.
     - A `Toggle` over `VoiceSettings.Store`, and three pushed pages of plain steps. Identifiers `SettingsRow.voice`, `VoiceBolusWhenNoKind`, `VoiceSteps.dose`, `.food`, `.reading`.
     - Blocked-by: bmes0wq (Write the UI tests for Voice settings)

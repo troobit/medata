@@ -134,7 +134,7 @@ struct EntryPage: View {
     private var content: some View {
         if isList {
             SpokenList(items: items, configuration: configuration, services: noting, holdsWork: holdsWork) { choice, id in
-                Task { await spoken?.choose(choice, for: id) }
+                await spoken?.choose(choice, for: id)
             }
             .id(items.first?.id)
         } else {
@@ -153,8 +153,8 @@ struct EntryPage: View {
             }
         case .carbohydrate:
             CarbohydrateEntryForm(configuration: configuration, services: noting, holdsWork: holdsWork) { [spoken] choice in
-                guard let id = configuration.spoken?.id else { return }
-                Task { await spoken?.choose(choice, for: id) }
+                guard let id = configuration.spoken?.id else { return nil }
+                return await spoken?.choose(choice, for: id)
             }
         case .insulin:
             InsulinEntryForm(configuration: configuration, services: noting, holdsWork: holdsWork)

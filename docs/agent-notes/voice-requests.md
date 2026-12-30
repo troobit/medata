@@ -50,3 +50,10 @@
 - `undo` removes the journal entry whether or not the record was still there, but not where the deletion throws. `undoLast` is `undo` down the journal until one gives a record.
 - The line of an undone food is `48 g carbohydrate, 14:05`, with no name: the record holds no `lookup` key to word the match from.
 - Tests: `EntryFixture.voice(lookup:log:)` gives a `VoiceServices` over the test's database. `Log`'s `observer` lets the suite check that no value, food or word is logged.
+
+## Settings
+
+- `Medata/Pages/Settings/Voice/VoiceSettingsPage.swift` writes `VoiceSettings.Store` at each change of the switch, and the resolver reads the store at each call, so a change needs no relaunch.
+- `VoiceShortcut` holds the action and the value each set of steps names. `VoiceShortcutTests` holds them to `Requests.json`. The app has no such actions yet: they are the recording tools of the [design](../../specs/voice/design.md#what-the-tools-are).
+- Each steps page is a `NavigationLink` with its view, not a `SettingsPage.Row`, so it is not in the path `RootTabs` keeps.
+- Identifiers: `VoiceSettingsPage`, `VoiceBolusWhenNoKind`, `VoiceSteps.dose`, `.food` and `.reading` for the rows, `VoiceStepsPage` for the page each opens.

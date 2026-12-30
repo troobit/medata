@@ -2,7 +2,7 @@
 
 The Settings tab is a list of rows, each opening a page. This note covers the list itself, the Developer page and About, in `Medata/Pages/Settings/`; tests are `MedataUITests/SettingsTests` and `MedataTests/AboutPageTests`. The rules are [platform, Settings and About](../../specs/platform/requirements.md#8-settings-and-about).
 
-The other pages have their own notes: Glucose ([glucose-surfaces.md](glucose-surfaces.md)), Capture ([estimation-review-detail.md](estimation-review-detail.md)), Insulin ([dosing-insulin-settings.md](dosing-insulin-settings.md)), Remote estimation ([estimation-remote.md](estimation-remote.md)), Export ([records-export.md](records-export.md)), the Estimation log ([training-record.md](training-record.md)) and the Benchmark ([training-benchmark.md](training-benchmark.md)).
+The other pages have their own notes: Glucose ([glucose-surfaces.md](glucose-surfaces.md)), Capture ([estimation-review-detail.md](estimation-review-detail.md)), Insulin ([dosing-insulin-settings.md](dosing-insulin-settings.md)), Remote estimation ([estimation-remote.md](estimation-remote.md)), Voice ([voice-requests.md](voice-requests.md#settings)), Export ([records-export.md](records-export.md)), the Estimation log ([training-record.md](training-record.md)) and the Benchmark ([training-benchmark.md](training-benchmark.md)).
 
 Numbers such as 8.3 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/platform/decision_log.md).
 
