@@ -19,7 +19,7 @@ The rule to know first: **screens are in the app, everything else is in a Swift 
 | [`Medata/Shared/`](../Medata/Shared) | Views and formatters used by more than one page |
 | [`Medata/Resources/`](../Medata/Resources) | The food database, the list of remote models and, put there by `make models`, the models |
 | [`MedataWidgets/`](../MedataWidgets) | The glucose widgets and the Control Centre buttons; a separate process from the app |
-| [`Packages/MedataKit/`](../Packages/MedataKit) | The package: fourteen library modules, each with its tests |
+| [`Packages/MedataKit/`](../Packages/MedataKit) | The package: fifteen library modules, each with its tests |
 | [`MedataTests/`](../MedataTests), [`MedataUITests/`](../MedataUITests) | The app's own tests, which need a simulator |
 | [`Tools/`](../Tools) | Mac side. Python prepares data, trains and exports models; `Tools/medata` is a Swift command-line tool that copies captures from the phone, replays them and scores the results |
 | [`Config/`](../Config) | Build settings, Info.plists, build scripts, and `bundled.json`, the record of what is in `Resources/` |
@@ -35,6 +35,7 @@ The rule to know first: **screens are in the app, everything else is in a Swift 
 | `LibreLinkUp` | Client for LibreLinkUp, Abbott's service for sharing a sensor's readings, and the limit on how often it is asked |
 | `Dosing` | The dose calculation, scheduled doses, reminders |
 | `Estimation` | Photo to carbohydrate; the stored meal and its corrections |
+| `FoodLookup` | A food's carbohydrate from its description, from the quick adds and the food database |
 | `RemoteEstimation` | Sends a photo to a remote model, when the user has switched that on |
 | `Training` | What developer mode collects, and the accuracy benchmark |
 | `MedataKit` | Work that spans modules: the full list of tables, recording a meal, deletion, export |
@@ -51,7 +52,8 @@ flowchart TD
     MedataKit --> Glucose & Dosing & RemoteEstimation & Training
     Glucose --> Records & LibreLinkUp
     Dosing --> Records
-    RemoteEstimation --> Estimation
+    RemoteEstimation --> FoodLookup
+    FoodLookup --> Estimation
     Training --> Estimation
     PhoneRun --> Training
     Estimation --> Records
@@ -139,6 +141,8 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | The Records list | `Records/Timeline.swift`, `Medata/Pages/Records/` | [timeline](agent-notes/records-timeline.md) |
 | The Graph's data | `Records/Graph.swift`, `Medata/Pages/Graph/` | [graph](agent-notes/records-graph.md) |
 | Deletion or export | `MedataKit/RecordDeletion.swift`, `MedataKit/ExportArchive.swift` | [deletion](agent-notes/records-deletion.md), [export](agent-notes/records-export.md) |
+| **Food lookup** | | |
+| A looked-up food: its sources and amounts | `FoodLookup/` | [lookup](agent-notes/lookup.md) |
 | **Glucose** | | |
 | Current glucose, trend, duplicates; the hold window and target range | `WidgetShared/GlucoseRules.swift`, `Glucose/GlucoseIngestor.swift`; `Glucose/GlucoseSettings.swift` | [rules and ingestion](agent-notes/glucose-rules-ingestion.md) |
 | A source, or a new one | `Glucose/GlucoseSource.swift` | [selection](agent-notes/glucose-sources.md), [Health and LibreLinkUp](agent-notes/glucose-health-librelinkup.md), [sensor](agent-notes/glucose-sensor.md) |

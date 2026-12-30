@@ -117,12 +117,12 @@ references:
 
 ## Lookup on the phone
 
-- [ ] 6. The sources on the phone <!-- id:2vydp5y -->
+- [x] 6. The sources on the phone <!-- id:2vydp5y -->
   - Design: Sources on the phone.
   - Blocked-by: 2vydp5v (A whole-word search in `FoodIndex`), 2vydp5q (Serving sources and usual servings in the food database), 2vydp5i (Add `model`, `estimate` and `read` to `FoodSource`)
   - Stream: 1
   - Requirements: [1.3](requirements.md#1.3), [1.1](requirements.md#1.1), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1)
-  - [ ] 6.1. Write tests for `amount`, `QuickAddSource` and `DatabaseSource` <!-- id:2vydp5z -->
+  - [x] 6.1. Write tests for `amount`, `QuickAddSource` and `DatabaseSource` <!-- id:2vydp5z -->
     - `Packages/MedataKit/Tests/FoodLookupTests/`; add `Records`, `Estimation` and `Platform` to the test target. `Presets` over its own `UserDefaults` suite.
     - `amount`: one test for each row of the design's table; another unit gives nil; the source is nil only for grams; a count or grams of zero or less gives nil.
     - Volumes ([1.3](requirements.md#1.3)): `ml`, `millilitre`, `l`, `litre`, `pint` (568) and `half pint` (284); for a `liquid` the grams are the millilitres × `density`, the source is `density.source` and `millilitres` is set; for a `solid` the amount is nil; the serving's unit is tried before a volume. With the bundled database a pint of `guinness` is 18 g from `Stout, Guinness`, a glass of `milk` is `Milk` alone, a pint of `lager` is six matches, and a question by volume matches no solid.
@@ -131,7 +131,7 @@ references:
     - Blocked-by: 2vydp71 (Add `millilitres` to `MatchedAmount`)
     - Stream: 1
     - Requirements: [1.3](requirements.md#1.3), [1.1](requirements.md#1.1), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1)
-  - [ ] 6.2. Implement `FoodSources.swift` <!-- id:2vydp60 -->
+  - [x] 6.2. Implement `FoodSources.swift` <!-- id:2vydp60 -->
     - `Packages/MedataKit/Sources/FoodLookup/FoodSources.swift`: `PhoneSource`, `QuickAddSource`, `DatabaseSource`, `amount(_:unit:usual:)`. Names are compared with `FoodIndex.words`.
     - Blocked-by: 2vydp5z (Write tests for `amount`, `QuickAddSource` and `DatabaseSource`)
     - Stream: 1
