@@ -10,7 +10,7 @@ final class PermissionTests: XCTestCase {
     @MainActor
     func testLaunchingRaisesNoPermissionRequest() {
         let app = XCUIApplication()
-        for resource: XCUIProtectedResource in [.camera, .microphone, .photos, .bluetooth, .health, .localNetwork] {
+        for resource: XCUIProtectedResource in [.camera, .microphone, .photos, .bluetooth, .health, .localNetwork, .location] {
             app.resetAuthorizationStatus(for: resource)
         }
         app.launch()

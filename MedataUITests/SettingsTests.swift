@@ -5,7 +5,7 @@ import XCTest
 /// their identifiers, `SettingsRow.<case>` from `SettingsPage.Row`.
 final class SettingsTests: XCTestCase {
     private let rowsWithDeveloperModeOff = [
-        "glucose", "capture", "insulin", "remoteEstimation", "export", "about", "developer",
+        "glucose", "capture", "insulin", "remoteEstimation", "foodLookup", "export", "about", "developer",
     ]
     private let developerRows = ["estimationLog", "benchmark"]
     /// Each row that opens a page, with the identifier that page carries.
@@ -14,6 +14,7 @@ final class SettingsTests: XCTestCase {
         ("capture", "CaptureSettingsPage"),
         ("insulin", "InsulinSettingsPage"),
         ("remoteEstimation", "RemoteEstimationSettingsPage"),
+        ("foodLookup", "FoodLookupPage"),
         ("about", "AboutPage"),
         ("developer", "DeveloperPage"),
         ("estimationLog", "EstimationLogPage"),
@@ -132,6 +133,50 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(wait.waitForNonExistence(timeout: 5))
     }
 
+    /// Lookup 3.3, 4.1, 4.2. `Use my location` is left alone, as turning it on asks for the permission. The key is kept
+    /// in memory, so the test leaves nothing in the Keychain.
+    @MainActor
+    func testFoodLookupStartsOffAndKeepsItsSwitchesAndKey() {
+        // A simulator where location was refused would show the notice.
+        XCUIApplication().resetAuthorizationStatus(for: .location)
+        let app = launchFresh(["MEDATA_CAPTURE": "1"])
+        let row = app.collectionViews["SettingsPage"].buttons["SettingsRow.foodLookup"]
+        row.tap()
+        let online = app.switches["OnlineLookupSwitch"]
+        let location = app.switches["UseLocationSwitch"]
+        let key = app.secureTextFields["FoodDataCentralKey"]
+        XCTAssertTrue(online.waitForExistence(timeout: 5))
+        XCTAssertEqual(online.value as? String, "0")
+        XCTAssertEqual(location.value as? String, "0")
+        XCTAssertFalse(location.isEnabled)
+        XCTAssertEqual(app.staticTexts["LookupModel"].label, "No remote model set up")
+        XCTAssertEqual(key.value as? String, "Key", "empty, so its title shows")
+        XCTAssertFalse(app.staticTexts["Location access denied"].exists)
+
+        online.switches.firstMatch.tap()
+        XCTAssertEqual(online.value as? String, "1")
+        XCTAssertTrue(location.isEnabled)
+        key.tap()
+        key.typeText("a key\n")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(online.waitForNonExistence(timeout: 5))
+        row.tap()
+        XCTAssertTrue(online.waitForExistence(timeout: 5))
+        XCTAssertEqual(online.value as? String, "1")
+        XCTAssertEqual(location.value as? String, "0")
+        XCTAssertEqual(key.value as? String, "•••••")
+
+        app.terminate()
+        app.launchEnvironment["MEDATA_RESET_DEFAULTS"] = nil
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        row.tap()
+        XCTAssertTrue(online.waitForExistence(timeout: 5))
+        XCTAssertEqual(online.value as? String, "1", "kept between launches")
+        online.switches.firstMatch.tap()
+        XCTAssertFalse(location.isEnabled)
+    }
+
     /// The stub models supply no licence record, and remote estimation is off.
     @MainActor
     func testAboutShowsTheFoodDatabasesSourcesAsRecordedTheLegalLinesTheMethodAndTheStamp() throws {
@@ -169,8 +214,9 @@ final class SettingsTests: XCTestCase {
     }
 
     @MainActor
-    private func launchFresh() -> XCUIApplication {
+    private func launchFresh(_ environment: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchEnvironment = environment
         app.launchEnvironment["MEDATA_RESET_DEFAULTS"] = "1"
         app.launch()
         app.tabBars.buttons["Settings"].tap()

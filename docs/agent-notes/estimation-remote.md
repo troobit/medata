@@ -42,7 +42,7 @@ Numbers such as 13.5 are criteria of the [estimation requirements](../../specs/e
 
 - `CaptureModel.shutterTapped` reads the remote settings, the key and the model host's address at a capture's first tap and keeps them for that capture. With no key for the selected provider there is no `remoteTag`, so the flow never asks for a request.
 - Attempt observers are told after the remote answer, with the `RemoteRecord` in the attempt. A capture closed while it waits is told to no one, like one closed during the estimate.
-- `RemoteEstimationStore` is the one reader and writer of the settings and keys. `AppModels.remote` is the app's.
+- `RemoteEstimationStore` is the one reader and writer of the settings and keys. `AppModels.remote` is the app's. It is `Sendable` and not bound to the main actor, since the food lookup reads `atTap` at each of its calls. The keys are read and kept by `typedKey` and `setTypedKey` in `Shared/Components/KeyField.swift`, with the store `AppModels.credentials`.
 - `MealReviewPage` keeps the draft in state. `Use <model tag>` puts the editor's corrections in the draft, applies the answer after them and gives the draft back to the editor (`MealEditor.take`).
 - A key field commits on return, on losing focus and on leaving the page; an empty field deletes the key.
 

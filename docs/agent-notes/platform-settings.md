@@ -2,7 +2,7 @@
 
 The Settings tab is a list of rows, each opening a page. This note covers the list itself, the Developer page and About, in `Medata/Pages/Settings/`; tests are `MedataUITests/SettingsTests` and `MedataTests/AboutPageTests`. The rules are [platform, Settings and About](../../specs/platform/requirements.md#8-settings-and-about).
 
-The other pages have their own notes: Glucose ([glucose-surfaces.md](glucose-surfaces.md)), Capture ([estimation-review-detail.md](estimation-review-detail.md)), Insulin ([dosing-insulin-settings.md](dosing-insulin-settings.md)), Remote estimation ([estimation-remote.md](estimation-remote.md)), Export ([records-export.md](records-export.md)), the Estimation log ([training-record.md](training-record.md)) and the Benchmark ([training-benchmark.md](training-benchmark.md)).
+The other pages have their own notes: Glucose ([glucose-surfaces.md](glucose-surfaces.md)), Capture ([estimation-review-detail.md](estimation-review-detail.md)), Insulin ([dosing-insulin-settings.md](dosing-insulin-settings.md)), Remote estimation ([estimation-remote.md](estimation-remote.md)), Food lookup ([lookup.md](lookup.md)), Export ([records-export.md](records-export.md)), the Estimation log ([training-record.md](training-record.md)) and the Benchmark ([training-benchmark.md](training-benchmark.md)).
 
 Numbers such as 8.3 below are criteria of that spec, and `Q` numbers rows of its [decision log](../../specs/platform/decision_log.md).
 
@@ -10,8 +10,17 @@ Numbers such as 8.3 below are criteria of that spec, and `Q` numbers rows of its
 
 - `SettingsPage.Row` is the one table of rows: its `CaseIterable` order is the order shown, `Row.shown(developerMode:)` drops Estimation log and Benchmark while developer mode is off, and `Row.page` maps each row to the page it pushes. `SettingsPage` has its own `NavigationStack`, whose path `RootTabs` keeps so that Home can open a page of it, and the `List` carries the accessibility identifier `SettingsPage`, so in UI tests the page is `app.collectionViews["SettingsPage"]`, not a static text. Each row carries `Row.identifier`, `SettingsRow.<case>` from the enum's raw value, so the UI tests find rows by identifier and adding a row means one enum case and one entry in the tests' lists.
 - `DeveloperMode` reaches the pages through the environment (`MedataApp` puts it on `RootTabs`). The list re-reads `isOn` on every render, so the developer rows come and go without a relaunch.
+- Food lookup follows Remote estimation and opens `FoodLookup/FoodLookupSettingsPage.swift`, below.
 - Export is `Pages/Settings/ExportRow.swift`, which carries its own identifier. `SettingsPage` takes the `ExportArchive` from `RootTabs`.
 - The Remote estimation row also shows the selected model's name while its switch is on. Page types carry `Settings` where the bare name would clash with another page (`CapturePage`).
+
+## Food lookup (`FoodLookup/FoodLookupSettingsPage.swift`)
+
+- One `LookupSettings` value is bound to both switches and written at each change. `Use my location` is disabled while `Online lookup` is off and keeps its value; the service ignores it then.
+- Turning `Use my location` on calls `AppModels.places.requestPermission()`, which the system answers with a question once and at once afterwards. `PermissionNotice` shows whenever access is denied, whatever the switch says, and is read again when the app comes to the front.
+- The key's field is `KeyField` (`Shared/Components/`), the Remote estimation page's too. It commits by return, by leaving the field and by leaving the page, through `CredentialStore.setTypedKey`, which trims the text and deletes the key where there is none.
+- The model's line reads `AppModels.remote.atTap()`, so it says `No remote model set up` while remote estimation is off or its model has no key.
+- Identifiers: `FoodLookupPage`, `OnlineLookupSwitch`, `UseLocationSwitch`, `FoodDataCentralKey`, `LookupModel`. A UI test that types a key sets `MEDATA_CAPTURE`, which keeps keys in memory; without it the key goes into the simulator's Keychain and stays for the next test. The permission too is the simulator's, so the test resets it before it launches.
 
 ## Developer (`Developer/DeveloperPage.swift`)
 

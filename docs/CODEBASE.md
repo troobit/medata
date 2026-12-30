@@ -111,7 +111,7 @@ The third source, reading the Libre sensor over Bluetooth, is wired in but has n
 | `Application Support/Medata/meals/<meal id>/` | A meal's photos, depth maps and food masks |
 | `Application Support/Medata/developer/` | What developer mode collects; left out of backups |
 | `UserDefaults.standard` | Settings, including insulin settings, scheduled doses and quick-add presets |
-| Keychain | LibreLinkUp sign-in, the sensor pairing, keys for remote models |
+| Keychain | LibreLinkUp sign-in, the sensor pairing, keys for remote models and USDA FoodData Central |
 | App Group container, `glucose/` | `snapshot.json`, `widget-fetched.json` and the request gate: all the app and widgets share, but for the Keychain |
 
 On the Mac, datasets and training runs are in the git-ignored `data/`, and captures copied from the phone are in a *corpus* folder outside the repository.
@@ -164,6 +164,7 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | How a described food is answered; its amount, sources and switches | `FoodLookup/FoodLookupService.swift`, `FoodLookup/FoodSources.swift` | [lookup](agent-notes/lookup.md) |
 | An online source, or a new one; the place | `RemoteEstimation/Lookup/`, `RemoteEstimation/PlaceSearch/`; [FOOD_LOOKUP.md](FOOD_LOOKUP.md#add-an-online-source) | [lookup](agent-notes/lookup.md#online-sources) |
 | A serving's weight | `Tools/food_db/sources/servings.csv`; [FOOD_LOOKUP.md](FOOD_LOOKUP.md#add-a-serving) | [input, foods, models](agent-notes/estimation-input-foods-models.md) |
+| The Food lookup page of Settings | `Medata/Pages/Settings/FoodLookup/` | [settings](agent-notes/platform-settings.md#food-lookup-foodlookupfoodlookupsettingspageswift) |
 | How a found food and its working read | `Medata/Shared/Components/FoodAnswerRow.swift`, `Medata/Shared/Formatters/MealText.swift` | [lookup](agent-notes/lookup.md#shown) |
 | **Training, on the phone** | | |
 | What is kept of each attempt | `Training/Attempt/`, `Training/Bundles/`, `Training/Log/` | [attempts](agent-notes/training-attempts.md), [bundles](agent-notes/training-bundles.md), [tables and weighed records](agent-notes/training-record.md), [log lines](agent-notes/training-logging.md) |

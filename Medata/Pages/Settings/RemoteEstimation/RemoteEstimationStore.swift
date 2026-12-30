@@ -18,10 +18,11 @@ nonisolated enum RemoteDefaults {
 }
 
 /// The remote settings and the user's keys, as the Remote estimation page writes them and a
-/// capture reads them.
-struct RemoteEstimationStore {
+/// capture and a food lookup read them.
+nonisolated struct RemoteEstimationStore: Sendable {
     var models: RemoteModelList
-    var defaults = UserDefaults.standard
+    /// `UserDefaults` is documented as thread-safe but is not declared `Sendable`.
+    nonisolated(unsafe) var defaults = UserDefaults.standard
     var credentials: any CredentialStore = Credentials()
 
     /// Everything a capture needs to send its request, read at the shutter tap (13.2).
@@ -53,22 +54,12 @@ struct RemoteEstimationStore {
     // MARK: the keys
 
     func key(for provider: RemoteProvider) -> String? {
-        (try? credentials.get(provider.credential)).flatMap { $0 }
+        credentials.typedKey(provider.credential)
     }
 
     /// Keeps the text as the provider's key; no text removes it.
     func setKey(_ text: String, for provider: RemoteProvider) {
-        let key = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard key != self.key(for: provider) ?? "" else { return }
-        do {
-            if key.isEmpty {
-                try credentials.delete(provider.credential)
-            } else {
-                try credentials.set(key, for: provider.credential)
-            }
-        } catch {
-            Log(category: "settings").error("remote_key.unsaved", .code(provider.rawValue))
-        }
+        credentials.setTypedKey(text, for: provider.credential, name: provider.rawValue)
     }
 
     // MARK: what Settings and About show

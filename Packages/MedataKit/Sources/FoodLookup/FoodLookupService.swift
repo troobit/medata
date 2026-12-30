@@ -3,7 +3,7 @@ import Foundation
 import Platform
 import Records
 
-/// One online source of figures. A further source is a further conformer, added to the list `AppData` gives the
+/// One online source of figures. A further source is a further conformer, added to the list the app gives the
 /// service; no other source changes (3.3).
 public protocol OnlineFoodSource: Sendable {
     /// Foods whose name holds the words, compared by `FoodIndex.words`; with a place, only that place's own.

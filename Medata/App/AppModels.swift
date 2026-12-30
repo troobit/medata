@@ -1,6 +1,8 @@
 import Estimation
+import FoodLookup
 import Foundation
 import Platform
+import RemoteEstimation
 
 /// The models and data files the app gives the estimation pipeline (estimation 15). A build with
 /// `MODEL_STUB` (`make debug-stub`) gives a stub for every model; any other build gives the
@@ -35,12 +37,26 @@ enum AppModels {
         credentials: credentials
     )
 
-    private static var credentials: any CredentialStore {
+    /// Where the keys the user types for remote models and FoodData Central are kept.
+    static let credentials: any CredentialStore = {
         #if DEBUG
         if let debug = DebugCapture() { return debug.credentials }
         #endif
         return Credentials()
-    }
+    }()
+
+    /// The food lookup's online sources, in the order their answers are preferred (lookup 3.3).
+    static let onlineFoodSources: [any OnlineFoodSource] = {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        return [
+            OpenFoodFactsSource(version: version),
+            FoodDataCentralSource(key: { [credentials] in credentials.typedKey(.foodDataCentral) }),
+            ModelFoodSource(selected: { [remote] in remote.atTap().map { ($0.settings.model, $0.key) } }),
+        ]
+    }()
+
+    /// Finds the place a food is looked up at. One, since it holds what the location permission was asked with (lookup 4.2).
+    static let places = PlaceFinder()
 
     /// What the capture page works through: the estimator over the build's models and data, and
     /// the camera. The simulator has no AR camera, so a Debug build there takes its frames from one

@@ -65,6 +65,8 @@ struct AppData {
     let sources: GlucoseSources
     /// What the meal review and meal detail work through. Nil when the food database did not load.
     let meals: MealServices?
+    /// The one food lookup, given to whatever asks for a food's carbohydrate (lookup 1.2). Nil when the food database did not load.
+    let lookup: (any FoodLookingUp)?
     /// What training's pages work through, whose stores are what `DeveloperMode` counts and deletes.
     let training: TrainingServices
     /// The capture page's state, and the estimator over the build's models, food database and
@@ -153,6 +155,12 @@ struct AppData {
         self.dose = dose
         meals = AppModels.foodDatabase.map {
             MealServices(storage: storage, log: eventLog, artefacts: artefacts, foods: $0, deletion: deletion, dose: dose, now: Self.now)
+        }
+        lookup = meals.map {
+            FoodLookupService(
+                presets: $0.presets, index: $0.foodIndex, settings: LookupSettings.Store(), online: AppModels.onlineFoodSources,
+                places: AppModels.places, now: Self.now
+            )
         }
         homeDosing = HomeDosing(schedules: schedules, glucose: glucose)
         sources = Self.startSources(storage: storage, eventLog: eventLog, glucose: glucose, container: container)

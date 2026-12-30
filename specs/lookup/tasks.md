@@ -332,16 +332,16 @@ references:
     - Stream: 1
     - Requirements: [2.2](requirements.md#2.2), [3.3](requirements.md#3.3)
 
-- [ ] 19. The lookup in the app <!-- id:2vydp6y -->
+- [x] 19. The lookup in the app <!-- id:2vydp6y -->
   - Design: App target, and Settings.
   - Blocked-by: 2vydp6w (Notes, the guide and the change log), 2vydp6r (The label check with the online sources)
   - Stream: 1
   - Requirements: [1.2](requirements.md#1.2), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2)
-  - [ ] 19.1. Write the UI test for the Food lookup page <!-- id:2vydp6z -->
+  - [x] 19.1. Write the UI test for the Food lookup page <!-- id:2vydp6z -->
     - `MedataUITests/SettingsTests.swift`: `SettingsRow.foodLookup` is in the order [platform 8.1](../platform/requirements.md#8.1) gives, after Remote estimation; it opens `FoodLookupPage`; `OnlineLookupSwitch` and `UseLocationSwitch` are off at first launch and keep their state; `UseLocationSwitch` is disabled while `OnlineLookupSwitch` is off; text typed into `FoodDataCentralKey` is kept and shown as set after the page is opened again; `LookupModel` reads `No remote model set up`. The location permission is not requested in this test: leave `OnlineLookupSwitch` on and `UseLocationSwitch` untouched.
     - Stream: 1
     - Requirements: [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [3.3](requirements.md#3.3)
-  - [ ] 19.2. Make the service in `AppData` and build the Settings page <!-- id:2vydp70 -->
+  - [x] 19.2. Make the service in `AppData` and build the Settings page <!-- id:2vydp70 -->
     - `Medata/App/AppData.swift`: `lookup: (any FoodLookingUp)?`, nil where the food database did not load, made once over the `FoodIndex` and `Presets` the app already makes, `LookupSettings.Store()`, the three online sources in the order Open Food Facts, FoodData Central, model (the model's `selected` is `AppModels.remote.atTap()`), and `PlaceFinder`.
     - `Medata/Pages/Settings/SettingsPage.swift`: the row `foodLookup`, titled `Food lookup`. `Medata/Pages/Settings/FoodLookup/FoodLookupSettingsPage.swift`: the two switches with their lines, the key field as the Remote estimation page's, the model line, and `PermissionNotice` while location is denied; turning `Use my location` on asks for permission.
     - `specs/README.md`, Closing a spec: lookup's `Open tasks` reads `none`, in the commit that checks this task off.

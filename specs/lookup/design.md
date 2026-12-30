@@ -70,6 +70,7 @@ The `FoodLookup` module of `MedataKit` depends on `Platform`, `Records` and `Est
 | Path | What | Criteria |
 | --- | --- | --- |
 | `Medata/App/AppData.swift` | Makes the one `FoodLookupService` over the `FoodIndex` and `Presets` the app already has, and holds it as `lookup: any FoodLookingUp`, nil where the food database did not load | 1.2 |
+| `Medata/App/AppModels.swift` | The list of online sources, the one `PlaceFinder`, and the store of typed keys, which the page and the service share | 3.3, 4.2 |
 | `Medata/Pages/Settings/FoodLookup/` | The Food lookup page of Settings ([platform 8.1](../platform/requirements.md#8.1)), pushed: two switches and the FoodData Central key | 3.3, 4.1, 4.2 |
 | `Medata/Shared/Components/FoodAnswerRow.swift` | One match as a row; a tap shows its working | 2.1, 2.2, 2.5 |
 | `Medata/Shared/Formatters/MealText.swift` | `working(_:)`, beside the meal's texts | 2.5 |
@@ -282,7 +283,7 @@ The lookup carries carbohydrate, protein and fat. The food database holds no alc
 ### The service
 
 ```swift
-/// One online source of figures. A further source is a further conformer, added to the list `AppData` gives the
+/// One online source of figures. A further source is a further conformer, added to the list the app gives the
 /// service; no other source changes (3.3).
 public protocol OnlineFoodSource: Sendable {
     /// Foods whose name holds the words, compared by `FoodIndex.words`; with a place, only that place's own.
@@ -366,7 +367,7 @@ All three sources are in `RemoteEstimation/Lookup/`. Each sends what the table s
 
 **USDA FoodData Central.** One `POST` to `https://api.nal.usda.gov/fdc/v1/foods/search?api_key=<key>` with the JSON body `{"query": <the words>, "dataType": ["Branded", "Survey (FNDDS)", "SR Legacy"], "pageSize": 20}`. The same search as a `GET` is refused with 400 where `dataType` holds a name with brackets. The service gives no answer without a key, and a key found in a public repository is cancelled, so the user types their own on the Food lookup page; it is kept in the Keychain as `CredentialKey.foodDataCentral`, as a provider's key is, and the source returns nothing while there is none. A food is kept where its `description` holds every word of the question and, with a place, its `brandOwner`, `brandName` or `description` holds the place's words. Its figures are per 100 g from `foodNutrients`: carbohydrate (nutrient number `205`), protein (`203`) and fat (`204`). These sets give carbohydrate with the fibre in it, so the figure taken is carbohydrate less fibre (`291`) where the food gives its fibre, and the source's name then ends `less fibre`. Its serving is `servingSize` where `servingSizeUnit` is `g`. A branded food's source is `.publisher`, its `brandOwner` with `label on USDA FoodData Central`; another's is `.table`, `USDA FoodData Central` with its data type and its number in that set (`ndbNumber` for SR Legacy, `foodCode` for the survey). A branded food with no `brandOwner`, or whose owner is `NOT A BRANDED ITEM`, as the set writes a product with no maker, is left out. The page is `https://fdc.nal.usda.gov/food-details/<fdcId>/nutrients`.
 
-**The remote model.** `ModelFoodSource` asks the model the user selected for remote estimation, with the key they typed for it; `AppData` gives it `RemoteEstimationStore.atTap`, so there is one place those settings are read. The request goes through `ProviderClient`:
+**The remote model.** `ModelFoodSource` asks the model the user selected for remote estimation, with the key they typed for it; the app gives it `RemoteEstimationStore.atTap`, so there is one place those settings are read. The request goes through `ProviderClient`:
 
 ```swift
 /// What a model is asked about a food: fixed instructions and one line naming the food and the place.
