@@ -1,0 +1,188 @@
+{
+  "requests": [
+    {
+      "request": "dose",
+      "title": "Add insulin dose",
+      "description": "Records an insulin dose the person has taken, in whole units, as bolus or basal.",
+      "records": "one insulin event: units, kind, the product name set for the kind",
+      "values": [
+        { "name": "units", "type": "whole number", "range": [1, 60], "required": true, "ask": "How many units?",
+          "description": "The number of whole units of insulin, from 1 to 60. Leave empty where a fraction was said." },
+        { "name": "kind", "type": "one of", "required": true, "ask": "Bolus or basal?",
+          "description": "Bolus or basal, only where the person said which. Leave empty otherwise.",
+          "options": {
+            "bolus": ["bolus", "mealtime insulin", "rapid insulin", "correction"],
+            "basal": ["basal", "background insulin", "long-acting insulin"]
+          },
+          "heardAs": { "bolus": ["bose", "bolas"] } },
+        { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?",
+          "description": "When it was taken, in the person's words, such as twenty minutes ago. Leave empty for now." }
+      ],
+      "examples": [
+        { "say": "add 4 units bolus", "expect": { "units": 4, "kind": "bolus" } },
+        { "say": "12 units basal twenty minutes ago", "expect": { "units": 12, "kind": "basal", "time": "-20 min" } },
+        { "say": "add 4 units", "expect": { "units": 4 }, "asks": "kind" },
+        { "say": "add four and a half units bolus", "expect": { "kind": "bolus" }, "asks": "units" },
+        { "say": "add 70 units basal", "expect": { "kind": "basal" }, "asks": "units" },
+        { "say": "six units bolus", "expect": { "units": 6, "kind": "bolus" } },
+        { "say": "bolus 5", "expect": { "units": 5, "kind": "bolus" } },
+        { "say": "a correction of 2 units", "expect": { "units": 2, "kind": "bolus" } },
+        { "say": "I took 14 units of background insulin an hour ago", "expect": { "units": 14, "kind": "basal", "time": "-60 min" } }
+      ]
+    },
+    {
+      "request": "food",
+      "title": "Record food",
+      "description": "Records a food or drink the person is having. Its carbohydrate is looked up.",
+      "records": "one intake event: carbohydrate, protein and fat from the food lookup, or the values of the quick add named",
+      "values": [
+        { "name": "food", "type": "words", "required": true, "ask": "What food?",
+          "description": "The food and any amount, in the person's words, such as two muffins or 150 grams of rice. Add no amount the person did not say." },
+        { "name": "place", "type": "words", "required": false,
+          "description": "The shop, maker or restaurant it is from, only where the person said it. Leave empty otherwise." },
+        { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?",
+          "description": "When it was eaten, in the person's words, such as twenty minutes ago. Leave empty for now." }
+      ],
+      "examples": [
+        { "say": "record a muffin", "expect": { "food": "a muffin" } },
+        { "say": "record two muffins", "expect": { "food": "two muffins" } },
+        { "say": "150 grams of rice", "expect": { "food": "150 grams of rice" } },
+        { "say": "two slices of toast", "expect": { "food": "two slices of toast" } },
+        { "say": "record a pint", "expect": { "food": "a pint" } },
+        { "say": "add fish and chips", "expect": { "food": "fish and chips" } },
+        { "say": "a tuna sandwich from the canteen", "expect": { "food": "a tuna sandwich", "place": "the canteen" } },
+        { "say": "I had a banana half an hour ago", "expect": { "food": "a banana", "time": "-30 min" } },
+        { "say": "a muffin and 4 units bolus", "expect": { "food": "a muffin" },
+          "also": [{ "request": "dose", "expect": { "units": 4, "kind": "bolus" } }] }
+      ]
+    },
+    {
+      "request": "carbohydrate",
+      "title": "Add carbohydrate",
+      "description": "Records an amount of carbohydrate the person states in grams. Nothing is looked up.",
+      "records": "one intake event: the carbohydrate stated",
+      "values": [
+        { "name": "grams", "type": "whole number", "range": [1, 999], "required": true, "ask": "How many grams of carbohydrate?",
+          "description": "The grams of carbohydrate the person said, from 1 to 999. Never worked out from a food." },
+        { "name": "name", "type": "words", "required": false,
+          "description": "What was eaten, only where the person said it. Leave empty otherwise." },
+        { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?",
+          "description": "When it was eaten, in the person's words, such as twenty minutes ago. Leave empty for now." }
+      ],
+      "examples": [
+        { "say": "add 40 grams of carbs", "expect": { "grams": 40 } },
+        { "say": "15 grams of carbohydrate", "expect": { "grams": 15 } },
+        { "say": "record sixty grams of carbs ten minutes ago", "expect": { "grams": 60, "time": "-10 min" } }
+      ]
+    },
+    {
+      "request": "glucose",
+      "title": "Record glucose",
+      "description": "Records a glucose reading from a meter, in mmol/L.",
+      "records": "one glucose reading: the value in mmol/L",
+      "values": [
+        { "name": "value", "type": "number to one decimal place", "range": [1.0, 30.0], "required": true, "ask": "What was the reading, in mmol/L?",
+          "description": "The reading in mmol/L, from 1.0 to 30.0." },
+        { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?",
+          "description": "When it was measured, in the person's words, such as twenty minutes ago. Leave empty for now." }
+      ],
+      "examples": [
+        { "say": "record glucose 6.4", "expect": { "value": 6.4 } },
+        { "say": "blood sugar eleven point two", "expect": { "value": 11.2 } },
+        { "say": "add a reading of 5 ten minutes ago", "expect": { "value": 5, "time": "-10 min" } }
+      ]
+    },
+    {
+      "request": "activity",
+      "title": "Record activity",
+      "description": "Records an activity the person has finished, with its minutes where they were said.",
+      "records": "one activity event: kind, minutes, the time it ended",
+      "values": [
+        { "name": "kind", "type": "one of", "required": true, "ask": "Which activity?",
+          "description": "The activity the person said.",
+          "options": {
+            "swim": ["swim", "swimming", "swam"],
+            "water polo": ["water polo"],
+            "cycle": ["cycle", "cycling", "cycled", "bike ride"],
+            "run": ["run", "running", "ran", "jog"],
+            "walk": ["walk", "walking", "walked"],
+            "gym": ["gym", "workout", "weights"],
+            "other": ["other activity", "exercise"]
+          } },
+        { "name": "minutes", "type": "whole number", "range": [1, 999], "required": false,
+          "description": "How long it lasted in whole minutes, from 1 to 999, only where the person said it. Leave empty otherwise." },
+        { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?",
+          "description": "When it ended, in the person's words, such as twenty minutes ago. Leave empty for now." }
+      ],
+      "examples": [
+        { "say": "record a 30 minute walk", "expect": { "kind": "walk", "minutes": 30 } },
+        { "say": "add a swim", "expect": { "kind": "swim" } },
+        { "say": "water polo for an hour", "expect": { "kind": "water polo", "minutes": 60 } },
+        { "say": "I cycled for 45 minutes half an hour ago", "expect": { "kind": "cycle", "minutes": 45, "time": "-30 min" } }
+      ]
+    },
+    {
+      "request": "undo",
+      "title": "Undo last record",
+      "description": "Removes the last record made by voice.",
+      "records": "nothing; removes the last record voice wrote",
+      "values": [],
+      "examples": [
+        { "say": "undo the last record", "expect": {} },
+        { "say": "undo that", "expect": {} },
+        { "say": "remove the last record", "expect": {} }
+      ]
+    },
+    {
+      "request": "save quick add",
+      "title": "Save quick add",
+      "description": "Keeps the last meal or intake as a quick add, to be recorded again by its name.",
+      "records": "one quick add: the values of the last meal or intake",
+      "values": [
+        { "name": "name", "type": "words", "required": false, "ask": "What should it be called?",
+          "description": "The name for the quick add, only where the person said one. Leave empty otherwise." }
+      ],
+      "examples": [
+        { "say": "save that as a quick add", "expect": {} },
+        { "say": "save the last meal as a quick add", "expect": {} },
+        { "say": "save that as a quick add called porridge", "expect": { "name": "porridge" } }
+      ]
+    },
+    {
+      "request": "capture",
+      "title": "Capture",
+      "description": "Opens Medata's camera to photograph a meal.",
+      "records": "nothing; opens the camera page",
+      "values": [],
+      "examples": [
+        { "say": "open the camera", "expect": {} },
+        { "say": "capture a meal", "expect": {} },
+        { "say": "photograph my meal", "expect": {} }
+      ]
+    },
+    {
+      "request": "log dose",
+      "title": "Log dose",
+      "description": "Opens Medata's insulin entry, to type a dose.",
+      "records": "nothing; opens the entry sheet on insulin",
+      "values": [],
+      "examples": [
+        { "say": "open log dose", "expect": {} },
+        { "say": "open insulin entry", "expect": {} },
+        { "say": "let me type a dose", "expect": {} }
+      ]
+    },
+    {
+      "request": "speak",
+      "title": "Speak",
+      "description": "Opens Medata's entry sheet already listening, to speak a record.",
+      "records": "nothing; opens the entry sheet listening",
+      "values": [],
+      "examples": [
+        { "say": "start listening", "expect": {} },
+        { "say": "speak a record", "expect": {} },
+        { "say": "listen to what I ate", "expect": {} }
+      ]
+    }
+  ]
+}

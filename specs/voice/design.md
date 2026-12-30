@@ -119,12 +119,17 @@ Through Siri the record is written as soon as the request is complete (1.1). On 
 ```json
 {
   "request": "dose",
+  "title": "Add insulin dose",
+  "description": "Records an insulin dose the person has taken, in whole units, as bolus or basal.",
   "records": "one insulin event: units, kind, the product name set for the kind",
   "values": [
-    { "name": "units", "type": "whole number", "range": [1, 60], "required": true, "ask": "How many units?" },
+    { "name": "units", "type": "whole number", "range": [1, 60], "required": true, "ask": "How many units?",
+      "description": "The number of whole units of insulin, from 1 to 60. Leave empty where a fraction was said." },
     { "name": "kind", "type": "one of", "options": { "bolus": ["bolus", "mealtime insulin", "rapid insulin", "correction"], "basal": ["basal", "background insulin", "long-acting insulin"] },
-      "required": true, "ask": "Bolus or basal?", "heardAs": { "bolus": ["bose", "bolas"] } },
-    { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?" }
+      "required": true, "ask": "Bolus or basal?", "heardAs": { "bolus": ["bose", "bolas"] },
+      "description": "Bolus or basal, only where the person said which. Leave empty otherwise." },
+    { "name": "time", "type": "time not later than now", "required": false, "ask": "When was it?",
+      "description": "When it was taken, in the person's words, such as twenty minutes ago. Leave empty for now." }
   ],
   "examples": [
     { "say": "add 4 units bolus", "expect": { "units": 4, "kind": "bolus" } },
@@ -133,6 +138,15 @@ Through Siri the record is written as soon as the request is complete (1.1). On 
   ]
 }
 ```
+
+An example's `expect` holds the values said and no others; a value left out is one that must stay empty. A time is given as minutes from the moment of speaking (`-20 min`), so an example means the same whenever it is run. `asks` names the one value still missing. Where a sentence holds several records, `also` lists each after the first with its request and values ([Q30](decision_log.md)):
+
+```json
+{ "say": "a muffin and 4 units bolus", "expect": { "food": "a muffin" },
+  "also": [{ "request": "dose", "expect": { "units": 4, "kind": "bolus" } }] }
+```
+
+A value that is never asked for, such as a place or the minutes of an activity, has no `ask`.
 
 | Request | Values (required in bold) | Records | Criteria |
 | --- | --- | --- | --- |
@@ -156,9 +170,10 @@ public struct RequestCatalogue: Decodable, Sendable {
     public static let bundled: RequestCatalogue           // Requests.json, decoded once
     public var requests: [Described]
     public func described(_ name: String) -> Described?
-    public struct Described: Decodable, Sendable { public var request, records: String; public var values: [Value]; public var examples: [Example] }
-    public struct Value: Decodable, Sendable { public var name, type: String; public var range: [Double]?; public var options, heardAs: [String: [String]]?; public var required: Bool; public var ask: String }
-    public struct Example: Decodable, Sendable { public var say: String; public var expect: [String: Detail.Value]; public var asks: String? }
+    public struct Described: Decodable, Sendable { public var request, title, description, records: String; public var values: [Value]; public var examples: [Example] }
+    public struct Value: Decodable, Sendable { public var name, type, description: String; public var range: [Double]?; public var options, heardAs: [String: [String]]?; public var required: Bool; public var ask: String? }
+    public struct Example: Decodable, Sendable { public var say: String; public var expect: [String: Detail.Value]; public var asks: String?; public var also: [Also]? }
+    public struct Also: Decodable, Sendable { public var request: String; public var expect: [String: Detail.Value] }
 }
 ```
 

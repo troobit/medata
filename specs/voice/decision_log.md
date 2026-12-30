@@ -31,6 +31,7 @@
 | Q27 | 2026-12-31 | A food with 0 g of carbohydrate whose source gives no protein or fat is not recorded; Siri says its line and that nothing was recorded | The entry rules take 0 g only beside protein, fat or alcohol ([records 3.2](../records/requirements.md#3.2)). Rejected: storing protein and fat as 0, which states figures the source does not give |
 | Q28 | 2026-12-31 | A kept request is a file in a store made as the notes' store is; its report is a section of `medata notes report`, and the script is a suite of the app's UI test bundle | Developer mode's stores, the pull and the report already have this form. Rejected: storing a request as a `Note`, which has no values, record or outcome to sort by; a command and a test bundle of voice's own |
 | Q29 | 2026-12-31 | `Adjust` hands its record over through `EntryPrefill`; Speak is a `Destination` | `EntryPrefill` is how the app carries what an entry sheet opens with. The launcher intents are in a package that cannot see it, so Speak goes through the router as Capture and Log dose do |
+| Q30 | 2026-12-31 | An example that holds several records lists those after the first in `also` | The file's examples are listed by request, and one sentence can hold two kinds of record (6.4). Rejected: a list of examples apart from the requests, which the tests and the script would each have to read as well |
 
 ## Facts the design starts from
 

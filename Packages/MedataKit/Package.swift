@@ -19,6 +19,7 @@ let package = Package(
         .library(name: "Dosing", targets: ["Dosing"]),
         .library(name: "Estimation", targets: ["Estimation"]),
         .library(name: "FoodLookup", targets: ["FoodLookup"]),
+        .library(name: "Voice", targets: ["Voice"]),
         .library(name: "RemoteEstimation", targets: ["RemoteEstimation"]),
         .library(name: "Training", targets: ["Training"]),
         .library(name: "MedataKit", targets: ["MedataKit"]),
@@ -51,6 +52,8 @@ let package = Package(
         ),
         // The food lookup (specs/lookup). No network: an online source is given to it.
         .target(name: "FoodLookup", dependencies: ["Platform", "Records", "Estimation"]),
+        // What can be said and what it means (specs/voice). No AppIntents, Speech or SwiftUI, so it builds for the Mac.
+        .target(name: "Voice", dependencies: ["Platform", "Records", "FoodLookup"], resources: [.process("Requests.json")]),
         .target(name: "RemoteEstimation", dependencies: ["Platform", "Estimation", "FoodLookup"]),
         // No UIKit and no network: the Mac's `medata` tool links it (training design, Architecture).
         .target(name: "Training", dependencies: ["Platform", "Records", "Estimation", .product(name: "GRDB", package: "GRDB.swift")]),
@@ -58,7 +61,7 @@ let package = Package(
             name: "MedataKit",
             dependencies: [
                 "Platform", "Records", "Tokens", "Navigation", "Launchers", "WidgetShared", "LibreLinkUp", "Glucose", "Dosing",
-                "Estimation", "FoodLookup", "RemoteEstimation", "Training",
+                "Estimation", "FoodLookup", "Voice", "RemoteEstimation", "Training",
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
@@ -78,6 +81,7 @@ let package = Package(
             resources: [.copy("Fixtures")]
         ),
         .testTarget(name: "FoodLookupTests", dependencies: ["FoodLookup"]),
+        .testTarget(name: "VoiceTests", dependencies: ["Voice", "Platform", "Records", "FoodLookup"]),
         .testTarget(name: "RemoteEstimationTests", dependencies: ["RemoteEstimation", "Estimation", "Platform"]),
         .testTarget(
             name: "TrainingTests",

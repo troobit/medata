@@ -8,26 +8,26 @@ references:
 
 ## The description
 
-- [ ] 1. The `Voice` module and the description of what can be said <!-- id:bmes0vt -->
+- [x] 1. The `Voice` module and the description of what can be said <!-- id:bmes0vt -->
   - Every numbered task ends with `make lint` and the tests it touched passing, then one commit in the form AGENTS.md gives. A test subtask may leave its tests failing until the subtask after it. Nothing waits for a person, a phone, Siri, a paid model call or the network.
   - The food lookup's service is not on this branch. Everything takes `any FoodLookingUp` (`Packages/MedataKit/Sources/FoodLookup/FoodLookup.swift`, read as it stands when the task is built) and is tested with a fake; the app is wired with no lookup until the last phase.
   - No `CREATE` statement, index or trigger is added or changed by any task (8.2). `MedataKitTests/SchemaTests` and each module's schema tests pass with no edit to them; check it here before anything else, and again in every task that touches `Training`, `Records` or `MedataKit`.
   - Stream: 1
   - Requirements: [8.2](requirements.md#8.2), [10.4](requirements.md#10.4)
-  - [ ] 1.1. Add the `Voice` target to the package <!-- id:bmes0vu -->
+  - [x] 1.1. Add the `Voice` target to the package <!-- id:bmes0vu -->
     - `Packages/MedataKit/Package.swift`, the one edit voice makes to it: a `Voice` library and target depending on `Platform`, `Records` and `FoodLookup`, with `Requests.json` as a processed resource; a `VoiceTests` test target; `Voice` added to the `MedataKit` target's dependencies.
     - `Packages/MedataKit/Sources/Voice/Voice.swift` holds the module's one-line header comment so the target builds. No AppIntents, Speech or SwiftUI import in this module, ever.
     - `.swiftlint.yml` is not changed: the module makes no network request and reads no location.
     - Stream: 1
     - Requirements: [10.4](requirements.md#10.4)
-  - [ ] 1.2. Write tests for `RequestCatalogue` <!-- id:bmes0vv -->
+  - [x] 1.2. Write tests for `RequestCatalogue` <!-- id:bmes0vv -->
     - `Packages/MedataKit/Tests/VoiceTests/RequestCatalogueTests.swift`, Swift Testing.
     - The bundled file decodes; it holds the requests `dose`, `food`, `carbohydrate`, `glucose`, `activity`, `undo`, `save quick add`, `capture`, `log dose`, `speak`; each value's range equals `HandEntry`'s constant (`units`, `carbs`, `glucoseTenths` as tenths, `minutes`); the activity options are `ActivityKind.allCases`; every required value has an `ask`.
     - Every request has at least three examples and the file at least thirty (7.1); the examples include a dose with no kind, a dose with a fraction of a unit (`asks: units`), a food with no amount, a food with a count, a food in grams, a stated carbohydrate, a quick add's name (`a pint`), a time said, and two records in one sentence.
     - Blocked-by: bmes0vu (Add the `Voice` target to the package)
     - Stream: 1
     - Requirements: [10.4](requirements.md#10.4), [7.1](requirements.md#7.1)
-  - [ ] 1.3. Write `Requests.json` and `RequestCatalogue` <!-- id:bmes0vw -->
+  - [x] 1.3. Write `Requests.json` and `RequestCatalogue` <!-- id:bmes0vw -->
     - `Packages/MedataKit/Sources/Voice/Requests.json` and `RequestCatalogue.swift`, in the form and with the types of the design's section The description. The file names no assistant, platform or framework.
     - Synonyms and mishearings as the design gives them (`bose`, `bolas` for bolus); questions exactly `How many units?`, `Bolus or basal?`, `When was it?`, `How many grams of carbohydrate?`, `What should it be called?`.
     - Examples are worded as the user speaks (decision log, Facts): `add 4 units bolus`, `record a muffin`, `add 40 grams of carbs`, `quick dose`-style short forms.
