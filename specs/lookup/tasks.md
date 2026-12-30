@@ -8,13 +8,13 @@ references:
 
 ## Groundwork
 
-- [ ] 1. The interface and the unchanged schema <!-- id:2vydp5g -->
+- [x] 1. The interface and the unchanged schema <!-- id:2vydp5g -->
   - Every numbered task ends with `make lint` and the tests of what it touched passing, and one commit in the form AGENTS.md gives. A test subtask may leave its tests failing until the subtask after it.
   - Read `specs/lookup/design.md` and `decision_log.md` first; numbers such as 2.2 are criteria of `specs/lookup/requirements.md`.
   - Nothing in this list needs the phone, a person, a paid model call or the network while tests run.
   - Stream: 1
   - Requirements: [2.2](requirements.md#2.2), [2.7](requirements.md#2.7), [3.3](requirements.md#3.3)
-  - [ ] 1.1. Confirm no table changes <!-- id:2vydp5h -->
+  - [x] 1.1. Confirm no table changes <!-- id:2vydp5h -->
     - No `CREATE` statement changes anywhere in this list: no file named `*Schema.swift` under `Packages/MedataKit/Sources/` is edited, and `Packages/MedataKit/Tests/MedataKitTests/SchemaTests.swift` is not edited.
     - Add one test to `Packages/MedataKit/Tests/FoodLookupTests/`: the `FoodLookup` module has no schema function in `Schema.all` (the count of `Schema.all` equals the count before this list, written as a literal). Add `MedataKit` to the test target's dependencies in `Package.swift`.
     - Run `swift test --package-path Packages/MedataKit --filter SchemaTests`; it passes unchanged. Every later task leaves it so.
@@ -25,12 +25,12 @@ references:
     - `Tests/FoodLookupTests/FoodMatchTests.swift`: a source of each kind encodes and decodes unchanged, with and without `page` and `read`; a source decoded from JSON without `read` has nil.
     - Stream: 1
     - Requirements: [2.2](requirements.md#2.2), [2.7](requirements.md#2.7)
-  - [ ] 1.3. Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding` <!-- id:2vydp5j -->
+  - [x] 1.3. Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding` <!-- id:2vydp5j -->
     - New file `Packages/MedataKit/Sources/FoodLookup/FoodLookupService.swift` holding only the two protocols and the struct, as the design's section The service gives them. Types only; the service itself is a later task.
     - Blocked-by: 2vydp5i (Add `model`, `estimate` and `read` to `FoodSource`)
     - Stream: 1
     - Requirements: [3.3](requirements.md#3.3), [4.2](requirements.md#4.2)
-  - [ ] 1.4. Add `millilitres` to `MatchedAmount` <!-- id:2vydp71 -->
+  - [x] 1.4. Add `millilitres` to `MatchedAmount` <!-- id:2vydp71 -->
     - `Packages/MedataKit/Sources/FoodLookup/FoodLookup.swift`: the field and the initialiser as the design gives them under "The change to `FoodLookup.swift`"; nothing else in the file. `Tests/FoodLookupTests/FoodMatchTests.swift`: the carbohydrate of an amount with `millilitres` is worked out from its grams as any other.
     - Blocked-by: 2vydp5i (Add `model`, `estimate` and `read` to `FoodSource`)
     - Stream: 1

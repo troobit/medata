@@ -1,4 +1,5 @@
 import FoodLookup
+import Foundation
 import Testing
 
 struct FoodMatchTests {
@@ -27,5 +28,34 @@ struct FoodMatchTests {
         #expect(abs(try #require(match.fat) - 10.47) < 1e-9)
         #expect(abs(try #require(match.protein) - 7.62) < 1e-9)
         #expect(FoodMatch(food: "Muffin", figure: .per100Grams(47.8), source: table, amount: amount).fat == nil)
+    }
+
+    /// A pint of stout: 568 ml at 1.01 g per ml. The figure is for 100 g, so the millilitres never enter it (1.3).
+    @Test func anAmountFromAVolumeIsWorkedOutFromItsGrams() throws {
+        let amount = MatchedAmount(grams: 573.68, isStated: true, source: table, millilitres: 568)
+        let match = FoodMatch(food: "Stout, Guinness", figure: .per100Grams(3.2), source: table, amount: amount)
+        #expect(abs(try #require(match.carbohydrate) - 18.35776) < 1e-9)
+        #expect(match.amount?.millilitres == 568)
+        #expect(MatchedAmount(grams: 573.68, isStated: true, source: table).millilitres == nil)
+    }
+
+    // MARK: Where a figure was found (2.2, 2.7)
+
+    @Test(arguments: [FoodSource.Kind.quickAdd, .table, .publisher, .model, .estimate])
+    func aSourceEncodesAndDecodesUnchanged(kind: FoodSource.Kind) throws {
+        let page = try #require(URL(string: "https://example.com/menu?dish=pie"))
+        let read = Date(timeIntervalSince1970: 1_798_700_000)
+        for source in [
+            FoodSource(kind: kind, name: "Source"), FoodSource(kind: kind, name: "Source", page: page),
+            FoodSource(kind: kind, name: "Source", read: read), FoodSource(kind: kind, name: "Source", page: page, read: read),
+        ] {
+            #expect(try JSONDecoder().decode(FoodSource.self, from: JSONEncoder().encode(source)) == source)
+        }
+    }
+
+    @Test func aSourceWithNoTimeReadDecodesWithNone() throws {
+        let source = try JSONDecoder().decode(FoodSource.self, from: Data(#"{"kind":"table","name":"CoFID 2021"}"#.utf8))
+        #expect(source == table)
+        #expect(source.read == nil)
     }
 }

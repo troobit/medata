@@ -58,14 +58,17 @@ public struct MatchedAmount: Sendable, Equatable {
     public var grams: Double?
     /// Whether the user stated it; otherwise it is one usual serving (2.1).
     public var isStated: Bool
-    /// Where the serving's weight is from; nil where the user stated grams.
+    /// Where the serving's weight, or the density of a volume, is from; nil where the user stated grams.
     public var source: FoodSource?
+    /// The volume the grams were worked out from, for a drink asked for by volume (1.3); nil otherwise.
+    public var millilitres: Double?
 
-    public init(servings: Double = 1, grams: Double?, isStated: Bool, source: FoodSource?) {
+    public init(servings: Double = 1, grams: Double?, isStated: Bool, source: FoodSource?, millilitres: Double? = nil) {
         self.servings = servings
         self.grams = grams
         self.isStated = isStated
         self.source = source
+        self.millilitres = millilitres
     }
 }
 
