@@ -23,7 +23,7 @@ Voice records doses, food, glucose readings and activity from what the user says
 1. <a name="1.1"></a>WHEN the user asks Siri to add a bolus or basal dose of a stated number of units in Medata (`add 4 units bolus in Medata`), the system SHALL write one insulin event with those units and that kind, under the rules of [records 5](../records/requirements.md#5.1), without opening the app and without asking for confirmation.  
 2. <a name="1.2"></a>IF the units or the kind is missing, or the units are not a whole number from 1 to 60, THEN Siri SHALL ask for that value alone and SHALL record nothing until it has it.  
 3. <a name="1.3"></a>WHEN the event is stored, Siri SHALL say and show what was recorded, with its units, kind and time (`4 units bolus, 14:05`). It SHALL NOT say so where the write failed; it SHALL then say that nothing was recorded.  
-4. <a name="1.4"></a>The system SHALL record the units the user said in every one of the scripted dose requests of 7.1; one wrong amount or kind recorded without Siri asking fails the build.  
+4. <a name="1.4"></a>The units and kind recorded SHALL be those the user said, in every dose request of the script in 7.1.  
 
 ### 2. Recording food through Siri
 
@@ -47,7 +47,7 @@ Voice records doses, food, glucose readings and activity from what the user says
 3. <a name="3.3"></a>WHERE a second switch, off by default, is on, the online lookup SHALL also send the phone's location, so that a food can be matched to the shop or café it came from. Location SHALL be read only for a lookup and SHALL NOT be stored.  
 4. <a name="3.4"></a>With no network, or no answer within 8 seconds, the lookup SHALL give what the phone has.  
 5. <a name="3.5"></a>Each figure SHALL keep its source, the food matched, the grams assumed or stated, and the words the user said.  
-6. <a name="3.6"></a>Over 20 foods the user eats, named as they would say them and compared with the packet's or the shop's stated carbohydrate, at least 16 SHALL be within 10 g or 20 %, whichever is larger, and each that is not SHALL be listed with its cause.  
+6. <a name="3.6"></a>For at least 16 of 20 foods the user commonly eats, the carbohydrate found SHALL be within 10 g of the figure on the food's label.  
 
 ### 4. Recording a measurement and an activity through Siri
 
