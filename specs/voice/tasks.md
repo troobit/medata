@@ -82,17 +82,17 @@ references:
 
 ## Recording through the existing writers
 
-- [ ] 4. Drafts and the lines said <!-- id:bmes0w3 -->
+- [x] 4. Drafts and the lines said <!-- id:bmes0w3 -->
   - Voice makes a record's values only with `HandEntry`, and words them beside the texts they share words with.
   - Blocked-by: bmes0w0 (The switch and the resolver)
   - Stream: 1
   - Requirements: [1.1](requirements.md#1.1), [1.3](requirements.md#1.3), [1.4](requirements.md#1.4), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3)
-  - [ ] 4.1. Write tests for `Understood.draft` and `EventText.spoken` <!-- id:bmes0w4 -->
+  - [x] 4.1. Write tests for `Understood.draft` and `EventText.spoken` <!-- id:bmes0w4 -->
     - `Packages/MedataKit/Tests/VoiceTests/UnderstoodDraftTests.swift`: each kind's draft equals what `HandEntry.insulin`, `.intake`, `.glucose` and `.activity` give for the same values; the product name is the one the closure gives for the kind; a time said is the draft's time and none is `now`; an intake's `detail` holds `spoken` and `food` where there are any, beside hand entry's `protein_g`, `fat_g` and `alcohol_std`; a quick add's draft has the mark `quick add`; a food of 0 g with fat gives an intake, and 0 g with nothing else throws `EntryError.outOfRange`.
     - `Packages/MedataKit/Tests/RecordsTests/EventTextTests.swift` (add to the file there if one exists): `spoken` gives `4 units bolus, 14:05`, `40 g carbohydrate, 14:05`, `A pint: 17 g carbohydrate, quick add`, `Walk, 30 min, 14:05`, `Swim, 14:05`, and for a reading `6.4 mmol/L, 14:05`, in a given zone.
     - Stream: 1
     - Requirements: [1.1](requirements.md#1.1), [1.3](requirements.md#1.3), [2.5](requirements.md#2.5), [3.2](requirements.md#3.2), [4.1](requirements.md#4.1), [4.2](requirements.md#4.2), [4.3](requirements.md#4.3)
-  - [ ] 4.2. Implement `Understood.draft` and `EventText.spoken` <!-- id:bmes0w5 -->
+  - [x] 4.2. Implement `Understood.draft` and `EventText.spoken` <!-- id:bmes0w5 -->
     - `Packages/MedataKit/Sources/Voice/SpokenRequest.swift`: `draft(product:now:)` and `Draft`, as the design declares.
     - `Packages/MedataKit/Sources/Records/EventText.swift`: `spoken(_ event: Event, zone:)` and `spoken(_ reading: Reading, zone:)`, using the file's own `time`, `activityKind` and one-decimal format. An intake whose `detail` has `food` and the mark `quick add` reads as the quick-add line.
     - The `lookup` key of the design's Data Models is not written yet: `FoodMatch.detail` is the lookup's and arrives in the last phase.

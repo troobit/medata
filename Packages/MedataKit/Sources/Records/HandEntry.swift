@@ -163,9 +163,24 @@ extension Event {
         if case .string(let name) = detail[HandEntry.Key.product] { name } else { nil }
     }
 
+    /// An intake's name: the food matched, a quick add's name, or the name given with a stated figure.
+    /// Nil where it has none.
+    public var food: String? {
+        if case .string(let name) = detail[IntakeKey.food] { name } else { nil }
+    }
+
     private func number(_ key: String) -> Double? {
         if case .number(let number) = detail[key] { number } else { nil }
     }
+}
+
+/// The keys an intake's `detail` holds beside hand entry's own, written where the intake was spoken
+/// (voice design, Data Models). `HandEntry.edit` keeps them.
+public enum IntakeKey {
+    /// The intake's name.
+    public static let food = "food"
+    /// The words of the food, as received.
+    public static let spoken = "spoken"
 }
 
 extension Reading {

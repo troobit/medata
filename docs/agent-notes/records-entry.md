@@ -11,6 +11,7 @@ Numbers such as 2.3 below are criteria of that spec, and `Q` numbers rows of its
 - `InsulinKind` (`bolus`, `basal`) is defined here, and `Dosing`, which depends on `Records`, uses it.
 - `HandEntry.edit(_:to:)` puts a draft's values on a stored `Event` or `Reading` for `EventLog.update`. For an intake it replaces `protein_g`, `fat_g` and `alcohol_std` (an absent one is removed) and keeps every other `detail` key. For insulin it takes the draft's `product` only when the kind changed, and removes the name when the new kind has none; the form always passes the name for the kind it holds.
 - `event.protein`, `event.fat`, `event.alcohol` and `event.product` read the typed keys. The draft's `mark` is ignored on an edit, since `update` cannot change it.
+- `IntakeKey` names two `detail` keys an intake may hold beside hand entry's: `food`, its name, read by `event.food`, and `spoken`. Voice writes them ([voice-requests.md](voice-requests.md#the-draft-and-the-line-said)); `edit` keeps them, as it keeps every key but its own three.
 - `lastManualActivityKind` gives `walk` when the newest manual activity has a kind this build does not know.
 
 ## NumberEntry and NumberField

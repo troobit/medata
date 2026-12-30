@@ -56,3 +56,25 @@ Each example is a sentence (`say`), the values it should give (`expect`), and wh
 - **Glucose** is rounded to one decimal place before its range is checked, by `SpokenValue.glucose`, which the parser uses too. An activity's minutes are not checked here: the parser and the tools' ranges keep them in range, and `HandEntry.activity` refuses the rest.
 
 `VoiceResolverTests` uses `FakeLookup`, an actor giving set answers in turn and recording the questions and places it was asked, and a `UserDefaults` suite of its own for the presets and the switch.
+
+## The draft and the line said
+
+`Understood.draft(product:now:)` (`SpokenRequest.swift`) is the only place voice makes a record's values, and it makes them with `HandEntry`: a dose with `HandEntry.insulin` and the product name the closure gives for its kind, an intake with `HandEntry.intake`, a reading with `HandEntry.glucose`, an activity with `HandEntry.activity`. It gives `Draft.event` or, for a glucose value, `Draft.reading`.
+
+- **Every range and the time are `HandEntry`'s checks.** A value out of range or a time later than `now` throws `EntryError.outOfRange`; `draft` checks nothing itself.
+- **A time of nil is `now`**, the argument, which is also the instant `HandEntry` compares the time with.
+- **An intake's `detail`** holds hand entry's `protein_g`, `fat_g` and `alcohol_std`, and beside them `spoken` (the words of the food) and `food` (the name), each only where the intake has one. The keys are `IntakeKey.spoken` and `IntakeKey.food` in `Records/HandEntry.swift`; `Event.food` reads the name. The `lookup` key of the design is not written: it is `FoodMatch.detail`, which the lookup's service brings.
+- **0 g of carbohydrate** is an intake where protein or fat is above 0 or alcohol is given, and is refused otherwise, protein and fat of 0 included ([Q27](../../specs/voice/decision_log.md)).
+- **`EventDraft` is not `Equatable`** and makes a new identity each time; `UnderstoodDraftTests` compares the stored fields one by one.
+
+`EventText.spoken` (`Records/EventText.swift`) words a stored event or reading to be said aloud, in a given zone:
+
+| Record | Line |
+| --- | --- |
+| Insulin | `4 units bolus, 14:05`; `1 unit bolus, 14:05` ([Q39](../../specs/voice/decision_log.md)) |
+| Intake | `40 g carbohydrate, 14:05`, whether or not it has a name |
+| Intake marked `quick add` that has a `food` | `A pint: 17 g carbohydrate, quick add`, with no time |
+| Activity | `Walk, 30 min, 14:05`; `Swim, 14:05` |
+| Reading | `6.4 mmol/L, 14:05` |
+
+A preset tapped in the app is marked `quick add` and has no `food`, so it reads as a plain intake. An intake from a looked-up food has a line of its own, `MealText.spoken`, which is not written yet. Any other event type is its `valueLine` and its time. Nothing in the app calls `draft` or `spoken` yet.

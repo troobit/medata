@@ -338,6 +338,8 @@ The line comes from two functions beside the texts they share words with:
 | Intake from a food, amount said | `MealText.spoken(_ match: FoodMatch, carbohydrate: Int)` | `Muffin, 160 g: 76 g carbohydrate, CoFID 2021` |
 | Intake from a food, usual serving | the same | `Muffin, 100 g (usual serving): 48 g carbohydrate, CoFID 2021` |
 
+One unit is said as `1 unit bolus` ([Q39](decision_log.md)). A stated intake's line does not say a name given with it. An event of any other type is worded by its `valueLine` and its time.
+
 A food's line states its carbohydrate alone; its protein and fat are stored and not said. Its match is read from the record's `lookup` key, its grams are worded by `MealText.grams`, and its source is `FoodSource.name`. Times are `EventText.time`. A record whose time was said ends with that time in every case.
 
 ### Which records voice wrote
@@ -567,7 +569,7 @@ The value is kept as `GlucoseSettings` and the lookup's settings are: one JSON v
 | `UserDefaults.standard` | `voice.settings` (a JSON object), `voice.recorded` (a JSON array of at most twenty record references) |
 | `Application Support/Medata/developer/spoken/<id>.json` | One `SpokenRequestRecord`, while developer mode is on; excluded from backup with the rest of `developer/` |
 
-Keys in an intake's `detail`. `HandEntry.edit` keeps them when the record is edited, so a corrected figure sits beside what the lookup gave ([product rule 9](../README.md#product-rules)):
+Keys in an intake's `detail`. `spoken` and `food` are named by `IntakeKey`, in `Records/HandEntry.swift`, and `Event.food` reads the name. `HandEntry.edit` keeps them when the record is edited, so a corrected figure sits beside what the lookup gave ([product rule 9](../README.md#product-rules)):
 
 | Key | Value | Present |
 | --- | --- | --- |

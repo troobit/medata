@@ -40,6 +40,8 @@
 | Q36 | 2026-12-31 | The words dictation hands on (`Parsed.words`, a food's phrase, a time, a place) are lower case with numbers as digits | The design's first step makes them so before the sentence is cut, and `four and a half` and `a hundred and fifty` must be numbers before the cut at `and`. Rejected: carrying the original words beside the read ones, for more code |
 | Q37 | 2026-12-31 | Stated grams that are missing or outside 1 to 999 are `needs(.carbohydrate)`, the case a food no source has gives | Dictation can hand on `1200 grams of carbs` with no grams, and the sheet's answer is the same as for an unknown food: the words and an empty carbohydrate field. Rejected: a case of `Missing` for grams alone, which nothing would treat differently |
 | Q38 | 2026-12-31 | A quick add said with a count takes the count read from the phrase; a weight said of one is ignored | The count is known before the lookup is asked, and it is the one figure that also serves a quick add chosen from several, which has no match. A quick add has no weight to scale by. Rejected: `MatchedAmount.servings` of the match, which a chosen quick add does not have |
+| Q39 | 2026-12-31 | A dose of one unit is said as `1 unit bolus`; every other as `4 units bolus` | The line is spoken aloud, and `1 units` is heard as a mistake in the record. Rejected: `units` always, for one comparison less |
+| Q40 | 2026-12-31 | The `spoken` and `food` keys of an intake are named in `Records`, as `IntakeKey`, with `Event.food` beside hand entry's `protein` and `fat` | `EventText.spoken` is in `Records` and reads the name, and `Voice` depends on `Records`, so one name serves both. Rejected: the strings written in each module |
 
 ## Facts the design starts from
 
