@@ -492,7 +492,7 @@ An asker that records an answer stores each match under the key `lookup` of the 
 | No FoodData Central key; remote estimation off or with no key | That source returns nothing and makes no request |
 | The model refuses, is rate limited, answers in another form or as another model | No foods from it; logged as above with the outcome as the code |
 | An online source has not answered in 8 seconds | Its request is cancelled and the answer comes from what has arrived and from the phone (3.2). Logged with `timed_out=1` |
-| Location denied, no position, or the map search fails or finds nothing within 50 m | No place; the lookup goes on without one. Logged as `event=place_search_failed code=` |
+| Location denied, no position, or the map search fails or finds nothing within 50 m | No place; the lookup goes on without one. Logged as `event=place_search_failed code=`, the code being `no_position`, `map_search` or `nothing_near` |
 | The food database did not load | `AppData.lookup` is nil and askers say that nothing was found |
 | A product or food with no carbohydrate figure, or one outside 0 to 100 per 100 g; a product with no brand | Left out |
 | A question with no words left | `.none` |

@@ -27,6 +27,8 @@ Turns a described food into its carbohydrate, with where the figure is from. Sou
 - A figure for a serving stays `.perServing`. One above the serving's stated weight is left out, protein and fat as well.
 - A reply that stops at `pause_turn` is `invalid`: going on would be a second request.
 - The databases read a drink's figure for 100 ml as one for 100 g, and take no serving in millilitres; the model is told that `100 g` stands for 100 ml of a drink.
+- **The place.** `PlaceFinder` (`RemoteEstimation/PlaceSearch/`) takes the first position Core Location gives and asks Apple's map search for places within 50 m; `nearest` picks among them and is the part under test. `place()` has no limit of its own: the service's 8 seconds end it, and `event=place_search_failed code=no_position` then says that no position came. The other codes are `map_search` and `nothing_near`.
+- `CLServiceSession` is absent on macOS, so `requestPermission()` asks for nothing there and gives `permission`. The session is held for as long as the finder is.
 - `Fixtures/openfoodfacts_search.json` and `fdc_search.json` are replies of the two services for `muffin`, recorded on 31 December 2026 and cut to a few products. `anthropic_food_reply.json` and `openai_food_reply.json` are written from the providers' documentation of a reply that used web search; no reply of either has been recorded.
 
 ## Kept with a record

@@ -274,16 +274,16 @@ references:
     - Stream: 2
     - Requirements: [2.2](requirements.md#2.2), [2.6](requirements.md#2.6), [3.3](requirements.md#3.3), [4.1](requirements.md#4.1)
 
-- [ ] 15. Finding the place <!-- id:2vydp6o -->
+- [x] 15. Finding the place <!-- id:2vydp6o -->
   - Design: Online, Finding the place. Reading the position and the map search are not tested here; only the choice of the nearest is.
   - Blocked-by: 2vydp5j (Declare `OnlineFoodSource`, `OnlineFood` and `PlaceFinding`), 2vydp6c (Lint, the location line and the platform design)
   - Stream: 2
   - Requirements: [4.2](requirements.md#4.2)
-  - [ ] 15.1. Write tests for the nearest place <!-- id:2vydp6p -->
+  - [x] 15.1. Write tests for the nearest place <!-- id:2vydp6p -->
     - `Tests/RemoteEstimationTests/`: a pure function over a position and a list of names with coordinates gives the nearest name, nil for an empty list, and the first of two at the same distance.
     - Stream: 2
     - Requirements: [4.2](requirements.md#4.2)
-  - [ ] 15.2. Implement `PlaceFinder` <!-- id:2vydp6q -->
+  - [x] 15.2. Implement `PlaceFinder` <!-- id:2vydp6q -->
     - `Packages/MedataKit/Sources/RemoteEstimation/PlaceSearch/PlaceFinder.swift`: the three steps of the design, with the APIs it names; the position is a local of `place()` and is in no property or log line. `requestPermission()` holds the `CLServiceSession` and reports `granted`, `denied` or `undetermined` for the Settings page.
     - The module builds for macOS as well: `swift build --package-path Packages/MedataKit` passes.
     - Blocked-by: 2vydp6p (Write tests for the nearest place)
