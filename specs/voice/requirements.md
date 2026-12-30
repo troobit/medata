@@ -98,3 +98,13 @@ Voice records doses, food, glucose readings and activity from what the user says
 
 1. <a name="8.1"></a>Capture and Log dose SHALL still open by Siri ([platform 7.1](../platform/requirements.md#7.1)).  
 2. <a name="8.2"></a>Putting a build with voice on the phone SHALL keep every record on it.
+
+### 9. Quick adds from what was recorded
+
+**User Story:** As a user, I want to keep anything I have recorded as a quick add, so that the next time it takes one tap or one short sentence.
+
+**Acceptance Criteria:**
+
+1. <a name="9.1"></a>Every meal and intake SHALL offer `Save as quick-add`, on the card Siri shows and at any later time from Records. The name SHALL be filled in where the record has one, and one tap SHALL save it.  
+2. <a name="9.2"></a>WHEN the user asks Siri to save the last meal or intake as a quick add in Medata, the system SHALL create it, and Siri SHALL say its name and carbohydrate.  
+3. <a name="9.3"></a>WHEN the user says a quick add's name, to Siri or on the entry sheet, the record SHALL hold that quick add's values, as a tap on it gives ([records 4.3](../records/requirements.md#4.3)). WHERE several share the name, the user SHALL be asked which.  

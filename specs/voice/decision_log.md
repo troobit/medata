@@ -5,6 +5,7 @@
 | Q1 | 2026-12-30 | A request to Siri is recorded at once and can be undone; dictation in the app is saved with one tap | User direction. The user states the record, so it is not an automatic one ([scope](../README.md#scope)) |
 | Q2 | 2026-12-30 | Siri is reached through the custom app actions iOS 27.3 adds, not fixed phrases | User direction. Fixed phrases cannot hold a number such as the units. Apple's rule: while any custom action exists, Siri no longer runs the app's fixed phrases, so Capture and Log dose become custom actions as well (8.1) |
 | Q3 | 2026-12-30 | Location is sent only for an online lookup, behind its own switch | User direction that it may be shared. [platform 2.4](../platform/requirements.md#2.4) forbids it on every path and changes with this spec |
+| Q4 | 2026-12-30 | Any meal or intake can become a quick add, whenever it was recorded | User direction: repeating a food should cost almost nothing. A quick add can otherwise be made only in the meal review or while typing an amount, so records 3.4 and 4.7 and estimation 10.13 change with this spec |
 
 ## Facts the design starts from
 
