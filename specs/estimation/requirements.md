@@ -233,7 +233,7 @@ In the table, a refusal at **capture** happens before the estimator runs; one at
 7. <a name="9.7"></a>In portrait on the reference device, the photo, total, suggested dose, mass line and `Record` SHALL all be visible without scrolling for an estimate with four foods and every signal.  
 8. <a name="9.8"></a>Counted from the shutter tap that completes the capture, with each tap counting one, a meal SHALL be recordable within the interactions below.  
 9. <a name="9.9"></a>`Record`, `Retake` and `Discard` SHALL work whatever the state of the camera, including after the phone was locked or the app left the foreground during the review.  
-10. <a name="9.10"></a>Every area of every part of a merged row (10.15) SHALL carry the merged row's number, wherever it lies on the plate. Parts that touch SHALL be outlined as one area, with no line between them, and areas apart SHALL each keep their own outline. WHILE the row is selected, foods lying between its areas SHALL be dimmed with the rest. `Split` SHALL bring back each part's outline and number.  
+10. <a name="9.10"></a>Every area of every part of a merged row (10.15) SHALL carry the merged row's number, wherever it lies on the plate. Parts that touch SHALL be outlined as one area and areas apart SHALL each keep their own outline. WHILE the row is selected, the line between parts that touch SHALL show as well, and foods lying between its areas SHALL be dimmed with the rest; WHILE it is not, no line SHALL show between them. `Split` SHALL bring back each part's outline and number.  
 
 | Job | Interactions |
 | --- | --- |

@@ -1151,7 +1151,7 @@ references:
   - Requirements: [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.10](requirements.md#9.10)
   - [ ] 51.1. Write tests for outlines over several foods and for the tap <!-- id:b4jmfj6 -->
     - `Packages/MedataKit/Tests/EstimationTests/OtherFoodsTests.swift`, beside the outline tests: the `Outlines` row of the Testing Strategy.
-    - A new `MedataTests/OutlinedPhotoTests.swift`: a merged row has the areas of all its parts and a single row its own; a point gives the part under it, one inside a remote model's outline that row, and one on neither nothing; a selected part gives its shown row before and after `split`; the accessibility value names each shown row once.
+    - A new `MedataTests/OutlinedPhotoTests.swift`: a merged row has the areas of all its parts and a single row its own; a point gives the part under it, one inside a remote model's outline that row, and one on neither nothing; a selected part gives its shown row before and after `split`; the accessibility value names each shown row once, and `, 2 parts` follows a selected merged row; the lines between parts are drawn for the selected merged row and no other.
     - Blocked-by: b4jmfj5 (Rows of one food merge in the meal's state and store)
     - Stream: 2
     - Requirements: [9.2](requirements.md#9.2), [9.3](requirements.md#9.3), [9.10](requirements.md#9.10)
@@ -1206,7 +1206,7 @@ references:
 - [ ] 54. Merged rows on the review and meal detail, end to end <!-- id:b4jmfjf -->
   - Sources: the Review and Meal detail rows of the design's Testing Strategy.
   - `MedataUITests/ChangeFoodTests.swift`, with `MEDATA_CAPTURE=plate`: chicken changed to white rice, whose entry has the value `Merges with row 1`, leaves rows 1, 3 and 4, row 1 with the sum and `2 merged`; `Split` gives rows 1 and 2 with their grams and `Merge` joins them; `Remove` and `Restore` act on both; `Add a food` of white rice opens the gram editor on row 1 with the whole amount.
-  - `MedataUITests/MealReviewTests.swift`: the photo reads `outlined 1 3 4`; a tap on either disc selects row 1, a tap on another food does not, and after `Split` the part tapped is selected.
+  - `MedataUITests/MealReviewTests.swift`: the photo reads `outlined 1 3 4`; a tap on either disc selects row 1 and the value ends `, 2 parts`, a tap on another food does not, and after `Split` the part tapped is selected.
   - `MedataUITests/MealDetailTests.swift`: an amount on a merged row writes two corrections and changes the Records row; `Split` alone does not show `corrected`; with `MEDATA_REFUSE_INSERTS=meal_correction` a merged row's amount changes nothing and shows `CouldntSave.1`.
   - `MedataUITests/WeighedMassTests.swift`: a merged food has one field.
   - Update `docs/agent-notes/estimation-review-detail.md`, its identifiers and the photo's value included, and add the line to `CHANGELOG.md`.
