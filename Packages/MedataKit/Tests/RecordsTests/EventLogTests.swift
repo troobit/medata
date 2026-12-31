@@ -244,6 +244,27 @@ struct EventLogTests {
         #expect(try records.database.read { try log.latest(in: .activity, before: base + 60, in: $0) } == nil)
     }
 
+    /// Lookup 3.4.
+    @Test func theNewestIntakeHoldingATextIsFoundWhateverElseHoldsIt() throws {
+        func holding(_ text: String) -> Detail { ["lookup": .array([.object(["asked": .string(text)])])] }
+        func newest(_ text: String, where isWanted: (Event) -> Bool = { _ in true }) throws -> Event? {
+            try records.read { try log.newestIntake(holding: "\"asked\":\"\(text)\"", in: $0, where: isWanted) }
+        }
+        let newer = try records.insert(draft(.intake, at: base + 5, detail: holding("pie")))
+        let older = try records.insert(draft(.intake, detail: holding("pie")))
+        try records.insert(draft(.intake, at: base + 6, detail: holding("apple pie")))
+        try records.insert(draft(.meal, at: base + 7, detail: holding("pie")))
+        try records.insert(draft(.intake, at: base + 8))
+
+        #expect(try newest("pie") == newer)
+        #expect(try newest("pie") { $0.id != newer.id } == older)
+        #expect(try newest("cake") == nil)
+        // The two signs that stand for any letter in SQL stand for themselves.
+        #expect(try newest("p%") == nil && newest("p_e") == nil)
+        let signs = try records.insert(draft(.intake, detail: holding("100%_")))
+        #expect(try newest("100%_") == signs)
+    }
+
     @Test func theLatestReadingIsTheNewestBeforeTheGivenTime() throws {
         let written = try records.insert([reading(at: base - 10), reading("bgl", at: base - 5), reading()])
 

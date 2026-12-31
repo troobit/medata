@@ -18,6 +18,7 @@ let package = Package(
         .library(name: "Glucose", targets: ["Glucose"]),
         .library(name: "Dosing", targets: ["Dosing"]),
         .library(name: "Estimation", targets: ["Estimation"]),
+        .library(name: "FoodLookup", targets: ["FoodLookup"]),
         .library(name: "RemoteEstimation", targets: ["RemoteEstimation"]),
         .library(name: "Training", targets: ["Training"]),
         .library(name: "MedataKit", targets: ["MedataKit"]),
@@ -48,14 +49,16 @@ let package = Package(
             name: "Estimation", dependencies: ["Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")],
             swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]
         ),
-        .target(name: "RemoteEstimation", dependencies: ["Platform", "Estimation"]),
+        // The food lookup (specs/lookup). No network: an online source is given to it.
+        .target(name: "FoodLookup", dependencies: ["Platform", "Records", "Estimation", .product(name: "GRDB", package: "GRDB.swift")]),
+        .target(name: "RemoteEstimation", dependencies: ["Platform", "Estimation", "FoodLookup"]),
         // No UIKit and no network: the Mac's `medata` tool links it (training design, Architecture).
         .target(name: "Training", dependencies: ["Platform", "Records", "Estimation", .product(name: "GRDB", package: "GRDB.swift")]),
         .target(
             name: "MedataKit",
             dependencies: [
                 "Platform", "Records", "Tokens", "Navigation", "Launchers", "WidgetShared", "LibreLinkUp", "Glucose", "Dosing",
-                "Estimation", "RemoteEstimation", "Training",
+                "Estimation", "FoodLookup", "RemoteEstimation", "Training",
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
@@ -74,7 +77,17 @@ let package = Package(
             name: "EstimationTests", dependencies: ["Estimation", "Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")],
             resources: [.copy("Fixtures")]
         ),
-        .testTarget(name: "RemoteEstimationTests", dependencies: ["RemoteEstimation", "Estimation", "Platform"]),
+        // The label check of two test targets; no product, so nothing else links it.
+        .target(name: "LabelCheck", dependencies: ["FoodLookup", "Records", "Estimation", "Platform"], path: "Tests/LabelCheck"),
+        .testTarget(
+            name: "FoodLookupTests",
+            dependencies: ["FoodLookup", "LabelCheck", "MedataKit", "Records", "Estimation", "Platform", .product(name: "GRDB", package: "GRDB.swift")],
+            resources: [.copy("Fixtures")]
+        ),
+        .testTarget(
+            name: "RemoteEstimationTests", dependencies: ["RemoteEstimation", "FoodLookup", "LabelCheck", "Estimation", "Platform"],
+            resources: [.copy("Fixtures")]
+        ),
         .testTarget(
             name: "TrainingTests",
             dependencies: ["Training", "Estimation", "MedataKit", "Platform", "Records", .product(name: "GRDB", package: "GRDB.swift")]

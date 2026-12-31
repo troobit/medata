@@ -1,19 +1,115 @@
 @testable import Estimation
+import FoodLookup
 import Foundation
 @testable import Medata
 import Records
 import Testing
 
+/// A looked-up food's amount and working (lookup 2.1, 2.3, 2.5).
+@MainActor
+struct FoodWorkingTests {
+    private let table = FoodSource(kind: .table, name: "CoFID 2021, 11-862")
+    private let serving = FoodSource(kind: .table, name: "Irish Food Portion Sizes Database 2013, Muffins")
+
+    private func match(_ figure: NutrientFigure, _ amount: MatchedAmount?, source: FoodSource? = nil) -> FoodMatch {
+        FoodMatch(food: "Muffins", figure: figure, source: source ?? table, amount: amount)
+    }
+
+    @Test func gramsTheUserSaidAreOneLineAndItsSource() {
+        let match = match(.per100Grams(47.8), MatchedAmount(grams: 80, isStated: true, source: nil))
+        #expect(MealText.working(match) == ["80 g × 47.8 g per 100 g = 38 g", "CoFID 2021, 11-862"])
+        #expect(MealText.amount(match) == "80 g")
+    }
+
+    @Test func aServingsLineComesFirstWithItsOwnSource() {
+        let match = match(.per100Grams(47.8), MatchedAmount(servings: 2, grams: 200, isStated: true, source: serving))
+        #expect(MealText.working(match) == [
+            "2 × 100 g = 200 g", "Irish Food Portion Sizes Database 2013, Muffins",
+            "200 g × 47.8 g per 100 g = 96 g", "CoFID 2021, 11-862",
+        ])
+    }
+
+    @Test func aUsualServingIsNamedOnlyWhereNoAmountWasSaid() {
+        #expect(MealText.amount(match(.per100Grams(47.8), MatchedAmount(grams: 100, isStated: false, source: serving))) == "100 g · usual serving")
+        #expect(MealText.amount(match(.per100Grams(47.8), MatchedAmount(grams: 100, isStated: true, source: serving))) == "100 g")
+    }
+
+    @Test func aVolumeShowsItsDensityAndTheDensitysSource() {
+        let density = FoodSource(kind: .table, name: "density of Beer")
+        let match = match(.per100Grams(3.2), MatchedAmount(grams: 568 * 1.01, isStated: true, source: density, millilitres: 568))
+        #expect(MealText.working(match) == [
+            "568 ml × 1.01 g per ml = 574 g", "density of Beer", "574 g × 3.2 g per 100 g = 18 g", "CoFID 2021, 11-862",
+        ])
+        #expect(MealText.amount(match) == "574 g")
+    }
+
+    /// A drink labelled by volume needs no density.
+    @Test func aFigureByVolumeIsMultipliedByTheMillilitres() {
+        let label = FoodSource(kind: .publisher, name: "Brewer, label on Open Food Facts")
+        let pint = match(.per100Millilitres(2.7), MatchedAmount(grams: nil, isStated: true, source: nil, millilitres: 568), source: label)
+        #expect(MealText.working(pint) == ["568 ml × 2.7 g per 100 ml = 15 g", "Brewer, label on Open Food Facts"])
+        #expect(MealText.amount(pint) == "568 ml")
+        let cans = match(
+            .per100Millilitres(10.6), MatchedAmount(servings: 2, grams: nil, isStated: true, source: label, millilitres: 660), source: label
+        )
+        #expect(MealText.working(cans) == [
+            "2 × 330 ml = 660 ml", "Brewer, label on Open Food Facts", "660 ml × 10.6 g per 100 ml = 70 g", "Brewer, label on Open Food Facts",
+        ])
+        #expect(MealText.working(match(.per100Millilitres(2.7), nil)) == ["2.7 g per 100 ml · amount missing", "CoFID 2021, 11-862"])
+    }
+
+    @Test func aFigureForAServingIsMultipliedByTheCount() {
+        let quickAdd = FoodSource(kind: .quickAdd, name: "Quick add")
+        let match = match(.perServing(31.5), MatchedAmount(servings: 2, grams: nil, isStated: true, source: quickAdd), source: quickAdd)
+        #expect(MealText.working(match) == ["2 × 31.5 g per serving = 63 g", "Quick add"])
+        #expect(MealText.amount(match) == "2 servings")
+        let one = self.match(.perServing(30), MatchedAmount(grams: nil, isStated: false, source: quickAdd), source: quickAdd)
+        #expect(MealText.amount(one) == "usual serving")
+        let said = self.match(.perServing(30), MatchedAmount(grams: nil, isStated: true, source: quickAdd), source: quickAdd)
+        #expect(MealText.amount(said) == "1 serving")
+    }
+
+    /// 100 g of a 400 g dish is a quarter of its figure, never all of it (Q32).
+    @Test func gramsOfADishAreAPartOfItsServing() {
+        let match = match(.perServing(60), MatchedAmount(servings: 0.25, grams: 100, isStated: true, source: serving))
+        #expect(MealText.working(match) == [
+            "0.25 × 400 g = 100 g", "Irish Food Portion Sizes Database 2013, Muffins", "0.25 × 60 g per serving = 15 g", "CoFID 2021, 11-862",
+        ])
+    }
+
+    @Test func aMissingAmountIsSaidBesideTheFigureAndGivesNoTotal() {
+        #expect(MealText.working(match(.per100Grams(47.8), nil)) == ["47.8 g per 100 g · amount missing", "CoFID 2021, 11-862"])
+        #expect(MealText.amount(match(.per100Grams(47.8), nil)) == "47.8 g per 100 g · amount missing")
+        #expect(MealText.working(match(.perServing(60), nil)) == ["60 g per serving · amount missing", "CoFID 2021, 11-862"])
+    }
+
+    @Test func figuresHaveNoTrailingZerosAndOnlyTheResultIsRounded() {
+        let match = match(.per100Grams(45.5 - 0.1 - 0.2), MatchedAmount(servings: 3, grams: 112.5, isStated: true, source: serving))
+        #expect(MealText.working(match).first == "3 × 37.5 g = 112.5 g")
+        #expect(MealText.working(match)[2] == "112.5 g × 45.2 g per 100 g = 51 g")
+        for figure in [0, 47.4, 47.5, 48.75] {
+            let match = self.match(.per100Grams(figure), MatchedAmount(grams: 100, isStated: true, source: nil))
+            #expect(MealText.working(match)[0].hasSuffix("= \(MealState.whole(figure)) g"))
+        }
+    }
+}
+
 /// What the review and meal detail read of a meal (estimation 5.2, 9.1, 9.4, 9.5, 10.14, 11.1).
 @MainActor
 struct MealTextTests {
-    private let potato = Serving(unit: "potato", plural: "potatoes", gramsPerUnit: 90, step: 0.5)
+    private let potato = Serving(unit: "potato", plural: "potatoes", gramsPerUnit: 90, step: 0.5, source: "a table, a record")
 
     @Test func gramsAndVolumeAreRoundedToTheNearestWholeNumber() {
         #expect(MealText.grams(179.5) == "180 g")
         #expect(MealText.grams(179.49) == "179 g")
         #expect(MealText.volume(89.6) == "90 cm³")
         #expect(MealText.total(46.7) == "47 g carbs")
+    }
+
+    /// One rounding for a meal and a looked-up food (lookup 2.5).
+    @Test(arguments: [0, 0.4, 0.5, 37.5, 38.24, 999.5])
+    func wholeGramsAreRoundedAsTheMealRoundsThem(grams: Double) {
+        #expect(MealText.whole(grams) == MealState.whole(grams))
     }
 
     @Test func servingsAreRoundedToTheNearestHalfUnit() {

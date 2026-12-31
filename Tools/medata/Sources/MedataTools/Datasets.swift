@@ -90,6 +90,15 @@ struct Datasets {
         return try Workbook(data.appending(path: dataset.files[0].path)).rows(of: "1.3 Proximates").compactMap(CoFIDRecord.init)
     }
 
+    /// The grams of one of each household portion of FoodData Central, by its record and name: `SR Legacy 18293, small`.
+    func portions() throws -> [String: Double] {
+        let dataset = try describe("usda_fdc")
+        guard let content = try content(of: dataset) else {
+            throw Refusal("usda_fdc: servings.csv needs its files, \(dataset.files.map(\.path).joined(separator: ", "))")
+        }
+        return try Dictionary(content.flatMap(FoodDataCentral.portions)) { first, _ in first }
+    }
+
     /// What a dataset says of the records cited from it.
     enum Lookup {
         case absent
@@ -126,14 +135,44 @@ struct Datasets {
 private struct FoodDataCentral: Decodable {
     struct Food: Decodable {
         var ndbNumber: Int
+        var foodPortions: [Portion]?
+    }
+
+    /// `amount` of a household measure and what it weighs. SR Legacy names the measure in `modifier`,
+    /// Foundation Foods in `measureUnit`.
+    struct Portion: Decodable {
+        struct Unit: Decodable {
+            var name: String
+        }
+
+        var amount: Double?
+        var gramWeight: Double
+        var modifier: String?
+        var measureUnit: Unit?
+
+        var name: String? { modifier.flatMap { $0.isEmpty ? nil : $0 } ?? measureUnit?.name }
     }
 
     var FoundationFoods: [Food]?
     var SRLegacyFoods: [Food]?
 
+    private static func foods(in file: Data) throws -> [(record: String, food: Food)] {
+        let file = try JSONDecoder().decode(Self.self, from: file)
+        return (file.FoundationFoods ?? []).map { ("Foundation Foods \($0.ndbNumber)", $0) }
+            + (file.SRLegacyFoods ?? []).map { ("SR Legacy \($0.ndbNumber)", $0) }
+    }
+
     static func records(in file: Data) throws -> [String] {
-        let foods = try JSONDecoder().decode(Self.self, from: file)
-        return (foods.FoundationFoods ?? []).map { "Foundation Foods \($0.ndbNumber)" } + (foods.SRLegacyFoods ?? []).map { "SR Legacy \($0.ndbNumber)" }
+        try foods(in: file).map(\.record)
+    }
+
+    static func portions(in file: Data) throws -> [(String, Double)] {
+        try foods(in: file).flatMap { record, food in
+            (food.foodPortions ?? []).compactMap { portion in
+                guard let name = portion.name, let amount = portion.amount, amount > 0 else { return nil }
+                return ("\(record), \(name)", portion.gramWeight / amount)
+            }
+        }
     }
 }
 

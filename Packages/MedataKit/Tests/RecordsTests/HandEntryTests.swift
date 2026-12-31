@@ -24,8 +24,10 @@ struct HandEntryTests {
         #expect(throws: EntryError.outOfRange) { try HandEntry.intake(carbs: carbs, time: now, now: now) }
     }
 
-    @Test func carbohydrateOfZeroIsAcceptedOnlyWithAlcohol() throws {
-        #expect(throws: EntryError.outOfRange) { try HandEntry.intake(carbs: 0, protein: 10, fat: 10, time: now, now: now) }
+    @Test func carbohydrateOfZeroIsAcceptedOnlyWithProteinFatOrAlcohol() throws {
+        #expect(throws: EntryError.outOfRange) { try HandEntry.intake(carbs: 0, protein: 0, fat: 0, time: now, now: now) }
+        #expect(try HandEntry.intake(carbs: 0, fat: 10, time: now, now: now).detail == ["fat_g": .number(10)])
+        #expect(try HandEntry.intake(carbs: 0, protein: 7, time: now, now: now).value == 0)
 
         let draft = try HandEntry.intake(carbs: 0, alcohol: 2.2, time: now, now: now)
         #expect(draft.value == 0)

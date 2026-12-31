@@ -54,10 +54,13 @@ final class PresetsTests {
         try presets.save(Preset(name: "Least", carbs: 1))
         try presets.save(Preset(name: "Most", carbs: 999, protein: 999, fat: 0, alcohol: 30))
         try presets.save(Preset(name: "Spirit", carbs: 0, alcohol: 0.1))
-        #expect(presets.all().count == 3)
+        try presets.save(Preset(name: "Butter", carbs: 0, fat: 8))
+        try presets.save(Preset(name: "Chicken", carbs: 0, protein: 30))
+        #expect(presets.all().count == 5)
 
         let refused = [
             Preset(name: "None", carbs: 0),
+            Preset(name: "Zeros", carbs: 0, protein: 0, fat: 0),
             Preset(name: "Over", carbs: 1000),
             Preset(name: "Protein", carbs: 30, protein: 1000),
             Preset(name: "Fat", carbs: 30, fat: -1),
@@ -66,7 +69,7 @@ final class PresetsTests {
         for preset in refused {
             #expect(throws: EntryError.outOfRange, "\(preset.name)") { try presets.save(preset) }
         }
-        #expect(presets.all().count == 3)
+        #expect(presets.all().count == 5)
     }
 
     @Test func savingAStoredPresetReplacesIt() throws {

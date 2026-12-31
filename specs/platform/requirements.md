@@ -39,7 +39,7 @@ The platform is what every other spec stands on: where the user's data is kept a
 1. <a name="2.1"></a>The system SHALL write records, artefacts and settings only to the app's private storage and the storage it shares with its own widgets, except by a path in 2.2.  
 2. <a name="2.2"></a>Data SHALL enter or leave the device only by the paths in the table below, each only under its condition. This table is the complete list; the behaviour of each path belongs to its owner.  
 3. <a name="2.3"></a>The system SHALL make a network request only for a path in the table whose condition holds.  
-4. <a name="2.4"></a>Nothing Medata sends by any path SHALL contain a device identifier, location, or the user's identity beyond the credentials that path needs.  
+4. <a name="2.4"></a>Nothing Medata sends by any path SHALL contain a device identifier, location, or the user's identity beyond the credentials that path needs, except the place a food is looked up at, as [lookup 4.2](../lookup/requirements.md#4.2) allows.  
 5. <a name="2.5"></a>Diagnostic logs SHALL NOT contain glucose, insulin or carbohydrate values, images or credentials. A diagnostic log is what the app writes to the system log; what developer mode collects ([training 9.1](../training/requirements.md#9.1)) is stored data, not a diagnostic log.  
 6. <a name="2.6"></a>The system SHALL mark capture bundles for exclusion from device backups.  
 
@@ -54,7 +54,10 @@ The platform is what every other spec stands on: where the user's data is kept a
 | Developer model host | out / in | a capture's photos, depth and lens parameters; the model's output | developer mode on and `Model host` on, local network only | [estimation](../estimation/) |
 | Wired developer pull | out | bundles, notes, field screenshots, database | developer mode on, cable only | [training](../training/) |
 | Phone runner | in / out | a model file and one capture from the Mac's corpus; the model's output and the run's figures | the developer runs the phone-run command; held by the runner, never by Medata | [training](../training/) |
-| Speech language asset | in | on-device speech model | first spoken note with developer mode on | [training](../training/) |
+| Speech language asset | in | on-device speech model | first use of dictation, on the entry sheet or in a note | [voice](../voice/), [training](../training/) |
+| Siri | out / in | what the user says to Siri, handled by Apple, and what Medata answers | the user speaks to Siri | [voice](../voice/) |
+| Online food lookup | out / in | the food, its amount and the place; the published figures found | `Online lookup` in Settings, off by default | [lookup](../lookup/) |
+| Place search | out / in | the phone's position, to Apple's map search; the names of places there | `Use my location` in Settings, off by default | [lookup](../lookup/) |
 
 ### 3. Credentials and permissions
 
@@ -127,7 +130,7 @@ This section is about Medata. The phone runner ([training 18](../training/requir
 
 **Acceptance Criteria:**
 
-1. <a name="7.1"></a>The system SHALL offer two launchers — Capture and Log dose — as Control Centre and Lock Screen controls, as app-icon quick actions, and to Siri, Spotlight and Shortcuts.  
+1. <a name="7.1"></a>The system SHALL offer three launchers — Capture, Log dose and Speak ([voice 10.3](../voice/requirements.md#10.3)) — as Control Centre and Lock Screen controls, as app-icon quick actions, and to Siri, Spotlight and Shortcuts.  
 2. <a name="7.2"></a>WHEN a launcher is used, the system SHALL open its destination as a link does (6.7–6.12), asking nothing of the user beyond unlocking the device and what 6.7 excepts.  
 
 ### 8. Settings and About
@@ -136,7 +139,7 @@ This section is about Medata. The phone runner ([training 18](../training/requir
 
 **Acceptance Criteria:**
 
-1. <a name="8.1"></a>Settings' top level SHALL hold only rows that open a screen or perform one action: Glucose, Capture, Insulin, Remote estimation, Export, About and Developer, and, WHILE developer mode is on, Estimation log and Benchmark.  
+1. <a name="8.1"></a>Settings' top level SHALL hold only rows that open a screen or perform one action: Glucose, Capture, Insulin, Remote estimation, Food lookup, Voice, Export, About and Developer, and, WHILE developer mode is on, Estimation log and Benchmark.  
 2. <a name="8.2"></a>About SHALL show an attribution for every bundled data source whose licence requires one, a one-paragraph summary of the estimation method, the line `Not a medical device`, and the build stamp.  
 3. <a name="8.3"></a>About SHALL state that all processing is on the device where possible; WHILE remote estimation is on, it SHALL instead state that meal photos are sent to the named provider and model when estimating.  
 4. <a name="8.4"></a>About's attributions SHALL be those in the licence records the build's model and food database carry ([training 2.6](../training/requirements.md#2.6)), each shown as recorded; WHERE a record says `licence not recorded` ([training 2.7](../training/requirements.md#2.7)), About SHALL show that line for it.  

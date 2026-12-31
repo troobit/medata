@@ -33,6 +33,23 @@ struct MealStateTests {
         .remote(RemoteApplication(way: way, tag: "sonnet5.5", foods: foods, added: added))
     }
 
+    // MARK: rounding and sums, which a looked-up food shares (lookup 2.5)
+
+    @Test func gramsAreRoundedToTheNearestWholeNumberAndAHalfUp() {
+        #expect(MealState.whole(0.49) == 0)
+        #expect(MealState.whole(0.5) == 1)
+        #expect(MealState.whole(37.5) == 38)
+        #expect(MealState.whole(38.24) == 38)
+    }
+
+    @Test func aSumIsOfTheUnroundedValuesThereAre() {
+        #expect(MealState.sum([0.4, 0.4]).map(MealState.whole) == 1)
+        #expect(MealState.sum([nil, 2]) == 2)
+        #expect(MealState.sum([0, nil]) == 0)
+        #expect(MealState.sum([nil, nil]) == nil)
+        #expect(MealState.sum([]) == nil)
+    }
+
     // MARK: the estimate with no corrections
 
     @Test func theEstimatesRowsAndTotals() {
@@ -184,9 +201,9 @@ struct MealStateTests {
 
     @Test func anAddedFoodJoinsAfterEveryRowAtTheGramsGiven() throws {
         let rice = try #require(database.food("white_rice"))
-        let milk = try #require(database.food("milk"))
+        let water = try #require(database.food("water"))
         #expect(MealState.startingGrams(of: rice) == 50)
-        #expect(MealState.startingGrams(of: milk) == 100)
+        #expect(MealState.startingGrams(of: water) == 100)
         #expect(state().nextRowNumber == 4)
 
         let state = state(.add(row: 4, food: "pasta", grams: 50))

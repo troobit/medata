@@ -1,0 +1,197 @@
+{
+ "aggregations": null,
+ "charts": {},
+ "count": 6040,
+ "debug": null,
+ "facets": {},
+ "hits": [
+  {
+   "_score": 9.47339,
+   "brands": [
+    "xx:morrisons"
+   ],
+   "code": "5010251558866",
+   "nutriments": {
+    "carbohydrates_100g": 44.8,
+    "energy-kcal_100g": 392.0,
+    "energy-kj_100g": 1637.0,
+    "fat_100g": 21.4,
+    "fiber_100g": 1.9,
+    "proteins_100g": 4.1,
+    "salt_100g": 0.33,
+    "saturated-fat_100g": 1.9,
+    "sodium_100g": 0.132,
+    "sugars_100g": 22.9
+   },
+   "product_name": "4 Blueberry Muffins",
+   "serving_quantity_unit": "g",
+   "stores": [
+    "morrisons"
+   ]
+  },
+  {
+   "_score": 9.457706,
+   "brands": [
+    "xx:General Mills",
+    "xx:Gold Medal",
+    "xx:Gold Medal Baking Mixes",
+    "xx:gold medal flour"
+   ],
+   "code": "10016000456041",
+   "product_name": "Muffin Mix",
+   "serving_quantity": 0.0
+  },
+  {
+   "_score": 9.1296015,
+   "brands": [
+    "xx:Warburtons"
+   ],
+   "code": "5010044003559",
+   "nutriments": {
+    "carbohydrates_100g": 42.1,
+    "energy-kcal_100g": 228.0,
+    "energy-kj_100g": 962.9,
+    "fat_100g": 2.1,
+    "fiber_100g": 2.7,
+    "proteins_100g": 8.7,
+    "salt_100g": 0.7675,
+    "saturated-fat_100g": 0.4,
+    "sodium_100g": 0.307,
+    "sugars_100g": 2.9
+   },
+   "product_name": "Breakfast Muffins",
+   "serving_quantity": 64.0,
+   "serving_quantity_unit": "g",
+   "stores": [
+    "Sainsburys",
+    "Tesco"
+   ]
+  },
+  {
+   "_score": 8.475086,
+   "brands": [
+    "xx:PhD",
+    "xx:Smart jack"
+   ],
+   "code": "5060119293347",
+   "nutriments": {
+    "carbohydrates_100g": 45.0,
+    "energy-kcal_100g": 371.0,
+    "energy-kj_100g": 1689.4,
+    "fat_100g": 13.0,
+    "fiber_100g": 2.3,
+    "proteins_100g": 25.0,
+    "salt_100g": 0.73,
+    "saturated-fat_100g": 4.7,
+    "sodium_100g": 0.292,
+    "sugars_100g": 15.0
+   },
+   "product_name": "Smart Jack Protein & Oat Flapjack Blueberry Muffin",
+   "serving_quantity": 60.0,
+   "serving_quantity_unit": "g"
+  },
+  {
+   "_score": 8.374608,
+   "brands": [
+    "xx:Thomas"
+   ],
+   "code": "0048121102081",
+   "nutriments": {
+    "carbohydrates_100g": 45.9016393442623,
+    "energy-kcal_100g": 245.901639344262,
+    "energy-kj_100g": 993.44262295082,
+    "fat_100g": 1.63934426229508,
+    "fiber_100g": 1.63934426229508,
+    "proteins_100g": 8.19672131147541,
+    "salt_100g": 1.76803278688525,
+    "saturated-fat_100g": 0.0,
+    "sodium_100g": 0.707213114754098,
+    "sugars_100g": 0.0
+   },
+   "product_name": "English Muffins",
+   "serving_quantity": 61.0,
+   "serving_quantity_unit": "g",
+   "stores": [
+    "safeway",
+    "shoprite"
+   ]
+  },
+  {
+   "_score": 8.374608,
+   "brands": [
+    "xx:Food For Life Baking Co."
+   ],
+   "code": "0073472001196",
+   "nutriments": {
+    "carbohydrates_100g": 44.7368421052632,
+    "energy-kcal_100g": 236.842105263158,
+    "energy-kj_100g": 1140.78947368421,
+    "fat_100g": 1.31578947368421,
+    "fiber_100g": 7.89473684210526,
+    "proteins_100g": 15.7894736842105,
+    "salt_100g": 0.526315789473684,
+    "saturated-fat_100g": 0.0,
+    "sodium_100g": 0.210526315789474,
+    "sugars_100g": 0.0
+   },
+   "product_name": "Food for Life\tEzekiel 4:9 Sprouted Whole Grain Bread",
+   "serving_quantity": 38.0,
+   "serving_quantity_unit": "g",
+   "stores": [
+    "sams-club",
+    "walmart",
+    "whole-foods"
+   ]
+  },
+  {
+   "_score": 8.329803,
+   "brands": [
+    "xx:sara-lee"
+   ],
+   "code": "9310135101185",
+   "nutriments": {
+    "carbohydrates_100g": 39.2,
+    "energy-kcal_100g": 304.0,
+    "fat_100g": 12.5,
+    "fiber_100g": 10.0,
+    "proteins_100g": 3.75,
+    "salt_100g": 0.894,
+    "saturated-fat_100g": 1.5,
+    "sodium_100g": 0.357,
+    "sugars_100g": 13.2
+   },
+   "product_name": "Bluey & Muffin Muffins",
+   "serving_quantity": 40.0,
+   "serving_quantity_unit": "g"
+  },
+  {
+   "_score": 8.2781925,
+   "brands": [
+    "xx:Otis Spunkmeyer"
+   ],
+   "code": "0001308748018",
+   "nutriments": {
+    "carbohydrates_100g": 52.6315789473684,
+    "energy-kcal_100g": 333.333333333333,
+    "energy-kj_100g": 1401.75438596491,
+    "fat_100g": 10.5263157894737,
+    "fiber_100g": 3.50877192982456,
+    "proteins_100g": 5.26315789473684,
+    "salt_100g": 0.570175438596491,
+    "saturated-fat_100g": 3.50877192982456,
+    "sodium_100g": 0.228070175438596,
+    "sugars_100g": 31.5789473684211
+   },
+   "product_name": "Muffin",
+   "serving_quantity": 57.0,
+   "serving_quantity_unit": "g"
+  }
+ ],
+ "is_count_exact": true,
+ "page": 1,
+ "page_count": 302,
+ "page_size": 20,
+ "timed_out": false,
+ "took": 15,
+ "warnings": null
+}

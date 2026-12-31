@@ -139,7 +139,7 @@ struct EstimateOrderTests {
         let value = Sourced(value: 1.0, source: "test")
         return Food(
             id: "white_rice", name: "White rice", kind: kind, density: value, energy: value, carbohydrate: value, protein: value, fat: value,
-            fibre: value, serving: nil,
+            fibre: value, serving: nil, usual: nil,
             calibration: factors.mapValues { CalibrationFactor(factor: $0, status: .calibrated, deviceVerified: false) }
         )
     }

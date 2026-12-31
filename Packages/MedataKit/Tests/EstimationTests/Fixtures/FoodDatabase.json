@@ -1,5 +1,5 @@
 {
-  "edition" : "8bb8b2e8132e",
+  "edition" : "2611ebaaa225",
   "food_list_version" : "2026-12-24.1",
   "foods" : [
     {
@@ -36,8 +36,13 @@
       "serving" : {
         "grams_per_unit" : 50,
         "plural" : "spoons",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Rice (boiled)",
         "step" : 1,
         "unit" : "spoon"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Rice, boiled",
+        "value" : 173
       }
     },
     {
@@ -74,8 +79,13 @@
       "serving" : {
         "grams_per_unit" : 50,
         "plural" : "spoons",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Rice (boiled)",
         "step" : 1,
         "unit" : "spoon"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Rice, boiled",
+        "value" : 173
       }
     },
     {
@@ -112,8 +122,13 @@
       "serving" : {
         "grams_per_unit" : 50,
         "plural" : "spoons",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Pasta (boiled)",
         "step" : 1,
         "unit" : "spoon"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Pasta, boiled",
+        "value" : 199
       }
     },
     {
@@ -150,6 +165,7 @@
       "serving" : {
         "grams_per_unit" : 36,
         "plural" : "slices",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Bread",
         "step" : 0.5,
         "unit" : "slice"
       }
@@ -188,6 +204,7 @@
       "serving" : {
         "grams_per_unit" : 36,
         "plural" : "slices",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Bread",
         "step" : 0.5,
         "unit" : "slice"
       }
@@ -226,8 +243,13 @@
       "serving" : {
         "grams_per_unit" : 58,
         "plural" : "potatoes",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Potatoes (boiled with skin)",
         "step" : 0.5,
         "unit" : "potato"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Potatoes, boiled",
+        "value" : 181
       }
     },
     {
@@ -264,8 +286,13 @@
       "serving" : {
         "grams_per_unit" : 60,
         "plural" : "scoops",
+        "source" : "Irish Food Portion Sizes Database 2013, Potatoes, mashed",
         "step" : 1,
         "unit" : "scoop"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Potatoes, mashed",
+        "value" : 175
       }
     },
     {
@@ -300,10 +327,15 @@
         "value" : 3.5
       },
       "serving" : {
-        "grams_per_unit" : 55,
-        "plural" : "handfuls",
-        "step" : 1,
-        "unit" : "handful"
+        "grams_per_unit" : 10,
+        "plural" : "chips",
+        "source" : "Irish Food Portion Sizes Database 2013, Chips/wedges, fried or oven-cooked",
+        "step" : 5,
+        "unit" : "chip"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Chips/wedges, fried or oven-cooked",
+        "value" : 150
       }
     },
     {
@@ -340,6 +372,7 @@
       "serving" : {
         "grams_per_unit" : 90,
         "plural" : "palm-sized pieces",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Cooked meat",
         "step" : 0.5,
         "unit" : "palm-sized piece"
       }
@@ -378,6 +411,7 @@
       "serving" : {
         "grams_per_unit" : 90,
         "plural" : "palm-sized pieces",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Cooked meat",
         "step" : 0.5,
         "unit" : "palm-sized piece"
       }
@@ -416,6 +450,7 @@
       "serving" : {
         "grams_per_unit" : 90,
         "plural" : "palm-sized pieces",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Cooked meat",
         "step" : 0.5,
         "unit" : "palm-sized piece"
       }
@@ -452,8 +487,9 @@
         "value" : 23.9
       },
       "serving" : {
-        "grams_per_unit" : 90,
+        "grams_per_unit" : 140,
         "plural" : "palm-sized pieces",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Cooked white fish (cod or plaice) or canned fish",
         "step" : 0.5,
         "unit" : "palm-sized piece"
       }
@@ -492,8 +528,13 @@
       "serving" : {
         "grams_per_unit" : 50,
         "plural" : "eggs",
+        "source" : "Irish Food Portion Sizes Database 2013, Eggs, boiled",
         "step" : 0.5,
         "unit" : "egg"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Eggs, boiled",
+        "value" : 50
       }
     },
     {
@@ -530,6 +571,7 @@
       "serving" : {
         "grams_per_unit" : 30,
         "plural" : "matchbox pieces",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Cheese (hard)",
         "step" : 0.5,
         "unit" : "matchbox piece"
       }
@@ -566,10 +608,11 @@
         "value" : 1.2
       },
       "serving" : {
-        "grams_per_unit" : 20,
-        "plural" : "handfuls",
-        "step" : 1,
-        "unit" : "handful"
+        "grams_per_unit" : 80,
+        "plural" : "bowlfuls",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Salad",
+        "step" : 0.5,
+        "unit" : "bowlful"
       }
     },
     {
@@ -604,10 +647,11 @@
         "value" : 3.3
       },
       "serving" : {
-        "grams_per_unit" : 27,
-        "plural" : "heaped tablespoons",
-        "step" : 1,
-        "unit" : "heaped tablespoon"
+        "grams_per_unit" : 45,
+        "plural" : "spears",
+        "source" : "Irish Food Portion Sizes Database 2013, Broccoli, boiled",
+        "step" : 0.5,
+        "unit" : "spear"
       }
     },
     {
@@ -644,6 +688,7 @@
       "serving" : {
         "grams_per_unit" : 27,
         "plural" : "heaped tablespoons",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Peas / carrots / sweetcorn / mixed vegetables",
         "step" : 1,
         "unit" : "heaped tablespoon"
       }
@@ -682,6 +727,7 @@
       "serving" : {
         "grams_per_unit" : 27,
         "plural" : "heaped tablespoons",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Peas / carrots / sweetcorn / mixed vegetables",
         "step" : 1,
         "unit" : "heaped tablespoon"
       }
@@ -720,8 +766,13 @@
       "serving" : {
         "grams_per_unit" : 37,
         "plural" : "tablespoons",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Baked beans",
         "step" : 1,
         "unit" : "tablespoon"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Baked beans in tomato sauce",
+        "value" : 120
       }
     },
     {
@@ -756,8 +807,9 @@
         "value" : 8.1
       },
       "serving" : {
-        "grams_per_unit" : 37,
+        "grams_per_unit" : 37.5,
         "plural" : "tablespoons",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Pulses (lentils, chickpeas)",
         "step" : 1,
         "unit" : "tablespoon"
       }
@@ -796,8 +848,13 @@
       "serving" : {
         "grams_per_unit" : 80,
         "plural" : "apples",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Apple / pear / orange / banana",
         "step" : 0.5,
         "unit" : "apple"
+      },
+      "usual" : {
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Apple / pear / orange / banana",
+        "value" : 80
       }
     },
     {
@@ -834,8 +891,13 @@
       "serving" : {
         "grams_per_unit" : 80,
         "plural" : "bananas",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Apple / pear / orange / banana",
         "step" : 0.5,
         "unit" : "banana"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Bananas, flesh only",
+        "value" : 100
       }
     },
     {
@@ -870,8 +932,9 @@
         "value" : 0.5
       },
       "serving" : {
-        "grams_per_unit" : 80,
+        "grams_per_unit" : 123,
         "plural" : "tomatoes",
+        "source" : "USDA SR Legacy, 11529, medium whole (2-3/5\" dia)",
         "step" : 0.5,
         "unit" : "tomato"
       }
@@ -910,6 +973,7 @@
       "serving" : {
         "grams_per_unit" : 27,
         "plural" : "heaped tablespoons",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Peas / carrots / sweetcorn / mixed vegetables",
         "step" : 1,
         "unit" : "heaped tablespoon"
       }
@@ -944,12 +1008,6 @@
       "protein" : {
         "source" : "CoFID 2021, 37.5 g of 11-773 with 128.75 g of 12-313",
         "value" : 5.1
-      },
-      "serving" : {
-        "grams_per_unit" : 50,
-        "plural" : "spoons",
-        "step" : 1,
-        "unit" : "spoon"
       }
     },
     {
@@ -986,6 +1044,7 @@
       "serving" : {
         "grams_per_unit" : 16,
         "plural" : "nuggets",
+        "source" : "Irish Food Portion Sizes Database 2013, Chicken nuggets/goujons",
         "step" : 1,
         "unit" : "nugget"
       }
@@ -1056,6 +1115,7 @@
       "serving" : {
         "grams_per_unit" : 28,
         "plural" : "fish fingers",
+        "source" : "Irish Food Portion Sizes Database 2013, Fish fingers",
         "step" : 0.5,
         "unit" : "fish finger"
       }
@@ -1094,6 +1154,7 @@
       "serving" : {
         "grams_per_unit" : 140,
         "plural" : "palm-sized pieces",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Cooked oily fish (salmon, mackerel, sardines)",
         "step" : 0.5,
         "unit" : "palm-sized piece"
       }
@@ -1164,6 +1225,7 @@
       "serving" : {
         "grams_per_unit" : 25,
         "plural" : "sausages",
+        "source" : "Irish Food Portion Sizes Database 2013, Sausages",
         "step" : 0.5,
         "unit" : "sausage"
       }
@@ -1202,6 +1264,7 @@
       "serving" : {
         "grams_per_unit" : 23,
         "plural" : "rashers",
+        "source" : "Irish Food Portion Sizes Database 2013, Rashers",
         "step" : 0.5,
         "unit" : "rasher"
       }
@@ -1240,6 +1303,7 @@
       "serving" : {
         "grams_per_unit" : 12.5,
         "plural" : "slices",
+        "source" : "Irish Food Portion Sizes Database 2013, Ham slices",
         "step" : 1,
         "unit" : "slice"
       }
@@ -1310,6 +1374,7 @@
       "serving" : {
         "grams_per_unit" : 25,
         "plural" : "tablespoons",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Soya/tofu, plant-based meat alternative",
         "step" : 1,
         "unit" : "tablespoon"
       }
@@ -1348,8 +1413,13 @@
       "serving" : {
         "grams_per_unit" : 125,
         "plural" : "pots",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Yoghurt",
         "step" : 0.5,
         "unit" : "pot"
+      },
+      "usual" : {
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Yoghurt",
+        "value" : 125
       }
     },
     {
@@ -1450,6 +1520,7 @@
       "serving" : {
         "grams_per_unit" : 80,
         "plural" : "cupped handfuls",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Berries",
         "step" : 0.5,
         "unit" : "cupped handful"
       }
@@ -1488,6 +1559,7 @@
       "serving" : {
         "grams_per_unit" : 80,
         "plural" : "cupped handfuls",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Berries",
         "step" : 0.5,
         "unit" : "cupped handful"
       }
@@ -1526,6 +1598,7 @@
       "serving" : {
         "grams_per_unit" : 80,
         "plural" : "cupped handfuls",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Berries",
         "step" : 0.5,
         "unit" : "cupped handful"
       }
@@ -1564,6 +1637,7 @@
       "serving" : {
         "grams_per_unit" : 80,
         "plural" : "handfuls",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Grapes",
         "step" : 0.5,
         "unit" : "handful"
       }
@@ -1602,8 +1676,13 @@
       "serving" : {
         "grams_per_unit" : 161,
         "plural" : "oranges",
+        "source" : "Irish Food Portion Sizes Database 2013, Oranges, flesh only",
         "step" : 0.5,
         "unit" : "orange"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Oranges, flesh only",
+        "value" : 132
       }
     },
     {
@@ -1640,8 +1719,13 @@
       "serving" : {
         "grams_per_unit" : 157,
         "plural" : "pears",
+        "source" : "Irish Food Portion Sizes Database 2013, Pears",
         "step" : 0.5,
         "unit" : "pear"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Pears",
+        "value" : 157
       }
     },
     {
@@ -1678,8 +1762,13 @@
       "serving" : {
         "grams_per_unit" : 40,
         "plural" : "kiwis",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Plums/apricots/kiwis/satsumas",
         "step" : 0.5,
         "unit" : "kiwi"
+      },
+      "usual" : {
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Plums/apricots/kiwis/satsumas",
+        "value" : 40
       }
     },
     {
@@ -1844,8 +1933,13 @@
       "serving" : {
         "grams_per_unit" : 40,
         "plural" : "plums",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Plums/apricots/kiwis/satsumas",
         "step" : 0.5,
         "unit" : "plum"
+      },
+      "usual" : {
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Plums/apricots/kiwis/satsumas",
+        "value" : 40
       }
     },
     {
@@ -2042,6 +2136,7 @@
       "serving" : {
         "grams_per_unit" : 160,
         "plural" : "peppers",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Pepper",
         "step" : 0.5,
         "unit" : "pepper"
       }
@@ -2080,6 +2175,7 @@
       "serving" : {
         "grams_per_unit" : 20,
         "plural" : "slices",
+        "source" : "Irish Food Portion Sizes Database 2013, Onions, raw",
         "step" : 1,
         "unit" : "slice"
       }
@@ -2214,6 +2310,7 @@
       "serving" : {
         "grams_per_unit" : 57,
         "plural" : "florets",
+        "source" : "Irish Food Portion Sizes Database 2013, Cauliflower, boiled",
         "step" : 0.5,
         "unit" : "floret"
       }
@@ -2252,6 +2349,7 @@
       "serving" : {
         "grams_per_unit" : 26,
         "plural" : "tablespoons",
+        "source" : "Irish Food Portion Sizes Database 2013, Cabbage, boiled",
         "step" : 1,
         "unit" : "tablespoon"
       }
@@ -2290,6 +2388,7 @@
       "serving" : {
         "grams_per_unit" : 27,
         "plural" : "heaped tablespoons",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Peas / carrots / sweetcorn / mixed vegetables",
         "step" : 1,
         "unit" : "heaped tablespoon"
       }
@@ -2520,6 +2619,7 @@
       "serving" : {
         "grams_per_unit" : 30,
         "plural" : "handfuls",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Unsalted nuts or nut butter",
         "step" : 0.5,
         "unit" : "handful"
       }
@@ -2558,6 +2658,7 @@
       "serving" : {
         "grams_per_unit" : 37.5,
         "plural" : "tablespoons",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Pulses (lentils, chickpeas)",
         "step" : 1,
         "unit" : "tablespoon"
       }
@@ -2596,6 +2697,7 @@
       "serving" : {
         "grams_per_unit" : 37.5,
         "plural" : "tablespoons",
+        "source" : "BDA Food Fact Sheet: Portion sizes April 2021, Beans (kidney beans, butterbeans, black eyed beans)",
         "step" : 1,
         "unit" : "tablespoon"
       }
@@ -2795,6 +2897,7 @@
       "serving" : {
         "grams_per_unit" : 155,
         "plural" : "half pizzas",
+        "source" : "Irish Food Portion Sizes Database 2013, Pizza, total",
         "step" : 0.5,
         "unit" : "half pizza"
       }
@@ -2961,6 +3064,7 @@
       "serving" : {
         "grams_per_unit" : 15,
         "plural" : "biscuits",
+        "source" : "Irish Food Portion Sizes Database 2013, Digestive biscuits",
         "step" : 0.5,
         "unit" : "biscuit"
       }
@@ -3095,8 +3199,13 @@
       "serving" : {
         "grams_per_unit" : 60,
         "plural" : "scoops",
+        "source" : "Irish Food Portion Sizes Database 2013, Ice cream",
         "step" : 0.5,
         "unit" : "scoop"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Ice cream",
+        "value" : 72
       }
     },
     {
@@ -3133,6 +3242,7 @@
       "serving" : {
         "grams_per_unit" : 6.25,
         "plural" : "squares",
+        "source" : "Irish Food Portion Sizes Database 2013, Milk chocolate, no additions",
         "step" : 1,
         "unit" : "square"
       }
@@ -3171,8 +3281,13 @@
       "serving" : {
         "grams_per_unit" : 25,
         "plural" : "bags",
+        "source" : "Irish Food Portion Sizes Database 2013, Potato crisps",
         "step" : 0.5,
         "unit" : "bag"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Potato crisps",
+        "value" : 25
       }
     },
     {
@@ -3205,6 +3320,17 @@
       "protein" : {
         "source" : "CoFID 2021, 11-1143",
         "value" : 6.3
+      },
+      "serving" : {
+        "grams_per_unit" : 77,
+        "plural" : "pancakes",
+        "source" : "USDA SR Legacy, 18293, pancake (6\" dia)",
+        "step" : 0.5,
+        "unit" : "pancake"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Pancakes, sweet",
+        "value" : 127
       }
     },
     {
@@ -3241,6 +3367,7 @@
       "serving" : {
         "grams_per_unit" : 57,
         "plural" : "wraps",
+        "source" : "Irish Food Portion Sizes Database 2013, Tortilla wraps",
         "step" : 0.5,
         "unit" : "wrap"
       }
@@ -3279,6 +3406,7 @@
       "serving" : {
         "grams_per_unit" : 8,
         "plural" : "crackers",
+        "source" : "Irish Food Portion Sizes Database 2013, Crackers",
         "step" : 1,
         "unit" : "cracker"
       }
@@ -3317,6 +3445,7 @@
       "serving" : {
         "grams_per_unit" : 25,
         "plural" : "tablespoons",
+        "source" : "Irish Food Portion Sizes Database 2013, Raisins/sultanas",
         "step" : 1,
         "unit" : "tablespoon"
       }
@@ -3447,6 +3576,17 @@
       "protein" : {
         "source" : "CoFID 2021, 12-313",
         "value" : 3.5
+      },
+      "serving" : {
+        "grams_per_unit" : 200,
+        "plural" : "glasses",
+        "source" : "Irish Food Portion Sizes Database 2013, Milk as a beverage",
+        "step" : 0.5,
+        "unit" : "glass"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Milk as a beverage",
+        "value" : 284
       }
     },
     {
@@ -3514,6 +3654,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-506",
+        "value" : 2.9
+      },
       "calibration" : {
 
       },
@@ -3546,6 +3690,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-756",
+        "value" : 9.1
+      },
       "calibration" : {
 
       },
@@ -5343,6 +5491,17 @@
       "protein" : {
         "source" : "CoFID 2021, 11-970",
         "value" : 10
+      },
+      "serving" : {
+        "grams_per_unit" : 85,
+        "plural" : "bagels",
+        "source" : "Irish Food Portion Sizes Database 2013, Bagels",
+        "step" : 0.5,
+        "unit" : "bagel"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Bagels",
+        "value" : 80
       }
     },
     {
@@ -5407,6 +5566,10 @@
       "protein" : {
         "source" : "CoFID 2021, 13-535",
         "value" : 5
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Baked beans in tomato sauce",
+        "value" : 120
       }
     },
     {
@@ -6830,6 +6993,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-471",
+        "value" : 3
+      },
       "calibration" : {
 
       },
@@ -6862,6 +7029,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-548",
+        "value" : 3
+      },
       "calibration" : {
 
       },
@@ -8686,6 +8857,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-530",
+        "value" : 0.4
+      },
       "calibration" : {
 
       },
@@ -8890,6 +9065,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-208",
+        "value" : 3.4
+      },
       "calibration" : {
 
       },
@@ -8922,6 +9101,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-748",
+        "value" : 4.7
+      },
       "calibration" : {
 
       },
@@ -11654,6 +11837,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 11-1036",
+        "value" : 0.7
+      },
       "calibration" : {
 
       },
@@ -13031,6 +13218,10 @@
       "protein" : {
         "source" : "CoFID 2021, 11-742",
         "value" : 7.1
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Cornflakes",
+        "value" : 45
       }
     },
     {
@@ -13095,6 +13286,10 @@
       "protein" : {
         "source" : "CoFID 2021, 11-745",
         "value" : 7.1
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Cornflakes",
+        "value" : 45
       }
     },
     {
@@ -13159,6 +13354,10 @@
       "protein" : {
         "source" : "CoFID 2021, 11-939",
         "value" : 8.4
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Muesli, crunchy and not crunchy",
+        "value" : 75
       }
     },
     {
@@ -15326,6 +15525,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 11-1047",
+        "value" : 0.1
+      },
       "calibration" : {
 
       },
@@ -15446,6 +15649,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 11-1005",
+        "value" : 0.4
+      },
       "calibration" : {
 
       },
@@ -15474,6 +15681,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 11-991",
+        "value" : 0.2
+      },
       "calibration" : {
 
       },
@@ -15658,6 +15869,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 11-1118",
+        "value" : 0.2
+      },
       "calibration" : {
 
       },
@@ -16086,6 +16301,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-558",
+        "value" : 0.8
+      },
       "calibration" : {
 
       },
@@ -16618,6 +16837,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-612",
+        "value" : 0.3
+      },
       "calibration" : {
 
       },
@@ -19446,6 +19669,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-560",
+        "value" : 2.3
+      },
       "calibration" : {
 
       },
@@ -19478,6 +19705,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-561",
+        "value" : 1.4
+      },
       "calibration" : {
 
       },
@@ -19506,6 +19737,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-562",
+        "value" : 1.4
+      },
       "calibration" : {
 
       },
@@ -20406,6 +20641,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-569",
+        "value" : 0.7
+      },
       "calibration" : {
 
       },
@@ -21566,6 +21805,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-614",
+        "value" : 0.2
+      },
       "calibration" : {
 
       },
@@ -21714,6 +21957,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-222",
+        "value" : 3.8
+      },
       "calibration" : {
 
       },
@@ -21746,6 +21993,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-223",
+        "value" : 0.6
+      },
       "calibration" : {
 
       },
@@ -21778,6 +22029,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-822",
+        "value" : 5.8
+      },
       "calibration" : {
 
       },
@@ -21810,6 +22065,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-224",
+        "value" : 3.7
+      },
       "calibration" : {
 
       },
@@ -22858,6 +23117,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-594",
+        "value" : 5
+      },
       "calibration" : {
 
       },
@@ -22915,6 +23178,17 @@
       "protein" : {
         "source" : "CoFID 2021, 17-175",
         "value" : 0
+      },
+      "serving" : {
+        "grams_per_unit" : 330,
+        "plural" : "cans",
+        "source" : "Irish Food Portion Sizes Database 2013, Non diet carbonated beverages",
+        "step" : 0.5,
+        "unit" : "can"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Non diet carbonated beverages",
+        "value" : 330
       }
     },
     {
@@ -23390,6 +23664,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-486",
+        "value" : 4.7
+      },
       "calibration" : {
 
       },
@@ -28719,6 +28997,10 @@
       "protein" : {
         "source" : "CoFID 2021, 11-850",
         "value" : 5.8
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Doughnuts",
+        "value" : 88
       }
     },
     {
@@ -28751,6 +29033,10 @@
       "protein" : {
         "source" : "CoFID 2021, 11-849",
         "value" : 5.4
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Doughnuts",
+        "value" : 88
       }
     },
     {
@@ -29234,6 +29520,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-578",
+        "value" : 0.3
+      },
       "calibration" : {
 
       },
@@ -29262,6 +29552,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-579",
+        "value" : 0.3
+      },
       "calibration" : {
 
       },
@@ -29290,6 +29584,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-580",
+        "value" : 0.3
+      },
       "calibration" : {
 
       },
@@ -29534,6 +29832,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 12-950",
+        "value" : 0.8
+      },
       "calibration" : {
 
       },
@@ -29562,6 +29864,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-793",
+        "value" : 3.6
+      },
       "calibration" : {
 
       },
@@ -34743,6 +35049,10 @@
       "protein" : {
         "source" : "CoFID 2021, 12-511",
         "value" : 4.2
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Ice cream",
+        "value" : 72
       }
     },
     {
@@ -34775,6 +35085,10 @@
       "protein" : {
         "source" : "CoFID 2021, 12-509",
         "value" : 2.6
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Ice cream",
+        "value" : 72
       }
     },
     {
@@ -34842,6 +35156,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-783",
+        "value" : 0.6
+      },
       "calibration" : {
 
       },
@@ -36070,6 +36388,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-676",
+        "value" : 7.1
+      },
       "calibration" : {
 
       },
@@ -36102,6 +36424,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-750",
+        "value" : 1.9
+      },
       "calibration" : {
 
       },
@@ -36134,11 +36460,16 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-751",
+        "value" : 3.9
+      },
       "calibration" : {
 
       },
       "carbohydrate" : {
         "source" : "CoFID 2021, 17-751",
+        "trace" : true,
         "value" : 0
       },
       "density" : {
@@ -36166,11 +36497,16 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-749",
+        "value" : 3.2
+      },
       "calibration" : {
 
       },
       "carbohydrate" : {
         "source" : "CoFID 2021, 17-749",
+        "trace" : true,
         "value" : 0
       },
       "density" : {
@@ -36198,6 +36534,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-598",
+        "value" : 0.5
+      },
       "calibration" : {
 
       },
@@ -36226,6 +36566,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-600",
+        "value" : 0.6
+      },
       "calibration" : {
 
       },
@@ -38771,6 +39115,17 @@
       "protein" : {
         "source" : "CoFID 2021, 17-179",
         "value" : 0
+      },
+      "serving" : {
+        "grams_per_unit" : 330,
+        "plural" : "cans",
+        "source" : "Irish Food Portion Sizes Database 2013, Non diet carbonated beverages",
+        "step" : 0.5,
+        "unit" : "can"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Non diet carbonated beverages",
+        "value" : 330
       }
     },
     {
@@ -39202,6 +39557,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-768",
+        "value" : 13.5
+      },
       "calibration" : {
 
       },
@@ -39234,6 +39593,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-244",
+        "value" : 31.8
+      },
       "calibration" : {
 
       },
@@ -39266,6 +39629,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-245",
+        "value" : 19.8
+      },
       "calibration" : {
 
       },
@@ -42170,6 +42537,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-852",
+        "value" : 4.2
+      },
       "calibration" : {
 
       },
@@ -42603,6 +42974,10 @@
       "protein" : {
         "source" : "CoFID 2021, 11-781",
         "value" : 9.8
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Muesli, crunchy and not crunchy",
+        "value" : 75
       }
     },
     {
@@ -42635,6 +43010,10 @@
       "protein" : {
         "source" : "CoFID 2021, 11-780",
         "value" : 9.2
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Muesli, crunchy and not crunchy",
+        "value" : 75
       }
     },
     {
@@ -42699,6 +43078,17 @@
       "protein" : {
         "source" : "CoFID 2021, 11-737",
         "value" : 5.5
+      },
+      "serving" : {
+        "grams_per_unit" : 100,
+        "plural" : "muffins",
+        "source" : "Irish Food Portion Sizes Database 2013, Muffins",
+        "step" : 0.5,
+        "unit" : "muffin"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Muffins",
+        "value" : 100
       }
     },
     {
@@ -42731,6 +43121,17 @@
       "protein" : {
         "source" : "CoFID 2021, 11-738",
         "value" : 5
+      },
+      "serving" : {
+        "grams_per_unit" : 100,
+        "plural" : "muffins",
+        "source" : "Irish Food Portion Sizes Database 2013, Muffins",
+        "step" : 0.5,
+        "unit" : "muffin"
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Muffins",
+        "value" : 100
       }
     },
     {
@@ -43210,6 +43611,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 16-411",
+        "value" : 0.2
+      },
       "calibration" : {
 
       },
@@ -46055,6 +46460,10 @@
       "protein" : {
         "source" : "CoFID 2021, 11-1141",
         "value" : 6.3
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Pancakes, sweet",
+        "value" : 127
       }
     },
     {
@@ -46087,6 +46496,10 @@
       "protein" : {
         "source" : "CoFID 2021, 11-1142",
         "value" : 6.3
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Pancakes, sweet",
+        "value" : 127
       }
     },
     {
@@ -51538,6 +51951,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-665",
+        "value" : 3.2
+      },
       "calibration" : {
 
       },
@@ -52682,6 +53099,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-672",
+        "value" : 1
+      },
       "calibration" : {
 
       },
@@ -52710,6 +53131,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-667",
+        "value" : 0.3
+      },
       "calibration" : {
 
       },
@@ -52738,6 +53163,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-668",
+        "value" : 0.9
+      },
       "calibration" : {
 
       },
@@ -52887,6 +53316,10 @@
       "protein" : {
         "source" : "CoFID 2021, 11-789",
         "value" : 4.6
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Porridge",
+        "value" : 210
       }
     },
     {
@@ -52919,6 +53352,10 @@
       "protein" : {
         "source" : "CoFID 2021, 11-1106",
         "value" : 3.1
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Porridge",
+        "value" : 210
       }
     },
     {
@@ -52951,6 +53388,10 @@
       "protein" : {
         "source" : "CoFID 2021, 11-1107",
         "value" : 1.4
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Porridge",
+        "value" : 210
       }
     },
     {
@@ -52983,9 +53424,17 @@
       "protein" : {
         "source" : "CoFID 2021, 11-1108",
         "value" : 4.9
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Porridge",
+        "value" : 210
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-234",
+        "value" : 15.9
+      },
       "calibration" : {
 
       },
@@ -54646,6 +55095,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-758",
+        "value" : 3.2
+      },
       "calibration" : {
 
       },
@@ -54942,6 +55395,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 11-1051",
+        "value" : 0.3
+      },
       "calibration" : {
 
       },
@@ -55087,6 +55544,10 @@
       "protein" : {
         "source" : "CoFID 2021, 12-580",
         "value" : 3.3
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Rice pudding",
+        "value" : 200
       }
     },
     {
@@ -55119,6 +55580,10 @@
       "protein" : {
         "source" : "CoFID 2021, 12-553",
         "value" : 3.5
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Rice pudding",
+        "value" : 200
       }
     },
     {
@@ -55151,6 +55616,10 @@
       "protein" : {
         "source" : "CoFID 2021, 12-514",
         "value" : 4.2
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Rice pudding",
+        "value" : 200
       }
     },
     {
@@ -55183,6 +55652,10 @@
       "protein" : {
         "source" : "CoFID 2021, 12-607",
         "value" : 4.3
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Rice pudding",
+        "value" : 200
       }
     },
     {
@@ -55215,6 +55688,10 @@
       "protein" : {
         "source" : "CoFID 2021, 12-608",
         "value" : 4.2
+      },
+      "usual" : {
+        "source" : "Irish Food Portion Sizes Database 2013, Rice pudding",
+        "value" : 200
       }
     },
     {
@@ -57738,6 +58215,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 11-1111",
+        "value" : 2
+      },
       "calibration" : {
 
       },
@@ -58306,6 +58787,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-625",
+        "value" : 0.9
+      },
       "calibration" : {
 
       },
@@ -59490,6 +59975,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-577",
+        "value" : 0.6
+      },
       "calibration" : {
 
       },
@@ -61162,6 +61651,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-760",
+        "value" : 1.6
+      },
       "calibration" : {
 
       },
@@ -61194,6 +61687,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-821",
+        "value" : 0.7
+      },
       "calibration" : {
 
       },
@@ -61342,6 +61839,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-236",
+        "value" : 13.3
+      },
       "calibration" : {
 
       },
@@ -62722,11 +63223,16 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-247",
+        "value" : 31.7
+      },
       "calibration" : {
 
       },
       "carbohydrate" : {
         "source" : "CoFID 2021, 17-247",
+        "trace" : true,
         "value" : 0
       },
       "density" : {
@@ -63370,6 +63876,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-767",
+        "value" : 3.3
+      },
       "calibration" : {
 
       },
@@ -63974,6 +64484,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-485",
+        "value" : 0.8
+      },
       "calibration" : {
 
       },
@@ -66502,6 +67016,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 12-600",
+        "value" : 0.6
+      },
       "calibration" : {
 
       },
@@ -66530,6 +67048,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 12-601",
+        "value" : 0.6
+      },
       "calibration" : {
 
       },
@@ -66706,6 +67228,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-837",
+        "value" : 0.8
+      },
       "calibration" : {
 
       },
@@ -67222,6 +67748,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-640",
+        "value" : 0.3
+      },
       "calibration" : {
 
       },
@@ -67910,6 +68440,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-610",
+        "value" : 2.3
+      },
       "calibration" : {
 
       },
@@ -67974,6 +68508,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-239",
+        "value" : 13.9
+      },
       "calibration" : {
 
       },
@@ -68854,6 +69392,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-812",
+        "value" : 11
+      },
       "calibration" : {
 
       },
@@ -68886,6 +69428,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-752",
+        "value" : 10.7
+      },
       "calibration" : {
 
       },
@@ -68918,6 +69464,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-754",
+        "value" : 9.9
+      },
       "calibration" : {
 
       },
@@ -68950,6 +69500,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-755",
+        "value" : 10.3
+      },
       "calibration" : {
 
       },
@@ -68982,6 +69536,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-757",
+        "value" : 9.1
+      },
       "calibration" : {
 
       },
@@ -69014,6 +69572,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-233",
+        "value" : 10.2
+      },
       "calibration" : {
 
       },
@@ -69797,18 +70359,11 @@
           "version" : "v2.0 (2012)"
         },
         {
-          "attribution" : "Helen Crawley, Food Portion Sizes, Her Majesty's Stationery Office, London",
-          "kind" : "dataset",
-          "licence" : "not recorded",
-          "name" : "Food Portion Sizes",
-          "version" : "edition not recorded"
-        },
-        {
           "attribution" : "Lyons J & Giltinan M (2013) The Irish Food Portion Sizes Database, First Edition. Irish Universities Nutrition Alliance, http://www.iuna.net",
           "kind" : "dataset",
           "licence" : "not recorded",
           "name" : "Irish Food Portion Sizes Database",
-          "version" : "First edition, 2013"
+          "version" : "2013"
         },
         {
           "attribution" : "Densities weighed or estimated by the Medata project, 2026",
@@ -69862,12 +70417,8 @@
       "version" : "v2.0 (2012)"
     },
     {
-      "dataset" : "food_portion_sizes",
-      "version" : "edition not recorded"
-    },
-    {
       "dataset" : "iuna_portion_sizes",
-      "version" : "First edition, 2013"
+      "version" : "2013"
     },
     {
       "dataset" : "metafood3d_nutrition",

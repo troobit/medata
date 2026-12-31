@@ -94,15 +94,19 @@ public struct Food: Sendable, Codable, Equatable, Identifiable {
     public var fat: Sourced<Double>
     /// Absent where the source has none.
     public var fibre: Sourced<Double>?
+    /// g per 100 g; absent for a food with none (lookup 2.8).
+    public var alcohol: Sourced<Double>?
     /// A household serving, for a food that has one (5.6).
     public var serving: Serving?
+    /// The weight usually eaten at once, in grams, with the table and record that give it (lookup 2.1).
+    public var usual: Sourced<Double>?
     /// By method name.
     public var calibration: [String: CalibrationFactor]
 
     public init(
         id: String, name: String, kind: FoodKind, density: Sourced<Double>, energy: Sourced<Double>,
         carbohydrate: Sourced<Double>, protein: Sourced<Double>, fat: Sourced<Double>, fibre: Sourced<Double>?,
-        serving: Serving?, calibration: [String: CalibrationFactor]
+        alcohol: Sourced<Double>? = nil, serving: Serving?, usual: Sourced<Double>?, calibration: [String: CalibrationFactor]
     ) {
         self.id = id
         self.name = name
@@ -113,7 +117,9 @@ public struct Food: Sendable, Codable, Equatable, Identifiable {
         self.protein = protein
         self.fat = fat
         self.fibre = fibre
+        self.alcohol = alcohol
         self.serving = serving
+        self.usual = usual
         self.calibration = calibration
     }
 }
@@ -124,11 +130,15 @@ public struct Sourced<Value: Sendable & Codable & Equatable>: Sendable, Codable,
     public var value: Value
     public var source: String
     public var conversion: String?
+    /// True on the carbohydrate of a drink with alcohol whose table gives it as a trace, and absent otherwise. The value
+    /// is then 0, and the food lookup does not answer from it (lookup 2.9).
+    public var trace: Bool?
 
-    public init(value: Value, source: String, conversion: String? = nil) {
+    public init(value: Value, source: String, conversion: String? = nil, trace: Bool? = nil) {
         self.value = value
         self.source = source
         self.conversion = conversion
+        self.trace = trace
     }
 }
 
@@ -138,16 +148,19 @@ public struct Serving: Sendable, Codable, Equatable {
     public var plural: String
     public var gramsPerUnit: Double
     public var step: Double
+    /// The table and its record, as `Sourced.source` is written.
+    public var source: String
 
-    public init(unit: String, plural: String, gramsPerUnit: Double, step: Double) {
+    public init(unit: String, plural: String, gramsPerUnit: Double, step: Double, source: String) {
         self.unit = unit
         self.plural = plural
         self.gramsPerUnit = gramsPerUnit
         self.step = step
+        self.source = source
     }
 
     enum CodingKeys: String, CodingKey {
-        case unit, plural, step
+        case unit, plural, step, source
         case gramsPerUnit = "grams_per_unit"
     }
 }

@@ -1,0 +1,49 @@
+{
+  "id": "resp_01",
+  "object": "response",
+  "status": "completed",
+  "model": "gpt-6.2-sol",
+  "output": [
+    {
+      "type": "reasoning",
+      "id": "rs_01",
+      "summary": []
+    },
+    {
+      "type": "web_search_call",
+      "id": "ws_01",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "Wetherspoon steak and mash nutrition"
+        ]
+      }
+    },
+    {
+      "type": "message",
+      "id": "msg_01",
+      "status": "completed",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "{\"foods\": [{\"name\": \"Steak & Mash\", \"publisher\": \"J D Wetherspoon\", \"page\": \"https://www.jdwetherspoon.com/nutrition/steak-and-mash\", \"carbohydrate\": 54.2, \"protein\": 41, \"fat\": 32.5, \"per\": \"serving\", \"serving_grams\": null}]}",
+          "annotations": [
+            {
+              "type": "url_citation",
+              "start_index": 0,
+              "end_index": 10,
+              "url": "https://www.jdwetherspoon.com/nutrition/steak-and-mash",
+              "title": "Steak & Mash"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "input_tokens": 5120,
+    "output_tokens": 290
+  }
+}

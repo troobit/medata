@@ -599,7 +599,7 @@ It prints the address to type into **Settings > Developer > Model host**. The ph
 
 ## The food database and calibration
 
-The food database, `FoodDatabase.json`, is built from the source tables in `Tools/food_db/sources/`, not trained. It needs no export. Its version is called its edition; the one in the app is `8bb8b2e8132e`. It is in git, so it is built again only when a table or a calibration changes.
+The food database, `FoodDatabase.json`, is built from the source tables in `Tools/food_db/sources/`, not trained. It needs no export. Its version is called its edition; the one in the app is `2611ebaaa225`. It is in git, so it is built again only when a table or a calibration changes.
 
 ```sh
 swift run --package-path Tools/medata medata food-db build --sources Tools/food_db/sources \
@@ -607,7 +607,7 @@ swift run --package-path Tools/medata medata food-db build --sources Tools/food_
 uv run --project Tools Tools/bundle.py food-database <file>
 ```
 
-The build takes 6 seconds and needs the workbook of `cofid`, the UK's food tables, in the data folder. Its last table, `checks`, lists what to look at. The same tables give the same file, byte for byte.
+The build takes 10 seconds and needs the workbook of `cofid`, the UK's food tables, and the files of `usda_fdc`, the USDA's, in the data folder. Its last table, `checks`, lists what to look at. The same tables give the same file, byte for byte.
 
 A calibration factor corrects the volume a method measures for a food. Factors are fitted to meals whose foods were weighed, then built into the database with `--calibration`:
 

@@ -25,6 +25,7 @@ final class ExportArchiveTests {
         ExportSetting(owner: "dosing", key: "dosing.noeat", value: "[]"),
         ExportSetting(owner: "glucose", key: "glucose.target", value: "4.0-8.0"),
         ExportSetting(owner: "glucose", key: "glucose.hold", value: "20"),
+        ExportSetting(owner: "lookup", key: "lookup.settings", value: #"{"online":true,"useLocation":false}"#),
     ]
 
     init() throws {

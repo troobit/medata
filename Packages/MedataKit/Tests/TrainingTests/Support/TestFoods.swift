@@ -9,7 +9,7 @@ enum TestFoods {
         func sourced(_ value: Double) -> Sourced<Double> { Sourced(value: value, source: "test", conversion: nil) }
         return Food(
             id: id, name: name, kind: kind, density: sourced(density), energy: sourced(500), carbohydrate: sourced(carbohydrate),
-            protein: sourced(3), fat: sourced(1), fibre: sourced(0.5), serving: nil,
+            protein: sourced(3), fat: sourced(1), fibre: sourced(0.5), serving: nil, usual: nil,
             calibration: ["depth": CalibrationFactor(factor: 1.5, status: .calibrated, deviceVerified: true)]
         )
     }

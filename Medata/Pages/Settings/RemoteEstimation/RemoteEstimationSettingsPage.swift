@@ -66,34 +66,12 @@ struct RemoteEstimationSettingsPage: View {
     private var keys: some View {
         Section("Keys") {
             ForEach(RemoteProvider.allCases, id: \.self) { provider in
-                KeyField(provider: provider, stored: store.key(for: provider) ?? "") { text in
+                KeyField(provider.displayName, stored: store.key(for: provider) ?? "") { text in
                     store.setKey(text, for: provider)
                     keyed = Self.keyed(in: store)
                 }
+                .accessibilityIdentifier("RemoteKey.\(provider.rawValue)")
             }
         }
-    }
-}
-
-/// One provider's key. It is committed by return, by leaving the field and by leaving the page.
-private struct KeyField: View {
-    let provider: RemoteProvider
-    let commit: (String) -> Void
-    @State private var text: String
-    @FocusState private var isFocused: Bool
-
-    init(provider: RemoteProvider, stored: String, commit: @escaping (String) -> Void) {
-        self.provider = provider
-        self.commit = commit
-        _text = State(initialValue: stored)
-    }
-
-    var body: some View {
-        SecureField(provider.displayName, text: $text)
-            .focused($isFocused)
-            .onSubmit { commit(text) }
-            .onChange(of: isFocused) { if !isFocused { commit(text) } }
-            .onDisappear { commit(text) }
-            .accessibilityIdentifier("RemoteKey.\(provider.rawValue)")
     }
 }

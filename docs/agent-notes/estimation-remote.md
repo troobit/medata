@@ -30,6 +30,7 @@ Numbers such as 13.5 are criteria of the [estimation requirements](../../specs/e
 - `Deadline.value` returns at the deadline even where the work ignores its cancellation, and ends at once when the caller is cancelled. `withTaskGroup` would wait for the work.
 - The timeout runs from the start of the `remote` stage, so drawing the image is inside it.
 - `ProviderClient.body(_:for:)` is the body `send` posts, with sorted keys and no key: training's `remote-score` names a kept answer by its checksum.
+- `ProviderClient.ask` carries the food lookup's text request ([lookup.md](lookup.md)). It shares the endpoint, headers and reading of a reply with the photo's; each `ProviderFormat` has a second `body` for it. The answer is in the last text block or message, after the web search's own.
 - `ProviderClient` writes no log line. Errors: 400, 401, 402, 403, 404 and other 4xx are `refused` with the provider's message; a 429 is `rate_limited` unless its code says credit or a spending limit, which is `refused`; 5xx and a failed connection are `network_error`. A model that declines (HTTP 200) is `refused`; an answer cut short is `invalid`.
 - The model identifiers are the providers' pinned ones without a date. `RemoteModel.isNamed(by:)` takes a reply whose `model` is that identifier, alone or followed by `-` and a date (`YYYY-MM-DD`); one that names anything else is `invalid`. A new entry has to be an identifier of that kind, not an alias. The meal records the entry's identifier, not the dated one.
 - `RemoteModelList.init(_: Data)` throws unless one entry is marked `isDefault`. The app then has an empty list and sends nothing; `RemoteAnswerTests` reads the bundled file, so such a file fails the tests.
@@ -41,7 +42,7 @@ Numbers such as 13.5 are criteria of the [estimation requirements](../../specs/e
 
 - `CaptureModel.shutterTapped` reads the remote settings, the key and the model host's address at a capture's first tap and keeps them for that capture. With no key for the selected provider there is no `remoteTag`, so the flow never asks for a request.
 - Attempt observers are told after the remote answer, with the `RemoteRecord` in the attempt. A capture closed while it waits is told to no one, like one closed during the estimate.
-- `RemoteEstimationStore` is the one reader and writer of the settings and keys. `AppModels.remote` is the app's.
+- `RemoteEstimationStore` is the one reader and writer of the settings and keys. `AppModels.remote` is the app's. It is `Sendable` and not bound to the main actor, since the food lookup reads `atTap` at each of its calls. The keys are read and kept by `typedKey` and `setTypedKey` in `Shared/Components/KeyField.swift`, with the store `AppModels.credentials`.
 - `MealReviewPage` keeps the draft in state. `Use <model tag>` puts the editor's corrections in the draft, applies the answer after them and gives the draft back to the editor (`MealEditor.take`).
 - A key field commits on return, on losing focus and on leaving the page; an empty field deletes the key.
 

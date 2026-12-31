@@ -122,6 +122,24 @@ public struct EventLog: Sendable {
         ).map(Event.init(row:))
     }
 
+    /// The newest intake whose `detail`, as it is stored, holds `text`, and that `isWanted` takes. The rows are read
+    /// one at a time from the newest, so the read ends at the one found.
+    public func newestIntake(
+        holding text: String, in db: Database, where isWanted: (Event) throws -> Bool = { _ in true }
+    ) throws -> Event? {
+        let escaped = text.replacing(/[\\%_]/) { "\\\($0.output)" }
+        let rows = try Row.fetchCursor(
+            db,
+            sql: "SELECT * FROM event WHERE type = ? AND detail LIKE ? ESCAPE '\\' ORDER BY time DESC, seq DESC",
+            arguments: [EventType.intake.rawValue, "%\(escaped)%"]
+        )
+        while let row = try rows.next() {
+            let event = try Event(row: row)
+            if try isWanted(event) { return event }
+        }
+        return nil
+    }
+
     // MARK: Readings
 
     @discardableResult

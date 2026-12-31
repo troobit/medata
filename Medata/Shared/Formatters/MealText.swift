@@ -1,9 +1,10 @@
 import Estimation
+import FoodLookup
 import Foundation
 import Records
 
-/// What the review, meal detail and their rows read of a meal. Values are stored unrounded; this
-/// is the one place they are rounded: grams and cm³ to the nearest whole number, servings to the
+/// What the review, meal detail and their rows read of a meal. Values are stored unrounded; this is
+/// where they are rounded for show: grams and cm³ to the nearest whole number, servings to the
 /// nearest half unit (estimation 5.2, 9.4). The copy is `visual/pages/meal-review.md`'s.
 nonisolated enum MealText {
     static let corrected = "corrected"
@@ -90,7 +91,61 @@ nonisolated enum MealText {
     }
 
     static func whole(_ value: Double) -> Int {
-        Int(value.rounded())
+        MealState.whole(value)
+    }
+
+    // MARK: a looked-up food (lookup 2.1, 2.3, 2.5)
+
+    /// `80 g`, `100 g · usual serving` where the user gave no amount, `568 ml` for a drink labelled by volume, or
+    /// `2 servings` where the source gives no weight. With the amount missing, the figure as the source gives it.
+    static func amount(_ match: FoodMatch) -> String {
+        guard let amount = match.amount, match.carbohydrate != nil else { return missingAmount(match.figure) }
+        let usual = amount.isStated ? nil : "usual serving"
+        let servings = amount.isStated ? "\(exact(amount.servings)) \(amount.servings == 1 ? "serving" : "servings")" : nil
+        return [amount.grams.map(grams) ?? amount.millilitres.map { "\(exact($0)) ml" } ?? servings, usual].compactMap(\.self).joined(separator: " · ")
+    }
+
+    /// How a match's carbohydrate is worked out, a step or a source on each line; the last is the figure's source.
+    static func working(_ match: FoodMatch) -> [String] {
+        guard let amount = match.amount, let carbohydrate = match.carbohydrate else {
+            return [missingAmount(match.figure), match.source.name]
+        }
+        var lines: [String] = []
+        var weight = amount.grams.map(exact) ?? ""
+        if let total = amount.grams, let source = amount.source {
+            if let millilitres = amount.millilitres {
+                weight = "\(whole(total))"
+                lines = ["\(exact(millilitres)) ml × \(exact(total / millilitres)) g per ml = \(weight) g", source.name]
+            } else {
+                lines = ["\(exact(amount.servings)) × \(exact(total / amount.servings)) g = \(weight) g", source.name]
+            }
+        } else if let total = amount.millilitres, let source = amount.source {
+            lines = ["\(exact(amount.servings)) × \(exact(total / amount.servings)) ml = \(exact(total)) ml", source.name]
+        }
+        let multiplied = switch match.figure {
+        case .per100Grams: "\(weight) g"
+        case .perServing: exact(amount.servings)
+        case .per100Millilitres: "\(amount.millilitres.map(exact) ?? "") ml"
+        }
+        return lines + ["\(multiplied) × \(figure(match.figure)) = \(grams(carbohydrate))", match.source.name]
+    }
+
+    /// `47.8 g per 100 g`.
+    private static func figure(_ figure: NutrientFigure) -> String {
+        switch figure {
+        case .per100Grams(let value): "\(exact(value)) g per 100 g"
+        case .perServing(let value): "\(exact(value)) g per serving"
+        case .per100Millilitres(let value): "\(exact(value)) g per 100 ml"
+        }
+    }
+
+    private static func missingAmount(_ figure: NutrientFigure) -> String {
+        "\(self.figure(figure)) · amount missing"
+    }
+
+    /// A figure as its source gives it, with no trailing zeros.
+    private static func exact(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...3)).grouping(.never).locale(Locale(identifier: "en_IE")))
     }
 }
 

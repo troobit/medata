@@ -82,6 +82,7 @@ Elements that appear on more than one surface ([platform 9.7](../requirements.md
 | Permission notice | Capture, Settings › Glucose, and any other surface whose feature needs a permission | [platform](../) |
 | Estimating mark | Capture (estimating state) | [platform](../) |
 | Number field | Entry (carbohydrate, insulin, glucose, activity), the gram editor on Meal review and Meal detail | [records](../../records/) |
+| Key field | Settings › Remote estimation, Settings › Food lookup | [platform](../) |
 | Carbohydrate-amount form | Entry (carbohydrate), the preset editor | [records](../../records/) |
 | Suggested dose | Meal review, Meal detail, Entry (carbohydrate), Entry (insulin) | [dosing](../../dosing/) |
 | Glucose value in its status colour | Home, the glucose widgets, Records | [glucose](../../glucose/) |
@@ -91,3 +92,4 @@ Elements that appear on more than one surface ([platform 9.7](../requirements.md
 | Photo with outlines and numbered badges | Meal review, Meal detail | [estimation](../../estimation/) |
 | Food row | Meal review, Meal detail | [estimation](../../estimation/) |
 | Accessory signal row | Meal review, Meal detail | [estimation](../../estimation/) |
+| Looked-up food row | Voice's surfaces: the answer to a spoken food and the entry sheet ([voice design](../../voice/design.md)) | [lookup](../../lookup/) |
