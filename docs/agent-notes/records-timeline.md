@@ -44,6 +44,7 @@ Numbers such as 9.8 below are criteria of that spec, and `Q` numbers rows of its
 - The editor is `EntryPage` in `.pageSheet("RecordEditor")`, with its own `NavigationStack` and `CloseButton` (`EntryClose`). The form reports unsaved input to the router for `.pageSheet("RecordEditor")`.
 - `MealDetailPage(meal:)` in `Medata/Pages/MealDetail/` is estimation's ([estimation-review-detail.md](estimation-review-detail.md)).
 - A reading's value is `GlucoseValueText` in its status colour, given to `RecordRow`'s `value` closure in `TimelineRowView`, which is handed the `GlucoseService` for the target range.
+- `RecordsModel.hiddenLine` names the types switched off, in the filter's order; the page gives it to `.navigationSubtitle` (9.2). A `safeAreaInset` above the list does not work: the collection view ignores the safe area, so the line covers the first rows and the large title goes.
 - The filter's `Label` title is `Filter` or `Filter, on`; only its symbol shows. The UI test reads the title, since XCUITest cannot see which symbol is drawn; `accessibilityValue` on a toolbar `Menu` did not reach the button.
 - Identifiers: the list (or the empty state) is `RecordsPage`; rows are `RecordRow.<meal|intake|insulin|activity|bgl|cgm|run>` with the label `<value>, <note>, <date and time>`; a run's value is `Open` or `Collapsed`; `RecordsFilter`; `MealDetailPage`.
 

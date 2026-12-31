@@ -157,6 +157,12 @@ final class RecordsModel {
         return Task { await load() }
     }
 
+    /// The line naming the types switched off, in the filter's order, or nil while none is (9.2).
+    var hiddenLine: String? {
+        let titles = Self.streams.filter { filterOff.contains($0.stream) }.map(\.title)
+        return titles.isEmpty ? nil : "\(titles.formatted(.list(type: .and))) hidden"
+    }
+
     /// Opens a collapsed run, or closes an open one (9.4).
     func toggle(_ run: Run) {
         if run.isOpen {

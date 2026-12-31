@@ -37,6 +37,8 @@ struct RecordsPage: View {
             content
                 .noteScreen("Records")
                 .navigationTitle("Records")
+                // The types switched off, named under the title (9.2).
+                .navigationSubtitle(model.hiddenLine ?? "")
                 .toolbar { toolbar }
                 .toolbar(model.isSelecting ? .hidden : .automatic, for: .tabBar)
                 .overlay {

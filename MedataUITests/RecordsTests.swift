@@ -59,9 +59,13 @@ final class RecordsTests: XCTestCase {
         XCTAssertEqual(rowCount(in: app), 6)
         XCTAssertFalse(row("run", in: app).exists)
 
+        // The line under the title names what is hidden, and goes when nothing is.
+        let hidden = app.staticTexts["Carbs and cgm hidden"]
+        XCTAssertTrue(hidden.exists)
         toggle(["cgm", "Carbs"], in: app)
         XCTAssertEqual(app.buttons["RecordsFilter"].label, "Filter")
         XCTAssertTrue(row("run", in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(hidden.exists)
     }
 
     @MainActor

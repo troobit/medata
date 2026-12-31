@@ -202,6 +202,12 @@ struct RecordsModelTests {
         await model.setListed(.intake, true).value
         #expect(model.rows.map(\.value) == [2, 1, 3, 4])
         #expect(defaults.stringArray(forKey: "records.filterOff") == [])
+        #expect(model.hiddenLine == nil)
+
+        // The line names the types off in the filter's order.
+        await model.setListed(.bgl, false).value
+        await model.setListed(.meal, false).value
+        #expect(model.hiddenLine == "Meals and bgl hidden")
     }
 
     // MARK: Runs (9.4)
