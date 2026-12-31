@@ -43,6 +43,21 @@ struct FoodWorkingTests {
         #expect(MealText.amount(match) == "574 g")
     }
 
+    /// A drink labelled by volume needs no density.
+    @Test func aFigureByVolumeIsMultipliedByTheMillilitres() {
+        let label = FoodSource(kind: .publisher, name: "Brewer, label on Open Food Facts")
+        let pint = match(.per100Millilitres(2.7), MatchedAmount(grams: nil, isStated: true, source: nil, millilitres: 568), source: label)
+        #expect(MealText.working(pint) == ["568 ml × 2.7 g per 100 ml = 15 g", "Brewer, label on Open Food Facts"])
+        #expect(MealText.amount(pint) == "568 ml")
+        let cans = match(
+            .per100Millilitres(10.6), MatchedAmount(servings: 2, grams: nil, isStated: true, source: label, millilitres: 660), source: label
+        )
+        #expect(MealText.working(cans) == [
+            "2 × 330 ml = 660 ml", "Brewer, label on Open Food Facts", "660 ml × 10.6 g per 100 ml = 70 g", "Brewer, label on Open Food Facts",
+        ])
+        #expect(MealText.working(match(.per100Millilitres(2.7), nil)) == ["2.7 g per 100 ml · amount missing", "CoFID 2021, 11-862"])
+    }
+
     @Test func aFigureForAServingIsMultipliedByTheCount() {
         let quickAdd = FoodSource(kind: .quickAdd, name: "Quick add")
         let match = match(.perServing(31.5), MatchedAmount(servings: 2, grams: nil, isStated: true, source: quickAdd), source: quickAdd)

@@ -39,6 +39,22 @@ struct FoodMatchTests {
         #expect(MatchedAmount(grams: 573.68, isStated: true, source: table).millilitres == nil)
     }
 
+    @Test func aFigureByVolumeIsWorkedOutFromTheMillilitresAlone() throws {
+        let pint = MatchedAmount(grams: nil, isStated: true, source: nil, millilitres: 568)
+        let match = FoodMatch(food: "Lager", figure: .per100Millilitres(2.7), source: table, amount: pint)
+        #expect(abs(try #require(match.carbohydrate) - 15.336) < 1e-9)
+        let grams = MatchedAmount(grams: 568, isStated: true, source: nil)
+        #expect(FoodMatch(food: "Lager", figure: .per100Millilitres(2.7), source: table, amount: grams).carbohydrate == nil)
+    }
+
+    @Test func alcoholForTheSameAmount() throws {
+        let amount = MatchedAmount(grams: 574, isStated: true, source: table, millilitres: 568)
+        let match = FoodMatch(food: "Stout, Guinness", figure: .per100Grams(3.2), alcohol: .per100Grams(3.3), source: table, amount: amount)
+        #expect(abs(try #require(match.alcohol) - 18.942) < 1e-9)
+        #expect(FoodMatch(food: "Milk", figure: .per100Grams(4.7), source: table, amount: amount).alcohol == nil)
+        #expect(FoodMatch(food: "Stout", figure: .per100Grams(3.2), alcohol: .per100Grams(3.3), source: table, amount: nil).alcohol == nil)
+    }
+
     // MARK: Where a figure was found (2.2, 2.7)
 
     @Test(arguments: [FoodSource.Kind.quickAdd, .table, .publisher, .model, .estimate])

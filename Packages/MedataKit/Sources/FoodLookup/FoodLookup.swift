@@ -48,19 +48,21 @@ public struct FoodSource: Sendable, Equatable, Codable {
 public enum NutrientFigure: Sendable, Equatable {
     case per100Grams(Double)
     case perServing(Double)
+    /// A drink whose label gives its figures by volume; worked out from `MatchedAmount.millilitres`.
+    case per100Millilitres(Double)
 }
 
 /// The amount a match is worked out for.
 public struct MatchedAmount: Sendable, Equatable {
     /// 1 where the user gave no count.
     public var servings: Double
-    /// All of it. Nil where the source gives carbohydrate for a serving and not its weight.
+    /// All of it. Nil where the source gives carbohydrate for a serving or by volume, and no weight.
     public var grams: Double?
     /// Whether the user stated it; otherwise it is one usual serving (2.1).
     public var isStated: Bool
-    /// Where the serving's weight, or the density of a volume, is from; nil where the user stated grams.
+    /// Where the serving's size, or the density of a volume, is from; nil where the user's own amount needed neither.
     public var source: FoodSource?
-    /// The volume the grams were worked out from, for a drink asked for by volume (1.3); nil otherwise.
+    /// The volume of a drink asked for by volume, or labelled by it (1.3); nil otherwise.
     public var millilitres: Double?
 
     public init(servings: Double = 1, grams: Double?, isStated: Bool, source: FoodSource?, millilitres: Double? = nil) {
@@ -80,18 +82,21 @@ public struct FoodMatch: Sendable, Equatable {
     /// Nil where the carbohydrate's source gives none (2.6).
     public var proteinFigure: NutrientFigure?
     public var fatFigure: NutrientFigure?
+    /// Grams of alcohol; nil where the carbohydrate's source gives none (2.8).
+    public var alcoholFigure: NutrientFigure?
     public var source: FoodSource
     /// Nil where neither the user nor a source gives one (2.3).
     public var amount: MatchedAmount?
 
     public init(
         food: String, figure: NutrientFigure, protein: NutrientFigure? = nil, fat: NutrientFigure? = nil,
-        source: FoodSource, amount: MatchedAmount?
+        alcohol: NutrientFigure? = nil, source: FoodSource, amount: MatchedAmount?
     ) {
         self.food = food
         self.figure = figure
         proteinFigure = protein
         fatFigure = fat
+        alcoholFigure = alcohol
         self.source = source
         self.amount = amount
     }
@@ -100,12 +105,15 @@ public struct FoodMatch: Sendable, Equatable {
     public var carbohydrate: Double? { grams(of: figure) }
     public var protein: Double? { proteinFigure.flatMap(grams) }
     public var fat: Double? { fatFigure.flatMap(grams) }
+    /// Grams of alcohol, not rounded; a standard drink is 10 g.
+    public var alcohol: Double? { alcoholFigure.flatMap(grams) }
 
     private func grams(of figure: NutrientFigure) -> Double? {
         guard let amount else { return nil }
         return switch figure {
         case .per100Grams(let value): amount.grams.map { $0 * value / 100 }
         case .perServing(let value): amount.servings * value
+        case .per100Millilitres(let value): amount.millilitres.map { $0 * value / 100 }
         }
     }
 }

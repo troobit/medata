@@ -4,6 +4,7 @@
 
 ### Added
 
+- A looked-up food can hold its alcohol, and a drink's figure can be for 100 ml, worked out from the millilitres with no density (`568 ml × 2.7 g per 100 ml = 15 g`) (lookup 1.3, 2.8).
 - The app has the food lookup, and Settings a Food lookup page: `Online lookup` and `Use my location`, both off until switched on, a field for a USDA FoodData Central key, and the remote model that is asked. No page asks the lookup yet (lookup 1.2, 3.3, 4.1, 4.2, platform 8.1).
 - `FoodAnswerRow` shows a looked-up food with its amount, carbohydrate and source, and on a tap how the carbohydrate is worked out (`80 g × 47.8 g per 100 g = 38 g`), with a link to the page it was read on. No page shows it yet (lookup 2.1, 2.2, 2.5).
 - `docs/FOOD_LOOKUP.md` says how the food lookup finds a figure, how to add a serving or an online source, and how to check it against labels.

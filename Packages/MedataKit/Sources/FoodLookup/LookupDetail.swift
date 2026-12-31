@@ -9,6 +9,7 @@ extension FoodMatch {
         switch figure {
         case .per100Grams(let value): values["per_100_g"] = .number(value)
         case .perServing(let value): values["per_serving"] = .number(value)
+        case .per100Millilitres(let value): values["per_100_ml"] = .number(value)
         }
         if let amount {
             values["servings"] = .number(amount.servings)
@@ -26,9 +27,10 @@ extension FoodMatch {
               let source = values["source"].flatMap(FoodSource.init(detail:))
         else { return nil }
         let figure: NutrientFigure
-        switch (values["per_100_g"]?.number, values["per_serving"]?.number) {
-        case (let value?, nil): figure = .per100Grams(value)
-        case (nil, let value?): figure = .perServing(value)
+        switch (values["per_100_g"]?.number, values["per_serving"]?.number, values["per_100_ml"]?.number) {
+        case (let value?, nil, nil): figure = .per100Grams(value)
+        case (nil, let value?, nil): figure = .perServing(value)
+        case (nil, nil, let value?): figure = .per100Millilitres(value)
         default: return nil
         }
         var amount: MatchedAmount?

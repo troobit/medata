@@ -96,13 +96,13 @@ nonisolated enum MealText {
 
     // MARK: a looked-up food (lookup 2.1, 2.3, 2.5)
 
-    /// `80 g`, `100 g · usual serving` where the user gave no amount, or `2 servings` where the source gives no
-    /// weight. With the amount missing, the figure as the source gives it.
+    /// `80 g`, `100 g · usual serving` where the user gave no amount, `568 ml` for a drink labelled by volume, or
+    /// `2 servings` where the source gives no weight. With the amount missing, the figure as the source gives it.
     static func amount(_ match: FoodMatch) -> String {
         guard let amount = match.amount, match.carbohydrate != nil else { return missingAmount(match.figure) }
         let usual = amount.isStated ? nil : "usual serving"
         let servings = amount.isStated ? "\(exact(amount.servings)) \(amount.servings == 1 ? "serving" : "servings")" : nil
-        return [amount.grams.map(grams) ?? servings, usual].compactMap(\.self).joined(separator: " · ")
+        return [amount.grams.map(grams) ?? amount.millilitres.map { "\(exact($0)) ml" } ?? servings, usual].compactMap(\.self).joined(separator: " · ")
     }
 
     /// How a match's carbohydrate is worked out, a step or a source on each line; the last is the figure's source.
@@ -119,10 +119,13 @@ nonisolated enum MealText {
             } else {
                 lines = ["\(exact(amount.servings)) × \(exact(total / amount.servings)) g = \(weight) g", source.name]
             }
+        } else if let total = amount.millilitres, let source = amount.source {
+            lines = ["\(exact(amount.servings)) × \(exact(total / amount.servings)) ml = \(exact(total)) ml", source.name]
         }
         let multiplied = switch match.figure {
         case .per100Grams: "\(weight) g"
         case .perServing: exact(amount.servings)
+        case .per100Millilitres: "\(amount.millilitres.map(exact) ?? "") ml"
         }
         return lines + ["\(multiplied) × \(figure(match.figure)) = \(grams(carbohydrate))", match.source.name]
     }
@@ -132,6 +135,7 @@ nonisolated enum MealText {
         switch figure {
         case .per100Grams(let value): "\(exact(value)) g per 100 g"
         case .perServing(let value): "\(exact(value)) g per serving"
+        case .per100Millilitres(let value): "\(exact(value)) g per 100 ml"
         }
     }
 

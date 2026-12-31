@@ -6,16 +6,16 @@ references:
 ---
 # Food lookup — Follow-up tasks
 
-- [ ] 1. The interface: alcohol and a figure by volume <!-- id:bmop2uk -->
+- [x] 1. The interface: alcohol and a figure by volume <!-- id:bmop2uk -->
   - Do this list after every task of `tasks.md` is checked off. Every numbered task ends with `make lint` and the tests of what it touched passing, and one commit in the form AGENTS.md gives. No `CREATE` statement changes. Nothing needs the phone, a person, a paid model call or the network while tests run.
   - Read `specs/lookup/design.md` and decisions Q17, Q18 and Q39 to Q46 first.
   - Stream: 1
   - Requirements: [2.8](requirements.md#2.8), [1.3](requirements.md#1.3)
-  - [ ] 1.1. Write tests for `per100Millilitres` and `FoodMatch.alcohol` <!-- id:bmop2ul -->
+  - [x] 1.1. Write tests for `per100Millilitres` and `FoodMatch.alcohol` <!-- id:bmop2ul -->
     - `Packages/MedataKit/Tests/FoodLookupTests/FoodMatchTests.swift`: `.per100Millilitres(2.7)` with 568 ml gives 15.336 g and nothing without `millilitres`; alcohol of 3.3 per 100 g over 574 g gives 18.942 g; no alcohol figure gives nil.
     - Stream: 1
     - Requirements: [2.8](requirements.md#2.8), [1.3](requirements.md#1.3)
-  - [ ] 1.2. Add `per100Millilitres`, `alcoholFigure` and `alcohol` <!-- id:bmop2um -->
+  - [x] 1.2. Add `per100Millilitres`, `alcoholFigure` and `alcohol` <!-- id:bmop2um -->
     - `Packages/MedataKit/Sources/FoodLookup/FoodLookup.swift`: exactly the change under "The change to `FoodLookup.swift`" in the design. Fix every `switch` over `NutrientFigure` the compiler reports, `MealText.working` included (`568 ml × 2.7 g per 100 ml = 15 g`, with its test in `MedataTests/MealTextTests.swift`).
     - Blocked-by: bmop2ul (Write tests for `per100Millilitres` and `FoodMatch.alcohol`)
     - Stream: 1

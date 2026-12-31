@@ -17,6 +17,7 @@ Turns a described food into its carbohydrate, with where the figure is from. Sou
 
 - `amount(_:of:)` has one form for a `Food` and one for an `OnlineFood`. Both give nil for a missing amount, and never a guess.
 - `MatchedAmount.servings` multiplies a `.perServing` figure and `grams` a `.per100Grams` one. An amount set for the wrong one gives a wrong dose, so grams of a food with a figure for a serving become a fraction of a serving (Q32).
+- A `.per100Millilitres` figure is multiplied by `millilitres` alone and never by grams: a match with such a figure and an amount in grams has no carbohydrate.
 - `MatchedAmount.servings` is 1 for a volume, whatever the count; the volume is in `millilitres`.
 - With a volume, `DatabaseSource` drops the solids only where a drink matched too. `chips` by the pint are still found, with the amount missing.
 - A match whose amount is missing has a nil `carbohydrate`, and among several makes the answer a choice (Q9).
