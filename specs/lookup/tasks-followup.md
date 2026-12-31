@@ -101,3 +101,17 @@ references:
     - Blocked-by: bmop2v0 (Write tests for the model's page, Open Food Facts' reading rules and the drink ceiling)
     - Stream: 1
     - Requirements: [1.4](requirements.md#1.4), [2.2](requirements.md#2.2), [2.10](requirements.md#2.10), [3.3](requirements.md#3.3)
+
+- [ ] 7. Matches and replies that go wrong
+  - Stream: 1
+  - Requirements: [2.4](requirements.md#2.4), [3.1](requirements.md#3.1), [4.2](requirements.md#4.2)
+  - [ ] 7.1. Write tests for a dish that only holds the word, an approximate position and a reply with one bad row
+    - `FoodSourcesTests.swift`, over the bundled database: `toast`, 2 of `slice`, does not answer `Sesame prawn toast` as a match. A food whose name has words the question lacks, and that is a made dish of another food, is not the match alone: where no food's name is exactly the words, the answer is a choice or none, by the least-code rule that makes this test and the existing ones pass. State the rule in the design's "Best first" and the decision log.
+    - `PlaceFinder` tests: a position of reduced accuracy gives no place.
+    - `FoodDataCentralSource` tests: a reply with one food that cannot be read gives the others.
+    - Stream: 1
+    - Requirements: [2.4](requirements.md#2.4), [4.2](requirements.md#4.2), [3.1](requirements.md#3.1)
+  - [ ] 7.2. Implement them
+    - `FoodSources.swift` or `FoodIndex.swift`, `PlaceSearch/PlaceFinder.swift`, `Lookup/FoodDataCentralSource.swift`. No table of other names for foods (Q8).
+    - Stream: 1
+    - Requirements: [2.4](requirements.md#2.4), [4.2](requirements.md#4.2), [3.1](requirements.md#3.1)
