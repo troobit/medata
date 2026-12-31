@@ -95,6 +95,8 @@ Numbers such as 9.5 below are criteria of that spec, and `Q` numbers rows of its
 
 ## The trial copy
 
+Why there is one, the steps to put a build in it by hand and what it shares with Medata are in [TRIAL_COPY.md](../TRIAL_COPY.md).
+
 - `make test-phone` builds Medata with `MEDATA_BUNDLE_ID=rtob.MeData.Trial` and `MEDATA_NAME=Medata Trial` into `.build/DerivedData/Trial`. The entitlements and Info.plists are written with these two settings, so every identifier follows them. What it runs and checks is in [training-trial-copy.md](training-trial-copy.md).
 - The link scheme is `$(MEDATA_NAME:lower:rfc1034identifier)`: `medata`, or `medata-trial`. With the same scheme iOS could open a `medata://` link in either app.
 - Automatic signing registers the trial copy's identifiers and gives it every capability Medata has, HealthKit and the App Group included, with nothing done by hand.

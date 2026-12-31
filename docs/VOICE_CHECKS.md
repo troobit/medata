@@ -87,6 +87,8 @@ If it fails: where `Record food` or `Record glucose` is not among Medata's actio
 
 ### 8. The trial copy beside Medata
 
+What the trial copy is, and how to put a build in it by hand, is in [TRIAL_COPY.md](TRIAL_COPY.md).
+
 1. With both `Medata` and `Medata Trial` installed, bring `Medata Trial` to the front and say `add 4 units bolus`.
    - Expect: the dose is in `Medata Trial`'s Records and **not** in Medata's.
 2. After a run of `make test-siri`, read Medata's own Records. Expect none of the script's records there.
