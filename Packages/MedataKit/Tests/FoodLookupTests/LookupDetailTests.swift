@@ -3,7 +3,7 @@ import Records
 import Testing
 @testable import FoodLookup
 
-/// A match kept in an event's `detail` (lookup 2.7).
+/// A match kept in an event's `detail` (lookup 2.7, 2.8, 3.4).
 struct LookupDetailTests {
     private static let read = Date(timeIntervalSince1970: 1_798_700_000)
     private static let page = URL(string: "https://example.com/menu?dish=pie%20and%20mash")
@@ -17,10 +17,11 @@ struct LookupDetailTests {
             MatchedAmount(servings: 1.5, grams: nil, isStated: true, source: source),
             MatchedAmount(grams: 573.68, isStated: true, source: weight, millilitres: 568),
         ] {
-            for figure in [NutrientFigure.per100Grams(47.8), .perServing(0)] {
-                let match = FoodMatch(food: "Pie", figure: figure, source: source, amount: amount)
+            for figure in [NutrientFigure.per100Grams(47.8), .perServing(0), .per100Millilitres(2.7)] {
+                let alcohol: NutrientFigure? = figure == .perServing(0) ? nil : figure
+                let match = FoodMatch(food: "Pie", figure: figure, alcohol: alcohol, source: source, amount: amount)
                 // As text and back, which is how an event keeps it.
-                let stored = try JSONDecoder().decode(Detail.Value.self, from: JSONEncoder().encode(match.detail))
+                let stored = try JSONDecoder().decode(Detail.Value.self, from: JSONEncoder().encode(match.detail(asked: FoodQuestion(food: "pie"), place: nil)))
                 #expect(FoodMatch(detail: stored) == match)
             }
         }
@@ -29,11 +30,12 @@ struct LookupDetailTests {
     @Test func theKeysAreThoseOfTheDesign() {
         let source = FoodSource(kind: .publisher, name: "Maker", page: Self.page, read: Self.read)
         let match = FoodMatch(
-            food: "Stout", figure: .per100Grams(3.2), protein: .per100Grams(0.4), source: source,
+            food: "Stout", figure: .per100Grams(3.2), protein: .per100Grams(0.4), alcohol: .per100Grams(3.3), source: source,
             amount: MatchedAmount(grams: 573.68, isStated: true, source: FoodSource(kind: .table, name: "Densities", read: Self.read), millilitres: 568)
         )
-        #expect(match.detail == .object([
-            "food": .string("Stout"), "per_100_g": .number(3.2),
+        #expect(match.detail(asked: FoodQuestion(food: "Pints of the Stout"), place: "The Pub") == .object([
+            "food": .string("Stout"), "per_100_g": .number(3.2), "alcohol_per_100_g": .number(3.3),
+            "asked": .string("pint stout"), "place": .string("The Pub"),
             "source": .object([
                 "kind": .string("publisher"), "name": .string("Maker"), "page": .string("https://example.com/menu?dish=pie%20and%20mash"),
                 "read": .string("2026-12-31T06:53:20Z"),
@@ -41,6 +43,14 @@ struct LookupDetailTests {
             "servings": .number(1), "grams": .number(573.68), "stated": .bool(true), "millilitres": .number(568),
             "amount_source": .object(["kind": .string("table"), "name": .string("Densities"), "read": .string("2026-12-31T06:53:20Z")]),
         ]))
+    }
+
+    @Test(arguments: [nil, "", " "])
+    func aPlaceThatNamesNoneIsLeftOut(place: String?) {
+        let source = FoodSource(kind: .table, name: "Table")
+        let match = FoodMatch(food: "Pie", figure: .perServing(1), source: source, amount: nil)
+        guard case .object(let values) = match.detail(asked: FoodQuestion(food: "pie"), place: place) else { Issue.record("no object"); return }
+        #expect(Set(values.keys) == ["food", "per_serving", "source", "asked"])
     }
 
     @Test func aValueItDidNotWriteGivesNil() {

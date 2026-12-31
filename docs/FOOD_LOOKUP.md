@@ -9,10 +9,11 @@ The app has the lookup and its page in Settings, and no page that asks it. What 
 It asks these in order and uses the first that has the food:
 
 1. **Your quick adds**, where the name is exactly the words you use.
-2. **The place's own figures**, found online, where a place is known: what a shop, café or maker publishes.
-3. **The food database** in the app, the one a photo estimate uses.
-4. **Any published figure**, found online.
-5. **The remote model's own estimate**, where nothing else has the food. It is named as an estimate.
+2. **What you recorded before** for the same words, and the same place where you name one. A food you chose from several is not asked about again. An estimate is not repeated this way, and a record you delete is forgotten.
+3. **The place's own figures**, found online, where a place is known: what a shop, café or maker publishes.
+4. **The food database** in the app, the one a photo estimate uses.
+5. **Any published figure**, found online.
+6. **The remote model's own estimate**, where nothing else has the food. It is named as an estimate.
 
 Online, three sources are asked at the same time and preferred in this order: Open Food Facts, which holds packets' labels; USDA FoodData Central, which needs a free key of your own ([sign up](https://fdc.nal.usda.gov/api-key-signup)); and the remote model set up for remote estimation, which has to give the page it read. They are asked only while [`Online lookup`](#set-it-up) is on. After the [`Online wait`](#set-it-up), 8 seconds until you change it, the answer is made from what has arrived and what is on the phone.
 
@@ -27,7 +28,23 @@ BDA Food Fact Sheet: Portion sizes April 2021, Bread
 CoFID 2021, 11-1145, as monosaccharide
 ```
 
+**Alcohol** is worked out as the carbohydrate is, where the food database or your quick add gives it. A record made from the answer holds it in standard drinks of 10 g. The online sources give none.
+
+**A trace** in the food table counts as 0 g: cheese and meat are answered with no carbohydrate. The exception is a drink with alcohol. The table gives `Lager, standard`, `Lager, premium` and `Spirits, 40% volume` a trace, though makers print about 2.5 g per 100 ml on a lager, so those three are not answered from the table. They are looked up online, or not found.
+
 **Several foods can match.** Where their carbohydrate is within 10 g, the best match is the answer. Where it is further apart, or the amount of one is unknown, all of them are given to choose from. A fuller name gives a shorter list. A food you eat often is best kept as a quick add, which comes first.
+
+### What carbohydrate means
+
+On a label in Ireland or the UK it is the carbohydrate the body can use, by weight, without the fibre. Not every source counts so:
+
+| Source | Its figure |
+| --- | --- |
+| Quick add | Yours, as you typed it |
+| Food database | As monosaccharide, about a tenth above a label's for starch. The source's name ends `as monosaccharide` |
+| USDA FoodData Central | Less its fibre where the fibre is given; the name then ends `less fibre` |
+| Open Food Facts | The packet's. An American packet counts the fibre in and reads high by it; nothing tells the two apart |
+| Remote model | The page's. The model is asked for carbohydrate without fibre, which cannot be checked |
 
 ### How a found food looks
 

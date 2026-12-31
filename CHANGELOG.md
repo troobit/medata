@@ -4,6 +4,7 @@
 
 ### Added
 
+- The food lookup answers from the user's own earlier record of the same words and place, after the quick adds and before any online source, so a food once chosen from several is not asked about again. An estimate is not repeated, and a deleted record is forgotten (lookup 1.2, 3.4).
 - `Online wait` on the Food lookup page sets how long an online answer is waited for: 5, 8, 15, 30 or 60 seconds, 8 until set (lookup 3.2, 3.5).
 - The food lookup gives a drink's alcohol from the food database, and a quick add's from its standard drinks. It names the food database's figures `as monosaccharide`, and does not answer from a drink with alcohol whose carbohydrate the table gives as a trace, such as `Lager, standard` (lookup 2.8 to 2.10).
 - The food database holds the alcohol of the 70 foods that have any, and marks the carbohydrate of two lagers and of spirits as a trace in their table; an estimate reads the same values as it did (lookup 2.8, 2.9).

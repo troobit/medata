@@ -25,6 +25,7 @@ Numbers such as 1.2 below are criteria of that spec, and `Q` numbers rows of its
 - `update` and `touch` read the stored row first: the stream announced is the stored type or kind, and an update's span runs from the stored time to the new one, so the day a record left is reloaded too. Both throw `EventLogError.notFound` for a row that is gone.
 - `update(_ event:)` writes `time`, `value`, `kind`, `detail` by `id`; `update(_ reading:)` writes `time`, `value` by `seq`. The other fields of the value passed in are ignored.
 - `events(in:from:to:in:)` and `readings` are half-open (`from <= time < to`) and oldest first, `ORDER BY time, seq`. `latest` and `latestReading` take `time < before`.
+- `newestIntake(holding:in:where:)` is the food lookup's: a `LIKE` over the stored JSON of intakes, newest first, read a row at a time until one is taken. With none it reads every intake.
 - `kind: nil` on the reading functions means every stored kind. The kinds are found by one index seek each (`SELECT min(kind) … WHERE kind > ?`) and named in the query, because `reading_kind_time` starts with `kind` and a query without it scans the table.
 
 ## Detail

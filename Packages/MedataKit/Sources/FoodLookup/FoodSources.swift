@@ -1,5 +1,6 @@
 import Estimation
 import Foundation
+import GRDB
 import Records
 
 /// A source of figures on the phone.
@@ -48,17 +49,72 @@ struct DatabaseSource: PhoneSource {
             if !drinks.isEmpty { foods = drinks }
         }
         // A marked trace is a drink with alcohol whose makers give a figure where the table gives none (2.9).
-        return foods.filter { $0.carbohydrate.trace != true }.map { food in
-            // Protein, fat and alcohol only from the record the carbohydrate is from (2.6).
-            func figure(_ nutrient: Sourced<Double>) -> NutrientFigure? {
-                nutrient.source == food.carbohydrate.source ? .per100Grams(nutrient.value) : nil
-            }
-            return FoodMatch(
-                food: food.name, figure: .per100Grams(food.carbohydrate.value), protein: figure(food.protein), fat: figure(food.fat),
-                alcohol: food.alcohol.flatMap(figure), source: .table(food.carbohydrate.source + ", as monosaccharide"),
-                amount: amount(question.amount, of: food)
-            )
+        return foods.compactMap { match($0, for: question) }
+    }
+
+    /// The food of this name for the question's amount, where the database still has it.
+    func match(named name: String, for question: FoodQuestion) -> FoodMatch? {
+        index.foods(named: name).first { $0.name == name }.flatMap { match($0, for: question) }
+    }
+
+    private func match(_ food: Food, for question: FoodQuestion) -> FoodMatch? {
+        guard food.carbohydrate.trace != true else { return nil }
+        // Protein, fat and alcohol only from the record the carbohydrate is from (2.6).
+        func figure(_ nutrient: Sourced<Double>) -> NutrientFigure? {
+            nutrient.source == food.carbohydrate.source ? .per100Grams(nutrient.value) : nil
         }
+        return FoodMatch(
+            food: food.name, figure: .per100Grams(food.carbohydrate.value), protein: figure(food.protein), fat: figure(food.fat),
+            alcohol: food.alcohol.flatMap(figure), source: .table(food.carbohydrate.source + ", as monosaccharide"),
+            amount: amount(question.amount, of: food)
+        )
+    }
+}
+
+/// The user's own earlier records, by the `lookup` entry each keeps (3.4). Nothing else remembers an answer, so a
+/// deleted record is forgotten here.
+struct EarlierSource {
+    let log: EventLog
+    let database: DatabaseSource
+
+    /// The answer of the newest record of the same words and place that can be given again.
+    func match(_ question: FoodQuestion, at place: String?, in db: Database) throws -> FoodMatch? {
+        let place = FoodIndex.words(place ?? "")
+        // The words are letters and digits, which JSON writes as they are.
+        let newest = try log.newestIntake(holding: "\"asked\":\"\(question.asked)\"", in: db) {
+            answer(to: question, at: place, from: $0) != nil
+        }
+        return newest.flatMap { answer(to: question, at: place, from: $0) }
+    }
+
+    private func answer(to question: FoodQuestion, at place: [String], from event: Event) -> FoodMatch? {
+        guard case .array(let entries)? = event.detail["lookup"] else { return nil }
+        return entries.lazy.compactMap { entry -> FoodMatch? in
+            guard case .object(let values) = entry, values["asked"]?.text == question.asked,
+                  FoodIndex.words(values["place"]?.text ?? "") == place, let kept = FoodMatch(detail: entry)
+            else { return nil }
+            switch kept.source.kind {
+            case .quickAdd, .estimate: return nil
+            case .table where kept.source.page == nil: return database.match(named: kept.food, for: question)
+            case .table, .publisher, .model: return OnlineFood(kept).match(for: question)
+            }
+        }.first
+    }
+}
+
+private extension OnlineFood {
+    /// A food as an earlier answer kept it. Its serving is that of the amount kept, unless the user said the grams.
+    init(_ kept: FoodMatch) {
+        self.init(
+            name: kept.food, source: kept.source, figure: kept.figure,
+            servingGrams: kept.amount.flatMap { amount in amount.source == nil ? nil : amount.grams.map { $0 / amount.servings } }
+        )
+    }
+}
+
+extension OnlineFood {
+    func match(for question: FoodQuestion) -> FoodMatch {
+        FoodMatch(food: name, figure: figure, protein: protein, fat: fat, source: source, amount: amount(question.amount, of: self))
     }
 }
 

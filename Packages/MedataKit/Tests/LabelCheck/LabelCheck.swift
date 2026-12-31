@@ -1,6 +1,7 @@
 import Estimation
 import FoodLookup
 import Foundation
+import Platform
 import Records
 
 /// The label check of lookup 5.1: its foods, their run through the lookup and the report on it, for the check on the
@@ -88,7 +89,13 @@ package struct LabelCheck: Decodable {
             let settings = LookupSettings.Store(defaults: defaults)
             settings.write(LookupSettings(online: !online.isEmpty))
             let database = try FoodDatabase.load(Data(contentsOf: LabelCheck.file("../../../../Medata/Resources/FoodDatabase.json")))
-            service = FoodLookupService(presets: presets, index: FoodIndex(database.foods), settings: settings, online: online, places: nil)
+            // With no records: one would answer a food again with what it answered before.
+            let directory = FileManager.default.temporaryDirectory.appending(path: "LabelCheck-\(UUID())")
+            let storage = try Storage(directory: directory, schema: [EventLog.schema])
+            service = FoodLookupService(
+                presets: presets, index: FoodIndex(database.foods), eventLog: EventLog(storage: storage), reader: storage.database,
+                settings: settings, online: online, places: nil
+            )
         }
 
         package func result(for food: Food) async -> Result {

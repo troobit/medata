@@ -11,8 +11,16 @@ Turns a described food into its carbohydrate, with where the figure is from. Sou
 - With a place named and a food the phone lacks, each source gets two requests, one with the place and one without.
 - Sources get the words as said (Q30). `FoodIndex.words` is for comparing only.
 
-- The order is quick adds, the place's own figures online, the food database, any figure online, and last a model's own estimate. Online, the order is that of the list the service is given: Open Food Facts, FoodData Central, the model.
+- The order is quick adds, the user's earlier record of the same words and place, the place's own figures online, the food database, any figure online, and last a model's own estimate. Online, the order is that of the list the service is given: Open Food Facts, FoodData Central, the model.
 - Several matches of the source that answers are one answer, the first, only where every one has a carbohydrate and they lie within 10 g before rounding. Otherwise all of them are a choice, best first.
+
+## Earlier records
+
+- `EarlierSource` (`FoodSources.swift`) finds the newest intake with a `lookup` entry of the same `asked` and `place` that can be given again, and passes over the rest. `Call.Asked.own` holds its one match or the quick adds', and nothing is asked online for a question that has one.
+- A food of the database (`.table` with no page) is read again by its name, so it has its protein, fat and alcohol and the time of the call. An online food comes from the entry, with the `read` it was kept with, and without protein or fat, which the entry does not hold.
+- An online entry's serving is its grams ÷ its servings, and none where `amount_source` is absent, which is how an entry shows that the user said the grams.
+- `place` in the entry is what the asker names. A place found from the position is not told to the asker, so a record made at one keeps none, and its figure then answers the same words wherever no place is named.
+- A test of the service has a database of its own, `TestRecords`; an empty one remembers nothing.
 
 ## Amounts
 
@@ -49,7 +57,7 @@ Turns a described food into its carbohydrate, with where the figure is from. Sou
 
 ## Kept with a record
 
-`FoodMatch.detail` and `init?(detail:)` are in `LookupDetail.swift`. Protein and fat are not in it, and `read` is kept to the second, so a match read back can differ from the one recorded in those.
+`FoodMatch.detail(asked:place:)` and `init?(detail:)` are in `LookupDetail.swift`. `asked` is the question's words as `FoodIndex.words` gives them, and is no part of the match read back. Protein and fat are not in it, and `read` is kept to the second, so a match read back can differ from the one recorded in those.
 
 ## Tests
 

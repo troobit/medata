@@ -158,8 +158,8 @@ struct AppData {
         }
         lookup = meals.map {
             FoodLookupService(
-                presets: $0.presets, index: $0.foodIndex, settings: LookupSettings.Store(), online: AppModels.onlineFoodSources,
-                places: AppModels.places, now: Self.now
+                presets: $0.presets, index: $0.foodIndex, eventLog: eventLog, reader: storage.database, settings: LookupSettings.Store(),
+                online: AppModels.onlineFoodSources, places: AppModels.places, now: Self.now
             )
         }
         homeDosing = HomeDosing(schedules: schedules, glucose: glucose)

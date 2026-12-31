@@ -1,5 +1,6 @@
 import Estimation
 import Foundation
+import GRDB
 import Platform
 import Records
 import Synchronization
@@ -9,6 +10,7 @@ import Testing
 /// The service: which source answers, one answer or several, the limit and the switches (lookup 1 to 4).
 struct FoodLookupServiceTests {
     private let store = TestDefaults()
+    private let records = TestRecords()
     private let clock = TestClock()
     private let time = Date(timeIntervalSince1970: 1_798_700_000)
 
@@ -19,8 +21,8 @@ struct FoodLookupServiceTests {
     ) -> FoodLookupService {
         store.settings.write(settings)
         return FoodLookupService(
-            presets: store.presets, index: FoodIndex(foods), settings: store.settings, online: online, places: places, clock: clock,
-            now: { [time] in time }, log: log
+            presets: store.presets, index: FoodIndex(foods), eventLog: records.log, reader: records.storage.database, settings: store.settings,
+            online: online, places: places, clock: clock, now: { [time] in time }, log: log
         )
     }
 
@@ -125,6 +127,75 @@ struct FoodLookupServiceTests {
         let answers = await service(foods).answers(to: questions, at: nil)
         #expect(answers.map { $0.matches.map(\.food) } == [["Beans"], [], [], ["Rice"], ["Beans"]])
         #expect(await service(foods).answers(to: [], at: nil).isEmpty)
+    }
+
+    // MARK: Earlier records (3.4)
+
+    private func record(
+        _ name: String, asked: String = "pie", at place: String? = nil, kind: FoodSource.Kind = .publisher, page: String? = "https://example.com/pie",
+        day: Double = 0
+    ) throws {
+        let source = FoodSource(kind: kind, name: "Maker", page: page.flatMap(URL.init), read: time - 86_400 * 30)
+        let amount = MatchedAmount(servings: 2, grams: 300, isStated: true, source: source)
+        let match = FoodMatch(food: name, figure: .per100Grams(30), source: source, amount: amount)
+        try records.record([match.detail(asked: FoodQuestion(food: asked), place: place)], at: time - 86_400 * (20 - day))
+    }
+
+    @Test func anEarlierRecordOfTheSameWordsAndPlaceAnswersAndNothingIsAsked() async throws {
+        try record("The pub's pie", asked: "the Pies", at: "The Pub")
+        let online = Self.source("Online")
+        let answers = await service([pie], online: [online]).answers(to: [FoodQuestion(food: "pie")], at: "the pub")
+        #expect(online.asked.isEmpty)
+        guard case .match(let match)? = answers.first else { Issue.record("not one match"); return }
+        #expect(match.food == "The pub's pie" && match.figure == .per100Grams(30))
+        let source = FoodSource(kind: .publisher, name: "Maker", page: URL(string: "https://example.com/pie"), read: time - 86_400 * 30)
+        // The usual serving is one of the two that were eaten, and the source has the day it was first read.
+        #expect(match.source == source)
+        #expect(match.amount == MatchedAmount(grams: 150, isStated: false, source: source))
+        // Another place's, and one with none, are not it.
+        #expect(await names(service([pie], online: [online])) == ["Pie"])
+        #expect(await names(service([pie], online: [Self.source("Tesco's pie")]), at: "Tesco") == ["Tesco's pie"])
+    }
+
+    @Test func aFoodOnceChosenFromSeveralIsTheAnswerAloneForTheAmountAskedNow() async throws {
+        let foods = [Food.test("Bun, iced", carbohydrate: 40, usual: 100), .test("Bun, cream", carbohydrate: 60, usual: 100)]
+        let service = service(foods)
+        let question = FoodQuestion(food: "bun")
+        guard case .choice(let choice) = await service.answers(to: [question], at: nil)[0] else { Issue.record("not a choice"); return }
+        try records.record([choice[1].detail(asked: question, place: nil)], at: time - 60)
+        let again = await service.answers(to: [FoodQuestion(food: "buns", amount: .grams(50))], at: nil)[0]
+        guard case .match(let match) = again else { Issue.record("not one match"); return }
+        #expect(match.food == "Bun, cream" && match.carbohydrate == 30 && match.fat == 10)
+        #expect(match.source == FoodSource(kind: .table, name: "Table, 1, as monosaccharide", read: time))
+    }
+
+    /// Each is newer than the one that can answer, and none of them hides it.
+    @Test func whatCannotAnswerAgainIsPassedOverForAnOlderRecordThatCan() async throws {
+        try record("Published")
+        try record("Estimate", kind: .estimate, page: nil, day: 1)
+        try record("Quick add", kind: .quickAdd, page: nil, day: 2)
+        try record("Tesco's", at: "Tesco", day: 3)
+        try record("No longer in the database", kind: .table, page: nil, day: 4)
+        #expect(await names(service([pie])) == ["Published"])
+        try record("Newest", day: 5)
+        #expect(await names(service([pie])) == ["Newest"])
+        try store.presets.save(Preset(name: "Pie", carbs: 44))
+        #expect(await names(service([pie])) == ["Pie"])
+    }
+
+    @Test func aDeletedRecordIsForgotten() async throws {
+        try record("Published")
+        let service = service([pie])
+        #expect(await names(service) == ["Published"])
+        try await records.storage.database.write { try $0.execute(sql: "DELETE FROM event") }
+        #expect(await names(service) == ["Pie"])
+    }
+
+    @Test func recordsThatCannotBeReadLeaveTheOtherSources() async throws {
+        try await records.storage.database.write { try $0.execute(sql: "DROP TABLE event") }
+        let lines = Lines()
+        #expect(await names(service([pie], log: lines.log)) == ["Pie"])
+        #expect(lines.all.contains { $0.contains("event=earlier_records_failed code=") })
     }
 
     // MARK: One answer or several (2.4)

@@ -27,7 +27,7 @@ The lookup is mostly existing code put to a second use. Each row is something th
 | `MealText` (`grams`, `amount(_:serving:)`, `total`, `whole`) | `Medata/Shared/Formatters/MealText.swift` | The words for grams, servings and a carbohydrate figure | Gains `working(_:)`; `whole` calls `MealState.whole` |
 | `Presets` | `Records/Presets.swift` | Quick adds, read at each call | None |
 | `Detail` | `Records/Detail.swift` | Where a recorded match is kept | None |
-| The `event` table and its index over type and time | `Records/EventLog.swift` | The user's earlier records of a food, read from the `lookup` key their intakes already hold; no store of the lookup's own | One read, `EventLog.newestIntake(holding:in:)` |
+| The `event` table and its index over type and time | `Records/EventLog.swift` | The user's earlier records of a food, read from the `lookup` key their intakes already hold; no store of the lookup's own | One read, `EventLog.newestIntake(holding:in:where:)` |
 | CoFID's alcohol column and its `Tr` cells | `Tools/medata/Sources/MedataTools/SourceTables.swift`, which reads the workbook's proximates | Alcohol for drinks | The build reads column `X`, and marks the carbohydrate of a drink with alcohol whose cell is `Tr`; every other `Tr` stays 0 as now |
 | `RemoteReply` | `Estimation/Remote/RemoteRunner.swift` | The reply of a provider | One field, `searched`, the addresses the provider's search returned |
 | `ProviderClient`, `ProviderFormat`, `AnthropicFormat`, `OpenAIFormat`, `NoRedirects` | `RemoteEstimation/` | The request to the user's model provider: endpoint, headers, key, one try, no redirect, the reading of the reply and of a failure | `ProviderClient` gains `ask`, and each format a second body, for a request of text beside the one for a photo |
@@ -351,7 +351,7 @@ public protocol PlaceFinding: Sendable {
 public struct FoodLookupService: FoodLookingUp {
     /// `online` is in the order its answers are preferred: the databases, then the model.
     public init(
-        presets: Presets, index: FoodIndex, settings: LookupSettings.Store,
+        presets: Presets, index: FoodIndex, eventLog: EventLog, reader: any DatabaseReader, settings: LookupSettings.Store,
         online: [any OnlineFoodSource], places: (any PlaceFinding)?,
         clock: any Clock<Duration> = ContinuousClock(),
         now: @escaping @Sendable () -> Date = Date.init, log: Log = Log(category: "lookup")
@@ -394,15 +394,15 @@ A match with its amount missing counts as differing, so a food with a known serv
 
 **The limit (3.2, 3.5).** The call starts a clock. Place search and online requests are raced against it. When the time set has passed, 8 seconds unless the user has set another, what has not answered is cancelled, and each question is answered from what has arrived and from the phone's sources, which are already worked out. With `Online lookup` off, or no network, nothing is waited for. The time is `LookupSettings.wait`, read at the start of each call as the two switches are, so a change applies from the next lookup; the service has no limit of its own.
 
-**Earlier records (3.4).** `EventLog.newestIntake(holding:in:)` reads the newest intake whose `detail` holds the text `"asked":"<the question's words>"`, one statement over the events of type `intake`, newest first. The lookup takes that event's `lookup` entry with the same `asked` and `place` and answers from it:
+**Earlier records (3.4).** `EventLog.newestIntake(holding:in:where:)` reads the newest intake whose `detail` holds the text `"asked":"<the question's words>"` and that has an entry the lookup can answer from, one statement over the events of type `intake`, newest first, read a row at a time. That entry is one of the event's `lookup` array with the same `asked`, and the same `place` compared by `FoodIndex.words`, or none where the question names none. One that is passed over does not hide an older one that can answer: a pie eaten at another place since leaves this place's as it was.
 
 | The entry's source | Answer |
 | --- | --- |
 | `.table` with no page (the food database) | The database food of that name, by the rules of Sources on the phone, so a food chosen from several is the one answered |
 | `.publisher`, `.model`, or `.table` with a page | The entry's figures and source, with the `read` it was kept with; the amount from `amount`, the usual serving being the entry's grams ÷ servings where its amount was not said in grams |
-| `.estimate`, `.quickAdd`, or none | Passed over |
+| `.estimate`, `.quickAdd`, or none; a food the database no longer has | Passed over |
 
-The answer names its source as the record did, and its `read` is the day it was first found. Deleting the record removes it from here, since nothing else holds it. Changing the record's carbohydrate by hand leaves its `lookup` entry as it was.
+An online entry's answer names its source as the record did, and its `read` is the day it was first found; a database food is read again, so its `read` is the time of the call. The place is the one the asker names in the question and gives to `detail`: one found from the position is known only after this step. Deleting the record removes it from here, since nothing else holds it. Changing the record's carbohydrate by hand leaves its `lookup` entry as it was.
 
 ### Online
 
@@ -532,7 +532,7 @@ An asker that records an answer stores each match under the key `lookup` of the 
 | --- | --- | --- |
 | `Medata/Resources/FoodDatabase.json` | As it is, with `source` in each food's `serving`; where there is one, `usual` (`value`, `source`); `alcohol` (`value`, `source`) on a food with any; and `trace`, true, on the carbohydrate of a drink with alcohol whose table gives it as a trace, and on no other | 2.2, 2.3, 2.8, 2.9 |
 | `UserDefaults.standard`, `lookup.settings` | `online`, `useLocation` and `wait`; absent is both off and 8 seconds | 3.5, 4.1, 4.2 |
-| An event's `detail`, key `lookup` | For each food: `food`, `per_100_g` or `per_serving`, `source`, and, `asked` (the question's words as `FoodIndex.words` gives them, joined by spaces), `place` where one was named or found, `alcohol_per_100_g` or `alcohol_per_serving` where there is one, and, where there is an amount, `servings`, `grams`, `stated`, `amount_source` and, for a volume, `millilitres`. A figure by volume is `per_100_ml`. Each of the two sources is `kind`, `name`, `page` where there is one, and `read`, an ISO 8601 instant | 2.1, 2.2, 2.7 |
+| An event's `detail`, key `lookup` | For each food: `food`, `per_100_g` or `per_serving`, `source`, and `asked` (the question's words as `FoodIndex.words` gives them, joined by spaces), `place` where one was named, `alcohol_per_100_g` or `alcohol_per_serving` where there is one, and, where there is an amount, `servings`, `grams`, `stated`, `amount_source` and, for a volume, `millilitres`. A figure by volume is `per_100_ml`. Each of the two sources is `kind`, `name`, `page` where there is one, and `read`, an ISO 8601 instant | 2.1, 2.2, 2.7 |
 | Keychain, `foodDataCentral` | The user's FoodData Central key, kept as the providers' keys are ([platform 3.1](../platform/requirements.md#3.1)) | 3.3 |
 
 `detail` is a JSON object whose unknown keys every module keeps, so the key needs no schema change. The food database is a file in the app bundle, not a table; a new edition of it changes no record. The lookup has no store of its own: what it remembers of earlier answers is what the user's records hold (3.4). It keeps no position.
@@ -550,6 +550,7 @@ An asker that records an answer stores each match under the key `lookup` of the 
 | Location denied, no position, or the map search fails or finds nothing within 50 m | No place; the lookup goes on without one. Logged as `event=place_search_failed code=`, the code being `no_position`, `map_search` or `nothing_near` |
 | The food database did not load | `AppData.lookup` is nil and askers say that nothing was found |
 | A product or food with no carbohydrate figure, or one outside 0 to 100 per 100 g; a branded food of FoodData Central with no maker | Left out |
+| The earlier records cannot be read | The lookup goes on without them. Logged as `event=earlier_records_failed code=` |
 | A question with no words left | `.none` |
 | A count of zero or less, or grams of zero or less | The amount is treated as missing |
 

@@ -67,18 +67,18 @@ references:
     - Stream: 1
     - Requirements: [3.2](requirements.md#3.2), [3.5](requirements.md#3.5)
 
-- [ ] 5. The user's earlier records as a source <!-- id:bmop2uw -->
+- [x] 5. The user's earlier records as a source <!-- id:bmop2uw -->
   - Design: Kept with a record, and Earlier records; decision Q39. No new table, key or store.
   - Blocked-by: bmop2uk (The interface: alcohol and a figure by volume)
   - Stream: 1
   - Requirements: [1.2](requirements.md#1.2), [2.7](requirements.md#2.7), [3.4](requirements.md#3.4)
-  - [ ] 5.1. Write tests for `asked` and `place` in the detail, the read and the source <!-- id:bmop2ux -->
+  - [x] 5.1. Write tests for `asked` and `place` in the detail, the read and the source <!-- id:bmop2ux -->
     - `Packages/MedataKit/Tests/FoodLookupTests/`: `detail(asked:place:)` writes `asked` as the question's words joined by spaces and `place` where there is one, and reads back; alcohol and a figure by volume go there and back.
     - `Packages/MedataKit/Tests/RecordsTests/`: `EventLog.newestIntake(holding:in:)` gives the newest intake whose `detail` holds the text, none where no intake does, and never an event of another type; a `%` or `_` in the text is matched as itself.
     - The service, against a temporary database: an intake with the same `asked` and `place` answers and no online source is called; a database entry answers with that food alone where the words match several; an online entry gives its figure, source and first `read`; an estimate, a quick add and another place's entry are passed over; the newest of two is used; after the event is deleted nothing is remembered.
     - Stream: 1
     - Requirements: [1.2](requirements.md#1.2), [2.7](requirements.md#2.7), [3.4](requirements.md#3.4)
-  - [ ] 5.2. Implement the read and the source <!-- id:bmop2uy -->
+  - [x] 5.2. Implement the read and the source <!-- id:bmop2uy -->
     - `Packages/MedataKit/Sources/Records/EventLog.swift`: the one read, over events of type `intake`, newest first, `LIKE` with an escape. `Packages/MedataKit/Sources/FoodLookup/LookupDetail.swift`: `detail(asked:place:)` in place of the `detail` property; fix its callers. `FoodSources.swift` and `FoodLookupService.swift`: the source, second in step 1; the service takes the `EventLog` and a `DatabaseReader`, and `AppData` gives them.
     - `docs/agent-notes/lookup.md` and `docs/FOOD_LOOKUP.md`: earlier records, traces, alcohol, the wait, and what carbohydrate means for each source.
     - Blocked-by: bmop2ux (Write tests for `asked` and `place` in the detail, the read and the source)

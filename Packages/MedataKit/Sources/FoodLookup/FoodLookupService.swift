@@ -1,5 +1,6 @@
 import Estimation
 import Foundation
+import GRDB
 import Platform
 import Records
 
@@ -47,6 +48,8 @@ public protocol PlaceFinding: Sendable {
 public struct FoodLookupService: FoodLookingUp {
     private let presets: Presets
     private let index: FoodIndex
+    private let eventLog: EventLog
+    private let reader: any DatabaseReader
     private let settings: LookupSettings.Store
     private let online: [any OnlineFoodSource]
     private let places: (any PlaceFinding)?
@@ -54,15 +57,18 @@ public struct FoodLookupService: FoodLookingUp {
     private let now: @Sendable () -> Date
     private let log: Log
 
-    /// `online` is in the order its answers are preferred: the databases, then the model.
+    /// `reader` is the database the user's earlier records are read from, through `eventLog`. `online` is in the order
+    /// its answers are preferred: the databases, then the model.
     public init(
-        presets: Presets, index: FoodIndex, settings: LookupSettings.Store,
+        presets: Presets, index: FoodIndex, eventLog: EventLog, reader: any DatabaseReader, settings: LookupSettings.Store,
         online: [any OnlineFoodSource], places: (any PlaceFinding)?,
         clock: any Clock<Duration> = ContinuousClock(),
         now: @escaping @Sendable () -> Date = Date.init, log: Log = Log(category: "lookup")
     ) {
         self.presets = presets
         self.index = index
+        self.eventLog = eventLog
+        self.reader = reader
         self.settings = settings
         self.online = online
         self.places = places
@@ -77,8 +83,10 @@ public struct FoodLookupService: FoodLookingUp {
         let settings = settings.read()
         let quickAdds = QuickAddSource(presets: presets)
         let database = DatabaseSource(index: index)
+        var asked = questions.map { Call.Asked(question: $0, own: quickAdds.matches($0), foods: database.matches($0)) }
+        await recall(&asked, at: place, from: EarlierSource(log: eventLog, database: database))
         var call = Call(
-            questions: questions.map { .init(question: $0, quickAdds: quickAdds.matches($0), foods: database.matches($0)) },
+            questions: asked,
             sources: settings.online ? online.count : 0
         )
         let timedOut = call.isWaiting ? await ask(&call, at: place, settings: settings) : false
@@ -88,6 +96,20 @@ public struct FoodLookupService: FoodLookingUp {
             .named("timed_out", .count(timedOut ? 1 : 0))
         )
         return answers
+    }
+
+    /// Gives each question no quick add answers its answer from the user's earlier records (3.4). Where they cannot be
+    /// read the lookup goes on without them.
+    private func recall(_ asked: inout [Call.Asked], at place: String?, from earlier: EarlierSource) async {
+        let open = asked.indices.filter { asked[$0].own.isEmpty && !asked[$0].question.asked.isEmpty }
+        guard !open.isEmpty else { return }
+        let questions = open.map { asked[$0].question }
+        do {
+            let found = try await reader.read { db in try questions.map { try earlier.match($0, at: place, in: db) } }
+            for (index, match) in zip(open, found) { asked[index].own = match.map { [$0] } ?? [] }
+        } catch {
+            log.error("earlier_records_failed", .code("\((error as NSError).domain).\((error as NSError).code)"))
+        }
     }
 
     /// One answer from the matches of the source that has the food (2.4).
@@ -155,7 +177,8 @@ public struct FoodLookupService: FoodLookingUp {
 private struct Call {
     struct Asked {
         var question: FoodQuestion
-        var quickAdds: [FoodMatch]
+        /// Step 1: the user's quick adds, or their earlier record of the same words and place.
+        var own: [FoodMatch]
         var foods: [FoodMatch]
     }
 
@@ -177,19 +200,19 @@ private struct Call {
     /// Whether a reply still to come can change an answer.
     var isWaiting: Bool { questions.indices.contains { matches(for: $0) == nil } }
 
-    /// The requests that can change an answer: about a place where no quick add has the food, and about
+    /// The requests that can change an answer: about a place where nothing of the user's own has the food, and about
     /// anywhere where the food database lacks it too.
     func requests(atPlace: Bool) -> [Request] {
         questions.indices.filter { index in
             let asked = questions[index]
-            return asked.quickAdds.isEmpty && (atPlace || asked.foods.isEmpty) && !FoodIndex.words(asked.question.food).isEmpty
+            return asked.own.isEmpty && (atPlace || asked.foods.isEmpty) && !FoodIndex.words(asked.question.food).isEmpty
         }.flatMap { question in (0..<sources).map { Request(question: question, source: $0, atPlace: atPlace) } }
     }
 
     /// The matches of the first step that has the food (3.1), or nil while a reply that comes before them is awaited.
     func matches(for index: Int) -> [FoodMatch]? {
         let asked = questions[index]
-        if !asked.quickAdds.isEmpty || FoodIndex.words(asked.question.food).isEmpty { return asked.quickAdds }
+        if !asked.own.isEmpty || FoodIndex.words(asked.question.food).isEmpty { return asked.own }
         guard let atPlace = published(index, atPlace: true) else { return nil }
         if !atPlace.isEmpty { return atPlace }
         if !asked.foods.isEmpty { return asked.foods }
@@ -212,21 +235,16 @@ private struct Call {
     }
 
     private func matches(_ index: Int, _ foods: [OnlineFood]) -> [FoodMatch] {
-        foods.map {
-            FoodMatch(
-                food: $0.name, figure: $0.figure, protein: $0.protein, fat: $0.fat, source: $0.source,
-                amount: amount(questions[index].question.amount, of: $0)
-            )
-        }
+        foods.map { $0.match(for: questions[index].question) }
     }
 }
 
 private extension FoodMatch {
-    /// The match with the time its figures were looked up on both its sources (2.7).
+    /// The match with the time its figures were looked up on both its sources (2.7). One from an earlier record keeps its own.
     func read(at time: Date) -> FoodMatch {
         var match = self
-        match.source.read = time
-        match.amount?.source?.read = time
+        match.source.read = source.read ?? time
+        match.amount?.source?.read = amount?.source?.read ?? time
         return match
     }
 }

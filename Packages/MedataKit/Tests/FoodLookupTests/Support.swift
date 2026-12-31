@@ -1,6 +1,7 @@
 import Estimation
 import FoodLookup
 import Foundation
+import Platform
 import Records
 import Synchronization
 
@@ -25,6 +26,29 @@ final class TestDefaults: Sendable {
 
     deinit {
         defaults.removePersistentDomain(forName: suite)
+    }
+}
+
+/// The app's event log over a database of a test's own, removed with it.
+final class TestRecords: Sendable {
+    private let directory = FileManager.default.temporaryDirectory.appending(path: "FoodLookupTests-\(UUID())")
+    let storage: Storage
+    let log: EventLog
+
+    init() {
+        storage = try! Storage(directory: directory, schema: [EventLog.schema])
+        log = EventLog(storage: storage)
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    /// An intake that keeps these answers, as whoever asked the lookup records it.
+    @discardableResult
+    func record(_ entries: [Detail.Value], at time: Date) throws -> Event {
+        let draft = EventDraft(type: .intake, time: time, value: 30, detail: ["lookup": .array(entries)])
+        return try storage.database.write { try log.insert(draft, in: $0) }
     }
 }
 

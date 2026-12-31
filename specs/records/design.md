@@ -116,6 +116,8 @@ public struct EventLog: Sendable {
     public func event(_ id: UUID, in db: Database) throws -> Event?
     public func events(in streams: Set<RecordStream>, from: Date, to: Date, in db: Database) throws -> [Event]
     public func latest(in stream: RecordStream, before: Date, in db: Database) throws -> Event?
+    /// The newest intake whose stored `detail` holds the text and that the closure takes (lookup 3.4).
+    public func newestIntake(holding text: String, in db: Database, where isWanted: (Event) throws -> Bool = { _ in true }) throws -> Event?
     public func changes() -> AsyncStream<EventChange>
 }
 ```
