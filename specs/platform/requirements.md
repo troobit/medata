@@ -113,7 +113,7 @@ This section is about Medata. The phone runner ([training 18](../training/requir
 4. <a name="6.4"></a>Carbohydrate, insulin, glucose and activity entry SHALL present as sheets over the current tab, and closing a sheet SHALL leave that tab as it was.  
 5. <a name="6.5"></a>At most one of the capture surface and the entry sheets SHALL be presented at a time.  
 6. <a name="6.6"></a>WHEN the capture surface or an entry sheet opens with no tab showing, as from a cold start, the system SHALL present it over Home.  
-7. <a name="6.7"></a>The app SHALL accept links for capture, carbohydrate entry, insulin entry, glucose entry, activity entry and the Graph from any state, including when it is not running, and SHALL show the destination with no intermediate screen, except a first-use permission request (3.4) or as 6.10 defers it.  
+7. <a name="6.7"></a>The app SHALL accept links for capture, carbohydrate entry, insulin entry, glucose entry, activity entry, the entry sheet already listening ([voice 10.3](../voice/requirements.md#10.3)), the Graph and Records from any state, including when it is not running, and SHALL show the destination with no intermediate screen, except a first-use permission request (3.4) or as 6.10 defers it.  
 8. <a name="6.8"></a>A link to carbohydrate, insulin, glucose or activity entry SHALL open the entry sheet directly in that mode.  
 9. <a name="6.9"></a>A link SHALL NOT write a record or change a setting.  
 10. <a name="6.10"></a>WHEN a link to a different destination arrives while a presented surface holds unsaved input or an estimate in progress, the system SHALL keep that surface and SHALL open the most recent such link's destination when it closes.  

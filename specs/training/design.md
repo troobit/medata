@@ -2,7 +2,7 @@
 
 ## Overview
 
-Training has two halves that share one set of types. On the phone, the `Training` module records what developer mode collects (notes, capture bundles, estimation-log entries, weighed records), shows the Estimation log and the Benchmark, and publishes what a wired pull may copy. On the Mac, two tool sets under `Tools/` do the rest: Python for everything that needs the training framework or numerical fitting (datasets, training, evaluation and export of the segmenter and the shape models, calibration, the model host, bundling), and one Swift command-line tool, `medata`, for everything that touches a capture (pull, corpus, replay, benchmark, comparison, remote scoring, parity, runs on the phone, derive, dataset samples, the scale threshold, the estimate order, the notes report, the food-database build). `medata` links `MedataKit`, so the estimator, the bundle format, the log entry and the benchmark arithmetic exist once and run on both sides.
+Training has two halves that share one set of types. On the phone, the `Training` module records what developer mode collects (notes, capture bundles, estimation-log entries, weighed records, spoken requests), shows the Estimation log and the Benchmark, and publishes what a wired pull may copy. On the Mac, two tool sets under `Tools/` do the rest: Python for everything that needs the training framework or numerical fitting (datasets, training, evaluation and export of the segmenter and the shape models, calibration, the model host, bundling), and one Swift command-line tool, `medata`, for everything that touches a capture (pull, corpus, replay, benchmark, comparison, remote scoring, parity, runs on the phone, derive, dataset samples, the scale threshold, the estimate order, the notes report, the food-database build). `medata` links `MedataKit`, so the estimator, the bundle format, the log entry and the benchmark arithmetic exist once and run on both sides.
 
 Requirement numbers refer to [requirements.md](requirements.md). This design fits inside the [platform design](../platform/design.md): its module table, developer mode, storage locations, page inventory and conventions are used as given.
 
@@ -19,7 +19,8 @@ Packages/MedataKit/Sources/Training/     phone and Mac; no UIKit, no network
   Weighed/        WeighedRecord, WeighedStore
   Benchmark/      BenchmarkKey, BenchmarkFigures, benchmark(), BenchmarkModel, CalibrationSplit, Verdict, SkipTally
   Outbox/         PullManifest, Outbox, Inbox
-  CollectedKind.swift   the four kinds and what their stores share
+  Spoken/         SpokenRequestRecord, SpokenRequestStore (voice 7.2)
+  CollectedKind.swift   the five kinds and what their stores share
   Schema.swift    the module's tables
 Packages/MedataKit/Sources/PhoneRun/     one model run on one capture; the runner and the Mac's tool link it
 Medata/Pages/
@@ -56,7 +57,7 @@ review / detail ──▶ weighed_record row        note window ──▶ note f
                          │
         Outbox.publish (launch, bundle written, background, switch) ──▶ outbox/manifest.json + database snapshot
                          │  cable, devicectl
-                    medata pull ──▶ corpus (captures/, notes/, index.sqlite)
+                    medata pull ──▶ corpus (captures/, notes/, spoken/, index.sqlite)
                          │
    replay · benchmark · compare · remote-score · derive · notes report
                          │
@@ -223,7 +224,7 @@ public struct KeptInputs: Sendable {
 }
 
 public protocol CollectedKindStore: DeveloperCollector {
-    var kind: CollectedKind { get }             // notes, bundles, logEntries, weighedRecords (9.1)
+    var kind: CollectedKind { get }             // notes, logEntries, bundles, weighedRecords, spokenRequests (9.1)
     func summary() -> (count: Int, bytes: Int64)   // 9.3
 }
 
@@ -235,6 +236,8 @@ public struct WeighedStore: CollectedKindStore {
     public func record(meal: UUID) throws -> WeighedRecord?
 }
 
+public struct SpokenRequestStore: CollectedKindStore { /* keep, markUndone, putBack, cleanUp: voice design */ }
+
 public struct BenchmarkKey: Hashable, Codable, Sendable {
     public let path: CapturePath
     public let method: String                   // every figure is for one capture path and one method (14.2)
@@ -242,7 +245,7 @@ public struct BenchmarkKey: Hashable, Codable, Sendable {
 public func benchmark(meals: [ScoredMeal], attempts: [AttemptOutcome]) -> [BenchmarkFigures]
 ```
 
-The four stores are registered with `DeveloperMode` at launch, so the platform's size, delete-all and delete-for-meal calls reach them (9.4, 9.5). The log entries come before the bundles, so a bundle still being written while everything is deleted finds its log row gone and is not kept.
+The five stores are registered with `DeveloperMode` at launch, so the platform's size, delete-all and delete-for-meal calls reach them (9.4, 9.5). The log entries come before the bundles, so a bundle still being written while everything is deleted finds its log row gone and is not kept.
 
 **Recording an attempt (11.1, 11.5, 12.1).** The capture flow calls `record` after the review or the refusal overlay is on screen. `record` starts a detached utility-priority task and returns. The task:
 
@@ -346,7 +349,7 @@ A kept input is not counted on the Developer screen, as none outlasts the next l
 | `compare` | `[--candidate-segmenter <mlpackage>] [--candidate-reconstruction <mlpackage>] [--candidate-depth-completion <mlpackage>] [--candidate-food-database <file>] [--candidate-calibration <file>]`, and the same with `--incumbent-` | Below | 6.1–6.3, 16.8 |
 | `remote-score` | `--model <entry of the bundled list> [--offline] [<attempt>…]` | Below; `--offline` reports from kept answers and makes no call | 8.6–8.9 |
 | `derive` | `--out <dir>` | Below | 15.10 |
-| `notes report` | `[--out <file.md>]` | Every note with no attempt, grouped by screen, each with time, text and the path of its screenshot | 15.11 |
+| `notes report` | `[--out <file.md>]` | First the section `Spoken requests`: those undone, changed, failed, abandoned and recorded, in that order, each printed as an example of voice's `Requests.json` with what became of it ([voice design](../voice/design.md#what-is-kept-of-a-request)). Then every note with no attempt, grouped by screen, each with time, text and the path of its screenshot | 15.11 |
 | `food-db build` | `--sources Tools/food_db/sources [--calibration <file>] --out <file>` | Below | 7.9–7.11 |
 | `food-list` | `--out <file>` | Writes the estimator's food list in its [own form](#food-list-file) | 4.3 |
 | `parity` | `[<attempt>…]` | [Benchmark by method](#benchmark-by-method) | 8.11 |
@@ -362,12 +365,12 @@ A kept input is not counted on the Developer screen, as none outlasts the next l
 | Step | Behaviour | Criteria |
 | --- | --- | --- |
 | 1. Manifest | Copies `Library/Application Support/Medata/developer/outbox/manifest.json`. With no manifest, or `developerMode` false, prints `developer mode is off on the phone; nothing copied` and exits 1. A manifest already ingested, of which nothing asked for is missing from the corpus, leaves the corpus untouched and reports zero added. | 15.2, 15.6 |
-| 2. Plan | What a stopped pull of an earlier manifest left in `staging/` is added first, by steps 5 to 7 with the snapshot it belongs to, and the rest of its folder becomes this pull's (Q68). Then lists the snapshot, every note not in the corpus and, with `--bundles`, every bundle not in the corpus. Prints the file count and total bytes before any copy. | 15.1, 15.4 |
+| 2. Plan | What a stopped pull of an earlier manifest left in `staging/` is added first, by steps 5 to 7 with the snapshot it belongs to, and the rest of its folder becomes this pull's (Q68). Then lists the snapshot, every note not in the corpus, every spoken request not in it as the manifest lists it (one undone since it was pulled has another checksum) and, with `--bundles`, every bundle not in the corpus. Prints the file count and total bytes before any copy. | 15.1, 15.4 |
 | 3. Snapshot | Copies it into `staging/<manifest id>/`, checks its SHA-256 against the manifest, runs `PRAGMA integrity_check` and compares the tables it reads with those of its own build. Where the checksum differs, the phone may have published since: the pull starts again from step 1, once. On any other failure, or a second one, it exits 1 and ingests nothing. A snapshot the corpus already holds is not copied again. | 15.5 |
 | 4. Files | Copies each planned file into the staging directory, checks its SHA-256 against the manifest, and prints one line per file with its size and the time both took. The pull's last line has the files and bytes copied and the time of the whole pull. A file that fails is deleted and counted. Files already in the staging directory with the right checksum are not copied again, so a second run after an interruption copies only the rest. | 15.4 |
-| 5. Ingest | In one index transaction, with steps 6 and 7: verified bundles are linked into `captures/` and notes into `notes/`, a note only with its screenshot; capture, note, log, weighed, correction and remote-answer rows are inserted or replaced by identity; the snapshot replaces `snapshot/medata.sqlite`. The staged copies are removed after the commit, so a pull stopped at any point loses none, and the staging directory when nothing failed. | 15.3, 15.6 |
+| 5. Ingest | In one index transaction, with steps 6 and 7: verified bundles are linked into `captures/`, notes into `notes/`, a note only with its screenshot, and spoken requests into `spoken/`; capture, note, spoken-request, log, weighed, correction and remote-answer rows are inserted or replaced by identity; the snapshot replaces `snapshot/medata.sqlite`. The staged copies are removed after the commit, so a pull stopped at any point loses none, and the staging directory when nothing failed. | 15.3, 15.6 |
 | 6. Joins | By attempt identity only, which is also the meal identity. A note, weighed record or log entry whose attempt has no bundle in the corpus is kept with `unjoined_reason` `missing bundle`. The count is printed. | 15.7 |
-| 7. Deletions | For each index capture marked `recorded` whose `database_id` equals the snapshot's and whose meal is absent from the snapshot: the capture, its notes and its rows are removed, and its identity is printed. Captures from another database identity, and captures never recorded, are untouched. | 15.8 |
+| 7. Deletions | For each index capture marked `recorded` whose `database_id` equals the snapshot's and whose meal is absent from the snapshot: the capture, its notes and its rows are removed, and its identity is printed. Captures from another database identity, and captures never recorded, are untouched. A spoken request of the snapshot's database whose record is absent from it goes too, with its row ([voice 7.2](../voice/requirements.md#7.2)). | 15.8 |
 | 8. Removal | With `--remove-pulled`, reads the corpus copy of each bundle in the manifest again, writes `pulled-<pull id>.json` listing those whose checksum is the phone's, copies it to `developer/inbox/` with `devicectl device copy to`, then copies the empty `.ready` file. With none to list it sends nothing. | 15.9 |
 
 **Replay.**
@@ -642,6 +645,7 @@ A count is the row count; a size is the summed length of the JSON column, or `by
 Application Support/Medata/developer/
   notes/<note id>.json, <note id>.png
   bundles/<attempt id>.medatabundle
+  spoken/<request id>.json
   tmp/
   inputs/<attempt id>.medatabundle, <attempt id>.stage     until the attempt's bundle is written
   outbox/manifest.json, medata.sqlite
@@ -686,10 +690,11 @@ The entries are in the manifest's order, and a reader refuses an archive with an
   "buildStamp": "…", "databaseID": "<uuid>",
   "snapshot": { "bytes": 0, "sha256": "…" },
   "notes":   [ { "id": "…", "json": { "bytes": 0, "sha256": "…" }, "screenshot": { "bytes": 0, "sha256": "…" } } ],
-  "bundles": [ { "attempt": "…", "bytes": 0, "sha256": "…" } ] }
+  "bundles": [ { "attempt": "…", "bytes": 0, "sha256": "…" } ],
+  "spoken":  [ { "id": "…", "bytes": 0, "sha256": "…" } ] }
 ```
 
-It lists each note that can be read and whose screenshot is there, and each bundle that has a row in the snapshot. With developer mode off it has no `databaseID` and no `snapshot`, and both lists are empty.
+It lists each note that can be read and whose screenshot is there, each bundle that has a row in the snapshot, and each spoken request that can be read. With developer mode off it has no `databaseID`, no `snapshot` and no `spoken`, and the other two lists are empty. A manifest with no `spoken` is read as one that lists none.
 
 **Pulled bundles.** `inbox/pulled-<id>.json`, with the entries of the manifest whose corpus copies passed verification:
 
@@ -705,6 +710,7 @@ $MEDATA_CORPUS/
   index.sqlite
   captures/<attempt id>.medatabundle
   notes/<note id>.json, <note id>.png
+  spoken/<request id>.json
   snapshot/medata.sqlite              the latest database snapshot
   remote/<attempt>/<model identifier>/<request checksum>.json
   phone-runs/<attempt>/<run>/report.json, and the phone's report of its end beside it as .ips
@@ -722,6 +728,7 @@ $MEDATA_CORPUS/
 | `corrections` | `attempt` primary key; `record` JSON |
 | `remote_answers` | `attempt`, `model` primary key; `record` JSON (the answer the phone kept) |
 | `notes` | `id` primary key; `pull`; `created_at`; `screen`; `text`; `attempt`; `refusal_reason`; `stated_carbohydrate`; `screenshot`; `sha256`; `unjoined_reason` |
+| `spoken` | `id` primary key; `pull`; `at`; `database_id`; `sha256`; `entry` JSON (the file as the phone wrote it) |
 | `remote_scores` | `attempt`, `model`, `request_sha256` primary key; `method` (whose volumes the request carried); `rescore` integer; `outcome`; `latency_ms`; `cost`; `file` |
 
 A capture row exists for every attempt that a log entry, a weighed record, a bundle or a note in the corpus names, with or without a bundle; what the log would say of it is null where the log has no entry (Q67). Corrections and kept answers are held for the attempts that have a row. `pull` is the pull that first named the attempt or the note. The index holds its own copy of each log entry, weighed record, correction and kept answer, so they outlast a phone whose database has been erased.
@@ -909,9 +916,10 @@ A line of which only the mass of several foods together is known has `foods`, a 
 | `EstimationLogEntry` | Every member of 12.2, 12.3 and 12.8 survives encode and decode; the type has no data member (12.4) |
 | `NoteStore` | A saved note decodes with every member of 10.7 and 10.8; a failed write throws; a screenshot without JSON is removed at launch |
 | `WeighedStore` | Save replaces (13.5); complete and partial are derived from the foods (13.2); a correction to a meal's grams changes no weighed row (13.6) |
-| Collectors | Delete-all empties the four kinds and leaves events, artefacts, presets and settings (9.4); deleting a meal's event removes its log entry, weighed record and bundle row by cascade, and the collectors remove its bundle file and linked notes, leaving others (9.5); `summary()` counts and sizes (9.3) |
+| Collectors | Delete-all empties the five kinds and leaves events, artefacts, presets and settings (9.4); deleting a meal's event removes its log entry, weighed record and bundle row by cascade, and the collectors remove its bundle file and linked notes, leaving others (9.5); `summary()` counts and sizes (9.3) |
 | `PhoneRun` | With a tiny model for each role made by the test, on the CPU: the lines of a run in order, each on disk when it is given; a fall of the memory left gives a line of the same stage; the first load of a model on some units is told from a later one; the output read back equal; a model that throws ends in `failed` and one past the limit in `limit`; a run deletes the folder of every other; `remove` leaves the model and `clear` nothing |
-| `Outbox`, `Inbox` | The manifest lists exactly the complete notes and bundles; developer mode off gives a manifest saying so and no snapshot (15.2); a `pulled` file without `.ready` deletes nothing; a listed bundle with another checksum is kept (15.9) |
+| `SpokenRequestStore` | As the [voice design](../voice/design.md#testing-strategy) lists |
+| `Outbox`, `Inbox` | The manifest lists exactly the complete notes, bundles and spoken requests; developer mode off gives a manifest saying so and no snapshot (15.2); a `pulled` file without `.ready` deletes nothing; a listed bundle with another checksum is kept (15.9) |
 
 `Tools/medata` tests run with `swift test --package-path Tools/medata`, against a fake device (a directory standing in for the phone's container) and temporary corpora.
 
@@ -924,7 +932,7 @@ A line of which only the mass of several foods together is known has `foods`, a 
 | Remote scoring | With a stub client: a second run makes no call (8.8); kept files and reports contain no key (8.9); the three verdicts (8.7) |
 | Derive | A relabel, a kept answer and a weighed record each give regions with the right source; a partial record gives lines for weighed foods only; a food outside the food list gives no region and no line (Q60); a refused capture's labels carry its reason (15.10) |
 | Food database | Two builds from the same inputs are byte-identical with one edition (7.10); a changed value changes the edition; a food list difference and an incomplete calibration lineage fail (7.11); the licence record includes the calibration's (2.6) |
-| Notes report | Only unlinked notes, grouped by screen (15.11) |
+| Notes report | The spoken requests first, in the order of their groups; then only unlinked notes, grouped by screen (15.11) |
 | Dataset samples | A fixture dish gives an input the estimator accepts and one sample line per mapped food; a dish with depth out of band and a mesh failing the unit check are tallied and skipped |
 | Benchmark by method | A meal with three methods gives three scored rows with the chosen one marked (14.1); a fit-side meal is not scored (7.6); completion per method (14.3); figures by tier (14.10); foods missed in each of the four kinds, ordered by carbohydrate (8.12); every report ends with the statement of 1.6 |
 | Remote scoring in two ways | One kept answer gives a `whole` and a `named` figure and verdict; a change of chosen method marks it `rescore` and `order build` leaves it out (8.10) |

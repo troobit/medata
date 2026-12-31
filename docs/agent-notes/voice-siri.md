@@ -5,14 +5,15 @@ Siri and the Shortcuts app record through ten *tools*, App Intents marked `@AppI
 - Tools: `Medata/App/Voice/RecordingTools.swift`. Card: `Medata/App/Voice/CardIntents.swift` and `Medata/Shared/Components/RecordCard.swift`.
 - Tests: `RecordingToolTests`, `CardIntentTests` and `SiriScriptTests` in `MedataTests`; `ToolTests` in `MedataUITests`.
 
-The tools as they are here have not been run by Siri: that needs a phone, as `SiriEvaluations` does.
+Siri itself has not run these tools: that needs a phone, as `SiriEvaluations` does. [VOICE_CHECKS.md](../VOICE_CHECKS.md) has what to try there, and what to change for each thing that does not work.
 
 ## The tools
 
 - `RecordingTool` holds the loop all recording tools share. `perform` gives the values and the dependency to the static `run`, which resolves and records once and returns a `ToolOutcome`; `answer` asks for what is missing and runs again. Tests call `run`, as a `@Dependency` can be read only while the system runs the intent.
 - The protocol is `nonisolated` with `@MainActor` members. With the app's default isolation its conformances would belong to the main actor, which `AppIntent` refuses.
 - Titles, descriptions, ranges and synonyms are written out in Swift, as the build extracts them; `RecordingToolTests` reads `Metadata.appintents/extract.actionsdata` from the app and compares them with `Requests.json`. Questions are not extracted, so `IntentDialog.asking(_:of:)` reads them from the file, and ends the app where the file has none (Q53). The test makes every tool once for that reason.
-- An optional `AppEnum`, an optional `String` and a `Double` all build as values of a tool.
+- None of the design's fallbacks is in use. An optional `AppEnum`, an optional `String` and a `Double` all build as values of a tool, and the tool trait builds in `Launchers` for both the app and the widgets.
+- Every question goes through `requestValue` or `requestChoice`, and a food no source has hands over with `.result(opensIntent:)`. Whether Siri puts them to the user is among the phone checks.
 - A required value (`units`, `grams`, `value`, `food`, the activity's `kind`) is asked for by the system before `perform`. The dose's `kind` is optional so that the switch can give it (1.5).
 - `RecordFoodIntent` has no value for grams or a weight, so Siri cannot put in one of its own (Q13).
 - An `IntentChoiceOption` comes back as the option itself, so the choice is found by its title (`ToolChoice`).

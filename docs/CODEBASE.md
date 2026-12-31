@@ -19,7 +19,7 @@ The rule to know first: **screens are in the app, everything else is in a Swift 
 | [`Medata/Shared/`](../Medata/Shared) | Views and formatters used by more than one page |
 | [`Medata/Resources/`](../Medata/Resources) | The food database, the list of remote models and, put there by `make models`, the models |
 | [`MedataWidgets/`](../MedataWidgets) | The glucose widgets and the Control Centre buttons; a separate process from the app |
-| [`Packages/MedataKit/`](../Packages/MedataKit) | The package: fourteen library modules, each with its tests |
+| [`Packages/MedataKit/`](../Packages/MedataKit) | The package: sixteen library modules, each with its tests |
 | [`MedataTests/`](../MedataTests), [`MedataUITests/`](../MedataUITests) | The app's own tests, which need a simulator |
 | [`Tools/`](../Tools) | Mac side. Python prepares data, trains and exports models; `Tools/medata` is a Swift command-line tool that copies captures from the phone, replays them and scores the results |
 | [`Config/`](../Config) | Build settings, Info.plists, build scripts, and `bundled.json`, the record of what is in `Resources/` |
@@ -37,6 +37,7 @@ The rule to know first: **screens are in the app, everything else is in a Swift 
 | `Estimation` | Photo to carbohydrate; the stored meal and its corrections |
 | `RemoteEstimation` | Sends a photo to a remote model, when the user has switched that on |
 | `Training` | What developer mode collects, and the accuracy benchmark |
+| `Voice` | What can be said to Medata, written once in `Requests.json`; turns a sentence, or the values Siri hands over, into a record's values. It asks for a food's figures through the interface in `FoodLookup`, the sixteenth module |
 | `MedataKit` | Work that spans modules: the full list of tables, recording a meal, deletion, export |
 | `Navigation` | Which tab, page or sheet is open, as plain state |
 | `Launchers` | The three actions that open a page, offered to Siri, Shortcuts and Control Centre |
@@ -48,12 +49,14 @@ An arrow means "depends on". Arrows implied by others are left out, so `Dosing` 
 
 ```mermaid
 flowchart TD
-    MedataKit --> Glucose & Dosing & RemoteEstimation & Training
+    MedataKit --> Glucose & Dosing & RemoteEstimation & Training & Voice
     Glucose --> Records & LibreLinkUp
     Dosing --> Records
     RemoteEstimation --> Estimation
     Training --> Estimation
     PhoneRun --> Training
+    Voice --> FoodLookup
+    FoodLookup --> Estimation
     Estimation --> Records
     Records --> Platform
     LibreLinkUp --> Platform & WidgetShared
@@ -144,6 +147,7 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | Dictating on the entry sheet | `Medata/Pages/Entry/Spoken/`, `Medata/Shared/Dictation/` | [dictation](agent-notes/voice-dictation.md); what the user sees is in [VOICE.md](VOICE.md) |
 | The Voice page of Settings | `Medata/Pages/Settings/Voice/` | [requests](agent-notes/voice-requests.md#settings) |
 | What Siri can do, and its card | `Medata/App/Voice/RecordingTools.swift`, `Medata/App/Voice/CardIntents.swift`, `Medata/Shared/Components/RecordCard.swift` | [Siri](agent-notes/voice-siri.md) |
+| Nothing yet: try voice on a phone | [VOICE_CHECKS.md](VOICE_CHECKS.md) | [Siri](agent-notes/voice-siri.md) |
 | The script said to Siri on a phone | `Voice/RequestCatalogue.swift` (`ScriptCase`), `MedataUITests/SiriScript.swift` | [Siri](agent-notes/voice-siri.md#the-script) |
 | How a spoken record is stored and undone | `Medata/App/Voice/VoiceServices.swift` | [requests](agent-notes/voice-requests.md#the-write-and-undo) |
 | What developer mode keeps of a spoken request, and its report | `Training/Spoken/SpokenRequestStore.swift`, `Tools/medata/Sources/MedataTools/Derive/SpokenReport.swift` | [kept requests](agent-notes/voice-kept-requests.md) |

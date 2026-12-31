@@ -333,7 +333,7 @@ struct Heard: Equatable {
 `record` holds no rule of its own:
 
 1. `understood.draft(product:now:)`, with the product name the insulin settings give and the app's clock.
-2. A dose is stored by `InsulinDoseSaver.write(_:opening: nil, adjust: nil)`, which is `save` with the stored event beside its outcome ([Q36](decision_log.md)),, as the insulin form stores one: no calculation snapshot ([dosing 9.3](../dosing/requirements.md#9.3)), and the scheduled dose it logs, if any ([dosing 11.9](../dosing/requirements.md#11.9)). Anything else is stored by `EntryServices.write(_:replacing: nil)`, as the other forms store theirs.
+2. A dose is stored by `InsulinDoseSaver.write(_:opening: nil, adjust: nil)`, which is `save` with the stored event beside its outcome ([Q36](decision_log.md)), as the insulin form stores one: no calculation snapshot ([dosing 9.3](../dosing/requirements.md#9.3)), and the scheduled dose it logs, if any ([dosing 11.9](../dosing/requirements.md#11.9)). Anything else is stored by `EntryServices.write(_:replacing: nil)`, as the other forms store theirs.
 3. `VoiceJournal.add`, and the kept request while developer mode is on.
 4. The row the write gives back is worded.
 

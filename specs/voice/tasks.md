@@ -354,20 +354,20 @@ references:
   - Blocked-by: bmes0x4 (The script), bmes0x1 (The card), bmes0wp (The Voice page of Settings), bmes0we (The pull and the report on the Mac)
   - Stream: 1
   - Requirements: [8.1](requirements.md#8.1), [8.2](requirements.md#8.2), [10.2](requirements.md#10.2), [10.3](requirements.md#10.3), [10.4](requirements.md#10.4), [7.1](requirements.md#7.1), [7.2](requirements.md#7.2)
-  - [ ] 16.1. Update the platform and training specs <!-- id:bmes0x8 -->
+  - [x] 16.1. Update the platform and training specs <!-- id:bmes0x8 -->
     - `specs/platform/design.md`: a `Voice` row in the module table (may depend on `Platform`, `Records`, `FoodLookup`) and `Voice` among `MedataKit`'s; `Settings/Voice` in the page inventory; the Launchers row of App target names three launchers and that all three are tools; `Destination` with `speak` and `medata://speak`; `Shared/Dictation/` in the layout; `Destination(url:)`'s test row says seven links.
     - `specs/platform/requirements.md` 6.7: the link list gains the one that opens the entry sheet listening. `specs/platform/visual/components.md`: a row for the amount wheel, `Picker` with `.wheel`.
     - `specs/training/design.md`: `Training/Spoken/`, the `spokenRequests` kind, `PullManifest.spoken`, the `spoken/` folder and table of the corpus, and the first section of `medata notes report`. `specs/training/requirements.md` 15.11: the notes report also lists the spoken requests, as voice 7.3 orders them.
     - State what is true at the commit, with no history.
     - Stream: 1
     - Requirements: [8.1](requirements.md#8.1), [10.3](requirements.md#10.3), [7.2](requirements.md#7.2), [7.3](requirements.md#7.3)
-  - [ ] 16.2. Write the agent notes and link them <!-- id:bmes0x9 -->
+  - [x] 16.2. Write the agent notes and link them <!-- id:bmes0x9 -->
     - `docs/agent-notes/voice-requests.md` (the description, parser, resolver, drafts, lines), `voice-siri.md` (tools, card, launchers, what `run` is for, every fallback taken in tasks 2.2, 12.2 and 13.2), `voice-dictation.md` (shared dictation, the sheet, the Debug variables), `voice-kept-requests.md` (store, clean-up, pull, report). Update `platform-launchers.md`, `records-entry.md`, `training-notes.md` and `training-outbox.md` where they changed.
     - `docs/CODEBASE.md`, one edit: `Voice` in the module table and the dependency graph, and a `Voice` group of rows in To change something linking the four notes.
     - Blocked-by: bmes0x8 (Update the platform and training specs)
     - Stream: 1
     - Requirements: [10.4](requirements.md#10.4)
-  - [ ] 16.3. Write the guide and the phone checks <!-- id:bmes0xa -->
+  - [x] 16.3. Write the guide and the phone checks <!-- id:bmes0xa -->
     - `docs/VOICE.md`, for the person using the app: what can be said to Siri with Medata on screen, with examples from `Requests.json`; the three shortcuts and how to make each; the Action button and controls for Speak; dictating on the entry sheet; the `Bolus when no kind is said` switch; undo, adjust and quick adds; what a food said records while the lookup is absent.
     - `docs/VOICE_CHECKS.md`: one numbered check for each Risk and Assumption of the design, in the design's order, then the design's phone checks. Each gives what to set up, the exact words to say or thing to tap, what should happen, and what it means if it does not, with the design's fallback named. The first is `add 4 units` with the switch off, said three times, expecting `Bolus or basal?` and no record; it includes `four and a half units bolus`, `record a muffin`, `record a zzzz`, the card's three buttons, `make test-siri`, the three shortcuts, the trial copy beside Medata, a shortcut with the app not running, `open the camera in Medata` ten times, the Action button, and a slow two-record sentence.
     - Link both from `docs/QUICKSTART.md` or `docs/CODEBASE.md` where the other guides are linked, in the same edit as 16.2 where that is `CODEBASE.md`.

@@ -75,7 +75,7 @@ A spec is closed when it has no open task, its build is merged into `integration
 | dosing | none | not recorded |
 | estimation | none | not recorded |
 | lookup | all | not recorded |
-| voice | all | not recorded |
+| voice | the food lookup, in [tasks-after-lookup.md](voice/tasks-after-lookup.md) | not recorded |
 | training | none | not recorded |
 
 ## Scope

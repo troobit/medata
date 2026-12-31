@@ -4,6 +4,7 @@
 
 ### Added
 
+- `docs/VOICE_CHECKS.md` lists what to try by voice on a phone, in Medata Trial first: what to say, what should happen and what to change where it does not. The platform and training specs have voice's module, pages, links, stores and commands (voice 7.1, 10.1 to 10.3).
 - Siri records a dose, a food, stated carbohydrate, a glucose reading and an activity, undoes the last record and saves a quick add, asking for what was not said. Each is an action in Shortcuts too. The card shows the stored line with `Undo`, `Adjust` and `Save as quick-add`. A food needs its carbohydrate said, as the app has no food lookup (voice 1, 2, 4, 5, 9, 10, Q52 to Q58).
 - `Speak` opens the entry sheet listening, from Siri, the Action button, Control Centre, the Lock Screen, the app icon and `medata://speak`. Capture and Log dose are tools for Siri as well (voice 8.1, 10.3).
 - `make test-siri` says the 43 examples of `Requests.json` to Siri three times over in Medata Trial on a phone, and reports what was not taken to Medata, misunderstood or recorded wrongly. It has not been run on a phone (voice 7.1, Q59, Q60).

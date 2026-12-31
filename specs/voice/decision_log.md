@@ -62,6 +62,7 @@
 | Q58 | 2026-12-31 | The tools and the card's intents are run by the system in the UI tests, through `AppIntentsTesting` | It checks the registered dependencies, a run in the background and the row written, with no code of the app's. Rejected: a Debug launch variable standing for `Adjust` |
 | Q59 | 2026-12-31 | The script expects some words for a time, a food's words with or without its `a`, and of a food's response only that it says `carbohydrate` | Siri chooses the words of a time. A food is answered with a line, or with the question for its grams, as its source has it or not; both name carbohydrate. Rejected: a script of its own for each lookup |
 | Q60 | 2026-12-31 | `make test-siri` is a line of the Makefile, and the suite names the trial copy's identifier itself | The script cannot then reach the user's own app, however it is started. Rejected: a shell script, for one command |
+| Q61 | 2026-12-31 | The checks of the design's risks are made in Medata Trial, installed by hand, and only the design's phone checks in Medata | They are what shows whether Siri makes up a dose, and a made-up one is not to reach the records a dose is worked out from. Rejected: all of them in Medata, undoing each |
 
 ## Facts the design starts from
 

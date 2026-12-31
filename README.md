@@ -10,7 +10,7 @@ An iPhone app for people with type 1 diabetes. It records meals, insulin, glucos
 | --- | --- |
 | Find your way around the code, and the notes on each part of it | [docs/CODEBASE.md](docs/CODEBASE.md) |
 | Build and run it | [docs/QUICKSTART.md](docs/QUICKSTART.md) |
-| Know what the app must do, and why | [specs/README.md](specs/README.md): the six specs, the source of truth |
+| Know what the app must do, and why | [specs/README.md](specs/README.md): the specs, the source of truth |
 | Know the rules for changing it, and the steps of a change | [AGENTS.md](AGENTS.md) |
 | Set or change the app icon from an SVG | [docs/UI_CONFIGURATION.md, App icon](docs/UI_CONFIGURATION.md#app-icon) |
 | Change text, colours, the Graph or the app's name | [docs/UI_CONFIGURATION.md](docs/UI_CONFIGURATION.md) |

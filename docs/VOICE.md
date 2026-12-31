@@ -20,7 +20,7 @@ Siri says the line in the second column, which is read back from what was stored
 
 What Medata did not understand it asks for: `Add 4 units` is answered with `Bolus or basal?`, and nothing is stored until you say. A dose is in whole units, so a fraction should be answered with `How many units?`.
 
-How well Siri understands these has not been tried on a phone. Medata sees only the values Siri hands it, so check the units, the kind and the grams in the line, above all for a fraction such as `four and a half units`, which Siri could round.
+How well Siri understands these has not been tried on a phone; [VOICE_CHECKS.md](VOICE_CHECKS.md) says how to try it. Medata sees only the values Siri hands it, so check the units, the kind and the grams in the line, above all for a fraction such as `four and a half units`, which Siri could round.
 
 **Foods.** This build has no food lookup, so `Record a muffin` is answered with `No source has muffin.` and `How many grams of carbohydrate?`. Say the figure and it is recorded under the food's name. The name of a quick add is asked about in the same way.
 
@@ -28,7 +28,7 @@ How well Siri understands these has not been tried on a phone. Medata sees only 
 
 - `Undo` removes the record, and the card then says `Removed`.
 - `Adjust` opens Medata on the record's editor.
-- `Save as quick-add`, on a meal or carbohydrate record, saves it under its name in one tap, or asks for a name. The button goes once it is saved.
+- `Save as quick-add`, on a meal or carbohydrate record, saves it under its name in one tap, after which the button goes. A record with no name is asked for one, and keeps the button.
 
 `Undo the last record`, said again, removes the one before, as far back as twenty.
 
@@ -93,7 +93,13 @@ A meal with no carbohydrate total has nothing to save, so its row has no such ac
 
 ## Shortcuts for Siri
 
-The same page has `Quick dose`, `Quick food` and `Quick reading`. Each opens five numbered steps for making a shortcut in the Shortcuts app: which action to add, which value to set to `Ask Each Time`, and to give it a name of your own, which you then say to Siri.
+A shortcut of your own records from anywhere on the phone, without Medata's name. **Settings > Voice** has the steps for three: `Quick dose`, `Quick food` and `Quick reading`. For each:
+
+1. In the Shortcuts app, tap **+**.
+2. Search for the action in the table, and add it.
+3. Set its value to `Ask Each Time`.
+4. Rename the shortcut to a name of your own, such as `quick dose`.
+5. Say that name to Siri. It asks for the value, and you answer: `4`.
 
 | Row | Action | Set to `Ask Each Time` |
 | --- | --- | --- |
@@ -101,7 +107,7 @@ The same page has `Quick dose`, `Quick food` and `Quick reading`. Each opens fiv
 | `Quick food` | `Record food` | `Food` |
 | `Quick reading` | `Record glucose` | `Value` |
 
-Such a shortcut works from the Lock Screen and from any app, and asks for its value alone. A dose made this way is also asked `Bolus or basal?`, unless you set `Kind` in the shortcut or turn the switch above on.
+Each asks for its value alone. A food also needs its carbohydrate said, as with Siri. A dose is also asked `Bolus or basal?`, unless you set `Kind` in the shortcut or turn the switch above on.
 
 ## When there is no dictation
 

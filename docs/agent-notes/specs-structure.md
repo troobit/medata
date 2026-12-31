@@ -1,6 +1,6 @@
 # Specs: how they are kept, and the owner's standing decisions
 
-What the app must do is written in six specs, and [specs/README.md](../../specs/README.md) is the map of them, with the rules of the set and a glossary. This note holds what is needed beside that: how to edit the specs without breaking them, what the owner has decided about how Medata is built, where the rules that are most often looked for are, and findings that no spec holds. A number such as 8.3 is a criterion of the spec named, and a `Q` or `D` number an entry of its `decision_log.md`.
+What the app must do is written in eight specs, and [specs/README.md](../../specs/README.md) is the map of them, with the rules of the set and a glossary. This note holds what is needed beside that: how to edit the specs without breaking them, what the owner has decided about how Medata is built, where the rules that are most often looked for are, and findings that no spec holds. A number such as 8.3 is a criterion of the spec named, and a `Q` or `D` number an entry of its `decision_log.md`.
 
 ## Editing a spec
 

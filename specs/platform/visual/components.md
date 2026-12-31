@@ -36,6 +36,7 @@ The starting point for every UI element: the [Apple iOS 27 UI Kit](https://www.s
 | Graph `Max` (8–25 mmol/L); serving amount on food rows | `Stepper` | `Stepper` |
 | Food search (`All foods`) | `Toolbars/Search - Bottom`, `Text Fields` | `.searchable` |
 | Number entry (glucose, insulin, carbohydrate, grams) | `Keyboard/iPhone/Key Pad` | `TextField` with the number pad and fixed-decimal formatting |
+| Weight of a dictated food, in steps of 5 g ([voice 6.3](../../voice/requirements.md#6.3)) | `Pickers` (wheel) | `Picker` with `.wheel` |
 | Back-dating, `Delete by Date…` | `Date and Time Pickers/Compact Picker` | `DatePicker` with `.compact` |
 | Lists (Settings, About, change-food sheet, Graph options, Intake presets) | `Lists/Rows`, `Header`, `Footer`, `Rows with Swipe Actions` | `List`, `Section`, `.swipeActions` |
 | Food rows (review, meal detail) | `Lists/Rows`, `Stepper`, `Rows with Swipe Actions` | `List` row: tap opens the change-food sheet; `Stepper`; swipe to `Remove` |
@@ -51,7 +52,8 @@ The starting point for every UI element: the [Apple iOS 27 UI Kit](https://www.s
 | Medata element | Kit component | Framework |
 |---|---|---|
 | Glucose widget | `System/Lock Screen Widgets` (Circular, Rectangular, Rectangular with Chart), `System/Home Screen/Widgets` (Small) | WidgetKit |
-| Launchers (Capture, Log dose) | `System/Control Center` controls, `System/Home Screen Quick Actions` | App Intents, `ControlWidget` |
+| Launchers (Capture, Log dose, Speak) | `System/Control Center` controls, `System/Home Screen Quick Actions` | App Intents, `ControlWidget` |
+| Card of a record made through Siri (`Undo`, `Adjust`, `Save as quick-add`) | None: Siri draws the card around the app's view; its buttons are `Buttons/Regular/Bordered`, neutral | App Intents, `SnippetIntent` |
 | Scheduled-dose reminder | `System/Notifications` | UserNotifications with actions |
 
 ## Text
@@ -82,6 +84,8 @@ Elements that appear on more than one surface ([platform 9.7](../requirements.md
 | Permission notice | Capture, Settings › Glucose, and any other surface whose feature needs a permission | [platform](../) |
 | Estimating mark | Capture (estimating state) | [platform](../) |
 | Number field | Entry (carbohydrate, insulin, glucose, activity), the gram editor on Meal review and Meal detail | [records](../../records/) |
+| Dictation control | Entry (every mode of a new record), Note | [voice](../../voice/) |
+| Name of a quick add | Meal review, Records | [voice](../../voice/) |
 | Carbohydrate-amount form | Entry (carbohydrate), the preset editor | [records](../../records/) |
 | Suggested dose | Meal review, Meal detail, Entry (carbohydrate), Entry (insulin) | [dosing](../../dosing/) |
 | Glucose value in its status colour | Home, the glucose widgets, Records | [glucose](../../glucose/) |

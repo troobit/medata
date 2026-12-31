@@ -96,7 +96,7 @@ It holds the database with its `-wal` file, each meal's files and what developer
 
 ## Promote code
 
-1. **Merge** the branch into `integration` and run stage 2's commands there ([AGENTS.md](../AGENTS.md#making-a-change)). `git status` must be clean, or the build's stamp ends in `-dirty` and names no commit exactly.
+1. **Merge** the branch into `integration` and run stage 2's commands there ([AGENTS.md](../AGENTS.md#making-a-change)). `git status` must be clean, or the build's stamp ends in `-dirty` and names no commit exactly. Where voice has changed, run `make test-siri DEVICE=<name>` as well ([VOICE_CHECKS.md](VOICE_CHECKS.md#6-the-script-runs-by-itself)).
 2. **Check the tables**, as above. If the records would go, [copy them](#keep-a-copy-first), and have the word of the person whose records they are.
 3. **Build for Release:** `make release`. It installs nothing; it is here because it alone fails on a missing model.
 4. **Tag** the commit with the next number:
