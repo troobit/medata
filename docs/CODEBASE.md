@@ -193,6 +193,7 @@ The notes say how a part works and what is not obvious in it. Read the ones on t
 | **How the work is done** | | |
 | Anything, for the first time | [SWIFT_PRIMER.md](SWIFT_PRIMER.md#one-change-by-hand) | |
 | What reaches the phone, and going back | [RELEASE.md](RELEASE.md) | [build](agent-notes/platform-build.md) |
+| Trying a build in the second copy, Medata Trial | [TRIAL_COPY.md](TRIAL_COPY.md) | [build](agent-notes/platform-build.md#the-trial-copy), [trial copy](agent-notes/training-trial-copy.md) |
 | A spec | [specs/README.md](../specs/README.md) | [spec structure](agent-notes/specs-structure.md), [evidence from the earlier app](agent-notes/research-branch-evidence.md) |
 | A training run | [RUNBOOK.md](RUNBOOK.md) | [trainer](agent-notes/training-segmenter-trainer.md) |
 
