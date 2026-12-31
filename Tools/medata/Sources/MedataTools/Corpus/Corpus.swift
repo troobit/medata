@@ -39,7 +39,7 @@ struct Corpus {
         }
         self.folder = folder
         index = try DatabaseQueue(path: folder.appending(path: "index.sqlite").path(percentEncoded: false))
-        // The kept spoken requests have their folder and table from the opening, where the corpus was made without.
+        // The kept spoken requests have their folder and table from the opening, where the corpus has none.
         try FileManager.default.createDirectory(at: folder.appending(path: "spoken"), withIntermediateDirectories: true)
         try index.write(CorpusIndex.createSpoken)
     }

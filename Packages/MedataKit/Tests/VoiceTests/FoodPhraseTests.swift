@@ -52,6 +52,9 @@ import Voice
         #expect(FoodPhrase.parse("40 carbs").statedCarbohydrate == 40)
         // Whatever follows, the figure is the stated one and no food's.
         #expect(FoodPhrase.parse("40 grams of carbs for the pasta").statedCarbohydrate == 40)
+        // A fraction of a gram is never a weight of a food called carbs.
+        #expect(FoodPhrase.parse("40.5 grams of carbs").statedCarbohydrate == 0)
+        #expect(FoodPhrase.parse("forty and a half grams of carbs").statedCarbohydrate == 0)
     }
 
     @Test func aFoodStatesNoCarbohydrate() {

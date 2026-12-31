@@ -384,6 +384,24 @@ final class RecordingToolTests {
         #expect(await RecordGlucoseIntent.run(.glucose(value: 6.4, time: nil), through: voice) == .failed("Nothing was recorded."))
     }
 
+    /// Only a food that may not be recorded is said with its line (Q27); a write that throws gives no line.
+    @Test func aFoodWhoseWriteThrowsSaysNothingWasRecordedWithoutItsLine() async throws {
+        let voice = voice(lookup: FakeLookup(answer: .match(Self.muffin)))
+        try fixture.breakWrites()
+
+        #expect(await RecordFoodIntent.run(.food(phrase: "a muffin", place: nil, time: nil), through: voice) == .failed("Nothing was recorded."))
+    }
+
+    // MARK: An amount answered (2.2)
+
+    @Test func anAnswerThatIsAnAmountAloneIsPutWithTheFoodMatched() {
+        #expect(RecordFoodIntent.amountAlone("150 grams", of: "Muffin") == .grams(150))
+        #expect(RecordFoodIntent.amountAlone("150 grams", of: "Rice, white, boiled") == .grams(150))
+        #expect(RecordFoodIntent.amountAlone("two slices", of: "Seven-grain bread") == .count(2, of: "slice"))
+        #expect(RecordFoodIntent.amountAlone("porridge", of: "Muffin") == nil)
+        #expect(RecordFoodIntent.amountAlone("40 grams of carbs", of: "Muffin") == nil)
+    }
+
     @Test func aDatabaseThatCannotBeOpenedSaysNothingWasRecorded() async {
         let locked = VoiceServices(router: AppRouter(), prefill: EntryPrefill()) { nil }
 

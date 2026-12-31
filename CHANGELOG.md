@@ -338,6 +338,7 @@
 
 ### Fixed
 
+- Voice: a measure said of a quick add (`30 ml of whiskey`) no longer multiplies its values, only a count of the quick add itself does (`two pints`); a stated carbohydrate that is not whole (`40.5 grams of carbs`) is asked for and never looked up as a weight of food; Siri says a food's line before `Nothing was recorded.` only for a food of 0 g with no protein or fat; a weight answered for a food whose name has a comma, a hyphen or a number word is put with that food; a food no source has is kept in developer mode, as abandoned at `grams`; a stated figure out of range that reaches the food tool is asked for, in place of `No source has .`; and with `Bolus when no kind is said` on, a dictated dose that lacks its units opens on bolus (voice 1.3, 1.5, 2.2, 2.3, 7.2, 9.3).
 - Glucose readings that arrive after a later one are stored, as after a time out of the sensor's reach; only what is at or before the latest deleted reading is refused (glucose 7.1, Q30).
 - The suggested dose keeps its full size on one line beside a corrected total; `corrected` and the model tag go beneath the total where they do not fit (dosing 6.8).
 - An export that fails or breaks off leaves the last package that passed, so builds go on. It is kept with its report in `export-unpassed/` (training 4.5, 4.6).

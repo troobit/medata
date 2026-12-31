@@ -198,6 +198,7 @@ import Voice
         #expect(requests("1200 grams of carbs") == [.carbohydrate(grams: nil, name: nil, time: nil)])
         #expect(requests("1,200 grams of carbs") == [.carbohydrate(grams: nil, name: nil, time: nil)])
         #expect(requests("999 grams of carbs") == [.carbohydrate(grams: 999, name: nil, time: nil)])
+        #expect(requests("forty and a half grams of carbs") == [.carbohydrate(grams: nil, name: nil, time: nil)])
         #expect(requests("15 grams of carbs ten minutes ago") == [.carbohydrate(grams: 15, name: nil, time: "10 minutes ago")])
     }
 

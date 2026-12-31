@@ -265,10 +265,12 @@ public enum FoodPhrase {
     /// The food without its amount, and the amount: `two muffins` is 2 of `muffins`, `150 grams of rice` is 150 g of
     /// `rice`, `two slices of toast` is 2 `slice` of `toast`, and `a muffin` is `muffin` with no amount. A volume is its
     /// count and unit. A phrase that begins by stating carbohydrate (`40 grams of carbs`) gives that figure and is no food.
+    /// A figure that is not whole (`40.5 grams of carbs`) gives 0, which no record takes.
     public static func parse(_ phrase: String) -> (question: FoodQuestion, statedCarbohydrate: Int?) {
         let text = SpokenWords.digits(phrase)
-        if let stated = text.prefixMatch(of: /(\d+) (?:(?:g|grams?) )?(?:of )?(?:carbs?|carbohydrates?)\b/), let grams = Int(stated.1) {
-            return (FoodQuestion(food: text), grams)
+        if let stated = text.prefixMatch(of: /(\d+(?:\.\d+)?) (?:(?:g|grams?) )?(?:of )?(?:carbs?|carbohydrates?)\b/), let grams = Double(stated.1) {
+            // A fraction of a gram is no figure a record takes: 0 is outside the range, so the figure is asked for.
+            return (FoodQuestion(food: text), Int(exactly: grams) ?? 0)
         }
         if let said = text.wholeMatch(of: /(\d+(?:\.\d+)?) (?:g|grams?) (?:of )?(.+)/), let grams = Double(said.1) {
             return (FoodQuestion(food: String(said.2), amount: .grams(grams)), nil)

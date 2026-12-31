@@ -8,7 +8,7 @@ Numbers such as 6.2 below are criteria of the voice spec, and `Q` numbers rows o
 
 1. `EntryPage` asks `EntryServices.spoken` for a `SpokenEntryModel` as it appears, never for the editor of a stored record. `MedataApp.entry(over:)` supplies the closure: a `Dictation` over the system's transcription, `SentenceParser`, and the app's one `VoiceResolver`, the one Siri's tools use.
 2. `toggle` starts `Dictation` with a pause of two seconds (`SpokenEntryModel.pause`), and a second `toggle` or the pause ends it. The model waits on `Dictation.ended()` and then understands.
-3. `SentenceParser.parse` cuts the sentence into parts, and each part is resolved by `VoiceResolver.resolve`. Each becomes an `Item`: its words, the request, and the `Resolution` (complete, or the one value it needs). Words that are no request are an item with neither.
+3. `SentenceParser.parse` cuts the sentence into parts, and each part is resolved by `VoiceResolver.resolve`. Each becomes an `Item`: its words, the request, and the `Resolution` (complete, or the one value it needs). Words that are no request are an item with neither. A dose's request is given `VoiceResolver.kind(said:)` before it is resolved, so with the switch on a dose that still lacks its units (`70 units`) opens with bolus selected, as 1.5 asks; `resolve` reports the units first and would not say.
 4. The page shows one item as the form of its mode, several as `SpokenList`.
 
 - **Foods said together** (`rice and peas`) come from the parser as one phrase. Where the lookup has nothing for it, the model looks its parts up singly and gives an item for each, with the place and time of the whole.

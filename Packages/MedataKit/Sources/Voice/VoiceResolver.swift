@@ -44,8 +44,7 @@ public struct VoiceResolver: Sendable {
         switch request {
         case .dose(let units, let kind, _):
             guard let units, HandEntry.units ~= units else { return .needs(.units) }
-            // The switch is read only where no kind was said: a kind that is said always wins (1.5).
-            guard let kind = kind ?? (settings.read().bolusWhenNoKind ? .bolus : nil) else { return .needs(.kind) }
+            guard let kind = self.kind(said: kind) else { return .needs(.kind) }
             return .complete(.dose(units: units, kind: kind, time: time))
         case .carbohydrate(let grams, let name, _):
             return stated(grams, name: name, time: time)
@@ -58,6 +57,12 @@ public struct VoiceResolver: Sendable {
             guard let kind else { return .needs(.activityKind) }
             return .complete(.activity(kind: kind, minutes: minutes, time: time))
         }
+    }
+
+    /// The kind of a dose: the one said, or bolus where none was and the switch is on. The switch is read only
+    /// where no kind was said: a kind that is said always wins (1.5).
+    public func kind(said: InsulinKind?) -> InsulinKind? {
+        said ?? (settings.read().bolusWhenNoKind ? .bolus : nil)
     }
 
     /// The instant of the time the request states. Nil where none was said, and where what was said is not
@@ -106,10 +111,11 @@ public struct VoiceResolver: Sendable {
         return .complete(.intake(intake))
     }
 
-    /// The preset's values, each times the count said (`two pints`).
+    /// The preset's values, each times the count said of it (`two pints`). A weight, or a count of a measure
+    /// (`30 ml of`, `two slices of`), changes nothing: a quick add has neither to scale by.
     private func quickAdd(_ preset: Preset, _ question: FoodQuestion, _ phrase: String, _ time: Date?) -> SpokenIntake {
         var count = 1.0
-        if case .count(let said, _) = question.amount { count = said }
+        if case .count(let said, nil) = question.amount { count = said }
         return SpokenIntake(
             carbs: Self.whole(Double(preset.carbs) * count), protein: preset.protein.map { Self.whole(Double($0) * count) },
             fat: preset.fat.map { Self.whole(Double($0) * count) }, alcohol: preset.alcohol.map { ($0 * count * 10).rounded() / 10 },

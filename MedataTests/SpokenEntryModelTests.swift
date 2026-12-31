@@ -147,6 +147,15 @@ final class SpokenEntryModelTests {
         ])
     }
 
+    /// The switch gives the kind of a dose with none said, also where its units are still wanted (1.5).
+    @Test func aDoseThatLacksItsUnitsHasTheSwitchsKindOrTheOneSaid() async throws {
+        let model = try model()
+        VoiceSettings.Store(defaults: try #require(UserDefaults(suiteName: suite))).write(VoiceSettings(bolusWhenNoKind: true))
+        let items = try await understood("70 units and four and a half units basal", by: model)
+        #expect(items.map(\.resolution) == [.needs(.units), .needs(.units)])
+        #expect(items.map(\.request) == [.dose(units: nil, kind: .bolus, time: nil), .dose(units: nil, kind: .basal, time: nil)])
+    }
+
     @Test func wordsThatAreNoRequestGiveAnItemWithNoRequest() async throws {
         let model = try model()
         let items = try await understood("12 and 6.4 glucose", by: model)

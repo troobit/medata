@@ -339,6 +339,14 @@ final class VoiceResolverTests {
         #expect(porridge == SpokenIntake(carbs: 74, protein: 18, fat: 12, name: "Porridge", mark: HandEntry.quickAdd, spoken: "2 porridge"))
     }
 
+    @Test func aWeightOrACountOfAMeasureSaidOfAQuickAddChangesNothing() async throws {
+        let lookup = FakeLookup(.match(.quickAdd("A pint", carbs: 17)))
+        for phrase in ["30 ml of a pint", "two glasses of a pint", "500 grams of a pint"] {
+            let intake = try intake(await resolver(lookup).resolve(food(phrase)))
+            #expect(intake == SpokenIntake(carbs: 17, alcohol: 2.2, name: "A pint", mark: HandEntry.quickAdd, spoken: phrase), "\(phrase)")
+        }
+    }
+
     @Test func twoQuickAddsOfOneNameNeedAChoiceAndTheChosenOneCompletes() async throws {
         let small = Preset(name: "Porridge", carbs: 27)
         let large = Preset(name: "Porridge", carbs: 45, protein: 11)

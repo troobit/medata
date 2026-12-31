@@ -74,7 +74,7 @@ public struct PullManifest: Sendable, Equatable, PullFile {
     public var snapshot: File?
     public var notes: [Note] = []
     public var bundles: [Bundle] = []
-    /// Nil in a manifest that lists none: with developer mode off, or written by a build without them.
+    /// Nil in a manifest that lists none, as with developer mode off.
     public var spoken: [Spoken]?
 
     public init(publishedAt: Date, developerMode: Bool, buildStamp: String) {

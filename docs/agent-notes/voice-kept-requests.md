@@ -39,7 +39,7 @@ With developer mode on, each spoken request that reaches Medata is kept as a fil
 - `PullManifest.spoken` is optional: nil with developer mode off and in a manifest that lists none (Q48).
 - A kept request's file changes when it is undone, so `Pull.held(of:)` takes one as held only where the index row has the checksum the manifest lists. A changed one is copied again and its row replaced.
 - The files go to `spoken/` and the rows to the `spoken` table: `id`, `pull`, `at`, `route`, `request`, `outcome`, `sha256`. The rest is read from the file. The table is joined to no capture.
-- `Corpus.init` makes the folder and the table where the corpus has none, so a corpus made earlier takes kept requests (Q49).
+- `Corpus.init` makes the folder and the table where the corpus has none, so every corpus takes kept requests (Q49).
 - The pull's report has a `spoken_added` column; the `pulls` table does not (Q52).
 - A request already on the Mac stays when its record is deleted on the phone (Q51).
 

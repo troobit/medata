@@ -139,7 +139,10 @@ import Voice
     }
 
     /// A time that cannot be the record's is set aside, so that the other values still fill the form.
-    private func item(_ request: SpokenRequest, words: String) async -> Item {
+    private func item(_ said: SpokenRequest, words: String) async -> Item {
+        // A dose that lacks its units has its kind all the same: the one said, or the switch's (1.5).
+        var request = said
+        if case .dose(let units, let kind, let time) = said { request = .dose(units: units, kind: resolver.kind(said: kind), time: time) }
         let resolution = await resolver.resolve(request)
         guard case .needs(.time(let said)) = resolution else {
             return Item(id: UUID(), request: request, resolution: resolution, words: words, time: resolver.time(of: request))

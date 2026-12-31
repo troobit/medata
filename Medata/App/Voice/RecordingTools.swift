@@ -51,18 +51,21 @@ extension RecordingTool where Self: AppIntent {
         case .complete(let understood):
             do {
                 return .recorded(try await voice.record(understood, heard: Heard(route: .siri, received: request.received)))
-            } catch {
+            } catch EntryError.outOfRange {
                 // A food of 0 g whose source gives no protein or fat is said, and not recorded (Q27).
                 if case .intake(let intake) = understood, let match = intake.match {
                     return .failed("\(MealText.spoken(match, carbohydrate: intake.carbs)). \(ToolOutcome.nothingRecorded)")
                 }
+                return .failed(ToolOutcome.nothingRecorded)
+            } catch {
                 return .failed(ToolOutcome.nothingRecorded)
             }
         }
     }
 
     /// The loop every recording tool performs: resolve, ask for the one value missing, and resolve again, until the
-    /// record is written or nothing can be. A question the user abandons throws, and the request is kept as abandoned.
+    /// record is written or nothing can be. A question the user abandons throws, and the request is kept as abandoned,
+    /// as is one that ends at a value the tool has no question for.
     func recorded(through voice: VoiceServices) async throws -> ToolOutcome {
         var choice: VoiceResolver.Choice?
         while true {
@@ -79,7 +82,9 @@ extension RecordingTool where Self: AppIntent {
                     switch try await answer(missing) {
                     case .put: choice = nil
                     case .chose(let chosen): choice = chosen
-                    case .cannot: return outcome
+                    case .cannot:
+                        voice.abandoned(asked, heard: Heard(route: .siri, received: asked.received), at: missing)
+                        return outcome
                     }
                 } catch {
                     voice.abandoned(asked, heard: Heard(route: .siri, received: asked.received), at: missing)
@@ -289,8 +294,7 @@ struct RecordFoodIntent: AppIntent, RecordingTool {
         case .amount(let match):
             let said = try await $food.requestValue(Self.dialog("How much \(match.food)? Say its weight, such as 150 grams."))
             // An amount alone is put with the food already matched; anything else is a food said afresh.
-            let (question, _) = FoodPhrase.parse("\(said) of \(match.food)")
-            if let amount = question.amount, question.food == match.food.lowercased() {
+            if let amount = Self.amountAlone(said, of: match.food) {
                 food = match.food
                 return .chose(.amount(amount))
             }
@@ -301,14 +305,24 @@ struct RecordFoodIntent: AppIntent, RecordingTool {
         }
     }
 
+    /// The amount where `said` is an amount and nothing else (`150 grams`), so that it is one of `food`.
+    static func amountAlone(_ said: String, of food: String) -> FoodAmount? {
+        // The name is read as the words said are, so a comma, a hyphen or a number word in it is the same in both.
+        let (question, stated) = FoodPhrase.parse("\(said) of \(food)")
+        guard stated == nil, question.food == FoodPhrase.parse("0 g of \(food)").question.food else { return nil }
+        return question.amount
+    }
+
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetIntent {
         let outcome = try await recorded(through: voice)
         // No source has the food: the tool for a stated figure takes over, asks for its grams and records them under the food's name (2.4).
         if case .needs(.carbohydrate(let food)) = outcome {
+            // A stated figure outside its range arrives with no food, and is asked for again.
             let next = AddCarbohydrateIntent()
-            next.name = food
+            next.name = food.isEmpty ? nil : food
             next.time = time
-            return .result(opensIntent: next, dialog: Self.dialog("No source has \(food)."), snippetIntent: EmptySnippetIntent())
+            let said = food.isEmpty ? ToolOutcome.nothingRecorded : "No source has \(food)."
+            return .result(opensIntent: next, dialog: Self.dialog(said), snippetIntent: EmptySnippetIntent())
         }
         return Self.result(of: outcome)
     }
