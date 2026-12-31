@@ -30,6 +30,11 @@ references:
     - Blocked-by: 2vydp5i (Add `model`, `estimate` and `read` to `FoodSource`)
     - Stream: 1
     - Requirements: [3.3](requirements.md#3.3), [4.2](requirements.md#4.2)
+  - [ ] 1.4. Add `millilitres` to `MatchedAmount` <!-- id:2vydp71 -->
+    - `Packages/MedataKit/Sources/FoodLookup/FoodLookup.swift`: the field and the initialiser as the design gives them under "The change to `FoodLookup.swift`"; nothing else in the file. `Tests/FoodLookupTests/FoodMatchTests.swift`: the carbohydrate of an amount with `millilitres` is worked out from its grams as any other.
+    - Blocked-by: 2vydp5i (Add `model`, `estimate` and `read` to `FoodSource`)
+    - Stream: 1
+    - Requirements: [1.3](requirements.md#1.3)
 
 - [ ] 2. An intake of 0 g of carbohydrate with protein or fat <!-- id:2vydp5k -->
   - This is [records 3.2](../records/requirements.md#3.2) and [4.1](../records/requirements.md#4.1). Voice's list may make the same change on its branch: make it exactly as here so the two merge cleanly.
@@ -80,6 +85,7 @@ references:
   - [ ] 4.3. Add servings with their sources and build the database again <!-- id:2vydp5t -->
     - `Tools/food_db/sources/servings.csv`: keep the 57 rows. Add usual servings from the Irish Food Portion Sizes Database, Table 4, all adults (dataset `iuna_portion_sizes`, record the row's name): Muffins 100 g for `cofid_11_737` and `cofid_11_738` with unit `muffin`; Doughnuts 88 g; Bagels 80 g (unit `bagel`, 85 g, record `Bagels [Average bagel = 85g]`); Porridge 210 g for `cofid_11_1106`; Bananas, flesh only 100 g for `banana`; Oranges, flesh only 132 g for `orange`; Potatoes, mashed 175 g; Potatoes, boiled 181 g; Chips/wedges 150 g; Cornflakes 45 g; Muesli 75 g; Baked beans in tomato sauce 120 g; Ice cream 72 g; Rice pudding 200 g; Pancakes, sweet 127 g. Find each food's id by its name in `Medata/Resources/FoodDatabase.json`; leave out a food with no clear match.
     - For the list foods whose unit is one whole item (`apple`, `egg`, `pear`, `kiwi`, `plum`, `pot` of yoghurt, `bag` of crisps), the usual serving is one unit, with the row's own dataset and record.
+    - Drinks ([1.3](requirements.md#1.3)): for `milk`, unit `glass`, 200 g, and usual 284 g, both `iuna_portion_sizes`, records `Milk as a beverage [Average glass milk = 200g]` and `Milk as a beverage`. Add a `glass`, `can` or `bottle` row for another drink only where one of the three sources states its weight; a drink with no row is answered by volume or per 100 g.
     - Build: `swift run --package-path Tools/medata medata food-db build --sources Tools/food_db/sources --out <file>`, then `uv run --project Tools Tools/bundle.py food-database <file>` as `docs/MODEL_TRAINING.md` says, which writes `Medata/Resources/FoodDatabase.json`, the `EstimationTests` fixture and `Config/bundled.json`. Read the build's `checks` table and fix what it reports for servings.
     - Tests of the meal review that step a food by its serving still pass; where a food that was stepped in grams now has a unit, update the expectation in that test and say so in the commit.
     - Blocked-by: 2vydp5s (Carry the source and the usual serving through `Serving`, `Food` and `food-db build`)
@@ -99,6 +105,7 @@ references:
   - [ ] 5.1. Write tests for `FoodIndex.words` and `foods(named:)` <!-- id:2vydp5w -->
     - `Packages/MedataKit/Tests/EstimationTests/`: case, accents, emoji and punctuation; the dropped words `a an the of some and with`; each plural rule (`berries`, `sandwiches`, `muffins`, and `gas` unchanged); `rice` does not find `licorice`; words in any order; best first by unmatched words, then list foods, then database order, on a small fixture.
     - The existing search `foods(_:matching:)` returns what it returned: its tests are not edited.
+    - A name that is exactly the description's words is returned alone: with the bundled database `milk` gives `Milk` only, `guinness` gives `Stout, Guinness`, `orange juice` two foods and `lager` six.
     - One test prints, and does not fail on, the pairs of names in the bundled database that become equal word lists (design Risk on the plural rule).
     - Stream: 1
     - Requirements: [1.2](requirements.md#1.2), [3.1](requirements.md#3.1)
@@ -114,19 +121,21 @@ references:
   - Design: Sources on the phone.
   - Blocked-by: 2vydp5v (A whole-word search in `FoodIndex`), 2vydp5q (Serving sources and usual servings in the food database), 2vydp5i (Add `model`, `estimate` and `read` to `FoodSource`)
   - Stream: 1
-  - Requirements: [1.1](requirements.md#1.1), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1)
+  - Requirements: [1.3](requirements.md#1.3), [1.1](requirements.md#1.1), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1)
   - [ ] 6.1. Write tests for `amount`, `QuickAddSource` and `DatabaseSource` <!-- id:2vydp5z -->
     - `Packages/MedataKit/Tests/FoodLookupTests/`; add `Records`, `Estimation` and `Platform` to the test target. `Presets` over its own `UserDefaults` suite.
-    - `amount`: one test for each row of the design's table; another unit and a volume give nil; the source is nil only for grams; a count or grams of zero or less gives nil.
+    - `amount`: one test for each row of the design's table; another unit gives nil; the source is nil only for grams; a count or grams of zero or less gives nil.
+    - Volumes ([1.3](requirements.md#1.3)): `ml`, `millilitre`, `l`, `litre`, `pint` (568) and `half pint` (284); for a `liquid` the grams are the millilitres × `density`, the source is `density.source` and `millilitres` is set; for a `solid` the amount is nil; the serving's unit is tried before a volume. With the bundled database a pint of `guinness` is 18 g from `Stout, Guinness`, a glass of `milk` is `Milk` alone, a pint of `lager` is six matches, and a question by volume matches no solid.
     - `QuickAddSource`: exact words match and a longer name does not; an emoji in the name; a count; a question in grams or a named unit passes it by; a quick add of 0 g with fat is matched with its fat; one saved after the source was made is found; order is `Presets.all()`.
     - `DatabaseSource`: a food with 0 g of carbohydrate is a match with 0 g; protein and fat are held where their `source` equals the carbohydrate's and left out otherwise; the match's source name is the carbohydrate's `source` text.
+    - Blocked-by: 2vydp71 (Add `millilitres` to `MatchedAmount`)
     - Stream: 1
-    - Requirements: [1.1](requirements.md#1.1), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1)
+    - Requirements: [1.3](requirements.md#1.3), [1.1](requirements.md#1.1), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1)
   - [ ] 6.2. Implement `FoodSources.swift` <!-- id:2vydp60 -->
     - `Packages/MedataKit/Sources/FoodLookup/FoodSources.swift`: `PhoneSource`, `QuickAddSource`, `DatabaseSource`, `amount(_:unit:usual:)`. Names are compared with `FoodIndex.words`.
     - Blocked-by: 2vydp5z (Write tests for `amount`, `QuickAddSource` and `DatabaseSource`)
     - Stream: 1
-    - Requirements: [1.1](requirements.md#1.1), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1)
+    - Requirements: [1.3](requirements.md#1.3), [1.1](requirements.md#1.1), [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.3](requirements.md#2.3), [2.6](requirements.md#2.6), [3.1](requirements.md#3.1)
 
 - [ ] 7. Lookup settings and the FoodData Central key <!-- id:2vydp61 -->
   - Design: Settings.
@@ -171,6 +180,7 @@ references:
   - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5), [2.7](requirements.md#2.7)
   - [ ] 9.1. Write tests for `FoodMatch.detail` <!-- id:2vydp68 -->
     - `Tests/FoodLookupTests/`: a match of each kind of source, with and without an amount, goes to `Detail.Value` and back unchanged, with `name`, `page` and `read` of both sources; the keys are exactly those of Data Models; `read` is an ISO 8601 text; a value with an unknown kind gives nil.
+    - A match by volume keeps `millilitres` and its density's source.
     - Stream: 1
     - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.7](requirements.md#2.7)
   - [ ] 9.2. Implement `LookupDetail.swift` <!-- id:2vydp69 -->
@@ -187,6 +197,7 @@ references:
   - [ ] 10.1. Create the label check fixture and its test <!-- id:2vydp6b -->
     - `Packages/MedataKit/Tests/FoodLookupTests/Fixtures/label_check.json`: `{"complete": false, "foods": [...]}`, each food with `said`, `amount` (null, `{"grams": n}` or `{"count": n, "unit": u}`), `place`, `label`, `label_carbohydrate_g` and `page`. Add the folder to the test target as a copied resource.
     - Rows: up to five everyday packet foods whose maker publishes the label online (for example Weetabix, Heinz Beanz, a sliced white bread, a digestive biscuit, a bag of crisps), each figure copied from the maker's own page with its address in `page`. Where the pages cannot be reached, write no row; the format and the test are the task.
+    - Add a row for a pint of a stout and one for a glass of milk, each only where the brewer's or dairy's own page gives the carbohydrate per 100 ml; the label figure is that × 5.68 for the pint and × 2 for a 200 ml glass.
     - `LabelCheckTests`: runs each row through `FoodLookupService` over `Medata/Resources/FoodDatabase.json` with an empty `Presets` suite and no online source; prints each row's food, source, grams, carbohydrate found, the label's, the difference and the cause of a miss (`none`, `choice`, `no amount`, `too far`), then the count within 10 g and the average difference. A choice, a missing amount and `.none` are misses.
     - While `complete` is false the test passes whatever the count. Once true it requires 20 rows and fails where the count is below the constant `phoneOnlyFloor` in the test, which starts at 0 and is raised by hand to the count reached.
     - Stream: 1
@@ -300,6 +311,7 @@ references:
   - Requirements: [2.1](requirements.md#2.1), [2.2](requirements.md#2.2), [2.5](requirements.md#2.5)
   - [ ] 17.1. Write tests for `MealText.working` <!-- id:2vydp6u -->
     - `MedataTests/MealTextTests.swift`: `80 g × 47.8 g per 100 g = 38 g` exactly; each row of the design's lines table, the serving's source and the figure's source on their own lines; figures without trailing zeros; the rounded figure is `MealState.whole`'s.
+    - The volume line: `568 ml × 1.01 g per ml = 574 g`, then the density's source on its own line.
     - Stream: 1
     - Requirements: [2.5](requirements.md#2.5)
   - [ ] 17.2. Implement `MealText.working` and `FoodAnswerRow` <!-- id:2vydp6v -->
