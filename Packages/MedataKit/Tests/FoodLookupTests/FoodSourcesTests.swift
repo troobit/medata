@@ -140,6 +140,15 @@ struct QuickAddSourceTests {
         #expect(try #require(source.matches(FoodQuestion(food: "pint", amount: .count(0, of: nil))).first).carbohydrate == nil)
     }
 
+    @Test func itsStandardDrinksAreTenGramsOfAlcoholEach() throws {
+        try store.presets.save(Preset(name: "Pint of cider", carbs: 17, alcohol: 2.2))
+        try store.presets.save(Preset(name: "Toast", carbs: 30))
+        let one = try #require(source.matches(FoodQuestion(food: "pint of cider")).first)
+        #expect(one.alcoholFigure == .perServing(22))
+        #expect(one.alcohol == 22)
+        #expect(try #require(source.matches(FoodQuestion(food: "toast")).first).alcohol == nil)
+    }
+
     @Test func gramsAndANamedUnitPassItBy() throws {
         try store.presets.save(Preset(name: "Chips", carbs: 40))
         #expect(source.matches(FoodQuestion(food: "chips", amount: .grams(100))).isEmpty)
@@ -175,7 +184,20 @@ struct DatabaseSourceTests {
         #expect(match.carbohydrate == 0)
         #expect(match.protein == 4)
         #expect(match.fat == 10)
-        #expect(match.source == FoodSource(kind: .table, name: "Table, 1"))
+        #expect(match.source == FoodSource(kind: .table, name: "Table, 1, as monosaccharide"))
+    }
+
+    /// A drink with alcohol whose table gives a trace of carbohydrate is not answered from it, and any other 0 is (2.9).
+    @Test func aMarkedTraceIsNoMatchAndNoOtherZeroIsLeftOut() throws {
+        let marked = Food.test("Lager, plain", kind: .liquid, carbohydrate: 0, trace: true)
+        #expect(try matches("lager", in: [marked]).isEmpty)
+        // Nor does a solid with the word stand in for it.
+        #expect(try matches("lager", .count(1, of: "pint"), in: [marked, .test("Lager cake")]).isEmpty)
+        #expect(try matches("lager, standard").isEmpty)
+        let brie = try #require(matches("cheese, brie", .grams(30)).first)
+        #expect(brie.carbohydrate == 0)
+        #expect(try #require(brie.protein) > 6 && #require(brie.fat) > 8)
+        #expect(brie.alcohol == nil)
     }
 
     @Test func proteinOfAnotherRecordIsLeftOut() throws {
@@ -189,7 +211,8 @@ struct DatabaseSourceTests {
         #expect(found.map(\.food) == ["Stout, Guinness"])
         let match = try #require(found.first)
         #expect(MealState.whole(try #require(match.carbohydrate)) == 18)
-        #expect(match.source.name == "CoFID 2021, 17-767")
+        #expect(abs(try #require(match.alcohol) - 18.9) < 0.05)
+        #expect(match.source.name == "CoFID 2021, 17-767, as monosaccharide")
         #expect(match.amount?.source?.name == "density of Beer")
         #expect(match.amount?.millilitres == 568)
     }
@@ -201,8 +224,9 @@ struct DatabaseSourceTests {
         #expect(MealState.whole(try #require(found.first?.carbohydrate)) == 9)
     }
 
-    @Test func aPintOfLagerIsSixDrinks() throws {
-        #expect(try matches("lager", .count(1, of: "pint")).count == 6)
+    @Test func aPintOfLagerIsTheDrinksTheTableHasAFigureFor() throws {
+        #expect(try matches("lager", .count(1, of: "pint")).map(\.food)
+            == ["Lager, alcohol-free", "Lager, extra strong", "Lager, low alcohol", "Shandy, 50% lager, homemade"])
     }
 
     @Test func aVolumeIsOfTheDrinksWhereThereAreAny() throws {

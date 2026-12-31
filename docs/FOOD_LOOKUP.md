@@ -24,7 +24,7 @@ Online, three sources are asked at the same time and preferred in this order: Op
 2 × 36 g = 72 g
 BDA Food Fact Sheet: Portion sizes April 2021, Bread
 72 g × 48.7 g per 100 g = 35 g
-CoFID 2021, 11-1145
+CoFID 2021, 11-1145, as monosaccharide
 ```
 
 **Several foods can match.** Where their carbohydrate is within 10 g, the best match is the answer. Where it is further apart, or the amount of one is unknown, all of them are given to choose from. A fuller name gives a shorter list. A food you eat often is best kept as a quick add, which comes first.

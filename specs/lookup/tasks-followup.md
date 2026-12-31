@@ -37,16 +37,16 @@ references:
     - Stream: 1
     - Requirements: [2.8](requirements.md#2.8), [2.9](requirements.md#2.9)
 
-- [ ] 3. The database source: traces, alcohol and the named convention <!-- id:bmop2uq -->
+- [x] 3. The database source: traces, alcohol and the named convention <!-- id:bmop2uq -->
   - Design: Sources on the phone, and What carbohydrate means.
   - Blocked-by: bmop2uk (The interface: alcohol and a figure by volume), bmop2un (Alcohol and traces in the food database)
   - Stream: 1
   - Requirements: [2.8](requirements.md#2.8), [2.9](requirements.md#2.9), [2.10](requirements.md#2.10)
-  - [ ] 3.1. Write tests for the database and quick-add sources <!-- id:bmop2ur -->
+  - [x] 3.1. Write tests for the database and quick-add sources <!-- id:bmop2ur -->
     - `Packages/MedataKit/Tests/FoodLookupTests/`: a food whose carbohydrate is marked `trace` is not a match; one with 0.0, and a cheese whose table gives a trace, are matches with 0 g and their protein and fat; a pint of `guinness` holds 18.9 g of alcohol; a quick add with 2.2 standard drinks gives 22 g of alcohol for a serving; a database match's source name ends `as monosaccharide`; `lager` by the pint gives the four foods the table has a figure for.
     - Stream: 1
     - Requirements: [2.8](requirements.md#2.8), [2.9](requirements.md#2.9), [2.10](requirements.md#2.10)
-  - [ ] 3.2. Implement them in `FoodSources.swift` <!-- id:bmop2us -->
+  - [x] 3.2. Implement them in `FoodSources.swift` <!-- id:bmop2us -->
     - `Packages/MedataKit/Sources/FoodLookup/FoodSources.swift`. Update the expectations of `tasks.md`'s tests that name a database source or count the lagers, and say so in the commit.
     - Blocked-by: bmop2ur (Write tests for the database and quick-add sources)
     - Stream: 1

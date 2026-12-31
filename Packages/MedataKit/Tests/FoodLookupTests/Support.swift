@@ -32,11 +32,12 @@ extension Food {
     /// A solid of 50 g of carbohydrate per 100 g unless said otherwise, all its figures from one record.
     static func test(
         _ name: String, kind: FoodKind = .solid, carbohydrate: Double = 50, density: Double = 1, proteinSource: String = "Table, 1",
-        serving: Serving? = nil, usual: Double? = nil
+        trace: Bool? = nil, serving: Serving? = nil, usual: Double? = nil
     ) -> Food {
         func sourced(_ value: Double, _ source: String = "Table, 1") -> Sourced<Double> { Sourced(value: value, source: source) }
         return Food(
-            id: name, name: name, kind: kind, density: sourced(density, "Densities, 1"), energy: sourced(0), carbohydrate: sourced(carbohydrate),
+            id: name, name: name, kind: kind, density: sourced(density, "Densities, 1"), energy: sourced(0),
+            carbohydrate: Sourced(value: carbohydrate, source: "Table, 1", trace: trace),
             protein: sourced(8, proteinSource), fat: sourced(20), fibre: nil, serving: serving, usual: usual.map { sourced($0, "Portions, usual") },
             calibration: [:]
         )

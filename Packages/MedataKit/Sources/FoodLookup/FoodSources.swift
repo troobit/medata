@@ -28,6 +28,8 @@ struct QuickAddSource: PhoneSource {
             FoodMatch(
                 food: preset.name, figure: .perServing(Double(preset.carbs)),
                 protein: preset.protein.map { .perServing(Double($0)) }, fat: preset.fat.map { .perServing(Double($0)) },
+                // A quick add holds standard drinks of 10 g.
+                alcohol: preset.alcohol.map { .perServing($0 * 10) },
                 source: source, amount: amount
             )
         }
@@ -45,14 +47,16 @@ struct DatabaseSource: PhoneSource {
             let drinks = foods.filter { $0.kind == .liquid }
             if !drinks.isEmpty { foods = drinks }
         }
-        return foods.map { food in
-            // Protein and fat only from the record the carbohydrate is from (2.6).
+        // A marked trace is a drink with alcohol whose makers give a figure where the table gives none (2.9).
+        return foods.filter { $0.carbohydrate.trace != true }.map { food in
+            // Protein, fat and alcohol only from the record the carbohydrate is from (2.6).
             func figure(_ nutrient: Sourced<Double>) -> NutrientFigure? {
                 nutrient.source == food.carbohydrate.source ? .per100Grams(nutrient.value) : nil
             }
             return FoodMatch(
                 food: food.name, figure: .per100Grams(food.carbohydrate.value), protein: figure(food.protein), fat: figure(food.fat),
-                source: .table(food.carbohydrate.source), amount: amount(question.amount, of: food)
+                alcohol: food.alcohol.flatMap(figure), source: .table(food.carbohydrate.source + ", as monosaccharide"),
+                amount: amount(question.amount, of: food)
             )
         }
     }

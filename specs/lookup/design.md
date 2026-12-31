@@ -125,7 +125,7 @@ A match with a nil `amount` has a nil `carbohydrate`; its `figure` is then the c
 | Source | `FoodSource.kind` | `name` as shown | `page` |
 | --- | --- | --- | --- |
 | A quick add | `.quickAdd` | `Quick add` | none |
-| The food database | `.table` | The table and its record, as the database stores it: `CoFID 2021, 11-862` | none |
+| The food database | `.table` | The table and its record, as the database stores it, and how the table counts carbohydrate (2.10): `CoFID 2021, 11-862, as monosaccharide` | none |
 | A serving's weight | `.table` | The table and its record, as the database stores it: `Irish Food Portion Sizes Database 2013, Muffins` | none |
 | A drink's density | `.table` | The density's source, as the database stores it: `CoFID 2021, 12-313` for milk, `density of Beer` for a stout | none |
 | A packet's figures, the place's or any other | `.publisher` | The maker, and where it was read: `Tesco, label on Open Food Facts`; `McDonald's, label on USDA FoodData Central` | The product's page in that database |
@@ -302,8 +302,8 @@ The pint is the imperial one, 568 ml, which is what a pint is in Ireland and the
 | Said | Question | Answer |
 | --- | --- | --- |
 | `a pint` | `pint`, no amount | The user's quick add `A pint`, which is the first source |
-| `a pint of Guinness` | `guinness`, 1 of `pint` | `Stout, Guinness`: `568 ml × 1.01 g per ml = 574 g`, `density of Beer`; `574 g × 3.2 g per 100 g = 18 g`, `CoFID 2021, 17-767` |
-| `a glass of milk` | `milk`, 1 of `glass` | `Milk`: `1 × 200 g = 200 g`, the Irish database's glass; `200 g × 4.7 g per 100 g = 9 g`, `CoFID 2021, 12-313` |
+| `a pint of Guinness` | `guinness`, 1 of `pint` | `Stout, Guinness`: `568 ml × 1.01 g per ml = 574 g`, `density of Beer`; `574 g × 3.2 g per 100 g = 18 g`, `CoFID 2021, 17-767, as monosaccharide` |
+| `a glass of milk` | `milk`, 1 of `glass` | `Milk`: `1 × 200 g = 200 g`, the Irish database's glass; `200 g × 4.7 g per 100 g = 9 g`, `CoFID 2021, 12-313, as monosaccharide` |
 | `a pint of lager` | `lager`, 1 of `pint` | Four drinks the table has a figure for, from 3 g (`Lager, low alcohol`) to 17 g (the shandy): more than 10 g apart, so a choice of the four, best first (2.4). `Lager, standard` and `Lager, premium` are not among them (2.9) |
 | `a pint of orange juice` | `orange juice`, 1 of `pint` | Two drinks, 50 g and 48 g: within 10 g, so the first |
 
@@ -508,7 +508,7 @@ The lookup rounds and words its figures with the code a meal uses, so a meal and
 | Carbohydrate, by weight | `.per100Grams` with an amount | `80 g × 47.8 g per 100 g = 38 g` |
 | Carbohydrate, by serving | `.perServing` | `2 × 31.5 g per serving = 63 g` |
 | Amount missing | No amount | `47.8 g per 100 g · amount missing` |
-| Source | Always | `CoFID 2021, 11-862` |
+| Source | Always | `CoFID 2021, 11-862, as monosaccharide` |
 
 Grams and figures are printed as the source gives them, without trailing zeros; the result is the rounded one. `FoodAnswerRow(match:)` shows the food, its grams with `usual serving` beside them where `isStated` is false, its rounded carbohydrate and its source's name. Where the source gives no weight the amount is a count of servings, and where the amount is missing it is the `Amount missing` line, with no carbohydrate. A tap opens the lines above beneath the row, the last being a link to the source's page where there is one (Q38). It writes nothing.
 

@@ -20,6 +20,8 @@ Turns a described food into its carbohydrate, with where the figure is from. Sou
 - A `.per100Millilitres` figure is multiplied by `millilitres` alone and never by grams: a match with such a figure and an amount in grams has no carbohydrate.
 - `MatchedAmount.servings` is 1 for a volume, whatever the count; the volume is in `millilitres`.
 - With a volume, `DatabaseSource` drops the solids only where a drink matched too. `chips` by the pint are still found, with the amount missing.
+- `DatabaseSource` drops the foods marked `trace` after it has picked the drinks, so a volume of `spirits` is no match and does not fall to a solid with the word. `Lager, standard`, `Lager, premium` and `Spirits, 40% volume` are the three; a whisky or a gin is so answered online or not at all.
+- The name of the food database's source ends `, as monosaccharide`, as FoodData Central's ends `, less fibre`: a source's way of counting is in its name. The names of a serving and a density have none.
 - A match whose amount is missing has a nil `carbohydrate`, and among several makes the answer a choice (Q9).
 
 ## Online sources
