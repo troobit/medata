@@ -17,6 +17,7 @@ final class OutboxTests {
     private let developerMode: DeveloperMode
     private let notes: NoteStore
     private let bundles: BundleStore
+    private let spoken: SpokenRequestStore
     private let outbox: Outbox
 
     init() throws {
@@ -25,7 +26,11 @@ final class OutboxTests {
         developerMode.isOn = true
         notes = NoteStore(storage: database.storage, log: database.training)
         bundles = BundleStore(storage: database.storage, log: database.training)
-        outbox = Outbox(storage: database.storage, notes: notes, developerMode: developerMode, buildStamp: "abc1234-20261224-101500", log: database.training)
+        spoken = SpokenRequestStore(storage: database.storage, developerMode: developerMode.reader, log: database.training)
+        outbox = Outbox(
+            storage: database.storage, notes: notes, spoken: spoken, developerMode: developerMode, buildStamp: "abc1234-20261224-101500",
+            log: database.training
+        )
     }
 
     deinit {
@@ -89,6 +94,9 @@ final class OutboxTests {
         try FileManager.default.removeItem(at: folder("notes").appending(path: "\(broken.id.uuidString).png"))
         try Data("{".utf8).write(to: folder("notes").appending(path: "\(UUID().uuidString).json"))
         try Data("a bundle".utf8).write(to: folder("bundles").appending(path: "\(UUID().uuidString).medatabundle"))
+        let request = SpokenRequestRecord(at: .now, route: .siri, request: "dose", received: ["units": .number(4)], outcome: .failed)
+        spoken.keep(request)
+        try Data("{".utf8).write(to: folder("spoken").appending(path: "\(UUID().uuidString).json"))
 
         await outbox.publish()
 
@@ -109,6 +117,8 @@ final class OutboxTests {
             let file = try listed(folder("bundles").appending(path: "\(bundle.attempt.uuidString).medatabundle"))
             #expect(bundle.bytes == file.bytes && bundle.sha256 == file.sha256)
         }
+        let kept = try listed(folder("spoken").appending(path: "\(request.id.uuidString).json"))
+        #expect(manifest.spoken == [.init(id: request.id, bytes: kept.bytes, sha256: kept.sha256)])
         #expect(files("tmp") == [])
         #expect(database.errors.all == [])
     }
@@ -120,7 +130,7 @@ final class OutboxTests {
         await outbox.publish()
         let data = try Data(contentsOf: folder("outbox").appending(path: "manifest.json"))
         let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        #expect(Set(object.keys) == ["format", "id", "publishedAt", "developerMode", "buildStamp", "databaseID", "snapshot", "notes", "bundles"])
+        #expect(Set(object.keys) == ["format", "id", "publishedAt", "developerMode", "buildStamp", "databaseID", "snapshot", "notes", "bundles", "spoken"])
         #expect((object["publishedAt"] as? String)?.wholeMatch(of: /\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ/) != nil)
         let note = try #require((object["notes"] as? [[String: Any]])?.first)
         #expect(Set(note.keys) == ["id", "json", "screenshot"] && Set((note["json"] as? [String: Any] ?? [:]).keys) == ["bytes", "sha256"])
@@ -176,10 +186,11 @@ final class OutboxTests {
         try await attempt()
         _ = try note(screenshot: nil)
         await outbox.publish()
+        spoken.keep(SpokenRequestRecord(at: .now, route: .siri, request: "dose", received: [:], outcome: .failed))
         developerMode.isOn = false
         await outbox.publish()
         let manifest = try manifest()
-        #expect(!manifest.developerMode && manifest.snapshot == nil && manifest.notes == [] && manifest.bundles == [])
+        #expect(!manifest.developerMode && manifest.snapshot == nil && manifest.notes == [] && manifest.bundles == [] && manifest.spoken == nil)
         #expect(files("outbox") == ["manifest.json"])
         #expect(database.errors.all == [])
     }

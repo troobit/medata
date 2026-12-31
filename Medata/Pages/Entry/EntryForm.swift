@@ -2,6 +2,7 @@ import Dosing
 import Records
 import SwiftUI
 import Tokens
+import Voice
 
 /// What every form of the entry sheet shares: its own rows, the time (records 2.2), and the save
 /// control, which stays above the number pad and is disabled until the form can be saved (2.6).
@@ -20,7 +21,7 @@ struct EntryForm<Fields: Equatable, Rows: View, Actions: View>: View {
     var body: some View {
         List {
             Section { rows($model.fields) }
-            Section { EntryTimeRow(time: model.time, pick: model.pick) }
+            Section { EntryTimeRows(model: model) }
         }
         .accessibilityIdentifier("EntryPage.\(name)")
         .safeAreaInset(edge: .bottom) {
@@ -75,33 +76,61 @@ struct EntryTimeRow: View {
     }
 }
 
+/// A form's time and, beneath it, the words of a time dictated that could not be the record's (voice 6.5).
+struct EntryTimeRows<Fields: Equatable>: View {
+    let model: EntryFormModel<Fields>
+
+    static func notTaken(_ said: String) -> String {
+        "“\(said)” is not a time before now"
+    }
+
+    var body: some View {
+        EntryTimeRow(time: model.time, pick: model.pick)
+        if let said = model.timeNotTaken {
+            Text(Self.notTaken(said))
+                .font(.metadata)
+                .foregroundStyle(Color.textSecondary)
+                .accessibilityIdentifier("EntryTimeNotTaken")
+        }
+    }
+}
+
 // MARK: - The four forms
 
 struct CarbohydrateEntryForm: View {
     private let configuration: EntryConfiguration
     private let services: EntryServices
     private let holdsWork: (Bool) -> Void
+    /// Given the food or quick add chosen for a dictated intake that needs one (voice 6.5).
+    private let choose: (VoiceResolver.Choice) -> Void
     @State private var model: EntryFormModel<CarbohydrateAmount>
     @State private var dose: SuggestedDoseModel
     @State private var showsWorking = false
 
-    init(configuration: EntryConfiguration, services: EntryServices, holdsWork: @escaping (Bool) -> Void) {
+    init(
+        configuration: EntryConfiguration, services: EntryServices, holdsWork: @escaping (Bool) -> Void,
+        choose: @escaping (VoiceResolver.Choice) -> Void = { _ in }
+    ) {
         self.configuration = configuration
         self.services = services
         self.holdsWork = holdsWork
+        self.choose = choose
         _model = State(initialValue: EntryFormModel(configuration: configuration, services: services))
         _dose = State(initialValue: services.suggestedDose(editing: configuration.editing))
     }
 
     var body: some View {
         EntryForm(name: "carbohydrate", model: model, services: services, holdsWork: holdsWork) { amount in
-            CarbohydrateAmountForm(amount: amount, focusedOnAppear: true, suggestedDose: dose.working?.suggested) { showsWorking = true }
+            FoodRows(amount: amount, choose: choose)
+            // A dictated record is read before it is changed, so the number pad waits for a tap.
+            CarbohydrateAmountForm(amount: amount, focusedOnAppear: !model.isSpoken, suggestedDose: dose.working?.suggested) { showsWorking = true }
         } actions: {
             if configuration.showsPresetAction {
                 PresetAction(model: model, services: services, holdsWork: holdsWork)
             }
         }
         .onChange(of: model.subject, initial: true) { dose.subject = model.subject }
+        .onChange(of: configuration.spoken?.resolution) { _, chosen in model.fields.take(chosen) }
         .task { await dose.observe() }
         .pageSheet(DoseWorkingPage.sheetName, isPresented: $showsWorking) {
             if let working = dose.working {
@@ -170,28 +199,7 @@ struct InsulinEntryForm: View {
 
     var body: some View {
         EntryForm(name: "insulin", model: model.form, services: services, holdsWork: holdsWork, save: model.save) { fields in
-            VStack(alignment: .trailing, spacing: Spacing.xs) {
-                HStack(spacing: Spacing.m) {
-                    // The source line stands for the unit where there is one.
-                    NumberField("Units", entry: fields.units, unit: model.sourceLine == nil ? "U" : "", focusedOnAppear: true)
-                        .accessibilityIdentifier("EntryField.units")
-                    if let shown = model.shown(correction.working) {
-                        DosePill(units: shown.suggested, tier: nil) { showsWorking = true }
-                    }
-                }
-                if let sourceLine = model.sourceLine {
-                    Text(sourceLine)
-                        .font(.metadata.monospacedDigit())
-                        .foregroundStyle(Color.textSecondary)
-                        .accessibilityIdentifier("EntrySource")
-                }
-            }
-            Picker("Kind", selection: Binding(get: { fields.wrappedValue.kind }, set: model.select)) {
-                Text("Bolus").tag(InsulinKind.bolus)
-                Text("Basal").tag(InsulinKind.basal)
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("EntryInsulinKind")
+            InsulinRows(model: model, units: fields.units, correction: model.shown(correction.working)) { showsWorking = true }
         }
         .task { await model.fill() }
         .task {
@@ -202,6 +210,41 @@ struct InsulinEntryForm: View {
                 DoseWorkingPage(working: working)
             }
         }
+    }
+}
+
+/// The insulin form's rows: the units, with the line naming where they came from, and the kind.
+struct InsulinRows: View {
+    let model: InsulinFormModel
+    @Binding var units: NumberEntry
+    /// The correction's suggested dose, where its pill shows.
+    var correction: DoseWorking?
+    var showWorking: () -> Void = {}
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: Spacing.xs) {
+            HStack(spacing: Spacing.m) {
+                // The source line stands for the unit where there is one.
+                NumberField("Units", entry: $units, unit: model.sourceLine == nil ? "U" : "", focusedOnAppear: !model.form.isSpoken)
+                    .accessibilityIdentifier("EntryField.units")
+                if let correction {
+                    DosePill(units: correction.suggested, tier: nil, onTap: showWorking)
+                }
+            }
+            if let sourceLine = model.sourceLine {
+                Text(sourceLine)
+                    .font(.metadata.monospacedDigit())
+                    .foregroundStyle(Color.textSecondary)
+                    .accessibilityIdentifier("EntrySource")
+            }
+        }
+        // No kind is selected on a dictated dose whose kind was not said (voice 6.5).
+        Picker("Kind", selection: Binding(get: { model.form.fields.kind }, set: { kind in kind.map(model.select) })) {
+            Text("Bolus").tag(InsulinKind?.some(.bolus))
+            Text("Basal").tag(InsulinKind?.some(.basal))
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("EntryInsulinKind")
     }
 }
 
@@ -218,7 +261,7 @@ struct GlucoseEntryForm: View {
 
     var body: some View {
         EntryForm(name: "glucose", model: model, services: services, holdsWork: holdsWork) { value in
-            NumberField("Glucose", entry: value, unit: "mmol/L", focusedOnAppear: true)
+            NumberField("Glucose", entry: value, unit: "mmol/L", focusedOnAppear: !model.isSpoken)
                 .accessibilityIdentifier("EntryField.glucose")
         }
     }
@@ -237,15 +280,24 @@ struct ActivityEntryForm: View {
 
     var body: some View {
         EntryForm(name: "activity", model: model, services: services, holdsWork: holdsWork) { fields in
-            Picker("Kind", selection: fields.kind) {
-                ForEach(ActivityKind.allCases, id: \.self) { kind in
-                    Text(EventText.activityKind(kind.rawValue)).tag(kind)
-                }
-            }
-            .accessibilityIdentifier("EntryActivityKind")
-            NumberField("Duration", entry: fields.minutes, unit: "min")
-                .accessibilityIdentifier("EntryField.minutes")
+            ActivityRows(fields: fields)
         }
         .task { await model.openOnLastKind(from: services) }
+    }
+}
+
+/// The activity form's rows: the kind and the duration.
+struct ActivityRows: View {
+    @Binding var fields: ActivityFields
+
+    var body: some View {
+        Picker("Kind", selection: $fields.kind) {
+            ForEach(ActivityKind.allCases, id: \.self) { kind in
+                Text(EventText.activityKind(kind.rawValue)).tag(kind)
+            }
+        }
+        .accessibilityIdentifier("EntryActivityKind")
+        NumberField("Duration", entry: $fields.minutes, unit: "min")
+            .accessibilityIdentifier("EntryField.minutes")
     }
 }

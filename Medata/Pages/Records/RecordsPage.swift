@@ -16,6 +16,8 @@ struct RecordsPage: View {
     let services: EntryServices
 
     @Environment(AppRouter.self) private var router
+    /// Carries the record `Adjust` on a spoken record's card asks to edit (voice 5.1).
+    @Environment(EntryPrefill.self) private var prefill: EntryPrefill?
     /// The target range a glucose row's status colour is worked out against.
     @Environment(GlucoseService.self) private var glucose
     @State private var model: RecordsModel
@@ -24,6 +26,10 @@ struct RecordsPage: View {
     @State private var edited: Record?
     @State private var showsEditor = false
     @State private var showsDeleteByDate = false
+    /// The meal or intake `Save as quick-add` is naming, and the name in its alert.
+    @State private var quickAddRecord: Event?
+    @State private var quickAddName = ""
+    @State private var namesQuickAdd = false
     /// The deletion waiting for its confirmation, with the count the confirmation names.
     @State private var confirming: (scope: DeletionScope, count: Int)?
 
@@ -55,6 +61,10 @@ struct RecordsPage: View {
                 DeleteByDatePage(services: services) { delete($0) }
             }
         }
+        .quickAddAlert(
+            isPresented: $namesQuickAdd, name: $quickAddName,
+            preset: quickAddRecord.flatMap { try? QuickAddName.preset(from: $0, name: quickAddName) }, presets: services.presets
+        )
         // The action and the count, and nothing else (10.6).
         .confirmationDialog("", isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } })) {
             if let confirming {
@@ -65,6 +75,8 @@ struct RecordsPage: View {
         }
         .alert("Delete failed", isPresented: Binding(get: { model.deleteFailed }, set: { model.deleteFailed = $0 })) {}
         .task { await model.observe() }
+        .onChange(of: prefill?.edit, initial: true) { openEditorIfAsked() }
+        .onChange(of: router.surfaces.isEmpty) { openEditorIfAsked() }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in reload() }
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in reload() }
     }
@@ -78,7 +90,8 @@ struct RecordsPage: View {
             TimelineList(
                 rows: model.rows, reachedEnd: { Task { await model.loadMore() } },
                 // A single record's row is deleted from its swipe with no confirmation (10.1).
-                delete: model.isSelecting ? nil : { delete($0.scope) }
+                delete: model.isSelecting ? nil : { delete($0.scope) },
+                quickAdd: model.isSelecting ? nil : { nameQuickAdd($0) }
             ) { row in
                 TimelineRowView(row: row, model: model, glucose: glucose, edit: edit, open: { meals.append($0) })
             }
@@ -167,9 +180,24 @@ struct RecordsPage: View {
         }
     }
 
+    /// Opens the editor on the record handed over, once nothing is presented. A record no longer stored opens nothing.
+    private func openEditorIfAsked() {
+        guard router.surfaces.isEmpty, let ref = prefill?.takeEdit() else { return }
+        Task {
+            if let record = try? await services.stored(ref) { edit(record) }
+        }
+    }
+
     private func edit(_ record: Record) {
         edited = record
         showsEditor = true
+    }
+
+    /// Presents the alert with the record's own name filled in, or empty where it has none (voice 9.1).
+    private func nameQuickAdd(_ event: Event) {
+        quickAddRecord = event
+        quickAddName = QuickAddName.name(of: event) ?? ""
+        namesQuickAdd = true
     }
 
     private func delete(_ scope: DeletionScope) {

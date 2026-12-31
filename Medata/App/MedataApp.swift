@@ -6,6 +6,7 @@ import Navigation
 import Platform
 import Records
 import SwiftUI
+import Voice
 
 @main
 struct MedataApp: App {
@@ -22,6 +23,8 @@ struct MedataApp: App {
     private let reminderDelegate: ReminderDelegate
     /// What an in-app open of the entry sheet carries, for the pages that open it and the one that takes it.
     private let prefill = EntryPrefill()
+    /// What a spoken record is written, noted and undone through.
+    private let voice: VoiceServices
     @Environment(\.scenePhase) private var scenePhase
 
     /// Everything is created here, not in a scene, so it exists for background launches.
@@ -30,6 +33,7 @@ struct MedataApp: App {
         Self.resetDefaultsIfAsked()
         #if DEBUG
         DebugSources.storeSettingsIfAsked()
+        DebugVoice.keepDictationIfAsked()
         #endif
         let developerMode = DeveloperMode()
         log.launch(
@@ -47,6 +51,12 @@ struct MedataApp: App {
 
         let router = Self.router
         AppDependencyManager.shared.add(dependency: router)
+        // What the recording tools work through. It opens the database itself, as a tool can run in a launch with no scene.
+        let voice = VoiceServices(router: router, prefill: prefill) {
+            access.open().map { VoiceServices.Source(entry: Self.entry(over: $0), deletion: $0.deletion, voice: $0.voice, kept: $0.training.spoken) }
+        }
+        AppDependencyManager.shared.add(dependency: voice)
+        self.voice = voice
         // Registered whether or not the database opened. Where it still does not when the user answers a
         // reminder, `Log` writes nothing and leaves the reminders to come (dosing 12.5).
         reminderDelegate = ReminderDelegate { [prefill] in
@@ -62,6 +72,7 @@ struct MedataApp: App {
             }
         }
         #if DEBUG
+        DebugVoice.adjustIfAsked(through: voice)
         if let data {
             DebugSources.adjustIfAsked(data.schedules, now: AppData.now(), prefill: prefill, router: router)
             DebugCapture()?.shootIfAsked(data.capture, data.training.entries, router)
@@ -74,15 +85,13 @@ struct MedataApp: App {
             Group {
                 if let data = access.data {
                     RootTabs(
-                        entry: EntryServices(
-                            database: data.storage.database, log: data.eventLog, presets: Presets(), dose: data.dose, schedules: data.schedules, now: AppData.now,
-                            product: { InsulinSettingsStore().read().product(for: $0) }
-                        ),
+                        entry: Self.entry(over: data),
                         deletion: data.deletion, export: data.export, capture: data.capture
                     )
                         .modifier(NoteAffordance())
                         .environment(Self.router)
                         .environment(prefill)
+                        .environment(voice)
                         .environment(developerMode)
                         .environment(data.glucose)
                         .environment(data.homeDosing)
@@ -117,8 +126,27 @@ struct MedataApp: App {
             // A launcher opens its destination here, before the app comes to the foreground (platform 7.2).
             .onAppIntentExecution(CaptureIntent.self) { _ in Self.router.open(CaptureIntent.launcher.destination) }
             .onAppIntentExecution(LogDoseIntent.self) { _ in Self.router.open(LogDoseIntent.launcher.destination) }
+            .onAppIntentExecution(SpeakIntent.self) { _ in Self.router.open(SpeakIntent.launcher.destination) }
             .preferredColorScheme(.dark)
         }
+    }
+
+    /// What the entry sheet and voice both write through.
+    private static func entry(over data: AppData) -> EntryServices {
+        let resolver = data.voice.resolver
+        return EntryServices(
+            database: data.storage.database, log: data.eventLog, presets: Presets(), dose: data.dose, schedules: data.schedules, now: AppData.now,
+            product: { InsulinSettingsStore().read().product(for: $0) },
+            spoken: { SpokenEntryModel(dictation: Dictation(transcriber: transcriber), parser: SentenceParser(), resolver: resolver) }
+        )
+    }
+
+    /// The system's transcription. A Debug build can be given one that hears a fixed text.
+    private static var transcriber: any Transcriber {
+        #if DEBUG
+        if let fixed = DebugVoice.transcriber { return fixed }
+        #endif
+        return SpeechTranscription()
     }
 
     /// A Debug build given `MEDATA_RESET_DEFAULTS` starts with no stored settings, as on a first

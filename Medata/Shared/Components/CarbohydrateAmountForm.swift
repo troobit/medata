@@ -1,6 +1,7 @@
 import Records
 import SwiftUI
 import Tokens
+import Voice
 
 /// What the carbohydrate-amount form holds: one number field for each amount of records 3.2.
 /// An empty field is absent, which is not a typed `0`.
@@ -10,6 +11,10 @@ struct CarbohydrateAmount: Equatable {
     var fat = NumberEntry(decimals: 0, maximum: HandEntry.macro.upperBound)
     /// Standard drinks, to one decimal place.
     var alcohol = NumberEntry(decimals: 1, maximum: HandEntry.alcoholTenths.upperBound)
+    /// What was made of a dictated intake the amounts are of, and the words of its food (voice 6.3,
+    /// `Pages/Entry/Spoken/FoodRows.swift`). Nil for a typed entry.
+    var spoken: Resolution?
+    var phrase: String?
 
     init() {}
 

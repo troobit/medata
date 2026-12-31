@@ -3,6 +3,7 @@ import Foundation
 import GRDB
 import MedataKit
 import Platform
+import Records
 @testable import Estimation
 @testable import MedataTools
 @testable import Training
@@ -16,6 +17,7 @@ final class TestPhone {
     let database: TrainingDatabase
     let bundles: BundleStore
     let notes: NoteStore
+    let spoken: SpokenRequestStore
     let developerMode: DeveloperMode
     private let outbox: Outbox
     private let inbox: Inbox
@@ -27,7 +29,10 @@ final class TestPhone {
         notes = NoteStore(storage: database.storage, log: database.training)
         developerMode = DeveloperMode(defaults: UserDefaults(suiteName: suite)!)
         developerMode.isOn = true
-        outbox = Outbox(storage: database.storage, notes: notes, developerMode: developerMode, buildStamp: Self.build, log: database.training)
+        spoken = SpokenRequestStore(storage: database.storage, developerMode: developerMode.reader, log: database.training)
+        outbox = Outbox(
+            storage: database.storage, notes: notes, spoken: spoken, developerMode: developerMode, buildStamp: Self.build, log: database.training
+        )
         inbox = Inbox(storage: database.storage, bundles: bundles, log: database.training)
     }
 
@@ -81,6 +86,27 @@ final class TestPhone {
         return note.id
     }
 
+    /// A whole second, as a kept request holds its times.
+    static let spokenAt = Date(timeIntervalSince1970: 1_800_000_000)
+
+    /// A dose stored at `time`, and the request kept of it as voice keeps one.
+    @discardableResult
+    func speakDose(_ units: Double = 4, at time: Date = TestPhone.spokenAt, route: SpokenRequestRecord.Route = .siri) throws -> SpokenRequestRecord {
+        let event = try database.write { try database.log.insert(EventDraft(type: .insulin, time: time, value: units, kind: "bolus", mark: "manual"), in: $0) }
+        return keep(SpokenRequestRecord(
+            at: time, route: route, request: "dose",
+            received: route == .siri ? ["units": .number(units), "kind": .string("bolus")] : ["text": .string("add \(Int(units)) units bolus")],
+            recorded: .init(value: units, kind: "bolus", time: time), line: "\(Int(units)) units bolus, 08:00", record: .event(event.id),
+            outcome: .recorded, buildStamp: Self.build
+        ))
+    }
+
+    @discardableResult
+    func keep(_ request: SpokenRequestRecord) -> SpokenRequestRecord {
+        spoken.keep(request)
+        return request
+    }
+
     /// The meal, and with it everything of its attempt.
     func delete(_ meal: UUID) throws {
         try database.deleteEvent(meal)
@@ -114,6 +140,7 @@ final class TestPhone {
     static func bundle(_ attempt: UUID) -> String { "bundles/\(attempt.uuidString).medatabundle" }
     static func note(_ id: UUID) -> String { "notes/\(id.uuidString).json" }
     static func screenshot(_ id: UUID) -> String { "notes/\(id.uuidString).png" }
+    static func spoken(_ id: UUID) -> String { "spoken/\(id.uuidString).json" }
 }
 
 /// A folder standing in for `developer/` in the app's data container.

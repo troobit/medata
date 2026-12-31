@@ -15,6 +15,7 @@ Medata/                          app target (SwiftUI)
   Pages/                         one folder or file per page, nothing else (10.4)
   Shared/
     Components/                  interface elements used by more than one page (9.7, 10.3)
+    Dictation/                   hearing speech as text, for the note sheet and the entry sheet (voice 6.1)
     Formatters/                  number and date formatting used by more than one page (10.3)
   Resources/                     assets, bundled model and food database
 MedataWidgets/                   widgets and Control Centre controls
@@ -35,7 +36,7 @@ Interface code is in the app target (10.2). Everything else is in `MedataKit`, w
 | `Platform` | Storage, artefact store, credentials, developer mode, build info, logging, the memory left to the app | GRDB |
 | `Tokens` | Colour, spacing, motion and text-style tokens | — |
 | `Navigation` | `AppRouter`, `Destination` (no SwiftUI) | — |
-| `Launchers` | The two launcher App Intents | `Navigation` |
+| `Launchers` | The three launcher App Intents | `Navigation` |
 | `WidgetShared` | Types shared with widgets | — |
 | `Records` | Event log and hand-entered records | `Platform` |
 | `LibreLinkUp` | The LibreLinkUp client and its request limit, linked by the app and by the widgets | `Platform`, `WidgetShared` |
@@ -45,6 +46,7 @@ Interface code is in the app target (10.2). Everything else is in `MedataKit`, w
 | `FoodLookup` | The [food lookup](../lookup/design.md): its sources on the phone, their order, its settings | `Platform`, `Records`, `Estimation` |
 | `RemoteEstimation` | Provider clients, the developer model host client, the food lookup's online sources and its place search | `Platform`, `Estimation`, `FoodLookup` |
 | `Training` | Developer collectors, estimation log, benchmark | `Platform`, `Records`, `Estimation` |
+| `Voice` | What can be said, the reading of a dictated sentence, and the resolving of a spoken request ([voice design](../voice/design.md#module)) | `Platform`, `Records`, `FoodLookup` |
 | `MedataKit` | The list of every module's schema, and operations that span modules, such as deleting a meal with everything derived from it | all of the above |
 | `PhoneRun` | One model run on one capture, for the [phone runner](../training/design.md#phone-runner) and the Mac's tool; no part of Medata | `Platform`, `Estimation`, `Training` |
 
@@ -76,6 +78,7 @@ Rules the table encodes:
 | `Settings/Insulin` | Insulin settings | pushed | dosing |
 | `Settings/RemoteEstimation` | Remote estimation settings | pushed | estimation |
 | `Settings/FoodLookup` | Food lookup settings | pushed | lookup |
+| `Settings/Voice` | Voice settings | pushed | voice |
 | `Settings/About` | About | pushed | platform |
 | `Settings/Developer` | Developer | pushed | platform |
 | `Settings/EstimationLog` | Estimation log | pushed | training |
@@ -193,7 +196,8 @@ public enum AppTab: Sendable { case home, graph, records, settings }
 public enum EntryMode: Sendable { case intake, carbohydrate, insulin, glucose, activity }
 public enum Destination: Equatable, Sendable {
     case capture, entry(EntryMode), graph
-    public init?(url: URL)   // medata://capture, medata://entry/carbohydrate|insulin|glucose|activity, medata://graph; carbohydrate opens .intake, the preset list (records 3.1)
+    case speak               // the entry sheet, listening (voice 10.3)
+    public init?(url: URL)   // medata://capture, medata://entry/carbohydrate|insulin|glucose|activity, medata://graph, medata://speak; carbohydrate opens .intake, the preset list (records 3.1)
     public var url: URL      // the link back: init(url: d.url) == d for every destination a link reaches
 }
 public enum Surface: Equatable, Sendable {
@@ -206,6 +210,7 @@ public enum Surface: Equatable, Sendable {
     public private(set) var surfaces: [Surface] = []   // bottom to top; at most one of capture or entry
     public private(set) var dismissing: Surface?        // the surface the router has asked to close
     public private(set) var pending: Destination?       // waits for a surface to close (6.10, 6.11)
+    public private(set) var listens = false             // set by open(.speak) as its sheet is presented
 
     public func select(_ tab: AppTab)
     public func open(_ destination: Destination)        // links, launchers, in-app buttons
@@ -213,6 +218,7 @@ public enum Surface: Equatable, Sendable {
     public func setHoldsWork(_ holds: Bool, for surface: Surface)
     public func holdsWork(_ surface: Surface) -> Bool   // false for a surface not presented
     public func setEntryMode(_ mode: EntryMode)         // the entry sheet's own mode menu
+    public func takeListens() -> Bool                   // read once by the entry page, which then listens; clears it
     public func didDismiss(_ surface: Surface)          // called when that surface has closed
 }
 ```
@@ -232,7 +238,8 @@ Every sheet and cover in the app is in `surfaces`: `RootTabs` binds one `fullScr
 - **Capture tab (6.1, 6.3).** `RootTabs` keeps its own selection, `tab(AppTab)` or `capture`, because every `Tab` needs a selection value. Only `tab` values reach the router, through `select`, so `router.tab` never becomes Capture. Capture's tab content is an empty view that calls `open(.capture)` on appear. As the cover starts to close, `RootTabs` selects `router.tab` again, so the earlier tab is showing when the tab bar is uncovered.
 - **Cold start (6.2, 6.6).** `tab` starts at Home; a pending destination presents over it.
 - **Holding work.** A surface calls `setHoldsWork(true, …)` while it has unsaved input or an estimate in progress. The flag is cleared when the surface is removed.
-- **Links carry nothing (6.9).** `Destination(url:)` reads only the host and first path component, and returns nil for anything but the six links of 6.7. Query items and further path components are ignored.
+- **Speak.** `open(.speak)` is `open(.entry(.intake))` through every row of the table, and sets `listens` as that sheet is presented or where it is already showing ([voice design](../voice/design.md#dictation-on-the-entry-sheet)).
+- **Links carry nothing (6.9).** `Destination(url:)` reads only the host and first path component, and returns nil for anything but the seven links of 6.7. Query items and further path components are ignored.
 
 ### App target
 
@@ -240,7 +247,7 @@ Every sheet and cover in the app is in `surfaces`: `RootTabs` binds one `fullScr
 | --- | --- |
 | Router | `MedataApp` holds the one `AppRouter` as a static; `init` registers it with `AppDependencyManager` and the root view puts it in the environment, so views, intents and `SceneDelegate` share it. An intent's dependency resolves only while the system runs that intent, so `SceneDelegate`, which UIKit creates, reads the static. |
 | Links | `onOpenURL` → `Destination(url:)` → `router.open`. Unknown URLs are dropped. |
-| Launchers (7.1, 7.2) | Two launcher App Intents (`CaptureIntent`, `LogDoseIntent`) in the `Launchers` module. The module's `Launcher` enum gives each launcher's `Destination`; the intents and the quick actions both use it. The app and `MedataWidgets` link `Launchers` statically, which puts its intents in each target's App Intents metadata with no `AppIntentsPackage` (Q14). Every intent sets `allowedExecutionTargets = .main` and `supportedModes = .foreground`, so it always runs in the app process, and adopts `TargetContentProvidingIntent`, so the system hands it to the app's scene before it runs (Q15). The root view handles both with `.onAppIntentExecution(_:perform:)`, which calls `router.open` with the launcher's destination; SwiftUI runs that before the app comes to the foreground and before `perform()`, so the destination is set when the scene first shows. `perform()` takes the router as an `@Dependency` and calls `router.open` with the same destination, which changes nothing where the handler has already run (6.12) and opens it where the system ran the intent without the scene. The glucose widget's buttons are links ([glucose design](../glucose/design.md)), not intents. `MedataWidgets` declares a `ControlWidget` over each launcher intent for Control Centre and the Lock Screen. An `AppShortcutsProvider` in the app exposes the two launchers to Siri, Spotlight and Shortcuts. App-icon quick actions are static Info.plist items whose type is the `Launcher`'s raw value; an app delegate adaptor names `App/SceneDelegate` as the scene delegate class, and it maps the chosen item to its `Destination` at cold start (connection options) and warm start (`performActionFor`). |
+| Launchers (7.1, 7.2) | Three launcher App Intents (`CaptureIntent`, `LogDoseIntent`, `SpeakIntent`) in the `Launchers` module. All three are tools, `@AppIntent(.tool)` with a description each, so Siri opens them while the app has tools that record ([voice 8.1](../voice/requirements.md#8.1)). The module's `Launcher` enum gives each launcher's `Destination`; the intents and the quick actions both use it. The app and `MedataWidgets` link `Launchers` statically, which puts its intents in each target's App Intents metadata with no `AppIntentsPackage` (Q14). Every intent sets `allowedExecutionTargets = .main` and `supportedModes = .foreground`, so it always runs in the app process, and adopts `TargetContentProvidingIntent`, so the system hands it to the app's scene before it runs (Q15). The root view handles each with `.onAppIntentExecution(_:perform:)`, which calls `router.open` with the launcher's destination; SwiftUI runs that before the app comes to the foreground and before `perform()`, so the destination is set when the scene first shows. `perform()` takes the router as an `@Dependency` and calls `router.open` with the same destination, which changes nothing where the handler has already run (6.12) and opens it where the system ran the intent without the scene. The glucose widget's buttons are links ([glucose design](../glucose/design.md)), not intents. `MedataWidgets` declares a `ControlWidget` over each launcher intent for Control Centre and the Lock Screen. An `AppShortcutsProvider` in the app exposes the three launchers to Spotlight, Shortcuts and the Action button. App-icon quick actions are static Info.plist items whose type is the `Launcher`'s raw value; an app delegate adaptor names `App/SceneDelegate` as the scene delegate class, and it maps the chosen item to its `Destination` at cold start (connection options) and warm start (`performActionFor`). |
 | Orientation (6.13) | Info.plist allows portrait and both landscape orientations. Capture and the Graph are laid out for landscape; every other page reflows with system behaviour. |
 | Saving (6.14–6.16) | One shared `SaveButton` in `Shared/Components`. It takes a label and an `async throws` write, disables itself from the press until the surface has closed, gives success feedback and then dismisses only when the write returns, and on a throw enables itself again, stays open and shows `Couldn't save` beneath itself. Every surface that saves a record uses it. |
 | Permissions (3.4–3.7) | Each owning module requests at first use and reports `granted`, `denied` or `undetermined`. `Shared/Components/PermissionNotice` shows the denied state with `Open Settings`, and for `undetermined` with no data shows `No data received` (3.7). Info.plist carries usage strings for camera, Health read, Bluetooth, speech, microphone, the local network (model host) and location while in use ([food lookup](../lookup/design.md#online)); nothing asks for photo-library access ([estimation Decision 2](../estimation/decision_log.md)). No request is made at launch. |
@@ -292,7 +299,7 @@ Package tests use Swift Testing and run on macOS with `swift test`.
 | `ArtefactStore` | A second write to the same name throws and leaves the first file's bytes unchanged. |
 | `DeveloperMode` | Default off; `collectedBytes`, `deleteCollected` and `deleteCollected(meal:)` reach every registered collector with the switch on and off. |
 | `AppRouter` | One test per row of the `open` table. A property test drives the router with seeded random sequences of `open`, `select`, `present(pageSheet:)`, `setHoldsWork` and `didDismiss`, and checks after every step: `tab` is never Capture; `surfaces` never holds both capture and entry; a surface holding work is never removed by `open`; a destination deferred behind such a surface opens when it closes, and it is the most recently deferred one. No library is needed: a seeded generator and a parameterised Swift Testing test. |
-| `Destination(url:)` | The six links of 6.7 parse, `entry/carbohydrate` to `.entry(.intake)`; `entry/intake` and unknown hosts give nil; extra path components and query items change nothing; `Destination(url: d.url) == d` for each of the six. |
+| `Destination(url:)` | The seven links of 6.7 parse, `entry/carbohydrate` to `.entry(.intake)`; `entry/intake` and unknown hosts give nil; extra path components and query items change nothing; `Destination(url: d.url) == d` for each of the seven. |
 | `Log` | The launch line contains the four fields of 5.2 and the version of each model given. |
 
 App tests run on the simulator with a Debug stub build.

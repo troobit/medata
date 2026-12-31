@@ -1,6 +1,7 @@
 import Dosing
 import Foundation
 import Records
+import Voice
 
 /// The time of the record a form is about to save (records 2.2, 8.2).
 struct EntryTime: Equatable {
@@ -30,7 +31,8 @@ struct EntryTime: Equatable {
 /// What the insulin form holds.
 struct InsulinFields: Equatable {
     var units: NumberEntry
-    var kind: InsulinKind
+    /// Nil only on a dictated dose whose kind was not said (voice 6.5); the form then cannot be saved.
+    var kind: InsulinKind?
 
     /// The units field on a value the first key replaces (records 2.4), or empty.
     static func units(_ prefilled: Int?) -> NumberEntry {
@@ -52,6 +54,8 @@ final class EntryFormModel<Fields: Equatable> {
     var fields: Fields
     private(set) var time: EntryTime
     let editing: Record?
+    /// The words of a time dictated that could not be the record's, whose time is left at the present (voice 6.5).
+    let timeNotTaken: String?
     /// The identity a new event is stored with, known before it is written so that what is worked
     /// out for the form knows the event as this one from the moment it is stored.
     let newID = UUID()
@@ -59,6 +63,8 @@ final class EntryFormModel<Fields: Equatable> {
     private var opening: Fields
     private var saved = false
     private let services: EntryServices
+    /// The sentence a dictated record came from; nil for a typed one.
+    private let heard: String?
     private let makeDraft: (Fields, _ time: Date, _ now: Date) throws -> EntryDraft
 
     init(
@@ -68,6 +74,8 @@ final class EntryFormModel<Fields: Equatable> {
         self.fields = fields
         opening = fields
         editing = configuration.editing
+        timeNotTaken = configuration.spoken?.timeNotTaken
+        heard = configuration.spoken == nil ? nil : configuration.heard
         time = EntryTime(fixed: configuration.editing?.time ?? configuration.time, now: services.now())
         self.services = services
         self.makeDraft = makeDraft
@@ -86,6 +94,9 @@ final class EntryFormModel<Fields: Equatable> {
 
     /// True once a field differs from its opening state, until the record is saved (8.5).
     var holdsWork: Bool { !saved && (fields != opening || time.touched) }
+
+    /// Whether the form opened on a dictated record.
+    var isSpoken: Bool { heard != nil }
 
     func pick(_ date: Date) {
         time.pick(date)
@@ -113,7 +124,14 @@ final class EntryFormModel<Fields: Equatable> {
         }
         let written = try await services.write(draft, replacing: editing)
         saved = true
+        noteSpoken(written)
         return written
+    }
+
+    /// Hands a record saved from dictation to the shell, which notes that voice wrote it (voice 5.2, 7.2).
+    func noteSpoken(_ record: Record) {
+        guard let heard else { return }
+        services.afterSpokenSave(record, Heard(route: .dictation, received: ["text": .string(heard)]))
     }
 
     /// Writes what the form holds with `write`, for a new record that is more than one row; the time
@@ -133,9 +151,18 @@ extension EntryFormModel where Fields == CarbohydrateAmount {
             fields = CarbohydrateAmount(
                 carbs: event.value.map { Int($0) }, protein: event.protein, fat: event.fat, alcohol: event.alcohol
             )
+        } else if let item = configuration.spoken {
+            fields = CarbohydrateAmount(spoken: item)
         }
         self.init(fields: fields, configuration: configuration, services: services) { fields, time, now in
             guard let carbs = fields.carbs.scaled else { throw EntryError.outOfRange }
+            // A dictated intake is the draft voice makes of the same values, with its words and name (voice 3.2).
+            if let intake = fields.spokenIntake(at: time) {
+                guard case .event(let draft) = try Understood.intake(intake).draft(product: { _ in nil }, now: now) else {
+                    throw EntryError.outOfRange
+                }
+                return .event(draft)
+            }
             return .event(try HandEntry.intake(
                 carbs: carbs, protein: fields.protein.scaled, fat: fields.fat.scaled, alcohol: fields.alcohol.value,
                 time: time, now: now
@@ -184,18 +211,19 @@ extension EntryFormModel where Fields == InsulinFields {
     /// read what it opens with.
     convenience init(configuration: EntryConfiguration, services: EntryServices) {
         var units: Int?
-        var kind = InsulinKind.bolus
+        var kind: InsulinKind? = .bolus
         if case .event(let event) = configuration.editing {
             units = event.value.map { Int($0) }
             kind = event.kind.flatMap(InsulinKind.init(rawValue:)) ?? .bolus
+        } else if let dose = configuration.spoken?.dose {
+            // The units and kind said, and no other: a kind not said stays unselected (voice 1.4, 6.5).
+            (units, kind) = dose
         }
         let fields = InsulinFields(units: InsulinFields.units(units), kind: kind)
         let product = services.product
         self.init(fields: fields, configuration: configuration, services: services) { fields, time, now in
-            guard let units = fields.units.scaled else { throw EntryError.outOfRange }
-            return .event(try HandEntry.insulin(
-                units: units, kind: fields.kind, product: product(fields.kind), time: time, now: now
-            ))
+            guard let units = fields.units.scaled, let kind = fields.kind else { throw EntryError.outOfRange }
+            return .event(try HandEntry.insulin(units: units, kind: kind, product: product(kind), time: time, now: now))
         }
     }
 }
@@ -206,6 +234,8 @@ extension EntryFormModel where Fields == NumberEntry {
         var tenths: Int?
         if case .reading(let reading) = configuration.editing {
             tenths = Int((reading.value * 10).rounded())
+        } else if case .complete(.glucose(let value, _)) = configuration.spoken?.resolution {
+            tenths = Int((value * 10).rounded())
         }
         let fields = NumberEntry(decimals: 1, maximum: HandEntry.glucoseTenths.upperBound, prefilled: tenths)
         self.init(fields: fields, configuration: configuration, services: services) { fields, time, now in
@@ -224,6 +254,8 @@ extension EntryFormModel where Fields == ActivityFields {
         if case .event(let event) = configuration.editing {
             kind = event.kind.flatMap(ActivityKind.init(rawValue:)) ?? .other
             minutes = event.value.map { Int($0) }
+        } else if let activity = configuration.spoken?.activity {
+            (kind, minutes) = activity
         }
         let fields = ActivityFields(kind: kind, minutes: NumberEntry(decimals: 0, maximum: HandEntry.minutes.upperBound, prefilled: minutes))
         self.init(fields: fields, configuration: configuration, services: services) { fields, time, now in
@@ -233,7 +265,7 @@ extension EntryFormModel where Fields == ActivityFields {
 
     /// A new activity opens with the kind of the last one selected (7.2).
     func openOnLastKind(from services: EntryServices) async {
-        guard editing == nil, let kind = try? await services.lastActivityKind() else { return }
+        guard editing == nil, !isSpoken, let kind = try? await services.lastActivityKind() else { return }
         open { $0.kind = kind }
     }
 }

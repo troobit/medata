@@ -254,6 +254,86 @@ struct PullTests {
         #expect(try test.state() == direct(phone.container))
     }
 
+    // MARK: Kept spoken requests (voice 7.2)
+
+    @Test func keptRequestsAreCopiedVerifiedAndIndexedAndASecondPullAddsNone() async throws {
+        let dose = try phone.speakDose()
+        let failed = phone.keep(SpokenRequestRecord(
+            at: TestPhone.spokenAt + 60, route: .dictation, request: "food", received: ["text": .string("a zzzz")], outcome: .failed, buildStamp: TestPhone.build
+        ))
+        await phone.publish()
+        #expect(try phone.manifest().spoken?.count == 2)
+
+        let container = phone.container
+        let first = try test.pull(container, bundles: false)
+        #expect(first.spokenAdded == 2 && first.notCopied == 0 && first.unreadable == 0)
+        #expect(Set(container.copied) == [PullFolder.manifest, PullFolder.snapshot, TestPhone.spoken(dose.id), TestPhone.spoken(failed.id)])
+        for request in [dose, failed] {
+            let file = corpus[Corpus.spoken(request.id)]
+            #expect(try SpokenRequestRecord(json: Data(contentsOf: file)) == request)
+            #expect(file.checksum == phone.folder.appending(path: TestPhone.spoken(request.id)).checksum)
+        }
+        let rows = try test.read { try SpokenRow.fetchAll($0, sql: "SELECT * FROM spoken ORDER BY at") }
+        #expect(rows.map(\.id) == [dose.id, failed.id] && rows.map(\.outcome) == [.recorded, .failed])
+        #expect(rows.map(\.request) == ["dose", "food"] && rows.map(\.route) == [.siri, .dictation] && rows.map(\.at) == [dose.at, failed.at])
+        #expect(rows[0].sha256 == corpus[Corpus.spoken(dose.id)].checksum)
+        #expect(first.report.text.contains("spoken_added"))
+
+        let again = phone.container
+        let second = try test.pull(again, bundles: false)
+        #expect(again.copied == [PullFolder.manifest] && second.spokenAdded == 0)
+        #expect(try test.strings("SELECT count(*) FROM spoken") == ["2"])
+        #expect(try test.state().names("staging") == [])
+    }
+
+    @Test(arguments: [true, false])
+    func aKeptRequestNotCopiedWholeIsNotAddedAndIsCopiedAgain(isCorrupted: Bool) async throws {
+        let (bad, good) = (try phone.speakDose(4), try phone.speakDose(6))
+        await phone.publish()
+        let container = phone.container
+        if isCorrupted { container.corrupted = [TestPhone.spoken(bad.id)] } else { container.failing = [TestPhone.spoken(bad.id)] }
+
+        let first = try test.pull(container)
+        #expect(first.notCopied == 1 && first.spokenAdded == 1)
+        #expect(try test.state().names("spoken") == ["\(good.id.uuidString).json"])
+        #expect(try test.strings("SELECT id FROM spoken") == [good.id.uuidString])
+
+        let again = phone.container
+        let second = try test.pull(again)
+        #expect(again.copied == [PullFolder.manifest, TestPhone.spoken(bad.id)] && second.spokenAdded == 1 && second.notCopied == 0)
+        #expect(try test.state() == direct(phone.container))
+    }
+
+    /// Its file on the phone changes, which no note's does.
+    @Test func aRequestUndoneSinceItWasPulledIsCopiedAgain() async throws {
+        let (undone, kept) = (try phone.speakDose(4), try phone.speakDose(6))
+        await phone.publish()
+        try test.pull(phone.container)
+
+        phone.spoken.markUndone(try #require(undone.record))
+        await phone.publish()
+        let container = phone.container
+        let second = try test.pull(container)
+
+        #expect(container.copied == [PullFolder.manifest, TestPhone.spoken(undone.id)] && second.spokenAdded == 1)
+        let read = try SpokenRequestRecord(json: Data(contentsOf: corpus[Corpus.spoken(undone.id)]))
+        #expect(read.outcome == .undone && read.record == nil)
+        #expect(try test.strings("SELECT outcome FROM spoken ORDER BY at, outcome") == ["recorded", "undone"])
+        #expect(try SpokenRequestRecord(json: Data(contentsOf: corpus[Corpus.spoken(kept.id)])) == kept)
+        #expect(try test.state() == direct(phone.container))
+    }
+
+    @Test func aManifestThatListsNoKeptRequestsIsPulledAsBefore() async throws {
+        try phone.note(screenshot: nil)
+        await phone.publish()
+        var manifest = try phone.manifest()
+        manifest.spoken = nil
+        try manifest.encoded().write(to: phone.folder.appending(path: PullFolder.manifest))
+
+        let outcome = try test.pull(phone.container)
+        #expect(outcome.notesAdded == 1 && outcome.spokenAdded == 0)
+    }
+
     // MARK: 5. Ingest
 
     @Test func aSecondPullOfTheSameManifestChangesNothing() async throws {
@@ -278,7 +358,7 @@ struct PullTests {
         let second = try test.pull(container)
         #expect(container.copied == [PullFolder.manifest])
         #expect((second.capturesAdded, second.bundlesAdded, second.notesAdded, second.removed.count, second.notCopied) == (0, 0, 0, 0, 0))
-        #expect(second.report.text.contains("captures_added  bundles_added  notes_added  captures_removed\n0               0              0            0"))
+        #expect(second.report.text.contains("captures_added  bundles_added  notes_added  spoken_added  captures_removed\n0               0              0            0             0"))
         #expect(try everything() == before)
     }
 

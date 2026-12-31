@@ -5,7 +5,7 @@ import XCTest
 /// their identifiers, `SettingsRow.<case>` from `SettingsPage.Row`.
 final class SettingsTests: XCTestCase {
     private let rowsWithDeveloperModeOff = [
-        "glucose", "capture", "insulin", "remoteEstimation", "foodLookup", "export", "about", "developer",
+        "glucose", "capture", "insulin", "remoteEstimation", "foodLookup", "voice", "export", "about", "developer",
     ]
     private let developerRows = ["estimationLog", "benchmark"]
     /// Each row that opens a page, with the identifier that page carries.
@@ -15,6 +15,7 @@ final class SettingsTests: XCTestCase {
         ("insulin", "InsulinSettingsPage"),
         ("remoteEstimation", "RemoteEstimationSettingsPage"),
         ("foodLookup", "FoodLookupPage"),
+        ("voice", "VoiceSettingsPage"),
         ("about", "AboutPage"),
         ("developer", "DeveloperPage"),
         ("estimationLog", "EstimationLogPage"),
@@ -262,7 +263,7 @@ final class SettingsTests: XCTestCase {
     @MainActor
     private func assertShowsSizeAndDelete(in app: XCUIApplication) {
         XCTAssertTrue(app.descendants(matching: .any)["CollectedData"].exists)
-        for kind in ["notes", "logEntries", "bundles", "weighedRecords"] {
+        for kind in ["notes", "logEntries", "bundles", "weighedRecords", "spokenRequests"] {
             XCTAssertTrue(app.descendants(matching: .any)["Collected.\(kind)"].exists, kind)
         }
         let delete = app.buttons["DeleteCollectedData"]

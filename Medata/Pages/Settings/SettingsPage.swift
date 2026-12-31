@@ -43,7 +43,7 @@ struct SettingsPage: View {
 
     /// The table of rows, in the order shown.
     enum Row: String, CaseIterable, Hashable {
-        case glucose, capture, insulin, remoteEstimation, foodLookup, export, about, developer, estimationLog, benchmark
+        case glucose, capture, insulin, remoteEstimation, foodLookup, voice, export, about, developer, estimationLog, benchmark
 
         /// The row's accessibility identifier, `SettingsRow.<case>`, which the UI tests find it by.
         var identifier: String {
@@ -62,6 +62,7 @@ struct SettingsPage: View {
             case .insulin: "Insulin"
             case .remoteEstimation: "Remote estimation"
             case .foodLookup: "Food lookup"
+            case .voice: "Voice"
             case .export: "Export"
             case .about: "About"
             case .developer: "Developer"
@@ -82,6 +83,7 @@ struct SettingsPage: View {
             case .insulin: InsulinSettingsPage()
             case .remoteEstimation: RemoteEstimationSettingsPage()
             case .foodLookup: FoodLookupSettingsPage()
+            case .voice: VoiceSettingsPage()
             case .export: EmptyView()
             case .about:
                 AboutPage(modelLicences: modelLicences, foodDatabaseLicences: AppModels.foodDatabase?.licence ?? [], remoteEstimation: AppModels.remote.status)

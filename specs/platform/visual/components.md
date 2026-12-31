@@ -34,6 +34,7 @@ The starting point for every UI element: the [Apple iOS 27 UI Kit](https://www.s
 | Graph previous / next / `Now` | `Toolbars/iPhone/Top - Standard` buttons | `ToolbarItem` |
 | Toggles (Graph metrics in options, target band, remote estimation) | `Toggles` | `Toggle` |
 | Graph `Max` (8–25 mmol/L); serving amount on food rows | `Stepper` | `Stepper` |
+| Weight of a dictated food, every 5 g | `Pickers` | `Picker` with `.wheel` |
 | Food search (`All foods`) | `Toolbars/Search - Bottom`, `Text Fields` | `.searchable` |
 | Number entry (glucose, insulin, carbohydrate, grams) | `Keyboard/iPhone/Key Pad` | `TextField` with the number pad and fixed-decimal formatting |
 | Back-dating, `Delete by Date…` | `Date and Time Pickers/Compact Picker` | `DatePicker` with `.compact` |

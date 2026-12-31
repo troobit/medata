@@ -10,6 +10,7 @@ import Records
 import Training
 import UIKit
 import UserNotifications
+import Voice
 import WidgetKit
 import WidgetShared
 
@@ -72,6 +73,9 @@ struct AppData {
     /// The capture page's state, and the estimator over the build's models, food database and
     /// estimate order, each decoded here once (estimation design, Capture surface).
     let capture: CaptureModel
+    /// The voice switch, the list of what voice wrote last, and the resolver of a spoken request, which has
+    /// no lookup (voice design, Writing through Siri). Siri's tools and the entry sheet's microphone share it.
+    let voice: VoiceData
 
     /// Throws where the database cannot be opened, having made nothing over it.
     init(developerMode: DeveloperMode) throws {
@@ -94,9 +98,14 @@ struct AppData {
         let artefacts = ArtefactStore(directory: directory)
         let training = TrainingServices(storage: storage, developerMode: developerMode)
         self.training = training
-        let outbox = training.outbox
+        let (outbox, spoken) = (training.outbox, training.spoken)
         let deletion = RecordDeletion(
-            storage: storage, log: eventLog, artefacts: artefacts, developerMode: developerMode, dropOutboxSnapshot: { await outbox.withdraw() }
+            storage: storage, log: eventLog, artefacts: artefacts, developerMode: developerMode,
+            dropOutboxSnapshot: {
+                // The request kept of a deleted record goes with it (voice 7.2).
+                spoken.cleanUp()
+                await outbox.withdraw()
+            }
         )
         self.deletion = deletion
         // Files a deletion could not remove, or did not reach before the app stopped (records 10.9).
@@ -112,7 +121,7 @@ struct AppData {
         insulinSettings = InsulinSettingsModel(schedules: schedules, reminders: reminders)
         let export = ExportArchive(storage: storage, artefacts: artefacts, settings: {
             Presets().exportSettings() + GlucoseSettings(defaults: .standard).exportSettings() + InsulinSettingsStore().exportSettings()
-                + schedules.exportSettings() + LookupSettings.Store().exportSettings()
+                + schedules.exportSettings() + LookupSettings.Store().exportSettings() + VoiceSettings.Store().exportSettings()
         })
         // An archive an interrupted export left (records 12.7). Done here, before a new one can be asked for.
         export.sweep()
@@ -121,6 +130,7 @@ struct AppData {
         // What a write cut short left, and what was collected of deleted meals (training 11.4, records 10.9). Here, before one can be written.
         training.bundles.cleanUp()
         training.notes.cleanUp()
+        training.spoken.cleanUp()
         // The inputs of attempts the app's end left without a bundle. Listed here, before a capture can add one (training 11.10, 11.12).
         let keptInputs = KeptInputs(storage: storage).attempts()
         let recorder = AttemptRecorder(
@@ -164,6 +174,11 @@ struct AppData {
         }
         homeDosing = HomeDosing(schedules: schedules, glucose: glucose)
         sources = Self.startSources(storage: storage, eventLog: eventLog, glucose: glucose, container: container)
+        let voiceSettings = VoiceSettings.Store()
+        voice = VoiceData(
+            settings: voiceSettings, journal: VoiceJournal(),
+            resolver: VoiceResolver(lookup: Self.lookup, presets: Presets(), settings: voiceSettings, now: Self.now)
+        )
         // At every launch, one in the background included (dosing 12.6).
         Task { await reminders.run() }
     }
@@ -201,6 +216,14 @@ struct AppData {
         )
         sources.launch()
         return sources
+    }
+
+    /// The food lookup voice asks. The app has none; a Debug build can be given one with fixed answers.
+    private static var lookup: (any FoodLookingUp)? {
+        #if DEBUG
+        if let lookup = DebugVoice.lookupIfAsked() { return lookup }
+        #endif
+        return nil
     }
 
     /// The present moment for what is recorded and dosed. A Debug build can be given another to start from.

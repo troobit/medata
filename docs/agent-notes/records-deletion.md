@@ -17,6 +17,7 @@ Numbers such as 10.9 below are criteria of that spec, and `Q` numbers rows of it
 ## RecordDeletion and FileSweep
 
 - `delete` returns once the transaction has committed. The checkpoint, the file removals, the removal of `tmp/export/` and the outbox closure run afterwards on a private serial `Background`; `settled()` (internal) lets a test wait for them.
+- The outbox closure is the last of them. The app's also runs `SpokenRequestStore.cleanUp`, which removes what developer mode kept of a deleted spoken record ([voice-kept-requests.md](voice-kept-requests.md)).
 - `wal_checkpoint(TRUNCATE)` fails with `SQLITE_BUSY` while a reader still reads from the log, which a page does just after the change is announced. It retries every 100 ms for 5 s.
 - A file that cannot be removed is logged, not thrown. `FileSweep.run` removes the folder of every meal in `ArtefactStore.mealsWithFiles()` that has no event. `AppData.init` runs it in a detached task at every launch.
 - `SchemaCatalogue.tables` must list every table. `theCatalogueListsExactlyTheTablesOfTheSchema` fails when a module adds a table without listing it; `grdb_migrations` is `internal`.

@@ -60,6 +60,57 @@ struct EventTextTests {
         #expect(EventText.dateTime(base - 8 * 3600 + 5 * 60, zone: dublin) == "15 Jan 2027, 00:05")
     }
 
+    // MARK: The line said of a record (voice 1.3, 4.1, 4.2)
+
+    /// 14:05 in the test zone.
+    private let fivePastTwo = base + 35 * 60
+
+    private func spoken(_ draft: EventDraft) throws -> String {
+        EventText.spoken(try records.insert(draft), zone: RecordsDatabase.zone)
+    }
+
+    @Test func aDoseIsSaidWithItsUnitsKindAndTime() throws {
+        #expect(try spoken(draft(.insulin, at: fivePastTwo, value: 4, kind: "bolus", mark: "manual")) == "4 units bolus, 14:05")
+        #expect(try spoken(draft(.insulin, at: fivePastTwo, value: 12, kind: "basal", mark: "manual")) == "12 units basal, 14:05")
+        #expect(try spoken(draft(.insulin, at: fivePastTwo, value: 1, kind: "bolus", mark: "manual")) == "1 unit bolus, 14:05")
+    }
+
+    @Test func aDoseIsSaidInTheZoneGiven() throws {
+        let dublin = try #require(TimeZone(identifier: "Europe/Dublin"))
+        let event = try records.insert(draft(.insulin, at: fivePastTwo, value: 4, kind: "bolus", mark: "manual"))
+        #expect(EventText.spoken(event, zone: dublin) == "4 units bolus, 08:35")
+    }
+
+    @Test func aStatedIntakeIsSaidWithItsCarbohydrateAndTime() throws {
+        #expect(try spoken(draft(.intake, at: fivePastTwo, value: 40, mark: "manual")) == "40 g carbohydrate, 14:05")
+        let named = draft(.intake, at: fivePastTwo, value: 40, mark: "manual", detail: ["food": .string("pasta")])
+        #expect(try spoken(named) == "40 g carbohydrate, 14:05")
+        // A preset tapped in the app holds no name.
+        #expect(try spoken(draft(.intake, at: fivePastTwo, value: 17, mark: "quick add")) == "17 g carbohydrate, 14:05")
+    }
+
+    @Test func aQuickAddSaidByNameIsSaidWithItsNameAndMark() throws {
+        let pint = draft(
+            .intake, at: fivePastTwo, value: 17, mark: "quick add",
+            detail: ["food": .string("A pint"), "spoken": .string("a pint"), "alcohol_std": .number(2.2)]
+        )
+        #expect(try spoken(pint) == "A pint: 17 g carbohydrate, quick add")
+    }
+
+    @Test func anActivityIsSaidWithItsKindItsMinutesWhereRecordedAndItsTime() throws {
+        #expect(try spoken(draft(.activity, at: fivePastTwo, value: 30, kind: "walk", mark: "manual")) == "Walk, 30 min, 14:05")
+        #expect(try spoken(draft(.activity, at: fivePastTwo, kind: "swim", mark: "manual")) == "Swim, 14:05")
+        #expect(try spoken(draft(.activity, at: fivePastTwo, kind: "water polo", mark: "manual")) == "Water polo, 14:05")
+    }
+
+    @Test func aReadingIsSaidWithOneDecimalAndItsTime() throws {
+        let readings = try records.insert([
+            reading("bgl", at: fivePastTwo, value: 6.4, mark: "manual"), reading("bgl", at: fivePastTwo, value: 12, mark: "manual"),
+        ])
+        #expect(EventText.spoken(readings[0], zone: RecordsDatabase.zone) == "6.4 mmol/L, 14:05")
+        #expect(EventText.spoken(readings[1], zone: RecordsDatabase.zone) == "12.0 mmol/L, 14:05")
+    }
+
     @Test func theGraphsWords() {
         #expect(EventText.units(12) == "12 U")
         #expect(EventText.targetRange(3.9...10) == "3.9–10.0 mmol/L")

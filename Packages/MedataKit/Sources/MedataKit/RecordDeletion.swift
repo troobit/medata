@@ -21,7 +21,7 @@ public struct RecordDeletion: Sendable {
     private let log = Log(category: "records")
 
     /// `dropOutboxSnapshot` has training's outbox remove its snapshot, so no copy made for a pull
-    /// outlives a deleted record.
+    /// outlives a deleted record, and has the kept spoken requests cleaned up (voice 7.2).
     public init(
         storage: Storage, log: EventLog, artefacts: ArtefactStore, developerMode: DeveloperMode,
         exportDirectory: URL = RecordDeletion.exportDirectory,

@@ -36,6 +36,10 @@ struct EntryServices {
     var afterCarbohydrateSave: (Event) async -> Void = { _ in }
     /// Given the question a saved insulin dose leaves (dosing 11.10). The shell supplies it.
     var ask: (ScheduleQuestion) -> Void = { _ in }
+    /// Makes what the sheet's microphone works through (voice 6.1). Nil where the sheet has none.
+    var spoken: (() -> SpokenEntryModel)?
+    /// Given each record saved from dictation, with the sentence it came from (voice 5.2, 7.2). The shell supplies it.
+    var afterSpokenSave: (Record, Heard) -> Void = { _, _ in }
 
     private let errors = Log(category: "dosing")
 
@@ -59,6 +63,27 @@ struct EntryServices {
                 return .reading(edited)
             default:
                 throw EntryError.outOfRange
+            }
+        }
+    }
+
+    /// The dose a save through `InsulinDoseSaver` stored, which returns no identity: the newest insulin event of
+    /// that instant, units and kind (voice Q41). Nil where there is none.
+    func stored(_ dose: NewInsulinDose) async throws -> Event? {
+        let log = log
+        return try await database.read { db in
+            try log.events(in: [RecordStream(rawValue: EventType.insulin.rawValue)], from: dose.time, to: dose.time + 0.001, in: db)
+                .last { $0.value == Double(dose.units) && $0.kind == dose.kind.rawValue }
+        }
+    }
+
+    /// The stored record a reference names. Nil where it is no longer stored.
+    func stored(_ ref: RecordRef) async throws -> Record? {
+        let log = log
+        return try await database.read { db in
+            switch ref {
+            case .event(let id): try log.event(id, in: db).map { .event($0) }
+            case .reading(let seq): try log.reading(seq, in: db).map { .reading($0) }
             }
         }
     }

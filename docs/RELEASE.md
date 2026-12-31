@@ -35,7 +35,7 @@ There are no migrations. When a new build first starts, it compares the tables, 
 | --- | --- |
 | Every meal, intake, insulin dose, glucose reading and activity, with corrections and dose workings | Settings, quick-add presets, scheduled doses |
 | Each meal's photos, depth and mask | Keys and passwords, in the Keychain |
-| What developer mode collected: the estimation log, weighed meals, capture bundles and notes | What is already on the Mac, from a [copy](#keep-a-copy-first), `medata pull` or an export |
+| What developer mode collected: the estimation log, weighed meals, capture bundles, notes and spoken requests | What is already on the Mac, from a [copy](#keep-a-copy-first), `medata pull` or an export |
 
 Where Apple Health is a glucose source, its readings of the last 90 days are read in again.
 

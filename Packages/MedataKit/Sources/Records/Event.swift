@@ -98,6 +98,12 @@ public struct Reading: Identifiable, Equatable, Sendable {
     public var stream: RecordStream { RecordStream(rawValue: kind) }
 }
 
+/// A stored record of either table, named without its values: an event by its identity, a reading by its `seq`.
+public enum RecordRef: Hashable, Codable, Sendable {
+    case event(UUID)
+    case reading(Int64)
+}
+
 /// What a writer supplies for a new reading; `EventLog` adds `seq` and the zone.
 public struct ReadingDraft: Sendable {
     public var time: Date

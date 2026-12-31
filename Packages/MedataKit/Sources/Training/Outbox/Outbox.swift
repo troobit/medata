@@ -9,6 +9,7 @@ import Platform
 public actor Outbox {
     private let storage: Storage
     private let notes: NoteStore
+    private let spoken: SpokenRequestStore
     private let developerMode: DeveloperMode
     private let buildStamp: String
     private let log: Log
@@ -18,10 +19,12 @@ public actor Outbox {
     private let inbox: URL
 
     public init(
-        storage: Storage, notes: NoteStore, developerMode: DeveloperMode, buildStamp: String = BuildInfo.stamp, log: Log = Log(category: "training")
+        storage: Storage, notes: NoteStore, spoken: SpokenRequestStore, developerMode: DeveloperMode, buildStamp: String = BuildInfo.stamp,
+        log: Log = Log(category: "training")
     ) {
         self.storage = storage
         self.notes = notes
+        self.spoken = spoken
         self.developerMode = developerMode
         self.buildStamp = buildStamp
         self.log = log
@@ -80,6 +83,7 @@ public actor Outbox {
         let file = try SHA256.file(copy)
         published.snapshot = file
         published.notes = try notes.listed()
+        published.spoken = spoken.whole()
         try published.encoded().write(to: list)
         try FileManager.default.rename(copy, to: snapshot)
         try FileManager.default.rename(list, to: manifest)

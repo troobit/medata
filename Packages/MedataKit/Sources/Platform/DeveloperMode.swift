@@ -7,9 +7,10 @@ import Observation
 /// switch off calls nothing, so what was collected is kept (4.7). Size and deletion reach every
 /// collector whether the switch is on or off (4.8).
 @MainActor @Observable public final class DeveloperMode {
-    static let key = "developerMode"
+    nonisolated static let key = "developerMode"
 
-    @ObservationIgnored private let defaults: UserDefaults
+    /// `UserDefaults` is documented as thread-safe but is not declared `Sendable`.
+    @ObservationIgnored private nonisolated(unsafe) let defaults: UserDefaults
     @ObservationIgnored private var collectors: [any DeveloperCollector] = []
 
     public init(defaults: UserDefaults = .standard) {
@@ -26,6 +27,12 @@ import Observation
         set {
             withMutation(keyPath: \.isOn) { defaults.set(newValue, forKey: Self.key) }
         }
+    }
+
+    /// Gives the switch as it is when called, for a store that is asked off the main actor.
+    public nonisolated var reader: @Sendable () -> Bool {
+        nonisolated(unsafe) let defaults = defaults
+        return { defaults.bool(forKey: Self.key) }
     }
 
     public func register(_ collector: any DeveloperCollector) {

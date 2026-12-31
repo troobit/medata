@@ -49,7 +49,7 @@ references:
 ## The entry sheet and the tools
 
 - [ ] 3. A typed sentence <!-- id:13b6ja6 -->
-  - The field that shows the sentence heard (Q33).
+  - The field that shows the sentence heard (Q86).
   - Blocked-by: 13b6ja3 (Hearing short commands, and when listening ends)
   - Stream: 1
   - Requirements: [6.6](requirements.md#6.6), [10.5](requirements.md#10.5)

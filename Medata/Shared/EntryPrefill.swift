@@ -1,6 +1,7 @@
 import Dosing
 import Foundation
 import Navigation
+import Records
 
 /// What an in-app open of the entry sheet carries (dosing 7.12, 11.6, 15.3). The app makes one. A
 /// caller sets it and then opens the sheet; the shell takes it for the form that shows.
@@ -9,6 +10,8 @@ final class EntryPrefill {
     /// The time a carbohydrate entry opens with, from the line for a low.
     var time: Date?
     var insulin: InsulinPrefill?
+    /// The stored record the Records page is to open its editor on, from `Adjust` on a spoken record's card (voice 5.1).
+    var edit: RecordRef?
 
     /// Opens the insulin mode carrying `insulin`.
     func open(_ insulin: InsulinPrefill, through router: AppRouter) {
@@ -20,6 +23,18 @@ final class EntryPrefill {
     func openCarbohydrate(at time: Date, through router: AppRouter) {
         self.time = time
         router.open(.entry(.intake))
+    }
+
+    /// Selects Records, whose page opens its editor on `record` once nothing is presented over it.
+    func openEditor(of record: RecordRef, through router: AppRouter) {
+        edit = record
+        router.select(.records)
+    }
+
+    /// Takes the record to edit, leaving none for the next time.
+    func takeEdit() -> RecordRef? {
+        defer { edit = nil }
+        return edit
     }
 
     /// What was set, as one opening of the sheet has it.

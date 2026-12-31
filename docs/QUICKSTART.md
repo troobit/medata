@@ -100,6 +100,7 @@ All of it is in **Settings**, and all of it is optional.
 | **Capture** | One photo or two, and the order of the estimation methods |
 | **Remote estimation** | Off until switched on; needs a key for the chosen provider |
 | **Food lookup** | `Online lookup` and `Use my location`, both off until switched on; a key for USDA FoodData Central ([FOOD_LOOKUP.md](FOOD_LOOKUP.md#set-it-up)) |
+| **Voice** | Whether a spoken dose with no kind is a bolus; how to make a shortcut that records from anywhere ([VOICE.md](VOICE.md#voice-settings)) |
 | **Developer** | Developer mode, off by default; see below |
 
 ## Collect captures for the Mac

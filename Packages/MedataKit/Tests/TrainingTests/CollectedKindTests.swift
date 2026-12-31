@@ -17,10 +17,11 @@ final class CollectedKindTests {
     private let developerMode: DeveloperMode
     private let notes: NoteStore
     private let bundles: BundleStore
+    private let spoken: SpokenRequestStore
     private let artefacts: ArtefactStore
     private let deletion: RecordDeletion
 
-    private var stores: [any CollectedKindStore] { [notes, database.entries, bundles, database.weighed] }
+    private var stores: [any CollectedKindStore] { [notes, database.entries, bundles, database.weighed, spoken] }
 
     init() throws {
         database = try TrainingDatabase()
@@ -28,6 +29,7 @@ final class CollectedKindTests {
         developerMode = DeveloperMode(defaults: defaults)
         notes = NoteStore(storage: database.storage, log: database.training)
         bundles = BundleStore(storage: database.storage, log: database.training)
+        spoken = SpokenRequestStore(storage: database.storage, developerMode: developerMode.reader, log: database.training)
         artefacts = ArtefactStore(directory: database.directory)
         deletion = RecordDeletion(
             storage: database.storage, log: database.log, artefacts: artefacts, developerMode: developerMode,
@@ -115,6 +117,8 @@ final class CollectedKindTests {
         let presets = Presets(defaults: defaults)
         try presets.save(Preset(name: "Toast", carbs: 30))
         developerMode.isOn = true
+        spoken.keep(SpokenRequestRecord(at: TestAttempt.takenAt, route: .siri, request: "dose", received: [:], outcome: .failed))
+        #expect(spoken.summary().count == 1 && files("spoken").count == 1)
         defaults.set(false, forKey: AttemptRecorder.captureBundlesKey)
         let artefactsBefore = artefacts.mealsWithFiles()
         let (presetsBefore, foodsBefore) = (presets.all(), try database.count("meal_food"))
@@ -125,7 +129,7 @@ final class CollectedKindTests {
         for store in stores {
             #expect(store.summary() == (0, 0), "\(store.kind)")
         }
-        #expect(files("notes") == [] && files("bundles") == [])
+        #expect(files("notes") == [] && files("bundles") == [] && files("spoken") == [])
         #expect(try database.count("event") == 1 && database.count("meal_food") == foodsBefore)
         #expect(artefacts.mealsWithFiles() == artefactsBefore && artefactsBefore.contains(meal))
         #expect(presets.all() == presetsBefore)

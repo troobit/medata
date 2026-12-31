@@ -35,6 +35,7 @@ struct TrainingRows: View {
         case .logEntries: "Estimation log entries"
         case .bundles: "Capture bundles"
         case .weighedRecords: "Weighed records"
+        case .spokenRequests: "Spoken requests"
         }
     }
 }

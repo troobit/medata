@@ -1,7 +1,8 @@
 import AppIntents
 import Launchers
 
-/// The two launchers, offered to Siri, Spotlight and Shortcuts (platform 7.1).
+/// The three launchers, offered to Spotlight, Shortcuts and the Action button (platform 7.1, voice 10.3). Siri
+/// reaches them as tools, since it runs no phrase of an app that has tools (voice 8.1).
 struct MedataShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -15,6 +16,12 @@ struct MedataShortcuts: AppShortcutsProvider {
             phrases: ["Log a dose in \(.applicationName)", "\(.applicationName) log dose"],
             shortTitle: "Log dose",
             systemImageName: "syringe"
+        )
+        AppShortcut(
+            intent: SpeakIntent(),
+            phrases: ["Speak to \(.applicationName)", "\(.applicationName) speak"],
+            shortTitle: "Speak",
+            systemImageName: "microphone"
         )
     }
 }

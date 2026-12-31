@@ -84,6 +84,57 @@ struct AppRouterTests {
         #expect(router.dismissing == nil)
     }
 
+    // MARK: Speak, under each row of the table (voice 10.3)
+
+    @Test func speakPresentsThePresetListAndListens() {
+        let router = AppRouter()
+        #expect(!router.listens)
+        router.open(.speak)
+        #expect(router.surfaces == [.entry(.intake)])
+        #expect(router.takeListens())
+        #expect(!router.takeListens(), "it is taken once")
+    }
+
+    @Test func speakOverThePresetListAlreadyShowingListens() {
+        let router = AppRouter()
+        router.open(.entry(.intake))
+        #expect(!router.listens)
+        router.open(.speak)
+        #expect(router.surfaces == [.entry(.intake)])
+        #expect(router.dismissing == nil)
+        #expect(router.pending == nil)
+        #expect(router.takeListens())
+    }
+
+    @Test func speakWaitsForASurfaceHoldingWorkAndListensOnceItOpens() {
+        let router = AppRouter()
+        router.open(.capture)
+        router.setHoldsWork(true, for: .capture)
+        router.open(.speak)
+        #expect(router.pending == .speak)
+        #expect(!router.listens, "nothing listens behind the capture cover")
+        router.didDismiss(.capture)
+        #expect(router.surfaces == [.entry(.intake)])
+        #expect(router.takeListens())
+    }
+
+    @Test func speakClosesASurfaceHoldingNoWorkAndListensOnceItOpens() {
+        let router = AppRouter()
+        router.open(.entry(.insulin))
+        router.open(.speak)
+        #expect(router.dismissing == .entry(.insulin))
+        #expect(!router.listens)
+        router.didDismiss(.entry(.insulin))
+        #expect(router.surfaces == [.entry(.intake)])
+        #expect(router.takeListens())
+    }
+
+    @Test func aLinkToThePresetListDoesNotListen() {
+        let router = AppRouter()
+        router.open(.entry(.intake))
+        #expect(!router.takeListens())
+    }
+
     // MARK: Beside the table
 
     @Test func startsAtHomeWithNothingPresented() {

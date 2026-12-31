@@ -34,7 +34,7 @@ Numbers such as 11.3 below are criteria of that spec, and `Q` numbers rows of it
 - `Keep <estimated name>` shows when the row is not merged, its current values differ from its estimated ones and the estimate's row came from the device.
 - `Not in the database` is disabled until something is typed in the search field.
 - `FoodSearch` is the list of both sheets. The change-food sheet's `header` holds the shortlist and the actions; while something is typed only `Not in the database` is left of it, because five shortlist foods and the actions fill the screen down to the keyboard. XCTest scrolls to a button before it taps it, so a UI test that taps a food by its element passes with the food under the keyboard; `testWhileSearchingTheFoodsFoundAreAboveTheKeyboard…` compares frames and taps a point of the screen.
-- Rounding and copy are in `MealText`; `QuickAddName` is beside it. `Save as quick-add` stores the name and the total only, with no macros (records 4.7). `QuickAddName` cuts the name to `Presets.nameLimit`, and the alert's `Save` is disabled while `Presets.validated` refuses the preset, so a save cannot fail unseen.
+- Rounding and copy are in `MealText`; `QuickAddName` is beside it. `Save as quick-add` stores the name and the total only, with no macros (records 4.7). `QuickAddName` cuts the name to `Presets.nameLimit`, and the alert, `quickAddAlert` in `Shared/Components`, is shared with Records ([records-timeline.md](records-timeline.md#the-page)); its `Save` is disabled while `Presets.validated` refuses the preset, so a save cannot fail unseen.
 
 ## The gram editor
 

@@ -90,6 +90,15 @@ nonisolated enum MealText {
         }
     }
 
+    /// The line said of a looked-up food (voice 2.1, 2.2): `Muffin, 160 g: 76 g carbohydrate, CoFID 2021`, and
+    /// `Muffin, 100 g (usual serving): 48 g carbohydrate, CoFID 2021` where no amount was said. A match whose
+    /// source gives no weight is said without one. `carbohydrate` is the stored figure.
+    static func spoken(_ match: FoodMatch, carbohydrate: Int) -> String {
+        let weight = match.amount?.grams.map { ", \(grams($0))" } ?? ""
+        let usual = match.amount?.isStated == false ? " (usual serving)" : ""
+        return "\(match.food)\(weight)\(usual): \(carbohydrate) g carbohydrate, \(match.source.name)"
+    }
+
     static func whole(_ value: Double) -> Int {
         MealState.whole(value)
     }
@@ -157,6 +166,36 @@ nonisolated enum QuickAddName {
         let cut = names.map { String($0.prefix { $0 != "," }).trimmingCharacters(in: .whitespaces) }
         let name = cut.prefix(2).joined(separator: " + ") + (cut.count > 2 ? " +\(cut.count - 2)" : "")
         return String(name.prefix(Presets.nameLimit))
+    }
+
+    /// The name a stored meal or intake has (voice 9.1): an intake's `food`, or `make` of the foods its meal's
+    /// event lists. Nil where it has none.
+    static func name(of event: Event) -> String? {
+        guard event.type == .meal else { return event.type == .intake ? event.food : nil }
+        guard case .array(let foods) = event.detail["foods"] else { return nil }
+        let names = foods.compactMap { if case .string(let name) = $0 { name } else { nil } }
+        return names.isEmpty ? nil : make(names)
+    }
+
+    /// The quick add of a stored record under `name` (voice 9.1): an intake's carbohydrate, protein, fat and
+    /// alcohol, or the total a meal's event shows with no macros (records 4.7). It names no record. Throws
+    /// `EntryError.outOfRange` where the name or the figures are not ones a preset may have.
+    static func preset(from event: Event, name: String) throws -> Preset {
+        switch (event.type, event.value) {
+        case (.intake, let carbs):
+            try Presets.validated(Preset(
+                name: name, carbs: MealText.whole(carbs ?? 0), protein: event.protein, fat: event.fat, alcohol: event.alcohol
+            ))
+        case (.meal, let total?):
+            try Presets.validated(Preset(name: name, carbs: MealText.whole(total)))
+        default:
+            throw EntryError.outOfRange
+        }
+    }
+
+    /// Whether the record's figures are ones a preset may have, whatever it is named.
+    static func allows(_ event: Event) -> Bool {
+        (try? preset(from: event, name: "-")) != nil
     }
 
     /// The preset's range for carbohydrate (records 4.1); outside it the action is disabled.

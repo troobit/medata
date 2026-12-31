@@ -71,12 +71,7 @@ struct MealReviewPage: View {
         .pageSheet(WeighedMassSheet.sheetName, isPresented: $showsWeighedMass) {
             WeighedMassSheet(meal: draft.input.attempt, editor: editor, saved: weighed, services: services) { weighed = $0 }
         }
-        .alert("Save as quick-add", isPresented: $namesQuickAdd) {
-            TextField("Name", text: $quickAddName)
-            Button("Save", action: saveQuickAdd)
-                .disabled(quickAdd == nil)
-            Button("Cancel", role: .cancel) {}
-        }
+        .quickAddAlert(isPresented: $namesQuickAdd, name: $quickAddName, preset: quickAdd, presets: services.presets)
     }
 
     private var menu: some View {
@@ -135,10 +130,5 @@ struct MealReviewPage: View {
     /// The preset of records 4.7: the name and the total, with no macros. Nil while a preset may not have them.
     private var quickAdd: Preset? {
         editor.state.totals.carbohydrate.flatMap { try? Presets.validated(Preset(name: quickAddName, carbs: MealText.whole($0))) }
-    }
-
-    private func saveQuickAdd() {
-        guard let quickAdd else { return }
-        try? services.presets.save(quickAdd)
     }
 }

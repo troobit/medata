@@ -18,6 +18,13 @@ struct InfoPlistTests {
         #expect(security?["NSAllowsLocalNetworking"] as? Bool == true)
     }
 
+    /// The app-icon quick actions: each type is a `Launcher`'s raw value, which `SceneDelegate` opens (platform 7.1, voice 10.3).
+    @Test func hasAQuickActionForEachLauncher() {
+        let items = Bundle.main.object(forInfoDictionaryKey: "UIApplicationShortcutItems") as? [[String: String]] ?? []
+        #expect(items.compactMap { $0["UIApplicationShortcutItemType"] } == ["capture", "logDose", "speak"])
+        #expect(items.compactMap { $0["UIApplicationShortcutItemTitle"] } == ["Capture", "Log dose", "Speak"])
+    }
+
     /// One line per permission a feature requests (platform 3.4). Info.plist preprocessing would
     /// cut a value at `//`, so each line is checked for its full text being present.
     @Test(arguments: [

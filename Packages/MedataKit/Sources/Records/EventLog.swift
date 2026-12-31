@@ -191,6 +191,11 @@ public struct EventLog: Sendable {
         ).map(Reading.init(row:))
     }
 
+    /// The reading with that `seq`; nil where none is stored.
+    public func reading(_ seq: Int64, in db: Database) throws -> Reading? {
+        try Row.fetchOne(db, sql: "SELECT * FROM reading WHERE seq = ?", arguments: [seq]).map(Reading.init(row:))
+    }
+
     /// The newest reading of `kind`, or of any kind for nil, with `time < before`.
     public func latestReading(kind: String?, before: Date, in db: Database) throws -> Reading? {
         let kinds = try kind.map { [$0] } ?? storedKinds(in: db)
