@@ -14,7 +14,7 @@ It asks these in order and uses the first that has the food:
 4. **Any published figure**, found online.
 5. **The remote model's own estimate**, where nothing else has the food. It is named as an estimate.
 
-Online, three sources are asked at the same time and preferred in this order: Open Food Facts, which holds packets' labels; USDA FoodData Central, which needs a free key of your own ([sign up](https://fdc.nal.usda.gov/api-key-signup)); and the remote model set up for remote estimation, which has to give the page it read. They are asked only while [`Online lookup`](#set-it-up) is on. After 8 seconds the answer is made from what has arrived and what is on the phone.
+Online, three sources are asked at the same time and preferred in this order: Open Food Facts, which holds packets' labels; USDA FoodData Central, which needs a free key of your own ([sign up](https://fdc.nal.usda.gov/api-key-signup)); and the remote model set up for remote estimation, which has to give the page it read. They are asked only while [`Online lookup`](#set-it-up) is on. After the [`Online wait`](#set-it-up), 8 seconds until you change it, the answer is made from what has arrived and what is on the phone.
 
 **The amount** is what you say: grams, a number of pieces or servings, or for a drink a volume. With no amount it is the *usual serving*, the weight a published survey gives as eaten at once. Where neither is known, the answer is the carbohydrate for 100 g, marked `amount missing`.
 
@@ -41,6 +41,7 @@ A row has the food's name with its carbohydrate at the right (`35 g carbs`), ben
 | --- | --- |
 | **Online lookup** | Off at first. On, it sends the food and the place to the online sources, never the amount |
 | **Use my location** | Off at first, and can be changed only while `Online lookup` is on. On, a food said with no place is looked up at the shop, café or pub you are at: your position goes to Apple Maps, and the place's name to the online sources. The position is not stored. iOS asks for permission the first time. Where it is refused, `Location access denied` shows beneath the switch, with `Open Settings` |
+| **Online wait** | How long an online answer is waited for: 5, 8, 15 or 30 seconds, or a minute. Set it longer where the connection is slow or the remote model is cut off |
 | **USDA FoodData Central** | Your key for it. With none, it is not asked. The key is kept in the Keychain; clear the field to remove it |
 | **Remote model** | The model that is asked, or `No remote model set up`. It is chosen, with its key, under **Settings > Remote estimation**, which has to be on. Each question it is asked costs money on your account |
 
@@ -87,6 +88,6 @@ MEDATA_LOOKUP_PROVIDER=anthropic MEDATA_LOOKUP_MODEL=claude-sonnet-5-6 MEDATA_LO
   swift test --package-path Packages/MedataKit --filter OnlineLabelCheckTests
 ```
 
-It prints how long each source took, and which were cut off at 8 seconds.
+It prints how long each source took, and which were cut off at 8 seconds, the wait this check uses.
 
 How the code works is in the [notes](agent-notes/lookup.md); the rules are in the [spec](../specs/lookup/requirements.md).

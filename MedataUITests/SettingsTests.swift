@@ -133,10 +133,10 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(wait.waitForNonExistence(timeout: 5))
     }
 
-    /// Lookup 3.3, 4.1, 4.2. `Use my location` is left alone, as turning it on asks for the permission. The key is kept
+    /// Lookup 3.3, 3.5, 4.1, 4.2. `Use my location` is left alone, as turning it on asks for the permission. The key is kept
     /// in memory, so the test leaves nothing in the Keychain.
     @MainActor
-    func testFoodLookupStartsOffAndKeepsItsSwitchesAndKey() {
+    func testFoodLookupStartsOffAndKeepsItsSwitchesWaitAndKey() {
         // A simulator where location was refused would show the notice.
         XCUIApplication().resetAuthorizationStatus(for: .location)
         let app = launchFresh(["MEDATA_CAPTURE": "1"])
@@ -152,6 +152,17 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["LookupModel"].label, "No remote model set up")
         XCTAssertEqual(key.value as? String, "Key", "empty, so its title shows")
         XCTAssertFalse(app.staticTexts["Location access denied"].exists)
+
+        // Developer mode is off, and the wait shows all the same.
+        let wait = app.buttons["OnlineWait"]
+        XCTAssertEqual(wait.label, "Online wait, 8 seconds")
+        wait.tap()
+        for value in ["5 seconds", "8 seconds", "15 seconds", "30 seconds", "1 minute"] {
+            XCTAssertTrue(app.buttons[value].waitForExistence(timeout: 5), value)
+        }
+        app.buttons["30 seconds"].tap()
+        XCTAssertTrue(app.buttons["1 minute"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(wait.label, "Online wait, 30 seconds")
 
         online.switches.firstMatch.tap()
         XCTAssertEqual(online.value as? String, "1")
@@ -173,6 +184,7 @@ final class SettingsTests: XCTestCase {
         row.tap()
         XCTAssertTrue(online.waitForExistence(timeout: 5))
         XCTAssertEqual(online.value as? String, "1", "kept between launches")
+        XCTAssertEqual(wait.label, "Online wait, 30 seconds", "kept between launches")
         online.switches.firstMatch.tap()
         XCTAssertFalse(location.isEnabled)
     }

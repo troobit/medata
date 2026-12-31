@@ -5,8 +5,8 @@ import RemoteEstimation
 import SwiftUI
 import Tokens
 
-/// Settings › Food lookup (lookup 3.3, 4.1, 4.2): the two switches, each with what it sends, the user's key for USDA
-/// FoodData Central, and the model that is asked. A lookup reads all of it when it starts.
+/// Settings › Food lookup (lookup 3.3, 3.5, 4.1, 4.2): the two switches, each with what it sends, how long an
+/// online answer is waited for, the user's key for USDA FoodData Central, and the model that is asked. A lookup reads all of it when it starts.
 struct FoodLookupSettingsPage: View {
     private let store = LookupSettings.Store()
     private let credentials = AppModels.credentials
@@ -35,6 +35,12 @@ struct FoodLookupSettingsPage: View {
                 PermissionNotice(permission, receivedData: true, deniedLine: "Location access denied")
             } footer: {
                 Text("Sends your position to Apple Maps to find where you are.")
+            }
+            Section {
+                Picker("Online wait", selection: $settings.wait) {
+                    ForEach(LookupSettings.waits, id: \.self) { Text(Duration.seconds($0).formatted(.units(width: .wide))).tag($0) }
+                }
+                .accessibilityIdentifier("OnlineWait")
             }
             Section("USDA FoodData Central") {
                 KeyField("Key", stored: credentials.typedKey(.foodDataCentral) ?? "") {

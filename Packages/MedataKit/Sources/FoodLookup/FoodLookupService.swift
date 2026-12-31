@@ -50,7 +50,6 @@ public struct FoodLookupService: FoodLookingUp {
     private let settings: LookupSettings.Store
     private let online: [any OnlineFoodSource]
     private let places: (any PlaceFinding)?
-    private let limit: Duration
     private let clock: any Clock<Duration>
     private let now: @Sendable () -> Date
     private let log: Log
@@ -59,7 +58,7 @@ public struct FoodLookupService: FoodLookingUp {
     public init(
         presets: Presets, index: FoodIndex, settings: LookupSettings.Store,
         online: [any OnlineFoodSource], places: (any PlaceFinding)?,
-        limit: Duration = .seconds(8), clock: any Clock<Duration> = ContinuousClock(),
+        clock: any Clock<Duration> = ContinuousClock(),
         now: @escaping @Sendable () -> Date = Date.init, log: Log = Log(category: "lookup")
     ) {
         self.presets = presets
@@ -67,7 +66,6 @@ public struct FoodLookupService: FoodLookingUp {
         self.settings = settings
         self.online = online
         self.places = places
-        self.limit = limit
         self.clock = clock
         self.now = now
         self.log = log
@@ -83,7 +81,7 @@ public struct FoodLookupService: FoodLookingUp {
             questions: questions.map { .init(question: $0, quickAdds: quickAdds.matches($0), foods: database.matches($0)) },
             sources: settings.online ? online.count : 0
         )
-        let timedOut = call.isWaiting ? await ask(&call, at: place, useLocation: settings.useLocation) : false
+        let timedOut = call.isWaiting ? await ask(&call, at: place, settings: settings) : false
         let answers = questions.indices.map { Self.answer((call.matches(for: $0) ?? []).map { $0.read(at: read) }) }
         log.info(
             "lookup", .ms(since: start), .named("questions", .count(questions.count)), .named("online", .count(settings.online ? 1 : 0)),
@@ -100,15 +98,15 @@ public struct FoodLookupService: FoodLookingUp {
         return matches.count == 1 || agree ? .match(first) : .choice(matches)
     }
 
-    /// Asks the online sources, all at once, until every question has its answer or the limit passes, and says
+    /// Asks the online sources, all at once, until every question has its answer or the wait set passes, and says
     /// whether it passed. What has not answered is then cancelled and not waited for, whether or not it stops.
-    private func ask(_ call: inout Call, at named: String?, useLocation: Bool) async -> Bool {
+    private func ask(_ call: inout Call, at named: String?, settings: LookupSettings) async -> Bool {
         enum Event: Sendable {
             case place(String?), foods(Call.Request, [OnlineFood]), limit
         }
         let (events, continuation) = AsyncStream<Event>.makeStream()
-        var tasks = [Task { [clock, limit] in
-            if (try? await clock.sleep(for: limit)) != nil { continuation.yield(.limit) }
+        var tasks = [Task { [clock] in
+            if (try? await clock.sleep(for: .seconds(settings.wait))) != nil { continuation.yield(.limit) }
         }]
         defer {
             tasks.forEach { $0.cancel() }
@@ -124,7 +122,7 @@ public struct FoodLookupService: FoodLookingUp {
         send(at: nil)
         if let named, Self.isName(named) {
             send(at: named)
-        } else if useLocation, let places {
+        } else if settings.useLocation, let places {
             tasks.append(Task { continuation.yield(.place(await places.place())) })
         } else {
             call.hasPlace = false

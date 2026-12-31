@@ -165,7 +165,7 @@ struct FoodLookupServiceTests {
         guard case .match = try #require(await answer([fatty, .test("Bun, plain", usual: 100)])) else { Issue.record("not one match"); return }
     }
 
-    // MARK: The limit (3.2)
+    // MARK: The limit (3.2, 3.5)
 
     /// The source never replies and ignores its cancellation, so the answer cannot have waited for it.
     @Test func atEightSecondsThePhoneAnswersAndTheRequestIsCancelled() async {
@@ -179,6 +179,22 @@ struct FoodLookupServiceTests {
         #expect(await answers == ["Pie"])
         await held.cancelled.wait()
         #expect(lines.all.first?.contains("timed_out=1") == true)
+    }
+
+    @Test func theWaitSetIsTheLimitAndAChangeAppliesFromTheNextCall() async {
+        let held = Self.source("Late", held: Gate()), lines = Lines()
+        let service = service([pie], online: [held], settings: LookupSettings(online: true, wait: 30), log: lines.log)
+        for wait in [30, 5] {
+            store.settings.write(LookupSettings(online: true, wait: wait))
+            async let answers = names(service, at: "The Pub")
+            await clock.isSlept()
+            let before = lines.all.count
+            clock.advance(by: .seconds(wait) - .milliseconds(1))
+            for _ in 0..<1000 { await Task.yield() }
+            #expect(lines.all.count == before)
+            clock.advance(by: .milliseconds(1))
+            #expect(await answers == ["Pie"])
+        }
     }
 
     @Test func whatArrivedBeforeTheLimitIsUsed() async {

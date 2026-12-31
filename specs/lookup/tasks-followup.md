@@ -52,16 +52,16 @@ references:
     - Stream: 1
     - Requirements: [2.8](requirements.md#2.8), [2.9](requirements.md#2.9), [2.10](requirements.md#2.10)
 
-- [ ] 4. The wait as a setting <!-- id:bmop2ut -->
+- [x] 4. The wait as a setting <!-- id:bmop2ut -->
   - Design: Settings, and The limit; decision Q18. In the form of the Developer page's `Model wait` (`Medata/Pages/Settings/Developer/DeveloperPage.swift`).
   - Stream: 1
   - Requirements: [3.2](requirements.md#3.2), [3.5](requirements.md#3.5)
-  - [ ] 4.1. Write tests for `LookupSettings.wait` and the service's limit <!-- id:bmop2uu -->
+  - [x] 4.1. Write tests for `LookupSettings.wait` and the service's limit <!-- id:bmop2uu -->
     - `Packages/MedataKit/Tests/FoodLookupTests/`: `wait` is 8 on a fresh store; a stored value outside `LookupSettings.waits` reads as 8; with `wait` 30 and a source held, the phone's answer is returned at 30 seconds of the test clock and not at 8; a change to the store applies to the next call.
     - `MedataUITests/SettingsTests.swift`: `OnlineWait` on the Food lookup page shows 8 seconds at first launch, with developer mode off, and keeps a chosen value.
     - Stream: 1
     - Requirements: [3.2](requirements.md#3.2), [3.5](requirements.md#3.5)
-  - [ ] 4.2. Add `wait` to `LookupSettings` and the picker to the Food lookup page <!-- id:bmop2uv -->
+  - [x] 4.2. Add `wait` to `LookupSettings` and the picker to the Food lookup page <!-- id:bmop2uv -->
     - `Packages/MedataKit/Sources/FoodLookup/LookupSettings.swift`: `wait` and `waits`. `FoodLookupService.swift`: the `limit` parameter goes and the wait is read with the switches at the start of each call; fix its callers. `Medata/Pages/Settings/FoodLookup/FoodLookupSettingsPage.swift`: the `Picker`, identifier `OnlineWait`, its label ending in the value chosen.
     - Blocked-by: bmop2uu (Write tests for `LookupSettings.wait` and the service's limit)
     - Stream: 1

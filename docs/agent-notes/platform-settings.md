@@ -16,7 +16,7 @@ Numbers such as 8.3 below are criteria of that spec, and `Q` numbers rows of its
 
 ## Food lookup (`FoodLookup/FoodLookupSettingsPage.swift`)
 
-- One `LookupSettings` value is bound to both switches and written at each change. `Use my location` is disabled while `Online lookup` is off and keeps its value; the service ignores it then.
+- One `LookupSettings` value is bound to both switches and to `Online wait`, and written at each change. The wait's picker offers `LookupSettings.waits`; a stored value that is none of them reads as 8. `Use my location` is disabled while `Online lookup` is off and keeps its value; the service ignores it then.
 - Turning `Use my location` on calls `AppModels.places.requestPermission()`, which the system answers with a question once and at once afterwards. `PermissionNotice` shows whenever access is denied, whatever the switch says, and is read again when the app comes to the front.
 - The key's field is `KeyField` (`Shared/Components/`), the Remote estimation page's too. It commits by return, by leaving the field and by leaving the page, through `CredentialStore.setTypedKey`, which trims the text and deletes the key where there is none.
 - The model's line reads `AppModels.remote.atTap()`, so it says `No remote model set up` while remote estimation is off or its model has no key.
