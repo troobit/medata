@@ -578,15 +578,16 @@ public struct Food: Sendable, Codable, Identifiable {
     public var density: Sourced<Double>        // g/cm³ as served (5.5)
     public var energy, carbohydrate, protein, fat: Sourced<Double>   // per 100 g; energy in kJ (5.3)
     public var fibre: Sourced<Double>?         // absent where the source has none
+    public var alcohol: Sourced<Double>?       // g per 100 g; absent for a food with none, for the food lookup (lookup 2.8)
     public var serving: Serving?               // unit, plural, grams per unit, step, source (5.6)
     public var usual: Sourced<Double>?         // grams usually eaten at once, for the food lookup (lookup 2.1)
     public var calibration: [String: CalibrationFactor]   // by method name
 }
-public struct Sourced<Value>: Sendable, Codable { public var value: Value; public var source: String; public var conversion: String? }
+public struct Sourced<Value>: Sendable, Codable { public var value: Value; public var source: String; public var conversion: String?; public var trace: Bool? }
 public struct CalibrationFactor: Sendable, Codable { public var factor: Double; public var status: CalibrationStatus; public var deviceVerified: Bool }
 ```
 
-`source` names the table and its record, as `CoFID 2021, 11-720`, a serving's included; `conversion` is set where a value was converted to available carbohydrate in monosaccharide equivalents (5.4). The app does no conversion. Loading fails, and so does the launch of the capture surface with the `error` pair, when the file's food list differs from `FoodList`: its version, or its first foods, key for key. `food(at:)` answers for a class of the segmenter and gives nothing for background, `Unknown food` or unsupported liquid, whose numbers lie where the further foods begin.
+`source` names the table and its record, as `CoFID 2021, 11-720`, a serving's included; `conversion` is set where a value was converted to available carbohydrate in monosaccharide equivalents (5.4). `trace` is true on the carbohydrate of a drink with alcohol whose table gives it as a trace, and absent on every other value: an estimate reads the 0 beside it, and only the food lookup looks at the mark (lookup 2.9). The app does no conversion. Loading fails, and so does the launch of the capture surface with the `error` pair, when the file's food list differs from `FoodList`: its version, or its first foods, key for key. `food(at:)` answers for a class of the segmenter and gives nothing for background, `Unknown food` or unsupported liquid, whose numbers lie where the further foods begin.
 
 **Further foods (5.3, 5.5).** They follow the food list's in the file and are ordinary `Food`s, so choosing, adding, stepping and summing treat every food alike. They come from CoFID by group: the rows of [`groups.csv`](../../Tools/food_db/sources/groups.csv) pick a group's records, all of them or those whose name holds a phrase, and give them a kind and a density, which is the middle one of the food list's foods most like them or a record of its own; or leave them out. Raw meat, raw fish, flours, dry pasta and other records that are not eaten as described are left out, as is a record that is by itself a food of the food list; one that is only mixed into such a food stays. A dry cereal has the density it has dry, because the food list's `cereal` is measured with its milk. The source of a middle density names its foods, as `middle density of White bread, Wholemeal bread, Flatbread`. A further food has no calibration factor, has a serving only where `servings.csv` gives one, and is shown by CoFID's own name.
 

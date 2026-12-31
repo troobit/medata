@@ -347,10 +347,12 @@ struct FoodDatabaseBuildTests {
     ]
 
     private static func cofid(
-        _ code: String, _ name: String, _ group: String, carbohydrate: String = "10", fat: String = "1.5", fibre: String? = "'2.5"
+        _ code: String, _ name: String, _ group: String, carbohydrate: String = "10", fat: String = "1.5", fibre: String? = "'2.5",
+        alcohol: String? = nil
     ) -> [String: String] {
         var cells = ["A": "'" + code, "B": "'" + name, "C": "'as sold", "D": "'" + group, "J": "'7.8", "K": fat, "L": carbohydrate, "M": "9", "N": "1206"]
         cells["Z"] = fibre
+        cells["X"] = alcohol
         return cells
     }
 
@@ -387,6 +389,35 @@ struct FoodDatabaseBuildTests {
         // `Tr` is 0. A cell that is empty or holds `N` is no value.
         #expect(further(build)[2].fat.value == 0 && further(build)[2].fibre == nil && further(build)[3].fibre == nil)
         #expect(try furtherBuild().file == build.file)
+    }
+
+    /// A trace is 0. Only that of a drink that holds alcohol is marked, since the lookup does not answer from it (lookup 2.8, 2.9).
+    @Test func aDrinkWithAlcoholHoldsItAndItsTraceOfCarbohydrateIsMarked() throws {
+        fixture.setComposition("beer", ["cofid,17-5,as sold,monosaccharide,1,2.2,1,1,1"])
+        fixture.setComposition("wine", ["cofid,17-6,as sold,monosaccharide,1,0,1,1,1"])
+        let build = try furtherBuild([
+            Self.cofid("17-5", "Beer, bitter", "PE", carbohydrate: "2.2", alcohol: "2.9"),
+            Self.cofid("17-6", "Wine, dry", "PE", carbohydrate: "'Tr", alcohol: "9.1"),
+            Self.cofid("17-749", "Lager, standard", "PE", carbohydrate: "'Tr", alcohol: "3.2"),
+            Self.cofid("17-3", "Cider", "PE", carbohydrate: "2.6", alcohol: "3.8"),
+            Self.cofid("17-4", "Shandy", "PE", alcohol: "'Tr"), Self.cofid("17-7", "Squash", "PE", alcohol: "'N"),
+            Self.cofid("17-8", "Spirit, mystery", "PE", carbohydrate: "'N", alcohol: "31.7"),
+            Self.cofid("18-1", "Cheddar", "A", carbohydrate: "'Tr", alcohol: "0"), Self.cofid("18-2", "Ham, boiled", "A", carbohydrate: "0.0"),
+        ])
+        let foods = build.database
+        #expect(foods.food("cofid_17_749")?.carbohydrate == Sourced(value: 0, source: "CoFID 2021, 17-749", trace: true))
+        #expect(foods.food("cofid_17_749")?.alcohol == Sourced(value: 3.2, source: "CoFID 2021, 17-749"))
+        #expect(foods.food("cofid_17_3")?.alcohol?.value == 3.8 && foods.food("cofid_17_3")?.carbohydrate.trace == nil)
+        for id in ["cofid_17_4", "cofid_17_7", "cofid_18_1", "cofid_18_2"] {
+            #expect(try #require(foods.food(id)).alcohol == nil && foods.food(id)?.carbohydrate.trace == nil, "\(id)")
+        }
+        #expect(foods.food("cofid_18_1")?.carbohydrate.value == 0)
+        #expect(foods.food("cofid_17_8") == nil)
+        // The list's own drinks take both from the record their carbohydrate is from.
+        #expect(foods.food("beer")?.alcohol == Sourced(value: 2.9, source: "CoFID 2021, 17-5") && foods.food("beer")?.carbohydrate.trace == nil)
+        #expect(foods.food("wine")?.carbohydrate == Sourced(value: 0, source: "CoFID 2021, 17-6", trace: true))
+        #expect(fixture.found("carbohydrate a trace, in a drink with alcohol", by: build) == "wine, cofid_17_749")
+        #expect(!String(decoding: build.file, as: UTF8.self).contains("\"trace\" : false"))
     }
 
     @Test func theFirstRowThatFitsGivesTheKindAndTheDensity() throws {
@@ -472,6 +503,10 @@ struct FoodDatabaseBuildTests {
         ))
         #expect(database.foods.first { $0.name == "Soup, minestrone, homemade" }?.kind == .liquid)
         #expect(fixture.found("records the dataset does not hold", by: build) == "")
+        let traces = database.foods.filter { $0.carbohydrate.trace == true }
+        #expect(traces.contains { $0.name == "Lager, standard" && $0.alcohol?.value == 3.2 })
+        #expect(traces.allSatisfy { $0.kind == .liquid && $0.carbohydrate.value == 0 && $0.alcohol != nil })
+        #expect(fixture.found("carbohydrate a trace, in a drink with alcohol", by: build)?.split(separator: ", ").count == traces.count)
         #expect(database.food("tomato")?.serving?.gramsPerUnit == 123)
         #expect(database.food("tomato")?.serving?.source == "USDA SR Legacy, 11529, medium whole (2-3/5\" dia)")
     }

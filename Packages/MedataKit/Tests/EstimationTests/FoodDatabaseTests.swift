@@ -182,6 +182,21 @@ struct FoodDatabaseTests {
         #expect(try again.encoded() == encoded)
     }
 
+    /// Lookup 2.8, 2.9: a drink's alcohol, and the mark on a carbohydrate its table gives as a trace.
+    @Test func alcoholAndATraceEncodeToTheSameBytesAndAreLeftOutWhereThereIsNone() throws {
+        var database = try Fixtures.foodDatabase()
+        database.foods = Array(database.foods.prefix(2))
+        database.foods[0].alcohol = Sourced(value: 3.2, source: "CoFID 2021, 17-749")
+        database.foods[0].carbohydrate.trace = true
+        let encoded = try database.encoded()
+        let again = try FoodDatabase.decode(encoded)
+        #expect(again == database)
+        #expect(try again.encoded() == encoded)
+        #expect(again.foods[1].alcohol == nil && again.foods[1].carbohydrate.trace == nil)
+        let text = String(decoding: encoded, as: UTF8.self)
+        #expect(text.components(separatedBy: "\"alcohol\"").count == 2 && text.components(separatedBy: "\"trace\"").count == 2)
+    }
+
     @Test func aFileForAnotherFoodListFailsToLoad() throws {
         var object = try #require(JSONSerialization.jsonObject(with: Fixtures.foodDatabaseData()) as? [String: Any])
         object["food_list_version"] = "another"

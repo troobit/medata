@@ -599,7 +599,7 @@ It prints the address to type into **Settings > Developer > Model host**. The ph
 
 ## The food database and calibration
 
-The food database, `FoodDatabase.json`, is built from the source tables in `Tools/food_db/sources/`, not trained. It needs no export. Its version is called its edition; the one in the app is `fca017e5a84d`. It is in git, so it is built again only when a table or a calibration changes.
+The food database, `FoodDatabase.json`, is built from the source tables in `Tools/food_db/sources/`, not trained. It needs no export. Its version is called its edition; the one in the app is `2611ebaaa225`. It is in git, so it is built again only when a table or a calibration changes.
 
 ```sh
 swift run --package-path Tools/medata medata food-db build --sources Tools/food_db/sources \

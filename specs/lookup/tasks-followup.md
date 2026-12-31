@@ -21,16 +21,16 @@ references:
     - Stream: 1
     - Requirements: [2.8](requirements.md#2.8), [1.3](requirements.md#1.3)
 
-- [ ] 2. Alcohol and traces in the food database <!-- id:bmop2un -->
+- [x] 2. Alcohol and traces in the food database <!-- id:bmop2un -->
   - Design: Traces, and Alcohol. Run the build with `MEDATA_DATA=/Users/r/repos/medata/data` where the checkout has no `data/` folder; change nothing in that folder.
   - Stream: 1
   - Requirements: [2.8](requirements.md#2.8), [2.9](requirements.md#2.9)
-  - [ ] 2.1. Write tests for `Food.alcohol`, `trace` and the build <!-- id:bmop2uo -->
+  - [x] 2.1. Write tests for `Food.alcohol`, `trace` and the build <!-- id:bmop2uo -->
     - `Packages/MedataKit/Tests/EstimationTests/`: a food with `alcohol` and a carbohydrate with `trace` decode and encode to the same bytes; one with neither decodes.
     - `Tools/medata/Tests/MedataToolsTests/FoodDatabaseBuildTests.swift`: a CoFID record with `Tr` for carbohydrate and alcohol above 0 gives 0 with `trace` true; one with `Tr` and no alcohol (a meat, a cheese) gives 0 without it, as does one with `0.0`; a record with `N` for carbohydrate is left out, as now; alcohol is read from column `X`, written where above 0, and `Tr` or `N` there gives none; `Lager, standard` (17-749) is marked `trace` and has alcohol 3.2; the `checks` table lists the foods marked `trace`, which are drinks only.
     - Stream: 1
     - Requirements: [2.8](requirements.md#2.8), [2.9](requirements.md#2.9)
-  - [ ] 2.2. Carry alcohol and `trace` through `Food`, `Sourced` and `food-db build` <!-- id:bmop2up -->
+  - [x] 2.2. Carry alcohol and `trace` through `Food`, `Sourced` and `food-db build` <!-- id:bmop2up -->
     - `Packages/MedataKit/Sources/Estimation/Foods/FoodDatabase.swift`: `Food.alcohol: Sourced<Double>?`; `Sourced.trace: Bool?`, left out of the JSON where it is not true. `Tools/medata/Sources/MedataTools/SourceTables.swift`: column `X`; `Tr` stays 0 as it is read now, and `trace` is set only on the carbohydrate of a record whose alcohol is above 0. The photo estimate reads the value as it did.
     - Build the database again as `docs/MODEL_TRAINING.md` says and commit `Medata/Resources/FoodDatabase.json`, the `EstimationTests` fixture and `Config/bundled.json`. Update `specs/estimation/design.md`, `specs/training/design.md` and `docs/agent-notes/estimation-input-foods-models.md` for the two fields.
     - Blocked-by: bmop2uo (Write tests for `Food.alcohol`, `trace` and the build)

@@ -1,5 +1,5 @@
 {
-  "edition" : "fca017e5a84d",
+  "edition" : "2611ebaaa225",
   "food_list_version" : "2026-12-24.1",
   "foods" : [
     {
@@ -3654,6 +3654,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-506",
+        "value" : 2.9
+      },
       "calibration" : {
 
       },
@@ -3686,6 +3690,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-756",
+        "value" : 9.1
+      },
       "calibration" : {
 
       },
@@ -6985,6 +6993,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-471",
+        "value" : 3
+      },
       "calibration" : {
 
       },
@@ -7017,6 +7029,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-548",
+        "value" : 3
+      },
       "calibration" : {
 
       },
@@ -8841,6 +8857,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-530",
+        "value" : 0.4
+      },
       "calibration" : {
 
       },
@@ -9045,6 +9065,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-208",
+        "value" : 3.4
+      },
       "calibration" : {
 
       },
@@ -9077,6 +9101,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-748",
+        "value" : 4.7
+      },
       "calibration" : {
 
       },
@@ -11809,6 +11837,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 11-1036",
+        "value" : 0.7
+      },
       "calibration" : {
 
       },
@@ -15493,6 +15525,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 11-1047",
+        "value" : 0.1
+      },
       "calibration" : {
 
       },
@@ -15613,6 +15649,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 11-1005",
+        "value" : 0.4
+      },
       "calibration" : {
 
       },
@@ -15641,6 +15681,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 11-991",
+        "value" : 0.2
+      },
       "calibration" : {
 
       },
@@ -15825,6 +15869,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 11-1118",
+        "value" : 0.2
+      },
       "calibration" : {
 
       },
@@ -16253,6 +16301,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-558",
+        "value" : 0.8
+      },
       "calibration" : {
 
       },
@@ -16785,6 +16837,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-612",
+        "value" : 0.3
+      },
       "calibration" : {
 
       },
@@ -19613,6 +19669,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-560",
+        "value" : 2.3
+      },
       "calibration" : {
 
       },
@@ -19645,6 +19705,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-561",
+        "value" : 1.4
+      },
       "calibration" : {
 
       },
@@ -19673,6 +19737,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-562",
+        "value" : 1.4
+      },
       "calibration" : {
 
       },
@@ -20573,6 +20641,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-569",
+        "value" : 0.7
+      },
       "calibration" : {
 
       },
@@ -21733,6 +21805,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-614",
+        "value" : 0.2
+      },
       "calibration" : {
 
       },
@@ -21881,6 +21957,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-222",
+        "value" : 3.8
+      },
       "calibration" : {
 
       },
@@ -21913,6 +21993,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-223",
+        "value" : 0.6
+      },
       "calibration" : {
 
       },
@@ -21945,6 +22029,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-822",
+        "value" : 5.8
+      },
       "calibration" : {
 
       },
@@ -21977,6 +22065,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-224",
+        "value" : 3.7
+      },
       "calibration" : {
 
       },
@@ -23025,6 +23117,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-594",
+        "value" : 5
+      },
       "calibration" : {
 
       },
@@ -23568,6 +23664,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-486",
+        "value" : 4.7
+      },
       "calibration" : {
 
       },
@@ -29420,6 +29520,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-578",
+        "value" : 0.3
+      },
       "calibration" : {
 
       },
@@ -29448,6 +29552,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-579",
+        "value" : 0.3
+      },
       "calibration" : {
 
       },
@@ -29476,6 +29584,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-580",
+        "value" : 0.3
+      },
       "calibration" : {
 
       },
@@ -29720,6 +29832,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 12-950",
+        "value" : 0.8
+      },
       "calibration" : {
 
       },
@@ -29748,6 +29864,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-793",
+        "value" : 3.6
+      },
       "calibration" : {
 
       },
@@ -35036,6 +35156,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-783",
+        "value" : 0.6
+      },
       "calibration" : {
 
       },
@@ -36264,6 +36388,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-676",
+        "value" : 7.1
+      },
       "calibration" : {
 
       },
@@ -36296,6 +36424,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-750",
+        "value" : 1.9
+      },
       "calibration" : {
 
       },
@@ -36328,11 +36460,16 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-751",
+        "value" : 3.9
+      },
       "calibration" : {
 
       },
       "carbohydrate" : {
         "source" : "CoFID 2021, 17-751",
+        "trace" : true,
         "value" : 0
       },
       "density" : {
@@ -36360,11 +36497,16 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-749",
+        "value" : 3.2
+      },
       "calibration" : {
 
       },
       "carbohydrate" : {
         "source" : "CoFID 2021, 17-749",
+        "trace" : true,
         "value" : 0
       },
       "density" : {
@@ -36392,6 +36534,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-598",
+        "value" : 0.5
+      },
       "calibration" : {
 
       },
@@ -36420,6 +36566,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-600",
+        "value" : 0.6
+      },
       "calibration" : {
 
       },
@@ -39407,6 +39557,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-768",
+        "value" : 13.5
+      },
       "calibration" : {
 
       },
@@ -39439,6 +39593,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-244",
+        "value" : 31.8
+      },
       "calibration" : {
 
       },
@@ -39471,6 +39629,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-245",
+        "value" : 19.8
+      },
       "calibration" : {
 
       },
@@ -42375,6 +42537,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-852",
+        "value" : 4.2
+      },
       "calibration" : {
 
       },
@@ -43445,6 +43611,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 16-411",
+        "value" : 0.2
+      },
       "calibration" : {
 
       },
@@ -51781,6 +51951,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-665",
+        "value" : 3.2
+      },
       "calibration" : {
 
       },
@@ -52925,6 +53099,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-672",
+        "value" : 1
+      },
       "calibration" : {
 
       },
@@ -52953,6 +53131,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-667",
+        "value" : 0.3
+      },
       "calibration" : {
 
       },
@@ -52981,6 +53163,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-668",
+        "value" : 0.9
+      },
       "calibration" : {
 
       },
@@ -53245,6 +53431,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-234",
+        "value" : 15.9
+      },
       "calibration" : {
 
       },
@@ -54905,6 +55095,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-758",
+        "value" : 3.2
+      },
       "calibration" : {
 
       },
@@ -55201,6 +55395,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 11-1051",
+        "value" : 0.3
+      },
       "calibration" : {
 
       },
@@ -58017,6 +58215,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 11-1111",
+        "value" : 2
+      },
       "calibration" : {
 
       },
@@ -58585,6 +58787,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-625",
+        "value" : 0.9
+      },
       "calibration" : {
 
       },
@@ -59769,6 +59975,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-577",
+        "value" : 0.6
+      },
       "calibration" : {
 
       },
@@ -61441,6 +61651,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-760",
+        "value" : 1.6
+      },
       "calibration" : {
 
       },
@@ -61473,6 +61687,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-821",
+        "value" : 0.7
+      },
       "calibration" : {
 
       },
@@ -61621,6 +61839,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-236",
+        "value" : 13.3
+      },
       "calibration" : {
 
       },
@@ -63001,11 +63223,16 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-247",
+        "value" : 31.7
+      },
       "calibration" : {
 
       },
       "carbohydrate" : {
         "source" : "CoFID 2021, 17-247",
+        "trace" : true,
         "value" : 0
       },
       "density" : {
@@ -63649,6 +63876,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-767",
+        "value" : 3.3
+      },
       "calibration" : {
 
       },
@@ -64253,6 +64484,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-485",
+        "value" : 0.8
+      },
       "calibration" : {
 
       },
@@ -66781,6 +67016,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 12-600",
+        "value" : 0.6
+      },
       "calibration" : {
 
       },
@@ -66809,6 +67048,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 12-601",
+        "value" : 0.6
+      },
       "calibration" : {
 
       },
@@ -66985,6 +67228,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-837",
+        "value" : 0.8
+      },
       "calibration" : {
 
       },
@@ -67501,6 +67748,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-640",
+        "value" : 0.3
+      },
       "calibration" : {
 
       },
@@ -68189,6 +68440,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 19-610",
+        "value" : 2.3
+      },
       "calibration" : {
 
       },
@@ -68253,6 +68508,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-239",
+        "value" : 13.9
+      },
       "calibration" : {
 
       },
@@ -69133,6 +69392,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-812",
+        "value" : 11
+      },
       "calibration" : {
 
       },
@@ -69165,6 +69428,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-752",
+        "value" : 10.7
+      },
       "calibration" : {
 
       },
@@ -69197,6 +69464,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-754",
+        "value" : 9.9
+      },
       "calibration" : {
 
       },
@@ -69229,6 +69500,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-755",
+        "value" : 10.3
+      },
       "calibration" : {
 
       },
@@ -69261,6 +69536,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-757",
+        "value" : 9.1
+      },
       "calibration" : {
 
       },
@@ -69293,6 +69572,10 @@
       }
     },
     {
+      "alcohol" : {
+        "source" : "CoFID 2021, 17-233",
+        "value" : 10.2
+      },
       "calibration" : {
 
       },

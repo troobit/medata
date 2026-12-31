@@ -229,6 +229,11 @@ struct CoFIDRecord {
     var group: String
     /// Per 100 g. `Tr` in the sheet is 0; `N` and an empty cell are no value.
     var values: [Nutrient: Double]
+    /// g per 100 g, where it is above 0.
+    var alcohol: Double?
+    /// Whether the sheet gives the carbohydrate of a food with alcohol as `Tr`. Makers give such a lager about 2.5 g
+    /// per 100 ml, so the food lookup does not take it for 0 (lookup 2.9).
+    var isCarbohydrateTrace: Bool
     /// The name as `GroupRow` compares it.
     var words: String
 
@@ -241,9 +246,12 @@ struct CoFIDRecord {
         words = GroupRow.words(name)
         let columns: [Nutrient: String] = [.protein: "J", .fat: "K", .carbohydrate: "L", .energy: "N", .fibre: "Z"]
         // A few cells hold a number as binary arithmetic left it, such as 1.7999999999999998.
-        values = columns.compactMapValues { column in
+        func value(_ column: String) -> Double? {
             cells[column].flatMap { $0 == "Tr" ? 0 : Double($0) }.map { ($0 * 100).rounded() / 100 }
         }
+        values = columns.compactMapValues(value)
+        alcohol = value("X").flatMap { $0 > 0 ? $0 : nil }
+        isCarbohydrateTrace = alcohol != nil && cells["L"] == "Tr"
     }
 }
 
